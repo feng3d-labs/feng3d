@@ -128,6 +128,9 @@ jobs:
             echo "没有 dev 分支，跳过 dev 预览"
           fi
 
+          echo "origin/$OFFICIAL = $(git rev-parse "origin/$OFFICIAL")"
+          echo "--- _site/index.html 前 12 行 ---"
+          head -n 12 _site/index.html
           # 静态站点不要走 Jekyll（_images 等下划线目录会被忽略）
           touch _site/.nojekyll
 
@@ -143,14 +146,20 @@ jobs:
             node -e '
               const fs = require("fs");
               const [file, version] = process.argv.slice(1);
-              const before = fs.readFileSync(file, "utf8");
-              const after = before.replace(/name="feng3d\.com-version" content="[^"]*"/, `name="feng3d.com-version" content="${version}"`);
-              if (after === before) throw new Error(`未找到版本号 meta：${file}`);
-              fs.writeFileSync(file, after);
+              let s = fs.readFileSync(file, "utf8");
+              const re = /<meta name="feng3d\.com-version" content="[^"]*"\s*\/?>/;
+              if (re.test(s)) {
+                s = s.replace(re, `<meta name="feng3d.com-version" content="${version}" />`);
+                console.log("  replaced meta");
+              } else {
+                if (!/\/title>/.test(s)) throw new Error(`缺少 title 闭合标签，无法注入版本号：${file}`);
+                s = s.replace(/<\/title>/, `</title>\n  <meta name="feng3d.com-version" content="${version}" />`);
+                console.log("  inserted meta（原文件无版本号 meta）");
+              }
+              fs.writeFileSync(file, s);
             ' "$file" "$version"
             echo "  $file -> v$version"
           }
-
           inject _site/index.html /tmp/official/packages/feng3d.com
           if [ -f _site/dev/index.html ]; then
             inject _site/dev/index.html /tmp/dev/packages/feng3d.com
