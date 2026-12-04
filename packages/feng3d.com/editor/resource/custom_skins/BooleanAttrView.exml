@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<e:Skin class="BooleanAttrViewSkin" xmlns:e="http://ns.egret.com/eui" xmlns:w="http://ns.egret.com/wing">
+
+	<e:Group x="0" y="0">
+		<e:Label id="labelLab" text="" size="12" width="80" y="0" textColor="0x000000" verticalAlign="middle" x="0" multiline="false"/>
+		<e:CheckBox id="checkBox" label="" width="100"/>
+		<e:layout>
+			<e:HorizontalLayout verticalAlign="middle"/>
+		</e:layout>
+	</e:Group>
+</e:Skin>

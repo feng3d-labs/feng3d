@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<e:Skin class="TabViewSkin" xmlns:e="http://ns.egret.com/eui" xmlns:w="http://ns.egret.com/wing" xmlns:editor="editor.*" width="200" height="400">
+	<w:Config id="169ab55b10d"/>
+	<e:Rect left="0" right="0" top="20" bottom="0" fillAlpha="0" strokeAlpha="1" fillColor="0x828282" strokeWeight="1" strokeColor="0x828282"/>
+	<e:Group id="tabGroup" scaleX="1" scaleY="1" left="0" right="0" x="0" height="20" y="0">
+		<e:layout>
+		<e:HorizontalLayout verticalAlign="bottom" gap="2"/>
+		</e:layout>
+	</e:Group>
+
+
+	<e:Group id="contentGroup" left="1" right="1" top="20" bottom="1">
+
+
+	</e:Group>
+
+</e:Skin>

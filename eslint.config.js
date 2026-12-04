@@ -12,6 +12,9 @@ export default [
       'public/**',
       '*.config.js',
       'packages/webgpu/examples/**',
+      // packages/feng3d.com：官网静态快照（docsify 站点素材，见其 README.md），
+      // 其中 docs/_media/ 下是第三方示例工程源码，不套用本仓规则
+      'packages/feng3d.com/**',
           // packages/editor：编辑器有自己的 eslint.config.js（包内 `npm run lint` 已 0 问题），
       // 但这里仍整体忽略它——因为它的规则集与主仓不同（Vue SFC、不同的 globals），
       // 直接纳入根配置会引入大量与本仓规范无关的报错。

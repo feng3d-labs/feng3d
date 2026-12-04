@@ -11,3 +11,6 @@
 
 # 项目特定规则
 packages/*/src/** text=auto eol=lf
+
+# packages/feng3d.com 是 gitee.com/feng3d/feng3d.com 的站点快照，保持上游字节（含 CRLF），不做 eol 转换
+packages/feng3d.com/** -text

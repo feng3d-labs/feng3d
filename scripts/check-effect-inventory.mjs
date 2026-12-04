@@ -48,7 +48,8 @@ function collectFiles(dir, out = [])
 {
     for (const entry of readdirSync(dir))
     {
-        if (entry === 'node_modules' || entry === 'dist' || entry === '.git') continue;
+        // feng3d.com 是官网静态快照，其 docs/_media/ 下的示例工程 .ts 不是本仓源码
+        if (entry === 'node_modules' || entry === 'dist' || entry === '.git' || entry === 'feng3d.com') continue;
 
         const full = join(dir, entry);
         const st = statSync(full);

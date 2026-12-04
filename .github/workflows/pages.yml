@@ -1,0 +1,172 @@
+# feng3d.com 官网 Pages 发布
+#
+# 来源目录：packages/feng3d.com（gitee.com/feng3d/feng3d.com 的站点快照，见其 README.md）
+#
+# 发布规则：
+#   * 版本号门禁：packages/feng3d.com/package.json 的 version 与推送前不同才发布；
+#     版本号没变时本次 push 只跑检查、不重新部署（workflow_dispatch 手动触发时强制发布）。
+#   * 正式站：main（或 master，取存在者）分支 → 站点根目录。
+#   * dev 预览：dev 分支 → 站点 /dev/ 子路径；dev 不存在时只发正式站。
+#   * 任一侧版本变化都会重新组装「正式站 + /dev/ 预览」整体部署，保证两边始终是各自分支的最新内容。
+#
+# 前置条件：仓库 Settings → Pages → Build and deployment → Source 选「GitHub Actions」
+# （本仓已配置，build_type=workflow；若 Pages 被关闭，deploy-pages 会失败）。
+#
+# 版本号来源只有一处：packages/feng3d.com/package.json 的 version；
+# 构建时注入 index.html 的 <meta name="feng3d.com-version">，页面页脚显示 vX.Y.Z。
+
+name: Deploy pages
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - dev
+    paths:
+      - 'packages/feng3d.com/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+concurrency:
+  # 部署不可并发：dev 与正式站共用同一个 Pages 站点，必须整体替换
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  prepare:
+    name: 版本号门禁
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.gate.outputs.publish }}
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          current="$(node -p "require('./packages/feng3d.com/package.json').version")"
+          publish=true
+          reason="版本号变化"
+
+          if [ "${{ github.event_name }}" = "push" ]; then
+            before="${{ github.event.before }}"
+            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ] \
+               && git cat-file -e "$before:packages/feng3d.com/package.json" 2>/dev/null; then
+              previous="$(git show "$before:packages/feng3d.com/package.json" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).version")"
+              if [ "$current" = "$previous" ]; then
+                publish=false
+                reason="版本号未变化（$current）"
+              fi
+            fi
+          fi
+
+          echo "version=$current" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### 版本号门禁"
+            echo ""
+            echo "- 站点版本：`$current`"
+            echo "- 触发分支：`${{ github.ref_name }}`"
+            echo "- 结论：$([ "$publish" = true ] && echo "发布" || echo "跳过")（$reason）"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: 组装站点
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 组装正式站与 dev 预览
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main master dev 2>/dev/null || true
+
+          if git rev-parse --verify -q origin/main >/dev/null; then
+            OFFICIAL=main
+          else
+            OFFICIAL=master
+          fi
+          echo "正式分支：$OFFICIAL"
+
+          rm -rf _site /tmp/official /tmp/dev
+          mkdir -p _site /tmp/official
+
+          # 正式站：站点根
+          git archive "origin/$OFFICIAL" packages/feng3d.com | tar -x -C /tmp/official
+          cp -a /tmp/official/packages/feng3d.com/. _site/
+          if [ ! -f _site/index.html ]; then
+            echo "::error::正式分支 $OFFICIAL 的 packages/feng3d.com 里没有 index.html，拒绝用空站点覆盖线上 Pages"
+            exit 1
+          fi
+
+          # dev 预览：/dev/ 子路径
+          if git rev-parse --verify -q origin/dev >/dev/null; then
+            mkdir -p /tmp/dev
+            git archive origin/dev packages/feng3d.com | tar -x -C /tmp/dev
+            if [ -f /tmp/dev/packages/feng3d.com/index.html ]; then
+              mkdir -p _site/dev
+              cp -a /tmp/dev/packages/feng3d.com/. _site/dev/
+              echo "已包含 dev 预览：/dev/"
+            fi
+          else
+            echo "没有 dev 分支，跳过 dev 预览"
+          fi
+
+          # 静态站点不要走 Jekyll（_images 等下划线目录会被忽略）
+          touch _site/.nojekyll
+
+      - name: 注入版本号
+        shell: bash
+        run: |
+          set -euo pipefail
+          inject() {
+            local file="$1"
+            local pkgDir="$2"
+            local version
+            version="$(node -p "require('$pkgDir/package.json').version")"
+            node -e '
+              const fs = require("fs");
+              const [file, version] = process.argv.slice(1);
+              const before = fs.readFileSync(file, "utf8");
+              const after = before.replace(/name="feng3d\.com-version" content="[^"]*"/, `name="feng3d.com-version" content="${version}"`);
+              if (after === before) throw new Error(`未找到版本号 meta：${file}`);
+              fs.writeFileSync(file, after);
+            ' "$file" "$version"
+            echo "  $file -> v$version"
+          }
+
+          inject _site/index.html /tmp/official/packages/feng3d.com
+          if [ -f _site/dev/index.html ]; then
+            inject _site/dev/index.html /tmp/dev/packages/feng3d.com
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: 部署 Pages
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -117,7 +117,14 @@ const ENTRY_FILES = new Map([
 
 
 /** 递归扫描时跳过的目录（与两条门禁原先各自的 SKIP 取并集） */
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp']);
+/**
+ * 不参与源码扫描的目录名。
+ *
+ * `feng3d.com` 是官网静态快照（docsify 站点素材，见 `packages/feng3d.com/README.md`）：
+ * 其中 `docs/_media/` 下的示例工程 `.ts` 是第三方示例源码，不是本仓的引擎代码，
+ * 按目录名整类跳过（与 `node_modules` 等构建产物同理）。
+ */
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp', 'feng3d.com']);
 
 /**
  * 「透明」包装表达式：剥掉它们之后还是同一个表达式。

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<e:Skin class="ProjectView" width="800" height="300" xmlns:e="http://ns.egret.com/eui" xmlns:editor="editor.*"
+        xmlns:w="http://ns.egret.com/wing">
+	<e:Rect width="100%" height="100%" scaleX="1" scaleY="1" fillColor="0xc2c2c2" strokeColor="0x525252" />
+	<e:Group right="0" y="0">
+		<e:Label text="包含的文件" x="-138" scaleX="1" scaleY="1" size="12" verticalCenter="0" y="-356" textColor="0x000000"/>
+		<e:TextInput id="includeTxt" x="-67" y="-358" scaleX="1" scaleY="1"/>
+		<e:Label text="排除的文件" scaleX="1" scaleY="1" size="12" verticalCenter="0" x="31" y="-356" textColor="0x000000"/>
+		<e:TextInput id="excludeTxt" y="-358" x="103" scaleX="1" scaleY="1"/>
+		<e:layout>
+		<e:HorizontalLayout verticalAlign="middle"/>
+		</e:layout>
+	</e:Group>
+	<editor:SplitGroup width="100%" top="20" bottom="0">
+		<e:Scroller id="assetTreeScroller" width="200" height="100%" x="0" scaleX="1" scaleY="1">
+		<e:Group>
+			<e:List id="assetTreeList" scaleX="1" scaleY="1" width="100%"/>
+		</e:Group>
+		</e:Scroller>
+		<e:Group width="100%" height="100%" x="728" y="350">
+			<e:Rect fillAlpha="1" strokeColor="0xff0000" height="100%" width="2" scaleX="1" scaleY="1" fillColor="0x999999"/>
+			<e:Group width="100%" height="100%" scaleX="1" scaleY="1">
+				<e:Group height="20" left="0" right="0">
+				<e:Rect width="100%" height="100%" scaleX="1" scaleY="1" fillAlpha="1" fillColor="0xDDDDDD"/>
+				<e:Label id="floderpathTxt" scaleX="1" scaleY="1" size="12" verticalCenter="0" text="文件夹路径" bold="true" x="0" y="0" textColor="0x000000"/>
+
+				</e:Group>
+				<e:Group id="filelistgroup" bottom="20" right="0" top="20" left="0">
+				<e:Rect width="100%" height="100%" fillAlpha="0"/>
+				<e:Scroller id="floderScroller" width="100%" height="100%">
+					<e:Group>
+					<e:List id="filelist" scaleX="1" scaleY="1" width="100%">
+						<e:layout>
+						<e:TileLayout horizontalGap="2" verticalGap="2"/>
+						</e:layout>
+					</e:List>
+					<e:layout>
+						<e:VerticalLayout/>
+					</e:layout>
+					</e:Group>
+				</e:Scroller>
+				</e:Group>
+				<e:Group height="20" bottom="0" left="0" right="0">
+				<e:Rect width="100%" height="100%" scaleX="1" scaleY="1" fillAlpha="1" fillColor="0xdddddd"/>
+				<e:Label id="filepathLabel" x="0" scaleX="1" scaleY="1" size="12" verticalCenter="0" y="26" textColor="0x000000" text="选中的文件名称"/>
+				</e:Group>
+				<e:layout>
+				<e:BasicLayout/>
+				</e:layout>
+			</e:Group>
+			<e:layout>
+				<e:HorizontalLayout gap="0"/>
+			</e:layout>
+		</e:Group>
+
+		<e:layout>
+		<e:HorizontalLayout gap="0"/>
+		</e:layout>
+	</editor:SplitGroup>
+
+</e:Skin>
