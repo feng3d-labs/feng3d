@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { SCAN_VOLUME_FAILURE_PREFIX, describeScanVolume } from '../scripts/scan-volume.mjs';
+import { SCAN_VOLUME_FAILURE_PREFIX, describeScanVolume } from '../scan-volume.mjs';
 
 /**
  * 「扫描量自证」判据层的回归测试（issue #652 · 做法 3）。

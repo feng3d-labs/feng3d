@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateSync, explainPushFailure } from '../scripts/sync-utils/gitee-sync.mjs';
+import { evaluateSync, explainPushFailure } from '../sync-utils/gitee-sync.mjs';
 
 /**
  * Gitee 镜像同步的结论判定（issue #107）。

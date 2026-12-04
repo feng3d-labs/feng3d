@@ -189,7 +189,7 @@ describe('glTF 动画的解析（issue #378）', () =>
     {
         const { readFileSync } = await import('node:fs');
         const { parseGLB } = await import('../src/loaders/GLTFLoader');
-        const buffer = readFileSync('examples/resources/collision-world.glb');
+        const buffer = readFileSync('packages/feng3d/examples/resources/collision-world.glb');
         const bytes = new Uint8Array(buffer);
 
         const result = parseGLB(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);

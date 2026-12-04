@@ -52,7 +52,7 @@ JSON 字面量本身就是运行时数据结构，`logic()` 惰性附加行为�
 #### 战场 B：零浪费渲染（Zero-Waste Rendering）
 
 **唯一性事实**（实测 + benchmark）：静态场景 **computed 求值 0/帧、实际提交 0/秒**
-（5000 对象帧时间 220ms → vsync 附近，基线见 [BENCHMARK_BASELINE.md](../BENCHMARK_BASELINE.md)）。
+（5000 对象帧时间 220ms → vsync 附近，基线见 [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md)）。
 
 对比三家的更新模型（源码/文档核实）：
 
@@ -511,7 +511,7 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 > - 把 feng3d e2e 里的定格脚本提取为 **`e2e/freeze.ts`**（种子化 `Math.random` + 虚拟时钟 +
 >   劫持 rAF 两阶段定格），两套 examples 共用；
 > - 新增 `e2e/webgpuExamples.config.ts`（示例清单）、`e2e/webgpuExamples.spec.ts`（截图对比）、
->   `playwright.webgpu-examples.config.ts`（起 examples dev server，端口 3200）；
+>   `e2e/playwright.webgpu-examples.config.ts`（起 examples dev server，端口 3200）；
 > - **基线在 master 上生成**（`--update-snapshots`），于是"跑通"就等于"与 TSL 化之前一致"。
 >
 > **容差是必需的，不是我偷懒**：实测这几个示例在**同一份 master 代码**上连跑三次，差异在
@@ -525,8 +525,8 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 > **仍未纳入 CI**（与 feng3d 的 examples 视觉回归一致，见 R8）：需要真实 GPU 与 dev server，
 > 本地/按需跑即可。命令：
 > ```bash
-> npx playwright test --config playwright.webgpu-examples.config.ts            # 比对
-> npx playwright test --config playwright.webgpu-examples.config.ts --update-snapshots   # 更新基线（须在 master 上）
+> npx playwright test --config e2e/playwright.webgpu-examples.config.ts            # 比对
+> npx playwright test --config e2e/playwright.webgpu-examples.config.ts --update-snapshots   # 更新基线（须在 master 上）
 > ```
 >
 > ✅ **第九批（#712 内联 WGSL 批，2026-10-05）**：清点并迁掉 examples 里**内联在 `.ts` 中**的手写 WGSL。

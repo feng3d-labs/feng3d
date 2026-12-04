@@ -6,7 +6,7 @@ import {
     normalizeVersion,
     resolveBumpAllVersion,
     resolveDefaultVersion,
-} from '../scripts/release-utils/release-version.mjs';
+} from '../release-utils/release-version.mjs';
 
 /**
  * 发布版本决策的单元测试。

@@ -22,7 +22,7 @@ describe('渲染热路径实现形态（issue #100）', () =>
     {
         // `unblenditems.concat(blenditems)` 每次重算都会多分配一个长度 N 的数组；
         // 改回这种写法时本用例立刻失败（改为两次遍历即可）。
-        const source = sourceOf('../packages/feng3d/src/render/renderer/ForwardRenderer.ts');
+        const source = sourceOf('../../packages/feng3d/src/render/renderer/ForwardRenderer.ts');
 
         expect(source).not.toContain('.concat(');
         expect(source).toContain('unblenditems');

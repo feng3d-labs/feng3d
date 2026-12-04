@@ -25,7 +25,7 @@
 - [POSITIONING.md](./POSITIONING.md) §6 — 已排序的发展优先级
 - [FRAMEWORK_DESIGN.md](../FRAMEWORK_DESIGN.md) — 目标架构（**注意它写的是目标态**，每章带现状标签）
 - [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) — 物理引擎选型的论据
-- [BENCHMARK_BASELINE.md](../BENCHMARK_BASELINE.md) — 静态场景性能基线（三档规模）
+- [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) — 静态场景性能基线（三档规模）
 
 ### 我要读懂系统怎么运作
 
@@ -88,7 +88,7 @@
 | [EDITOR_AI_BRIDGE.md](./EDITOR_AI_BRIDGE.md) | 执行者 | 桥接协议、方法表、§13 AI 工作流建议 |
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |
 | [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) | 决策者 | 物理引擎选型 |
-| [../BENCHMARK_BASELINE.md](../BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
+| [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |
 | [../packages/editor/docs/](../packages/editor/docs/) | 理解者/执行者 | 编辑器专属：架构、插件、宿主、门禁全表 |

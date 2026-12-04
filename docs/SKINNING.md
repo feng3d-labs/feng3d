@@ -50,5 +50,5 @@ WebGPU 默认 `maxVertexBuffers = 8`，而顶点缓冲按"属性数据对象"（
   location 5–8、管线换装缓存）、`skinningVertexLayout.spec.ts`（交错后 6 个缓冲 ≤ 8、location 0–8）、
   `packages/feng3d/src/geometry/Geometry.spec.ts`（交错布局与缺失组补零）、
   `packages/addons/test/gltfLoaderSkinAttributes.spec.ts`（JOINTS_0/1 解析）。
-- 可视：`examples/src/animator/SkinningTest.ts` 与 e2e 基线
+- 可视：`packages/feng3d/examples/src/animator/SkinningTest.ts` 与 e2e 基线
   `.verify/examples.spec.ts/SkinningTest.png`。

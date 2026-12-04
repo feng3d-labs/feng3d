@@ -211,7 +211,9 @@ if (selfCheckFailed > 0)
 function scanAll()
 {
     const rows = [];
-    const files = collectTsFiles(join(ROOT, 'packages'));
+    // 与 check-module-side-effects 同口径：`packages/feng3d/examples` 是应用示例（页面入口），
+    // 根 `examples/` 时期不在扫描范围，移入 packages 后继续排除。
+    const files = collectTsFiles(join(ROOT, 'packages')).filter((f) => !toRelative(ROOT, f).startsWith('packages/feng3d/examples/'));
 
     assertScanVolume({
         label: 'R2 模块级 `new` 扫描（packages/ 下全部 .ts）',

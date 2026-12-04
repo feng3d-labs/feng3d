@@ -29,7 +29,7 @@
  * 收紧路径见该 issue 的建议 3。
  *
  * 两处补全分工（避免重复注入、也避免遗漏）：
- * - 根 [vitest.setup.ts](../../../../vitest.setup.ts) 负责完整常量表并 `import` 本文件，
+ * - 根 [vitest.setup.ts](../../../../scripts/vitest.setup.ts) 负责完整常量表并 `import` 本文件，
  *   覆盖全仓测试；
  * - 本文件由需要 WebGPU 类 stub 的 spec 直接 `import`，保证单包内独立跑测试时也成立。
  * 两者都用 `typeof === 'undefined'` 判断，先到先得，不会互相覆盖。

@@ -13,7 +13,7 @@
  *   - import 的模块解析不到（Could not resolve）
  *   - html 引用的 .ts 入口不存在
  *
- * 用法：node scripts/check-examples-imports.mjs [--dir examples]
+ * 用法：node scripts/check-examples-imports.mjs [--dir packages/feng3d/examples]
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -23,7 +23,7 @@ import fg from 'fast-glob';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dirArgIndex = process.argv.indexOf('--dir');
-const examplesDir = resolve(repoRoot, dirArgIndex >= 0 ? process.argv[dirArgIndex + 1] : 'examples');
+const examplesDir = resolve(repoRoot, dirArgIndex >= 0 ? process.argv[dirArgIndex + 1] : 'packages/feng3d/examples');
 
 /** 着色器文件 → `export default \`...\``（否则 esbuild 不认 .glsl/.wgsl 等后缀） */
 const shaderToString = {
@@ -40,7 +40,7 @@ const shaderToString = {
 /**
  * `@feng3d/<name>` → `packages/<name>/src/index.ts`。
  *
- * 与 examples/vite.config.ts 的 feng3dSourceResolve 一致：嵌套 node_modules 里可能残留
+ * 与 packages/feng3d/examples/vite.config.ts 的 feng3dSourceResolve 一致：嵌套 node_modules 里可能残留
  * 历史安装的旧 dist 副本，会把解析导向旧版本（出现「模块不提供导出 xxx」的假故障）。
  */
 const feng3dSourceResolve = {

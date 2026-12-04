@@ -1,11 +1,11 @@
-import { EventEmitter } from '../packages/event/src/EventEmitter';
-import type { IEventTarget } from '../packages/event/src/IEventTarget';
-import { WGPUMultisampleState } from '../packages/webgpu/src/caches/WGPUMultisampleState';
-import { WGPUPipelineLayout } from '../packages/webgpu/src/caches/WGPUPipelineLayout';
-import { WGPUStencilFaceState } from '../packages/webgpu/src/caches/WGPUStencilFaceState';
-import { Buffer } from '../packages/webgpu/src/data/Buffer';
-import type { MultisampleState } from '../packages/webgpu/src/data/MultisampleState';
-import type { StencilFaceState } from '../packages/webgpu/src/data/StencilFaceState';
+import { EventEmitter } from '../../packages/event/src/EventEmitter';
+import type { IEventTarget } from '../../packages/event/src/IEventTarget';
+import { WGPUMultisampleState } from '../../packages/webgpu/src/caches/WGPUMultisampleState';
+import { WGPUPipelineLayout } from '../../packages/webgpu/src/caches/WGPUPipelineLayout';
+import { WGPUStencilFaceState } from '../../packages/webgpu/src/caches/WGPUStencilFaceState';
+import { Buffer } from '../../packages/webgpu/src/data/Buffer';
+import type { MultisampleState } from '../../packages/webgpu/src/data/MultisampleState';
+import type { StencilFaceState } from '../../packages/webgpu/src/data/StencilFaceState';
 import { describe, expect, it } from 'vitest';
 
 /**

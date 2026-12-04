@@ -10,7 +10,7 @@ import { parsePLY } from '../src/loaders/PLYLoader';
 import { parseSTL } from '../src/loaders/STLLoader';
 import { parseGLB } from '../src/loaders/GLTFLoader';
 
-const RES = join(__dirname, '../../../examples/resources');
+const RES = join(__dirname, '../../../packages/feng3d/examples/resources');
 
 /** 读资源文件为 ArrayBuffer（fs 的 Buffer 可能带额外偏移，按视图截取） */
 function readBuffer(name: string): ArrayBuffer

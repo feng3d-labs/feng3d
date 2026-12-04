@@ -192,7 +192,7 @@ if (typeof globalScope.ImageData === 'undefined')
 // 保留是给运行期的 WebGPU 路径用（详见 webgpu-stub.ts 的文件头注释）。
 // 复用而不复制，避免两套 stub 各自漂移。
 // ---------------------------------------------------------------------------
-await import('./packages/feng3d/src/test/webgpu-stub');
+await import('../packages/feng3d/src/test/webgpu-stub');
 
 // ---------------------------------------------------------------------------
 // WebGPU 常量表

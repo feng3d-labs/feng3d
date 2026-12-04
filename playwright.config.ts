@@ -75,7 +75,7 @@ export default defineConfig({
 
     // 自动启动 examples dev server
     webServer: {
-        command: 'npm --prefix examples run dev',
+        command: 'npm --prefix packages/feng3d/examples run dev',
         url: 'http://localhost:3000',
         reuseExistingServer: true,
         timeout: 120_000,

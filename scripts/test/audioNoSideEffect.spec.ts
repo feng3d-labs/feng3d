@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
  * 只有看源码结构才能守住。
  */
 const listenerSource = readFileSync(
-    fileURLToPath(new URL('../packages/feng3d/src/audio/AudioListener.ts', import.meta.url)),
+    fileURLToPath(new URL('../../packages/feng3d/src/audio/AudioListener.ts', import.meta.url)),
     'utf8',
 );
 

@@ -7,7 +7,7 @@
 > - [`.github/workflows/release.yml`](../.github/workflows/release.yml) —— 推 tag 发布到 npm
 > - [`scripts/release-packages.mjs`](../scripts/release-packages.mjs) —— 发布编排（可本地跑）
 > - [`scripts/run-in-packages.mjs`](../scripts/run-in-packages.mjs) —— 逐包执行 npm 脚本
-> - [`vitest.config.ts`](../vitest.config.ts) + [`vitest.setup.ts`](../vitest.setup.ts) —— 单元测试范围与全局补齐
+> - [`vitest.config.ts`](../vitest.config.ts) + [`vitest.setup.ts`](../scripts/vitest.setup.ts) —— 单元测试范围与全局补齐
 
 ---
 
@@ -32,7 +32,7 @@ issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-veri
 
 这两个子包原先写在 `vitest.config.ts` 的 `exclude` 里，理由是「依赖浏览器 / WebGPU 全局」。后果是**它们从未在 CI 里跑过**——测试文件在，但门禁看不到。
 
-现在由 [`vitest.setup.ts`](../vitest.setup.ts) 补齐所需全局，两者纳入全量：
+现在由 [`vitest.setup.ts`](../scripts/vitest.setup.ts) 补齐所需全局，两者纳入全量：
 
 | 缺失全局 | 用途（issue #624 后的现状） |
 |---|---|
@@ -297,7 +297,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > 而 `coverage.include` 是相对本 worktree 的 glob ⇒ 那些覆盖数据被直接丢弃。正确做法：
 >
 > ```bash
-> npm run test:coverage -- --config vitest.worktree.config.ts   # 仓库根已提供该配置
+> npm run test:coverage -- --config scripts/vitest.worktree.config.ts   # 仓库根已提供该配置
 > ```
 >
 > 少了它，实测 `feng3d` 会假跌到 **57.1%（68/108 文件）**、`webgpu` 60.1% → 7.1%、全局行 54.2% → 52.8%（issue #492）。
@@ -992,7 +992,7 @@ CI 会以 `ERR_MODULE_NOT_FOUND: Cannot find module .../node_modules/eslint-plug
 
 ### 2.3 编辑器浏览器 e2e job
 
-`npm run test:e2e:editor`（配置：`playwright.editor.config.ts`）。它**测构建产物**而不是 dev server：起包内静态服务器（等价于用户 `npx feng3d-editor`），因为「产物加载失败 → 白屏」这类缺陷在 dev 下会被 vite 的裸导入解析掩盖。
+`npm run test:e2e:editor`（配置：`packages/editor/playwright.config.ts`）。它**测构建产物**而不是 dev server：起包内静态服务器（等价于用户 `npx feng3d-editor`），因为「产物加载失败 → 白屏」这类缺陷在 dev 下会被 vite 的裸导入解析掩盖。
 
 **为什么断言只覆盖「加载层错误」**：CI 是 ubuntu headless、**没有可用 GPU**，实测会连锁报出
 `WebGPU device was lost: Device was destroyed.` → `提交渲染失败：RangeError ... createBuffer`

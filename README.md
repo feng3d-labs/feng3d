@@ -73,7 +73,7 @@ Feng3D 是一个基于 WebGPU 的 Web 3D 引擎 monorepo，统一管理所有 @f
 |------|------|
 | [eslint-plugin-feng3d](packages/eslint-plugin-feng3d/) | 强制响应式使用纪律的自定义 ESLint 规则（`r_` 前缀 / 禁导出 / 禁传参） |
 | [@feng3d/error-logger](packages/error-logger/) | 前端日志收集 vite 插件 |
-| [feng3d-examples](examples/) | 示例应用（vite dev server，含 e2e 视觉回归基线） |
+| [feng3d-examples](packages/feng3d/examples/) | 示例应用（vite dev server，含 e2e 视觉回归基线） |
 
 ---
 
@@ -88,7 +88,7 @@ cd examples && npm run dev     # http://localhost:3000
 
 ### 声明一个场景
 
-整个场景是一个纯 JSON 字面量（完整示例见 [examples/src/base/Container3DTest.ts](examples/src/base/Container3DTest.ts)）：
+整个场景是一个纯 JSON 字面量（完整示例见 [packages/feng3d/examples/src/base/Container3DTest.ts](packages/feng3d/examples/src/base/Container3DTest.ts)）：
 
 ```typescript
 import { WebGPU } from '@feng3d/webgpu';
@@ -127,7 +127,7 @@ ticker.onframe(() => { webgpu.submit(viewLogic.submit); });
 reactive(cubeRotation).y += Math.PI / 180;   // 旋转 Cube
 ```
 
-自定义行为通过「纯数据接口 + XLogic」扩展（完整示例见 [examples/src/base/ScriptTest.ts](examples/src/base/ScriptTest.ts)）。
+自定义行为通过「纯数据接口 + XLogic」扩展（完整示例见 [packages/feng3d/examples/src/base/ScriptTest.ts](packages/feng3d/examples/src/base/ScriptTest.ts)）。
 
 ---
 

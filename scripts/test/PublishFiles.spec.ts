@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkPublishFiles, coveredByFiles, findRuntimeRepoPaths } from '../scripts/release-utils/publish-files.mjs';
+import { checkPublishFiles, coveredByFiles, findRuntimeRepoPaths } from '../release-utils/publish-files.mjs';
 
 /**
  * 发布白名单判定（#277 任务 3 的**共用实现**）。

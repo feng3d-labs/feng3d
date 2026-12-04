@@ -1,6 +1,6 @@
 import { mergeScriptCovs } from '@bcoe/v8-coverage';
 import { describe, expect, it } from 'vitest';
-import { mergeScriptCovsFixed } from '../scripts/vitest-v8-merge-script-covs.mjs';
+import { mergeScriptCovsFixed } from '../vitest-v8-merge-script-covs.mjs';
 
 /**
  * `mergeScriptCovsFixed`（`scripts/vitest-v8-merge-script-covs.mjs`）的回归测试（issue #667）。

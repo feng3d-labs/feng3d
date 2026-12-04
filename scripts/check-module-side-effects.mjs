@@ -30,7 +30,7 @@
  * 两条 R2 门禁**都 exit 0**，而且 `check-toplevel-new.mjs` 把它读成
  * "有 1 个存量已被清理，可以跑 `--update` 收紧基线"）。所以本批加了两层：
  *
- *   1. **判据层单测**：`test/r2ModuleScope.spec.ts` 直接 import `scripts/r2-module-scope.mjs`，
+ *   1. **判据层单测**：`scripts/test/r2ModuleScope.spec.ts` 直接 import `scripts/r2-module-scope.mjs`，
  *      对 4 类上下文 + 顶层 IIFE 剥壳 + 入口豁免 + 基线读取逐个断言（含反例）；
  *   2. **脚本内联合成样例自检**（本文件末尾的 `SELF_CHECKS`）：把合成片段喂给判据，
  *      断言"该报的报、不该报的不报"，**启动时先跑、失败即 exit 1**。
@@ -348,7 +348,10 @@ const stats = {
 /** 记录模块级 `new` 的「文件::构造器」键（报告里与探针读数对照用） */
 const newsKeys = new Set();
 
-const tsFiles = collectTsFiles(PACKAGES);
+// `packages/feng3d/examples` 是**应用示例**（每个页面就是入口，加载即启动渲染循环），
+// 不是会被 import 的库代码。它在根 `examples/` 时期本就不在本脚本的扫描范围（只扫 packages/），
+// 2026-12 移入 `packages/feng3d/examples` 后保持同一口径，避免把示例的页面启动逻辑当成库副作用。
+const tsFiles = collectTsFiles(PACKAGES).filter((f) => !toRelative(ROOT, f).startsWith('packages/feng3d/examples/'));
 
 assertScanVolume({
     label: 'R2 模块级副作用扫描（packages/ 下全部 .ts）',
@@ -458,7 +461,7 @@ console.log(`   缓存容器候选名单：内置 \`Map\` / \`WeakMap\` / \`Set\
     + `+ 项目自有 \`ChainMap\`（不看实参，定义见 packages/webgpu/src/utils/ChainMap.ts）`);
 console.log(`   门禁自身的保护（issue #652）：判据自检 ${SELF_CHECKS.length} 条全过、`
     + `名单一致性断言通过（脚本侧 vs 自研规则 \`CACHE_CONSTRUCTORS\` vs 编辑器侧 \`MUTABLE_MODULE_CACHE\`）；`
-    + '判据层单测见 test/r2ModuleScope.spec.ts');
+    + '判据层单测见 scripts/test/r2ModuleScope.spec.ts');
 console.log(`   存量统计（不在本次门禁范围）：注册型顶层调用 ${stats.registeredCalls} 处、`
     + `其它顶层**裸调用语句** ${stats.otherTopLevelCalls} 处、只读常量集合 ${stats.constantSets} 处`);
 console.log('   口径边界：模块级 `new` 的**全量**存量（含上面三类之外的构造）见'

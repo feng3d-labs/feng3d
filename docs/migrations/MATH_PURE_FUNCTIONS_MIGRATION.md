@@ -21,7 +21,7 @@ readonly rotation?: { readonly x: number; readonly y: number; readonly z: number
 readonly scale?: { readonly x: number; readonly y: number; readonly z: number };
 ```
 
-场景资源里也是纯数据字面量（[Container3DTest.ts:21](../../examples/src/base/Container3DTest.ts)）：
+场景资源里也是纯数据字面量（[Container3DTest.ts:21](../../packages/feng3d/examples/src/base/Container3DTest.ts)）：
 
 ```ts
 position: { x: 0, y: 1, z: 10 },
@@ -422,7 +422,7 @@ R3 门禁的纯数据类名单取自 [gen-objectview-schema.mjs](../../scripts/g
 （**行**覆盖率容差 0.5；**文件数列逐包精确比对、无容差**——该列原先不在 `--check` 范围内，
 math 从 `67/76` 漂到 `70/79` 都没有门禁发现，issue #134 A3 收尾批已把它补进 `--check`），
 而每个阶段新增的契约测试都会抬高 `math` 的覆盖率，从而触发它（A2b 就因为 75.3 → 75.8 差了 0.6 而红过一次）。
-**在 worktree 里跑覆盖率必须加 `--config vitest.worktree.config.ts`**——worktree 的 `node_modules` 常是指向主工作区的
+**在 worktree 里跑覆盖率必须加 `--config scripts/vitest.worktree.config.ts`**——worktree 的 `node_modules` 常是指向主工作区的
 junction，包名导入会被解析到主工作区源码，而 `coverage.include` 是相对本 worktree 的 glob，那些覆盖数据会被直接丢弃、
 读数系统性偏低（该配置仓库已提供，见 `docs/CI.md` §1.3 下方的提示）。
 

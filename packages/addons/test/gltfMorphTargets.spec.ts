@@ -10,7 +10,7 @@ import { parseGLB } from '../src/loaders/GLTFLoader';
  */
 function load(name: string)
 {
-    const buffer = readFileSync(new URL(`../../../examples/resources/${name}.glb`, import.meta.url));
+    const buffer = readFileSync(new URL(`../../../packages/feng3d/examples/resources/${name}.glb`, import.meta.url));
 
     return parseGLB(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength));
 }

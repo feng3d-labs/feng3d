@@ -19,7 +19,7 @@ import { serialization } from '@feng3d/serialization';
  * 3. 资源里 `position` / `rotation` / `scale` 这三个向量字段带判别字段 `__type__: 'Vector3'`
  *    （issue #134 阶段 C 收尾 P7 / M12：数值类型去 class 化后，资源侧也要跟上纯数据声明式写法）。
  */
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /** 递归收集目录下的 .json 文件（跳过 node_modules / dist / public 等） */
 function collectJson(dir: string, out: string[] = []): string[]
@@ -51,7 +51,7 @@ function collectJson(dir: string, out: string[] = []): string[]
 /** 收集仓库里"资源目录"下的 json：examples/resources 与各包的 resource/ */
 function collectResourceJson(): string[]
 {
-    const files = collectJson(join(ROOT, 'examples', 'resources'));
+    const files = collectJson(join(ROOT, 'packages', 'feng3d', 'examples', 'resources'));
 
     for (const pkg of readdirSync(join(ROOT, 'packages')))
     {
@@ -142,7 +142,7 @@ describe('资源格式守卫（issue #221）', () =>
 
     it('examples 的场景文件能被纯数据反序列化加载', () =>
     {
-        const json = JSON.parse(readFileSync(join(ROOT, 'examples', 'resources', 'scene', 'Untitled.scene.json'), 'utf8'));
+        const json = JSON.parse(readFileSync(join(ROOT, 'packages', 'feng3d', 'examples', 'resources', 'scene', 'Untitled.scene.json'), 'utf8'));
         const root = serialization.deserialize<{
             __type__: string,
             name: string,

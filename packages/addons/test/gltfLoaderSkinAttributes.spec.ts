@@ -329,7 +329,7 @@ describe('GLTFLoader 无蒙皮顶点属性的资源不回归', () =>
 {
     it('collision-world.glb 仍正常解析，几何上没有蒙皮字段', () =>
     {
-        const glbPath = new URL('../../../examples/resources/collision-world.glb', import.meta.url);
+        const glbPath = new URL('../../../packages/feng3d/examples/resources/collision-world.glb', import.meta.url);
         const fileBuffer = readFileSync(glbPath);
         const result = parseGLB(fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength));
         const geometry = result.primitives[0].geometry;

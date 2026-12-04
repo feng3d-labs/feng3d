@@ -17,7 +17,7 @@ import { parseGLB } from '../src/loaders/GLTFLoader';
  */
 describe('GLTFLoader 为缺失 NORMAL 的 primitive 生成法线', () =>
 {
-    const glbPath = new URL('../../../examples/resources/Horse.glb', import.meta.url);
+    const glbPath = new URL('../../../packages/feng3d/examples/resources/Horse.glb', import.meta.url);
     const fileBuffer = readFileSync(glbPath);
     const result = parseGLB(fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength));
     const geometry = result.primitives[0].geometry as unknown as {

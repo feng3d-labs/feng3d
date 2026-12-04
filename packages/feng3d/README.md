@@ -39,7 +39,7 @@ import { WebGPU } from '@feng3d/webgpu';                      // GPU 执行
 ## 快速开始
 
 完整可运行示例（含相机、Cube、Cylinder、逐帧修改旋转与颜色）见
-[examples/src/base/Container3DTest.ts](../../examples/src/base/Container3DTest.ts)。骨架：
+[examples/src/base/Container3DTest.ts](./examples/src/base/Container3DTest.ts)。骨架：
 
 ```ts
 import { WebGPU } from '@feng3d/webgpu';
@@ -190,7 +190,7 @@ npx vitest run packages/feng3d      # 只跑本包
 | [docs/CI.md](../../docs/CI.md) | CI 门禁与 npm 发布流程、已知缺口 |
 | [docs/EDITOR_AI_BRIDGE.md](../../docs/EDITOR_AI_BRIDGE.md) | 编辑器 AI 桥接：用语义化方法查询/操作编辑器场景 |
 | [EFFECT_INVENTORY.md](../../EFFECT_INVENTORY.md) | `effect` 使用点盘点（边界 / 过渡 / 违规） |
-| [BENCHMARK_BASELINE.md](../../BENCHMARK_BASELINE.md) | 静态场景性能基线（三档规模） |
+| [BENCHMARK_BASELINE.md](../../docs/BENCHMARK_BASELINE.md) | 静态场景性能基线（三档规模） |
 | [AGENTS.md](../../AGENTS.md) | 开发规范（提交、代码风格、响应式使用规则） |
 | [packages/webgpu/README.md](../webgpu/README.md) | 下层 GPU 执行层：设备、缓存、命令编码 |
 | [packages/editor/readme.md](../editor/README.md) | 基于本包的编辑器 |

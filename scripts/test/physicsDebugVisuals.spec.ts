@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '@feng3d/cannon-plugin';
 import type { PhysicsWorld, PhysicsWorldLogic } from '@feng3d/cannon-plugin';
 import type { MeshRenderer } from 'feng3d';
-import { createPhysicsDebugLayers, updatePhysicsDebugVisuals } from '../examples/src/physics/PhysicsDebugVisuals';
+import { createPhysicsDebugLayers, updatePhysicsDebugVisuals } from '../../packages/feng3d/examples/src/physics/PhysicsDebugVisuals';
 
 /** 读某一层的线段条数 */
 function segCount(layer: Object3D): number

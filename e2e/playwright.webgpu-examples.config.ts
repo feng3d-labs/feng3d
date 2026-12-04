@@ -1,7 +1,7 @@
 import { defineConfig, devices } from 'playwright/test';
 import { fileURLToPath } from 'node:url';
 
-const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /**
  * packages/webgpu/examples 的视觉回归配置（issue #712）。
@@ -9,11 +9,11 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url));
  * 与根 `playwright.config.ts` 分开：那个起的是 feng3d 的 examples（端口 3000），
  * 这里起的是 packages/webgpu/examples（端口 3200），两者是两个 app。
  *
- * 运行：`npx playwright test --config playwright.webgpu-examples.config.ts`
+ * 运行：`npx playwright test --config e2e/playwright.webgpu-examples.config.ts`
  * 生成基线（**在 master 上**）：加 `--update-snapshots`。
  */
 export default defineConfig({
-    testDir: './e2e',
+    testDir: '.',
     testMatch: 'webgpuExamples.spec.ts',
     fullyParallel: false,
     workers: 1,
@@ -47,6 +47,6 @@ export default defineConfig({
         url: 'http://localhost:3200',
         reuseExistingServer: false,
         timeout: 120_000,
-        cwd: __dirname,
+        cwd: ROOT,
     },
 });

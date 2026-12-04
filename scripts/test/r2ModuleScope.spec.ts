@@ -23,7 +23,7 @@ import {
     moduleContextOf,
     readBaseline,
     toRelative,
-} from '../scripts/r2-module-scope.mjs';
+} from '../r2-module-scope.mjs';
 
 /**
  * R2 判据层（`scripts/r2-module-scope.mjs`）的回归测试（issue #652 做法 1）。
