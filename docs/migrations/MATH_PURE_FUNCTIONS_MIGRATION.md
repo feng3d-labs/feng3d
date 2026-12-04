@@ -390,7 +390,7 @@ R3 门禁的纯数据类名单取自 [gen-objectview-schema.mjs](../../scripts/g
 2. **生成器扫描范围**：`gen-objectview-schema.mjs` 的 `SCAN_DIRS` 需纳入 `packages/math/src/`，
    否则 `Vector3` 进不了那张 66 类名单、编辑器面板不会有独立条目，R3 也就覆盖不到它（M11）；
 3. **资源迁移**：`Object3D.position/rotation/scale` 等字段的 JSON 要补 `__type__: 'Vector3'`，
-   用 `migrate-scene-json.mjs` 同类的脚本一次性转换，并由 `test/resourceFormatGuard.spec.ts` 守住（M12）。
+   用 `migrate-scene-json.mjs` 同类的脚本一次性转换，并由 `scripts/test/resourceFormatGuard.spec.ts` 守住（M12）。
 
 > 阶段 C 待验证项（不要默认可行）：带 `__type__` 的字段混进数据后，
 > ① `serialize` 是否会为它写出 `__type__`（取决于序列化器对字段类型的判断）；
@@ -412,7 +412,7 @@ R3 门禁的纯数据类名单取自 [gen-objectview-schema.mjs](../../scripts/g
 | M9 | `SmoothDamp` 隐式读 `Time.deltaTime`、隐式多输出 | `packages/math/src/geom` |
 | M10 | 冻结常量被当返回值共享（`Project` / `ProjectOnPlane`） | `packages/math/src/geom/Vector3.ts` |
 | M11 | 生成器的 `SCAN_DIRS` 不含 `packages/math/src/`，`Vector3` 等进不了 66 类名单（D1 选「声明」后必须扩） | [gen-objectview-schema.mjs](../../scripts/gen-objectview-schema.mjs) |
-| M12 | 既有场景资源的 `position`/`rotation`/`scale` 不带 `__type__`，D1 选「声明」后需一次性迁移 | `examples/resources` + 各包 `resource/`，守 `test/resourceFormatGuard.spec.ts` |
+| M12 | 既有场景资源的 `position`/`rotation`/`scale` 不带 `__type__`，D1 选「声明」后需一次性迁移 | `examples/resources` + 各包 `resource/`，守 `scripts/test/resourceFormatGuard.spec.ts` |
 
 ## 7. 分阶段计划
 
@@ -466,7 +466,7 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
    进产物的（`export * from '@feng3d/math'`），断言逐个核对「math 的每个带 `__type__` 的导出
    interface 都在产物里」，既防漏、又不改变产物来源面（理由与破坏实验见 §11.15 第 2 项）；
 5. 资源迁移：给既有场景资源的 `position` / `rotation` / `scale` 补 `__type__: 'Vector3'`（M12），
-   由 `test/resourceFormatGuard.spec.ts` 守住；同时验证 §5.9 的三个待验证项
+   由 `scripts/test/resourceFormatGuard.spec.ts` 守住；同时验证 §5.9 的三个待验证项
    （序列化是否写出、`Object.keys` 多键的遍历影响、面板交互）。
    **C 收尾已完成**（2 个文件 / 42 处，见 §11.15 第 3 项）；
 6. ✅ **C 收尾已完成**：删除 `check-imperative-construction.mjs` 的两处 math 豁免
@@ -592,7 +592,7 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 3. 43 个既有 spec 与新增纯函数用例全绿，覆盖率不低于门禁阈值；
 4. `Serialization` 对数值类型的往返测试覆盖（含 `{ __type__: 'Vector3', x, y, z }` 与 `{ __type__: 'Color4', … }` 两种形态）；
 5. 既有场景资源已迁移（`position` / `rotation` / `scale` 带上 `__type__: 'Vector3'`），
-   `test/resourceFormatGuard.spec.ts` 通过，编辑器面板对 `Vector3` 字段的读写正常；
+   `scripts/test/resourceFormatGuard.spec.ts` 通过，编辑器面板对 `Vector3` 字段的读写正常；
 6. `gen-objectview-schema.mjs` 的 `SCAN_DIRS` 已含 `packages/math/src/`，66 类名单包含第一批数值类型；
 7. 「math 内禁止新增 class」门禁已进 CI（第 2 条的全仓归零由此守住）——**C1 交付的是「19 个目标类型」那一版**
    （`check-math-no-class.mjs`，走 `prelint:ci` 钩子随 `npm run lint:ci` 进 CI，见 §11.7.1；基线归零即这些类型全数去 class）；
@@ -1199,7 +1199,7 @@ feng3d 自己的**纯数据接口**（`__type__` 必填、分量可选），不�
 | P4 | **`*Like` / 可写形状的定义位置对不对** | 每个类型的 `XxxLike` 必须在**自己的纯函数文件**里，不能在 class 文件里 | ⚠️ **`Vector3Like` / `WritableVector3Like` 在 `Vector3.ts`（class 文件）里**，必须搬到 `vector3.ts`；其余 16 个 ✅；`Ray3Like` 在 `matrix4x4.ts`（可接受）。**C-a 三个类型 ✅**：`EulerLike` / `WritableEulerLike` + `Euler` 在 `euler.ts`；`RectangleLike` / `WritableRectangleLike` / `IRectangle` + `Rectangle` 在 `rectangle.ts`；`TriangleGeometryLike` / `WritableTriangleGeometryLike` + `TriangleGeometry` 在 `triangleGeometry.ts`（class 文件已删除）。**C-b ✅**：`Color3` / `Color4` 与它们的 `*Like` 都在 `color/color{3,4}.ts`。**C-c ✅**：`Frustum` / `Sphere` / `Triangle3` / `Segment3` 四个带判别字段的接口分别落在 `frustum.ts` / `sphere.ts` / `triangle3.ts` / `segment3.ts`，与各自的 `*Like` / `Writable*Like` 同址。**C-d ✅**：`Line3` 落在 `line3.ts`（与 `Line3Like` 同址）；`Ray3Like` / `WritableRay3Like` 原在 `matrix4x4.ts` 的重复定义收成对 `line3` 的**类型别名**（`export type Ray3Like = Line3Like`）——它们是 C1 登记的**唯一一处「`*Like` 不在自己 ops 文件里」**（`Vector3Like` 是唯一的另一处，属 C-f）。**C-e ✅**：`Box3` / `Plane` / `Matrix3x3` / `Matrix4x4` / `Quaternion` 五个带判别字段的接口分别落在 `box3.ts` / `plane.ts` / `matrix3x3.ts` / `matrix4x4.ts` / `quaternion.ts`，与各自的 `*Like` / `Writable*Like` 同址；`Ray3Like` / `WritableRay3Like` 在 C-d 已收成 `line3` 的别名。**剩下 `Vector3Like` / `WritableVector3Like`（在 `Vector3.ts` class 文件里）以及 `Vector2Like` / `Vector4Like` 系 —— 全部属 C-f** |
 | P5 | **class 内还有没有「联合类型 + `instanceof`」残留成员**（A3 明确划归阶段 C，不是欠账） | 见 §11 进度表 A3 行 | **C-a 已做掉 3 个（含它们的传递依赖）**：`Line3.intersectWithLine3D`、`Segment3.intersectionWithLine`、`Triangle3.intersectionWithLine` 已纯函数化到新的 [intersection.ts](../../packages/math/src/geom/intersection.ts)，class 侧改为委托 + 装配回实例（判别改用 `'origin' in r` / `'p0' in r`）；连带 `Box3.toTriangles` → `box3ToTriangles`。**C-c 已把剩下的全部做掉**（class 也一并删除）：`Segment3` 的 `getLine`（→ `seg3GetLine`）/ `intersectionWithSegment`（→ `seg3IntersectionWithSegment`）/ `closestPointWithPoint`（→ `seg3ClosestPointWithPoint`）、`Triangle3` 的 `intersectionWithSegment`（→ `tri3IntersectionWithSegment`）/ `decomposeWith*`（→ `tri3DecomposeWithPoint` / `tri3DecomposeWithPoints` 留在 `triangle3.ts`，`tri3DecomposeWithSegment` / `tri3DecomposeWithLine` 落在 `intersection.ts`）。**「顶点就是原对象」的引用语义在纯数据形态下自然满足**（`{ p0, p1, p2 }` 直接装配引用），§11.7.7 担心的死结不存在。**C-d ✅**：`Line3.prototype.getPlane`（`Plane.ts` 末尾的 `MixinsLine3` 原型补丁）搬成 `plane.planeFromLine3`，`declare global` 里的 `MixinsLine3` 一并消失（见 §11.12.2）；`intersectWithLine3D` / `applyMatri4x4` 在 C-a / A3 已纯函数化。**C-e ✅**：`Box3.intersectsPlane`（原先「有意留在 class 内」）落成 `box3.box3IntersectsPlane`；`Quaternion` / `Matrix4x4` 的 `MixinsQuaternion` 原型补丁（`Quaternion.prototype.toMatrix`，定义在 `Matrix4x4.ts` 末尾）随两个 class 一起删除 —— 它的纯函数形态早已是 `matrix4x4.quatToMatrix4x4`，全仓可执行调用点 **0 处**（唯一一处在仓库根那份停滞快照 `src/math/geom/Matrix4x4.ts:395` 里，不在任何门禁 / 构建 / 测试范围内）。**`declare global` 里不再有 `MixinsLine3` / `MixinsQuaternion`** |
 | P6 | **`gen-objectview-schema.mjs` 的 `SCAN_DIRS` 是否已纳入 `packages/math/src/` 且 schema 重生成、diff 已核对** | `node scripts/gen-objectview-schema.mjs --check` | ✅ **C 收尾已结案——但定案不是「加目录」而是「加断言」**：`SCAN_DIRS` 仍不含 math（math 的类型是经 `feng3d` 的桶导出进产物的），新增断言逐个核对「math 的每个带 `__type__` 的导出 interface 都在产物里」（**渐变族落地后为 20 个全中**，产物 84 类 / 431 字段——C 收尾时点是 18 个 / 82 类 / 421 字段）。理由与破坏实验见 §11.7.8 的 N8 / §11.15 第 2 项 |
-| P7 | **既有场景资源的 `position` / `rotation` / `scale` 是否已补 `__type__: 'Vector3'`** | `test/resourceFormatGuard.spec.ts` | ✅ **C 收尾已完成**：`Object3D.position` / `rotation` / `scale` 三字段由内联匿名形状改为引用 `Vector3Like`（逐字段同形，等价替换）；`examples/resources/scene/Untitled.scene.json`（32 处）与 `packages/editor/resource/template/default.scene.json`（10 处）共 **42 处**用文本级插入补上 `__type__: 'Vector3'`（保持 Tab 缩进与键顺序）；`test/resourceFormatGuard.spec.ts` 新增反向守门用例（含「扫到的向量字段数 > 0」自证）。见 §11.15 第 3 项 |
+| P7 | **既有场景资源的 `position` / `rotation` / `scale` 是否已补 `__type__: 'Vector3'`** | `scripts/test/resourceFormatGuard.spec.ts` | ✅ **C 收尾已完成**：`Object3D.position` / `rotation` / `scale` 三字段由内联匿名形状改为引用 `Vector3Like`（逐字段同形，等价替换）；`examples/resources/scene/Untitled.scene.json`（32 处）与 `packages/editor/resource/template/default.scene.json`（10 处）共 **42 处**用文本级插入补上 `__type__: 'Vector3'`（保持 Tab 缩进与键顺序）；`scripts/test/resourceFormatGuard.spec.ts` 新增反向守门用例（含「扫到的向量字段数 > 0」自证）。见 §11.15 第 3 项 |
 | P8 | **纯函数层的契约测试是否够锁住行为**（class 删了之后测试只剩纯函数） | 各 `test/**/*Ops.spec.ts` 是否覆盖该类型的公共方法集合 | 部分：`vector3` 54 个函数只有 10 个用例（A1）、`matrix4x4` 65 个函数靠 A2c/A2d 的 105 个批量用例覆盖；**C 之前要按「函数数 vs 用例数」过一遍，否则删 class 会同时删掉等价网**（§5.8）。**C-e ✅**：五个 class 的规格文件全部改写为**同义纯函数用例**（`math/test` 14 个文件），断言逐条保留；`Matrix4x4.spec.ts` 里一条用 `vi.spyOn(Matrix4x4, 'fromScale')` 统计分配次数的**白盒用例**随 class 删除退场（它的可观察契约由紧邻的「appendScale == 左乘缩放矩阵」用例覆盖）；`Matrix3x3.spec.ts` / `Matrix4x4.spec.ts` / `Quaternion.spec.ts` / `box3.spec.ts` / `planeOps.spec.ts` 里的「class 结果 == 纯函数结果」接线用例改为「**新建（缺省 out）与就地（out 传自己）结果逐位一致**」 |
 | P9 | **`packages/editor/resource/template/libs/feng3d.d.ts` 那份 555 KB 打包快照** | §7 C 第 10 条的欠账 | ⚠️ **C 收尾结案为「本批不做，登记为独立议题」**：实测它是 **2022-08-24 的 v0.6.0 打包产物**，且与同目录 `template/app.js`（`feng3d.rs.init` / `camera.transform.z` / `new feng3d.Vector3()`）**内部自洽、整体停在 2022 年**。两个候选方案（补生成脚本 + 门禁 / 废弃快照改走 npm 依赖）的完整代价都是「模板项目现代化」，属独立迁移（理由见 §7 C 第 10 条的结案说明与 §11.15 第 4 项） |
 
@@ -1437,7 +1437,7 @@ C1 登记「`Serialization.ts` 的 4 处 `obj.constructor` 只验证过反序列
 | P4 | `*Like` / 可写形状的定义位置对不对 | ✅ `Color3Like` / `WritableColor3Like` 一直在 `color/color3.ts`、`Color4Like` / `WritableColor4Like` 一直在 `color/color4.ts`；本批把两个**带判别字段的接口**也落在同一文件，`index.ts` 的 `export * from './color/color3' / './color/color4'` 保持不变（消费方 `import { Color3 } from '@feng3d/math'` 一字不改） |
 | P5 | class 内还有没有「联合类型 + `instanceof`」残留成员 | ✅ 不适用（两个颜色 class 没有这类成员） |
 | P6 | `gen-objectview-schema.mjs` 的 `SCAN_DIRS` 纳入 math | ⬜ **本批未做**（仍不含 math）——那是 D1「声明」决策的连锁工作（§7 C 第 4 步）。本批实测 `--check` 通过且**逐字未变**（69 类 / 390 字段），说明没有任何地方依赖 math 的颜色 class 名 |
-| P7 | 既有资源的 `position` / `rotation` / `scale` 补 `__type__` | ⬜ 未做（§7 C 第 5 步 / M12）；`test/resourceFormatGuard.spec.ts` 本批全绿 |
+| P7 | 既有资源的 `position` / `rotation` / `scale` 补 `__type__` | ⬜ 未做（§7 C 第 5 步 / M12）；`scripts/test/resourceFormatGuard.spec.ts` 本批全绿 |
 | P8 | 纯函数层的契约测试是否够锁住行为 | ✅ 实测行覆盖率 `color3.ts` **95.65%**（44/46）、`color4.ts` **94.93%**（75/79），两者**函数覆盖率 100%**；class 删除后 spec 整文件改写（见 §11.10.2），全仓 2631 用例全绿、覆盖率门禁 4 项均高于阈值 |
 | P9 | 编辑器模板里的 555 KB `feng3d.d.ts` 快照 | ⬜ 仍未决（同 C-a 的登记，§7 C 第 10 条）；本批按「不扩大范围」未动。它现在更过时了（仍写着 `declare class Color3` / `Color4`） |
 
@@ -1536,7 +1536,7 @@ C1 登记「`Serialization.ts` 的 4 处 `obj.constructor` 只验证过反序列
 | P4 | `*Like` / 可写形状的定义位置对不对 | ✅ 八个 `*Like` / `Writable*Like` 一直就在各自的 ops 文件里（`Segment3` 在 `segment3.ts`、`Triangle3` 在 `triangle3.ts`、`Sphere` 在 `sphere.ts`、`Frustum` 在 `frustum.ts`），本批把四个**带判别字段的接口**也落在同一文件 |
 | P5 | class 内还有没有「联合类型 + `instanceof`」残留成员 | ✅ **本批清空**（见 §11.11.2）：`intersectionWithSegment` / `decomposeWith*` / `getLine` / `closestPointWithPoint` 全部纯函数化 |
 | P6 | `gen-objectview-schema.mjs` 的 `SCAN_DIRS` 纳入 math | ⬜ **本批仍未做**（`SCAN_DIRS` 仍是 feng3d + particlesystem + terrain）。但**产物确实变了**：`--check` 报 69 类 / 390 字段 → **73 类 / 398 字段**，多出来的正是本批四个接口。原因是 **`feng3d/src/index.ts` 的 `export * from '@feng3d/math'`**——生成器遍历的是「模块的导出符号」，`symbol.declarations[0]` 落在 math 文件里也会被收（C-a 的 `66 → 69` 就是同一条路径，见 §11.7.3 的条 2「桶消费者是隐藏引用的主要来源」与 commit `c7cb3483b` 的说明）。**所以 P6 的连锁工作已被这条路径部分满足，扫描范围本身仍应显式登记**——留给 C 收尾决策 |
-| P7 | 既有资源的 `position` / `rotation` / `scale` 补 `__type__` | ⬜ 未做（§7 C 第 5 步 / M12）；`test/resourceFormatGuard.spec.ts` 本批全绿 |
+| P7 | 既有资源的 `position` / `rotation` / `scale` 补 `__type__` | ⬜ 未做（§7 C 第 5 步 / M12）；`scripts/test/resourceFormatGuard.spec.ts` 本批全绿 |
 | P8 | 纯函数层的契约测试是否够锁住行为 | ✅ 四个类型的 spec 全部**整文件改写**（`Frustum.spec.ts` 8、`frustumOps.spec.ts` 7、`sphere.spec.ts` 20、`sphereOps.spec.ts` 9、`Segment3.spec.ts` 5、`segment3Ops.spec.ts` 11、`Triangle3.spec.ts` 14、`triangle3Ops.spec.ts` 22、`a3CrossTypeOps.spec.ts` 24、`Box3.spec.ts` 全绿），断言逐条保留并新增新函数的确定性用例（`seg3GetLine` / `seg3ClosestPointWithPoint` / `tri3ContainsPoint` / `tri3DecomposeWithPoint(s)` / `sphereIntersectsBox` / `tri3IntersectionWithSegment` 的退化分支） |
 | P9 | 编辑器模板里的 555 KB `feng3d.d.ts` 快照 | ⬜ 仍未决（同 C-a / C-b 的登记，§7 C 第 10 条）；本批按「不扩大范围」未动。它现在更过时了（仍写着 `declare class Frustum` / `Sphere` / `Triangle3` / `Segment3`） |
 
@@ -1629,7 +1629,7 @@ C1 登记「`Serialization.ts` 的 4 处 `obj.constructor` 只验证过反序列
 | P4 | `*Like` / 可写形状的定义位置对不对 | ✅ `Line3Like` / `WritableLine3Like` 一直在 `line3.ts`；`Ray3Like` / `WritableRay3Like` 原在 `matrix4x4.ts`（与 `Line3Like` **逐字段同形**的重复定义），本批收成对 `line3` 的**类型别名**（名字保留、消费方零改动）；`Line3` 接口落在 `line3.ts` |
 | P5 | class 内还有没有「联合类型 + `instanceof`」残留成员 | ✅ **本批清空**（§11.12.2）：`getPlane` 原型补丁 → `planeFromLine3`；`intersectWithLine3D` / `applyMatri4x4` 在 C-a / A3 已纯函数化，本批只是把 class 摘掉。**`declare global` 里的 `MixinsLine3` 一并消失** |
 | P6 | `gen-objectview-schema.mjs` 的 `SCAN_DIRS` 是否已纳入 math | ⬜ **本批仍未做**（`SCAN_DIRS` 仍是 feng3d + particlesystem + terrain）。产物按实测变了：`--check` 报 **73 类 / 398 字段 → 74 类 / 400 字段**（+1 类 = `Line3`，+2 字段 = `origin` / `direction`）——又是 `feng3d/src/index.ts` 的 `export * from '@feng3d/math'` 那条桶导出路径（C-c-4）。**`Ray3` 没有进表**：生成器只认 `interface` 声明，`export type Ray3 = Line3` 被跳过 |
-| P7 | 既有资源的 `position` / `rotation` / `scale` 补 `__type__` | ⬜ 未做（同 C-a / C-b / C-c 的登记）；`test/resourceFormatGuard.spec.ts` 全绿 |
+| P7 | 既有资源的 `position` / `rotation` / `scale` 补 `__type__` | ⬜ 未做（同 C-a / C-b / C-c 的登记）；`scripts/test/resourceFormatGuard.spec.ts` 全绿 |
 | P8 | 纯函数层的契约测试是否够锁住行为 | ✅ `line3Ops.spec.ts` 8 个用例（删掉 2 条**只对 class 成立**的用例：静态工厂的 origin 引用身份、class 委托接线；新增 1 条「装配成 `Line3` 接口要显式补 `__type__`」，并顺手锁住「`Ray3` 也是 `Line3` ⇒ 判别字段同为 `'Line3'`」）；`planeOps.spec.ts` 新增 `planeFromLine3` 用例；`a3CrossTypeOps.spec.ts` 的 `applyMatri4x4` 三条用例改写成 `mat4TransformRay`（期望值仍是手算）；`Line3.spec.ts` 删除 |
 | P9 | 编辑器模板里的 555 KB `feng3d.d.ts` 快照 | ⬜ 仍未决（同 C-a / C-b / C-c 的登记）；它现在更过时了（仍写着 `declare class Line3` 与 `Line3.prototype.getPlane`）。**本批按「不扩大范围」未动**，也未动 `packages/editor/resource/threejs/three.js`（three.js 自带 `Line3`，与本仓无关） |
 
@@ -1722,7 +1722,7 @@ math/test 22 个 + feng3d/src 39 个 + editor/src 26 个 + particlesystem 3 个 
 | **P4** | `*Like` / 可写形状的定义位置 | ✅ 五个接口与各自的 `*Like` 同址（见 §11.13.1）。**P4 的清单因此只剩 C-f 的 `Vector3Like` / `WritableVector3Like`（在 `Vector3.ts` class 文件里，删它前必须先搬进 `vector3.ts`）以及 `Vector2Like` / `Vector4Like` 系** |
 | **P5** | class 内还有没有「联合类型 + `instanceof`」残留成员 | ✅ 五个 class 都没有；本批另外收口了 `Box3.intersectsPlane`、`Quaternion.prototype.toMatrix`（`MixinsQuaternion`）两条跨文件边（见 §11.13.2）。**`declare global` 从本批起不再含任何 math 几何类型的原型补丁** |
 | **P6** | `gen-objectview-schema.mjs` 的 `SCAN_DIRS` 是否已纳入 `packages/math/src/` 且 schema 重生成 | 🔶 **意图已达成，但走的是桶通道**：`SCAN_DIRS` 仍是 `feng3d/src` + `particlesystem/src` + `terrain/src` 三项，**没有** `packages/math/src`；但 `feng3d/src/index.ts` 的 `export * from '@feng3d/math'` 让生成器经 `getExportsOfModule` **收到了五个 math 接口**——本批实测面板条目 **74 → 79 个类型 / 400 → 412 个字段**（`node scripts/gen-objectview-schema.mjs --check` 通过）。**若将来有 math 类型不被 feng3d 桶导出，就会漏进面板**，所以「把 `packages/math/src` 加进 `SCAN_DIRS`」仍应作为 C 收尾的核对项（见 §11.13.6） |
-| **P7** | 既有场景资源的 `position` / `rotation` / `scale` 是否已补 `__type__: 'Vector3'` | ⬜ 未动（`Vector3` 属 C-f；`test/resourceFormatGuard.spec.ts` 本批全绿） |
+| **P7** | 既有场景资源的 `position` / `rotation` / `scale` 是否已补 `__type__: 'Vector3'` | ⬜ 未动（`Vector3` 属 C-f；`scripts/test/resourceFormatGuard.spec.ts` 本批全绿） |
 | **P8** | 纯函数层的契约测试是否够锁住行为 | ✅ 五个 class 的规格文件全部改写为同义纯函数用例（`math/test` 22 个文件改动），断言逐条保留；三条「class vs 纯函数」接线用例改为「新建 vs 就地」自洽用例；一条 `vi.spyOn` 白盒用例随 class 退场（见 §11.7.7 的 P8 行）。`math` 分包覆盖率 83.6 → **83.0**、文件 62/71 → **57/66**（删掉 5 个源文件后按实测更新了 `docs/CI.md` §1.3） |
 | **P9** | `packages/editor/resource/template/libs/feng3d.d.ts` 那份 555 KB 打包快照 | ⬜ 未决（C 收尾项，见 §11.13.6）。**本批未动它**——它是旧快照，里面的 `Matrix4x4` / `Quaternion` class 声明与本批无关（不在任何门禁 / 构建路径上） |
 
@@ -1774,7 +1774,7 @@ math/test 22 个 + feng3d/src 39 个 + editor/src 26 个 + particlesystem 3 个 
 |---|---|---|
 | R3 的两处 math 豁免（`SKIP_PACKAGES` / `CLASS_PROVIDERS`） | 本批后只剩 `Vector2` / `Vector3` / `Vector4` 三个 class 是判据对象（C-e-7） | 删完 C-f 后收回豁免；同时把 `check-math-no-class` 的基线收紧到 `entries: {}`（当前 3） |
 | `gen-objectview-schema.mjs` 的 `SCAN_DIRS` | 仍是三项，**没有** `packages/math/src`；本批靠 `feng3d` 桶导出间接收到五个 math 接口（P6） | 把 `packages/math/src` 显式加进 `SCAN_DIRS`（或明确记录「经桶导出即可」并加一条断言：math 的每个带 `__type__` 接口都必须出现在生成产物里） |
-| 资源 `__type__`（`position` / `rotation` / `scale` 补 `__type__: 'Vector3'`） | ⬜ 未做（P7） | 属 C-f（`test/resourceFormatGuard.spec.ts` 反向守） |
+| 资源 `__type__`（`position` / `rotation` / `scale` 补 `__type__: 'Vector3'`） | ⬜ 未做（P7） | 属 C-f（`scripts/test/resourceFormatGuard.spec.ts` 反向守） |
 | `packages/editor/resource/template/libs/feng3d.d.ts`（555 KB 打包快照） | ⬜ 未决（P9） | 补生成脚本 + 门禁，或废弃该快照 |
 | `check-toplevel-new.mjs` 基线 | **本批已收紧到 86**（C-e-6） | C-f 删完 `Vector*` 后再收紧一次；顺手清理 C-e-8 记的历史欠账要单独确认 |
 | §12 的四处文档 | 见 §12 表 | 全部留到 C 收尾一次性同步（`SERIALIZATION_MIGRATION.md` §2 / §4 S1 / §6、`ARCHITECTURE_V2.md` §3.1 R3 行、`AGENTS.md` §15 R3 执行者描述、本文 §11 进度表） |
@@ -1875,7 +1875,7 @@ C-e 只给「带 `elements` 的矩阵」加了分支，**`{ x, y, z }` 纯数据
 | P4 | `*Like` / 可写形状的定义位置对不对 | ✅ **19/19 全部到位**：`Vector3Like` / `WritableVector3Like` 从 class 文件 `Vector3.ts` 搬进 `vector3.ts`（**本批的硬前置，先做**）；`Vector2Like` / `Vector4Like` 本来就在各自 ops 文件里。至此 §11.7.7 登记的**两处例外全部消除**；`Ray3Like` / `WritableRay3Like` 在 C-d 已是 `line3` 的类型别名 |
 | P5 | class 内还有没有「联合类型 + `instanceof`」残留成员 | ✅ `Vector2` / `Vector3` / `Vector4` 的**方法体没有** `Vector` 家族联合 + `instanceof`（唯一的 `instanceof` 是 P2 那两处，均属外部消费方）；`declare global` 里 C-d / C-e 之后已无 `MixinsLine3` / `MixinsQuaternion`，本批也没有新增原型补丁 |
 | P6 | `gen-objectview-schema.mjs` 的 `SCAN_DIRS` 是否已纳入 `packages/math/src/` | ⬜ **仍未显式纳入**（见 §11.14.6 的 C-f-5，属 C 收尾项；本批产物仍靠 `feng3d/src/index.ts` 的桶导出「绕道」收到三个 math 接口） |
-| P7 | 既有场景资源的 `position` / `rotation` / `scale` 是否已补 `__type__: 'Vector3'` | ⬜ **未做**（C 收尾项，`test/resourceFormatGuard.spec.ts` 反向守）。**本批有意不顺手做**：`Object3D.position` 等字段目前仍是内联匿名形状 `{ readonly x; readonly y; readonly z }`（不是 `Vector3`），给它们加判别字段会让「字段缺省值 / 序列化 / 响应式代理」三处同时动——那是一次独立的资源迁移，混在删 class 的这一批里会让 review 无法分辨回归来源 |
+| P7 | 既有场景资源的 `position` / `rotation` / `scale` 是否已补 `__type__: 'Vector3'` | ⬜ **未做**（C 收尾项，`scripts/test/resourceFormatGuard.spec.ts` 反向守）。**本批有意不顺手做**：`Object3D.position` 等字段目前仍是内联匿名形状 `{ readonly x; readonly y; readonly z }`（不是 `Vector3`），给它们加判别字段会让「字段缺省值 / 序列化 / 响应式代理」三处同时动——那是一次独立的资源迁移，混在删 class 的这一批里会让 review 无法分辨回归来源 |
 | P8 | 纯函数层的契约测试是否够锁住行为 | ✅ 三个 `vector*Ops.spec.ts` 都在本批前就有契约用例，本批又给新增的 11 个纯函数补了「缺省 out / 就地 out 一致」与「退化分支」断言；三个 class 规格文件改写为同义纯函数用例后，**没有任何一条断言被删掉**（只改写法；`Vector4.applyMatrix4x4` 那条靠 `instanceof Vector4` 的接线用例改成「就地与新建两种 out 一致」） |
 | P9 | `packages/editor/resource/template/libs/feng3d.d.ts` 那份 555 KB 打包快照 | ⬜ 仍未决（C 收尾项）。注意本批的 `new VectorN(` 台账里它与 `feng3d.js` 一起占 536 处——**它是「残留量为 0」这一结论必须说明的口径边界** |
 
@@ -1976,7 +1976,7 @@ math 包内 0 处、外部 0 处新增，说明 C-a…C-f 的迁移确实是干�
   带 `position` / `rotation` / `scale` 的对象字面量 **42 处**（`examples/resources/scene/Untitled.scene.json` 32
   + `packages/editor/resource/template/default.scene.json` 10），全部补 `__type__: 'Vector3'`。
   用**文本级插入**（Tab 缩进与键顺序逐字保持），迁移脚本自带「命中数 == 对象字面量数」的自证；
-- **反向守门**：`test/resourceFormatGuard.spec.ts` 新增用例，递归遍历全部资源 json，凡这三个键的值形如
+- **反向守门**：`scripts/test/resourceFormatGuard.spec.ts` 新增用例，递归遍历全部资源 json，凡这三个键的值形如
   `{ x, y, z }` 就必须带 `__type__: 'Vector3'`，并断言「扫到的字段数 > 0」（防止 0 违规只是没扫到）。
   实测前：42 处缺字段；迁移后 0 处。
 

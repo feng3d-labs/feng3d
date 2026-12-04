@@ -63,7 +63,7 @@
 | 机制 | 位置 | 做什么 |
 |---|---|---|
 | 漏标检测 | `scripts/check-issue-priority.mjs` | 列出全部开放 issue，**任何一条没有 `优先级-*` 标签、或带多于一个优先级标签，都以非零码退出**并逐条列出 |
-| 离线自检 | `test/IssuePriority.spec.ts` | 用固定的 issue 数据（含"无标签"「多标签」样例）断言判定结果，不需要网络与凭据 |
+| 离线自检 | `scripts/test/IssuePriority.spec.ts` | 用固定的 issue 数据（含"无标签"「多标签」样例）断言判定结果，不需要网络与凭据 |
 
 拉取真实数据需要 GitHub 凭据（脚本用 `gh api`，或 `--from <file>` 从本地 JSON 读，便于离线调试与测试）。
 
