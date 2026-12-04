@@ -19,11 +19,11 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 |---|---|
 | `packages/feng3d/src/**/*.spec.ts` | 引擎主包测试与源码同目录（该包无独立 `test/`） |
 | `packages/*/test/**/*.spec.ts` | 其余 19 个子包的测试 |
-| `test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
+| `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
 **当前基线：303 个测试文件 / 3392 个测试用例全部通过**（本机实测，vitest 5.0.2；补测试后请同步本行与 §2.1）。
 本行原先记的是「234 / 2709」、§2.1 第 12 步记的是「252 / 2843」——**两处长期互不一致**（每次都只同步一处），
-issue #652 落地时（新增 `test/r2ModuleScope.spec.ts` 的 46 条用例）按实测把两处一起对齐；
+issue #652 落地时（新增 `scripts/test/r2ModuleScope.spec.ts` 的 46 条用例）按实测把两处一起对齐；
 issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-verifier-wiring.mjs` 的条数断言同步。
 
 这批测试同时产出覆盖率并校验阈值（issue #74），见 §1.3。
@@ -241,7 +241,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > 实测经过（本机，2026-10-05）：
 > 1. 在 `WGPUTexture` 构造函数里打点（写文件），跑全量单元测试 ⇒ **命中 0 次**——即
 >    `packages/webgpu/src/caches/*` 里那 29 个文件（30 处 `ChainMap` 缓存）**此前没有任何测试真正执行过**；
-> 2. 同一份 lazy 化代码、**不放**新增用例 `test/r2LazyChainMaps.spec.ts` ⇒ 这些文件仍被报成
+> 2. 同一份 lazy 化代码、**不放**新增用例 `scripts/test/r2LazyChainMaps.spec.ts` ⇒ 这些文件仍被报成
 >    `119/119`、`61/61`、`28/28`（**满覆盖**）、`webgpu` 包行覆盖率 60.5；
 > 3. 放回该用例（它直接 `import` 这 30 个类并断言懒分配语义）⇒ 这些文件落到 `17/118`、`23/61`、`11/28`
 >    （**函数级真实数据**），`webgpu` 包行覆盖率 40 上下（40.1，取 rebase 到最新 master 后的实测）。
@@ -354,7 +354,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 
 | # | 步骤 | 命令 | 规范 | 拦什么 |
 |---|---|---|---|---|
-| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（21 条宿主门禁，见 §2.2）」，再跑 eslint（覆盖 `packages/` + `scripts/` + `test/`，`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
+| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（21 条宿主门禁，见 §2.2）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
 | 2 | 文档相对链接 | `node scripts/check-docs-links.mjs` | ——（文档，非 R 编号） | 仓库内相对链接失效即失败（外链与页内锚点不查） |
 | 3 | effect 盘点 | `node scripts/check-effect-inventory.mjs` | R5 | `EFFECT_INVENTORY.md` 与实际 `effect(` 调用点**按文件比对数量**，脱节即失败 |
 | 4 | 模块级副作用 | `node scripts/check-module-side-effects.mjs --strict` | R2 | **AST 判据**（issue #614；与第 16 步共用 `scripts/r2-module-scope.mjs`）——模块顶层 / 类 **`static` 字段与 `static` 块** / **模块级调用回调**（含**顶层 IIFE**、多行声明、对象字面量、缩进的顶层块）里的：① 缓存创建（空参 / 只有泛型实参的 `new Map/WeakMap/Set/WeakSet()`，外加**项目自有**的 `new ChainMap()`——`ChainMap` 是 webgpu 的链式字典、不套空参限制）；② 启动型调用（定时器 / rAF / ticker 启动）；③ `globalThis` 写入。**新增即失败**（已实测的存量按 `scripts/toplevel-new-baseline.json` 冻结放行）；应用入口按 `ENTRY_FILES` 清单**整类**豁免 |
@@ -523,7 +523,7 @@ PR 合并前 rebase 到最新 master（a61f05454）时，基线再降到 **125**
 7 个已改键的**共同等价性**：改动只把「缓存容器的分配时机」从 **import 期**推迟到**首次访问**，
 容器种类、键类型、全部读写点、以及 `destroyCall` 里的清理点都没动；首次访问多一次 `null` 检查，
 之后每次访问与改动前完全一致（命中同一个 `Map` / `WeakMap` / `WeakSet` 实例）。
-行为回归由新增的 `test/r2LazyCaches.spec.ts` 守（4 个用例：断言私有存储**调用前为 `null`、调用后非 `null`**、
+行为回归由新增的 `scripts/test/r2LazyCaches.spec.ts` 守（4 个用例：断言私有存储**调用前为 `null`、调用后非 `null`**、
 同一输入两次调用拿回同一实例、监听表照常参与事件路由），读写路径另由
 `packages/{event,reactivity,webgpu}` 的既有用例覆盖。
 
@@ -563,11 +563,11 @@ PR 合并前 rebase 到最新 master（a61f05454）时，基线再降到 **125**
 - **清理路径**：每个类的 `destroyCall(() => { Xxx.map.delete(key); ... })` 走的是 `Xxx.map` getter，
   而构造器里已经 `Xxx.map.set(key, this)` 走过同一个 getter ⇒ 拿到的是**同一个容器实例**，
   `delete` 落在同一张表上；实例从未创建过时其 `destroyCall` 也不会注册，不产生"提前建表"的新分支。
-  `test/r2LazyChainMaps.spec.ts` 用例 ④ 专守这条（`destroy()` 后 `map.get(key)` 变 `undefined`、再取是新实例）；
+  `scripts/test/r2LazyChainMaps.spec.ts` 用例 ④ 专守这条（`destroy()` 后 `map.get(key)` 变 `undefined`、再取是新实例）；
 - `ChainMap` 以 `WeakMap` 为底，除 `size` 外无全局状态，lazy 化不影响弱引用语义；
 - **不动的部分**：`WGPUBindGroup.gpuBindGroupMap`（GPU 侧绑定组缓存，只增不减）与其余 29 处改法完全一致。
 
-行为回归：新增 `test/r2LazyChainMaps.spec.ts`（4 个用例）——① 30 处私有存储在 import 期都为 `null`；
+行为回归：新增 `scripts/test/r2LazyChainMaps.spec.ts`（4 个用例）——① 30 处私有存储在 import 期都为 `null`；
 ② 首次访问才建容器且两次访问同一实例；③ 用最小假 device 走 20 个真实入口
 （`getInstance` / `getGPUBindGroupLayout` / `getGPUShaderModule` 等），断言同一输入两次调用同一实例、
 不同 device 各建一份；④ `destroy()` 后清理路径仍作用在同一容器上。
@@ -775,13 +775,13 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 
 | 层 | 位置 | 守什么 | 覆盖的失效模式 |
 |---|---|---|---|
-| 判据层单测 | `test/r2ModuleScope.spec.ts` | 4 类模块级上下文的分类、**顶层 IIFE 的剥括号**、入口清单反向校验、基线读取、`collectModuleLevel*` 的收集口径（每个上下文都有正/反例） | 判据形状写错 |
+| 判据层单测 | `scripts/test/r2ModuleScope.spec.ts` | 4 类模块级上下文的分类、**顶层 IIFE 的剥括号**、入口清单反向校验、基线读取、`collectModuleLevel*` 的收集口径（每个上下文都有正/反例） | 判据形状写错 |
 | 脚本内联合成样例自检 | `check-module-side-effects.mjs`（13 条）、`check-toplevel-new.mjs`（12 条） | 合成片段直接喂进判据，"该报的报、不该报的不报"；**启动时先跑、失败即 exit 1**（`--update` 之前就拦下） | 改判据时手滑 / 单点回归 |
 | 名单一致性断言 | `check-module-side-effects.mjs` 启动时（`checkCacheNameLists`） | 脚本侧 `CACHE_NAMES` / `PROJECT_CACHE_NAMES` 与规则层 `CACHE_CONSTRUCTORS`、`check-editor-module-effects.mjs` 的 `MUTABLE_MODULE_CACHE` **集合相等**；不一致即 exit 1 并打印两侧差异 | #606 / #647 反复踩的名单漂移 |
 
 **⚠️ 脚本内自检的局限（如实写清，别当万能）**：自检与被测判据**同文件同进程**，判据写错时自检会
 **一起错**——它发现不了"两处都错"（判据与自检共享同一个错误理解，例如两边都以为"不剥括号"才对）。
-它防的是**单点回归**；判据形状本身靠 `test/r2ModuleScope.spec.ts`（独立文件、独立进程、断言的是行为）。
+它防的是**单点回归**；判据形状本身靠 `scripts/test/r2ModuleScope.spec.ts`（独立文件、独立进程、断言的是行为）。
 `scripts/probe-r2-blindspots.mjs` 的 `CACHE_RE` **刻意不在名单比对的范围内**：它要冻结历史读数，
 跟着门禁一起改会让"上一批 / 这一批"的读数不可比（理由见该脚本文件头）。
 
@@ -807,7 +807,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 
 - 公共判据 `scripts/scan-volume.mjs`：`describeScanVolume`（纯函数）+ `assertScanVolume`（不达标即 exit 1）。
   阈值优先表达「**应为正数**」（`min` 默认 1），**不写死具体数字**——具体数字会随仓库变大而过期；
-- 判据层用例 `test/scanVolume.spec.ts`（27 条）：纯函数分支 + 子进程断言「扫到 0 个 → 退出码非 0」
+- 判据层用例 `scripts/test/scanVolume.spec.ts`（27 条）：纯函数分支 + 子进程断言「扫到 0 个 → 退出码非 0」
   + **合成临时仓库**跑 8 个真实脚本（空 `packages/`、空 `packages/editor/src`，以及把
   `check-docs-links.mjs` 复制进不含 `.md` 的目录）+ 11 个脚本的接线断言。第二批新接的 5 个
   断言都排在**读清单 / 基线之前**，于是空扫描根就能干净驱动，测试不必铺那些产物；
@@ -825,10 +825,10 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 
 #### 做法 4：退出码回归（临时仓库 + `spawnSync`，本批新增）
 
-判据层单测（`test/r2ModuleScope.spec.ts`）与脚本内的合成样例自检都**在各自进程里**断言判据结果，
-**不经过 `process.exit`**；`test/scanVolume.spec.ts` 的合成 cwd 也只证明了「扫描量自证」这一条退出码。
+判据层单测（`scripts/test/r2ModuleScope.spec.ts`）与脚本内的合成样例自检都**在各自进程里**断言判据结果，
+**不经过 `process.exit`**；`scripts/test/scanVolume.spec.ts` 的合成 cwd 也只证明了「扫描量自证」这一条退出码。
 于是「判据命中 → 真的 `exit 1`」这条接线此前只能靠人读代码。本批新增
-`test/gateExitCodes.spec.ts`（7 条），用 `mkdtempSync` 造临时仓库 + `spawnSync(process.execPath, ...)` 跑完整脚本：
+`scripts/test/gateExitCodes.spec.ts`（7 条），用 `mkdtempSync` 造临时仓库 + `spawnSync(process.execPath, ...)` 跑完整脚本：
 
 | 脚本 | 用例 | 断言 |
 |---|---|---|
@@ -1205,7 +1205,7 @@ feng3d-editor@0.7.2       eslint-plugin-feng3d@0.6.2 …
 **第二段：自动变更说明。** `gh release create --notes-file` 与 `--generate-notes` 互斥，所以自动说明由脚本调
 `POST /repos/{owner}/{repo}/releases/generate-notes` 取回后拼在台账之后（PR 归类、贡献者）。取不到时标注「（未能生成自动变更说明）」而不是静默省略；该接口失败不影响发布流程。
 
-生成器只输出 markdown，不碰网络之外的东西，单元测试见 `test/ReleaseNotes.spec.ts`。
+生成器只输出 markdown，不碰网络之外的东西，单元测试见 `scripts/test/ReleaseNotes.spec.ts`。
 
 配置位置：仓库 Settings → Secrets and variables → Actions。
 
@@ -1232,7 +1232,7 @@ node scripts/sync-gitee.mjs             # 需要时推送并复核
 
 退出码 0 表示两侧一致。失败结论与"下一步该做什么"由
 [`scripts/sync-utils/gitee-sync.mjs`](../scripts/sync-utils/gitee-sync.mjs) 生成（纯函数，单测在
-`test/GiteeSync.spec.ts`）：保护分支、认证失败、网络不可达会给出三条不同的可操作提示，
+`scripts/test/GiteeSync.spec.ts`）：保护分支、认证失败、网络不可达会给出三条不同的可操作提示，
 认不出的失败也有兜底文案，不会只丢一句 "push failed"。
 
 > 注：Gitee 的 **API** 凭据在本机不可用（`GET /api/v5/...` 返回 401 `Access token does not exist`），
@@ -1252,7 +1252,7 @@ node scripts/check-issue-priority.mjs --from tmp/issues-open.json
 ```
 
 判定逻辑在 [`scripts/issue-utils/issue-priority.mjs`](../scripts/issue-utils/issue-priority.mjs)
-（纯函数，单测在 `test/IssuePriority.spec.ts`）；档位定义与定级流程见
+（纯函数，单测在 `scripts/test/IssuePriority.spec.ts`）；档位定义与定级流程见
 [ISSUE_PRIORITY.md](./ISSUE_PRIORITY.md)。
 
 > 「漏标」不是假想问题：建立这套机制时实测抓到 **#337 没有优先级标签**——而它是在同一个会话里

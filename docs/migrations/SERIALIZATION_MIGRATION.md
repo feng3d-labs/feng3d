@@ -159,7 +159,7 @@ Scene JSON  { "__type__": "Object3D", "name": "...", "position": {...}, "rotatio
 > 注：脚本的设计是"首次运行把源文件重命名为 `*.legacy.json`，之后从备份读"，所以它**不是幂等的**——
 > 对已经是纯数据格式的文件再跑一次会把 `position`/`rotation` 当普通字段丢弃。要重跑请先从 git 历史取回旧文件。
 
-守卫：`test/resourceFormatGuard.spec.ts`（3 个用例）
+守卫：`scripts/test/resourceFormatGuard.spec.ts`（3 个用例）
 
 - 扫描 `examples/resources` 与各包 `resource/` 下的 json，断言除 `*.legacy.json`（迁移输入备份）外**不含 `__class__`**；
 - 断言 examples 的场景确实能被 `serialization.deserialize` 加载出结构（`Object3D` 根 + `Scene` 组件 + `Main Camera` 上的 `PerspectiveCamera`），而不是"文件看着干净就算数"；

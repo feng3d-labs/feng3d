@@ -34,7 +34,7 @@
 
 | 差异 | 影响 | 处置 |
 |---|---|---|
-| 生成风格不同 | `vec4<f32>` vs `vec4f`、结构体大括号换行、成员名小写、`let`/`var` 选择、常量折叠、广播折叠 | **不要求逐字节一致**；用 `test/tslWgslParity.spec.ts` + `scripts/tsl-parity-baseline.json` 的规范化基线守住「意外变化即失败」 |
+| 生成风格不同 | `vec4<f32>` vs `vec4f`、结构体大括号换行、成员名小写、`let`/`var` 选择、常量折叠、广播折叠 | **不要求逐字节一致**；用 `scripts/test/tslWgslParity.spec.ts` + `scripts/tsl-parity-baseline.json` 的规范化基线守住「意外变化即失败」 |
 | 采样器展开成两个绑定 | `<name>_texture`（纹理）+ `<name>`（采样器）——与手写常见的「sampler 在前」顺序相反 | 数据侧 `bindingResources` 按 TSL 键名写（#711 第三批） |
 | varying 的 `@location` 按**使用顺序**自动分配 | 与手写不一致会整体插值错位 | 一律显式传 location（#711 第十三批） |
 | 中间值只写 TS `const` 会被内联展开 | 改变矩阵乘法的浮点结合顺序 → 像素差；`var_()` 也不等价（实测截图 4845 → 4883 字节） | 中间值一律 `let_()`（#711 第二批的关键实践） |
