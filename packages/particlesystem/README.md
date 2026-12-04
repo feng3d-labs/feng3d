@@ -8,7 +8,7 @@
   每帧由 `ParticleSystem._syncRenderData` 并入 `renderObject.vertices` 并用 `Buffer.writeBuffers` 增量上传；
   材质是引擎内置的 `ParticleMaterial`（`packages/feng3d/src/materials/ParticleMaterial.ts`），
   着色器见 `packages/feng3d/src/shaders/particleMaterial.ts`（手写 WGSL）。
-- **示例**：[`examples/src/particlesystem/`](../../examples/src/particlesystem) ——
+- **示例**：[`examples/src/particlesystem/`](../feng3d/examples/src/particlesystem) ——
   `ParticleBasicTest`（基础发射）/ `ParticleAdditiveTest`（加性混合火焰）/ `ParticleShapesTest`（三种发射形状）。
 - **文档**：https://feng3d.com/particlesystem
 

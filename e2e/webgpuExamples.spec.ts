@@ -10,7 +10,7 @@ import { WEBGPU_EXAMPLES } from './webgpuExamples.config';
  * 再与基线严格像素对比。基线在 **master** 上生成（`--update-snapshots`），
  * 于是"跑通"就等于"与 TSL 化之前逐像素一致"。
  *
- * 运行：`npx playwright test --config playwright.webgpu-examples.config.ts`
+ * 运行：`npx playwright test --config e2e/playwright.webgpu-examples.config.ts`
  * 生成/更新基线：在上面的命令后加 `--update-snapshots`（**必须在 master 上跑**）。
  */
 for (const spec of WEBGPU_EXAMPLES)

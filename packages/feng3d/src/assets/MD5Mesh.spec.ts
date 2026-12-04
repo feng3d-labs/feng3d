@@ -9,7 +9,7 @@ import type { MD5Joint, MD5Mesh, MD5Vertex, MD5Weight } from './MD5Mesh';
  *
  * 以 Vite 的 `?raw` 形式导入，避免在 `packages/feng3d` 的 strict 配置里引入 node 类型。
  */
-import meshText from '../../../../examples/resources/hellknight/hellknight.md5mesh?raw';
+import meshText from '../../../../packages/feng3d/examples/resources/hellknight/hellknight.md5mesh?raw';
 
 /** 解析结果缓存（懒初始化） */
 let cachedMesh: MD5Mesh | undefined;

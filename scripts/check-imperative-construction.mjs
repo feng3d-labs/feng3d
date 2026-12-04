@@ -77,7 +77,7 @@ const BASELINE = join(ROOT, 'scripts', 'imperative-construction-baseline.json');
 const SCHEMA_FILE = 'packages/editor/src/vue-app/objectview/generated/dataTypeSchema.ts';
 
 /** 扫描范围：引擎本体 + 示例 + webgpu 的示例 */
-const SCAN_DIRS = ['packages', 'examples'];
+const SCAN_DIRS = ['packages'];
 
 /** 跳过的目录（与 check-toplevel-new.mjs 对齐） */
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp']);
@@ -323,7 +323,7 @@ if (stats)
 
     for (const key of found)
     {
-        // `packages/xxx/...` 取到包名；`examples/...` 取到 examples
+        // `packages/xxx/...` 取到包名（示例现在也在 `packages/feng3d/examples` 下）
         const parts = key.split('/');
         const area = parts[0] === 'packages' ? parts.slice(0, 2).join('/') : parts[0];
 

@@ -2,7 +2,7 @@ import { defineConfig, devices } from 'playwright/test';
 import { fileURLToPath } from 'node:url';
 
 // ESM 下没有 __dirname，手动构造
-const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 const PORT = 3110;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
@@ -29,7 +29,7 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
  *   npm run test:e2e:editor
  */
 export default defineConfig({
-    testDir: './e2e',
+    testDir: '../../e2e',
     // 只跑编辑器用例，避免把 examples 的视觉回归也拉进来
     testMatch: /editor\.spec\.ts$/,
     fullyParallel: false,
@@ -75,6 +75,6 @@ export default defineConfig({
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         timeout: 300_000,
-        cwd: __dirname,
+        cwd: ROOT,
     },
 });

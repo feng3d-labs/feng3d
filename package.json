@@ -6,8 +6,7 @@
     "description": "Feng3D monorepo 根（workspace root）；feng3d 引擎包本身在 packages/feng3d/",
     "workspaces": [
         "packages/*",
-        "packages/*/examples",
-        "examples"
+        "packages/*/examples"
     ],
     "scripts": {
         "clean": "rimraf lib dist public",
@@ -26,7 +25,7 @@
         "test:workspaces": "npm run test --workspaces --if-present",
         "test:ui": "vitest --ui",
         "test:e2e": "playwright test",
-        "test:e2e:editor": "playwright test --config playwright.editor.config.ts",
+        "test:e2e:editor": "playwright test --config packages/editor/playwright.config.ts",
         "test:e2e:full": "cross-env E2E_TIER=full playwright test",
         "test:e2e:full:update": "cross-env E2E_TIER=full playwright test --update-snapshots",
         "test:e2e:ui": "playwright test --ui",
@@ -38,11 +37,11 @@
         "prelint": "npm run build --workspace eslint-plugin-feng3d",
         "gates:host": "node scripts/check-editor-host.mjs && node scripts/check-bridge-relay.mjs && node scripts/check-bridge-socket.mjs && node scripts/check-bridge-security.mjs && node scripts/check-editor-workspace.mjs && node scripts/check-editor-host-config.mjs && node scripts/check-editor-host-options.mjs && node scripts/check-editor-host-methods.mjs && node scripts/check-editor-host-batch.mjs && node scripts/check-editor-boot.mjs && node scripts/check-editor-plugin-tree.mjs && node scripts/check-editor-project-build.mjs && node scripts/check-editor-project-publish.mjs && node scripts/check-editor-publish-files.mjs && node scripts/check-runtime-half-deps.mjs && node scripts/check-runtime-artifact.mjs && node scripts/editor-singleton-survey.mjs && node scripts/check-editor-no-project-script.mjs && node scripts/check-editor-project-shape.mjs && node scripts/check-editor-dead-code.mjs && node scripts/check-verifier-wiring.mjs && node scripts/check-doc-workflow-refs.mjs",
         "prelint:ci": "npm run build --workspace eslint-plugin-feng3d && node scripts/check-math-no-class.mjs && node scripts/check-readonly-array-fields.mjs && node scripts/check-pure-modules.mjs && node scripts/check-register-logic-factory.mjs && node scripts/check-feng3d-barrel-exports.mjs && node scripts/check-global-slot-writes.mjs && npm run gates:host",
-        "lint": "eslint \"packages/feng3d/src/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"test/**/*.ts\"",
+        "lint": "eslint \"packages/feng3d/src/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"scripts/test/**/*.ts\"",
         "prelint:examples": "node scripts/check-examples-imports.mjs",
-        "lint:examples": "eslint \"examples/src/**/*.ts\" --max-warnings 0",
-        "lint:ci": "eslint \"packages/feng3d/src/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"test/**/*.ts\" --max-warnings 0",
-        "lintfix": "eslint \"packages/feng3d/src/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"test/**/*.ts\" --fix",
+        "lint:examples": "eslint \"packages/feng3d/examples/src/**/*.ts\" --max-warnings 0",
+        "lint:ci": "eslint \"packages/feng3d/src/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"scripts/test/**/*.ts\" --max-warnings 0",
+        "lintfix": "eslint \"packages/feng3d/src/**/*.ts\" \"packages/**/*.ts\" \"scripts/**/*.mjs\" \"scripts/test/**/*.ts\" --fix",
         "docs": "npm run docs --workspace feng3d",
         "release:packages": "node scripts/release-packages.mjs",
         "release:dry-run": "node scripts/release-packages.mjs --dry-run",

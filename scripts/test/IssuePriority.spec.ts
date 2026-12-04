@@ -4,7 +4,7 @@ import {
     evaluateIssuePriorities,
     formatPriorityReport,
     labelNames,
-} from '../scripts/issue-utils/issue-priority.mjs';
+} from '../issue-utils/issue-priority.mjs';
 
 /**
  * issue 优先级标签的判定（issue #286）。

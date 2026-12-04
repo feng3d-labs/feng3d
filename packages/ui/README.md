@@ -31,7 +31,7 @@ feng3d 引擎的 UI 库。原先在独立外仓（https://gitee.com/feng3d/ui）
   永远贴在屏幕上；
 - **`WorldSpace`**：用 `cameraUniforms.u_viewProjection` 投影，宿主 `Object3D` 的位置 / 旋转 / 缩放
   就是"这块 UI 摆在 3D 的哪里"——UI 会随它下面的 3D 物体一起转、一起随相机移动。
-  示例见 [examples/src/ui/WorldSpaceUITest.ts](../../examples/src/ui/WorldSpaceUITest.ts)，
+  示例见 [examples/src/ui/WorldSpaceUITest.ts](../feng3d/examples/src/ui/WorldSpaceUITest.ts)，
   回归测试见 [test/worldSpace.spec.ts](test/worldSpace.spec.ts)。
 
 世界空间有两条约定：

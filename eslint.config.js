@@ -190,7 +190,7 @@ export default [
   // 与"库模块不得有 import 副作用"（R2）不冲突——所以这里只关掉该条自研规则，
   // 响应式命名等纪律仍生效（issue #77）。
   {
-    files: ['examples/**/*.ts'],
+    files: ['packages/feng3d/examples/**/*.ts'],
     ...js.configs.recommended,
     plugins: {
       '@typescript-eslint': tsPlugin,
@@ -205,7 +205,7 @@ export default [
   },
   // scripts/ 与 test/ 下的代码运行在 Node 里（issue #350）。
   //
-  // 上面几个带 files 的块分别只匹配 `**/*.ts`、`**/*.spec.ts`、`examples/**/*.ts`，都覆盖不到 `.mjs`；
+  // 上面几个带 files 的块分别只匹配 `**/*.ts`、`**/*.spec.ts`、`packages/feng3d/examples/**/*.ts`，都覆盖不到 `.mjs`；
   // 而 `js.configs.recommended` 虽然没有 files 限制（对所有文件生效），却不含 node globals
   // ——于是任何用了 `process` / `readFileSync` 的 `.mjs` 都会报一片 `no-undef`（实测 502 个）。
   // 另注意 `test/**/*.ts` 虽然命中了上面的 spec 块，那个块里也只有测试与浏览器的 globals，

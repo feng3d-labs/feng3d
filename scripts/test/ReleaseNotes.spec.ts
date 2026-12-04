@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildNotes, composeReleaseNotes, fetchGeneratedNotes } from '../scripts/release-utils/release-notes.mjs';
+import { buildNotes, composeReleaseNotes, fetchGeneratedNotes } from '../release-utils/release-notes.mjs';
 
 /**
  * Release 正文生成器的单元测试。

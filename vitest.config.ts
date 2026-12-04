@@ -5,7 +5,7 @@ export default defineConfig({
     // 设置测试环境
     test: {
         globals: true,
-        // 扫描范围：主仓 src/、各子包 test/ 与仓库根 test/。
+        // 扫描范围：主仓 src/、各子包 test/ 与仓库级 scripts/test/。
         // **子包 src/ 下的测试文件不扫**：那里曾有一批"开发期副本"（如
         // `packages/reactivity/src/*.spec.ts`，与 `test/` 下重复且已双向分叉），
         // 已按 issue #101 把其中独有的用例合并进 `test/` 并删除副本——所以 `test/` 是唯一来源，
@@ -13,7 +13,7 @@ export default defineConfig({
         include: [
             'packages/feng3d/src/**/*.spec.ts',
             'packages/*/test/**/*.spec.ts',
-            'test/**/*.spec.ts',
+            'scripts/test/**/*.spec.ts',
         ],
         // 只排除构建产物与依赖，不再按子包排除：
         // packages/shortcut（依赖浏览器全局 self）与 packages/terrain（依赖 WebGPU 全局
@@ -25,7 +25,7 @@ export default defineConfig({
             '**/lib/**',
             '**/public/**',
         ],
-        setupFiles: ['./vitest.setup.ts'],
+        setupFiles: ['./scripts/vitest.setup.ts'],
         // 慢测试（webgpu ChainMap 性能基线）单独放宽超时，避免 CI 机器抖动导致误报
         testTimeout: 30000,
         // 覆盖率（issue #74）：include 让「没被任何测试触及的文件」也进分母，否则它们

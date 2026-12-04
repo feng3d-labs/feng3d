@@ -188,7 +188,7 @@ describe('GLTFLoader 材质因子（issue #96 第一步）', () =>
 
 describe('GLTFLoader 真实资源 collision-world.glb（自带 1 个 material）', () =>
 {
-    const glbPath = new URL('../../../examples/resources/collision-world.glb', import.meta.url);
+    const glbPath = new URL('../../../packages/feng3d/examples/resources/collision-world.glb', import.meta.url);
     const fileBuffer = readFileSync(glbPath);
     const result = parseGLB(fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength));
 

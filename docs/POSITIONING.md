@@ -68,7 +68,7 @@
 | 大坐标（GIS / 地球尺度） | — | **能力缺口**：需补 Floating Origin + F64 矩阵 |
 
 **这是已实测能力，不是希望**：5000 对象静态场景 220ms/帧 → vsync 附近；
-computed 求值 16→0/帧；实际提交 4.5/s→0（见 [BENCHMARK_BASELINE.md](../BENCHMARK_BASELINE.md)）。
+computed 求值 16→0/帧；实际提交 4.5/s→0（见 [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md)）。
 
 ### 2.3 场景 3：需要「存盘即等价」的工具链
 
@@ -169,7 +169,7 @@ computed 求值 16→0/帧；实际提交 4.5/s→0（见 [BENCHMARK_BASELINE.md
 
 | 论断 | 来源 |
 |---|---|
-| 静态场景 0 求值 / 0 提交；5000 对象 220ms → vsync | [BENCHMARK_BASELINE.md](../BENCHMARK_BASELINE.md) + 本次复测 |
+| 静态场景 0 求值 / 0 提交；5000 对象 220ms → vsync | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) + 本次复测 |
 | three.js `ObjectLoader` 白名单 `switch`、自定义类不可往返 | `references/three.js/src/loaders/ObjectLoader.js:844-1117`（本地 0.185.0 源码） |
 | three.js 每帧全树遍历 + 排序 | `references/three.js/src/core/Object3D.js:1176-1210`、`src/renderers/WebGLRenderer.js:1689,249` |
 | PlayCanvas 需 Editor 工程格式 | PlayCanvas 官方 Assets / parsers 文档 |

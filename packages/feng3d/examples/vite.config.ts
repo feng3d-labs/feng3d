@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // 直接从源码相对引入：error-logger 是在 vite 配置加载时（Node 环境）运行的插件，
 // 不能走 package.json 入口（其指向 .ts 源码，Node 无法直接执行）。
 // 相对引入会被 vite 的 esbuild 配置打包器内联转译，无需构建 lib/。
-import { errorLoggerPlugin } from '../packages/error-logger/src/index.ts';
+import { errorLoggerPlugin } from '../../error-logger/src/index.ts';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -21,10 +21,10 @@ const SHADER_EXTENSIONS = ['glsl', 'wgsl', 'vert', 'frag', 'vs', 'fs'];
  */
 function getWorkspacePackageNames(): string[]
 {
-    return readdirSync(resolve(__dirname, '../packages'), { withFileTypes: true })
+    return readdirSync(resolve(__dirname, '../..'), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => `@feng3d/${entry.name}`)
-        .filter((name) => existsSync(resolve(__dirname, `../packages/${name.slice('@feng3d/'.length)}/src/index.ts`)));
+        .filter((name) => existsSync(resolve(__dirname, `../../${name.slice('@feng3d/'.length)}/src/index.ts`)));
 }
 
 /**
@@ -83,7 +83,7 @@ function feng3dSourceResolve(): Plugin
             const matched = /^@feng3d\/([\w.-]+)$/.exec(source);
             if (!matched) return null;
 
-            const entry = resolve(__dirname, `../packages/${matched[1]}/src/index.ts`);
+            const entry = resolve(__dirname, `../../${matched[1]}/src/index.ts`);
 
             return existsSync(entry) ? entry : null;
         },
@@ -97,8 +97,8 @@ export default defineConfig({
     assetsInclude: ['**/*.gltf'],
     resolve: {
         alias: {
-            // feng3d 是 workspace 成员包（源码在 ../packages/feng3d/src），优先解析到源码而非 node_modules 里的旧 dist
-            feng3d: fileURLToPath(new URL('../packages/feng3d/src/index.ts', import.meta.url)),
+            // feng3d 是 workspace 成员包（源码在 ../../feng3d/src），优先解析到源码而非 node_modules 里的旧 dist
+            feng3d: fileURLToPath(new URL('../../feng3d/src/index.ts', import.meta.url)),
         },
     },
     server: {

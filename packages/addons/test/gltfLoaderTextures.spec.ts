@@ -250,7 +250,7 @@ describe('GLTFLoader 纹理索引链（issue #96：只解析来源，不加载�
 
 describe('GLTFLoader 真实资源 collision-world.glb（自带 1 个 texture，无 samplers）', () =>
 {
-    const glbPath = new URL('../../../examples/resources/collision-world.glb', import.meta.url);
+    const glbPath = new URL('../../../packages/feng3d/examples/resources/collision-world.glb', import.meta.url);
     const fileBuffer = readFileSync(glbPath);
     const result = parseGLB(fileBuffer.buffer.slice(fileBuffer.byteOffset, fileBuffer.byteOffset + fileBuffer.byteLength));
 

@@ -9,8 +9,8 @@ import { getMD5AnimJoint, parseMD5Anim } from './MD5Anim';
  *
  * 以 Vite 的 `?raw` 形式导入，避免在 `packages/feng3d` 的 strict 配置里引入 node 类型。
  */
-import standText from '../../../../examples/resources/hellknight/stand.md5anim?raw';
-import initialText from '../../../../examples/resources/hellknight/initial.md5anim?raw';
+import standText from '../../../../packages/feng3d/examples/resources/hellknight/stand.md5anim?raw';
+import initialText from '../../../../packages/feng3d/examples/resources/hellknight/initial.md5anim?raw';
 
 /**
  * 手工构造的极小 `.md5anim`：精确验证「flags 未覆盖的分量必须回退 baseframe」。

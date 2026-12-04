@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
  * 示例的端到端测试据此校验「运行期无 ❌ error」——这条断言**与环境无关**（不需要 GPU），
  * 因此在 CI 里也有效：页面脚本抛错、WebGPU 校验失败、着色器编译失败都会落到这里。
  */
-const LOGS_DIR = path.join(fileURLToPath(new URL('.', import.meta.url)), '..', 'examples', 'logs');
+const LOGS_DIR = path.join(fileURLToPath(new URL('.', import.meta.url)), '..', 'packages', 'feng3d', 'examples', 'logs');
 
 // 说明：`e2e/examples.spec.ts` 里有一份等价的内联实现（它先于本文件存在，且被 220 个示例的
 // 基线套件共享）。这里抽出来供新的 `particlesystem.spec.ts` 复用；合并两者需要重跑整套基线，

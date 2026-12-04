@@ -276,10 +276,10 @@ check('★ check-toplevel-new 的判据自检条数与 §2.1.2 声称的一致�
     toplevelNewSelfChecks === 12,
     `实测 ${toplevelNewSelfChecks ?? `读不到（${lastRunError ?? '无错误信息'}）`} 条`);
 
-check('★ test/r2ModuleScope.spec.ts 存在，且 it( 条数与 §2.1.2 声称的一致（52）',
+check('★ scripts/test/r2ModuleScope.spec.ts 存在，且 it( 条数与 §2.1.2 声称的一致（52）',
     (() =>
     {
-        const path = resolve(ROOT, 'test/r2ModuleScope.spec.ts');
+        const path = resolve(ROOT, 'scripts/test/r2ModuleScope.spec.ts');
 
         if (!existsSync(path)) return false;
 
@@ -287,16 +287,16 @@ check('★ test/r2ModuleScope.spec.ts 存在，且 it( 条数与 §2.1.2 声称�
     })(),
     (() =>
     {
-        const path = resolve(ROOT, 'test/r2ModuleScope.spec.ts');
+        const path = resolve(ROOT, 'scripts/test/r2ModuleScope.spec.ts');
 
         if (!existsSync(path)) return '文件不存在';
 
         return `实测 ${(readFileSync(path, 'utf8').match(/\bit\(/g) ?? []).length} 条 it(`;
     })());
 
-check('★ test/coverageProviderMerge.spec.ts 存在（§2.1.2 把它列为 coverage provider 的回归保护）',
-    existsSync(resolve(ROOT, 'test/coverageProviderMerge.spec.ts')),
-    existsSync(resolve(ROOT, 'test/coverageProviderMerge.spec.ts')) ? '存在' : '**不存在**');
+check('★ scripts/test/coverageProviderMerge.spec.ts 存在（§2.1.2 把它列为 coverage provider 的回归保护）',
+    existsSync(resolve(ROOT, 'scripts/test/coverageProviderMerge.spec.ts')),
+    existsSync(resolve(ROOT, 'scripts/test/coverageProviderMerge.spec.ts')) ? '存在' : '**不存在**');
 
 // ---------- 结论 ----------
 

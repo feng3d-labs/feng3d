@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, mergeConfig } from 'vitest/config';
-import base from './vitest.config';
+import base from '../vitest.config';
 
 /**
  * 在 **git worktree** 里跑全量覆盖率时使用（仓库根的正常 `npm run test:coverage` 不受影响）：
  *
  * ```bash
- * npm run test:coverage -- --config vitest.worktree.config.ts
+ * npm run test:coverage -- --config scripts/vitest.worktree.config.ts
  * node scripts/coverage-by-package.mjs --check
  * ```
  *
@@ -29,7 +29,7 @@ import base from './vitest.config';
  * 补全后，本地读数与 CI 只剩 `path` 一行的**真实平台差异**（本地 90.9 / CI 90.2），
  * 详见 `docs/CI.md` §1.3 表下的说明。
  */
-const ROOT = fileURLToPath(new URL('.', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 export default mergeConfig(base, defineConfig({
     resolve: {

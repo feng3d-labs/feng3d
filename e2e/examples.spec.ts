@@ -25,7 +25,7 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url));
  *
  * AGENTS.md 规范要求改代码后检查运行日志；这里同步校验示例运行期无 ❌ error。
  */
-const LOGS_DIR = path.join(__dirname, '..', 'examples', 'logs');
+const LOGS_DIR = path.join(__dirname, '..', 'packages', 'feng3d', 'examples', 'logs');
 
 /**
  * 读取最新一个 frontend_*.log，返回其中 level 为 error 的行（含 '❌'）。

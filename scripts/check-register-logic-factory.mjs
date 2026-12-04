@@ -43,7 +43,7 @@ const ts = require('typescript');
 const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp', '.temp', 'coverage']);
 const PACKAGE_SUBDIRS = ['src', 'test'];
-const EXTRA_ROOTS = ['examples/src', 'test'];
+const EXTRA_ROOTS = ['packages/feng3d/examples/src', 'scripts/test'];
 
 /** 收集一个目录下的所有 TS 文件（跳过生成物目录与隐藏目录） */
 function collectTsFiles(dir, out)
