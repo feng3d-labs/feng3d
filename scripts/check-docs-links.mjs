@@ -32,7 +32,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** 不参与扫描的目录（构建产物、依赖、vendored 第三方源码） */
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'lib', 'public', 'coverage', '.verify', '.playwright-mcp', 'tmp']);
 /** vendored 第三方目录（相对仓库根，用 / 分隔） */
-const SKIP_PATHS = ['packages/editor/libs'];
+const SKIP_PATHS = [
+    'packages/editor/libs',
+    // 官网静态快照：文档里的链接是 docsify 路由（含 `/_images/...` 这种站点根路径），
+    // 不是仓库内相对路径，按仓库相对解析必然误报（见 packages/feng3d.com/README.md）
+    'packages/feng3d.com',
+];
 
 function isSkipped(abs)
 {

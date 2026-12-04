@@ -1,0 +1,17 @@
+{
+  "name": "feng3d.com",
+  "version": "0.1.0",
+  "private": true,
+  "description": "feng3d 官网（http://feng3d.com）的静态站点源码快照：docsify 外壳 + docs/ 文档源 + libs/ 运行时依赖。同步自 https://gitee.com/feng3d/feng3d.com。",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/feng3d/feng3d.com.git"
+  },
+  "feng3d": {
+    "snapshotFrom": "https://gitee.com/feng3d/feng3d.com",
+    "snapshotCommit": "b4d84bcf3de093b63fd9806fa3d9af3b47980923",
+    "snapshotDate": "2020-09-16",
+    "note": "只导入站点源码，见同目录 README.md；构建产物（api/editor/examples/feng3d）未随仓库导入。"
+  }
+}

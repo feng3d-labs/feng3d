@@ -1,0 +1,27 @@
+<html>
+
+<head>
+    <title>My first feng3d app</title>
+</head>
+
+<body>
+    <script src="https://unpkg.com/feng3d"></script>
+    <script>
+        window.onload = function ()
+        {
+            var engine = new feng3d.Engine();
+            var cube = feng3d.gameObjectFactory.createCube();
+            cube.transform.z = 4;
+            cube.transform.y = -1;
+            engine.scene.gameObject.addChild(cube);
+
+            feng3d.ticker.onframe(() =>
+            {
+                cube.transform.ry++;
+            });
+            
+        }
+    </script>
+</body>
+
+</html>

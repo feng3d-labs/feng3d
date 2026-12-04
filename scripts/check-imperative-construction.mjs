@@ -80,7 +80,11 @@ const SCHEMA_FILE = 'packages/editor/src/vue-app/objectview/generated/dataTypeSc
 const SCAN_DIRS = ['packages'];
 
 /** 跳过的目录（与 check-toplevel-new.mjs 对齐） */
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp']);
+/**
+ * 跳过的目录名（与 check-toplevel-new.mjs 对齐）。
+ * `feng3d.com` 是官网静态快照，`docs/_media/` 下的示例工程 `.ts` 不属本仓源码。
+ */
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp', 'feng3d.com']);
 
 const args = process.argv.slice(2);
 const update = args.includes('--update');

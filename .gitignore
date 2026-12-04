@@ -85,3 +85,10 @@ packages/editor/public/editor.patch.json
 
 # playwright 输出目录（临时产物）
 .verify/webgpu-examples-output/
+
+# packages/feng3d.com 是官网静态快照（见其 README.md）：
+# docsify 的 libs/docsify/lib/ 是站点运行必需，但会被上面的通用 lib/ 规则误伤，这里逐级取消排除。
+!packages/feng3d.com/libs/
+!packages/feng3d.com/libs/docsify/
+!packages/feng3d.com/libs/docsify/lib/
+!packages/feng3d.com/libs/docsify/lib/**

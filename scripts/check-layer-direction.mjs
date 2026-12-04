@@ -59,6 +59,12 @@ for (const layer of LAYERS)
     for (const pkg of layer.packages) LEVEL_OF.set(pkg, layer.level);
 }
 
+/**
+ * 不属于引擎依赖图的 workspace 包（不参与 R1 分层）。
+ * 目前只有官网静态快照 `packages/feng3d.com`（见其 README.md）。
+ */
+const NON_ENGINE_DIRS = new Set(['feng3d.com']);
+
 /** 收集 workspace 包名 → 依赖集合 */
 function collectPackages()
 {
@@ -69,6 +75,7 @@ function collectPackages()
     for (const dir of readdirSync(join(ROOT, 'packages'), { withFileTypes: true }))
     {
         if (!dir.isDirectory()) continue;
+        if (NON_ENGINE_DIRS.has(dir.name)) continue;
 
         const pkgFile = join(ROOT, 'packages', dir.name, 'package.json');
 

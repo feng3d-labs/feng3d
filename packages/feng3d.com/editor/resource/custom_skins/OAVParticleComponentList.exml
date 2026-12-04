@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<e:Skin class="OAVParticleComponentList" xmlns:e="http://ns.egret.com/eui" xmlns:w="http://ns.egret.com/wing">
+	<e:Group id="group" x="0" y="0" width="100%">
+
+
+		<e:layout>
+		<e:VerticalLayout horizontalAlign="justify" gap="-1"/>
+		</e:layout>
+	</e:Group>
+</e:Skin>
