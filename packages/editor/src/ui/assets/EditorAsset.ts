@@ -122,7 +122,7 @@ export class EditorAsset
     /**
      * 根据资源编号获取文件
      *
-     * @param assetId 文件路径
+     * @param assetId 资源编号（uuid，不是文件路径——路径用 {@link getAssetByPath}）
      */
     getAssetByID(assetId: string)
     {

@@ -61,32 +61,51 @@ export class ReadRS
 
     /**
      * 初始化
+     *
+     * 打开已有目录时分两步：先反序列化资源库，再**逐个从 `.meta` 恢复 `assetId`**，
+     * 最后才按 id 建索引（`#686` 阶段 B3）。
      */
     async init()
     {
+        let allAssets: FileAsset[] | undefined;
         try
         {
             const object = await this.fs.readObject(this.resources);
             if (object)
             {
-                const allAssets: FileAsset[] = <any>serialization.deserialize(object as any);
-                //
-                allAssets.forEach((asset) =>
-                {
-                    // 设置资源系统
-                    asset.rs = this as any;
-                    // 新增映射
-                    this.addAsset(asset);
-                });
-            }
-            else
-            {
-                await this.createAsset(getAssetTypeClass('folder'), this.rootPath, undefined, undefined);
+                allAssets = <any>serialization.deserialize(object as any);
             }
         }
         catch
         {
+            // 资源库不存在 / 读不出来：按空目录处理（下面会创建根文件夹）
+            allAssets = undefined;
+        }
+
+        if (!allAssets)
+        {
             await this.createAsset(getAssetTypeClass('folder'), this.rootPath, undefined, undefined);
+
+            return;
+        }
+
+        // **先恢复 id、再建索引**：`.meta` 是持久层权威，资源库里的 id 可能缺失。
+        // 顺序反了会让 `_idMap` 按 `undefined` 建键，整个目录的资源互相覆盖成一条
+        // —— 这正是「一整个目录首次打开」与「单个资源读取」的差别（#686 阶段 B3）。
+        //
+        // 恢复是逐资源一次读（宿主 FS 下就是一次往返），所以**并发**：这些读互不依赖，
+        // 串行在几十个资源的目录上就是几十趟 HTTP（`ReadFS.readStrings` 的注释是同一理由）。
+        await Promise.all(allAssets.map(async (asset) =>
+        {
+            // 设置资源系统
+            asset.rs = this as any;
+            await asset.restoreAssetId();
+        }));
+
+        // 新增映射（此时每个资源都有可用 id 了）
+        for (const asset of allAssets)
+        {
+            this.addAsset(asset);
         }
     }
 
@@ -179,7 +198,9 @@ export class ReadRS
      */
     async readAsset(id: string)
     {
-        const asset = this.getAssetById(id);
+        // 这里对「不存在」有明确的兜底（warn 并返回 undefined），属于既有 API 契约，
+        // 所以用不抛的入口；`getAssetById` 的「不存在即抛」由调用方按语义自行选择（#686）。
+        const asset = this.getAssetByIdOrNull(id);
         if (!asset)
         {
             console.warn(new Error(`不存在资源 ${id}`), asset);
@@ -250,9 +271,36 @@ export class ReadRS
     /**
      * 获取指定编号资源
      *
+     * **不存在时抛出带 id 的 Error**，不静默返回 `undefined`（`#686` 阶段 B 验收的负例）。
+     * 静默 `undefined` 会让调用方拿到"半个结果"，而错误现场离真正原因很远
+     * —— 递归调用链里尤其难查。
+     *
+     * 需要「探测资源是否存在」的调用方（例如删除后判断、可选查找）请用
+     * {@link getAssetByIdOrNull}，不要靠捕获异常。
+     *
      * @param id 资源编号
      */
-    getAssetById(id: string)
+    getAssetById(id: string): FileAsset
+    {
+        const asset = this._idMap[id];
+
+        if (!asset)
+        {
+            throw new Error(`不存在资源：${id}`);
+        }
+
+        return asset;
+    }
+
+    /**
+     * 获取指定编号资源；不存在时返回 `undefined`
+     *
+     * 给「探测存在性」的调用方用（`#686`）：这类调用点本来就要处理「查不到」，
+     * 抛异常会让正常控制流变成异常控制流。
+     *
+     * @param id 资源编号
+     */
+    getAssetByIdOrNull(id: string): FileAsset | undefined
     {
         return this._idMap[id];
     }

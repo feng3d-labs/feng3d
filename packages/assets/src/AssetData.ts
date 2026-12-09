@@ -17,7 +17,8 @@ export class AssetData
     @serialize
     get assetName(): string
     {
-        const asset = ReadRS.rs.getAssetById(this.assetId);
+        // 资源还没挂到资源树上时查不到 —— 这是「可选查找」，用不抛的入口（#686）
+        const asset = ReadRS.rs.getAssetByIdOrNull(this.assetId);
         if (asset)
         {
             return asset.fileName;

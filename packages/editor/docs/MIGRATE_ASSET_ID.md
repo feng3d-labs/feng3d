@@ -17,7 +17,7 @@
 | id 落盘 | `ReadRS.ts:113` `asset.meta = { guid: assetId, … }` → `FileAsset.ts:292` 写 `${assetPath}.meta` | ✅ **通道已有** |
 | 预览通道 | `FileAsset.ts:314` `` return `previews/${this.assetId}.png` `` | ✅ **已按 id 命名** |
 | 序列化引用 | `AssetData.ts:120` `assetPropertySign = 'assetId'`；`:131` `obj.assetId = asset.assetId`；`:143` `getLoadedAssetData(object.assetId)` | ✅ **写的就是 id，不是路径** |
-| **读取恢复** | `FileAsset.ts` 的 `readMeta()` | ✅ **已修（阶段 B1，2026-10-05）**：现在从 `meta.guid` 恢复，缺 `guid` 时生成并补写 |
+| **读取恢复** | `FileAsset.ts` 的 `readMeta()` | ✅ **已修（阶段 B1/B3，2026-10-05）**：现在从 `meta.guid` 恢复；缺 `guid` 或整个 `.meta` 不存在时保留已有 id（没有才生成）并补写。打开**整目录**时由 `ReadRS.init()` 逐个恢复后才建索引 |
 
 **全仓 `assetId` 只有两处被赋值**（`grep 'assetId\s*=[^=]'`）：
 
@@ -80,8 +80,9 @@
 |---|---|---|
 | ~~**B1**~~ ✅ **已完成（2026-10-05）** | 读取时恢复 id：`readMeta()` 用 `meta.guid` 设 `assetId`，缺 `guid` 时生成并**补写** | ✅ `packages/assets/test/assetIdRestore.spec.ts` 两条：**同一性**（写下去的就是读回来的）+ 老资源补写后**再读还是同一个 id**。**并做过翻转验证**：把实现改成返回错值时两条都变红 |
 | ~~**B2**~~ ✅ **已完成（2026-10-05）** | 移动时 `.meta` 跟着走 | ✅ `packages/assets/test/readWriteRS.spec.ts` 的「完整移动流程」用例：**位置真的变了** / 旧 `.meta` 没了 / 新 `.meta` 在且 **guid 不变** / **id 不变**。**查下来机制本来就对**（`metaPath` 从 `assetPath` 派生，`delete()` 删旧、`write()` 写新）——**真正坏的是新路径本身算错了**：`moveAsset` 用尚未修改的 `parentAsset` 算，等于「删掉再写回原处」。判据**先红后绿**，红的原文记在同批 PR 里 |
-| ~~**B3**~~ ✅ **核心已随 B1 落地（2026-10-05）** | 老资源补 `.meta` | B1 的 `readMeta()` 在 `guid` 缺失时就**当场生成并补写**，判据「**再读一次还是同一个 id**」正是这一条的验收。**仍待做**的是「一整个目录首次打开」的集成用例（现在验的是单个资源） |
+| ~~**B3**~~ ✅ **已完成（2026-10-05）** | 老资源补 `.meta`（**目录级**） | 单个资源那条由 B1 的 `readMeta()` 承担。**整目录**这条在 2026-10-05 补齐：`ReadRS.init()` 反序列化 `resource.json` 后**先逐个从 `.meta` 恢复 / 补齐 `assetId`、再建索引**（新公开方法 `FileAsset.restoreAssetId()`）；`.meta` 整个不存在时也补出整份。判据见 `packages/assets/test/openProjectDirectory.spec.ts`：造一个「老目录」（资源库无 id + 一个 `.meta` 缺 guid + 一个没有 `.meta`），首次打开后 4 个资源 id **互不相同**且都能按 id 查回、两份 `.meta` 都被补写；**第二次打开（资源库仍无 id）读回同一批 id** —— 这一条证明 `.meta` 是持久层权威。**红→绿**：实现前同一条用例红在「资源全挤在 `'undefined'` 一个键上，`getAllAssets()` 长度为 1」。**降级边界**：`.meta` **读不出来**时（`HttpFS` 对 404 直接 reject，与"不存在"分不开）**不**当成「缺 `.meta`」去补写（那会覆盖可能真实存在的 guid），只保留/生成内存 id 并 warn；补写失败（只读 FS）同样只 warn、不中断项目打开 |
 | ~~**B4**~~ ✅ **已完成（2026-10-05）** | 引用与路径解耦（原写「发布时按 id 重写引用」） | ✅ **查下来不需要实现**：`AssetData.serialize` 写出的只有 `{ __class__, assetId }`（`:120/131`），**引用里根本没有路径**；反序列化按 id 查（`:143` → `:154` → `idAssetMap`）。所以改名 / 移动**天然**不影响引用，**只要 id 本身稳定**（那是 B1 的事）。判据见 `packages/assets/test/assetIdRestore.spec.ts` 的「引用是 id 而不是路径」：改掉 `assetPath` 之后序列化结果**逐字节不变** + 按 id 仍解得开。**并做过翻转验证**：往序列化里加一个 `assetPath` 时该用例变红（红在「逐字节等价」那条）|
+| ~~**B5**~~ ✅ **已完成（2026-10-05）** | 不存在 id 的**指名报错**（issue 阶段 B 验收的负例） | `ReadRS.getAssetById(id)` 改为**不存在即抛 `Error('不存在资源：<id>')`**，不再静默返回 `undefined`；需要「探测存在性」的调用方走新增的 `ReadRS.getAssetByIdOrNull(id)`——已改用它：`AssetData.assetName`（资源未挂树）、`FileAsset.deleteFile`（删后探测）、`InspectorView` 的保存路径；`ReadRS.readAsset` 的「warn + undefined」既有契约保持不变（它自己已指名）。判据见 `openProjectDirectory.spec.ts` 的「不存在 id 的指名报错」四条（抛错带 id / `OrNull` 返回 `undefined` / 已有 id 正常返回 / `readAsset` 仍 warn）。**红→绿**：实现前第一条红在「不抛」、第二条红在「方法不存在」 |
 
 **B1 是解锁点**：#274 的项目目录布局（`scenes/` / `scripts/` / `assets/`）与 #278 的混合体拆分
 都等它 —— 因为在 id 会丢的前提下，**任何"把目录重新组织一遍"的动作都在冒丢引用的风险**。
@@ -113,3 +114,20 @@
 > 不是重做序列化格式，而是**补上恢复 + 让 `.meta` 跟着文件走 + 给老资源补写**。
 
 **这条更正建议由需求方确认**：如果确认，阶段 B 的工作量大约是一两批，而不是"大工程"。
+
+---
+
+## 6. 阶段 B 收口（2026-10-05）
+
+**阶段 B 的验收已全部达成**：B1（读取恢复）、B2（移动带 `.meta`）、B3（目录级首次打开 / 老资源补 `.meta`）、
+B4（引用与路径解耦）、B5（不存在 id 指名报错）。issue #686 表里阶段 B 的判据——「新增/更新的单测 +
+现有测试全绿」与「一条负例：给不存在的 id 必须指名报错（不是静默返回 undefined）」——分别由
+`packages/assets/test/assetIdRestore.spec.ts`、`packages/assets/test/readWriteRS.spec.ts`、
+`packages/assets/test/openProjectDirectory.spec.ts` 钉住。
+
+**仍未做（不在本次范围）**：
+
+- **阶段 C**（既有资源迁移脚本 + 幂等性）：B3 的「谁被打开谁补」是**按需迁移**，不是一次性脚本；
+  需要清库的项目仍要一次遍历；
+- **阶段 D**（发布引用重写）：B4 查下来「引用里没有路径」，**不需要重写**；但阶段 C 的脚本与
+  「打开旧项目能同时读新旧格式」的兼容矩阵尚未验证。
