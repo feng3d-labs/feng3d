@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 运行时自检：**反复卸载/重建场景视图不该出现引擎侧响应式风暴**（issue #177）。
+ * 运行时自检：**反复卸载/重建场景视图**不该出现引擎侧响应式风暴（issue #177），
+ * 且**每次重建后视图必须真的回来**（issue #942）。
  *
  * ## 为什么需要它
  *
@@ -18,12 +19,21 @@
  * 单元测试（`packages/feng3d/src/core/SceneViewCycle.spec.ts`）能在 node 里固定住"摘挂子树不抛异常"，
  * 但**复现不了那条爆栈**——它要真的卸载/重建编辑器视图才会踩到。所以这条判据必须开真页面跑。
  *
+ * ## 为什么还要判"视图回来"（issue #942）
+ *
+ * 原来的判据只覆盖**引擎侧报错**与**场景数据有没有坏**——而 `scene.validate` 走的是场景数据，
+ * 根本不经过 `EditorView`。于是"面板重开后视图没回来"不产生任何报错、也不改场景数据：
+ * 页面上没有场景视图，`view.probe` / `view.screenshot` / `camera.focus` 全部报
+ * 「找不到编辑器视图」，脚本却全绿。这条缺口是 #942 暴露出来的——**"没报错"不等于"回来了"**。
+ *
  * ## 判据
  *
  * 1. 连续 3 轮"关掉场景面板 → 打开"，**不出现**引擎侧风暴（`Maximum call stack` /
  *    `reading 'elements'`）——pageerror 与控制台 error 都算；
- * 2. 没有别的页面级报错；
- * 3. 折腾完场景**没被弄坏**（对象数 / 可渲染对象数 / 三角面数与之前一致）。
+ * 2. **每轮重建后 `EditorView` 必须存在**（`view.probe` 不报「找不到编辑器视图」）；
+ * 3. 三轮之后场景画布恰好一个（不重复创建、不消失）；
+ * 4. 没有别的页面级报错；
+ * 5. 折腾完场景**没被弄坏**（对象数 / 可渲染对象数 / 三角面数与之前一致）。
  *
  * 用法：
  *   node scripts/editor-scene-view-cycle.mjs --open          # 自己开页面（CI 用这个）
@@ -111,6 +121,43 @@ async function sceneScale()
     return `objects=${stats.objects} renderers=${stats.renderers} triangles=${stats.triangles}`;
 }
 
+/**
+ * 编辑器视图是否还在（issue #942 的判据）。
+ *
+ * 为什么必须单独判：这个脚本原来是"三轮关/开场景面板"，但只看**引擎侧有没有爆栈**与
+ * **场景数据有没有坏**——而 `scene.validate` 走的是场景数据，**完全不经过 `EditorView`**。
+ * 于是"面板重开后视图没回来"（`getActiveEditorView()` 为 null）能从这个脚本底下溜过去：
+ * 页面上没有场景视图、`view.probe` / `view.screenshot` / `camera.focus` 全部失效，脚本却全绿。
+ *
+ * @returns {{ ok: true } | { ok: false, missing: boolean, message: string }} 视图状态；
+ *   `missing` 为 true 表示**确实是"视图不存在"**（区别于"视图在、WebGPU 还没初始化好"）
+ */
+async function editorViewState()
+{
+    try
+    {
+        await call('view.probe');
+
+        return { ok: true };
+    }
+    catch (error)
+    {
+        const message = String(error?.message ?? error);
+
+        // 只有这条错误是"面板没挂载 / EditorView 没创建"；无 GPU 的 runner 上
+        // `view.probe` 会因为 WebGPU 未就绪而报别的错，那不是本判据要抓的东西
+        return { ok: false, missing: message.includes('找不到编辑器视图'), message };
+    }
+}
+
+/** 场景画布个数（`--open` 时有页面才判；不依赖界面文案，避开 CI 的语言差异） */
+async function sceneCanvasCount()
+{
+    if (!page) return null;
+
+    return page.$$eval('#scene-canvas', (nodes) => nodes.length);
+}
+
 console.log(`[场景视图卸载/重建] ${base}（target=${target ?? '默认'}）`);
 
 try
@@ -125,6 +172,18 @@ try
         await call('editor.setPlugin', { id: SCENE, enabled: true });
         await new Promise((r) => setTimeout(r, 600));
         console.log(`  第 ${round} 轮：卸载 → 重建完成`);
+
+        // issue #942：**重开之后视图必须真的回来**。只判"没爆栈"会让这条缺陷静默漏网
+        const viewState = await editorViewState();
+        check(`第 ${round} 轮重建后场景视图已回来（EditorView 存在）`, !viewState.missing,
+            viewState.missing ? viewState.message : (viewState.ok ? 'view.probe 可用' : `view.probe 暂不可用（非"视图缺失"，跳过）：${viewState.message}`));
+    }
+
+    // 画布判据：`SceneView` 挂载后才会建 `#scene-canvas`（不依赖界面文案，避开 CI 语言差异）
+    const canvasCount = await sceneCanvasCount();
+    if (canvasCount !== null)
+    {
+        check('三轮之后场景画布恰好一个（视图没被重复创建、也没消失）', canvasCount === 1, `canvas=${canvasCount}`);
     }
 
     // 让响应式批次与渲染回调都跑完，再看报错

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defineComponent } from 'vue';
 import { registerPlugins, resetPlugins } from '../src/plugins/registry';
-import { notifyPluginStateChanged } from '../src/plugins/state';
+import { notifyPluginStateChanged, resetPluginState } from '../src/plugins/state';
+import { resetPluginEnabled, setPluginEnabled } from '../src/plugins/enable';
 import { EDITOR_PLUGIN_API_VERSION } from '../src/plugins/apiVersion';
 import { getEditorSlots, installEditorSlots, reproject, resetEditorSlots } from '../src/plugins/slots';
 import { PANEL_SLOT_BY_PLACEMENT, SCENE_OVERLAY_SLOT } from '../src/plugins/slots/projection';
@@ -58,6 +59,10 @@ beforeEach(async () =>
 {
     resetPlugins();
     await resetEditorSlots();
+    // 下面的往返用例会真的写"用户开关"（持久化在 localStorage）：不清掉会污染后续用例的
+    // `resolvePluginEnabled`，表现为"用例单独跑绿、整份跑红"（pluginEnable.spec 里踩过同一个坑）
+    resetPluginState();
+    localStorage.clear();
 });
 
 describe('安装插槽', () =>
@@ -107,6 +112,45 @@ describe('安装插槽', () =>
         expect(getEditorSlots().entries(SCENE_OVERLAY_SLOT)).toEqual([]);
         // 座位还在（声明方是渲染方，不随插件状态变）
         expect(getEditorSlots().declaredSlots()).toContain(PANEL_SLOT_BY_PLACEMENT.main);
+    });
+
+    it('setPlugin(false) → setPlugin(true) 之后场景面板回到座位（issue #942 的回归）', async () =>
+    {
+        // 现有用例用「resetPlugins + notifyPluginStateChanged」模拟禁用，绕开了**真实编排路径**；
+        // #942 的现象恰恰是"状态是 true、贡献表也正常，但界面上那个面板没回来"，所以这里必须
+        // 走 `setPluginEnabled` 本身（它才是浏览器里 `editor.setPlugin` 调的那条链）
+        registerPlugins(manifests());
+        installEditorSlots();
+
+        const slots = getEditorSlots();
+        const scene = '@feng3d/editor-plugin-scene';
+
+        expect(slots.entries(PANEL_SLOT_BY_PLACEMENT.main).map((entry) => entry.id)).toEqual(['scene']);
+
+        expect(setPluginEnabled(scene, false)).toBe(false);
+        expect(slots.entries(PANEL_SLOT_BY_PLACEMENT.main)).toEqual([]);
+
+        expect(setPluginEnabled(scene, true)).toBe(true);
+        expect(slots.entries(PANEL_SLOT_BY_PLACEMENT.main).map((entry) => entry.id)).toEqual(['scene']);
+    });
+
+    it('resetPluginEnabled 清掉用户开关后面板同步回来（不必刷新页面）', async () =>
+    {
+        registerPlugins(manifests());
+        installEditorSlots();
+
+        const slots = getEditorSlots();
+        const scene = '@feng3d/editor-plugin-scene';
+
+        setPluginEnabled(scene, false);
+        expect(slots.entries(PANEL_SLOT_BY_PLACEMENT.main)).toEqual([]);
+
+        // 「恢复默认」= 清用户开关 → 回到清单默认（这里默认启用）；clearPluginSwitch 会通知重投
+        expect(resetPluginEnabled(scene)).toBe(true);
+        expect(slots.entries(PANEL_SLOT_BY_PLACEMENT.main).map((entry) => entry.id)).toEqual(['scene']);
+
+        // 开关确实被清掉了（持久化里不再有这一项）
+        expect(JSON.parse(localStorage.getItem('feng3d-editor-plugins') ?? '{}')).toEqual({});
     });
 
     it('重投是**一次原子变化**：面板座位只通知一次，且看到的永远是完整集合（M1 回归）', async () =>
