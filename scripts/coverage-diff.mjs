@@ -421,6 +421,13 @@ catch (error)
     process.exit(1);
 }
 
+if (detectFormat(jsonA) !== detectFormat(jsonB))
+{
+    console.error('❌ 两份产物的格式不一致：一份是 coverage-final.json（逐语句明细）、另一份是'
+        + ' coverage-summary.json（只有文件级汇总）。请传同一类型的两份产物（推荐都用 coverage-final.json）。');
+    process.exit(1);
+}
+
 const { format, files, packages } = diffCoverage(jsonA, jsonB);
 const pct = (covered, total) => (total === 0 ? '0.00' : ((covered * 100) / total).toFixed(2));
 const scopedPackages = [...packages.entries()].filter(([name]) => packageFilter === null || name === packageFilter);
