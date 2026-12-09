@@ -51,13 +51,83 @@ issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-veri
 
 ### 1.2 类型检查为什么不用 `--workspaces`
 
-根 `package.json` 的 `workspaces` 除 23 个包外还包含示例工作区（`examples`、`packages/<包>/examples`），其中 `feng3d-reactivity-examples` 与 `webgpu-examples` 有**既有类型错误**：
+根 `package.json` 的 `workspaces` 是 `packages/*` + `packages/*/examples`（**根上没有 `examples` 工作区**——旧版本节与 issue #587 正文写的那个「`examples`」实测不存在）。所以 `npm run types:workspaces` 会把示例工作区一起跑，而示例有存量类型错误，根上「全仓类型检查」因此走不通。
 
-- `reactivity/src/arrayInstrumentations.ts` 用了 `toReversed` / `toSorted`，示例的 `lib` 未含 es2023
-- `webgpu/src/utils/*` 用了 `WeakRef`，示例的 `lib` 未含 es2021
-- `webgpu/examples/src/webgpu/skinnedMesh/glbUtils.ts` 里 `string` 未收窄为 `GPUIndexFormat` / `GPUVertexFormat`
+CI 改用 `types:packages`（= `node scripts/run-in-packages.mjs types`，只遍历 `packages/<包>` 一层）。它够不到示例还差一步：`packages/webgpu/tsconfig.json` 的 `include` 只有 `src/**/*.ts`，连 `packages/webgpu/examples/**` 都不在编译范围里。示例在 CI 里只有 lint（`.github/workflows/ci.yml:104`，`npm run lint:examples`）与入口可解析检查（`scripts/check-examples-imports.mjs`），**两者都不看类型**。
 
-所以 CI 走 `types:packages`（以及只针对 editor 的 `node scripts/run-in-packages.mjs build --only feng3d-editor`，由 `scripts/run-in-packages.mjs` 只跑 `packages/<包>` 一层）。示例的类型收敛是独立事项，见 §6。
+#### 1.2.1 实测读数（2026-12-10，`typescript@6.0.3`）
+
+复现命令（本仓 `node_modules/.bin/tsc` 不存在，`npx tsc` 会报「This is not the tsc command you are looking for」，所以必须直接指向包内入口）：
+
+```bash
+node ./node_modules/typescript/bin/tsc -p packages/webgpu/examples/tsconfig.json --noEmit
+node ./node_modules/typescript/bin/tsc --version   # Version 6.0.3
+```
+
+输出 **230 条** `error TS…`、exit 2（`packages/webgpu/examples/tsconfig.json` 自带 `noEmit: true`，所以这就是完整读数；issue #587 立案时记的是 167，涨到 230 的原因见 §1.2.5）。
+
+| 位置 | 条数 | 涉及文件 |
+|---|---|---|
+| `packages/webgpu/examples/src` | 128 | 26 |
+| `packages/tsl/src` | 59 | 23 |
+| `packages/webgpu/src` | 41 | 33（`caches/` 37 + `utils/` 4） |
+| `packages/reactivity/src` | 2 | 1 |
+| **合计** | **230** | **83** |
+
+按错误码（共 17 种）：`TS2564` 94 / `TS18048` 32 / `TS2322` 22 / `TS18047` 15 / `TS2345` 14 / `TS2339` 13 / `TS2532` 10 / `TS2538` 10 / `TS2352` 6 / `TS2304` 4 / `TS2550` 2 / `TS2554` 2 / `TS2454` 2 / `TS1192` 1 / `TS18046` 1 / `TS2540` 1 / `TS2531` 1。
+
+**其他示例工作区的读数**（同一台机、同一条 `tsc`，`-p packages/<包>/examples/tsconfig.json --noEmit`）：
+
+| 工作区 | 条数 | 说明 |
+|---|---|---|
+| `packages/webgpu/examples` | **230** | 本节主题（issue #587） |
+| `packages/feng3d/examples` | 101 | `TS2339` 46 / `TS2345` 30 / `TS2741` 15 / `TS2540` 6 / `TS2322` 2 / `TS2307` 1 / `TS2304` 1 |
+| `packages/filesystem/examples` | 1 | 唯一一条是配置弃用 `TS5107`（`moduleResolution=node10` 在 TS 7.0 移除），**不是代码错误** |
+| `packages/objectview/examples` | 0 | — |
+| `packages/reactivity/examples` | 0 | ⚠️ **旧版本节说它「有既有类型错误」，实测是干净的**；它的 `toReversed` / `toSorted` 那 2 条只在 `webgpu/examples` 的 `lib` 口径下被报出来（见下） |
+
+#### 1.2.2 三类根因（按根因分，不按错误码分）
+
+1. **配置漂移 `strictPropertyInitialization` 默认值 → 94 条 `TS2564`**（`webgpu/src/caches/*` 35 条 + `tsl/src/*` 59 条）。`packages/webgpu/tsconfig.json` 与 `packages/tsl/tsconfig.json` 都**显式**写了 `strictPropertyInitialization: false`；`packages/webgpu/examples/tsconfig.json` 没写，而 **`typescript@6.0.3` 在未显式关闭时按开启处理**（本机实测：最小复现 `class A { private _x: number; }` 配同样的 `target/module/moduleResolution/noEmit` 即报 `TS2564`，加 `"strict": false` 后不报）。**这 94 条与示例代码质量无关**——`caches/*` / `tsl/*` 在各自包的 `tsc` 下都是 0 错误（本机复跑核对：`packages/webgpu` exit 0、`packages/tsl` exit 0、`packages/reactivity` exit 0）。
+2. **`lib` 目标过低 → 8 条**：`reactivity/src/arrayInstrumentations.ts` 的 `toReversed` / `toSorted`（`TS2550` ×2，需 es2023）、`webgpu/src/utils/{GpuResourceReleaser,GpuUploadRegistry}.ts` 的 `WeakRef`（`TS2304` ×4，需 es2021）、`caches/{WGPUShaderModule,WGPUShaderReflect}.ts` 的 `new Error(msg, { cause })`（`TS2554` ×2，需 es2022，**issue 正文没记这一类**）。一次把 `lib` 提到 `es2023`，三类全消。
+3. **示例自身 → 128 条**：`TS18048` / `TS2322` / `TS18047` / `TS2345` / `TS2339` 为主，跨 26 个文件。头部占用：
+
+| 文件 | 条数 |
+|---|---|
+| `webgpu/skinnedMesh/glbUtils.ts` | 42 |
+| `webgpu/points/index.ts` | 12 |
+| `webgpu/multipleCanvases/index.ts` | 11 |
+| `webgpu/normalMap/index.ts` / `webgpu/resizeObserverHDDPI/index.ts` | 7 / 7 |
+| `webgpu/wireframe/index.ts` / `webgpu/computeBoids/index.ts` | 6 / 6 |
+| `webgpu/deferredRendering/index.ts` | 5 |
+| 其余 18 个文件 | 各 ≤ 4 |
+
+#### 1.2.3 一个关键实测：配置对齐就能消掉 102 条
+
+把上面第 1、2 类根因一次对齐——`extends` 原配置，只加 `strictPropertyInitialization: false` + `lib: ["es2023", "dom"]`——同一台机实测 **230 → 128**，且剩下的 **128 条全部落在 `packages/webgpu/examples/src`**，`webgpu/src`、`tsl/src`、`reactivity/src` 全部归零。
+
+也就是说 **230 里 102 条（44%）不是示例的代码债，而是示例配置与各包配置的漂移**。评估「示例类型收敛要多少工作量」时必须先拿掉这 102 条，否则会凭空多算一倍。这条「配置对齐后 128 条」的基线固化在 `packages/webgpu/examples/tsconfig.typecheck.json`（**不接入 CI**，只作测量入口与后续分批的起点，口径见该文件头注释）。
+
+#### 1.2.4 为什么现在不进 CI，进 CI 要先做什么
+
+**为什么现在不进**：
+
+- 直接加 `tsc -p packages/webgpu/examples` 会让每个 PR 立刻红 230 行，且**没有分批抓手**——`tsc` 是全项目一次性报错，做不到「先让一部分文件绿」；
+- 230 里 102 条是配置漂移，先修配置再谈代码，否则会把配置问题当代码债一路修下去；
+- 剩下 128 条跨 26 个文件、头部一个文件占 42 条，是一次中等规模收尾，不该塞进「记录现状」的这一批（issue #587 的范围就是记录 + 决策）。
+
+**进 CI 的路径**（按依赖顺序，每步都能独立验收）：
+
+1. **配置对齐（消 102 条，230 → 128）**：给 `packages/webgpu/examples/tsconfig.json` 补 `strictPropertyInitialization: false` 与 `lib: ["es2023", "dom"]`。**这不是放宽语义**——各包自己的配置就是 `strictPropertyInitialization: false`，`lib` 提到 es2023 只是与各包 `["ESNext", "DOM", "DOM.Iterable"]` 对齐；示例能用的数组 API 也随之上移（`toSorted` / `toReversed` 可用）。
+2. **先以「不得恶化」的形式接管**：新增 `scripts/check-examples-types.mjs`，跑 `tsc -p packages/webgpu/examples --noEmit`、解析条数，与一份**冻结基线**比对，**新增即失败**；基线按文件记「路径 → 允许条数」。这是本仓既有做法（`scripts/check-editor-types.mjs` 用同一形状冻结 15 条）。有了它，CI 才敢先接住这 128 条而不是被它卡住。
+3. **按文件分批清零**：每批把一个文件（或一个示例目录）修到 0，同步收紧基线里的数字；`glbUtils.ts`（42 条）单独一批，`points` / `multipleCanvases` 各一批，其余小文件可合并。基线清零后把第 2 步改成「0 条才通过」，示例类型检查才真正成为门禁。
+4. **顺带覆盖另外两个工作区**：`packages/feng3d/examples`（101 条）与 `packages/filesystem/examples`（1 条 `TS5107`，改一行配置即可）——同一条 `check-examples-types.mjs` 可以一次覆盖五个示例工作区。
+
+#### 1.2.5 数字为什么从 167 变成 230
+
+`@feng3d/tsl` 于 2026-12-04 收编进主仓（提交 `188b893df`，总纲 issue #708 / 收编批 #709），而 `packages/webgpu/src/utils/*WGSL.ts` 直接 `import '@feng3d/tsl'`，于是 `tsl/src` 进入了 `webgpu/examples` 的类型图——**59 条 `TS2564` 全部来自这个新成员**，根因与 `caches/*` 的 35 条同一项（配置漂移）。另 4 条是示例自身从 124 → 128 的增量。**所以「167 恶化到 230」不是示例代码退步了 63 条，其中 59 条是类型图范围变大带来的。**
+
+> 相关：issue #587（本节读数与分批路径即该 issue 的交付物）；示例在 CI 里的现状另见 §2.1 与 §6。
 
 ### 1.3 覆盖率门禁（issue #74）
 
@@ -1383,7 +1453,7 @@ npx feng3d-editor --port 8080 --open
 
 | 缺口 | 现状 | 影响 |
 |---|---|---|
-| 示例工作区类型错误 | `feng3d-reactivity-examples`、`webgpu-examples` 的 `tsc` 失败（见 §1.2） | `npm run types:workspaces` 在根上跑不通；CI 绕过而非修复 |
+| 示例工作区类型错误 | **实测 332 条、跨 3 个工作区**（`webgpu/examples` 230 / `feng3d/examples` 101 / `filesystem/examples` 1，后者的 1 条是配置弃用 `TS5107`；`objectview` 与 `reactivity` 已干净）。`webgpu` 的 230 条里 102 条是配置漂移、128 条是示例自身（见 §1.2.2 / §1.2.3），分批路径见 §1.2.4 | `npm run types:workspaces` 在根上跑不通；CI 绕过而非修复；示例改乱了不会被任何类型门禁拦住 |
 | 库源码类型错误（被 editor 深检暴露） | **15 条已进精确白名单**（issue #360）：`check-editor-types.mjs` 按「路径 → 允许条数」白名单，**白名单之外的主仓错误一律失败**；其中 `polyfill/ClassUtils.ts` 的 2 条是**两套 tsconfig 严格度差异造成的固有假阳性**（那两行 `@ts-expect-error` 在 polyfill 自己的 tsconfig 下必需，不能删），其余 13 条是真待办 | 白名单**过松或已无对应错误时会告警**（防止它被当垃圾桶越写越宽）|
 | 源码发布策略的下游要求 | 发布包入口指向 `./src/index.ts`，`exports` 只有 `import` / `types`，无 `require` | 下游必须是能编译 `node_modules` 里 TS 源码的打包器（如 Vite）；纯 Node / 老 webpack 用不了 |
 | 编辑器包体积 | tarball 781 个文件（含 `src`、`projects`、`resource`） | 安装体积偏大；如需精简可收窄 `files` |
