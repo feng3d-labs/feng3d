@@ -84,8 +84,8 @@ for (const workflow of WORKFLOWS)
 // `docs/CI.md` §2.1 断言"第 N 步跑某命令"。若某条命令其实**已移出 CI**，读者会以为它守着规范——
 // 而这正是 §15 元规则要防的"门禁空转"。
 //
-// **判据必须认 `prelint:ci` 链路**：第 22 步（`check-register-logic-factory.mjs`）在 `ci.yml` 里
-// 搜不到，但它经由 `npm run lint:ci` → `prelint:ci` 真的在 CI 里跑（表里也写明了这一点）。
+// **判据必须认 `prelint:ci` 链路**：`check-math-no-class.mjs` / `check-register-logic-factory.mjs`
+// 这类命令在 `ci.yml` 里搜不到，但它们经由 `npm run lint:ci` → `prelint:ci` 真的在 CI 里跑。
 // 不认这条链路就会误报一条**本来正确**的文档。
 const packageJson = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
 const prelint = packageJson.scripts['prelint:ci'] ?? '';

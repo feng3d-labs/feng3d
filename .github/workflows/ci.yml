@@ -4,10 +4,11 @@
 # - 单元测试走根 `vitest run`（配置见 vitest.config.ts）：包含 packages/feng3d/src 下的
 #   spec 与各子包 test/ 下的 spec。shortcut / terrain 所需的浏览器与 WebGPU 全局
 #   由 vitest.setup.ts 补齐，因此它们也在覆盖内，不再被 exclude 静默跳过。
-# - 各子包的 `build` / `types` 脚本当前都是 `tsc`（tsconfig 为 noEmit），
-#   所以这两步实质是全仓类型检查，防止类型错误合入。
-#   `types:packages` / `build:packages` 只跑 packages/<包> 这一层，
-#   不含示例工作区（示例有既存类型错误，属独立事项，见 docs/CI.md）。
+# - 各子包的 `types` 与 `build` 脚本当前都是 `tsc`（tsconfig 为 noEmit），二者等价；
+#   CI 只跑 `types:packages` 做全仓类型检查，`build` 只对真正产出文件的 editor
+#   （`vite build`）跑一次——原先两条命令把同一批 22 次 tsc 各跑一遍（issue #964）。
+#   `types:packages` / 编辑器构建只跑 packages/<包> 这一层，不含示例工作区
+#   （示例有既存类型错误，属独立事项，见 docs/CI.md）。
 # - editor 有自己的 eslint 配置与 vue-tsc 类型检查，单独一步跑。
 #
 # 发布流程见 release.yml。
@@ -15,9 +16,12 @@
 name: CI
 
 on:
+  # 只让 master 的 push 触发一次（合并后的回归）；feature 分支交给 pull_request 触发。
+  # 原先 push.branches 是 ['**']，于是同一分支推送会同时触发 push 与 pull_request 两套
+  # 完全相同的 job（实测同一提交 2 个 run，创建时间相差 5 秒）——纯双跑，issue #964。
+  # tag 推送不匹配 branches，仍交给 release.yml。
   push:
-    branches: ['**']
-    tags-ignore: ['**']   # tag 推送交给 release.yml，避免同一提交跑两遍
+    branches: [master]
   pull_request:
   workflow_dispatch:
 
@@ -120,8 +124,12 @@ jobs:
       - name: 类型检查（各子包 tsc）
         run: npm run types:packages
 
-      - name: 构建校验（各子包 build）
-        run: npm run build:packages
+      - name: 编辑器产物构建（供发布预演与污染检查）
+        # 其余 22 个包的 `build` 与 `types` 是同一条 `tsc`（各包 tsconfig 为 noEmit），
+        # 第 14 步 `types:packages` 已经把它们全跑过一遍；这里只跑真正会产出文件的
+        # editor（`vite build`），供下面 `release:dry-run --no-build` 使用。
+        # 原先 `build:packages` 会把同一批 22 次 tsc 再跑一遍（实测 51s，其中 ~42s 是重复），issue #964。
+        run: node scripts/run-in-packages.mjs build --only feng3d-editor
 
       - name: 模块级 `new` 存量门禁（R2 补强）
         # 顶层 `new` 会在 import 时执行。全仓有 90 个「文件::构造器」组合是已知存量
@@ -140,14 +148,8 @@ jobs:
         # 这两处豁免再无对象（留着会把 `new Vector3()` 这类真违规放过去），已随收尾批收回。
         run: node scripts/check-imperative-construction.mjs
 
-      - name: math 数值 / 几何类型禁 class（issue #134 阶段 C）
-        # 判据名单写死在 scripts/check-math-no-class.mjs 里的 27 个目标类型
-        # （阶段 C1 的 19 个 + 渐变族 2 个 + 批 A 的 6 个纯 static 工具容器）——
-        # 刻意不用「所有 export class」：math 全树还有 23 个非目标 class
-        # （曲线 / 形状继承树、Noise、curve 家族、Bezier 重复对），用全量会一次误伤这 23 个。
-        # 存量冻结在 scripts/math-no-class-baseline.json，新增即失败；
-        # issue #134 阶段 C 已把 19 个数值 / 几何 class 全部删除，基线现为空。
-        run: node scripts/check-math-no-class.mjs
+      # math 数值 / 几何类型禁 class（issue #134 阶段 C）不在这里单列：
+      # 该命令已挂在 `prelint:ci` 上（随第 1 步 lint:ci 执行），单列会让同一个 job 跑两遍（issue #964）。
       - name: 包体基线与 byte 天花板（issue #73）
         # 用 esbuild 真打 3 档引用面的入口（math 单函数 / feng3d 核心函数 / 全量），
         # 与 scripts/bundle-size-baseline.json 比对，超出容忍（+2%）即失败。
@@ -158,7 +160,7 @@ jobs:
       - name: 发布产物预演（npm pack 内容校验）
         # 用 --force 让「版本已发布过」的包也走一遍打包校验；该参数被限制为
         # 只能配合 --dry-run 使用，此步骤不会调用 npm publish。
-        # 用 --no-build 复用上一步 build:packages 的产物，避免重复构建。
+        # 用 --no-build 复用上一步「编辑器产物构建」的结果，避免重复构建。
         # 目的：把「包里少了入口文件 / files 字段没覆盖产物」这类问题
         # 提前暴露在 PR 阶段，而不是等推 tag 正式发布时才发现。
         run: npm run release:dry-run -- --force --no-build
@@ -327,7 +329,7 @@ jobs:
         # （单测只能到"状态 → 重投插槽"），所以必须在真页面上跑。
         run: node scripts/editor-slots.mjs --open
 
-      - name: 宿主装载插件端到端（#276 验收②，产物形态）
+      - name: 宿主装载插件端到端（#276 验收② + 任务 4，产物形态）
         # 与上一步的区别：上一步验"清单变了界面跟着变"（开关一个**已有**插件），
         # 这一步验"**装一个插件包**"——从真插件包导入 client 半 → 核三件事（清单 id 一致 /
         # apiVersion 兼容 / 条目确有 client 端）→ 登记清单 → 重投插槽 → 界面标签真的多一个，
@@ -362,13 +364,6 @@ jobs:
         env:
           EDITOR_BRIDGE_URL: ''
         run: node scripts/editor-mcp-plugin-tools.mjs
-
-      - name: 宿主装载插件端到端（#276 任务 4 的完整链路）
-        # 前后两个脚本分别守在两端（`check-editor-boot.mjs` 验宿主产出的入口图对不对、
-        # `pluginBoot.spec.ts` 验页面读入口图的逻辑对不对，二者都在 `gates:host` 里），
-        # 这一步把它们连起来走一遍：真构建产物 + esbuild 打的真插件包 → 宿主注入入口图 →
-        # 界面出现该插件贡献的面板、内置面板一个不少、零 pageerror。
-        run: node scripts/editor-plugin-host-load.mjs
 
       - name: 运行形态（run.html：纯数据场景读得出来、渲染循环真的在提交帧）
         # #271 P0 的第三条链路。它此前**整段被注释**（`initProject()` 从不出场景）而没有任何
