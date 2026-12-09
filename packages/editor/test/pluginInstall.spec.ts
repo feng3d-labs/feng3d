@@ -188,7 +188,7 @@ describe('内置插件的总量基线', () =>
         const table = getContributionTable();
 
         expect(table.plugins.length).toBe(BUILTIN_PLUGINS.length);
-        expect(table.panels.length).toBe(6);
+        expect(table.panels.length).toBe(7);
         expect(table.sceneOverlays.length).toBe(1);
         expect(table.logics.length).toBe(24);
         expect(table.typeAttributeViews.length).toBe(16);

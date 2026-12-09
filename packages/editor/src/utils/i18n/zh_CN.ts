@@ -100,6 +100,7 @@ export const zh_CN: LanguageResources = {
         project: '项目',
         inspector: '检查器',
         console: '控制台',
+        animation: '动画',
     },
 
     // 右键菜单

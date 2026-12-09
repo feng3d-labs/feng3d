@@ -41,6 +41,20 @@ export const PANEL_SLOT_BY_PLACEMENT = {
  */
 export type PanelSlot = (typeof PANEL_SLOT_BY_PLACEMENT)[PanelPlacement];
 
+/**
+ * 座位 → 落位（{@link PANEL_SLOT_BY_PLACEMENT} 的逆向表）。
+ *
+ * 由**座位名**反查落位：界面拿到一条插槽占用（只有 `slot`）时，要找到它所属的标签组
+ * （`MainLayout.vue` 的"选中自动打开面板"就用它）。同样由编译器双向锁住，
+ * 与正向表不会漂移。
+ */
+export const PANEL_PLACEMENT_BY_SLOT = {
+    'panel.hierarchy': 'hierarchy',
+    'panel.main': 'main',
+    'panel.project': 'project',
+    'panel.bottom': 'bottom',
+} as const satisfies Readonly<Record<PanelSlot, PanelPlacement>>;
+
 /** 全部落位（固定顺序） */
 export const PANEL_PLACEMENTS: readonly PanelPlacement[] = ['hierarchy', 'main', 'project', 'bottom'];
 
@@ -100,4 +114,20 @@ export function normalizePanelSlot(position: PanelPlacement | SlotName): SlotNam
 export function resolvePanelSlot(panel: PanelContribution): SlotName
 {
     return panel.slot ?? normalizePanelSlot(panel.placement);
+}
+
+/**
+ * 由座位名反查落位（{@link PANEL_PLACEMENT_BY_SLOT} 的带判空包装）。
+ *
+ * 界面只有插槽占用（`SlotEntry.slot`）时，要靠它找到该面板所属的标签组。
+ * 座位表里还有 `app.root` / `scene.overlay` 这些**非面板**座位，所以返回可空。
+ *
+ * @param slot 座位名
+ * @returns 面板落位；非面板座位返回 `null`
+ */
+export function panelPlacementOfSlot(slot: SlotName): PanelPlacement | null
+{
+    const table = PANEL_PLACEMENT_BY_SLOT as Readonly<Partial<Record<SlotName, PanelPlacement>>>;
+
+    return table[slot] ?? null;
 }

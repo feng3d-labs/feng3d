@@ -63,6 +63,20 @@ export interface PanelContributionFields
 
     /** 标签图标（Iconify 名，如 `mdi:file`） */
     readonly icon?: string;
+
+    /**
+     * 「选中对象里含这个 `__type__` 的组件时，自动打开本面板」（省略 = 不自动打开）。
+     *
+     * 动画面板（issue #44）用它：选中挂了 `Animation` 组件的对象时，用户要看的几乎必然是
+     * 动画时间轴，于是面板自动打开并激活。
+     *
+     * 为什么是**清单里的纯数据字段**而不是写死在某处：自动打开是"这个面板自身的意图"，
+     * 核心（`MainLayout.vue`）不必认识"动画"这个概念——它只按字段分派，
+     * 与面板落位靠 `placement` / `slot` 是同一条纪律（加一个面板不必改布局）。
+     *
+     * 只在**有选中对象**时判定；空选中不会自动打开任何面板。
+     */
+    readonly openOnSelectionComponent?: string;
 }
 
 /**

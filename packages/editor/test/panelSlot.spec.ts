@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PANEL_PLACEMENTS, PANEL_SLOTS, isPanelSlot, normalizePanelSlot, resolvePanelSlot } from '../src/plugins/panelSlot';
+import {
+    PANEL_PLACEMENTS,
+    PANEL_PLACEMENT_BY_SLOT,
+    PANEL_SLOTS,
+    PANEL_SLOT_BY_PLACEMENT,
+    isPanelSlot,
+    normalizePanelSlot,
+    panelPlacementOfSlot,
+    resolvePanelSlot,
+} from '../src/plugins/panelSlot';
 
 /**
  * 落位 ↔ 座位与位置解析（#276 S3）。
@@ -30,6 +39,19 @@ describe('落位与座位', () =>
         {
             expect(isPanelSlot(normalizePanelSlot(placement))).toBe(true);
         }
+    });
+
+    it('正向与逆向映射互为逆表（界面靠逆向表由座位找标签组）', () =>
+    {
+        for (const placement of PANEL_PLACEMENTS)
+        {
+            const slot = PANEL_SLOT_BY_PLACEMENT[placement];
+            expect(PANEL_PLACEMENT_BY_SLOT[slot]).toBe(placement);
+            expect(panelPlacementOfSlot(slot)).toBe(placement);
+        }
+
+        // 非面板座位没有落位（`scene.overlay` 不是标签组）
+        expect(panelPlacementOfSlot('scene.overlay')).toBeNull();
     });
 
     it('不认识的位置报错，并列出合法取值', () =>

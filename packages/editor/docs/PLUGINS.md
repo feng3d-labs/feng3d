@@ -79,6 +79,10 @@ const MY_PLUGIN: EditorPluginManifest = {
   `test/pluginPatch.spec.ts` 的「patch 用 placement 覆盖一个写了 slot 的面板」）。
 - **位置只决定默认落位**。TabPanel 的 `+` 菜单列出**全部**面板，用户可以把任意面板加到
   任意落位；`slot` / `placement` 决定的是"开局长什么样"。
+- **可选：选中对象时自动打开**（`openOnSelectionComponent`）。面板声明一个 `__type__`
+  （如动画面板声明 `'Animation'`），`MainLayout.vue` 在选中对象里含有该组件时把面板打开并激活；
+  没声明的面板一律**不**抢焦点（检查器、层级树这类常驻面板自动切换会顶掉用户正在看的内容）。
+  规则是纯数据、写在清单里，核心不认识具体面板 id。
 
 ### 贡献点 id 冲突会被拒绝
 
@@ -109,6 +113,7 @@ const MY_PLUGIN: EditorPluginManifest = {
 | `@feng3d/editor-plugin-project` | 资源管理器（项目 / Assets） | `project` / 0 |
 | `@feng3d/editor-plugin-console` | 控制台 | `project` / 1 |
 | `@feng3d/editor-plugin-inspector` | 属性面板（检查器） | `bottom` / 0 |
+| `@feng3d/editor-plugin-animation` | 动画面板（播放控制 / 动画片段 / 属性 clip） | `bottom` / 1 |
 | `@feng3d/editor-plugin-host` | 宿主（项目文件与构建，调 `host.*` 宿主方法） | `project` / 2 |
 
 > 落位与座位一一对应（`hierarchy` ↔ `panel.hierarchy`，映射表在 `src/plugins/panelSlot.ts`）。
@@ -134,6 +139,7 @@ const MY_PLUGIN: EditorPluginManifest = {
 | 面板 | `project` | `@feng3d/editor-plugin-project` | `project` |
 | 面板 | `console` | `@feng3d/editor-plugin-console` | `project` |
 | 面板 | `inspector` | `@feng3d/editor-plugin-inspector` | `bottom` |
+| 面板 | `animation` | `@feng3d/editor-plugin-animation` | `bottom` |
 | 面板 | `host` | `@feng3d/editor-plugin-host` | `project` |
 | 场景浮层 | `particleEffectController` | `@feng3d/editor-plugin-particle` | — |
 

@@ -15,6 +15,7 @@
               <!-- 左侧：Hierarchy -->
               <template #first>
                 <TabPanel
+                  ref="hierarchyTabPanel"
                   :tabs="hierarchyTabs"
                   :available-tab-types="allTabTypes"
                   :default-active-index="0"
@@ -27,6 +28,7 @@
               <!-- 右侧：Scene -->
               <template #second>
                 <TabPanel
+                  ref="mainTabPanel"
                   :tabs="mainTabs"
                   :available-tab-types="allTabTypes"
                   :default-active-index="0"
@@ -41,6 +43,7 @@
           <!-- 下方：Project + Console -->
           <template #second>
             <TabPanel
+              ref="projectTabPanel"
               :tabs="projectTabs"
               :available-tab-types="allTabTypes"
               :default-active-index="0"
@@ -55,6 +58,7 @@
       <!-- 右侧：Inspector -->
       <template #second>
         <TabPanel
+          ref="bottomTabPanel"
           :tabs="bottomTabs"
           :available-tab-types="allTabTypes"
           :default-active-index="0"
@@ -69,16 +73,17 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent, markRaw, onBeforeUnmount } from 'vue';
+import { ref, computed, defineAsyncComponent, markRaw, nextTick, onBeforeUnmount } from 'vue';
 import type { Component, Ref } from 'vue';
 import SplitPanel from '../components/SplitPanel.vue';
 import TabPanel from '../components/TabPanel.vue';
 import type { Tab } from '../components/TabPanel.types';
 import TopView from '../components/TopView.vue';
 import { useI18n } from '../composables/useI18n';
+import { usePanelAutoOpen } from '../composables/usePanelAutoOpen';
 import { toViewComponent } from '../../plugins';
 import { getEditorSlots } from '../../plugins/slots';
-import { PANEL_SLOT_BY_PLACEMENT } from '../../plugins/slots/projection';
+import { PANEL_SLOT_BY_PLACEMENT, panelPlacementOfSlot } from '../../plugins/slots/projection';
 import { useAllPanelEntries } from '../composables/useSlots';
 import type { PanelContribution, PanelPlacement } from '../../plugins';
 import type { SlotEntry } from '../../plugins/slots';
@@ -147,6 +152,70 @@ const hierarchyTabs = ref<Tab[]>(defaultTabs('hierarchy'));
 const mainTabs = ref<Tab[]>(defaultTabs('main'));
 const projectTabs = ref<Tab[]>(defaultTabs('project'));
 const bottomTabs = ref<Tab[]>(defaultTabs('bottom'));
+
+/**
+ * TabPanel 实例的对外方法（`TabPanel.vue` 的 `defineExpose`）。
+ *
+ * 只声明用得到的那一个：自动打开面板时要把对应标签**激活**（而不只是加进去）。
+ * 写成结构化类型而不是 `InstanceType<typeof TabPanel>`，是为了不必依赖 SFC 的生成类型。
+ */
+interface TabPanelHandle
+{
+    setActiveTab: (index: number) => void;
+}
+
+const hierarchyTabPanel = ref<TabPanelHandle | null>(null);
+const mainTabPanel = ref<TabPanelHandle | null>(null);
+const projectTabPanel = ref<TabPanelHandle | null>(null);
+const bottomTabPanel = ref<TabPanelHandle | null>(null);
+
+/** 落位 → 该落位的标签数组（加标签 / 找索引） */
+const tabsByPlacement: Record<PanelPlacement, Ref<Tab[]>> = {
+  hierarchy: hierarchyTabs,
+  main: mainTabs,
+  project: projectTabs,
+  bottom: bottomTabs,
+};
+
+/** 落位 → 该落位的 TabPanel 实例（激活标签） */
+const panelByPlacement: Record<PanelPlacement, Ref<TabPanelHandle | null>> = {
+  hierarchy: hierarchyTabPanel,
+  main: mainTabPanel,
+  project: projectTabPanel,
+  bottom: bottomTabPanel,
+};
+
+/**
+ * 打开（必要时先加入）一条面板占用，并把它激活。
+ *
+ * 用于清单声明了 `openOnSelectionComponent` 的面板（动画面板，issue #44）：
+ * 选中含对应组件的对象时，用户要看的就是这个面板。
+ *
+ * 两个细节：
+ * - 面板可能已被用户从标签区关掉（只剩 `+` 菜单里有），所以要**先补回标签**；
+ * - 补标签与激活之间要等一帧：`TabPanel` 的 `setActiveTab` 按当前 `tabs` 找索引，
+ *   同一 tick 里它还看不到刚 push 的标签（会静默不生效）。
+ *
+ * @param entry 插槽占用（`slot` 决定加在哪个标签组）
+ */
+function openPanelEntry(entry: SlotEntry): void {
+  const panel = entry.value as PanelContribution;
+  const placement = panelPlacementOfSlot(entry.slot);
+  // 非面板座位（`app.root` / `scene.overlay`）不会出现在面板占用里；防御未来新增座位
+  if (!placement) return;
+
+  const tabs = tabsByPlacement[placement];
+  let index = tabs.value.findIndex((tab) => tab.id === panel.id);
+  if (index < 0) {
+    tabs.value.push(toTab(entry));
+    index = tabs.value.length - 1;
+  }
+
+  void nextTick(() => panelByPlacement[placement].value?.setActiveTab(index));
+}
+
+// 「选中 → 自动打开面板」：规则来自清单（`openOnSelectionComponent`），核心不硬编码面板 id
+usePanelAutoOpen(() => r_allPanelEntries.value, (entry) => openPanelEntry(entry));
 
 /**
  * 两组标签页的面板集合是否相同。
