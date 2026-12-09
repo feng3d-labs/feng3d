@@ -22,7 +22,7 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
 **当前基线：303 个测试文件 / 3392 个测试用例全部通过**（本机实测，vitest 5.0.2；补测试后请同步本行与 §2.1）。
-本行原先记的是「234 / 2709」、§2.1 第 12 步记的是「252 / 2843」——**两处长期互不一致**（每次都只同步一处），
+本行原先记的是「234 / 2709」、§2.1 第 13 步记的是「252 / 2843」——**两处长期互不一致**（每次都只同步一处），
 issue #652 落地时（新增 `scripts/test/r2ModuleScope.spec.ts` 的 46 条用例）按实测把两处一起对齐；
 issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-verifier-wiring.mjs` 的条数断言同步。
 
@@ -390,31 +390,32 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（21 条宿主门禁，见 §2.2）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
 | 2 | 文档相对链接 | `node scripts/check-docs-links.mjs` | ——（文档，非 R 编号） | 仓库内相对链接失效即失败（外链与页内锚点不查） |
 | 3 | effect 盘点 | `node scripts/check-effect-inventory.mjs` | R5 | `EFFECT_INVENTORY.md` 与实际 `effect(` 调用点**按文件比对数量**，脱节即失败 |
-| 4 | 模块级副作用 | `node scripts/check-module-side-effects.mjs --strict` | R2 | **AST 判据**（issue #614；与第 16 步共用 `scripts/r2-module-scope.mjs`）——模块顶层 / 类 **`static` 字段与 `static` 块** / **模块级调用回调**（含**顶层 IIFE**、多行声明、对象字面量、缩进的顶层块）里的：① 缓存创建（空参 / 只有泛型实参的 `new Map/WeakMap/Set/WeakSet()`，外加**项目自有**的 `new ChainMap()`——`ChainMap` 是 webgpu 的链式字典、不套空参限制）；② 启动型调用（定时器 / rAF / ticker 启动）；③ `globalThis` 写入。**新增即失败**（已实测的存量按 `scripts/toplevel-new-baseline.json` 冻结放行）；应用入口按 `ENTRY_FILES` 清单**整类**豁免 |
+| 4 | 模块级副作用 | `node scripts/check-module-side-effects.mjs --strict` | R2 | **AST 判据**（issue #614；与第 17 步共用 `scripts/r2-module-scope.mjs`）——模块顶层 / 类 **`static` 字段与 `static` 块** / **模块级调用回调**（含**顶层 IIFE**、多行声明、对象字面量、缩进的顶层块）里的：① 缓存创建（空参 / 只有泛型实参的 `new Map/WeakMap/Set/WeakSet()`，外加**项目自有**的 `new ChainMap()`——`ChainMap` 是 webgpu 的链式字典、不套空参限制）；② 启动型调用（定时器 / rAF / ticker 启动）；③ `globalThis` 写入；④ **模块顶层读取未声明的宿主全局**（`GPUBufferUsage` / `GPUTexture` / `self` / `document` 等，issue #631——黑名单 `HOST_GLOBALS` 实测生成、`typeof` 守卫放行、类型位置 / 属性名 / 文件内同名绑定排除、应用层整类豁免，见下）。**新增即失败**（已实测的存量按 `scripts/toplevel-new-baseline.json` 冻结放行）；应用入口按 `ENTRY_FILES` 清单**整类**豁免 |
 | 5 | tree-shaking 产物校验 | `node scripts/check-tree-shaking.mjs` | R2（产物级） | 真打一次包，断言未引用的重量级模块不在产物里，并用「显式引入」的对照产物自证判据有效 |
-| 6 | 文档现状标签 | `node scripts/check-doc-status-labels.mjs` | R11 | `FRAMEWORK_DESIGN.md` 每个 `##` 章节必须有 `> 现状：✅/🔶/⬜（证据）` 标签 |
-| 7 | 分层依赖 | `node scripts/check-layer-deps.mjs` | R1 | 最底层包（`math` / `reactivity`）的 `@feng3d/*` 依赖白名单 + 无环 |
-| 8 | 示例 lint | `npm run lint:examples` | ——（示例纪律，issue #77） | `examples/src/**/*.ts` 零警告；`prelint:examples` 钩子先跑 `check-examples-imports.mjs`（示例入口可解析，见下） |
-| 9 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
-| 10 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
-| 11 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 12 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **303 个测试文件 / 3392 个测试用例**（与 §1 同步，issue #652 按实测对齐），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
-| 13 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
-| 14 | 类型检查 | `npm run types:packages` | R6 | **22 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
-| 15 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 19 步发布预演与工作区污染检查；其余 22 个包的 `build` 与 `types` 同为 `tsc`，已由第 14 步覆盖（issue #964） |
-| 16 | 模块级 `new` 存量门禁 | `node scripts/check-toplevel-new.mjs` | R2 | **AST 判据**（issue #614，与第 4 步共用同一份判据实现）下 import 时执行的**全部**模块级 `new`（`export const x = new X()` 声明形式、`new Set([...])` 只读常量集合、库代码单例、类 `static` 字段、顶层 IIFE 里的构造）按「文件::构造器」冻结在 `scripts/toplevel-new-baseline.json`（现 **94** 个组合；#614 的空参缓存欠账已清 7 个键、#624 批次清掉 terrain 的 1 个键、ChainMap 批再清掉 29 个键，见下），**新增即失败**、减少只提示。应用入口按 `ENTRY_FILES` 清单豁免、**不计入基线**，见下 |
-| 17 | 纯数据声明式 | `node scripts/check-imperative-construction.mjs` | R3 | 对「纯数据类」名单（`gen-objectview-schema.mjs` 的产物）使用 `new`，且**按导入来源区分**（只有来自 `@feng3d/*` / 裸 `feng3d` / 仓库内 `packages/<包>/src/` 才算引擎侧，issue #586）；基线已归零、新增即失败 |
-| 18 | 包体基线与 byte 天花板 | `node scripts/check-bundle-size.mjs` | R9 | 3 档引用面 × raw/gzip 与 `scripts/bundle-size-baseline.json` 比对，超出容忍（+2%）即失败——判据是**改代码**，不是跑一次 `--update` |
-| 19 | 发布产物预演 | `npm run release:dry-run -- --force --no-build` | —— | 构建 + `npm pack` + **内容校验**，不发布（`--no-build` 复用第 15 步编辑器产物） |
-| 20 | 工作区污染检查 | `git status --porcelain` | —— | 构建若改动了受版本控制的文件则失败 |
-| 21 | 上传覆盖率产物（issue #642） | `actions/upload-artifact@v4` | ——（R10 取证用） | 以 `if: always()` 把 `coverage/` 整份（`coverage-summary.json` + 逐语句明细 `coverage-final.json`）上传为 `coverage-<run_id>-attempt<n>`，**失败时也传**——阈值门禁红、前置步骤抛错时，产物才是能解释「为什么红」的唯一证据；它是定位 §1.3 的 `feng3d` run-to-run 摆动的取证入口（判定方法与当前进展见 §1.3）。放在本 job **最后**一步：`always()` 让它在前面任何一步失败时照样执行，位置不影响取证，同时不必重排本表的步骤号 |
+| 6 | Node import 冒烟 | `node scripts/check-node-import.mjs` | R2（运行时） | esbuild 打包 `feng3d` / `webgpu` / `shortcut` 三个**会被别人 import 的包入口**，在 Node 里 `import` 并断言成功（issue #631）；内置「打包 + import 链路自证」防恒真。静态判据拦不住「宿主全局存在但能力不全」（Node 有 `navigator` 却没有 `navigator.gpu`），只能靠真 import 兜住 |
+| 7 | 文档现状标签 | `node scripts/check-doc-status-labels.mjs` | R11 | `FRAMEWORK_DESIGN.md` 每个 `##` 章节必须有 `> 现状：✅/🔶/⬜（证据）` 标签 |
+| 8 | 分层依赖 | `node scripts/check-layer-deps.mjs` | R1 | 最底层包（`math` / `reactivity`）的 `@feng3d/*` 依赖白名单 + 无环 |
+| 9 | 示例 lint | `npm run lint:examples` | ——（示例纪律，issue #77） | `examples/src/**/*.ts` 零警告；`prelint:examples` 钩子先跑 `check-examples-imports.mjs`（示例入口可解析，见下） |
+| 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
+| 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
+| 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **303 个测试文件 / 3392 个测试用例**（与 §1 同步，issue #652 按实测对齐），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
+| 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
+| 15 | 类型检查 | `npm run types:packages` | R6 | **22 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
+| 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 22 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
+| 17 | 模块级 `new` 存量门禁 | `node scripts/check-toplevel-new.mjs` | R2 | **AST 判据**（issue #614，与第 4 步共用同一份判据实现）下 import 时执行的**全部**模块级 `new`（`export const x = new X()` 声明形式、`new Set([...])` 只读常量集合、库代码单例、类 `static` 字段、顶层 IIFE 里的构造）按「文件::构造器」冻结在 `scripts/toplevel-new-baseline.json`（现 **94** 个组合；#614 的空参缓存欠账已清 7 个键、#624 批次清掉 terrain 的 1 个键、ChainMap 批再清掉 29 个键，见下），**新增即失败**、减少只提示。应用入口按 `ENTRY_FILES` 清单豁免、**不计入基线**，见下 |
+| 18 | 纯数据声明式 | `node scripts/check-imperative-construction.mjs` | R3 | 对「纯数据类」名单（`gen-objectview-schema.mjs` 的产物）使用 `new`，且**按导入来源区分**（只有来自 `@feng3d/*` / 裸 `feng3d` / 仓库内 `packages/<包>/src/` 才算引擎侧，issue #586）；基线已归零、新增即失败 |
+| 19 | 包体基线与 byte 天花板 | `node scripts/check-bundle-size.mjs` | R9 | 3 档引用面 × raw/gzip 与 `scripts/bundle-size-baseline.json` 比对，超出容忍（+2%）即失败——判据是**改代码**，不是跑一次 `--update` |
+| 20 | 发布产物预演 | `npm run release:dry-run -- --force --no-build` | —— | 构建 + `npm pack` + **内容校验**，不发布（`--no-build` 复用第 16 步编辑器产物） |
+| 21 | 工作区污染检查 | `git status --porcelain` | —— | 构建若改动了受版本控制的文件则失败 |
+| 22 | 上传覆盖率产物（issue #642） | `actions/upload-artifact@v4` | ——（R10 取证用） | 以 `if: always()` 把 `coverage/` 整份（`coverage-summary.json` + 逐语句明细 `coverage-final.json`）上传为 `coverage-<run_id>-attempt<n>`，**失败时也传**——阈值门禁红、前置步骤抛错时，产物才是能解释「为什么红」的唯一证据；它是定位 §1.3 的 `feng3d` run-to-run 摆动的取证入口（判定方法与当前进展见 §1.3）。放在本 job **最后**一步：`always()` 让它在前面任何一步失败时照样执行，位置不影响取证，同时不必重排本表的步骤号 |
 
 **R1–R13 各自对应上面哪一步**（状态 ✅/🔶/❌ 与缺口以 §3.1 为准，此处不重复判断）：
 
 | 规范 | 步骤 | 执行者 |
 |---|---|---|
 | R1 依赖方向只向下 | 7、11 | `check-layer-deps.mjs`、`check-layer-direction.mjs` |
-| R2 零模块级副作用 | 1、4、5、16（编辑器侧另见 §2.2） | 规则 `feng3d/no-module-side-effect`（随 lint）、`check-module-side-effects.mjs --strict`、`check-tree-shaking.mjs`、`check-toplevel-new.mjs`、`check-editor-module-effects.mjs`；前两条 CI 脚本共用 AST 判据层 `scripts/r2-module-scope.mjs` |
+| R2 零模块级副作用 | 1、4、5、6、17（编辑器侧另见 §2.2） | 规则 `feng3d/no-module-side-effect`（随 lint）、`check-module-side-effects.mjs --strict`、`check-tree-shaking.mjs`、`check-node-import.mjs`、`check-toplevel-new.mjs`、`check-editor-module-effects.mjs`；静态判据的两条 CI 脚本共用 AST 判据层 `scripts/r2-module-scope.mjs` |
 | R3 纯数据声明式 | 17 | `check-imperative-construction.mjs`（基线归零、0 处存量；判据按导入来源区分，issue #586） |
 | R4 响应式纪律 | 1 | 4 条自研规则（随 lint）；**仍是真缺口**：不识别 `toReactive` / `logic()` 产生的代理，`this.effect(` 不受检 |
 | R5 effect 必须注解 | 1、3 | 规则 `feng3d/effect-annotation` + `check-effect-inventory.mjs` |
@@ -429,12 +430,12 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 
 **两条 R2 脚本的分工与重叠**（issue #606 明确，别再有"我以为你管了"的夹缝）：第 4 步只认**缓存形态**
 （内置的 `Map/WeakMap/Set/WeakSet` + 项目自有的 `ChainMap`，外加启动型调用 / `globalThis` 写入），
-第 16 步兜**其余模块级 `new`**；`new Map()` 这类会**同时**出现在两处报告里，
+第 17 步兜**其余模块级 `new`**；`new Map()` 这类会**同时**出现在两处报告里，
 重叠是**有意**的（去重比漏网好）。**两条的判据现在是同一份实现**（`scripts/r2-module-scope.mjs`，issue #614 抽出）——
 原先各写一套的「行级正则 + 行首无空白」已删掉：口径分叉本身就是 #606 / #614 反复出问题的地方。
 **存量基线与入口豁免也统一了**：两条读同一份 `scripts/toplevel-new-baseline.json`；
 入口定义是 `scripts/r2-module-scope.mjs` 里的 **`ENTRY_FILES` 显式清单**（issue #614：原先只有第 4 步有一条
-`ENTRY_FILE` 正则、第 16 步完全没有入口概念，于是示例入口的 `new GUI(...)` 键**默默**进了基线；
+`ENTRY_FILE` 正则、第 17 步完全没有入口概念，于是示例入口的 `new GUI(...)` 键**默默**进了基线；
 现在加/减入口只改这一个地方，两条脚本的读数不可能再分叉）。
 
 **入口清单里是哪三个文件、为什么**（`ENTRY_FILES` 逐条写着理由）：
@@ -480,7 +481,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
    `import '@feng3d/shortcut'` 与 `import 'feng3d'` 在 Node v22.23.2 下实测均已不再崩。
    这不改变上表「模块级单例保持冻结」的结论——`new EventProxy(...)` 本身仍是模块级 `new`，只是不再读宿主全局。
 
-门禁在这种情况下**如何认可它**：第 16 步是**存量冻结**策略——基线里的「文件::构造器」视为已知存量放行，
+门禁在这种情况下**如何认可它**：第 17 步是**存量冻结**策略——基线里的「文件::构造器」视为已知存量放行，
 新增即失败、减少只提示。所以这两处**不是白名单豁免**，而是**登记在册的欠账**
 （`scripts/toplevel-new-baseline.json`）：清理掉一处就该跑一次 `--update` 收紧，基线**只允许减少**。
 
@@ -650,11 +651,11 @@ PR 合并前 rebase 到最新 master（a61f05454）时，基线再降到 **125**
 | 根 `package.json`：`"test:coverage": "vitest run --coverage && node scripts/check-coverage-inflation.mjs"` | **接入点**（见下） |
 
 **为什么接入点是 `test:coverage` 之后，而不是 `prelint:ci`**：质量门禁 job 的**第一步**就是 `npm run lint:ci`，
-而覆盖率产物要到**第 12 步** `npm run test:coverage` 才产生——挂在 `prelint:ci`（`check-math-no-class.mjs` /
+而覆盖率产物要到**第 13 步** `npm run test:coverage` 才产生——挂在 `prelint:ci`（`check-math-no-class.mjs` /
 `check-readonly-array-fields.mjs` 的既有位置）上，CI 里它**永远**读不到产物、只能跳过，等于没有门禁
 （只有本地"先跑覆盖率再跑 lint"才会偶然生效）。挂到 `test:coverage` 之后，产物就在同一条命令里产生、
-CI 第 12 步天然会跑到它，而且**不需要改 `.github/workflows/`**（本仓推送凭据没有 `workflow` scope，
-见 `AGENTS.md` §16）。等有 `workflow` scope 时，可把它提成紧跟第 12 步的独立步骤（脚本本身无需改动）。
+CI 第 13 步天然会跑到它，而且**不需要改 `.github/workflows/`**（本仓推送凭据没有 `workflow` scope，
+见 `AGENTS.md` §16）。等有 `workflow` scope 时，可把它提成紧跟第 13 步的独立步骤（脚本本身无需改动）。
 
 **判据（比 issue #645 原先的判据更准）**：一个文件的**全部函数计数完全相等**（记为 `N > 0`），
 且 `N` 等于该文件"**模块顶层语句**"的计数（= 模块加载次数）。要点：
@@ -786,7 +787,7 @@ error-logger 插件）。Vite 的默认配置文件名解析顺序里 `.js` 在 
    另外清单**刻意不含单个示例页**（25 个 `new GUI(...)` 键继续冻结在基线里），见上面的入口清单小节。
 2. **基线的键是「文件::构造器」，不含行号、也不含出现次数**：同一文件里**再加一个同名**构造器
    （如 `EventEmitter` 的第 4 个 `static ... = new Map()`）不会被判失败。想收紧得先把存量清零、再把基线缩到空。
-   这一条与第 16 步共享。
+   这一条与第 17 步共享。
 3. **`module-call-callback` 是保守判据**：只看"函数表达式被当参数传给某个调用"，不区分那个调用是否**立即**执行回调，
    所以 `document.addEventListener('DOMContentLoaded', () => { const s = new Set(); })` 也会命中
    （实测 `packages/webgpu/test_web/index.ts:423`）。判定做不到精确——`addEventListener` 与 `forEach` 在语法上无区别。
@@ -796,7 +797,7 @@ error-logger 插件）。Vite 的默认配置文件名解析顺序里 `.js` 在 
    **不改代码**：判据面（"回调是否同步执行"）本来就无法从语法上判定，把它挪出判据只有两条路——
    放松整类保守性，或把该示例页加进 `ENTRY_FILES`（会一次放行该文件的**全部**真副作用，比留一个已在册的键更糟）。
 4. **自研规则 `feng3d/no-module-side-effect` 仍不覆盖** 顶层 IIFE 里的 `new Map()` 与类字段初始化器
-   （`isModuleScope` 见到 `ClassBody` 或函数节点就放行）——所以第 1 步与第 4/16 步的覆盖**不重合**，
+   （`isModuleScope` 见到 `ClassBody` 或函数节点就放行）——所以第 1 步与第 4/17 步的覆盖**不重合**，
    别拿任一条当作全覆盖。
    **这两条是"能力差集"，`WeakSet` 那条不是**（issue #652 分清）：本批把漏掉的 `WeakSet` 补进了规则层的
    `CACHE_CONSTRUCTORS`，依据是 `f71a074ae` 引入 `WeakSet` 时**只改了脚本层**、提交信息写着
@@ -815,6 +816,21 @@ error-logger 插件）。Vite 的默认配置文件名解析顺序里 `.js` 在 
    **仍有的边界**：判据只认「名单内的容器 + `X.y = …` 形式」——`Object.assign(FS, …)`、`FS['fs'] = …`、
    `FS.fs` 的**读**一律不查（读不是副作用）。
 
+6. **「模块顶层读取宿主全局」判据的边界（issue #631）**：判据只认**黑名单**（`HOST_GLOBALS`，
+   实测 Node v22.23.2 下 `typeof === 'undefined'` 的浏览器 / WebGPU 全局），所以——
+   - **漏**：不在名单里的宿主全局（Electron / 小程序 / Deno 的特有全局）不会被判；
+   - **漏**：「宿主全局存在但能力不全」不在判据面（Node 21+ 有 `navigator` 却没有 `navigator.gpu`；
+     把 `self` 指向 `globalThis` 后 `self.addEventListener` 仍不是函数）——这类由**第 6 步**的
+     `node scripts/check-node-import.mjs` 兜住：esbuild 打包三个包入口后在 Node 里**真 import**；
+   - **放行**：`typeof X` 守卫（`if` 与三元两种形态）内的同名读取整体放行，**不做数据流**；
+     `if (typeof X === 'undefined') return;` 之后的模块级读取仍会报（需人工改守卫写法）；
+   - **排除**：在本文件内**任何位置绑定过**同名标识符时，整个文件不判该名字（词法判据不做作用域分析）；
+   - **豁免**：`ENTRY_FILES` / 各包 `examples/` / `webgpu/test_web/` / `editor` 应用包整类放行
+     （本批实测豁免 90 处），库代码**不豁免**（`packages/ui` 也在其中——本批把 `TextMetrics._canvas`
+     的 static IIFE 改成惰性 getter 才清零）；
+   - 名单**随 Node 版本演进要复测**：脚本自检会对每一项断言「当前 Node 下仍 `undefined`」，
+     某项已存在即 exit 1（不静默放松判据）。
+
 ### 2.1.2 门禁自身的回归测试、名单一致性与扫描量自证（issue #652）
 
 R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的破坏性实验证明后果是真的：
@@ -825,8 +841,8 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 
 | 层 | 位置 | 守什么 | 覆盖的失效模式 |
 |---|---|---|---|
-| 判据层单测 | `scripts/test/r2ModuleScope.spec.ts` | 4 类模块级上下文的分类、**顶层 IIFE 的剥括号**、入口清单反向校验、基线读取、`collectModuleLevel*` 的收集口径（每个上下文都有正/反例） | 判据形状写错 |
-| 脚本内联合成样例自检 | `check-module-side-effects.mjs`（13 条）、`check-toplevel-new.mjs`（12 条） | 合成片段直接喂进判据，"该报的报、不该报的不报"；**启动时先跑、失败即 exit 1**（`--update` 之前就拦下） | 改判据时手滑 / 单点回归 |
+| 判据层单测 | `scripts/test/r2ModuleScope.spec.ts` | 4 类模块级上下文的分类、**顶层 IIFE 的剥括号**、入口清单反向校验、基线读取、`collectModuleLevel*` 的收集口径（每个上下文都有正/反例）、**宿主全局读取判据（issue #631）**的黑名单漂移与豁免面 | 判据形状写错 |
+| 脚本内联合成样例自检 | `check-module-side-effects.mjs`（28 条）、`check-toplevel-new.mjs`（12 条） | 合成片段直接喂进判据，"该报的报、不该报的不报"；**启动时先跑、失败即 exit 1**（`--update` 之前就拦下） | 改判据时手滑 / 单点回归 |
 | 名单一致性断言 | `check-module-side-effects.mjs` 启动时（`checkCacheNameLists`） | 脚本侧 `CACHE_NAMES` / `PROJECT_CACHE_NAMES` 与规则层 `CACHE_CONSTRUCTORS`、`check-editor-module-effects.mjs` 的 `MUTABLE_MODULE_CACHE` **集合相等**；不一致即 exit 1 并打印两侧差异 | #606 / #647 反复踩的名单漂移 |
 
 **⚠️ 脚本内自检的局限（如实写清，别当万能）**：自检与被测判据**同文件同进程**，判据写错时自检会
@@ -1389,31 +1405,32 @@ npm run ci
 
 # 单独跑（括号里是 §2.1 的步骤号）
 npm run lint:ci          # eslint，零警告（含 gates:host 20 条宿主门禁 + check-math-no-class + check-readonly-array-fields + check-pure-modules + check-register-logic-factory）
-npm run lint:examples    # 示例 eslint（examples/src/**/*.ts，零警告，§2.1 第 8 步）
+npm run lint:examples    # 示例 eslint（examples/src/**/*.ts，零警告，§2.1 第 9 步）
 node scripts/check-examples-imports.mjs   # 示例入口可解析（等价 Vite dev 的依赖扫描）
 node scripts/check-docs-links.mjs         # 文档相对链接（第 2 步）
 node scripts/check-effect-inventory.mjs   # R5（第 3 步）
 node scripts/check-module-side-effects.mjs --strict   # R2（第 4 步）
 node scripts/check-tree-shaking.mjs       # R2 产物级（第 5 步）
-node scripts/check-doc-status-labels.mjs  # R11（第 6 步）
-node scripts/check-layer-deps.mjs         # R1（第 7 步）
-node scripts/check-strict-dirs.mjs        # R6（第 9 步）
-node scripts/check-strict-packages.mjs    # R6（第 10 步）
-node scripts/check-layer-direction.mjs    # R1（第 11 步）
-npm run test:coverage    # 全量单元测试 + 覆盖率门禁（阈值与现状见 §1.3，第 12 步）
-node scripts/coverage-by-package.mjs --check   # §1.3 覆盖率表一致性（第 13 步）
+node scripts/check-node-import.mjs         # R2 运行时冒烟：Node 里 import 三个包入口（第 6 步）
+node scripts/check-doc-status-labels.mjs  # R11（第 7 步）
+node scripts/check-layer-deps.mjs         # R1（第 8 步）
+node scripts/check-strict-dirs.mjs        # R6（第 10 步）
+node scripts/check-strict-packages.mjs    # R6（第 11 步）
+node scripts/check-layer-direction.mjs    # R1（第 12 步）
+npm run test:coverage    # 全量单元测试 + 覆盖率门禁（阈值与现状见 §1.3，第 13 步）
+node scripts/coverage-by-package.mjs --check   # §1.3 覆盖率表一致性（第 14 步）
 # 两次覆盖率产物的逐行差异（issue #642）：产物在 coverage/ 下，CI 上从 run 的 artifact 下载
 node scripts/coverage-diff.mjs <A>/coverage-final.json <B>/coverage-final.json --package feng3d
 npm run test:run         # 只要测试结果、不要覆盖率门禁时用这个
-npm run types:packages   # 22 个包类型检查（第 14 步；editor 无 types 脚本，它走 vue-tsc）
-npm run build:packages   # 23 个包构建（本地超集；CI 第 15 步只构建 editor，见 §2.1）
-node scripts/check-toplevel-new.mjs       # R2 其余模块级 new（第 16 步）
-node scripts/check-imperative-construction.mjs   # R3（第 17 步）
+npm run types:packages   # 22 个包类型检查（第 15 步；editor 无 types 脚本，它走 vue-tsc）
+npm run build:packages   # 23 个包构建（本地超集；CI 第 16 步只构建 editor，见 §2.1）
+node scripts/check-toplevel-new.mjs       # R2 其余模块级 new（第 17 步）
+node scripts/check-imperative-construction.mjs   # R3（第 18 步）
 node scripts/check-math-no-class.mjs      # math 数值 / 几何禁 class（无独立步骤，只在 prelint:ci 里跑，issue #964）
 node scripts/check-readonly-array-fields.mjs      # 只读形状：属性 + 数组（§11.1 / §11.6，issue #605 / #625；仅经 prelint:ci）
 node scripts/check-pure-modules.mjs      # R13 纯函数层（仅经 prelint:ci）
 node scripts/check-register-logic-factory.mjs     # registerLogic 只接受工厂函数（issue #653；无独立步骤，只在 prelint:ci 里跑）
-node scripts/check-bundle-size.mjs        # R9（第 18 步）
+node scripts/check-bundle-size.mjs        # R9（第 19 步）
 
 # 发布预演（安全，不发布）
 npm run release:dry-run -- --force
