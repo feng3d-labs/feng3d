@@ -23,7 +23,7 @@ DSH 判断一个包是不是插件，靠的是 `package.json` 里的**声明**�
 
 `installBuiltinPlugins()`（`src/plugins/index.ts`）把后两步串起来，由 `vue-app/main.ts` 在挂载前
 **显式调用一次**。单元测试有两条专门盯这件事：`import { BUILTIN_PLUGINS }` 之后注册表必须仍是空的；
-安装之后引擎侧注册表里必须真的有那 23 个 Logic（`test/pluginInstall.spec.ts`——纯数据测试抓不到
+安装之后引擎侧注册表里必须真的有那 24 个 Logic（`test/pluginInstall.spec.ts`——纯数据测试抓不到
 "声明了但没人执行"这类断链）。
 
 **门禁**：`scripts/check-editor-module-effects.mjs` 按 AST 扫 `src/**/*.ts` 的**模块顶层**语句，
@@ -121,7 +121,7 @@ const MY_PLUGIN: EditorPluginManifest = {
 | `@feng3d/editor-plugin-particle` | 粒子播放控制器（改造前是硬编码在 `SceneView.vue` 里的一行） |
 | `@feng3d/editor-plugin-objectview` | 属性面板**用到的配置**：类型→控件映射（16 条）、字段描述表、人工配置（**必需插件，不可关**）。注意它不叫「属性面板」——那指的是 `@feng3d/editor-plugin-inspector` |
 | `@feng3d/editor-plugin-mrs-tool` | 变换工具（移动/旋转/缩放）与坐标轴模型，14 个 Logic；桥接方法 `editor.setTool` |
-| `@feng3d/editor-plugin-editor-objects` | 编辑器组件基类、地面网格、场景旋转工具，3 个 Logic |
+| `@feng3d/editor-plugin-editor-objects` | 编辑器组件基类、地面网格及材质、场景旋转工具，4 个 Logic |
 | `@feng3d/editor-plugin-object-icons` | 灯光/相机图标与鼠标拾取测试脚本，5 个 Logic |
 | `@feng3d/editor-plugin-navigation` | 相机导航，1 个 Logic |
 
@@ -150,7 +150,7 @@ Logic 贡献点（`__type__`，改造前是 23 处散在各文件顶层的 `regi
 | 插件 | `__type__` |
 |---|---|
 | `@feng3d/editor-plugin-mrs-tool` | `MRSTool`、`MTool`、`RTool`、`STool`、`MToolModel`、`RToolModel`、`SToolModel`、`SectorObject3D`、`CoordinateAxis`、`CoordinateCube`、`CoordinatePlane`、`CoordinateRotationAxis`、`CoordinateRotationFreeAxis`、`CoordinateScaleCube` |
-| `@feng3d/editor-plugin-editor-objects` | `EditorComponent`、`GroundGrid`、`SceneRotateTool` |
+| `@feng3d/editor-plugin-editor-objects` | `EditorComponent`、`GroundGrid`、`GroundGridMaterial`、`SceneRotateTool` |
 | `@feng3d/editor-plugin-object-icons` | `SpotLightIcon`、`PointLightIcon`、`DirectionLightIcon`、`CameraIcon`、`MouseRayTestScript` |
 | `@feng3d/editor-plugin-navigation` | `Navigation` |
 

@@ -146,6 +146,33 @@ function assert(condition, message)
     if (!condition) throw new Error(message);
 }
 
+/**
+ * 网格像素判据依赖 WebGPU；无 GPU 的 CI 必须在查找默认场景对象前跳过，
+ * 否则会误报为“默认场景缺少 Cube/Plane”。
+ *
+ * @param title 当前检查名
+ * @returns 当前环境是否可执行像素检查
+ */
+async function hasWebGpuForGrid(title)
+{
+    try
+    {
+        await call('view.probe', { colors: 1 });
+
+        return true;
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log(`     ⚠️ 跳过：${title} 需要可用 WebGPU`);
+
+            return false;
+        }
+        throw error;
+    }
+}
+
 /** 从 scene.list 收集所有节点 id */
 function collectIds(node, out = [])
 {
@@ -365,6 +392,14 @@ await check('导入子树后：对象数按子树规模增长，且再次导出�
 // 4. 判据三：画面（无 GPU 时跳过而不是失败）
 // ---------------------------------------------------------------------------
 console.log('\n判据三：画面有内容（需要 WebGPU）：');
+
+// 像素判据只验证默认场景。从零搭建的 E2E_Ground 与默认 Plane 同处 y=0，
+// 留着会变成“两层共面地面”的另一种场景，遮住本次要查的 Grid/Plane 症状。
+for (const objectId of [created[0], groupId].filter(Boolean))
+{
+    await call('scene.set', { objectId, path: 'activeSelf', value: false });
+}
+
 await check('view.probe 报出画面有内容', async () =>
 {
     let probe;
@@ -387,9 +422,322 @@ await check('view.probe 报出画面有内容', async () =>
     assert(probe.uniqueColors > 1, `画面不应是纯色，uniqueColors=${probe.uniqueColors}`);
 });
 
+await check('默认地面网格有抗锯齿线且不产生纯白散点', async () =>
+{
+    if (!await hasWebGpuForGrid('默认地面网格像素判据')) return;
+
+    const cube = await call('scene.find', { name: 'Cube' });
+    const plane = await call('scene.find', { name: 'Plane' });
+    const cubeId = cube.matched?.[0]?.id;
+    const planeId = plane.matched?.[0]?.id;
+    assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
+
+    let probe;
+    try
+    {
+        await call('camera.setView', { preset: 'iso', objectId: cubeId });
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: false });
+        const frame = await call('view.probe', { colors: 1 });
+        for (let attempt = 0; attempt < 3; attempt++)
+        {
+            probe = await call('view.probe', {
+                // 避开画面中央的编辑器相机图标，只观察 GroundGrid 覆盖区域
+                region: {
+                    x: Math.round(frame.width * 0.06),
+                    y: Math.round(frame.height * 0.28),
+                    width: Math.round(frame.width * 0.36),
+                    height: Math.round(frame.height * 0.52),
+                },
+                colors: 40,
+            });
+            if (probe.nonDominantRatio > 0.001) break;
+            await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（网格像素判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+    }
+
+    assert(
+        probe.maxLuminance < 0.8,
+        `隐藏场景物体后，地面网格不应产生纯白散点：maxLuminance=${probe.maxLuminance}，主色=${JSON.stringify(probe.dominantColors)}`,
+    );
+    assert(
+        probe.nonDominantRatio > 0.001,
+        `网格仍应可见：nonDominantRatio=${probe.nonDominantRatio}`,
+    );
+});
+
+await check('相机移动时共面地面上的网格持续可见', async () =>
+{
+    if (!await hasWebGpuForGrid('共面地面网格深度判据')) return;
+
+    const cube = await call('scene.find', { name: 'Cube' });
+    const plane = await call('scene.find', { name: 'Plane' });
+    const camera = await call('scene.find', { name: 'Main Camera' });
+    const cubeId = cube.matched?.[0]?.id;
+    const planeId = plane.matched?.[0]?.id;
+    const cameraId = camera.matched?.[0]?.id;
+    assert(cubeId && planeId && cameraId, '默认场景应包含 Main Camera、Cube 与 Plane');
+
+    const markerIds = [];
+    try
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
+        // 覆盖 Plane 的四个象限和四角，且全部落在世界网格交点上。单点采样会漏掉
+        // 近处/倾斜视角下局部共面深度失败。
+        const planePoints = [
+            [0, 0],
+            [2, 4], [-2, 4],
+            [4, 2], [4, -2],
+            [2, -2], [-2, -2],
+            [-4, 2], [-4, -2],
+            [4, 4], [-4, 4],
+            [4, -4], [-4, -4],
+        ];
+        for (let i = 0; i < planePoints.length; i++)
+        {
+            const [x, z] = planePoints[i];
+            const marker = await call('scene.add', {
+                name: `E2E_GridPlaneMarker${i}`,
+                shape: 'cube',
+                position: { x, y: 0, z },
+                color: { r: 0.1, g: 0.1, b: 0.1 },
+                tag: 'e2e-grid-plane',
+            });
+            markerIds.push(marker.id);
+            await call('scene.set', { objectId: marker.id, path: 'activeSelf', value: false });
+        }
+
+        let sampledCount = 0;
+        const samplePlanePoints = async (context) =>
+        {
+            const projected = await call('view.probe', { colors: 1, project: markerIds });
+            for (const item of projected.projected ?? [])
+            {
+                const screen = item.screen;
+                const size = 80;
+                if (!item.inFrustum || !screen) continue;
+                assert(item.active === false, `${context} 的采样标记 ${item.name} 不应参与渲染`);
+                if (screen.x < size / 2 || screen.y < size / 2) continue;
+                if (screen.x > projected.width - size / 2 || screen.y > projected.height - size / 2) continue;
+
+                let probe;
+                for (let attempt = 0; attempt < 3; attempt++)
+                {
+                    probe = await call('view.probe', {
+                        region: {
+                            x: Math.round(screen.x - size / 2),
+                            y: Math.round(screen.y - size / 2),
+                            width: size,
+                            height: size,
+                        },
+                        colors: 12,
+                    });
+                    if (probe.nonDominantRatio > 0.001) break;
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+                sampledCount++;
+                // 低视角下 1 像素网格线在 80x80 区域内占比可能刚过千分之一；
+                // 完全隐藏时该值稳定为 0。
+                if (probe.nonDominantRatio <= 0.001)
+                {
+                    const frameInfo = await call('view.probe', { colors: 8, grid: 8 });
+                    throw new Error(
+                        `${context}、${item.name} ${JSON.stringify(screen)} 处共面网格被深度比较隐藏：nonDominantRatio=${probe.nonDominantRatio}，主色=${JSON.stringify(probe.dominantColors)}，整帧=${JSON.stringify(frameInfo.dominantColors)} art=${JSON.stringify(frameInfo.art)}`,
+                    );
+                }
+            }
+        };
+
+        // 用户截图中的低俯仰姿态。镜头连续平移时逐帧读回，避免只验证
+        // camera.setView 完成后的静止帧。
+        const failingPosition = { x: -2.021531181400902, y: 1.4062794041787305, z: 2.043474961923094 };
+        const failingRotation = { x: -0.6027492175193955, y: -0.6837809604221494, z: -0.4100941663462577 };
+        for (let frame = 0; frame < 12; frame++)
+        {
+            const phase = frame / 11;
+            await call('camera.setView', {
+                position: {
+                    x: failingPosition.x + Math.sin(phase * Math.PI * 2) * 0.18,
+                    y: failingPosition.y + Math.cos(phase * Math.PI * 2) * 0.06,
+                    z: failingPosition.z + Math.cos(phase * Math.PI * 2) * 0.18,
+                },
+                rotation: failingRotation,
+            });
+            // 等 GroundGrid.followCamera 在真实渲染帧里跟上相机，再读取该帧。
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            const cameraState = await call('editor.info');
+            assert(
+                Math.abs(cameraState.camera.position.x - (failingPosition.x + Math.sin(phase * Math.PI * 2) * 0.18)) < 1e-6
+                && Math.abs(cameraState.camera.position.y - (failingPosition.y + Math.cos(phase * Math.PI * 2) * 0.06)) < 1e-6
+                && Math.abs(cameraState.camera.position.z - (failingPosition.z + Math.cos(phase * Math.PI * 2) * 0.18)) < 1e-6,
+                `截图姿态第 ${frame} 帧的相机位置未生效：${JSON.stringify(cameraState.camera.position)}`,
+            );
+            await samplePlanePoints(`截图姿态第 ${frame} 帧 camera=${JSON.stringify(cameraState.camera)}`);
+        }
+
+        for (const distance of [4, 6, 8, 10, 12, 16, 20, 24])
+        {
+            await call('camera.setView', { preset: 'iso', objectId: cubeId, distance });
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            await samplePlanePoints(`距离 ${distance}`);
+        }
+
+        // Cube 仍须参与标准深度遮挡：Grid 的世界原点与红/蓝轴交点若穿透 Cube，
+        // 该小区域会从单一 Cube 面色重新出现多种网格颜色。
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true });
+        await call('camera.setView', { position: failingPosition, rotation: failingRotation });
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const projectedOrigin = await call('view.probe', { colors: 1, project: [markerIds[0]] });
+        const originScreen = projectedOrigin.projected?.[0]?.screen;
+        assert(originScreen, 'Cube 遮挡判据应能投影世界原点');
+        const originProbe = await call('view.probe', {
+            region: {
+                x: Math.round(originScreen.x - 8),
+                y: Math.round(originScreen.y - 8),
+                width: 16,
+                height: 16,
+            },
+            colors: 12,
+        });
+        // Cube 自身有轻微光照梯度；允许两个相邻量化色，但不应出现红/蓝网格轴。
+        assert(
+            originProbe.uniqueColors <= 2,
+            `网格穿透了 Cube：世界原点处 uniqueColors=${originProbe.uniqueColors}，主色=${JSON.stringify(originProbe.dominantColors)}`,
+        );
+
+        assert(sampledCount >= 25, `共面网格多点扫描仅得到 ${sampledCount} 个有效样本`);
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（共面网格深度判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        if (markerIds.length) await call('scene.remove', { objectIds: markerIds }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('camera.setView', { preset: 'iso', objectId: cubeId, distance: 10 }).catch(() => { /* 尽力恢复 */ });
+    }
+});
+
+await check('低视角下网格无限延伸至远景且不被有限平面截断', async () =>
+{
+    if (!await hasWebGpuForGrid('低视角无限网格像素判据')) return;
+
+    const cube = await call('scene.find', { name: 'Cube' });
+    const plane = await call('scene.find', { name: 'Plane' });
+    const cubeId = cube.matched?.[0]?.id;
+    const planeId = plane.matched?.[0]?.id;
+    assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
+
+    let horizonProbe;
+    let lowerProbe;
+    let farObjectId = '';
+    try
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: false });
+        const farObject = await call('scene.add', {
+            name: 'E2E_GridFar',
+            shape: 'cube',
+            position: { x: 25000, y: 0.5, z: 0 },
+            color: { r: 0.2, g: 0.2, b: 0.2 },
+            tag: 'e2e-grid-follow',
+        });
+        farObjectId = farObject.id;
+        await call('scene.set', { objectId: farObjectId, path: 'activeSelf', value: false });
+        // 远超覆盖四边形的固定半长；只有网格跟随相机后这里仍应看得到。
+        await call('camera.setView', { preset: 'front', objectId: farObjectId, distance: 20 });
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const frame = await call('view.probe', { colors: 1 });
+        for (let attempt = 0; attempt < 3; attempt++)
+        {
+            horizonProbe = await call('view.probe', {
+                // 避开中央编辑器图标，采样远景网格的左侧区域
+                region: {
+                    x: Math.round(frame.width * 0.06),
+                    y: Math.round(frame.height * 0.56),
+                    width: Math.round(frame.width * 0.36),
+                    height: Math.round(frame.height * 0.12),
+                },
+                colors: 40,
+            });
+            lowerProbe = await call('view.probe', {
+                region: {
+                    x: Math.round(frame.width * 0.06),
+                    y: Math.round(frame.height * 0.68),
+                    width: Math.round(frame.width * 0.36),
+                    height: Math.round(frame.height * 0.22),
+                },
+                colors: 40,
+            });
+            if (horizonProbe.nonDominantRatio > 0.002 && lowerProbe.nonDominantRatio > 0.003) break;
+            await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（无限网格像素判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        if (farObjectId) await call('scene.remove', { objectIds: [farObjectId] }).catch(() => { /* 尽力恢复 */ });
+        await call('camera.setView', { preset: 'iso', objectId: cubeId }).catch(() => { /* 尽力恢复 */ });
+    }
+
+    assert(
+        horizonProbe.nonDominantRatio > 0.002,
+        `远景区域不应是有限网格外的纯背景：nonDominantRatio=${horizonProbe.nonDominantRatio}`,
+    );
+    assert(
+        lowerProbe.nonDominantRatio > 0.003,
+        `近景区域应有连续网格线：nonDominantRatio=${lowerProbe.nonDominantRatio}`,
+    );
+    assert(
+        horizonProbe.maxLuminance < 0.8,
+        `远景网格不应重新出现纯白散点：maxLuminance=${horizonProbe.maxLuminance}`,
+    );
+});
+
 // ---------------------------------------------------------------------------
 // 清理
 // ---------------------------------------------------------------------------
+if (keep)
+{
+    for (const objectId of [created[0], groupId].filter(Boolean))
+    {
+        await call('scene.set', { objectId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+    }
+}
+
 if (!keep)
 {
     console.log('\n清理本轮创建的对象：');

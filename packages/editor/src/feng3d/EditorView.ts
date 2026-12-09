@@ -337,6 +337,31 @@ export class EditorView
     }
 
     /**
+     * 同时设置编辑器相机位置与朝向（欧拉角，单位弧度）。
+     *
+     * 路径式场景数据与活动编辑器相机可能是两个运行时实例；逐帧渲染验收必须写这里，
+     * 才能确保后续 `view.probe` 读到的是刚设置的那一帧。
+     *
+     * @param position 相机宿主对象的位置
+     * @param rotation 相机宿主对象的旋转
+     */
+    setCameraPose(
+        position: { x: number, y: number, z: number },
+        rotation: { x: number, y: number, z: number },
+    ): void
+    {
+        const camera = this.camera as PerspectiveCamera | null;
+        if (!camera) throw new Error('编辑器相机尚未就绪（SceneView 还没注入相机）');
+
+        const cameraObject = getLogicOrThrow(camera).entity as Object3D | null;
+        if (!cameraObject) throw new Error('编辑器相机没有宿主对象');
+
+        const r_cameraObject = reactive(cameraObject);
+        r_cameraObject.position = { x: position.x, y: position.y, z: position.z };
+        r_cameraObject.rotation = { x: rotation.x, y: rotation.y, z: rotation.z };
+    }
+
+    /**
      * 把编辑器相机对准指定对象（框住它）。
      *
      * 与 `Feng3dScreenShotRenderer.updateCameraPosition` 用同一套取景算法（包围球 + fov），

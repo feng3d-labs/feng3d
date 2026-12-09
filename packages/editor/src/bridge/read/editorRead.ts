@@ -128,11 +128,26 @@ const VIEW_ROTATIONS: Record<string, { x: number, y: number, z: number }> = {
  * @param params.preset `front` / `back` / `left` / `right` / `top` / `bottom` / `iso`（默认 `iso`）
  * @param params.objectId 取景目标，省略则只设置朝向、不改变距离
  * @param params.distance 取景距离（配合 objectId），省略则自动框住目标
+ * @param params.position 自定义相机位置；与 `rotation` 必须同时提供
+ * @param params.rotation 自定义相机旋转；与 `position` 必须同时提供
  */
 export function cameraSetView(params: Record<string, unknown>): unknown
 {
     const view = getActiveEditorView();
     if (!view) throw new Error('找不到编辑器视图（EditorView 尚未创建）');
+
+    if (params.position !== undefined || params.rotation !== undefined)
+    {
+        if (params.position === undefined || params.rotation === undefined)
+        {
+            throw new Error('自定义视角需要同时提供 position 与 rotation');
+        }
+        const position = readCameraVector(params.position, 'position');
+        const rotation = readCameraVector(params.rotation, 'rotation');
+        view.setCameraPose(position, rotation);
+
+        return { position, rotation };
+    }
 
     const preset = String(params.preset ?? 'iso');
     const rotation = VIEW_ROTATIONS[preset];
@@ -147,6 +162,29 @@ export function cameraSetView(params: Record<string, unknown>): unknown
     view.focusOn(target, readFocusDistance(params));
 
     return { preset, rotation, targetId: getObjectId(target), targetName: target.name };
+}
+
+/**
+ * 读取相机位置 / 旋转参数。
+ *
+ * @param value 原始参数
+ * @param field 字段名
+ * @returns 仅含 x / y / z 的对象
+ */
+function readCameraVector(value: unknown, field: string): { x: number, y: number, z: number }
+{
+    if (value === null || typeof value !== 'object')
+    {
+        throw new Error(`${field} 需要 { x, y, z } 对象，收到：${JSON.stringify(value)}`);
+    }
+    const raw = value as { x?: unknown, y?: unknown, z?: unknown };
+    const result = { x: Number(raw.x), y: Number(raw.y), z: Number(raw.z) };
+    if (!Object.values(result).every(Number.isFinite))
+    {
+        throw new Error(`${field} 需要有限数字，收到：${JSON.stringify(value)}`);
+    }
+
+    return result;
 }
 
 /**
