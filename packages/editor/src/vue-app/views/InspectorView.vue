@@ -184,7 +184,8 @@ async function saveShowData() {
   if (!dataChanged.value || !viewData.value) return;
   
   if (viewData.value.assetId) {
-    const feng3dAsset = ReadRS.rs.getAssetById(viewData.value.assetId);
+    // 检查器可能正在显示一个还没挂到资源系统上的资源 —— 用不抛的入口（#686）
+    const feng3dAsset = ReadRS.rs.getAssetByIdOrNull(viewData.value.assetId);
     if (feng3dAsset) {
       await useEditorRS().writeAsset(feng3dAsset);
     }

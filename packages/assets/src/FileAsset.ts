@@ -261,7 +261,8 @@ export abstract class FileAsset
         // 延迟一帧判断该资源是否被删除，排除移动文件时出现的临时删除情况
         ticker.once(1000, () =>
         {
-            if (!this.rs.getAssetById(this.assetId))
+            // 这里是「探测资源是否还在索引里」，用不抛的入口（#686 契约：getAssetById 不存在即抛）
+            if (!this.rs.getAssetByIdOrNull(this.assetId))
             {
                 this.deletePreview();
             }
@@ -277,35 +278,98 @@ export abstract class FileAsset
     }
 
     /**
-     * 读取元标签
+     * 从 `.meta` 恢复资源编号（打开已有项目 / 扫描目录时用，`#686` 阶段 B3）
+     *
+     * `read()` 内部也会调 `readMeta()`，但**扫描阶段不读文件**（`ReadRS.init()` 只反序列化
+     * `resource.json`）——不显式恢复的话，索引会按 `undefined` 建键，整个目录的资源挤在同一个
+     * 键上互相覆盖。这是「一整个目录首次打开」与「单个资源读取」的差别。
+     */
+    async restoreAssetId()
+    {
+        await this.readMeta();
+    }
+
+    /**
+     * 读取元标签（同时恢复 `assetId`）
+     *
+     * **id 从这里恢复**（`#686` 阶段 B1/B3）。为什么必须做：`assetId` **不是**每次打开时
+     * 新生成的 —— 序列化里写的 `assetId`（`AssetData` 的 `assetPropertySign`）就是
+     * `.meta.guid`，两边**必须对上**。少了这一步，打开已有项目时每个资源的 id 都是
+     * `undefined`，以 id 为键的索引（`ReadRS` 的 `_idMap`）跟着塌掉 —— 而**新建之后当场
+     * 一切正常**，只有重开项目才暴露，所以这个错很难被发现。
+     *
+     * 三种情形：
+     *
+     * 1. `.meta.guid` 在 → **以它为准**（持久层权威）；
+     * 2. `.meta` 在、`guid` 缺失 → **保留已有 `assetId`**（可能来自资源库）并补写 guid，
+     *    没有才重新生成；
+     * 3. `.meta` 整个不存在（手工拷进目录的资源）→ 同样保留已有 id 或重新生成，
+     *    并**整份补写** `.meta`。
+     *
+     * 情形 2、3 里「保留已有 id」是关键：资源库（`resource.json`）里可能已有 id，
+     * 这里若一律重新生成，已有的序列化引用会全部断掉。
      */
     protected async readMeta()
     {
-        const meta = await this.rs.fs.readObject(this.metaPath) as AssetMeta;
+        let meta: AssetMeta | undefined;
 
-        this.meta = meta;
-
-        // **id 从这里恢复**（#686 阶段 B1）。
-        //
-        // 为什么必须做：`assetId` **不是**每次打开时新生成的 —— 序列化里写的 `assetId`
-        // （`AssetData` 的 `assetPropertySign`）就是 `.meta.guid`，两边**必须对上**。
-        // 少了这一步，打开已有项目时每个资源的 id 都是 `undefined`，以 id 为键的索引
-        // （`ReadRS` 的 `_idMap`）跟着塌掉 —— 而**新建之后当场一切正常**，
-        // 只有重开项目才暴露，所以这个错很难被发现。
-        const guid = (meta as { guid?: string } | undefined)?.guid;
-
-        if (typeof guid === 'string' && guid !== '')
+        try
         {
+            meta = await this.rs.fs.readObject(this.metaPath) as AssetMeta | undefined;
+        }
+        catch
+        {
+            // 读不到 `.meta`：可能真的不存在（`HttpFS` 对 404 直接 reject），也可能是读失败            // 读不到 `.meta`：可能真的不存在（`HttpFS` 对 404 直接 reject），也可能是读失败
+            // ——两者**分不出来**。所以这里**不能**当成"缺 `.meta`"去补写：那会覆盖一份可能
+            // 真实存在的 guid，把已有引用全弄断。保留已有 id（没有就给个内存 id），只提示，
+            // 不中断项目打开（只读文件系统本来就没法持久化 id）。
+            this.assetId = (typeof this.assetId === 'string' && this.assetId !== '')
+                ? this.assetId
+                : mathUtilNewUuid();
+            this.meta = {
+                guid: this.assetId,
+                mtimeMs: Date.now(),
+                birthtimeMs: Date.now(),
+                assetType: this.assetType,
+            };
+            console.warn(new Error(`读取 ${this.metaPath} 失败，本次使用内存中的资源编号 ${this.assetId}`));
+
+            return;
+        }
+
+        const guid = meta?.guid;
+
+        if (meta && typeof guid === 'string' && guid !== '')
+        {
+            this.meta = meta;
             this.assetId = guid;
 
             return;
         }
 
-        // 老资源没有 guid（或被人手改坏了）：**当场生成并补写** ——
+        // 需要补写：目录里没有 `.meta`，或有 `.meta` 但缺 guid。
         // 这是「迁移」最自然的形式：谁被打开谁补，不需要一次性搬库。
-        this.assetId = mathUtilNewUuid();
-        meta.guid = this.assetId;
-        await this.writeMeta();
+        this.meta = meta ?? {
+            guid: '',
+            mtimeMs: Date.now(),
+            birthtimeMs: Date.now(),
+            assetType: this.assetType,
+        };
+        this.assetId = (typeof this.assetId === 'string' && this.assetId !== '')
+            ? this.assetId
+            : mathUtilNewUuid();
+        this.meta.guid = this.assetId;
+
+        try
+        {
+            await this.writeMeta();
+        }
+        catch (e)
+        {
+            // 只读文件系统（运行预览走 `HttpFS`）写不了 `.meta`。补写失败不该让项目打不开，            // 只读文件系统（运行预览走 `HttpFS`）写不了 `.meta`。补写失败不该让项目打不开，
+            // 但下一轮打开会拿到另一个 id —— 这是真问题，如实提示出来。
+            console.warn(new Error(`补写 ${this.metaPath} 失败，本次资源编号 ${this.assetId} 无法持久化`), e);
+        }
     }
 
     /**
