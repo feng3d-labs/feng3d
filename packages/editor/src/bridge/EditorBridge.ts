@@ -12,7 +12,7 @@ import { sceneFind } from './read/sceneQuery';
 import { sceneValidate } from './read/sceneValidate';
 import { viewProbe, viewScreenshot } from './read/viewRead';
 import { logTail, readCameraState, cameraSetView, cameraFocus, selectionSet, selectionGet } from './read/editorRead';
-import { editorPlugins, editorSetPlugin } from './read/pluginRead';
+import { editorPlugins, editorResetPlugin, editorSetPlugin } from './read/pluginRead';
 import { getBridgeMethodContributions, getContributionTable, getLogicContributions, getPanelContributions, getPlugins, getSceneOverlays } from '../plugins';
 export { MAX_TREE_DEPTH, getObjectId, requireSceneRoot, resolveObjectId } from './read/readCore';
 
@@ -342,6 +342,8 @@ const CORE_READ_HANDLERS: Record<string, (params: Record<string, unknown>) => un
     'editor.plugins': () => editorPlugins(),
     // 启用/禁用插件：改编辑器状态与引擎侧注册，不碰场景数据 → 只读通道
     'editor.setPlugin': (params) => editorSetPlugin(params),
+    // 清掉用户开关（回到清单默认）：设置面板的「恢复默认」在 AI 侧的出口（issue #942）
+    'editor.resetPlugin': (params) => editorResetPlugin(params),
     'scene.summary': () => sceneSummary(),
     'scene.list': (params) => sceneList(params),
     'scene.get': (params) => sceneGet(params),

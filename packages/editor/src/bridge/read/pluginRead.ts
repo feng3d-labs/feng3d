@@ -1,4 +1,4 @@
-import { getContributionTable, setPluginEnabled } from '../../plugins';
+import { getContributionTable, getPluginStatus, resetPluginEnabled, setPluginEnabled } from '../../plugins';
 import { resolvePanelSlot } from '../../plugins/panelSlot';
 
 /**
@@ -107,5 +107,49 @@ export function editorSetPlugin(params: Record<string, unknown>): unknown
         enabled: after,
         // 必需插件拒绝关闭时如实说明，免得调用方以为自己的请求"静默失效"了
         required: after === true && params.enabled === false,
+    };
+}
+
+/**
+ * 清掉某个插件的**用户开关**，让它回到「跟着清单默认走」（issue #942）。
+ *
+ * ## 为什么需要它
+ *
+ * `editor.setPlugin` 的开关是**持久化**的（localStorage，键 `feng3d-editor-plugins`）。
+ * 设置面板里有「恢复默认」，但 AI / CLI 没有任何出口——一旦把某个插件设成不该有的状态，
+ * 只能去 DevTools 里 `localStorage.removeItem(...)` 再刷新页面。
+ *
+ * 这条方法补的就是那个出口：与界面上的「恢复默认」是**同一个实现**
+ * （`plugins/enable.ts` 的 `resetPluginEnabled`），同样会把状态变化落到贡献点上
+ * （Logic 重新登记 / 插槽重投），不需要再刷新。
+ *
+ * 注意它清的是**用户开关**，不是「重新应用一次」：清掉之后该插件跟随清单默认
+ * （以及用户 patch 的设定），所以清完的状态由 `resolvePluginEnabled` 决定，可能仍是 `true`。
+ *
+ * 只改编辑器状态与引擎侧注册，不碰场景数据 → 与 `editor.setPlugin` 一样走只读通道。
+ *
+ * @param params `{ id: string }`
+ * @returns `{ id, enabled, userSwitch }`：清完之后**实际生效**的启用状态，以及用户开关是否还在
+ * @throws 插件不存在或参数不合法时抛出（错误信息里列出可用 id——否则调用方只能靠猜）
+ */
+export function editorResetPlugin(params: Record<string, unknown>): unknown
+{
+    const id = params.id;
+    if (typeof id !== 'string' || id.length === 0) throw new Error('需要参数 id（插件 id，见 editor.plugins）');
+
+    const after = resetPluginEnabled(id);
+    if (after === null)
+    {
+        const available = getContributionTable().plugins.map((plugin) => plugin.id);
+
+        throw new Error(`没有这个插件：${id}；可用：${available.join(', ')}`);
+    }
+
+    return {
+        id,
+        enabled: after,
+        // 回读而不是假设：`resetPluginEnabled` 对"本来就没有用户开关"的插件是静默无操作，
+        // 调用方要能分清"清掉了"与"本来就没有"
+        userSwitch: getPluginStatus(id)?.userSwitch ?? false,
     };
 }

@@ -323,6 +323,31 @@ await check('editor.setPlugin 的拒绝路径与安全边界', async () =>
     return `必需插件 ${required.id} 拒绝关闭，未知 id 报错并列出可用插件`;
 });
 
+await check('editor.resetPlugin 的安全边界（清用户开关，不改不该改的）', async () =>
+{
+    // 与上面同一条纪律：**不真的去改用户的持久化状态**。
+    // 这里只调"清开关"，而且挑**本来就没有用户开关**的必需插件——它是静默无操作，
+    // 因此不会把开发者故意关掉的插件重新打开。
+    const table = await call('editor.plugins');
+    const required = table.plugins.find((plugin) => plugin.required);
+    assert(required, '内置插件里应当有必需插件（属性面板配置）');
+
+    const reset = await call('editor.resetPlugin', { id: required.id });
+    assert(reset.enabled === true && reset.userSwitch === false,
+        `必需插件清开关应当是未启用开关、仍启用：${JSON.stringify(reset)}`);
+
+    let unknown = null;
+    try { await call('editor.resetPlugin', { id: '不存在的插件' }); }
+    catch (e) { unknown = String(e.message); }
+    assert(unknown !== null && unknown.includes(required.id), `不存在的插件没被拦住或没列可用 id：${unknown}`);
+
+    // 回读：状态没被这条调用改坏
+    const after = (await call('editor.plugins')).plugins.find((plugin) => plugin.id === required.id);
+    assert(after?.enabled === true, '清开关把必需插件关掉了');
+
+    return `必需插件 ${required.id} 返回 enabled=true / userSwitch=false，未知 id 报错并列出可用插件`;
+});
+
 await check('scene.summary 对象数 > 0', () =>
 {
     assert(summary.objectCount > 0, `objectCount = ${summary.objectCount}`);
