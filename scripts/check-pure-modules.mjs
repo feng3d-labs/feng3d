@@ -36,6 +36,18 @@
  *   `matrix4x4.ts`，属「非确定性纯函数」）与 `console.error` 诊断输出（math 存量，
  *   与旧实现逐字一致的报错路径）——它们是引用透明的显式例外，不是依赖问题。
  *
+ * ## 入口守卫与判据函数（issue #652）
+ *
+ * 本脚本原先已是 `function main()` + 顶层调用，但判据直接读写 `process.cwd()` / 真实清单，
+ * 测试仍只能靠 spawn 跑真仓库（判据漏报时当然也 exit 0）。现在：
+ *
+ *   - 判据抽成纯函数 `judgePureModules({ config, root })`，`collectModuleSpecifiers` /
+ *     `collectTsFiles` 也导出——可以直接喂合成清单与临时目录；
+ *   - `ROOT` 改为 `process.cwd()`（与其它门禁一致），合成临时仓库因此能真实驱动整个脚本；
+ *   - 顶层执行收进 `main()` 并加入口守卫：被 `scripts/test/` import 时零副作用。
+ *
+ * 判据回归见 `scripts/test/gateCriteriaUnits.spec.ts` 与 `scripts/test/gateExitCodes.spec.ts`。
+ *
  * ## 用法
  *
  * ```bash
@@ -48,15 +60,12 @@
  * 本仓惯例是门禁优先走 `prelint:ci`，而不是改 `.github/workflows/**`（推送 workflow 需要额外 scope）。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
-/** 仓库根（本脚本位于 `scripts/` 下） */
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-/** 清单文件 */
-const CONFIG_FILE = join(ROOT, 'scripts', 'pure-modules.json');
+/** 仓库根（CLI 用 `process.cwd()`；单测可指向临时目录） */
+const ROOT = process.cwd();
 
 /** 递归扫描时跳过的目录 */
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp']);
@@ -68,7 +77,7 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', 'public', '.git', 'tmp
  * @param {string[]} [out] 累积器
  * @returns {string[]} 文件绝对路径
  */
-function collectTsFiles(dir, out = [])
+export function collectTsFiles(dir, out = [])
 {
     for (const name of readdirSync(dir))
     {
@@ -87,11 +96,12 @@ function collectTsFiles(dir, out = [])
  * 仓库根相对路径（正斜杠）——报告统一用这个写法，避免 Windows 反斜杠进输出。
  *
  * @param {string} file 绝对路径
+ * @param {string} [root] 仓库根（默认模块级 ROOT）
  * @returns {string} 相对路径
  */
-function toRelative(file)
+function toRelative(file, root = ROOT)
 {
-    return relative(ROOT, file).split(sep).join('/');
+    return relative(root, file).split(sep).join('/');
 }
 
 /**
@@ -114,7 +124,7 @@ function stringLiteralText(node)
  * @param {import('typescript').SourceFile} sourceFile 源文件
  * @returns {{ specifier: string, line: number }[]} 说明符列表
  */
-function collectModuleSpecifiers(sourceFile)
+export function collectModuleSpecifiers(sourceFile)
 {
     const found = [];
     const add = (node, specifier) =>
@@ -151,14 +161,25 @@ function collectModuleSpecifiers(sourceFile)
     return found;
 }
 
-/** 主流程：读清单 → 扫登记项 → 报命中 / 报清单腐化 */
-function main()
+/**
+ * 判据本体：按清单登记项扫描源码，返回依赖命中与清单腐化问题（纯函数，可注入临时目录）。
+ *
+ * @param {{
+ *   config: { forbidden?: Record<string, string>, modules?: Record<string, string> },
+ *   root: string,
+ * }} spec `root` 是仓库根（判登记项是否存在、生成报告用的相对路径）
+ * @returns {{
+ *   hits: { file: string, line: number, specifier: string, reason: string }[],
+ *   configProblems: string[],
+ *   scannedFiles: number,
+ *   modules: [string, string][],
+ *   forbidden: Record<string, string>,
+ * }} 判据结果
+ */
+export function judgePureModules({ config, root })
 {
-    const statsOnly = process.argv.slice(2).includes('--stats');
-
-    const config = JSON.parse(readFileSync(CONFIG_FILE, 'utf8'));
-    const forbidden = config.forbidden ?? {};
-    const modules = Object.entries(config.modules ?? {});
+    const forbidden = config?.forbidden ?? {};
+    const modules = Object.entries(config?.modules ?? {});
 
     /** 清单本身的健全性问题（登记项不存在 / 是空目录） */
     const configProblems = [];
@@ -168,7 +189,7 @@ function main()
 
     for (const [rel, reason] of modules)
     {
-        const abs = join(ROOT, rel);
+        const abs = join(root, rel);
 
         if (!existsSync(abs))
         {
@@ -196,7 +217,7 @@ function main()
                 if (forbidden[specifier])
                 {
                     hits.push({
-                        file: toRelative(file),
+                        file: toRelative(file, root),
                         line,
                         specifier,
                         reason: forbidden[specifier],
@@ -205,6 +226,16 @@ function main()
             }
         }
     }
+
+    return { hits, configProblems, scannedFiles, modules, forbidden };
+}
+
+/** 主流程：读清单 → 扫登记项 → 报命中 / 报清单腐化 */
+export function main()
+{
+    const statsOnly = process.argv.slice(2).includes('--stats');
+    const config = JSON.parse(readFileSync(join(ROOT, 'scripts', 'pure-modules.json'), 'utf8'));
+    const { hits, configProblems, scannedFiles, modules, forbidden } = judgePureModules({ config, root: ROOT });
 
     if (statsOnly)
     {
@@ -238,4 +269,5 @@ function main()
     console.log(`R13 纯函数层：${modules.length} 个登记项 / ${scannedFiles} 个 .ts 文件，未命中禁用依赖（${Object.keys(forbidden).length} 条）。`);
 }
 
-main();
+// 入口守卫：只有直接运行本文件才执行；被 scripts/test/ import 时不执行（issue #652）。
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
