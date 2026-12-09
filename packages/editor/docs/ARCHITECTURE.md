@@ -446,9 +446,10 @@ my-project/                      # 标准 npm 工程（D12）：可脱离 editor
   无路径拼接方法（拼接在包装层用 `@feng3d/path`）。
 - `ReadFS` / `ReadWriteFS` 是**包装类**（逐方法转发），实例 fallback 两级链：
   `ReadFS.fs → FS.basefs`（`ReadFS.ts:13`）、`ReadRS.fs → FS.fs`（`packages/assets/src/rs/ReadRS.ts:22`）。
-- **分发没有注册表/工厂，靠模块级副作用赋值**：`ReadFS.ts:96` `FS.fs = new ReadFS()`、
-  `HttpFS.ts:96` `FS.basefs = new HttpFS()`——**这两处违反 R2**，而 R2 已有 CI 门禁
-  （`scripts/check-module-side-effects.mjs --strict`）。**新增 NodeFS 时不要照抄。**
+- **装配是显式的（issue #679）**：`FS.fs` / `FS.basefs` 由 `installReadFS()` / `installHttpFS()`
+  （`packages/filesystem/src/install.ts`）在入口装配——运行形态 `run.ts` 与项目模板 `app.js` 各调一次；
+  编辑器的读写包装与 `ReadRS.rs` 由 `installEditorResourceSystem()` 装配（#278）。
+  `ReadFS.ts` / `HttpFS.ts` 的模块顶层**不再**写全局槽位。**新增 NodeFS 时不要照抄"模块顶层装配"。**
 - `FSType` 只有三值 `http` / `native` / `indexedDB`（`FSType.ts:6-8`），**没有 node**。
 - **编辑器选择 FS 的判据是硬编码 `false`**：`NativeRequire.ts:4` `supportNative = false`（全仓无赋值点）
   → 编辑器**现状永远是 IndexedDB**。选择点在 `EditorRS.ts:167-174`（**模块顶层**，R2 违规面）；
@@ -880,7 +881,7 @@ P3 的接口梳理（`readImage` 签名）必须先于 P4/P5 的宿主服务。
 | D3 项目 = 目录 | 单测：`new` 出的骨架通过项目校验；坏清单给出**指名道姓**的报错 |
 | D5 编译在宿主 | 等价性测试 + **失败必须报错**（"假成功"是本次发现的真实缺陷） |
 | D7 可降级 | 无宿主环境启动测试：编辑器可用，宿主相关 UI 明确置灰而非报错 |
-| **R2（零模块级副作用）** | 已有 `scripts/check-editor-module-effects.mjs`——**宿主入口要登记进白名单**（脚本会反向校验条目是否过期）。另需清理：`packages/filesystem` 的 `ReadFS.ts:96` / `HttpFS.ts:96`、editor 的 `EditorRS.ts:167-174`、`ScriptCompiler.ts:199`、`Editorcache.ts:64`、`Hierarchy.ts:456` |
+| **R2（零模块级副作用）** | 已有 `scripts/check-editor-module-effects.mjs`——**宿主入口要登记进白名单**（脚本会反向校验条目是否过期）。另需清理：`packages/filesystem` 的 `ReadFS.ts:96` / `HttpFS.ts:96`（✅ #679 已改为 `installReadFS()` / `installHttpFS()` 显式装配）、editor 的 `EditorRS.ts:167-174`、`ScriptCompiler.ts:199`、`Editorcache.ts:64`、`Hierarchy.ts:456` |
 | 插件贡献表自洽 | 已有 `scripts/editor-plugins.mjs --check`，扩展覆盖"宿主半"贡献点 |
 | `packages/filesystem` 无测试 | 新增 `NodeFS` 必须带 spec（仓规 §13）；现状该包**零 `.spec.ts`** |
 | 发布字段改动 | 改子包 `files`/`main`/`module`/`types`/`bin` 后跑 `npm run release:dry-run -- --force`（根 §16）——**本条能直接拦下 #8** |

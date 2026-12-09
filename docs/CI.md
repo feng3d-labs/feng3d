@@ -760,7 +760,10 @@ error-logger 插件）。Vite 的默认配置文件名解析顺序里 `.js` 在 
    既不落在「缓存创建 / 启动型调用 / `globalThis` 写入」的判据面，也不是 `check-toplevel-new.mjs` 关心的对象
    （它只统计 `new`，不知道「赋给引擎全局槽位」这件事）。现由 `scripts/check-global-slot-writes.mjs` 补上：
    判据层复用 `r2-module-scope.mjs` 的 AST（槽位容器在 `GLOBAL_SLOT_CONTAINERS` 显式登记），带 6 条合成样例
-   自检（该报的报、函数体内的不报、名单外的不报），存量 2 处冻结在 `scripts/global-slot-writes-baseline.json`。
+   自检（该报的报、函数体内的不报、名单外的不报）。**两处存量已随 #679 收尾清零**（基线 `entries` 为空；
+   脚本对空基线有专门分支，仍是「新增即失败」）：`ReadFS.ts` / `HttpFS.ts` 的模块顶层赋值改成入口
+   显式调用 `installReadFS()` / `installHttpFS()`（`packages/filesystem/src/install.ts`；运行形态入口
+   `packages/editor/src/run.ts` 与项目模板 `app.js` 各调一次）。
    **仍有的边界**：判据只认「名单内的容器 + `X.y = …` 形式」——`Object.assign(FS, …)`、`FS['fs'] = …`、
    `FS.fs` 的**读**一律不查（读不是副作用）。
 
