@@ -239,8 +239,14 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | `particlesystem` | 80.0 | 45/45 | 79.4 | 62.5 | 82.7 |
 | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
-| `webgpu` | 36.6 | 64/137 | 36.8 | 30.1 | 42.6 |
+| `webgpu` | 37.4 | 64/137 | 37.7 | 30.6 | 43.4 |
 | `editor` | 18.8 | 90/192 | 18.9 | 15.3 | 17.3 |
+
+> **2026-12-10（issue #154 设备重建批，PR #979）CI 实测**：`webgpu` 行 **36.6 → 37.4**
+> （文件 64/137 不变），新增 `packages/webgpu/test/WebGPUDeviceLost.spec.ts`
+> （7 条：两次丢失都重建 / 监听不重复 / destroyed 不重建 / destroy 后不复活 /
+> 重建期间被打断 / 重建失败 / 超限停止），首次执行 `WebGPU` 的自动重建与防风暴分支。
+> 本批只改 `webgpu` 包，全局读数由同一 CI run 复测，与上方全局阈值表在容差内一致。
 
 > **2026-10-05（#709 收编 `@feng3d/tsl` 批）本机实测**：`packages/tsl` 作为第 **22** 个包进入分母
 > ——82 个 `src/.ts`、320 个用例（`packages/tsl/test`，随根 `vitest run` 一起跑），
