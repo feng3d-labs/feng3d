@@ -57,7 +57,7 @@ issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-veri
 - `webgpu/src/utils/*` 用了 `WeakRef`，示例的 `lib` 未含 es2021
 - `webgpu/examples/src/webgpu/skinnedMesh/glbUtils.ts` 里 `string` 未收窄为 `GPUIndexFormat` / `GPUVertexFormat`
 
-所以 CI 走 `types:packages` / `build:packages`（由 `scripts/run-in-packages.mjs` 只跑 `packages/<包>` 一层）。示例的类型收敛是独立事项，见 §6。
+所以 CI 走 `types:packages`（以及只针对 editor 的 `node scripts/run-in-packages.mjs build --only feng3d-editor`，由 `scripts/run-in-packages.mjs` 只跑 `packages/<包>` 一层）。示例的类型收敛是独立事项，见 §6。
 
 ### 1.3 覆盖率门禁（issue #74）
 
@@ -333,15 +333,15 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 
 ## 2. CI 工作流（`.github/workflows/ci.yml`）
 
-触发：推送到任意分支、PR、手动触发。tag 推送交给 release 工作流，避免同一提交跑两遍。
+触发：PR、**master 推送**、手动触发。feature 分支推送**不再**触发 `push` 事件——那会与同一提交的 `pull_request` 事件形成两套完全相同的 job（实测同一提交 2 个 run，创建时间相差 5 秒；issue #964）。tag 推送不匹配 `branches`，仍交给 release 工作流，避免同一提交跑两遍。
 
 > **排查：同一 commit 为什么可能一红一绿（先看这条再怀疑自己）**
 >
-> `push` run 与 `pull_request` run 的**基准不同**：`push` run 只含本分支；`pull_request` run 在「本分支 + 最新 master」的合并结果上跑。
-> 因此**同一个 commit 可能一个绿一个红**——master 上他人新增文件改变了计数/覆盖率（例如 §1.3 的分包覆盖率表、
+> `master` 的 `push` run 与 `pull_request` run 的**基准不同**：`push` run 只含 master 自身；`pull_request` run 在「本分支 + 最新 master」的合并结果上跑。
+> 因此 PR 分支的提交与合并后的 master 可能一个绿一个红——master 上他人新增文件改变了计数/覆盖率（例如 §1.3 的分包覆盖率表、
 > `scripts/bundle-size-baseline.json`），而 master 未同步这些文档时尤甚。
 > 判断「是不是自己引入的」**必须以 `pull_request` run 或本地 rebase 到最新 master 后的实测为准**：
-> 不要拿 `push` run 的绿论证「与我无关」，也不要拿它的红否定本分支的改动。
+> 不要拿 master 上 `push` run 的绿论证「与我无关」，也不要拿它的红否定本分支的改动。
 
 ### 2.1 质量门禁 job
 
@@ -368,14 +368,12 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 12 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **303 个测试文件 / 3392 个测试用例**（与 §1 同步，issue #652 按实测对齐），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
 | 13 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 14 | 类型检查 | `npm run types:packages` | R6 | **22 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
-| 15 | 构建校验 | `npm run build:packages` | —— | **23 个包**的 `build`（确保 `build` 脚本可用；编辑器走 `vite build`） |
+| 15 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 19 步发布预演与工作区污染检查；其余 22 个包的 `build` 与 `types` 同为 `tsc`，已由第 14 步覆盖（issue #964） |
 | 16 | 模块级 `new` 存量门禁 | `node scripts/check-toplevel-new.mjs` | R2 | **AST 判据**（issue #614，与第 4 步共用同一份判据实现）下 import 时执行的**全部**模块级 `new`（`export const x = new X()` 声明形式、`new Set([...])` 只读常量集合、库代码单例、类 `static` 字段、顶层 IIFE 里的构造）按「文件::构造器」冻结在 `scripts/toplevel-new-baseline.json`（现 **94** 个组合；#614 的空参缓存欠账已清 7 个键、#624 批次清掉 terrain 的 1 个键、ChainMap 批再清掉 29 个键，见下），**新增即失败**、减少只提示。应用入口按 `ENTRY_FILES` 清单豁免、**不计入基线**，见下 |
 | 17 | 纯数据声明式 | `node scripts/check-imperative-construction.mjs` | R3 | 对「纯数据类」名单（`gen-objectview-schema.mjs` 的产物）使用 `new`；基线已归零、新增即失败 |
-| 18 | math 数值 / 几何类型禁 class | `node scripts/check-math-no-class.mjs` | ——（issue #134 阶段 C 收尾） | 19 个目标类型不得再是 class，基线已为空。（同一条命令也挂在 `prelint:ci` 上，所以本步是本次运行里的第二次执行） |
-| 19 | 包体基线与 byte 天花板 | `node scripts/check-bundle-size.mjs` | R9 | 3 档引用面 × raw/gzip 与 `scripts/bundle-size-baseline.json` 比对，超出容忍（+2%）即失败——判据是**改代码**，不是跑一次 `--update` |
-| 20 | 发布产物预演 | `npm run release:dry-run -- --force --no-build` | —— | 构建 + `npm pack` + **内容校验**，不发布（`--no-build` 复用第 15 步产物） |
-| 21 | 工作区污染检查 | `git status --porcelain` | —— | 构建若改动了受版本控制的文件则失败 |
-| 22 | registerLogic 工厂形态 | `node scripts/check-register-logic-factory.mjs` | ——（issue #653 收尾） | AST 判第二实参：带 `as` 断言、或同文件内声明的 class 裸标识符即失败（要求 `XxxLogic.create` / 函数名 / 箭头函数）。类型层已挡住各包 `src`，本脚本补 `test/` 与 `examples/` 等类型检查覆盖不到的地方（同一条命令也挂在 `prelint:ci` 上，所以本步是本次运行里的第二次执行） |
+| 18 | 包体基线与 byte 天花板 | `node scripts/check-bundle-size.mjs` | R9 | 3 档引用面 × raw/gzip 与 `scripts/bundle-size-baseline.json` 比对，超出容忍（+2%）即失败——判据是**改代码**，不是跑一次 `--update` |
+| 19 | 发布产物预演 | `npm run release:dry-run -- --force --no-build` | —— | 构建 + `npm pack` + **内容校验**，不发布（`--no-build` 复用第 15 步编辑器产物） |
+| 20 | 工作区污染检查 | `git status --porcelain` | —— | 构建若改动了受版本控制的文件则失败 |
 
 **R1–R13 各自对应上面哪一步**（状态 ✅/🔶/❌ 与缺口以 §3.1 为准，此处不重复判断）：
 
@@ -389,7 +387,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | R6 可空性显式 | 9、10、14 | `check-strict-dirs.mjs`、`check-strict-packages.mjs`、`types:packages` |
 | R7 作用域守卫异常安全 | —— | **无执行者**：`batchRun` / `noMutationCount` 机制已有 `try/finally` 与 API 级回归，但 11 个生产调用点没有逐个异常用例 |
 | R8 视觉回归强度 | —— | **像素层未进 CI**（runner 无 GPU、基线与真实 GPU 不可比）；**行为层已进 CI**：`e2e/particlesystem.spec.ts` 挂在 `editor-e2e` job 上，逐个粒子示例校验「运行期无错误」，有 GPU 环境再加「渲染循环在提交帧」。容差在 `playwright.config.ts`（全局 0.01）、`e2e/examples.config.ts`（26 处放宽）与 `playwright.webgpu-examples.config.ts`（0.02，5 个 webgpu 示例，issue #712 补）里，examples 视觉回归不在任一 workflow；`editor-e2e` 跑的是编辑器产物、不校验容差 |
-| R9 包体天花板 | 19 | `check-bundle-size.mjs` + `scripts/bundle-size-baseline.json` |
+| R9 包体天花板 | 18 | `check-bundle-size.mjs` + `scripts/bundle-size-baseline.json` |
 | R10 覆盖率门禁 | 12、13 | `npm run test:coverage`（四项阈值 + `check-coverage-inflation.mjs` 虚高自检）+ `coverage-by-package.mjs --check`（§1.3 表一致性） |
 | R11 文档现状标签 | 6 | `check-doc-status-labels.mjs` |
 | R12 提交规范 | —— | **有意不设机器门禁**（约定式提交 + PR 评审；提交信息语义无法机器判定） |
@@ -1025,9 +1023,9 @@ CI 会以 `ERR_MODULE_NOT_FOUND: Cannot find module .../node_modules/eslint-plug
 
 有效性靠**破坏性验证**保证（门禁最怕「永远绿」）：把产物入口 JS 指向不存在的文件后，用例立刻变红。注意这里有个反直觉点——**移除 importmap 不会让用例变红**，因为 feng3d 已内置进产物（#145 的修复），产物不再有该裸导入；所以验证「用例有效性」要用真正切断加载的方式。
 
-`test:e2e:editor` 之后还有若干步，都跑在 **dev server** 上（AI 桥接中间件挂在 dev server，
-静态服务器没有它），因此先后台起 dev server 并轮询 `http://localhost:3000/__editor-bridge/ping`
-确就绪（`--strictPort`，端口漂移会让探测永远等不到，报出来却是「120s 超时」）：
+`test:e2e:editor` 之后还有若干步，都对着 **CI 起的编辑器宿主**（`node packages/editor/bin/serve.mjs --new`，
+它自带 `/__editor-bridge/*`，不需要 vite dev server）跑，因此先轮询 `http://127.0.0.1:3000/__editor-bridge/ping`
+确认就绪（固定 sleep 在 CI 上不可靠）：
 
 | 步骤 | 命令 | 判据 |
 |---|---|---|
@@ -1037,8 +1035,8 @@ CI 会以 `ERR_MODULE_NOT_FOUND: Cannot find module .../node_modules/eslint-plug
 | 插槽驱动的界面（#276 S2b） | `node scripts/editor-slots.mjs --open` | 关掉一个面板插件后**界面标签真的少一个**、恢复后回来；面板标签数与贡献表面板数一致；pageerror 0（本机实测 11/11） |
 | 选中同步（#173） | `node scripts/editor-selection-sync-check.mjs --open` | 关闭再打开面板后，检查器/层级树**自己恢复**到当前选中（一次性事件 + 异步组件的经典坑） |
 | 场景视图反复卸载/重建（#177） | `node scripts/editor-scene-view-cycle.mjs --open` | 反复关/开「场景」面板三轮，不出现引擎侧爆栈与 `reading 'elements'` |
-| 运行时装载插件（#276 验收②） | `node scripts/editor-plugin-load.mjs --open` | **不重新构建编辑器**就装上一个插件包：真插件包导入 client 半 → 登记清单 → 重投插槽 → 界面标签真的多一个，卸载后回来（本机实测 9/9） |
-| 宿主装载插件端到端（#276 任务 4） | `node scripts/editor-plugin-host-load.mjs` | 真构建产物 + esbuild 打的真插件包 → 宿主注入 `window.__EDITOR_BOOT__` → 界面出现该插件贡献的面板、内置面板一个不少、零 pageerror（本机实测 6/6） |
+| 宿主装载插件端到端（#276 验收② + 任务 4） | `node scripts/editor-plugin-host-load.mjs` | 真构建产物 + esbuild 打的真插件包 → 宿主注入 `window.__EDITOR_BOOT__` → 界面出现该插件贡献的面板、内置面板一个不少、零 pageerror（本机实测 6/6） |
+| 插件自带 AI 工具端到端（#281 路径 A） | `node scripts/editor-mcp-plugin-tools.mjs` | 起真页面 → 宿主装载插件包 → 经真 MCP server 取 `tools/list`：静态基线照常在、多出 `rotate_info`、`tools/call` 调得通、经桥接禁用后立刻消失 |
 | 运行形态（#271 P0 第三条链路） | `node scripts/editor-run-preview.mjs --url http://localhost:3000` | 纯数据场景读得出来（`objects > 0`）、渲染循环**真的在提交帧**（`frames > 10`）、**不再请求废掉的 `project.js`**；无 GPU 时按"环境限制"记，但要求 WebGPU 失败**被如实报出**（不许静默成功） |
 | 页面侧 WebSocket 通道（#273 第三阶段） | `node scripts/editor-bridge-ws-page.mjs --url http://localhost:3000` | `/ping` 里能看到 `transport: websocket`（判据在**服务端记录**上，页面自己说连上不算）、HTTP 发起的调用由 WS 页面执行并回传（跨通道证明同一份命令层）、退路 `?bridgeSocket=0` 照旧可用 |
 | 页面直接调宿主方法（#272 的"宿主面板"地基） | `node scripts/editor-page-host-call.mjs` | 页面里能调 `host.workspace.info` / `list`（拿到的是**项目内相对路径**）、宿主方法抛的错在页面里也如实、界面上真的多了「宿主」面板且显示的是宿主打开的项目 |
@@ -1354,14 +1352,14 @@ npm run test:coverage    # 全量单元测试 + 覆盖率门禁（阈值与现�
 node scripts/coverage-by-package.mjs --check   # §1.3 覆盖率表一致性（第 13 步）
 npm run test:run         # 只要测试结果、不要覆盖率门禁时用这个
 npm run types:packages   # 22 个包类型检查（第 14 步；editor 无 types 脚本，它走 vue-tsc）
-npm run build:packages   # 23 个包构建校验（第 15 步）
+npm run build:packages   # 23 个包构建（本地超集；CI 第 15 步只构建 editor，见 §2.1）
 node scripts/check-toplevel-new.mjs       # R2 其余模块级 new（第 16 步）
 node scripts/check-imperative-construction.mjs   # R3（第 17 步）
-node scripts/check-math-no-class.mjs      # math 数值 / 几何禁 class（第 18 步，prelint:ci 已跑一次）
-node scripts/check-readonly-array-fields.mjs      # 只读形状：属性 + 数组（§11.1 / §11.6，issue #605 / #625；prelint:ci 已跑一次）
-node scripts/check-pure-modules.mjs      # R13 纯函数层（prelint:ci 已跑一次）
-node scripts/check-register-logic-factory.mjs     # registerLogic 只接受工厂函数（issue #653，prelint:ci 已跑一次）
-node scripts/check-bundle-size.mjs        # R9（第 19 步）
+node scripts/check-math-no-class.mjs      # math 数值 / 几何禁 class（无独立步骤，只在 prelint:ci 里跑，issue #964）
+node scripts/check-readonly-array-fields.mjs      # 只读形状：属性 + 数组（§11.1 / §11.6，issue #605 / #625；仅经 prelint:ci）
+node scripts/check-pure-modules.mjs      # R13 纯函数层（仅经 prelint:ci）
+node scripts/check-register-logic-factory.mjs     # registerLogic 只接受工厂函数（issue #653；无独立步骤，只在 prelint:ci 里跑）
+node scripts/check-bundle-size.mjs        # R9（第 18 步）
 
 # 发布预演（安全，不发布）
 npm run release:dry-run -- --force
