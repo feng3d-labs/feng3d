@@ -51,6 +51,12 @@ async function main()
 {
     if (!canvas) throw new Error('需要一个 <canvas id="webgpu">（见 index.html）');
 
+    // **显式装配引擎的 FS 全局槽位**（issue #679）：`ReadFS` / `HttpFS` 不再在模块顶层写
+    // `FS.fs` / `FS.basefs`，所以「import feng3d 后就能读文件」得由入口自己保证。
+    // 运行形态是只读的静态产物：基础 FS 用 `HttpFS`（以页面目录为根），外层只读包装就是默认的 `ReadFS`。
+    feng3d.installHttpFS();
+    feng3d.installReadFS();
+
     // 资源系统初始化。**运行形态是只读的静态产物**，这里必须容错：
     // `ReadRS.init()` 在读不到资源清单时会去创建根目录，那在只读 FS 上必然抛。
     // 场景是纯数据、资源按需读取，所以初始化失败不该拦住运行。

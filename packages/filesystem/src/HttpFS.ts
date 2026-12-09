@@ -1,10 +1,12 @@
 import { loader } from './base/Loader';
-import { FS } from './FS';
 import { FSType } from './FSType';
 import { IReadFS } from './IReadFS';
 
 /**
  * Http可读文件系统
+ *
+ * 引擎的默认基础 FS（`FS.basefs`）由入口调用 `installHttpFS()` **显式装配**（issue #679）——
+ * 本模块 import 时不写任何全局槽位。
  */
 export class HttpFS implements IReadFS
 {
@@ -92,6 +94,4 @@ export class HttpFS implements IReadFS
         return this.rootPath + path;
     }
 }
-
-FS.basefs = new HttpFS();
 

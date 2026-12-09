@@ -4,6 +4,9 @@ import { IReadFS } from './IReadFS';
 
 /**
  * 可读文件系统
+ *
+ * 引擎的默认实例（`FS.fs`）由入口调用 `installReadFS()` **显式装配**（issue #679）——
+ * 本模块 import 时不写任何全局槽位。
  */
 export class ReadFS
 {
@@ -113,6 +116,4 @@ export class ReadFS
 
     private _state: { [eventtype: string]: true } = {};
 }
-
-FS.fs = new ReadFS();
 
