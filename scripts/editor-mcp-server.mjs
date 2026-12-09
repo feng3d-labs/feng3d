@@ -647,6 +647,22 @@ const TOOLS = [
         },
     },
     {
+        name: 'editor_reset_plugin',
+        description: '清掉一个插件的**用户开关**，让它回到「跟着清单默认走」（设置 → 插件里的「恢复默认」）。'
+            + '`editor_set_plugin` 的开关是持久化的（localStorage），误关某个插件后它会一直生效——'
+            + '这条是 AI 侧唯一的复位出口，不用去 DevTools 清 localStorage。'
+            + '清完后返回实际生效的 `enabled` 与 `userSwitch`（本来就没有用户开关时是静默无操作）。'
+            + '只改编辑器状态、不碰场景数据，因此不需要写通道。',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                id: { type: 'string', description: '插件 id，如 @feng3d/editor-plugin-scene' },
+            },
+            required: ['id'],
+            additionalProperties: false,
+        },
+    },
+    {
         name: 'editor_set_tool',
         description: '切换变换工具（移动 / 旋转 / 缩放），等价于点工具栏那三个按钮或按快捷键。'
             + 'AI 想在场景里"把物体挪到某处"时，先切到 move 工具更贴近编辑器的实际操作路径。'
@@ -1057,6 +1073,7 @@ async function handleTool(name, args)
         editor_overview: 'editor.overview',
         editor_plugins: 'editor.plugins',
         editor_set_plugin: 'editor.setPlugin',
+        editor_reset_plugin: 'editor.resetPlugin',
         editor_set_tool: 'editor.setTool',
         scene_summary: 'scene.summary',
         scene_list: 'scene.list',

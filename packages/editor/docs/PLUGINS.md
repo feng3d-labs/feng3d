@@ -204,12 +204,20 @@ enabled = required ? true
 - **界面**：设置 → 插件（列出**全部**插件，含被禁用的，每个带 id 与说明；
   用户设过的会显示「恢复默认」）
 - **AI / CLI**：`editor.setPlugin { id, enabled }`（只改编辑器状态、不碰场景数据，不需要写通道）
+- **复位**：界面上的「恢复默认」，AI / CLI 用 `editor.resetPlugin { id }`——清掉**持久化**的用户
+  开关、回到清单默认。`editor.setPlugin` 的开关是持久化的，误关某个插件后这是唯一出口，
+  不必再去 DevTools 清 `localStorage`（issue #942）
 - **看当前状态**：`editor.plugins` 的 `plugins[]` 里每个都有
   `enabled` / `required` / `defaultEnabled` / `userSwitch`——`enabled: false` 时能分辨是
   「用户关的」还是「清单默认关的」
 
 关掉插件后**标签页布局会按当前启用集合重建**（效果等同于刷新页面）：这比停在一个
 引用了已消失面板的布局上更容易猜。
+
+「场景」面板重开时会**重建 `EditorView`**（新实例登记到 `editorViewRegistry`）：桥接的
+`view.probe` / `view.screenshot` / `camera.focus` 都依赖它，所以"面板真的回来了没有"用
+`view.probe` 一验便知——`scripts/editor-scene-view-cycle.mjs --open` 每轮都会验这一条
+（issue #942：只判"没报错"会让"视图没回来"静默漏网）。
 
 ## 层叠加与用户覆盖层（issue #171）
 
