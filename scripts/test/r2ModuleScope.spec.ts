@@ -707,12 +707,11 @@ describe('collectModuleLevelHostGlobalReads（issue #631：模块顶层读取宿
         for (const name of ['navigator', 'Event', 'performance', 'fetch', 'console']) expect(HOST_GLOBALS.has(name)).toBe(false);
     });
 
-    it('★ 黑名单实测漂移：每一项在当前 Node 下必须 `typeof === undefined`（某项已存在即要按当前 Node 复测）', () =>
-    {
-        const stale = [...HOST_GLOBALS].filter((name) => typeof (globalThis as unknown as Record<string, unknown>)[name] !== 'undefined');
-
-        expect(stale).toEqual([]);
-    });
+    // 「黑名单每一项在当前 Node 下仍 `typeof === undefined`」这条实测漂移断言**不在这里跑**：
+    // vitest 的 `vitest.setup.ts` 会往 `globalThis` 注入浏览器 / WebGPU 全局（shortcut / terrain 的测试需要），
+    // 于是 `self` / `GPUBufferUsage` 等在单测进程里「存在」，断言会假红（CI 实测 13 项）。
+    // 真正的执行者是 `check-module-side-effects.mjs` 的启动自检（纯 Node 进程、不加载 vitest.setup），
+    // 它会对每一项断言并在漂移时 exit 1。这里只断言**静态集合内容**（与运行环境无关）。
 
     it('真实仓库的库代码里 0 处「模块级读取宿主全局」存量（应用层豁免除外，见下一个 describe）', () =>
     {
