@@ -84,6 +84,7 @@
 | [CI.md](./CI.md) | 执行者 | CI 门禁、覆盖率、发布、已知缺口 |
 | [CODE_REVIEW.md](./CODE_REVIEW.md) | 执行者 | 两轴审查 + 坏味道基线（主观判断区） |
 | [CODE_TAXONOMY.md](./CODE_TAXONOMY.md) | 理解者/执行者 | 三类模块划分口径 + R13 清单 |
+| [EVENT_HIERARCHY.md](./EVENT_HIERARCHY.md) | 理解者/执行者 | 对象树事件冒泡 / 广播：钩子注册表、现状绑定、语义与边界 |
 | [ISSUE_PRIORITY.md](./ISSUE_PRIORITY.md) | 执行者 | issue 四档判据、定级流程、维护规则 |
 | [EDITOR_AI_BRIDGE.md](./EDITOR_AI_BRIDGE.md) | 执行者 | 桥接协议、方法表、§13 AI 工作流建议 |
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |

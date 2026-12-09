@@ -45,6 +45,7 @@ export * from './core/RunEnvironment';
 export * from './core/Script';
 export * from './core/Container';
 export * from './core/Entity';
+export { eventEmitterOf } from './core/EventHooks';
 export * from './core/TransformLayout';
 export * from './core/Container';
 export * from './core/Entity';
