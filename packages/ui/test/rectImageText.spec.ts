@@ -311,8 +311,9 @@ describe('Rect / Image / Text（新架构迁移）', () =>
 
             expect(renderObject.uniforms.u_color).toEqual({ __type__: 'Color4', r: 1, g: 1, b: 1, a: 1 });
             // Transform2D 的 u_rect 与 Rect 的 u_color 在同一个容器里。
-            // 对象没有走 Canvas.layout，布局组件保持缺省（size 1、pivot 0.5）→ 左上角 -0.5,-0.5
-            expect(renderObject.uniforms.u_rect).toEqual({ __type__: 'Vector4', x: -0.5, y: -0.5, z: 1, w: 1 });
+            // 声明的 size 10×20 已在 init 时首帧对齐进布局组件（issue #729），
+            // pivot 缺省 0.5 → rect 左上角 -5,-10（尺寸 10×20）。
+            expect(renderObject.uniforms.u_rect).toEqual({ __type__: 'Vector4', x: -5, y: -10, z: 10, w: 20 });
         });
     });
 });

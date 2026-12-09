@@ -23,6 +23,23 @@ feng3d 引擎的 UI 库。原先在独立外仓（https://gitee.com/feng3d/ui）
    UI 材质与着色器见 [src/core/UIMaterial.ts](src/core/UIMaterial.ts)，
    回归测试见 [test/uiPass.spec.ts](test/uiPass.spec.ts) 与 [test/canvasRenderer.spec.ts](test/canvasRenderer.spec.ts)。
 
+## Transform2D 与 TransformLayout 的字段镜像
+
+`Transform2D` 的 `position` / `size` / `anchorMin` / `anchorMax` / `pivot` / `layout` 与同对象的
+`TransformLayout` 组件**双向镜像**（复刻迁移前 `watcher.bind` 的变化驱动语义）：
+两侧字段只有「真的变化」时才写另一侧，首次读到只登记。
+
+由此有两种声明方式，行为不同：
+
+1. **只声明 `Transform2D`**（推荐用于业务数据）：`init` 时若布局组件不存在，会就地新建一个，
+   并把 `Transform2D` 上**初始化时就已声明**的字段一次性对齐进去（issue #729）。
+   例：`{ __type__: 'Transform2D', size: { x: 100, y: 50 } }` 会得到 `size` 为 100×50 的布局；
+2. **显式声明 `TransformLayout`**：布局组件是**权威来源**，首帧**不会**被 `Transform2D` 的
+   声明值覆盖——冲突时布局侧赢。此后改 `Transform2D` 字段仍会同步到布局侧。
+
+实现见 [src/core/Transform2D.ts](src/core/Transform2D.ts) 的 `alignDeclaredFieldsToLayout` /
+`installLayoutMirror`，回归测试见 [test/transform2D.spec.ts](test/transform2D.spec.ts)。
+
 ## 渲染模式：屏幕空间 / 世界空间
 
 `Canvas.renderMode` 决定 UI 的投影方式：

@@ -29,6 +29,9 @@ declare module '@feng3d/reactivity'
  *
  * - 字段与同对象的 {@link TransformLayout} 组件**双向镜像**（复刻迁移前 `watcher.bind` 的
  *   变化驱动语义）：改 Transform2D 的字段会写进布局组件，布局组件的字段被外部改动时也会回写；
+ * - **首帧对齐**（issue #729）：init 时布局组件不存在、由本组件新建的场合，Transform2D 上
+ *   初始化时就已声明的字段会一次性对齐进布局组件（新建的布局组件只是占位默认值）。
+ *   若布局组件由场景显式声明，则它是权威来源，首帧不做覆盖——冲突时布局侧赢；
  * - `rotation` / `scale` 与宿主 Object3D 的 `rotation.z` / `scale.x` / `scale.y` 双向镜像
  *   （迁移前绑的是已删除的 `Transform` 组件，主仓的变换数据直接挂在 Object3D 上）；
  * - 只读派生值 `rect` 由布局组件的 `pivot` / `size` 算出，渲染前写入 `u_rect` uniform。
@@ -137,8 +140,10 @@ export function transform2DLogic(data: Transform2D): Transform2DLogic
         const size = layout?.size ?? { x: 1, y: 1, z: 1 };
         const pivot = layout?.pivot ?? { x: 0.5, y: 0.5, z: 0.5 };
         // 读各分量建立响应式依赖（布局组件字段变化时本 computed 失效重算）
-        const x = -pivot.x * size.x;
-        const y = -pivot.y * size.y;
+        // 用 `0 - x` 而不是 `-x`：前者在 x 为 0 时得正零，后者得 -0，
+        // 而 -0 与 0 在 `Object.is` / 深比较里并不相等（首帧对齐后 pivot 常为 0）。
+        const x = 0 - pivot.x * size.x;
+        const y = 0 - pivot.y * size.y;
         const width = size.x;
         const height = size.y;
 
@@ -176,6 +181,8 @@ export function transform2DLogic(data: Transform2D): Transform2DLogic
             let transformLayout = components.find(
                 (component) => (component as { __type__?: string }).__type__ === 'TransformLayout',
             ) as TransformLayout | undefined;
+            /** 布局组件是否由本组件新建（决定首帧是否用 Transform2D 的声明值对齐，见 #729） */
+            const createdLayout = !transformLayout;
             if (!transformLayout)
             {
                 transformLayout = {
@@ -194,6 +201,9 @@ export function transform2DLogic(data: Transform2D): Transform2DLogic
             layoutRef.value = transformLayout;
 
             installLayoutMirror();
+            // 布局组件是本次新建的占位对象时，用 Transform2D 初始化时已声明的字段对齐一次（issue #729）。
+            // 布局组件已存在则不对齐：它是权威来源，维持变化驱动语义。
+            if (createdLayout) alignDeclaredFieldsToLayout();
             installTransformMirror();
         },
         beforeRender(renderObject)
@@ -389,6 +399,61 @@ export function transform2DLogic(data: Transform2D): Transform2DLogic
                 }
             }
         });
+    }
+
+    /**
+     * 首帧对齐：把 Transform2D 上**初始化时已声明**的字段一次性写进新建的布局组件。
+     *
+     * 为什么需要：{@link installLayoutMirror} 复刻迁移前 `watcher.bind` 的**变化驱动**语义，
+     * 两个 effect 首次运行只登记依赖、不写回（见 {@link takeChange}）。若不补这一次对齐，
+     * 「初始化时就已经声明」的字段永远不会镜像到布局组件（issue #729）。
+     *
+     * 冲突优先级（issue #729 要求明确）：
+     * - 布局组件**由本组件新建**（此前不存在，字段全是占位默认值）→ Transform2D 的声明值赢；
+     * - 布局组件**由场景显式声明**（已存在）→ 它是权威来源，不做对齐，维持变化驱动语义：
+     *   此后改 Transform2D 字段仍会同步过去，但首帧不覆盖布局侧已声明的值。
+     *
+     * 写入前先登记 `layout.*` 的「已同步值」，避免写入触发的反向 effect 把这次对齐
+     * 误判成「布局侧被外部改动」而回写。
+     */
+    function alignDeclaredFieldsToLayout(): void
+    {
+        const layout = layoutRef.value;
+        if (!layout) return;
+        const r_layout = reactive(layout);
+
+        // 二维字段：写入后布局组件的 z 分量保持原值（与正向镜像的写入口径一致）
+        const vectorFields = [
+            { key: 'position', fallbackZ: 0, value: r_data.position },
+            { key: 'size', fallbackZ: 1, value: r_data.size },
+            { key: 'anchorMin', fallbackZ: 0.5, value: r_data.anchorMin },
+            { key: 'anchorMax', fallbackZ: 0.5, value: r_data.anchorMax },
+            { key: 'pivot', fallbackZ: 0.5, value: r_data.pivot },
+        ] as const;
+        for (const { key, fallbackZ, value } of vectorFields)
+        {
+            if (!value) continue;
+            const target = r_layout[key] ?? { x: 0, y: 0, z: fallbackZ };
+            // 先登记「布局侧已同步」，写入触发的反向 effect 会读到与登记一致 → 不回写
+            synced.set(`layout.${key}`, JSON.stringify([value.x, value.y]));
+            if (target.x !== value.x || target.y !== value.y)
+            {
+                r_layout[key] = { x: value.x, y: value.y, z: target.z };
+            }
+        }
+
+        // 边距四元组：与正向镜像的 leftTop / rightBottom 写入口径一一对应
+        const layoutValue = r_data.layout;
+        if (!layoutValue) return;
+        const leftTop = r_layout.leftTop ?? { x: 0, y: 0, z: 0 };
+        const rightBottom = r_layout.rightBottom ?? { x: 0, y: 0, z: 0 };
+        synced.set('layout.layout', JSON.stringify([layoutValue.x, layoutValue.y, layoutValue.z, layoutValue.w]));
+        if (leftTop.x !== layoutValue.x || rightBottom.x !== layoutValue.y
+            || leftTop.y !== layoutValue.z || rightBottom.y !== layoutValue.w)
+        {
+            r_layout.leftTop = { x: layoutValue.x, y: layoutValue.z, z: leftTop.z };
+            r_layout.rightBottom = { x: layoutValue.y, y: layoutValue.w, z: rightBottom.z };
+        }
     }
 
     /**
