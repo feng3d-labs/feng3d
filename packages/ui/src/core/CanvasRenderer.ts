@@ -165,8 +165,9 @@ export function canvasRendererLogic(data: CanvasRenderer): CanvasRendererLogic
             mat4TransformRay(getLogicOrThrow(entity).world2local, ray, localRay);
 
             const transform2D = getTransform2D(entity);
-            // 尺寸与中心点优先取 Transform2D；但它**首次可能还没被镜像到**（issue #729：字段镜像只写"变化"），
-            // 此时回退到同对象的 TransformLayout —— UI 的尺寸/中心点本来就是布局组件给的。
+            // 尺寸与中心点优先取 Transform2D（issue #729 起 init 时会把**已声明**的字段首帧对齐进
+            // 布局组件）；但只显式声明布局组件、Transform2D 自身没写 size / pivot 时，数据侧仍是
+            // undefined，此时回退到同对象的 TransformLayout —— UI 的尺寸/中心点本来就是布局组件给的。
             // 缺了这层回退时 size 退化成 1，归一化把局部像素坐标直接当 [0,1] 用，
             // 只有"正中一个像素"能命中（世界空间的按钮因此点不动）。
             const transformLayout = (entity as Object3D).components?.find((component) => component.__type__ === 'TransformLayout') as TransformLayout | undefined;
