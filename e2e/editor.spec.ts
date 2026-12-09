@@ -110,6 +110,41 @@ test.describe('编辑器主界面', () =>
         await expect(page.getByRole('tab', { name: 'Project' })).toBeVisible();
     });
 
+    /*
+     * 动画面板接线（issue #44）。
+     *
+     * AnimationView.vue 此前是孤儿视图：没有任何清单引用它，产物里根本没有这个 chunk。
+     * 本用例守的是**接线后**的三件事：标签出现在右下标签组、点开后视图真的渲染出来、
+     * 切走再切回来不会坏。
+     *
+     * 为什么断言 `.animation-empty` 而不是像素：未选中含 Animation 组件的对象时，
+     * 视图就该显示空状态——这既说明 SFC 编译、异步 chunk 加载、setup 执行都走通了，
+     * 又不需要 GPU/像素比对（CI runner 无 GPU）。
+     *
+     * 标签文字随语言变化（CI 是 en-US → Animation，本地中文 → 动画），所以用正则兼容。
+     */
+    test('动画面板可打开：视图渲染出空状态（#44）', async ({ page }) =>
+    {
+        const errors: string[] = [];
+        await openEditor(page, errors);
+
+        const animationTab = page.getByRole('tab', { name: /^(Animation|动画)$/ });
+        await expect(animationTab, '动画面板应当作为右下标签组的默认标签出现').toBeVisible();
+
+        await animationTab.click();
+
+        // 视图挂载成功才会出现这两个元素（setup/模板出错时 Vue 只会留下空容器）
+        await expect(page.locator('.animation-view')).toBeVisible();
+        await expect(page.locator('.animation-view .animation-empty')).toBeVisible();
+
+        // 切回检查器、再切回动画：标签切换不应把面板弄坏（也不该重复挂载成两份）
+        await page.getByRole('tab', { name: /^(Inspector|检查器)$/ }).click();
+        await expect(page.locator('.animation-view')).toBeHidden();
+        await animationTab.click();
+        await expect(page.locator('.animation-view')).toBeVisible();
+        await expect(page.locator('.animation-view')).toHaveCount(1);
+    });
+
     test('默认场景已加载到层级树', async ({ page }) =>
     {
         const errors: string[] = [];

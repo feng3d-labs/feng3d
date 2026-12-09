@@ -405,9 +405,9 @@ cordis **不报错**（实测：`ctx.effect` 照常返回 disposer），于是�
    > 这也是"先写用例再相信修复"的价值：这条 bug 单看代码很像已经修好了。
 
 **真页面验收（S2b 的实际验证方式）**：已固化成脚本 **`node scripts/editor-slots.mjs --open`**
-（进了 CI 的 `editor-e2e` job）。它验的就是这条链的**最后一段**：界面标签 = 五个内置面板、
+（进了 CI 的 `editor-e2e` job）。它验的就是这条链的**最后一段**：界面标签 = 内置面板（逐个人工登记的标签文字都要在）、
 关掉「层级」插件后**标签真的少一个**、恢复后回来、关掉浮层插件不影响面板标签、全程 pageerror 0
-（本机实测 11/11）。本地跑需要 dev server：`npm run dev --workspace feng3d-editor`。
+（条目数随内置面板增加而变，脚本自己打印 `通过/总数`）。本地跑需要 dev server：`npm run dev --workspace feng3d-editor`。
 
 > 为什么不只靠单测：单测覆盖"状态变化 → 重投插槽"与"投影把谁摆上座位"，
 > **中间那段 `slots/changed → MainLayout 重建标签` 只有真跑一遍才知道**——

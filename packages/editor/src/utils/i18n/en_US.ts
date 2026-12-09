@@ -100,6 +100,7 @@ export const en_US: LanguageResources = {
         project: 'Project',
         inspector: 'Inspector',
         console: 'Console',
+        animation: 'Animation',
     },
 
     // Context Menu

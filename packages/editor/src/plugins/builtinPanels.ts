@@ -18,6 +18,7 @@ import type { EditorPluginManifest } from './types';
  * | 资源管理器 | `project`（下方左） | 0 |
  * | 控制台 | `project`（下方右） | 1 |
  * | 属性面板 | `bottom`（右下） | 0 |
+ * | 动画面板 | `bottom`（右下，检查器之后的标签） | 1 |
  *
  * `project` 落位上有两个面板，靠 `order` 定先后（资源管理器 0、控制台 1）——
  * 换插件不改变顺序，因为顺序是 `order` 决定的，不是插件登记顺序。
@@ -104,6 +105,37 @@ export const CONSOLE_PLUGIN: EditorPluginManifest = {
     },
 };
 
+/**
+ * 动画面板：`Animation` 组件的播放控制、片段切换与属性 clip 列表（issue #44）。
+ *
+ * 视图 `AnimationView.vue` 早就写好了，但一直没有接线（全仓只有 `CommonConfig.ts` 的一行
+ * 注释提到它）。这里把它变成一个普通的面板插件：落位 `bottom`、order 1（排在检查器右边），
+ * 于是它同时出现在标签区的 `+` 菜单与默认标签里，也能像其它面板一样单独启用/禁用。
+ *
+ * **选中联动**：视图自己用 `useSelectionSync` 跟随选中；另外声明
+ * `openOnSelectionComponent: 'Animation'`——选中含 `Animation` 组件的对象时，
+ * 由 `MainLayout.vue` 按这条纯数据规则自动打开本面板（核心不认识"动画"这个概念）。
+ */
+export const ANIMATION_PLUGIN: EditorPluginManifest = {
+    id: '@feng3d/editor-plugin-animation',
+    name: '动画面板',
+    description: '动画编辑器：播放控制、动画片段与属性 clip 列表',
+    apiVersion: '^1.0.0',
+    contributes: {
+        panels: [
+            {
+                id: 'animation',
+                labelKey: 'panels.animation',
+                view: () => import('../vue-app/views/AnimationView.vue'),
+                placement: 'bottom',
+                order: 1,
+                icon: 'mdi:animation',
+                openOnSelectionComponent: 'Animation',
+            },
+        ],
+    },
+};
+
 /** 属性面板（检查器）：选中对象的属性编辑 */
 export const INSPECTOR_PLUGIN: EditorPluginManifest = {
     id: '@feng3d/editor-plugin-inspector',
@@ -149,5 +181,6 @@ export const PANEL_PLUGINS: readonly EditorPluginManifest[] = [
     PROJECT_PLUGIN,
     CONSOLE_PLUGIN,
     INSPECTOR_PLUGIN,
+    ANIMATION_PLUGIN,
     HOST_PLUGIN,
 ];
