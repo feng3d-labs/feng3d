@@ -240,7 +240,19 @@ export function moduleContextOf(node)
         {
             return (ts.getCombinedModifierFlags(parent) & ts.ModifierFlags.Static) ? 'static-field' : 'instance-field';
         }
-        if (parent.kind === ts.SyntaxKind.ClassDeclaration || parent.kind === ts.SyntaxKind.ClassExpression) return 'class-other';
+        if (parent.kind === ts.SyntaxKind.ClassDeclaration || parent.kind === ts.SyntaxKind.ClassExpression)
+        {
+            // 类**头部**（`extends` 的 heritage、装饰器）在 import 时求值，继续向上看；
+            // 类体（字段 / 方法 / 块）才是 class-other。`class A extends HTMLElement` 在 Node 里
+            // 读宿主全局同样 `ReferenceError`，不能当 class-other 放掉（issue #631 判据）。
+            if (current.kind === ts.SyntaxKind.HeritageClause || current.kind === ts.SyntaxKind.Decorator)
+            {
+                current = parent;
+                continue;
+            }
+
+            return 'class-other';
+        }
         if (ts.isSourceFile(parent)) return passedAsCallback ? 'module-call-callback' : 'module';
 
         current = parent;
@@ -453,6 +465,342 @@ export function collectModuleLevelGlobalSlotWrites(sourceFile)
     visit(sourceFile);
 
     return found;
+}
+
+/* ------------------------------------------------------------------------- *
+ * 模块顶层读取宿主全局（issue #631）
+ * ------------------------------------------------------------------------- */
+
+/**
+ * 模块顶层读取即崩的「宿主全局」黑名单（issue #631 §5.1）。
+ *
+ * ## 为什么需要这条判据
+ *
+ * R2 原判据覆盖「缓存创建 / 启动型调用 / `globalThis` 写入 / 模块级 `new`」，
+ * **覆盖不到「模块顶层读取未声明的宿主全局」**：`const x = GPUBufferUsage.COPY_SRC;`
+ * 不伴随 `new` 时三条判据全绿，直到有人在 Node / SSR 里 `import` 才崩（#624）。
+ * 历史三处（`GPUBufferUsage` / `GPUTexture` / `self`）已修，但没有判据拦同类新增。
+ *
+ * ## 名单必须实测生成，不能凭印象（issue #631 §5.1.1）
+ *
+ * 生成方式（2026-12-10，Node **v22.23.2**）：
+ *
+ * ```js
+ * // 对候选名单逐项判定，只收 `typeof === 'undefined'` 的
+ * names.filter((name) => typeof globalThis[name] === 'undefined')
+ * ```
+ *
+ * 候选 = 浏览器 / BOM / DOM 全局 + WebGPU 全局。**本名单是实测快照，不是"所有浏览器全局"**：
+ * `navigator`（Node 21+ 有）、`Event`（Node 有）、`performance` / `fetch` / `WebSocket` /
+ * `crypto` / `structuredClone` 等**在 Node 里存在，读取不会 `ReferenceError`**，因此**刻意不收**。
+ *
+ * **随 Node 版本演进要复测**：`navigator` / `localStorage` 就是活例子。
+ * 复测的执行者是 `check-module-side-effects.mjs` 的启动自检——它会对本名单每一项断言
+ * `typeof globalThis[name] === 'undefined'`，某项在运行时已存在即 exit 1 并提示按当前 Node 重测
+ * （不静默把判据放松）。
+ *
+ * ## 判据只收「真会崩」的形态（见下方过滤函数）
+ *
+ *   - 只判**模块顶层**（共用 `isImportTimeCode`：模块 / 类 static 字段与块 / 模块级调用回调）；
+ *   - 排除**类型位置**（`GPUTexture` 作为类型出现的次数远多于作为值）；
+ *   - 排除**属性名**（`a.self`）与**本文件内已绑定过**的同名（`parent` / `top` / `Node` / `module`
+ *     这类高频普通名因此不会误报）；
+ *   - `typeof X` 本身**不崩**，放行；`typeof X === 'undefined'` 守卫**所在 `if` 内**的同名读取也放行
+ *     （只做这一层，不做数据流——正确写法见 `packages/feng3d/src/utils/Ticker.ts`）；
+ *   - `globalThis.x` 的**读取不进本判据**（不会 `ReferenceError`，最坏拿到 `undefined`）；
+ *     `globalThis.x = ...` 的写入仍由 `check-module-side-effects.mjs` 的既有判据管。
+ *
+ * ## 豁免面（issue #631 §5.1.5）
+ *
+ * 与应用入口同一口径：`ENTRY_FILES` + 各包 `examples/` + `packages/webgpu/test_web/` + `packages/editor/`
+ * （应用包）。理由见 {@link isHostGlobalExemptFile}。
+ */
+export const HOST_GLOBALS = new Set([
+    // ---- 浏览器 BOM ----
+    'self', 'window', 'document', 'localStorage', 'sessionStorage', 'indexedDB',
+    'location', 'history', 'screen', 'frames', 'parent', 'top', 'opener', 'closed',
+    'length', 'name', 'status', 'origin', 'external',
+    'devicePixelRatio', 'innerWidth', 'innerHeight', 'outerWidth', 'outerHeight',
+    'scrollX', 'scrollY', 'pageXOffset', 'pageYOffset',
+    // ---- 定时 / 请求 ----
+    'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback',
+    'XMLHttpRequest', 'FileReader',
+    // ---- DOM 元素与事件 ----
+    'HTMLElement', 'Element', 'Node',
+    'KeyboardEvent', 'MouseEvent', 'TouchEvent', 'WheelEvent', 'PointerEvent', 'DragEvent',
+    'HTMLCanvasElement', 'HTMLImageElement', 'HTMLVideoElement', 'HTMLAudioElement',
+    'OffscreenCanvas', 'Image', 'ImageData', 'CanvasRenderingContext2D', 'WebGL2RenderingContext',
+    // ---- 观察器 / 查询 ----
+    'ResizeObserver', 'IntersectionObserver', 'MutationObserver',
+    'matchMedia', 'getComputedStyle', 'alert', 'confirm', 'prompt', 'EventSource',
+    // ---- WebGPU ----
+    'GPU', 'GPUAdapter', 'GPUDevice', 'GPUBuffer', 'GPUBufferUsage',
+    'GPUTexture', 'GPUTextureUsage', 'GPUTextureView', 'GPUSampler',
+    'GPUCanvasContext', 'GPUQueue', 'GPUCommandEncoder',
+    'GPURenderPassEncoder', 'GPURenderBundleEncoder', 'GPUComputePassEncoder',
+    'GPUQuerySet', 'GPURenderPipeline', 'GPUComputePipeline',
+    'GPUBindGroup', 'GPUBindGroupLayout', 'GPUPipelineLayout',
+    'GPUShaderModule', 'GPUShaderStage', 'GPUMapMode', 'GPUColorWrite',
+    'GPUExternalTexture', 'GPUTextureFormat',
+]);
+
+/**
+ * 收集一个文件里**在 import 时执行**的、对 {@link HOST_GLOBALS} 的读取。
+ *
+ * 同一行同一个全局名只报一条（`GPUBufferUsage.A | GPUBufferUsage.B` 是同一个初始化点，
+ * 报 8 条重复只会让人把门禁当噪音；真正要报的是「这个位置读了宿主全局」）。
+ *
+ * @param {import('typescript').SourceFile} sourceFile 源文件
+ * @returns {{ line: number, name: string, context: string }[]} 命中列表
+ */
+export function collectModuleLevelHostGlobalReads(sourceFile)
+{
+    const bound = collectBoundNames(sourceFile);
+    const found = [];
+    const seen = new Set();
+    const visit = (node) =>
+    {
+        if (ts.isIdentifier(node) && HOST_GLOBALS.has(node.text)
+            && !bound.has(node.text)
+            && !isInTypePosition(node)
+            && !isMemberName(node)
+            && !isTypeOfOperand(node)
+            && isImportTimeCode(node)
+            && !hasTypeofGuard(node, node.text))
+        {
+            const line = lineOf(sourceFile, node);
+            const key = `${line}:${node.text}`;
+
+            if (!seen.has(key))
+            {
+                seen.add(key);
+                found.push({ line, name: node.text, context: moduleContextOf(node) });
+            }
+        }
+        ts.forEachChild(node, visit);
+    };
+
+    visit(sourceFile);
+
+    return found;
+}
+
+/**
+ * 收集文件内**所有绑定名**（变量 / 参数 / 函数 / 类 / 接口 / 类型别名 / 枚举 / import / catch）。
+ *
+ * issue #631 §5.1.2 要求「在本文件内被绑定过」的同名一律排除：判据是**词法 + 模块顶层**的，
+ * 不做作用域/数据流分析，所以宁可对一个名字整体放行，也不制造「同名局部变量导致误报」的噪音。
+ * 实测把 `parent` / `top` / `close` / `Node` / `Element` / `module` / `require` / `exports`
+ * 的误报清成 0。
+ *
+ * @param {import('typescript').SourceFile} sourceFile 源文件
+ * @returns {Set<string>} 绑定名集合
+ */
+function collectBoundNames(sourceFile)
+{
+    const names = new Set();
+    const addName = (name) =>
+    {
+        if (name && ts.isIdentifier(name)) names.add(name.text);
+    };
+    const addBinding = (name) =>
+    {
+        if (!name) return;
+        if (ts.isIdentifier(name))
+        {
+            names.add(name.text);
+
+            return;
+        }
+        for (const element of name.elements)
+        {
+            if (ts.isBindingElement(element)) addBinding(element.name);
+        }
+    };
+    const visit = (node) =>
+    {
+        if (ts.isVariableDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node)) addBinding(node.name);
+        else if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isClassDeclaration(node)
+            || ts.isClassExpression(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)
+            || ts.isEnumDeclaration(node) || ts.isModuleDeclaration(node) || ts.isTypeParameterDeclaration(node)) addName(node.name);
+        else if (ts.isImportClause(node)) addName(node.name);
+        else if (ts.isNamespaceImport(node) || ts.isImportSpecifier(node) || ts.isExportSpecifier(node))
+        {
+            addName(node.name);
+            addName(node.propertyName);
+        }
+        ts.forEachChild(node, visit);
+    };
+
+    visit(sourceFile);
+
+    return names;
+}
+
+/**
+ * 标识符是否处在**类型位置**（`let t: GPUTexture`、`interface A extends GPUTexture` 的 implements 侧）。
+ *
+ * 判据是「向上走到最近的表达式 / 语句 / 声明边界，途中遇到类型节点即算类型位置」。
+ * `class A extends HTMLElement` 的 `extends` **不算**类型位置——它在 import 时会真的求值，
+ * Node 里同样 `ReferenceError`，必须报。
+ *
+ * @param {import('typescript').Node} node 标识符
+ * @returns {boolean} 在类型位置则 true
+ */
+function isInTypePosition(node)
+{
+    let current = node;
+
+    while (current.parent)
+    {
+        const parent = current.parent;
+
+        // `class A extends X` 的 X 是**值位置**（import 时真的求值，Node 里同样 ReferenceError）；
+        // `implements X` 与 `interface Y extends X` 是类型位置。这一分支要在 `ts.isTypeNode` 之前，
+        // 因为 `ExpressionWithTypeArguments` 本身会落进类型节点的区间。
+        if (ts.isExpressionWithTypeArguments(parent) && ts.isHeritageClause(parent.parent))
+        {
+            if (parent.parent.token === ts.SyntaxKind.ImplementsKeyword) return true;
+
+            return ts.isInterfaceDeclaration(parent.parent.parent);
+        }
+        if (ts.isTypeNode(parent)) return true;
+        if (ts.isExpression(parent) || ts.isStatement(parent) || ts.isSourceFile(parent) || ts.isDeclaration(parent)) return false;
+
+        current = parent;
+    }
+
+    return false;
+}
+
+/**
+ * 标识符是否是**属性名**（`a.self` 的 `self`、`{ self: 1 }` 的键、`class A { self = 1 }` 的字段名）。
+ *
+ * @param {import('typescript').Node} node 标识符
+ * @returns {boolean} 是属性名则 true
+ */
+function isMemberName(node)
+{
+    const parent = node.parent;
+
+    if (!parent) return false;
+    // `const { self: s } = obj` 的 `self` 是解构属性名（不是读取全局）；`{ self }` 简写是值，交给绑定表处理
+    if (ts.isBindingElement(parent)) return parent.propertyName === node;
+    if (parent.name !== node) return false;
+
+    return ts.isPropertyAccessExpression(parent)
+        || ts.isPropertyAssignment(parent)
+        || ts.isPropertyDeclaration(parent)
+        || ts.isPropertySignature(parent)
+        || ts.isMethodDeclaration(parent)
+        || ts.isMethodSignature(parent)
+        || ts.isGetAccessorDeclaration(parent)
+        || ts.isSetAccessorDeclaration(parent)
+        || ts.isEnumMember(parent)
+        || ts.isQualifiedName(parent)
+        || ts.isImportSpecifier(parent)
+        || ts.isExportSpecifier(parent)
+        || ts.isImportClause(parent)
+        || ts.isNamespaceImport(parent);
+}
+
+/**
+ * 标识符是否是 `typeof X` 的**操作数**。
+ *
+ * `typeof` 对未声明标识符是安全的（返回 `'undefined'`），不会 `ReferenceError`，所以不报。
+ *
+ * @param {import('typescript').Node} node 标识符
+ * @returns {boolean} 是 typeof 操作数则 true
+ */
+function isTypeOfOperand(node)
+{
+    return !!node.parent && node.parent.kind === ts.SyntaxKind.TypeOfExpression && node.parent.expression === node;
+}
+
+/**
+ * 标识符是否被外层 `if (typeof 同名 ...)` / `typeof 同名 ? ... : ...` 守卫保护。
+ *
+ * 近似实现（issue #631 §5.1.3 定口径）：向上找祖先 `IfStatement` 或 `ConditionalExpression`，
+ * 条件里出现对**同名**标识符的 `typeof` 检查就放行该子树内的同名读取。
+ * **只做这一层，不做更精确的数据流**：`&&` / `||` 短路守卫不在本层识别；
+ * `if (typeof X === 'undefined') return;` 之后的**模块级**读取也不放行（那需要数据流）。
+ *
+ * 为什么必须同时认三元：仓内真实写法就有 `typeof ImageData !== 'undefined' ? { ... } : { ... }`
+ * （`packages/feng3d/src/textures/createTexture.ts` 的 `defaultCubeTexture`）——只认 `if` 会把它
+ * 判成违规，逼人把对的改成错的（issue §5.1.3 的原话）。
+ *
+ * @param {import('typescript').Node} node 标识符
+ * @param {string} name 全局名
+ * @returns {boolean} 被守卫保护则 true
+ */
+function hasTypeofGuard(node, name)
+{
+    let current = node;
+
+    while (current.parent)
+    {
+        const parent = current.parent;
+
+        if (ts.isIfStatement(parent) && mentionsTypeofOf(parent.expression, name)) return true;
+        if (ts.isConditionalExpression(parent) && mentionsTypeofOf(parent.condition, name)) return true;
+
+        current = parent;
+    }
+
+    return false;
+}
+
+/**
+ * 条件表达式里是否出现 `typeof <同名标识符>`。
+ *
+ * @param {import('typescript').Node} expression 条件表达式
+ * @param {string} name 全局名
+ * @returns {boolean} 出现则 true
+ */
+function mentionsTypeofOf(expression, name)
+{
+    let found = false;
+    const visit = (node) =>
+    {
+        if (found) return;
+        if (ts.isTypeOfExpression(node))
+        {
+            const operand = unwrapExpression(node.expression);
+
+            if (operand && ts.isIdentifier(operand) && operand.text === name)
+            {
+                found = true;
+
+                return;
+            }
+        }
+        ts.forEachChild(node, visit);
+    };
+
+    visit(expression);
+
+    return found;
+}
+
+/**
+ * 某个文件是否**整类豁免**「模块顶层读取宿主全局」判据。
+ *
+ * 豁免面与 R2 其它判据一致（issue #631 §5.1.5）：应用入口 / 各包 `examples/`（示例页与示例集合）/
+ * `packages/webgpu/test_web/`（浏览器测试页）/ `packages/editor/`（应用包）。
+ *
+ * **为什么应用层整类豁免**：这些代码的固有语义就是「在浏览器里加载即执行」（页面入口、示例页、
+ * 编辑器应用），它们本来就不该被 Node / SSR import；把它们逐条收进基线只会制造噪音。
+ * **库代码（会被别人 import 的模块）一律不豁免**——这条判据守的正是「库能不能在 Node 里被 import」。
+ *
+ * @param {string} rel 仓库根相对路径（正斜杠）
+ * @returns {boolean} 豁免则 true
+ */
+export function isHostGlobalExemptFile(rel)
+{
+    return isEntryFile(rel)
+        || rel.startsWith('packages/editor/')
+        || rel.startsWith('packages/webgpu/test_web/')
+        || /^packages\/[^/]+\/examples\//.test(rel);
 }
 
 /**
