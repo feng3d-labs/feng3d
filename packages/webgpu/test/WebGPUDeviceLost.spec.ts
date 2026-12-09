@@ -22,8 +22,13 @@ interface MockDevice
     lose: (reason?: GPUDeviceLostReason, message?: string) => void;
     /** 新设备被销毁时记录次数（用于断言重建期间被 destroy() 打断时丢弃了新设备）。 */
     destroy: ReturnType<typeof vi.fn>;
-    /** `lost` 属性被读取的次数 = 挂载 `lost` 监听的次数（重复挂载缺陷的观测点）。 */
-    readonly lostAccessCount: number;
+    /**
+     * 挂载 `lost` 监听的次数（= `device.lost.then` 的调用次数）。
+     *
+     * 不能用「读取 `lost` 属性的次数」来计数：断言失败时 vitest 会用
+     * pretty-format 序列化设备对象、顺手读一次 getter，计数会被污染（CI 实测虚高到 6）。
+     */
+    readonly lostHandlerCount: number;
 }
 
 /**
@@ -32,26 +37,21 @@ interface MockDevice
 function createMockDevice(): MockDevice
 {
     let resolveLost!: (info: GPUDeviceLostInfo) => void;
-    let lostAccessCount = 0;
 
-    const lost = new Promise<GPUDeviceLostInfo>((resolve) =>
+    const lostPromise = new Promise<GPUDeviceLostInfo>((resolve) =>
     {
         resolveLost = resolve;
     });
+
+    // 只有被测代码真正 `device.lost.then(...)` 时才会命中
+    const lostThen = vi.fn((onFulfilled: (info: GPUDeviceLostInfo) => unknown) => lostPromise.then(onFulfilled));
 
     const destroy = vi.fn();
 
     const device = {
         addEventListener: vi.fn(),
         destroy,
-        // 每次读取 `lost` 都是一次挂载（被测代码写法为 `device.lost.then(...)`），
-        // 因此计数可以直接反映「同一个设备被挂了几次 lost 监听」。
-        get lost()
-        {
-            lostAccessCount++;
-
-            return lost;
-        },
+        lost: { then: lostThen } as unknown as Promise<GPUDeviceLostInfo>,
     } as unknown as GPUDevice;
 
     return {
@@ -61,9 +61,9 @@ function createMockDevice(): MockDevice
         {
             resolveLost({ reason, message } as GPUDeviceLostInfo);
         },
-        get lostAccessCount()
+        get lostHandlerCount()
         {
-            return lostAccessCount;
+            return lostThen.mock.calls.length;
         },
     };
 }
@@ -99,7 +99,7 @@ describe('WebGPU 设备丢失后的自动重建（issue #154）', () =>
         await webgpu.init();
 
         expect(webgpu.device).toBe(first.device);
-        expect(second.lostAccessCount).toBe(0);
+        expect(second.lostHandlerCount).toBe(0);
 
         // 第一次丢失 → 自动重建，新设备必须挂上 lost 监听
         first.lose('unknown', '第一次丢失');
@@ -108,7 +108,7 @@ describe('WebGPU 设备丢失后的自动重建（issue #154）', () =>
         {
             expect(webgpu.device).toBe(second.device);
         });
-        expect(second.lostAccessCount).toBe(1);
+        expect(second.lostHandlerCount).toBe(1);
 
         // 第二次丢失 → 仍能重建（旧实现只挂一次监听，这里不会发生）
         second.lose('unknown', '第二次丢失');
@@ -117,7 +117,7 @@ describe('WebGPU 设备丢失后的自动重建（issue #154）', () =>
         {
             expect(webgpu.device).toBe(third.device);
         });
-        expect(third.lostAccessCount).toBe(1);
+        expect(third.lostHandlerCount).toBe(1);
         expect(getGPUDeviceMock).toHaveBeenCalledTimes(3);
     });
 
@@ -138,7 +138,7 @@ describe('WebGPU 设备丢失后的自动重建（issue #154）', () =>
         await webgpu.init();
 
         // 重复初始化同一设备：lost 只挂一次，否则一次丢失会触发多次重建
-        expect(first.lostAccessCount).toBe(1);
+        expect(first.lostHandlerCount).toBe(1);
 
         first.lose('unknown', '丢失');
 
