@@ -841,7 +841,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 
 | 层 | 位置 | 守什么 | 覆盖的失效模式 |
 |---|---|---|---|
-| 判据层单测 | `scripts/test/r2ModuleScope.spec.ts` | 4 类模块级上下文的分类、**顶层 IIFE 的剥括号**、入口清单反向校验、基线读取、`collectModuleLevel*` 的收集口径（每个上下文都有正/反例）、**宿主全局读取判据（issue #631）**的黑名单漂移与豁免面 | 判据形状写错 |
+| 判据层单测 | `scripts/test/r2ModuleScope.spec.ts`（75 条 `it`） | 4 类模块级上下文的分类、**顶层 IIFE 的剥括号**、入口清单反向校验、基线读取、`collectModuleLevel*` 的收集口径（每个上下文都有正/反例）、**宿主全局读取判据（issue #631）**的黑名单漂移与豁免面 | 判据形状写错 |
 | 脚本内联合成样例自检 | `check-module-side-effects.mjs`（28 条）、`check-toplevel-new.mjs`（12 条） | 合成片段直接喂进判据，"该报的报、不该报的不报"；**启动时先跑、失败即 exit 1**（`--update` 之前就拦下） | 改判据时手滑 / 单点回归 |
 | 名单一致性断言 | `check-module-side-effects.mjs` 启动时（`checkCacheNameLists`） | 脚本侧 `CACHE_NAMES` / `PROJECT_CACHE_NAMES` 与规则层 `CACHE_CONSTRUCTORS`、`check-editor-module-effects.mjs` 的 `MUTABLE_MODULE_CACHE` **集合相等**；不一致即 exit 1 并打印两侧差异 | #606 / #647 反复踩的名单漂移 |
 

@@ -268,22 +268,22 @@ function selfCheckLines(script)
 const moduleEffectsSelfChecks = Number(runScript('check-module-side-effects.mjs').match(/判据自检 (\d+) 条/)?.[1] ?? NaN);
 const toplevelNewSelfChecks = selfCheckLines('check-toplevel-new.mjs');
 
-check('★ check-module-side-effects 的判据自检条数与 §2.1.2 声称的一致（13）',
-    moduleEffectsSelfChecks === 13,
+check('★ check-module-side-effects 的判据自检条数与 §2.1.2 声称的一致（28）',
+    moduleEffectsSelfChecks === 28,
     `实测 ${Number.isNaN(moduleEffectsSelfChecks) ? `读不到（${lastRunError ?? '无错误信息'}）` : moduleEffectsSelfChecks} 条`);
 
 check('★ check-toplevel-new 的判据自检条数与 §2.1.2 声称的一致（12）',
     toplevelNewSelfChecks === 12,
     `实测 ${toplevelNewSelfChecks ?? `读不到（${lastRunError ?? '无错误信息'}）`} 条`);
 
-check('★ scripts/test/r2ModuleScope.spec.ts 存在，且 it( 条数与 §2.1.2 声称的一致（52）',
+check('★ scripts/test/r2ModuleScope.spec.ts 存在，且 it( 条数与 §2.1.2 声称的一致（75）',
     (() =>
     {
         const path = resolve(ROOT, 'scripts/test/r2ModuleScope.spec.ts');
 
         if (!existsSync(path)) return false;
 
-        return (readFileSync(path, 'utf8').match(/\bit\(/g) ?? []).length === 52;
+        return (readFileSync(path, 'utf8').match(/\bit\(/g) ?? []).length === 75;
     })(),
     (() =>
     {
