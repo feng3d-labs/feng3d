@@ -8,18 +8,16 @@ import { getGroundGridShaderWGSL } from '../src/feng3d/shaders/groundGrid';
 
 describe('GroundGrid', () =>
 {
-    it('用单个覆盖面承载屏幕空间网格，避免上百条亚像素三角形', () =>
+    it('把覆盖面细分为小三角形，降低跨近裁剪面的深度插值误差', () =>
     {
-        const geometry = createGroundGridGeometry(50);
+        const segments = 4;
+        const geometry = createGroundGridGeometry(50, segments);
 
-        expect(geometry.positions).toHaveLength(4 * 3);
-        expect(geometry.indices).toEqual([0, 1, 2, 0, 2, 3]);
-        expect(geometry.positions).toEqual([
-            -50, 0, -50,
-            -50, 0, 50,
-            50, 0, 50,
-            50, 0, -50,
-        ]);
+        expect(geometry.positions).toHaveLength((segments + 1) ** 2 * 3);
+        expect(geometry.indices).toHaveLength(segments ** 2 * 6);
+        expect(geometry.positions.slice(0, 3)).toEqual([-50, 0, -50]);
+        expect(geometry.positions.slice(-3)).toEqual([50, 0, 50]);
+        expect(geometry.indices.slice(0, 6)).toEqual([0, 5, 6, 0, 6, 1]);
     });
 
     it('着色器用屏幕导数保持线宽，并包含 Unity 风格的多级网格 LOD', () =>
@@ -38,7 +36,7 @@ describe('GroundGrid', () =>
         expect(shader.fragment).toContain('* 1.5 / 1.0');
         expect(shader.fragment).toContain('smoothstep(0.2, 0.42');
         expect(shader.fragment).not.toContain('material_uniforms.u_specular');
-        expect(shader.vertex).toContain('gridClipPosition.w * 0.0001');
+        expect(shader.vertex).not.toContain('gridClipPosition.w *');
     });
 
     it('网格材质在 y=0 与地面共面时用 less-equal、不写深度并启用 alpha 混合', () =>
@@ -61,7 +59,8 @@ describe('GroundGrid', () =>
         expect(pipeline.primitive.cullFace).toBe('none');
         expect(pipeline.depthStencil.depthWriteEnabled).toBe(false);
         expect(pipeline.depthStencil.depthCompare).toBe('less-equal');
-        expect(pipeline.depthStencil.depthBias).toBeUndefined();
+        expect(pipeline.depthStencil.depthBias).toBe(-16);
+        expect(pipeline.depthStencil.depthBiasSlopeScale).toBe(-16);
 
         const uniforms = (renderObject.bindingResources as unknown as {
             material_uniforms: { value: { u_gridSize: number, u_opacity: number } };

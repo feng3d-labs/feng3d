@@ -132,6 +132,7 @@ const cases = [
     ['log.tail', { type: 'verbose' }],
     ['camera.focus', { objectId: '/Untitled/__nope__' }],
     ['camera.setView', { preset: 'diagonal', objectId: '/Untitled/Plane' }],
+    ['camera.setView', { position: { x: 1, y: 2, z: 3 } }],
     ['selection.set', { objectIds: ['/Untitled/__nope__'] }],
     ['scene.remove', { objectIds: ['/Untitled/Plane', '/Untitled/Plane'] }],
     ['scene.mark', { name: '' }],

@@ -676,6 +676,13 @@ await check('camera.focus / setView 的 distance 校验', async () =>
     await expectFailure('camera.focus', { objectId: firstChildId, distance: 0 });
     await expectFailure('camera.focus', { objectId: firstChildId, distance: -5 });
     await expectFailure('camera.setView', { preset: 'top', objectId: firstChildId, distance: 'x' });
+    await expectFailure('camera.setView', {
+        position: { x: 1, y: 2, z: 3 },
+    });
+    await expectFailure('camera.setView', {
+        position: { x: 'x', y: 2, z: 3 },
+        rotation: { x: 0, y: 0, z: 0 },
+    });
 
     // 给合法距离照常工作：对象仍应可见（投影能兜住"相机跑飞了"这种错）
     const view = await call('camera.setView', { preset: 'iso', objectId: firstChildId, distance: 12 });
@@ -683,7 +690,16 @@ await check('camera.focus / setView 的 distance 校验', async () =>
     const probe = await call('view.probe', { grid: 0, project: [firstChildId] });
     assert(probe.projected[0].visible === true, '给定距离取景后对象应仍可见');
 
-    return '非法 distance 被拦下；distance=12 取景后对象仍可见';
+    const pose = {
+        position: { x: 4, y: 3, z: 5 },
+        rotation: { x: -0.3, y: -0.6, z: 0 },
+    };
+    await call('camera.setView', pose);
+    const info = await call('editor.info');
+    assert(Math.abs(info.camera.position.x - pose.position.x) < 1e-6, `自定义相机位置未生效：${JSON.stringify(info.camera)}`);
+    assert(Math.abs(info.camera.rotation.y - pose.rotation.y) < 1e-6, `自定义相机旋转未生效：${JSON.stringify(info.camera)}`);
+
+    return '非法 distance / 姿态被拦下；预设取景与自定义位姿均生效';
 });
 
 await check('scene.get 的 includeBounds 与 find 一致', async () =>

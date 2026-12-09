@@ -49,28 +49,58 @@ const GRID_HALF_EXTENT = 20000;
  * 平面。相比把每一条线做成世界空间中的极细三角形，片元着色器可以用屏幕空间导数把
  * 线宽稳定在约 1 像素，远处不会因亚像素采样退化成随机散点。
  *
- * 绕序：从 +Y 观察为逆时针（索引 `(0,1,2) + (0,2,3)`），与 `frontFace: 'ccw'` 的正面一致。
+ * 绕序：从 +Y 观察为逆时针，与 `frontFace: 'ccw'` 的正面一致。
  *
  * @param halfNum 网格半长（网格范围 [-halfNum, halfNum]）
+ * @param segments 每个方向的细分段数。相机位于覆盖面上方，大三角形跨过近裁剪面时
+ *    会产生明显深度插值误差；中心密、外围疏的非均匀细分可低成本稳定近景深度。
  */
-export function createGroundGridGeometry(halfNum: number): CustomGeometry
+export function createGroundGridGeometry(halfNum: number, segments = 128): CustomGeometry
 {
+    if (!Number.isInteger(segments) || segments < 1)
+    {
+        throw new Error(`segments 需要正整数，收到：${segments}`);
+    }
+
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    for (let row = 0; row <= segments; row++)
+    {
+        const v = row / segments;
+        const normalizedZ = -1 + v * 2;
+        const z = Math.sign(normalizedZ) * halfNum * Math.abs(normalizedZ) ** 3;
+        for (let column = 0; column <= segments; column++)
+        {
+            const u = column / segments;
+            const normalizedX = -1 + u * 2;
+            const x = Math.sign(normalizedX) * halfNum * Math.abs(normalizedX) ** 3;
+            positions.push(x, 0, z);
+            normals.push(0, 1, 0);
+            uvs.push(u, v);
+        }
+    }
+
+    const indices: number[] = [];
+    const stride = segments + 1;
+    for (let row = 0; row < segments; row++)
+    {
+        for (let column = 0; column < segments; column++)
+        {
+            const leftBottom = row * stride + column;
+            const leftTop = leftBottom + stride;
+            const rightTop = leftTop + 1;
+            const rightBottom = leftBottom + 1;
+            indices.push(leftBottom, leftTop, rightTop, leftBottom, rightTop, rightBottom);
+        }
+    }
+
     return {
         __type__: 'CustomGeometry',
-        positions: [
-            -halfNum, 0, -halfNum,
-            -halfNum, 0, halfNum,
-            halfNum, 0, halfNum,
-            halfNum, 0, -halfNum,
-        ],
-        normals: [
-            0, 1, 0,
-            0, 1, 0,
-            0, 1, 0,
-            0, 1, 0,
-        ],
-        uvs: [0, 0, 0, 1, 1, 1, 1, 0],
-        indices: [0, 1, 2, 0, 2, 3],
+        positions,
+        normals,
+        uvs,
+        indices,
     };
 }
 

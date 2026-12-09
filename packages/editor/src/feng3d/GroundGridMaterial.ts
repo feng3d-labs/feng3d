@@ -34,6 +34,8 @@ const DEFAULT_GRID_SIZE = 1;
 const DEFAULT_GRID_OPACITY = 0.66;
 const DEFAULT_FADE_START = 2600;
 const DEFAULT_FADE_END = 4800;
+const GRID_DEPTH_BIAS = -16;
+const GRID_DEPTH_BIAS_SLOPE_SCALE = -16;
 
 /** 地面网格材质 uniforms */
 export interface GroundGridMaterialUniforms
@@ -102,6 +104,8 @@ export function groundGridMaterialLogic(data: GroundGridMaterial): GroundGridMat
         depthStencil: {
             depthWriteEnabled: false,
             depthCompare: 'less-equal',
+            depthBias: GRID_DEPTH_BIAS,
+            depthBiasSlopeScale: GRID_DEPTH_BIAS_SLOPE_SCALE,
         },
     }) as RenderPipeline;
     const base = materialLogic(data);

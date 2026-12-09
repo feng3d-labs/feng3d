@@ -82,13 +82,8 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
     {
         const worldPosition = let_('worldPosition', transform.u_modelMatrix.multiply(vec4(a_position, 1.0)));
         const clipPosition = let_('gridClipPosition', camera.u_viewProjection.multiply(worldPosition));
-        // 世界高度保持 y=0；只在裁剪空间做极小的稳定前移，避免共面深度随视角抖动。
-        gl_Position.assign(vec4(
-            clipPosition.x,
-            clipPosition.y,
-            clipPosition.z.subtract(clipPosition.w.multiply(0.0001)),
-            clipPosition.w,
-        ));
+        // 世界高度保持 y=0；共面稳定性由材质管线的深度偏移负责。
+        gl_Position.assign(clipPosition);
         v_worldPosition.assign(worldPosition.xyz);
     });
 
