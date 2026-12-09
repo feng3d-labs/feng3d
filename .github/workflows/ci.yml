@@ -83,6 +83,13 @@ jobs:
         # 重量级模块（terrain/webgpu/reactivity）不在产物里，并用「显式引入 terrain」
         # 的对照产物自证 marker 检测有效（否则断言可能恒真）。
         run: node scripts/check-tree-shaking.mjs
+      - name: Node import 冒烟（R2 运行时验收，issue #631）
+        # 静态判据（check-module-side-effects 的 HOST_GLOBALS）只能拦「模块顶层读取未声明的宿主全局」；
+        # 「宿主全局存在但能力不全」（Node 有 navigator 却没有 navigator.gpu 等）只能靠真 import 兜住。
+        # #624 的实际现象就是 @feng3d/* 在 Node / SSR 里 import 即崩（ReferenceError），
+        # 而当时三条静态判据全绿。这里 esbuild 打包 feng3d / webgpu / shortcut 三个**会被别人 import
+        # 的包入口**后在 Node 里 import，断言成功；脚本内置「打包+import 链路自证」，避免恒真。
+        run: node scripts/check-node-import.mjs
       - name: 文档现状标签（R11，issue #78）
         # FRAMEWORK_DESIGN.md 写的是目标态，读者照它评估完成度会系统性高估。
         # 每个 ## 章节必须有「> 现状：✅/🔶/⬜（证据）」标签，缺一个就失败。
