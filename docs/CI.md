@@ -726,8 +726,9 @@ ChainMap 批：`new ChainMap()` 30 处 → 0 处、`static-field` 盲区 33 处 
 `import { GameObject, Scene, Camera, Renderable } from 'feng3d'`），整个 dev server 会以
 `Failed to scan for dependencies from entries` 失败——**所有示例都打不开**，而现场只有 esbuild 的
 `No matching export in ... for import "..."`。`scripts/check-examples-imports.mjs` 用一次 esbuild 打包
-把同一批入口解析一遍（`examples/index.html` + `src/**/*.html` 里 `<script src>` 引用的脚本），
-不需要浏览器即可拦住。
+把同一批入口解析一遍（根级 `examples/*.html` + `src/**/*.html` 里 `<script src>` 引用的脚本，
+`out/` 与 `node_modules/` 除外），不需要浏览器即可拦住。根级页面早年漏扫，`examples/webvr_cubes.html`
+指向不存在的 `out/vr/*.js` 一直无人报（issue #591 已删除该页并补上扫描范围）。
 
 它**挂在 `npm run lint:examples` 的 `prelint:examples` 钩子上**（根 `package.json`），因此 CI 里
 已有的「examples lint」步骤会顺带执行它，无需单独加一步 workflow（对 workflow 文件的改动需要

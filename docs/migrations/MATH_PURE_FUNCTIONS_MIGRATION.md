@@ -2100,6 +2100,10 @@ math 的 19 个 `XxxLike` 里 18 个是只读，只有 `Vector3Like` 沿用了 c
 它引用的 `feng3d.Script` / `__class__` 序列化格式 / `new feng3d.GameObject()` 等早已不存在。
 是否连同 `examples/webvr_cubes.html` 一起删除，属于独立决策（涉及示例入口扫描），建议单开 issue。
 
+> **现状（issue #591）**：`examples/src/vr/webvr_cubes.ts` 与 `examples/webvr_cubes.html` 已整体删除；
+> `check-examples-imports.mjs` 的扫描范围同时补上根级 `examples/*.html`，避免下一个「html 指向死文件」再漏。
+> 本小节保留为当时的决策记录。
+
 ### 11.17 第二批·渐变族产出：`Gradient` / `MinMaxGradient` 两个 class 已删除（issue #134 剩余部分）
 
 本批是 issue #134 的**收尾批**。动手前先按「逐条核实 issue 的『期望』」开工（结论见 §11.17.5）——
