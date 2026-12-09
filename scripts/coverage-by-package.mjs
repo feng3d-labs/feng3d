@@ -67,6 +67,19 @@ const TOLERANCE = 0.5;
  * （帧驱动 / effect 调度：只跑 `packages/feng3d/src` 的测试时 feng3d 是 57.6% / 70 文件，
  * ui 的测试把它抬到 67.1% / 92 文件），**未逐行定位**，已在 issue #642 记录。
  * 故本包单独放宽到 **0.8**（覆盖 0.7 的摆动 + 0.1 的常规抖动）；**摆动消除后应收回本行**。
+ *
+ * **2026-10-17 复测（issue #642）**：CI 已把 `coverage/` 整份上传为 artifact（quality job 最后一步、
+ * `if: always()`，见 docs/CI.md §2.1 第 21 步），"取不到 CI 侧差异行"这个取证障碍已解除；
+ * 比对工具是 `node scripts/coverage-diff.mjs <A> <B> --package feng3d`（按**语句命中翻转**列出具体行，
+ * 传 `coverage-final.json` 才给行号）。
+ *
+ * 本机复测（Windows / threads 池）**没能复现 0.7**：同一配置连跑两次 `feng3d` 都是 68.756（114/129 文件），
+ * 仅 `particlesystem` 有 1 行随机路径差异；`--maxWorkers=1` 时为 68.667（-0.09 个百分点、-6 行），
+ * 翻转的行只落在 `feng3d/src/core/TransformLayout.ts` 的 140/175/176/186/187 与
+ * `feng3d/src/utils/Ticker.ts` 的 263/264——与「帧驱动 / effect 调度的时序敏感路径」假设**方向一致**
+ * （帧回调会落在**另一个测试文件**的覆盖率窗口里；机制与放大器见 docs/CI.md §1.3）。
+ * 摆动未消除，**不得**收回本行的 0.8：本机读数 68.8 与文档的 68.2 已差 0.6（贴着默认 0.5 容差），
+ * CI 侧还要再摆 0.7——收回 0.5 会直接制造误红。
  */
 const PACKAGE_TOLERANCES = new Map([
     ['feng3d', 0.8],
