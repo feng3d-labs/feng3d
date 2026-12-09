@@ -22,19 +22,23 @@ describe('GroundGrid', () =>
         ]);
     });
 
-    it('着色器用屏幕导数保持线宽，并按相机距离淡出', () =>
+    it('着色器用屏幕导数保持线宽，并包含 Unity 风格的多级网格 LOD', () =>
     {
         const shader = getGroundGridShaderWGSL();
 
         expect(shader.fragment).toContain('dpdx(');
         expect(shader.fragment).toContain('dpdy(');
         expect(shader.fragment).toContain('smoothstep(');
-        expect(shader.fragment).toContain('gridMinorScaled');
+        expect(shader.fragment).toContain('u_gridSize');
+        expect(shader.fragment).toContain('gridFineScaled');
         expect(shader.fragment).toContain('gridMajorScaled');
+        expect(shader.fragment).toContain('gridSuperScaled');
+        expect(shader.fragment).toContain('gridFineDensity');
+        expect(shader.fragment).toContain('gridMajorDensity');
         expect(shader.fragment).not.toContain('material_uniforms.u_specular');
     });
 
-    it('网格材质不写深度、不剔除面并启用 alpha 混合', () =>
+    it('网格材质在 y=0 与地面共面时用 less-equal、不写深度并启用 alpha 混合', () =>
     {
         const logic = groundGridMaterialLogic({ __type__: 'GroundGridMaterial' });
         const renderObject = {} as RenderObject;
@@ -53,13 +57,22 @@ describe('GroundGrid', () =>
         });
         expect(pipeline.primitive.cullFace).toBe('none');
         expect(pipeline.depthStencil.depthWriteEnabled).toBe(false);
+        expect(pipeline.depthStencil.depthCompare).toBe('less-equal');
+        expect(pipeline.depthStencil.depthBias).toBe(-1);
+        expect(pipeline.depthStencil.depthBiasSlopeScale).toBe(-1);
+
+        const uniforms = (renderObject.bindingResources as unknown as {
+            material_uniforms: { value: { u_gridSize: number, u_opacity: number } };
+        }).material_uniforms.value;
+        expect(uniforms.u_gridSize).toBe(1);
+        expect(uniforms.u_opacity).toBe(0.62);
     });
 
     it('材质 uniforms 从纯数据对象读取并能响应修改', () =>
     {
         const material: GroundGridMaterial = {
             __type__: 'GroundGridMaterial',
-            uniforms: { u_fadeStart: 8, u_fadeEnd: 24 },
+            uniforms: { u_gridSize: 2, u_opacity: 0.4, u_fadeStart: 800, u_fadeEnd: 2400 },
         };
         const logic = groundGridMaterialLogic(material);
         const renderObject = {} as RenderObject;
@@ -67,14 +80,23 @@ describe('GroundGrid', () =>
         logic.beforeRender(renderObject);
 
         const bindingResources = renderObject.bindingResources as unknown as {
-            material_uniforms: { value: { u_fadeStart: number, u_fadeEnd: number } };
+            material_uniforms: {
+                value: {
+                    u_gridSize: number,
+                    u_opacity: number,
+                    u_fadeStart: number,
+                    u_fadeEnd: number,
+                };
+            };
         };
-        expect(bindingResources.material_uniforms.value.u_fadeStart).toBe(8);
-        expect(bindingResources.material_uniforms.value.u_fadeEnd).toBe(24);
+        expect(bindingResources.material_uniforms.value.u_gridSize).toBe(2);
+        expect(bindingResources.material_uniforms.value.u_opacity).toBe(0.4);
+        expect(bindingResources.material_uniforms.value.u_fadeStart).toBe(800);
+        expect(bindingResources.material_uniforms.value.u_fadeEnd).toBe(2400);
 
-        reactive(material.uniforms as { u_fadeEnd: number }).u_fadeEnd = 30;
+        reactive(material.uniforms as { u_fadeEnd: number }).u_fadeEnd = 3000;
         logic.beforeRender(renderObject);
 
-        expect(bindingResources.material_uniforms.value.u_fadeEnd).toBe(30);
+        expect(bindingResources.material_uniforms.value.u_fadeEnd).toBe(3000);
     });
 });

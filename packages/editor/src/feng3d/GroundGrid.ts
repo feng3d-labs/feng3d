@@ -1,6 +1,6 @@
-import { createComponentLogicBase } from 'feng3d';
+import { createComponentLogicBase, logicOrThrow, ticker } from 'feng3d';
 import type { Camera, Component3D, Component3DLogic, CustomGeometry, Object3D } from 'feng3d';
-import { reactive, UnReadonly } from '@feng3d/reactivity';
+import { reactive, toRaw, UnReadonly } from '@feng3d/reactivity';
 import type { GroundGridMaterial } from './GroundGridMaterial';
 
 /**
@@ -13,8 +13,11 @@ export interface GroundGrid extends Component3D
 {
     readonly __type__: 'GroundGrid';
 
-    /** 网格线段数量（默认 100，由 Logic 补默认值） */
-    readonly num?: number;
+    /** 基础网格间距（默认 1，对应 Unity Grid Size） */
+    readonly gridSize?: number;
+
+    /** 网格整体不透明度（默认 0.62） */
+    readonly opacity?: number;
 
     /** 编辑器相机（由编辑器注入） */
     readonly editorCamera?: Camera;
@@ -36,14 +39,8 @@ declare module '@feng3d/reactivity'
     }
 }
 
-/**
- * 网格线离地高度（对象位置，世界单位）。
- *
- * 网格与地面（`Plane`）都位于 y = 0 时：一是共面深度值相同会被 `depthCompare: 'less'`
- * 丢弃，二是两者到相机的距离相同、`sortBackToFront` 排序并列，地面可能后绘制把网格整片盖掉。
- * 抬高一格最小可见距离即可同时避开这两个问题。
- */
-const GRID_Y = 0.01;
+/** 无限网格的视觉覆盖面半长；对象会跟随相机 x/z，世界网格坐标保持固定 */
+const GRID_HALF_EXTENT = 20000;
 
 /**
  * 生成网格覆盖面的几何体。
@@ -77,10 +74,16 @@ export function createGroundGridGeometry(halfNum: number): CustomGeometry
     };
 }
 
-/** 生成不受光照、带屏幕空间抗锯齿和距离淡出的网格材质 */
-function createGridMaterial(): GroundGridMaterial
+/** 生成不受光照、带屏幕空间抗锯齿、LOD 和距离淡出的网格材质 */
+function createGridMaterial(data: GroundGrid): GroundGridMaterial
 {
-    return { __type__: 'GroundGridMaterial' };
+    return {
+        __type__: 'GroundGridMaterial',
+        uniforms: {
+            u_gridSize: data.gridSize ?? 1,
+            u_opacity: data.opacity ?? 0.62,
+        },
+    };
 }
 
 /**
@@ -96,9 +99,7 @@ function createGridMaterial(): GroundGridMaterial
 export interface GroundGridLogic extends Component3DLogic
 {
     /**
-     * 重建网格数据（`num` 变化时由外部调用）。
-     *
-     * 网格固定在原点（与旧实现一致：`startX = startZ = 0; step = 1`）。
+     * 重建网格覆盖面几何。
      */
     update(): void;
 }
@@ -110,9 +111,10 @@ export interface GroundGridLogic extends Component3DLogic
  */
 export function groundGridLogic(data: GroundGrid): GroundGridLogic
 {
-    // 默认值填充（须在 super 之前完成）
+    // 默认值填充
     const writable = data as UnReadonly<GroundGrid>;
-    if (data.num === undefined) writable.num = 100;
+    if (data.gridSize === undefined) writable.gridSize = 1;
+    if (data.opacity === undefined) writable.opacity = 0.62;
 
     const { state, members } = createComponentLogicBase(data);
 
@@ -121,6 +123,15 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
 
     /** 网格子对象（不参与鼠标拾取） */
     let gridObject: Object3D;
+
+    /** 网格实际挂载到的父对象（编辑器视图根，避开 gizmo 场景缩放） */
+    let gridParent: Object3D | null = null;
+
+    /** 组件宿主（editorScene） */
+    let hostObject: Object3D | null = null;
+
+    /** 网格跟随相机，使有限覆盖面在视觉上无限延伸 */
+    let followingCamera = false;
 
     const logic: GroundGridLogic = {
         /** 关联的组件数据（raw） */
@@ -133,26 +144,23 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
 
             const host = (entity ?? state.entity) as Object3D | null;
             if (!host) return;
+            hostObject = host;
 
-            // 挂载网格子对象（父子关系由 ContainerLogic 的 effect 维护；
-            // children 一般已由 ContainerLogic 构造期 pre-fill，这里只做防御）
-            const r_host = reactive(host);
-            if (!r_host.children) (host as { children: Object3D[] }).children = [];
-            // 补齐写在 raw 上、TS 无法据此收窄代理读取，取一次到局部变量（读代理仍建立依赖）
-            const children = r_host.children!;
-            children.push(gridObject);
+            // editorScene 同时承载 MRSTool；该工具会按相机距离缩放宿主对象。
+            // 地面网格挂到视图根，避免 1 单位网格随 gizmo 缩放而漂移。
+            moveGridToParent(logicOrThrow(host).parent as Object3D | null ?? host);
+            if (!followingCamera)
+            {
+                ticker.onframe(followCamera);
+                followingCamera = true;
+            }
         },
         /**
-         * 重建网格数据（`num` 变化时由外部调用）。
-         *
-         * 网格固定在原点（与旧实现一致：`startX = startZ = 0; step = 1`）。
+         * 重建网格覆盖面几何。
          */
         update()
         {
-            const num = data.num ?? 100;
-            const halfNum = num / 2;
-
-            const nextGeometry = createGroundGridGeometry(halfNum);
+            const nextGeometry = createGroundGridGeometry(GRID_HALF_EXTENT);
             const r_geometry = reactive(geometry);
             r_geometry.positions = nextGeometry.positions;
             r_geometry.normals = nextGeometry.normals;
@@ -164,7 +172,22 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
         /** 是否加载完成（继承 Component 基类） */
         get isLoaded() { return members.isLoaded; },
         /** 释放（默认空） */
-        dispose() { members.dispose(); },
+        dispose()
+        {
+            if (followingCamera)
+            {
+                ticker.offframe(followCamera);
+                followingCamera = false;
+            }
+            if (gridParent)
+            {
+                const children = reactive(gridParent).children;
+                const index = children.findIndex((child) => toRaw(child) === gridObject);
+                if (index >= 0) children.splice(index, 1);
+                gridParent = null;
+            }
+            members.dispose();
+        },
     };
 
     /** 创建网格子对象与几何体数据（构造期一次性完成，不依赖相机） */
@@ -173,18 +196,55 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
         gridObject = {
             __type__: 'Object3D',
             name: 'GroundGrid',
-            // 抬高一点：避免与地面共面（深度冲突）以及排序并列时被地面覆盖
-            position: { x: 0, y: GRID_Y, z: 0 },
+            // Unity 的地面网格固定在 XZ 平面 y = 0；材质用 less-equal 与共面地面正确混合
+            position: { x: 0, y: 0, z: 0 },
             // 与旧实现 `groundGridObject.mouseEnabled = false` 一致：网格不挡拾取
             mouseEnabled: false,
             components: [{
                 __type__: 'MeshRenderer',
                 geometry,
-                material: createGridMaterial(),
+                material: createGridMaterial(data),
             }],
         };
 
         logic.update();
+    }
+
+    /** 每帧把视觉覆盖面移动到相机正下方；世界坐标仍固定，因此网格线不会漂移 */
+    function followCamera(): void
+    {
+        if (hostObject)
+        {
+            moveGridToParent(logicOrThrow(hostObject).parent as Object3D | null ?? hostObject);
+        }
+        const camera = data.editorCamera;
+        const cameraEntity = camera ? logicOrThrow(camera).entity : null;
+        const cameraPosition = cameraEntity ? logicOrThrow(cameraEntity).worldPosition : null;
+        if (!cameraPosition) return;
+
+        reactive(gridObject).position = {
+            x: cameraPosition.x,
+            y: 0,
+            z: cameraPosition.z,
+        };
+    }
+
+    /** 把网格挂到不会随 gizmo 缩放的视图父节点 */
+    function moveGridToParent(parent: Object3D): void
+    {
+        if (gridParent === parent) return;
+
+        if (gridParent)
+        {
+            const oldChildren = reactive(gridParent).children;
+            const oldIndex = oldChildren.findIndex((child) => toRaw(child) === gridObject);
+            if (oldIndex >= 0) oldChildren.splice(oldIndex, 1);
+        }
+
+        gridParent = parent;
+        const r_parent = reactive(parent);
+        if (!r_parent.children) (parent as { children: Object3D[] }).children = [];
+        r_parent.children!.push(gridObject);
     }
 
     createGridObject();

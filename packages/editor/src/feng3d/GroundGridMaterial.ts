@@ -26,16 +26,22 @@ const ALPHA_BLEND: BlendState = {
     alpha: { operation: 'add', srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
 };
 
-const DEFAULT_MINOR_COLOR: Color4 = { __type__: 'Color4', r: 0x77 / 255, g: 0x77 / 255, b: 0x77 / 255, a: 0.36 };
-const DEFAULT_MAJOR_COLOR: Color4 = { __type__: 'Color4', r: 0x88 / 255, g: 0x88 / 255, b: 0x88 / 255, a: 0.55 };
+const DEFAULT_MINOR_COLOR: Color4 = { __type__: 'Color4', r: 0.78, g: 0.84, b: 0.88, a: 0.28 };
+const DEFAULT_MAJOR_COLOR: Color4 = { __type__: 'Color4', r: 0.90, g: 0.94, b: 0.97, a: 0.52 };
 const DEFAULT_X_AXIS_COLOR: Color4 = { __type__: 'Color4', r: 1, g: 0.18, b: 0.18, a: 0.9 };
 const DEFAULT_Z_AXIS_COLOR: Color4 = { __type__: 'Color4', r: 0.18, g: 0.36, b: 1, a: 0.9 };
-const DEFAULT_FADE_START = 16;
-const DEFAULT_FADE_END = 40;
+const DEFAULT_GRID_SIZE = 1;
+const DEFAULT_GRID_OPACITY = 0.62;
+const DEFAULT_FADE_START = 2600;
+const DEFAULT_FADE_END = 4800;
 
 /** 地面网格材质 uniforms */
 export interface GroundGridMaterialUniforms
 {
+    /** Unity 风格的基础网格间距（默认 1；主网格为 10 倍，远景 LOD 为 100 倍） */
+    readonly u_gridSize?: number;
+    /** 整体不透明度（0~1） */
+    readonly u_opacity?: number;
     /** 普通网格线颜色（alpha 是线最大不透明度） */
     readonly u_minorColor?: Color4;
     /** 每 10 格加重的网格线颜色 */
@@ -76,6 +82,8 @@ export function groundGridMaterialLogic(data: GroundGridMaterial): GroundGridMat
 {
     const r_material = reactive(data);
     const uniforms = () => ({
+        u_gridSize: r_material.uniforms?.u_gridSize ?? DEFAULT_GRID_SIZE,
+        u_opacity: r_material.uniforms?.u_opacity ?? DEFAULT_GRID_OPACITY,
         u_minorColor: r_material.uniforms?.u_minorColor ?? DEFAULT_MINOR_COLOR,
         u_majorColor: r_material.uniforms?.u_majorColor ?? DEFAULT_MAJOR_COLOR,
         u_xAxisColor: r_material.uniforms?.u_xAxisColor ?? DEFAULT_X_AXIS_COLOR,
@@ -91,7 +99,13 @@ export function groundGridMaterialLogic(data: GroundGridMaterial): GroundGridMat
             targets: [{ blend: ALPHA_BLEND }],
         },
         primitive: { topology: 'triangle-list', cullFace: 'none', frontFace: 'ccw' },
-        depthStencil: { depthWriteEnabled: false, depthCompare: 'less' },
+        depthStencil: {
+            depthWriteEnabled: false,
+            depthCompare: 'less-equal',
+            // 世界高度保持 y=0；深度偏移只解决与地面共面时的浮点精度冲突
+            depthBias: -1,
+            depthBiasSlopeScale: -1,
+        },
     }) as RenderPipeline;
     const base = materialLogic(data);
 

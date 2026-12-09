@@ -398,10 +398,18 @@ await check('默认地面网格有抗锯齿线且不产生纯白散点', async (
     let probe;
     try
     {
+        await call('camera.setView', { preset: 'iso', objectId: cubeId });
         await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
         await call('scene.set', { objectId: planeId, path: 'activeSelf', value: false });
+        const frame = await call('view.probe', { colors: 1 });
         probe = await call('view.probe', {
-            region: { x: 220, y: 120, width: 440, height: 220 },
+            // 避开画面中央的编辑器相机图标，只观察 GroundGrid 覆盖区域
+            region: {
+                x: Math.round(frame.width * 0.06),
+                y: Math.round(frame.height * 0.28),
+                width: Math.round(frame.width * 0.36),
+                height: Math.round(frame.height * 0.52),
+            },
             colors: 40,
         });
     }
@@ -428,6 +436,86 @@ await check('默认地面网格有抗锯齿线且不产生纯白散点', async (
     assert(
         probe.nonDominantRatio > 0.001,
         `网格仍应可见：nonDominantRatio=${probe.nonDominantRatio}`,
+    );
+});
+
+await check('低视角下网格无限延伸至远景且不被有限平面截断', async () =>
+{
+    const cube = await call('scene.find', { name: 'Cube' });
+    const plane = await call('scene.find', { name: 'Plane' });
+    const cubeId = cube.matched?.[0]?.id;
+    const planeId = plane.matched?.[0]?.id;
+    assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
+
+    let horizonProbe;
+    let lowerProbe;
+    let farObjectId = '';
+    try
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: false });
+        const farObject = await call('scene.add', {
+            name: 'E2E_GridFar',
+            shape: 'cube',
+            position: { x: 25000, y: 0.5, z: 0 },
+            color: { r: 0.2, g: 0.2, b: 0.2 },
+            tag: 'e2e-grid-follow',
+        });
+        farObjectId = farObject.id;
+        await call('scene.set', { objectId: farObjectId, path: 'activeSelf', value: false });
+        // 远超覆盖四边形的固定半长；只有网格跟随相机后这里仍应看得到。
+        await call('camera.setView', { preset: 'front', objectId: farObjectId, distance: 20 });
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const frame = await call('view.probe', { colors: 1 });
+        horizonProbe = await call('view.probe', {
+            // 避开中央编辑器图标，采样远景网格的左侧区域
+            region: {
+                x: Math.round(frame.width * 0.06),
+                y: Math.round(frame.height * 0.5),
+                width: Math.round(frame.width * 0.36),
+                height: Math.round(frame.height * 0.16),
+            },
+            colors: 40,
+        });
+        lowerProbe = await call('view.probe', {
+            region: {
+                x: Math.round(frame.width * 0.06),
+                y: Math.round(frame.height * 0.68),
+                width: Math.round(frame.width * 0.36),
+                height: Math.round(frame.height * 0.22),
+            },
+            colors: 40,
+        });
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（无限网格像素判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        if (farObjectId) await call('scene.remove', { objectIds: [farObjectId] }).catch(() => { /* 尽力恢复 */ });
+        await call('camera.setView', { preset: 'iso', objectId: cubeId }).catch(() => { /* 尽力恢复 */ });
+    }
+
+    assert(
+        horizonProbe.nonDominantRatio > 0.002,
+        `远景区域不应是有限网格外的纯背景：nonDominantRatio=${horizonProbe.nonDominantRatio}`,
+    );
+    assert(
+        lowerProbe.nonDominantRatio > 0.01,
+        `近景区域应有连续网格线：nonDominantRatio=${lowerProbe.nonDominantRatio}`,
+    );
+    assert(
+        horizonProbe.maxLuminance < 0.8,
+        `远景网格不应重新出现纯白散点：maxLuminance=${horizonProbe.maxLuminance}`,
     );
 });
 

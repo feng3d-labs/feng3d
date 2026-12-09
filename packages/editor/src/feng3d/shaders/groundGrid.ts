@@ -29,6 +29,13 @@ import { createCameraUniforms, createTransformUniforms } from 'feng3d';
 type FloatValue = ReturnType<typeof float>;
 type Vec2Value = ReturnType<typeof vec2>;
 
+/** 单个网格层级的覆盖率与屏幕密度淡出 */
+interface GridCoverage
+{
+    readonly coverage: FloatValue;
+    readonly lod: FloatValue;
+}
+
 /** 网格着色器（懒构建并缓存；不在模块顶层执行构建，符合 R2） */
 let cachedShader: { vertex: string; fragment: string } | null = null;
 
@@ -57,6 +64,8 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
     const transform = createTransformUniforms();
     const camera = createCameraUniforms();
     const GroundGridUniforms = struct('GroundGridUniforms', {
+        u_gridSize: float,
+        u_opacity: float,
         u_minorColor: vec4,
         u_majorColor: vec4,
         u_xAxisColor: vec4,
@@ -80,19 +89,27 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
     {
         const world = v_worldPosition;
         const worldXZ = let_('gridWorldXZ', vec2(world.x, world.z));
-        const minor = let_('gridMinor', gridCoverage(worldXZ, float(1.0), 'gridMinor'));
-        const major = let_('gridMajor', gridCoverage(worldXZ, float(10.0), 'gridMajor'));
+        const gridSize = let_('gridSize', max(material.u_gridSize, 0.0001));
+        const minor = gridCoverage(worldXZ, gridSize, 'gridFine');
+        const major = gridCoverage(worldXZ, gridSize.multiply(10.0), 'gridMajor');
+        const superMajor = gridCoverage(worldXZ, gridSize.multiply(100.0), 'gridSuper');
         const xAxis = let_('gridXAxis', lineCoverage(abs(world.z), screenDerivative(world.z)));
         const zAxis = let_('gridZAxis', lineCoverage(abs(world.x), screenDerivative(world.x)));
 
-        const minorAlpha = let_('gridMinorAlpha', minor.multiply(material.u_minorColor.a));
-        const majorAlpha = let_('gridMajorAlpha', major.multiply(material.u_majorColor.a));
+        const minorAlpha = let_('gridMinorAlpha', minor.coverage.multiply(minor.lod).multiply(material.u_minorColor.a));
+        const majorAlpha = let_('gridMajorAlpha', major.coverage.multiply(major.lod).multiply(material.u_majorColor.a));
+        const superAlpha = let_('gridSuperAlpha', superMajor.coverage.multiply(superMajor.lod).multiply(material.u_majorColor.a));
         const xAxisAlpha = let_('gridXAxisAlpha', xAxis.multiply(material.u_xAxisColor.a));
         const zAxisAlpha = let_('gridZAxisAlpha', zAxis.multiply(material.u_zAxisColor.a));
 
-        const color = var_('gridColor', material.u_minorColor.xyz);
-        const alpha = var_('gridAlpha', minorAlpha);
+        const color = var_('gridColor', material.u_majorColor.xyz);
+        const alpha = var_('gridAlpha', superAlpha);
 
+        if_(minorAlpha.greaterThan(alpha), () =>
+        {
+            color.assign(material.u_minorColor.xyz);
+            alpha.assign(minorAlpha);
+        });
         if_(majorAlpha.greaterThan(alpha), () =>
         {
             color.assign(material.u_majorColor.xyz);
@@ -113,8 +130,9 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
         const fade = let_('gridFade', float(1.0).subtract(
             smoothstep(material.u_fadeStart, material.u_fadeEnd, distanceToCamera),
         ));
+        const opacity = let_('gridOpacity', clamp(material.u_opacity, 0.0, 1.0));
 
-        return_(vec4(color, alpha.multiply(fade)));
+        return_(vec4(color, alpha.multiply(fade).multiply(opacity)));
     });
 
     return {
@@ -130,7 +148,7 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
  * @param spacing 网格间距
  * @param prefix WGSL 局部变量前缀（TSL 的局部变量名不做作用域去重）
  */
-function gridCoverage(position: Vec2Value, spacing: FloatValue, prefix: string): FloatValue
+function gridCoverage(position: Vec2Value, spacing: FloatValue, prefix: string): GridCoverage
 {
     const scaled = let_(`${prefix}Scaled`, position.divide(spacing));
     const distanceToLine = let_(`${prefix}DistanceToLine`, abs(
@@ -141,11 +159,15 @@ function gridCoverage(position: Vec2Value, spacing: FloatValue, prefix: string):
         `${prefix}Derivative`,
         vec2(max(rawDerivative.x, 0.0001), max(rawDerivative.y, 0.0001)),
     );
+    const density = let_(`${prefix}Density`, max(derivative.x, derivative.y));
 
-    return lineCoverage(
-        min(distanceToLine.x.divide(derivative.x), distanceToLine.y.divide(derivative.y)),
-        float(1.0),
-    );
+    return {
+        coverage: lineCoverage(
+            min(distanceToLine.x.divide(derivative.x), distanceToLine.y.divide(derivative.y)),
+            float(1.0),
+        ),
+        lod: float(1.0).subtract(smoothstep(float(0.28), float(0.55), density)),
+    };
 }
 
 /** 把一个方向上的屏幕导数转成稳定的正数线宽 */
