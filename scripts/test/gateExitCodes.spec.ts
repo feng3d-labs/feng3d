@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -67,17 +67,22 @@ function writeFile(root: string, rel: string, content: string)
 }
 
 /**
- * 造一个最小临时仓库，跑指定门禁脚本，返回 spawnSync 结果。
+ * 造一个最小临时仓库，跑指定门禁脚本，返回退出码与输出。
+ *
+ * 子进程输出**重定向到临时文件**（而不是 `stdio: 'pipe'` + `encoding`）：两者语义等价，
+ * 但 pipe 在受限环境（禁止命名管道的沙箱）会直接 `spawn EPERM`，整套门禁测试都无法运行。
  *
  * @param script scripts/ 下的脚本名
  * @param options.files 额外铺的源码文件（相对仓库根 → 内容）
  * @param options.args 传给脚本的参数
  * @param options.peers 是否复制名单一致性判据要读的对侧文件
- * @returns spawnSync 结果
+ * @returns 退出码与合并后的输出
  */
 function runGate(script: string, options: { files?: Record<string, string>; args?: string[]; peers?: boolean } = {})
 {
     const root = mkdtempSync(join(tmpdir(), 'feng3d-gate-exit-'));
+    const outFile = join(root, '__stdout.log');
+    const errFile = join(root, '__stderr.log');
 
     try
     {
@@ -96,10 +101,24 @@ function runGate(script: string, options: { files?: Record<string, string>; args
             }
         }
 
-        return spawnSync(process.execPath, [join(REPO, 'scripts', script), ...(options.args ?? [])], {
-            cwd: root,
-            encoding: 'utf8',
-        });
+        const out = openSync(outFile, 'w');
+        const err = openSync(errFile, 'w');
+        let result;
+
+        try
+        {
+            result = spawnSync(process.execPath, [join(REPO, 'scripts', script), ...(options.args ?? [])], {
+                cwd: root,
+                stdio: ['ignore', out, err],
+            });
+        }
+        finally
+        {
+            closeSync(out);
+            closeSync(err);
+        }
+
+        return { status: result.status, stdout: readFileSync(outFile, 'utf8'), stderr: readFileSync(errFile, 'utf8') };
     }
     finally
     {
