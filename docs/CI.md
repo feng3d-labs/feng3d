@@ -21,7 +21,9 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `packages/*/test/**/*.spec.ts` | 其余 19 个子包的测试 |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
-**当前基线：303 个测试文件 / 3392 个测试用例全部通过**（本机实测，vitest 5.0.2；补测试后请同步本行与 §2.1）。
+**当前基线：348 个测试文件 / 3858 个测试用例通过（另有 1 条 skip）**（vitest 5.0.2；补测试后请同步本行与 §2.1）。
+基线 347 / 3817+1 skip 取自 master `c3deba318` 的 CI 实测；#652 第二批新增 1 个测试文件
+（`gateCriteriaUnits.spec.ts` 27 条）+ `gateExitCodes.spec.ts` 14 条，按 1:1 计数得 348 / 3858+1 skip。
 本行原先记的是「234 / 2709」、§2.1 第 13 步记的是「252 / 2843」——**两处长期互不一致**（每次都只同步一处），
 issue #652 落地时（新增 `scripts/test/r2ModuleScope.spec.ts` 的 46 条用例）按实测把两处一起对齐；
 issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-verifier-wiring.mjs` 的条数断言同步。
@@ -469,7 +471,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
 | 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **303 个测试文件 / 3392 个测试用例**（与 §1 同步，issue #652 按实测对齐），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **348 个测试文件 / 3858 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 15 | 类型检查 | `npm run types:packages` | R6 | **22 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 22 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
@@ -960,26 +962,64 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
   `check-register-logic-factory.mjs`（#653 的工厂形态，已有判据自检、无扫描量自证）；
 - **仍欠账**：其余 `check-*.mjs`（现约 37 个）尚未逐条核实是否存在同类空集合分支（全量清单见 issue #652）。
 
-#### 做法 4：退出码回归（临时仓库 + `spawnSync`，本批新增）
+#### 做法 4：退出码回归（临时仓库 + `spawnSync`）
 
 判据层单测（`scripts/test/r2ModuleScope.spec.ts`）与脚本内的合成样例自检都**在各自进程里**断言判据结果，
 **不经过 `process.exit`**；`scripts/test/scanVolume.spec.ts` 的合成 cwd 也只证明了「扫描量自证」这一条退出码。
-于是「判据命中 → 真的 `exit 1`」这条接线此前只能靠人读代码。本批新增
-`scripts/test/gateExitCodes.spec.ts`（7 条），用 `mkdtempSync` 造临时仓库 + `spawnSync(process.execPath, ...)` 跑完整脚本：
+于是「判据命中 → 真的 `exit 1`」这条接线此前只能靠人读代码。第一批新增
+`scripts/test/gateExitCodes.spec.ts`（初始 7 条，现 **21 条**），用 `mkdtempSync` 造临时仓库 +
+`spawnSync(process.execPath, ...)` 跑完整脚本：
 
 | 脚本 | 用例 | 断言 |
 |---|---|---|
 | `check-module-side-effects.mjs` | 模块级 `new Map()` / 函数体内 `new Map()` / 违规但不带 `--strict` | `--strict` 违规 exit 1；干净 exit 0；默认模式只报告、exit 0（CI 用的正是前者） |
 | `check-toplevel-new.mjs` | 模块级 `new Wrapper()` / 函数体内 `new Wrapper()` | 违规 exit 1、干净 exit 0（存量冻结基线） |
 | `check-math-no-class.mjs` | 新增 `export class Vector3` / 普通 `export const` | 违规 exit 1、干净 exit 0 |
+| `check-layer-direction.mjs`（第二批） | 向下依赖 / 向上依赖 / 未登记包 / 坏 `package.json` | 干净 exit 0；新增向上依赖、未登记包、解析失败都 exit 1 |
+| `check-layer-deps.mjs`（第二批） | 干净依赖图 / math 依赖 `@feng3d/objectview` / feng3d 反向依赖上层扩展 / 上层扩展缺 `feng3d` 声明 | 干净 exit 0；三处倒置都 exit 1 |
+| `check-pure-modules.mjs`（第二批） | 干净登记项 / `import @feng3d/reactivity` / 清单登记项不存在 | 干净 exit 0；依赖命中与清单腐化都 exit 1 |
+| `check-doc-status-labels.mjs`（第二批） | 合法标签 / 章节缺标签 / 全文无 `## ` 章节 | 干净 exit 0；两类判据命中都 exit 1 |
 
 临时仓库里要铺的**启动前置**（与判据无关）：`ENTRY_FILES` 的 3 个应用入口
 （R2 两条脚本的 `missingEntryFiles` 反向校验）、空基线，以及 `check-module-side-effects.mjs`
 名单一致性断言要读的两份对侧名单文件——**原样复制**而不是在测试里再写一份，避免测试变成
 「第四份名单」（真实仓库改名单时它跟着变，`WeakSet` 那类漂移不会从后门回来）。
 
-**破坏性验证（本批实测）**：把 `isCacheCreation` 改成恒 `false`（一处改动）后，
+**破坏性验证（第一批实测）**：把 `isCacheCreation` 改成恒 `false`（一处改动）后，
 该组 3 条用例立刻变红——判据漏报会被退出码用例抓住，而不是静默全绿。
+
+#### 第二批：入口守卫 + 判据函数导出（R1 / R13 / R11，issue #652）
+
+第一批（以及测试文件全量）只覆盖到 R2 与少数脚本的「判据 → exit code」；其余 `check-*.mjs` 仍是
+「模块顶层直接执行 + `process.exit`」，`scripts/test/` **连 import 都做不到**——判据漏报时，
+在真仓库上跑一遍当然也是 exit 0，恰好发现不了（这正是 issue #652 的原始症状）。
+
+第二批把 R1 / R13 / R11 的 4 个脚本改成「判据纯函数 + `main()` + 入口守卫」：
+
+| 脚本 | 导出的判据函数 | 判据层用例 |
+|---|---|---|
+| `check-layer-direction.mjs`（R1） | `collectPackages` / `collectLayerViolations` / `diffAgainstBaseline` | 向上依赖报出、向下放行、未登记包报出、基线冻结语义（新增 vs 已清偿） |
+| `check-layer-deps.mjs`（R1） | `judgeLayerDeps`（输入是已解析的 `package.json` 对象） | math 倒置、白名单放行、feng3d 反向成环、上层扩展缺声明、缺输入不静默通过 |
+| `check-pure-modules.mjs`（R13） | `judgePureModules` / `collectModuleSpecifiers` / `collectTsFiles` | 五类模块说明符都要收集、命中带文件行号、动态 import / require 同样命中、清单腐化与空目录报出 |
+| `check-doc-status-labels.mjs`（R11） | `checkStatusLabels(text, file)` | 合法标签、缺标签、缺状态符号、缺证据、标签超 3 行、无 `## ` 章节 |
+
+- **入口守卫**统一为 `if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();`
+  ——只有直接运行脚本才执行 `main()`，被 `scripts/test/` import 时零副作用；CLI 行为与退出码不变；
+- 判据层单测 `scripts/test/gateCriteriaUnits.spec.ts`（27 条）直接 import 上面的函数喂正 / 反例。
+  它与 `gateExitCodes.spec.ts` 互补：单测便宜、分支多；退出码用例证明判据结果真的接到了 `process.exit`
+  （判据若被改成「只打印、不退出」会先红）；
+- `check-pure-modules.mjs` 的 `ROOT` 同时从「脚本自身位置」改成 `process.cwd()`（与其它门禁一致），
+  否则 `spawnSync` 在临时仓库里驱动不到它——它的 `import ts from 'typescript'` 仍按脚本位置解析，
+  所以临时 cwd + 真脚本能正常跑；
+- `check-imperative-construction.mjs`（R3）**已有** issue #586 的 `scripts/test/imperativeConstruction.spec.ts`
+  （8 条真实子进程用例），本批只核对覆盖、不重复补；
+- **破坏性验证（第二批实测）**：分别把 `if (toLevel > fromLevel)` 与 `if (forbidden[specifier])`
+  改成恒 `false`（各一处改动），对应判据单测与退出码用例**各红 2 条**（`31 通过 / 2 失败`），恢复后回到 `33 通过 / 0 失败`。
+- **仍欠账**：全仓 `check-*.mjs` 现 **46 个**，有退出码回归的只有 **8 个**（第一批 3 + 第二批 4 +
+  `check-imperative-construction`）；其余 **38 个**仍是「顶层执行」结构，判据写错依旧可能静默全绿。
+  建议按 R 族优先级继续：R5（effect 清单）、R6（strict 包清单）、R9（包体天花板），
+  然后再补结构 / 文档类门禁。
+
 
 #### 扫描量自证的**读数基准**（2026-10-05 补：三次同类的教训）
 
