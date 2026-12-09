@@ -44,7 +44,9 @@ export default defineConfig({
             // 代价：产物体积（2026-10-05 实测 678 个受统计文件 ⇒ `coverage-final.json` **7.2 MB**，
             // `coverage-summary.json` 214 KB）与序列化时间（<1 s），相对整轮
             // `vitest run --coverage`（本机约 50 s）可忽略；
-            // 产物在 `coverage/` 下、不进仓库（`.gitignore`），CI 不上传（issue #642）。
+            // 产物在 `coverage/` 下、不进仓库（`.gitignore`）。CI 会把它**整份上传为 artifact**
+            // （issue #642：quality job 最后一步、`if: always()`），定位 run-to-run 摆动时直接下载
+            // 两次 run 的 `coverage-final.json` 逐文件对比即可，不必再靠本地猜测。
             reporter: ['text-summary', 'json-summary', 'json'],
             include: ['packages/*/src/**/*.ts'],
             exclude: ['**/*.spec.ts', '**/*.d.ts'],

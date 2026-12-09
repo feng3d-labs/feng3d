@@ -325,7 +325,35 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > 处置：表中这一行写**本机实测值 67.1**（与 `node scripts/coverage-by-package.mjs` 的输出一致），并在
 > `scripts/coverage-by-package.mjs` 的 `PACKAGE_TOLERANCES` 里把 `feng3d` 的容差放宽到 **0.8**
 > （覆盖 0.7 的摆动 + 0.1 的常规抖动）——这样 CI 摆到 66.4 或 67.1 都判绿。**摆动消除后应收回该行。**
-> 取证障碍已记录在 issue #642：**CI 不上传覆盖率产物**，本机无法复现/定位 CI 侧的差异行。
+> （上面是**当时**的处置口径；后续几批新用例把读数抬上来了，当前口径见下。）
+>
+> ✅ **取证障碍已解除（issue #642，2026-10-17）**：CI 现在把 `coverage/` 整份上传为 artifact
+> ——quality job 的**最后一步**、`if: always()`（失败也传），见 §2.1 第 21 步。定位路径因此变成：
+> 下载同一 commit 两次 run 的产物，跑
+> `node scripts/coverage-diff.mjs a/coverage-final.json b/coverage-final.json --package feng3d`，
+> 它按**语句命中翻转**列出具体行（`coverage-summary.json` 只能给到文件级；两次产物的绝对路径前缀
+> 必然不同，脚本会先归一化成 `packages/<包名>/…` 再比）。
+>
+> **本机复测（Windows / threads 池）没能复现 0.7**：同一配置连跑两次，`feng3d` 都是 **68.756（114/129 文件）**，
+> 仅 `particlesystem` 有 1 行随机路径差异；把并发降到 `--maxWorkers=1` 后是 **68.667（-6 行，-0.09 个百分点）**，
+> 翻转的行只有两处：`packages/feng3d/src/core/TransformLayout.ts` 的 **140、175、176、186、187**
+> 与 `packages/feng3d/src/utils/Ticker.ts` 的 **263、264**。这与「时序敏感路径（帧驱动 / effect 调度）」的
+> 假设**方向一致**：`TransformLayout` 的布局重算注册在 `ticker.onframe` 上，回调在 Node 下走
+> `setTimeout(~16.7ms)`，于是它**可能落在另一个测试文件的覆盖率窗口里**——有时算在这个文件、有时算在
+> 那个文件、run 尾部还可能谁都没算上，取决于调度。
+>
+> 代码上还有一个**放大器**（静态可核对，与调度叠加）：`TransformLayout` 的 `invalidateLayout()` 每次调用都
+> `ticker.onframe(() => updateLayout(), undefined)` 注册**一个新的包装闭包**，而 `dispose()` 里
+> `ticker.offframe(updateLayout, undefined)` 按函数引用比对、摘不掉包装闭包
+> （`Ticker.removeTickerFunc` 的判据是 `element.func === item.func`）——于是这些帧回调会一直活到测试进程
+> 结束，跨测试文件执行。
+>
+> **当前口径（不收回 0.8 容差）**：本机复现不出 0.7、也**不能**声称已消除摆动，所以
+> `PACKAGE_TOLERANCES` 里 `feng3d` 仍保留 **0.8**；本表这一行**沿用原值 68.2、不按本机读数改**
+> （本机实测 68.8，差 0.6 已贴在默认 0.5 容差外沿，CI 侧还要再摆 0.7——按本机读数改表只会把 CI 逼红）。
+> 下一步（收回 0.8 的条件）：① 用两次 CI artifact 的 `coverage-diff` 结果确认
+> 摆动行是否就是上面这批；② 让帧回调的归属确定——候选是「`invalidateLayout` 只注册一次 + `dispose` 能真摘掉」
+> 或「ui 测试在触发布局后把一帧显式推进到用例结束前」；③ 两项落地后再收回 0.8。
 
 往 80% 走的路径（对应已开的 issue）：补 serialization（#103，已完成）、替换占位测试（#104：objectview / terrain / particlesystem / webgpu）、渲染核心补单测（#105：render / materials / shaders / cameras / light）。**上调阈值时同步改本表与本文件 §1 的基线行**——阈值与现状脱节会让门禁变成噪声。
 
@@ -374,6 +402,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 18 | 包体基线与 byte 天花板 | `node scripts/check-bundle-size.mjs` | R9 | 3 档引用面 × raw/gzip 与 `scripts/bundle-size-baseline.json` 比对，超出容忍（+2%）即失败——判据是**改代码**，不是跑一次 `--update` |
 | 19 | 发布产物预演 | `npm run release:dry-run -- --force --no-build` | —— | 构建 + `npm pack` + **内容校验**，不发布（`--no-build` 复用第 15 步编辑器产物） |
 | 20 | 工作区污染检查 | `git status --porcelain` | —— | 构建若改动了受版本控制的文件则失败 |
+| 21 | 上传覆盖率产物（issue #642） | `actions/upload-artifact@v4` | ——（R10 取证用） | 以 `if: always()` 把 `coverage/` 整份（`coverage-summary.json` + 逐语句明细 `coverage-final.json`）上传为 `coverage-<run_id>-attempt<n>`，**失败时也传**——阈值门禁红、前置步骤抛错时，产物才是能解释「为什么红」的唯一证据；它是定位 §1.3 的 `feng3d` run-to-run 摆动的取证入口（判定方法与当前进展见 §1.3）。放在本 job **最后**一步：`always()` 让它在前面任何一步失败时照样执行，位置不影响取证，同时不必重排本表的步骤号 |
 
 **R1–R13 各自对应上面哪一步**（状态 ✅/🔶/❌ 与缺口以 §3.1 为准，此处不重复判断）：
 
@@ -388,7 +417,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | R7 作用域守卫异常安全 | —— | **无执行者**：`batchRun` / `noMutationCount` 机制已有 `try/finally` 与 API 级回归，但 11 个生产调用点没有逐个异常用例 |
 | R8 视觉回归强度 | —— | **像素层未进 CI**（runner 无 GPU、基线与真实 GPU 不可比）；**行为层已进 CI**：`e2e/particlesystem.spec.ts` 挂在 `editor-e2e` job 上，逐个粒子示例校验「运行期无错误」，有 GPU 环境再加「渲染循环在提交帧」。容差在 `playwright.config.ts`（全局 0.01）、`e2e/examples.config.ts`（26 处放宽）与 `playwright.webgpu-examples.config.ts`（0.02，5 个 webgpu 示例，issue #712 补）里，examples 视觉回归不在任一 workflow；`editor-e2e` 跑的是编辑器产物、不校验容差 |
 | R9 包体天花板 | 18 | `check-bundle-size.mjs` + `scripts/bundle-size-baseline.json` |
-| R10 覆盖率门禁 | 12、13 | `npm run test:coverage`（四项阈值 + `check-coverage-inflation.mjs` 虚高自检）+ `coverage-by-package.mjs --check`（§1.3 表一致性） |
+| R10 覆盖率门禁 | 12、13、21 | `npm run test:coverage`（四项阈值 + `check-coverage-inflation.mjs` 虚高自检）+ `coverage-by-package.mjs --check`（§1.3 表一致性）+ 上传 `coverage/` 产物（`if: always()`，定位摆动用，issue #642） |
 | R11 文档现状标签 | 6 | `check-doc-status-labels.mjs` |
 | R12 提交规范 | —— | **有意不设机器门禁**（约定式提交 + PR 评审；提交信息语义无法机器判定） |
 | R13 纯函数层 | 1（`prelint:ci` 钩子） | `check-pure-modules.mjs` + `scripts/pure-modules.json`；规范口径见 [CODE_TAXONOMY.md](./CODE_TAXONOMY.md) |
@@ -1354,6 +1383,8 @@ node scripts/check-strict-packages.mjs    # R6（第 10 步）
 node scripts/check-layer-direction.mjs    # R1（第 11 步）
 npm run test:coverage    # 全量单元测试 + 覆盖率门禁（阈值与现状见 §1.3，第 12 步）
 node scripts/coverage-by-package.mjs --check   # §1.3 覆盖率表一致性（第 13 步）
+# 两次覆盖率产物的逐行差异（issue #642）：产物在 coverage/ 下，CI 上从 run 的 artifact 下载
+node scripts/coverage-diff.mjs <A>/coverage-final.json <B>/coverage-final.json --package feng3d
 npm run test:run         # 只要测试结果、不要覆盖率门禁时用这个
 npm run types:packages   # 22 个包类型检查（第 14 步；editor 无 types 脚本，它走 vue-tsc）
 npm run build:packages   # 23 个包构建（本地超集；CI 第 15 步只构建 editor，见 §2.1）
