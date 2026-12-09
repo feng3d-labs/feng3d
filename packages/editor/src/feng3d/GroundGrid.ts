@@ -43,35 +43,67 @@ declare module '@feng3d/reactivity'
 const GRID_HALF_EXTENT = 20000;
 
 /**
- * 生成网格覆盖面的几何体。
+ * 覆盖面每个轴上的分块数。
+ *
+ * **为什么必须分块（issue #939 的真实根因）**：覆盖面是一个包住相机的大四边形。
+ * 相机位于它内部时，它的顶点在近裁剪面上被切出 w 跨越极大的三角形；光栅化对这类
+ * 极端透视三角形插值深度，会在共面的 y=0 位置产生约 1e-3（NDC）量级的深度误差——
+ * 比顶点着色器里 `1e-4` 的裁剪空间前移还大。于是默认 Plane 与网格共面时，某些相机
+ * 距离/姿态下 Plane 的深度会反超网格，`less-equal` 测试整片失败，前景网格消失；
+ * 相机移动时这个误差随姿态变化，表现就是“间歇消失”。把覆盖面切成小瓦片后，每个
+ * 三角形的 w 范围被限制在分块尺度内，插值误差远小于前移量，共面网格稳定可见。
+ *
+ * 64 是实测余量：单块（1×1）在 front 相机距离 2.6~4.6 时整片丢失，2×2 起不再出现，
+ * 这里取远大于阈值的 64，代价只是几千个静态顶点、仍是一次 draw。
+ */
+const GRID_COVERAGE_SEGMENTS = 64;
+
+/**
+ * 生成网格覆盖面的几何体（由 `segments × segments` 个小四边形拼成）。
  *
  * 线本身由 `GroundGridMaterial` 的片元着色器解析绘制；这里只提供一个覆盖网格范围的
  * 平面。相比把每一条线做成世界空间中的极细三角形，片元着色器可以用屏幕空间导数把
  * 线宽稳定在约 1 像素，远处不会因亚像素采样退化成随机散点。
  *
- * 绕序：从 +Y 观察为逆时针（索引 `(0,1,2) + (0,2,3)`），与 `frontFace: 'ccw'` 的正面一致。
+ * 分块的必要性见 {@link GRID_COVERAGE_SEGMENTS}。
+ *
+ * 绕序：从 +Y 观察为逆时针（每个单元格 `(a,c,b) + (b,c,d)`），与 `frontFace: 'ccw'` 的正面一致。
  *
  * @param halfNum 网格半长（网格范围 [-halfNum, halfNum]）
+ * @param segments 每轴分块数（默认 {@link GRID_COVERAGE_SEGMENTS}；测试可传入小值）
  */
-export function createGroundGridGeometry(halfNum: number): CustomGeometry
+export function createGroundGridGeometry(halfNum: number, segments = GRID_COVERAGE_SEGMENTS): CustomGeometry
 {
-    return {
-        __type__: 'CustomGeometry',
-        positions: [
-            -halfNum, 0, -halfNum,
-            -halfNum, 0, halfNum,
-            halfNum, 0, halfNum,
-            halfNum, 0, -halfNum,
-        ],
-        normals: [
-            0, 1, 0,
-            0, 1, 0,
-            0, 1, 0,
-            0, 1, 0,
-        ],
-        uvs: [0, 0, 0, 1, 1, 1, 1, 0],
-        indices: [0, 1, 2, 0, 2, 3],
-    };
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    const n = Math.max(1, Math.floor(segments));
+    const step = (halfNum * 2) / n;
+    for (let iz = 0; iz <= n; iz++)
+    {
+        const z = -halfNum + iz * step;
+        for (let ix = 0; ix <= n; ix++)
+        {
+            const x = -halfNum + ix * step;
+            positions.push(x, 0, z);
+            normals.push(0, 1, 0);
+            uvs.push(ix / n, iz / n);
+        }
+    }
+    for (let iz = 0; iz < n; iz++)
+    {
+        for (let ix = 0; ix < n; ix++)
+        {
+            const a = iz * (n + 1) + ix;
+            const b = a + 1;
+            const c = a + (n + 1);
+            const d = c + 1;
+            indices.push(a, c, b, b, c, d);
+        }
+    }
+
+    return { __type__: 'CustomGeometry', positions, normals, uvs, indices };
 }
 
 /** 生成不受光照、带屏幕空间抗锯齿、LOD 和距离淡出的网格材质 */

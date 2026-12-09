@@ -12,14 +12,49 @@ describe('GroundGrid', () =>
     {
         const geometry = createGroundGridGeometry(50);
 
-        expect(geometry.positions).toHaveLength(4 * 3);
-        expect(geometry.indices).toEqual([0, 1, 2, 0, 2, 3]);
-        expect(geometry.positions).toEqual([
-            -50, 0, -50,
-            -50, 0, 50,
-            50, 0, 50,
-            50, 0, -50,
-        ]);
+        // 覆盖面本身仍是一个平面（全部顶点 y=0），只是被细分成了小瓦片（见下一条用例）
+        expect(geometry.positions.length).toBeGreaterThan(4 * 3);
+        expect(geometry.positions.length % 3).toBe(0);
+        for (let i = 1; i < geometry.positions.length; i += 3)
+        {
+            expect(geometry.positions[i]).toBe(0);
+        }
+    });
+
+    /**
+     * issue #939 的回归判据：覆盖面**必须细分**。
+     *
+     * 旧实现是单个 4 万单位见方的大四边形。相机进入四边形内部时，它被近裁剪面切成
+     * w 跨度极大的三角形，光栅化深度插值误差可达约 1e-3（NDC），比顶点着色器
+     * `1e-4` 的深度前移还大——共面的默认 Plane 因此在某些相机距离/姿态下反超网格，
+     * 前景网格整片消失。实测（headless Chrome + NVIDIA WebGPU，front 预设，
+     * 隐藏 Cube、Plane 染绿后统计平面区域网格像素）：
+     *   单块：distance=2.6/2.7/3.0/3.1/3.2/3.5/3.7/4.1/4.2/4.6 时网格像素均 ≈0；
+     *   64 块：同一批距离网格像素 1936~3774。
+     *
+     * 判据用“单三角形最大边长 / 覆盖面对角线”：单块实现为 1（≥ 1/4 即失败），
+     * 细分后远小于 1/4。它把“误差来源是三角形尺度”固化成可离线执行的回归。
+     */
+    it('覆盖面按小瓦片细分，避免大四边形透视深度插值误差（#939）', () =>
+    {
+        const halfNum = 50;
+        const segments = 8;
+        const geometry = createGroundGridGeometry(halfNum, segments);
+
+        // 顶点数与索引数对应 segments×segments 个四边形
+        expect(geometry.positions).toHaveLength((segments + 1) * (segments + 1) * 3);
+        expect(geometry.indices).toHaveLength(segments * segments * 6);
+
+        // 全部三角形（连同默认参数的实现）的单边长度都远小于整个覆盖面
+        const coverageDiagonal = Math.hypot(halfNum * 2, halfNum * 2);
+        const maxEdge = maxTriangleEdge(geometry.positions, geometry.indices);
+        expect(maxEdge).toBeLessThan(coverageDiagonal / 4);
+
+        const halfExtent = 20000;
+        const defaultGeometry = createGroundGridGeometry(halfExtent);
+        const defaultMaxEdge = maxTriangleEdge(defaultGeometry.positions!, defaultGeometry.indices!);
+        // 默认实现必须也是细分后的：单块时这条边就是 4 万（对角线 5.6 万），必然超标
+        expect(defaultMaxEdge).toBeLessThan(Math.hypot(halfExtent * 2, halfExtent * 2) / 4);
     });
 
     it('着色器用屏幕导数保持线宽，并包含 Unity 风格的多级网格 LOD', () =>
@@ -102,3 +137,40 @@ describe('GroundGrid', () =>
         expect(bindingResources.material_uniforms.value.u_fadeEnd).toBe(3000);
     });
 });
+
+/**
+ * 取几何体中任意三角形三条边的最大长度。
+ *
+ * 用于把“三角形的世界尺度”写成可断言的回归（issue #939 的深度插值误差随三角形尺度增大）。
+ *
+ * @param positions 顶点位置（x/y/z 平铺）
+ * @param indices 三角形索引
+ * @returns 最大边长（世界单位）
+ */
+function maxTriangleEdge(positions: ArrayLike<number>, indices: ArrayLike<number>): number
+{
+    let maxEdge = 0;
+    for (let i = 0; i + 2 < indices.length; i += 3)
+    {
+        const a = indices[i] * 3;
+        const b = indices[i + 1] * 3;
+        const c = indices[i + 2] * 3;
+        maxEdge = Math.max(
+            maxEdge,
+            edgeLength(a, b),
+            edgeLength(b, c),
+            edgeLength(c, a),
+        );
+    }
+
+    return maxEdge;
+
+    function edgeLength(p: number, q: number): number
+    {
+        return Math.hypot(
+            positions[p] - positions[q],
+            positions[p + 1] - positions[q + 1],
+            positions[p + 2] - positions[q + 2],
+        );
+    }
+}

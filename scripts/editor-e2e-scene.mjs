@@ -28,6 +28,7 @@
  *
  * 退出码：0 全部通过；1 有断言失败。
  */
+import { PNG } from 'pngjs';
 import { resolveBridgeBase } from './editor-bridge-base.mjs';
 import { openBridgePage } from './editor-bridge-page.mjs';
 
@@ -634,6 +635,105 @@ await check('低视角下网格无限延伸至远景且不被有限平面截断'
     assert(
         horizonProbe.maxLuminance < 0.8,
         `远景网格不应重新出现纯白散点：maxLuminance=${horizonProbe.maxLuminance}`,
+    );
+});
+
+/**
+ * 统计“绿色 Plane 上的网格像素”。
+ *
+ * 为什么把 Plane 染绿：直接把 Plane 区域当遮罩，就能把“网格被共面 Plane 挡住”与
+ * “网格本来就没画到这块”区分开——网格线是浅灰/彩色，叠在纯绿面上会把 R/B 通道抬高。
+ * 用整帧截图而不是 `view.probe` 的 region：region 统计按颜色分桶，细网格线容易被量化合并。
+ *
+ * @param base64 PNG 截图（base64）
+ * @returns `{ plane, gridOver }`：平面像素数与其中“有网格叠加”的像素数
+ */
+function countGridOverGreenPlane(base64)
+{
+    const png = PNG.sync.read(Buffer.from(base64, 'base64'));
+    let plane = 0;
+    let gridOver = 0;
+    for (let i = 0; i < png.data.length; i += 4)
+    {
+        const r = png.data[i];
+        const g = png.data[i + 1];
+        const b = png.data[i + 2];
+        // 绿色平面（受光后仍是绿色主导）
+        if (g > r + 20 && g > b + 15 && g > 20)
+        {
+            plane++;
+            // 浅灰网格线 / 蓝紫轴叠加后 R、B 会被抬高
+            if (r > 30 || b > 30) gridOver++;
+        }
+    }
+
+    return { plane, gridOver };
+}
+
+await check('低角度近距下共面 Plane 上的网格持续可见（#939 回归）', async () =>
+{
+    if (!await hasWebGpuForGrid('低角度共面网格判据')) return;
+
+    const cube = await call('scene.find', { name: 'Cube' });
+    const plane = await call('scene.find', { name: 'Plane' });
+    const cubeId = cube.matched?.[0]?.id;
+    const planeId = plane.matched?.[0]?.id;
+    assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
+
+    const failures = [];
+    const clutterIds = (await call('scene.find', { tag: 'e2e-scene' })).matched?.map((item) => item.id) ?? [];
+    try
+    {
+        // 本脚本前面搭的物体里有同样贴在 y=0 的地面，会把默认 Plane 整个盖住——先移开它们
+        for (const id of clutterIds)
+        {
+            await call('scene.set', { objectId: id, path: 'activeSelf', value: false });
+        }
+        // 隐藏 Cube（避免遮挡干扰采样），把 Plane 染成绿色作为“共面区域”的遮罩
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
+        await call('scene.setMaterial', { objectId: planeId, color: { r: 0, g: 1, b: 0, a: 1 } });
+
+        // 旧实现（单个 4 万单位大四边形）在这批低角度近距姿态下整片丢失：
+        // front/right × distance 2.6~4.6 时 Plane 区域网格像素为 0~18。
+        for (const preset of ['front', 'right'])
+        {
+            for (const distance of [2.6, 3, 3.1, 3.5, 4.1, 4.6])
+            {
+                await call('camera.setView', { preset, objectId: cubeId, distance });
+                await new Promise((resolve) => setTimeout(resolve, 200));
+                const shot = await call('view.screenshot', {});
+                const { plane: planePixels, gridOver } = countGridOverGreenPlane(shot.base64);
+                if (planePixels < 5000 || gridOver < 200)
+                {
+                    failures.push(`${preset} d=${distance}: plane=${planePixels} gridOver=${gridOver}`);
+                }
+            }
+        }
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（低角度共面网格判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.setMaterial', { objectId: planeId, color: { r: 0.6, g: 0.6, b: 0.6, a: 1 } }).catch(() => { /* 尽力恢复 */ });
+        for (const id of clutterIds)
+        {
+            await call('scene.set', { objectId: id, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        }
+        await call('camera.setView', { preset: 'iso', objectId: cubeId }).catch(() => { /* 尽力恢复 */ });
+    }
+
+    assert(
+        failures.length === 0,
+        `低角度近距下共面 Plane 遮住了网格（缺失 ${failures.length} 个姿态）：${failures.slice(0, 6).join('；')}`,
     );
 });
 
