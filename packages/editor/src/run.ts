@@ -92,6 +92,13 @@ async function main(): Promise<void>
         throw new Error('运行形态需要一个 <canvas id="webgpu">（见 run.html）');
     }
 
+    // **显式装配引擎的 FS 全局槽位**（issue #679）：`ReadFS` / `HttpFS` 不再在模块顶层写
+    // `FS.fs` / `FS.basefs`，所以「import feng3d 后就能读文件」这件事得由入口自己保证。
+    // 运行形态是只读的静态产物：基础 FS 用 `HttpFS`（以页面目录为根），外层只读包装就是默认的 `ReadFS`。
+    // 幂等：编辑器主界面已经装过别的实现时不会被这里覆盖（见 `installReadFS` / `installHttpFS` 的注释）。
+    feng3d.installHttpFS();
+    feng3d.installReadFS();
+
     // 资源系统初始化。**运行形态是只读的静态产物**，这里必须容错：
     // `ReadRS.init()` 在读不到资源清单时会去**创建根目录**（`createAsset`）——那是编辑器
     // 初始化项目空间的活，在 http 这类只读 FS 上必然抛 `writeObject is not a function`。

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { FS } from '../src/FS';
-// HttpFS 在被 import 时会执行模块级的 `FS.basefs = new HttpFS();` —— 这是 basefs 的来源，
-// 不引入它的话 FS.basefs 就是 undefined（测试环境里没有别的模块会装它）。
-import '../src/HttpFS';
 import { FSType } from '../src/FSType';
+// 显式装配（issue #679）：`HttpFS` 不再在模块顶层写 `FS.basefs`，测试自己调一次。
+// 不装配的话 `FS.basefs` 就是 undefined（测试环境里没有别的入口会装它）。
+import { installHttpFS, installReadFS } from '../src/install';
 import { IReadFS } from '../src/IReadFS';
 import { ReadFS } from '../src/ReadFS';
+
+installHttpFS();
+installReadFS();
 
 /**
  * `ReadFS`（filesystem 包；81 行，此前没测）。
@@ -76,8 +79,8 @@ describe('ReadFS（filesystem 包）', () =>
     {
         const rs = new ReadFS();
 
-        // FS.basefs 是模块级默认：HttpFS 在被 import 时把自己装了进去（见文件顶部 import）
-        expect(FS.basefs, 'FS.basefs 应当已由 HttpFS 的模块级副作用装好').toBeTruthy();
+        // FS.basefs 由本文件顶部的 `installHttpFS()` 显式装好（不再依赖 import 副作用）
+        expect(FS.basefs, 'FS.basefs 应当已由 installHttpFS() 装好').toBeTruthy();
         expect(rs.fs).toBe(FS.basefs);
     });
 
