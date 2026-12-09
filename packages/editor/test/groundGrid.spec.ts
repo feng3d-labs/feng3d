@@ -38,7 +38,7 @@ describe('GroundGrid', () =>
         expect(shader.fragment).toContain('* 1.5 / 1.0');
         expect(shader.fragment).toContain('smoothstep(0.2, 0.42');
         expect(shader.fragment).not.toContain('material_uniforms.u_specular');
-        expect(shader.vertex).toContain('gridClipPosition.w * 0.00001');
+        expect(shader.vertex).toContain('gridClipPosition.w * 0.0001');
     });
 
     it('网格材质在 y=0 与地面共面时用 less-equal、不写深度并启用 alpha 混合', () =>

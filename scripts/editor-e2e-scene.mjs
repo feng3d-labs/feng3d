@@ -478,42 +478,64 @@ await check('相机移动时共面地面上的网格持续可见', async () =>
     const planeId = plane.matched?.[0]?.id;
     assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
 
-    let markerId = '';
+    const markerIds = [];
     try
     {
         await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
-        const marker = await call('scene.add', {
-            name: 'E2E_GridPlaneMarker',
-            shape: 'cube',
-            position: { x: 2, y: 0, z: 2 },
-            color: { r: 0.1, g: 0.1, b: 0.1 },
-            tag: 'e2e-grid-plane',
-        });
-        markerId = marker.id;
-        await call('scene.set', { objectId: markerId, path: 'activeSelf', value: false });
+        // 覆盖 Plane 的四个象限，且全部落在世界网格交点上。单点采样会漏掉
+        // 近处/倾斜视角下局部共面深度失败。
+        const planePoints = [
+            [2, 4], [-2, 4],
+            [4, 2], [4, -2],
+            [2, -2], [-2, -2],
+            [-4, 2], [-4, -2],
+        ];
+        for (let i = 0; i < planePoints.length; i++)
+        {
+            const [x, z] = planePoints[i];
+            const marker = await call('scene.add', {
+                name: `E2E_GridPlaneMarker${i}`,
+                shape: 'cube',
+                position: { x, y: 0, z },
+                color: { r: 0.1, g: 0.1, b: 0.1 },
+                tag: 'e2e-grid-plane',
+            });
+            markerIds.push(marker.id);
+            await call('scene.set', { objectId: marker.id, path: 'activeSelf', value: false });
+        }
 
-        for (const distance of [8, 14, 24])
+        let sampledCount = 0;
+        for (const distance of [4, 6, 8, 10, 12, 16, 20, 24])
         {
             await call('camera.setView', { preset: 'iso', objectId: cubeId, distance });
             await new Promise((resolve) => setTimeout(resolve, 150));
 
-            const projected = await call('view.probe', { colors: 1, project: [markerId] });
-            const screen = projected.projected?.[0]?.screen;
-            assert(screen, `距离 ${distance} 时应能投影共面采样点`);
+            const projected = await call('view.probe', { colors: 1, project: markerIds });
+            for (const item of projected.projected ?? [])
+            {
+                const screen = item.screen;
+                const size = 64;
+                if (!item.inFrustum || !screen) continue;
+                if (screen.x < size / 2 || screen.y < size / 2) continue;
+                if (screen.x > projected.width - size / 2 || screen.y > projected.height - size / 2) continue;
 
-            const size = 80;
-            const region = {
-                x: Math.max(0, Math.min(projected.width - size, screen.x - size / 2)),
-                y: Math.max(0, Math.min(projected.height - size, screen.y - size / 2)),
-                width: size,
-                height: size,
-            };
-            const probe = await call('view.probe', { region, colors: 12 });
-            assert(
-                probe.nonDominantRatio > 0.002,
-                `距离 ${distance} 时共面地面网格被深度比较隐藏：nonDominantRatio=${probe.nonDominantRatio}，主色=${JSON.stringify(probe.dominantColors)}`,
-            );
+                const probe = await call('view.probe', {
+                    region: {
+                        x: Math.round(screen.x - size / 2),
+                        y: Math.round(screen.y - size / 2),
+                        width: size,
+                        height: size,
+                    },
+                    colors: 12,
+                });
+                sampledCount++;
+                assert(
+                    probe.nonDominantRatio > 0.002,
+                    `距离 ${distance}、${item.name} ${JSON.stringify(screen)} 处共面网格被深度比较隐藏：nonDominantRatio=${probe.nonDominantRatio}，主色=${JSON.stringify(probe.dominantColors)}`,
+                );
+            }
         }
+        assert(sampledCount >= 20, `共面网格多点扫描仅得到 ${sampledCount} 个有效样本`);
     }
     catch (error)
     {
@@ -527,7 +549,7 @@ await check('相机移动时共面地面上的网格持续可见', async () =>
     }
     finally
     {
-        if (markerId) await call('scene.remove', { objectIds: [markerId] }).catch(() => { /* 尽力恢复 */ });
+        if (markerIds.length) await call('scene.remove', { objectIds: markerIds }).catch(() => { /* 尽力恢复 */ });
         await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
         await call('camera.setView', { preset: 'iso', objectId: cubeId, distance: 10 }).catch(() => { /* 尽力恢复 */ });
     }

@@ -86,7 +86,7 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
         gl_Position.assign(vec4(
             clipPosition.x,
             clipPosition.y,
-            clipPosition.z.subtract(clipPosition.w.multiply(0.00001)),
+            clipPosition.z.subtract(clipPosition.w.multiply(0.0001)),
             clipPosition.w,
         ));
         v_worldPosition.assign(worldPosition.xyz);
