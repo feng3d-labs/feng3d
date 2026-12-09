@@ -176,6 +176,32 @@ jobs:
             exit 1
           fi
 
+      - name: "上传覆盖率产物（issue #642）"
+        # 为什么要传：`feng3d` 在 CI 上有 run-to-run 摆动（0.7 个百分点），但覆盖率产物原先
+        # 只在 runner 的临时文件系统里、job 结束即消失，于是**无法定位到底是哪几行在摆**——
+        # 本机读的是上限、CI 侧差异行取不到，只能把比对容差放宽到 0.8 蒙过去（issue #642）。
+        # 传全量而不是只传 summary：`coverage-summary.json` 只有汇总百分比，
+        # 定位摆动必须看 `coverage-final.json` 里的逐语句 / 逐函数命中次数（`s` / `f`）。
+        # 体积：实测 coverage/ 约 7～8 MB（其中 coverage-final.json 约 7 MB），可接受。
+        #
+        # 放在本 job 的**最后**（而不是紧跟覆盖率步骤）：`if: always()` 让它在前面任何一步
+        # 失败时照样执行，位置不影响取证；放在末尾的好处是 §2.1 的步骤号不必整体重排。
+        #
+        # `if: always()` 是这条的重点——**失败时更要传**：阈值门禁红、前置步骤抛错时，
+        # 那份产物才是唯一能解释「为什么红」的证据。默认的 `success()` 会让它正好在这些时候消失。
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          # 名字带 run id + attempt：同一分支多次重跑/重试的产物不会互相覆盖，
+          # 也方便把 `37256357717` 这样的 run 号与它那一次读数直接对应起来。
+          name: coverage-${{ github.run_id }}-attempt${{ github.run_attempt }}
+          path: coverage/
+          # 没有产物说明覆盖率根本没跑起来（多半是更前面就挂了）——
+          # 只警告、不额外制造一条失败，避免把「原因」和「症状」混在一起。
+          if-no-files-found: warn
+          # 摆动取证要看**跨多次 run** 的产物，7 天太短；30 天足够覆盖一轮排查。
+          retention-days: 30
+
   editor:
     name: 编辑器（lint + 类型检查）
     runs-on: ubuntu-latest
