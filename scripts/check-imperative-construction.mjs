@@ -27,10 +27,33 @@
  * 是纯死代码——留着反而会把 `new Vector3()` 这类真违规放过去。因此 C 收尾一并删除，
  * 并把基线按实测收紧（旧基线里 12 条存量早已在 HEAD 上不存在）。
  *
- * 现在唯一的排除规则是：**名字在本文件里没有任何导入**（文件内自己声明的 class / 全局）
- * 不报——那显然不是在用纯数据 interface 的名字。
+ * ## 判据 = 名字 + **导入来源**（issue #586）
  *
- * ## 最后一处存量是「同名假阳性」（issue #134 R3 收尾）
+ * 「名字在纯数据类名单里」还不够：**本地 class 与纯数据类同名时同样会命中**（cornell 的
+ * `Scene` 就是如此）。所以判据同时要求「该名字是从引擎侧模块导入的」：
+ *
+ * - 来源是 `@feng3d/*` 或裸包名 `feng3d`（引擎聚合包）→ 视为引擎侧，`new` 即违规；
+ * - 来源是相对 / 绝对路径且**解析后**落在仓库内 `packages/<包>/src/` 下 → 同样视为引擎侧；
+ * - 来源是别的相对路径（示例自己的 `./scene`）、第三方裸模块名 → **不是**引擎侧，不报。
+ *
+ * **别名按来源判**：`import { Vector3 as V3 } from '@feng3d/math'` 之后 `new V3()` 报的是
+ * 纯数据类 `Vector3`——判的是「导入的原始名 + 来源」，不是本地别名。
+ *
+ * **无法判定来源时的取舍（有意朝「不误报」倒）**：
+ *
+ * - 动态 `import('...')`：本脚本是行级正则判据，看不见动态导入；`new (await
+ *   import('...')).Vector3()` 这种形态同样匹配不到 `new Name(`——这是本门禁的既有盲区，
+ *   与本次改动无关（真要用它写纯数据类构造，需要先有 `__type__` 字面量的替代品再说）；
+ * - `import * as ns from '...'` 命名空间导入：不会产生 `new Name(` 形态的绑定，不涉及；
+ * - **相对路径来源一律按解析后的真实位置判**（不要求文件存在）：落在 `packages/<包>/src/`
+ *   之外即视为非引擎侧。这样「示例里的本地 class」（`./scene`）不会误报，而「示例从引擎
+ *   src 相对导入」（`../../feng3d/src/...`）仍会被报；
+ * - 第三方裸模块名（`some-third-party`）：无法证明是引擎侧，不报。
+ *
+ * 取舍原则：**宁可漏掉「来源写法无法静态解析」的极端情形（TS 本身也会先报错），
+ * 也不把本地同名类型重新变成红门禁**——误报会让门禁从「可信」变成「绕过去」。
+ *
+ * ## 最后一处存量曾是「同名假阳性」（issue #134 R3 收尾，issue #586 修判据）
  *
  * 基线最后一条是 `packages/webgpu/examples/src/webgpu/cornell/index.ts::Scene`，
  * 它**不是**在用引擎的纯数据 interface `Scene`：那一行是 `import Scene from './scene'`，
@@ -39,11 +62,10 @@
  * 名字在纯数据类名单里」、**不看导入来源**，于是把它误判成违规——按判据改成
  * `{ __type__: 'Scene' }` 会让示例直接崩掉（`radiosity.ts` / `rasterizer.ts` 要用
  * `scene.quads` / `scene.quadBuffer` / `scene.vertexAttributes`）。
- * 处置是**重命名示例本地类** `Scene` → `CornellScene`（纯机械重命名、行为零变化），
- * 同名歧义与假阳性一起消失，判据与严格性未动。
- *
- * **已知局限（待办）**：判据不看导入来源，因此任何「本地类型与纯数据类同名」的位置都会被
- * 误报。更精确的做法是要求该名字来自 `@feng3d/*` 或 schema 产物里的模块，需要时单开 issue。
+ * 当时的处置是**重命名示例本地类** `Scene` → `CornellScene`（纯机械重命名、行为零变化），
+ * 同名歧义与假阳性一起消失，但**判据本身仍不看导入来源**——同一类误报随时会再出现。
+ * issue #586 把判据改成「按导入来源区分」（见上一节），cornell 那处即使不重命名也不会再误报；
+ * 已合入的重命名**不回滚**（回滚只会产生无意义 diff，且 `CornellScene` 反而更清楚）。
  *
  * ## 为什么是「基线冻结 + 新增即失败」
  *
@@ -64,7 +86,7 @@
  */
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, relative } from 'node:path';
+import { join, dirname, relative, resolve } from 'node:path';
 import { assertScanVolume } from './scan-volume.mjs';
 
 const require = createRequire(import.meta.url);
@@ -161,25 +183,68 @@ function relOf(file)
 }
 
 /**
- * 收集文件里被 import 进来的名字（含 `as` 别名与默认导入）。
+ * 判断一个 import 来源是不是「纯数据类可能所在的引擎侧模块」（issue #586）。
  *
- * **只看"有没有导入"，不看从哪儿导入**：阶段 C 收尾删掉了两处 math 豁免之后，
- * `Color3` / `Color4` / `Vector2` / `Vector3` / `Vector4` 在 math 里也不再有同名 class，
- * 「同一个名字两种来源」的歧义随之消失——现在只要名字有导入、且名字在纯数据类名单里，
- * 用 `new` 就是违规。
+ * 口径见文件头「判据 = 名字 + 导入来源」一节：
+ * - `@feng3d/*` 与裸包名 `feng3d` 是引擎包；
+ * - 相对 / 绝对路径**解析后**落在仓库内 `packages/<包>/src/` 下，才是引擎源码。
+ *   解析不要求文件存在（判据只看位置），因此 `./scene`（示例本地 class）与
+ *   `../../feng3d/src/...`（引擎源码）能可靠区分开。
+ *
+ * @param source import 说明符（`'./scene'` / `'@feng3d/math'` / …）
+ * @param fromFile 发起导入的文件绝对路径
+ * @returns 是否属于引擎侧来源
+ */
+function isEngineSource(source, fromFile)
+{
+    if (source === 'feng3d' || source.startsWith('@feng3d/')) return true;
+
+    // 非相对、非绝对 → 第三方裸模块名，无法证明是引擎侧
+    if (!source.startsWith('.') && !source.startsWith('/') && !/^[A-Za-z]:[\\/]/.test(source)) return false;
+
+    const resolved = resolve(dirname(fromFile), source).replace(/\\/g, '/');
+    const rel = relative(ROOT, resolved).replace(/\\/g, '/');
+
+    return /^packages\/[^/]+\/src\//.test(rel);
+}
+
+/**
+ * 收集文件里的 import 绑定：**本地名 → 导入的原始名 + 来源**（issue #586）。
+ *
+ * 旧实现只收集名字、丢掉来源，于是「本地 class 与纯数据类同名」会被误报
+ * （cornell 的 `Scene`）。现在同时记来源，命中条件才能要求「名字确实来自引擎侧」。
+ *
+ * 别名（`import { Vector3 as V3 }`）记录为 `V3 → { imported: 'Vector3', source }`：
+ * 判的是「导入的原始名」在不在纯数据类名单里，来源按同一个 specifier 判。
+ * 默认导入（`import Scene from '...'`）没有原始名可查，按本地名记
+ * （`Scene → { imported: 'Scene', source }`）——默认导出本来就没有对外名字。
  *
  * @param code 文件内容
- * @returns 导入的名字集合
+ * @returns Map<本地名, { imported: string, source: string }[]>
  */
 function importedNamesOf(code)
 {
-    const names = new Set();
+    const bindings = new Map();
     const cleaned = code.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');
+
+    // 排除动态 `import(`（不是静态绑定，无法判来源）
     const RE = /\bimport\s+(?:type\s+)?(?!\()([\s\S]*?)\bfrom\s*['"]([^'"]+)['"]/g;
+
+    /** @param local 本地名 @param imported 导入的原始名 @param source 来源 specifier */
+    function add(local, imported, source)
+    {
+        if (!/^[A-Za-z_$][\w$]*$/.test(local)) return;
+
+        const list = bindings.get(local) ?? [];
+
+        list.push({ imported, source });
+        bindings.set(local, list);
+    }
 
     for (const m of cleaned.matchAll(RE))
     {
         const clause = m[1];
+        const source = m[2];
         const named = clause.match(/\{([\s\S]*?)\}/);
 
         if (named)
@@ -187,19 +252,63 @@ function importedNamesOf(code)
             for (const part of named[1].split(','))
             {
                 const raw = part.trim();
-                const name = raw.split(/\s+as\s+/).pop()?.trim();
 
-                if (name && /^[A-Za-z_$][\w$]*$/.test(name)) names.add(name);
+                if (!raw) continue;
+
+                const [imported, alias] = raw.split(/\s+as\s+/).map((s) => s.trim());
+
+                // 显式别名按别名记本地名，原始名留给命中判据
+                add(alias ?? imported, imported, source);
             }
         }
 
-        // 默认导入（`import Color4 from '...'`）同样算"有导入"
+        // 默认导入（`import Color4 from '...'`）：原始名就是本地名
         const def = clause.replace(/\{[\s\S]*?\}/g, '').replace(/,/g, ' ').trim();
 
-        if (/^[A-Za-z_$][\w$]*$/.test(def)) names.add(def);
+        if (/^[A-Za-z_$][\w$]*$/.test(def)) add(def, def, source);
     }
 
-    return names;
+    return bindings;
+}
+
+/**
+ * 扫描一段源码里的 `new <纯数据类>()`（抽出纯函数形态，便于脚本内自检喂合成样例）。
+ *
+ * 命中条件（两条缺一不可）：
+ * 1. 该 `new` 用到的名字有 import 绑定，且**导入的原始名**在纯数据类名单里；
+ * 2. 该绑定的来源是引擎侧（`isEngineSource`）——本地相对路径与第三方裸名不算。
+ *
+ * **没有导入**（文件内自己声明的 class / 全局）不报：那显然不是在用纯数据 interface 的名字。
+ *
+ * @param code 文件内容
+ * @param file 文件绝对路径（判相对来源要用）
+ * @returns 命中的纯数据类名列表（同一行多次出现会重复，与旧口径一致）
+ */
+function scanCode(code, file)
+{
+    const bindings = importedNamesOf(code);
+    const hits = [];
+
+    code.split(/\r?\n/).forEach((line) =>
+    {
+        const t = line.trim();
+
+        if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return;
+
+        for (const m of t.matchAll(/\bnew\s+([A-Za-z_$][\w$]*)\s*\(/g))
+        {
+            const local = m[1];
+            const sites = bindings.get(local);
+
+            if (!sites) continue;
+
+            const hit = sites.find((b) => PURE_DATA.has(b.imported) && isEngineSource(b.source, file));
+
+            if (hit) hits.push(hit.imported);
+        }
+    });
+
+    return hits;
 }
 
 /**
@@ -211,30 +320,8 @@ function importedNamesOf(code)
 function scanFile(file)
 {
     const rel = relOf(file);
-    const code = readFileSync(file, 'utf8');
-    const imported = importedNamesOf(code);
-    const found = [];
 
-    code.split(/\r?\n/).forEach((line) =>
-    {
-        const t = line.trim();
-
-        if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return;
-
-        for (const m of t.matchAll(/\bnew\s+([A-Za-z_$][\w$]*)\s*\(/g))
-        {
-            const name = m[1];
-
-            if (!PURE_DATA.has(name)) continue;
-
-            // 没有导入 = 文件内自己声明的 class（或全局），不是在用纯数据 interface 的名字
-            if (!imported.has(name)) continue;
-
-            found.push(`${rel}::${name}`);
-        }
-    });
-
-    return found;
+    return scanCode(readFileSync(file, 'utf8'), file).map((name) => `${rel}::${name}`);
 }
 
 /**
@@ -286,6 +373,85 @@ function walk(dir, out = [])
 // ---------------------------------------------------------------------------
 
 const PURE_DATA = readPureDataNames();
+
+// ---- 做法 2（issue #652）：脚本内联合成样例自检 ----
+//
+// 门禁最怕永远绿。本脚本此前既无单测也无自检，判据一旦漏报（该报的不报）或误报
+// （不该报的报），只能靠人读代码发现。issue #586 正是**误报**那一类：判据不看导入来源，
+// 本地 class 与纯数据类同名即命中，cornell 的 `Scene` 被误判后只能靠重命名示例规避——
+// 门禁本身没被修，同类误报随时会再出现。
+//
+// 所以这里把合成片段直接喂给判据，断言「该报的报、不该报的不报」，**在 `--update` 之前跑**：
+// 判据坏了就绝不写基线。
+//
+// ⚠️ **局限（如实写在这里，别把它当万能）**：自检与判据**同文件同进程**，判据写错时自检会
+// **一起错**——它发现不了「两处都错」，只能防**单点回归**。判据形状（含真实退出码接线）
+// 另由 `scripts/test/imperativeConstruction.spec.ts` 用子进程守。
+const SELF_CHECK_FILE = join(ROOT, 'packages/webgpu/examples/src/webgpu/cornell/index.ts');
+
+const SELF_CHECKS = [
+    {
+        title: '★ 真违规：从 @feng3d/math 导入 Vector3 后 new Vector3() 报出',
+        code: "import { Vector3 } from '@feng3d/math';\n\nexport const v = new Vector3();",
+        expect: ['Vector3'],
+    },
+    {
+        title: '★ 别名按来源判：import { Vector3 as V3 } 后 new V3() 报的是 Vector3',
+        code: "import { Vector3 as V3 } from '@feng3d/math';\n\nexport const v = new V3();",
+        expect: ['Vector3'],
+    },
+    {
+        title: '★ 默认导入引擎包（裸名 feng3d）后 new 同名类 → 报出',
+        code: "import CubeGeometry from 'feng3d';\n\nexport const g = new CubeGeometry();",
+        expect: ['CubeGeometry'],
+    },
+    {
+        title: '★ 相对路径指向仓库内 packages/<包>/src → 报出（示例从引擎 src 导入的形态）',
+        code: "import { Scene } from '../../../../../feng3d/src/scene/Scene';\n\nexport const s = new Scene();",
+        expect: ['Scene'],
+    },
+    {
+        title: '★ issue #586 误报样例：本地 ./scene 的 class 与纯数据类 Scene 同名 → 不报',
+        code: "import Scene from './scene';\n\nexport const s = new Scene();",
+        expect: [],
+    },
+    {
+        title: 'issue #586 误报样例（named 形态）：从 ./localScene 导入的 Scene → 不报',
+        code: "import { Scene } from './localScene';\n\nexport const s = new Scene();",
+        expect: [],
+    },
+    {
+        title: '文件内自己声明的同名 class（无任何导入）→ 不报（原判据口径不能回退）',
+        code: 'class Scene {}\n\nexport const s = new Scene();',
+        expect: [],
+    },
+    {
+        title: '第三方裸模块名来源的同名类 → 不报（无法证明是引擎侧）',
+        code: "import { Vector3 } from 'some-third-party';\n\nexport const v = new Vector3();",
+        expect: [],
+    },
+];
+
+let selfCheckFailed = 0;
+
+console.log('--- 自检（判据喂合成样例，issue #652 做法 2）---');
+
+for (const check of SELF_CHECKS)
+{
+    const actual = scanCode(check.code, SELF_CHECK_FILE);
+    const ok = actual.join('|') === check.expect.join('|');
+
+    if (!ok) selfCheckFailed++;
+    console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${check.title}`
+        + (ok ? '' : `（期望 [${check.expect.join(', ')}]，实际 [${actual.join(', ')}]）`));
+}
+
+if (selfCheckFailed > 0)
+{
+    console.error(`❌ 判据自检失败 ${selfCheckFailed} 条：判据被改坏了，先修判据再谈门禁结论（issue #652）。`);
+    console.error('   注意：判据坏了时任何"存量已被清理、可以 --update"的提示都不可信，绝不要照做。');
+    process.exit(1);
+}
 
 const found = SCAN_DIRS.flatMap((d) => walk(join(ROOT, d)));
 
