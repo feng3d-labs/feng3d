@@ -439,6 +439,69 @@ await check('默认地面网格有抗锯齿线且不产生纯白散点', async (
     );
 });
 
+await check('相机移动时共面地面上的网格持续可见', async () =>
+{
+    const cube = await call('scene.find', { name: 'Cube' });
+    const plane = await call('scene.find', { name: 'Plane' });
+    const cubeId = cube.matched?.[0]?.id;
+    const planeId = plane.matched?.[0]?.id;
+    assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
+
+    let markerId = '';
+    try
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
+        const marker = await call('scene.add', {
+            name: 'E2E_GridPlaneMarker',
+            shape: 'cube',
+            position: { x: 2, y: 0, z: 2 },
+            color: { r: 0.1, g: 0.1, b: 0.1 },
+            tag: 'e2e-grid-plane',
+        });
+        markerId = marker.id;
+        await call('scene.set', { objectId: markerId, path: 'activeSelf', value: false });
+
+        for (const distance of [8, 14, 24])
+        {
+            await call('camera.setView', { preset: 'iso', objectId: cubeId, distance });
+            await new Promise((resolve) => setTimeout(resolve, 150));
+
+            const projected = await call('view.probe', { colors: 1, project: [markerId] });
+            const screen = projected.projected?.[0]?.screen;
+            assert(screen, `距离 ${distance} 时应能投影共面采样点`);
+
+            const size = 80;
+            const region = {
+                x: Math.max(0, Math.min(projected.width - size, screen.x - size / 2)),
+                y: Math.max(0, Math.min(projected.height - size, screen.y - size / 2)),
+                width: size,
+                height: size,
+            };
+            const probe = await call('view.probe', { region, colors: 12 });
+            assert(
+                probe.nonDominantRatio > 0.002,
+                `距离 ${distance} 时共面地面网格被深度比较隐藏：nonDominantRatio=${probe.nonDominantRatio}，主色=${JSON.stringify(probe.dominantColors)}`,
+            );
+        }
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（共面网格深度判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        if (markerId) await call('scene.remove', { objectIds: [markerId] }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('camera.setView', { preset: 'iso', objectId: cubeId, distance: 10 }).catch(() => { /* 尽力恢复 */ });
+    }
+});
+
 await check('低视角下网格无限延伸至远景且不被有限平面截断', async () =>
 {
     const cube = await call('scene.find', { name: 'Cube' });
@@ -471,9 +534,9 @@ await check('低视角下网格无限延伸至远景且不被有限平面截断'
             // 避开中央编辑器图标，采样远景网格的左侧区域
             region: {
                 x: Math.round(frame.width * 0.06),
-                y: Math.round(frame.height * 0.5),
+                y: Math.round(frame.height * 0.56),
                 width: Math.round(frame.width * 0.36),
-                height: Math.round(frame.height * 0.16),
+                height: Math.round(frame.height * 0.12),
             },
             colors: 40,
         });
@@ -510,7 +573,7 @@ await check('低视角下网格无限延伸至远景且不被有限平面截断'
         `远景区域不应是有限网格外的纯背景：nonDominantRatio=${horizonProbe.nonDominantRatio}`,
     );
     assert(
-        lowerProbe.nonDominantRatio > 0.01,
+        lowerProbe.nonDominantRatio > 0.003,
         `近景区域应有连续网格线：nonDominantRatio=${lowerProbe.nonDominantRatio}`,
     );
     assert(

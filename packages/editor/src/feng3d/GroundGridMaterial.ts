@@ -26,12 +26,12 @@ const ALPHA_BLEND: BlendState = {
     alpha: { operation: 'add', srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
 };
 
-const DEFAULT_MINOR_COLOR: Color4 = { __type__: 'Color4', r: 0.78, g: 0.84, b: 0.88, a: 0.28 };
-const DEFAULT_MAJOR_COLOR: Color4 = { __type__: 'Color4', r: 0.90, g: 0.94, b: 0.97, a: 0.52 };
+const DEFAULT_MINOR_COLOR: Color4 = { __type__: 'Color4', r: 0.80, g: 0.86, b: 0.90, a: 0.34 };
+const DEFAULT_MAJOR_COLOR: Color4 = { __type__: 'Color4', r: 0.92, g: 0.96, b: 0.98, a: 0.58 };
 const DEFAULT_X_AXIS_COLOR: Color4 = { __type__: 'Color4', r: 1, g: 0.18, b: 0.18, a: 0.9 };
 const DEFAULT_Z_AXIS_COLOR: Color4 = { __type__: 'Color4', r: 0.18, g: 0.36, b: 1, a: 0.9 };
 const DEFAULT_GRID_SIZE = 1;
-const DEFAULT_GRID_OPACITY = 0.62;
+const DEFAULT_GRID_OPACITY = 0.66;
 const DEFAULT_FADE_START = 2600;
 const DEFAULT_FADE_END = 4800;
 
@@ -102,9 +102,6 @@ export function groundGridMaterialLogic(data: GroundGridMaterial): GroundGridMat
         depthStencil: {
             depthWriteEnabled: false,
             depthCompare: 'less-equal',
-            // 世界高度保持 y=0；深度偏移只解决与地面共面时的浮点精度冲突
-            depthBias: -1,
-            depthBiasSlopeScale: -1,
         },
     }) as RenderPipeline;
     const base = materialLogic(data);

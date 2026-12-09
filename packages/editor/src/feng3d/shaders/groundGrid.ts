@@ -81,7 +81,14 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
     const vertexShader = vertex('main', () =>
     {
         const worldPosition = let_('worldPosition', transform.u_modelMatrix.multiply(vec4(a_position, 1.0)));
-        gl_Position.assign(camera.u_viewProjection.multiply(worldPosition));
+        const clipPosition = let_('gridClipPosition', camera.u_viewProjection.multiply(worldPosition));
+        // 世界高度保持 y=0；只在裁剪空间做极小的稳定前移，避免共面深度随视角抖动。
+        gl_Position.assign(vec4(
+            clipPosition.x,
+            clipPosition.y,
+            clipPosition.z.subtract(clipPosition.w.multiply(0.00001)),
+            clipPosition.w,
+        ));
         v_worldPosition.assign(worldPosition.xyz);
     });
 
@@ -92,18 +99,16 @@ function buildGroundGridShader(): { vertex: string; fragment: string }
         const gridSize = let_('gridSize', max(material.u_gridSize, 0.0001));
         const minor = gridCoverage(worldXZ, gridSize, 'gridFine');
         const major = gridCoverage(worldXZ, gridSize.multiply(10.0), 'gridMajor');
-        const superMajor = gridCoverage(worldXZ, gridSize.multiply(100.0), 'gridSuper');
         const xAxis = let_('gridXAxis', lineCoverage(abs(world.z), screenDerivative(world.z)));
         const zAxis = let_('gridZAxis', lineCoverage(abs(world.x), screenDerivative(world.x)));
 
         const minorAlpha = let_('gridMinorAlpha', minor.coverage.multiply(minor.lod).multiply(material.u_minorColor.a));
         const majorAlpha = let_('gridMajorAlpha', major.coverage.multiply(major.lod).multiply(material.u_majorColor.a));
-        const superAlpha = let_('gridSuperAlpha', superMajor.coverage.multiply(superMajor.lod).multiply(material.u_majorColor.a));
         const xAxisAlpha = let_('gridXAxisAlpha', xAxis.multiply(material.u_xAxisColor.a));
         const zAxisAlpha = let_('gridZAxisAlpha', zAxis.multiply(material.u_zAxisColor.a));
 
-        const color = var_('gridColor', material.u_majorColor.xyz);
-        const alpha = var_('gridAlpha', superAlpha);
+        const color = var_('gridColor', material.u_minorColor.xyz);
+        const alpha = var_('gridAlpha', minorAlpha);
 
         if_(minorAlpha.greaterThan(alpha), () =>
         {
@@ -166,7 +171,7 @@ function gridCoverage(position: Vec2Value, spacing: FloatValue, prefix: string):
             min(distanceToLine.x.divide(derivative.x), distanceToLine.y.divide(derivative.y)),
             float(1.0),
         ),
-        lod: float(1.0).subtract(smoothstep(float(0.28), float(0.55), density)),
+        lod: float(1.0).subtract(smoothstep(float(0.2), float(0.42), density)),
     };
 }
 
@@ -179,5 +184,6 @@ function screenDerivative(value: FloatValue): FloatValue
 /** 距离 0 处为整线，距离超过一个屏幕像素后完全透明 */
 function lineCoverage(distanceToLine: FloatValue, derivative: FloatValue): FloatValue
 {
-    return float(1.0).subtract(clamp(distanceToLine.divide(derivative), 0.0, 1.0));
+    // 半宽 0.5 像素：最终可见线宽约 1 像素，避免远景层叠成亮带
+    return float(1.0).subtract(clamp(distanceToLine.multiply(1.5).divide(derivative), 0.0, 1.0));
 }

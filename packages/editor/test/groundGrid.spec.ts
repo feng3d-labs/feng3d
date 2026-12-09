@@ -32,10 +32,13 @@ describe('GroundGrid', () =>
         expect(shader.fragment).toContain('u_gridSize');
         expect(shader.fragment).toContain('gridFineScaled');
         expect(shader.fragment).toContain('gridMajorScaled');
-        expect(shader.fragment).toContain('gridSuperScaled');
         expect(shader.fragment).toContain('gridFineDensity');
         expect(shader.fragment).toContain('gridMajorDensity');
+        expect(shader.fragment).not.toContain('gridSuperScaled');
+        expect(shader.fragment).toContain('* 1.5 / 1.0');
+        expect(shader.fragment).toContain('smoothstep(0.2, 0.42');
         expect(shader.fragment).not.toContain('material_uniforms.u_specular');
+        expect(shader.vertex).toContain('gridClipPosition.w * 0.00001');
     });
 
     it('网格材质在 y=0 与地面共面时用 less-equal、不写深度并启用 alpha 混合', () =>
@@ -58,14 +61,13 @@ describe('GroundGrid', () =>
         expect(pipeline.primitive.cullFace).toBe('none');
         expect(pipeline.depthStencil.depthWriteEnabled).toBe(false);
         expect(pipeline.depthStencil.depthCompare).toBe('less-equal');
-        expect(pipeline.depthStencil.depthBias).toBe(-1);
-        expect(pipeline.depthStencil.depthBiasSlopeScale).toBe(-1);
+        expect(pipeline.depthStencil.depthBias).toBeUndefined();
 
         const uniforms = (renderObject.bindingResources as unknown as {
             material_uniforms: { value: { u_gridSize: number, u_opacity: number } };
         }).material_uniforms.value;
         expect(uniforms.u_gridSize).toBe(1);
-        expect(uniforms.u_opacity).toBe(0.62);
+        expect(uniforms.u_opacity).toBe(0.66);
     });
 
     it('材质 uniforms 从纯数据对象读取并能响应修改', () =>

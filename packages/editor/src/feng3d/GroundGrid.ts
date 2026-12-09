@@ -1,7 +1,7 @@
 import { createComponentLogicBase, logicOrThrow, ticker } from 'feng3d';
 import type { Camera, Component3D, Component3DLogic, CustomGeometry, Object3D } from 'feng3d';
 import { reactive, toRaw, UnReadonly } from '@feng3d/reactivity';
-import type { GroundGridMaterial } from './GroundGridMaterial';
+import type { GroundGridMaterial, GroundGridMaterialUniforms } from './GroundGridMaterial';
 
 /**
  * 地面网格（纯数据接口）。
@@ -81,7 +81,7 @@ function createGridMaterial(data: GroundGrid): GroundGridMaterial
         __type__: 'GroundGridMaterial',
         uniforms: {
             u_gridSize: data.gridSize ?? 1,
-            u_opacity: data.opacity ?? 0.62,
+            u_opacity: data.opacity ?? 0.66,
         },
     };
 }
@@ -114,12 +114,18 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
     // 默认值填充
     const writable = data as UnReadonly<GroundGrid>;
     if (data.gridSize === undefined) writable.gridSize = 1;
-    if (data.opacity === undefined) writable.opacity = 0.62;
+    if (data.opacity === undefined) writable.opacity = 0.66;
 
     const { state, members } = createComponentLogicBase(data);
 
     /** 网格覆盖面几何体 */
     const geometry: CustomGeometry = { __type__: 'CustomGeometry' };
+
+    /** 网格材质与可运行时更新的 uniforms */
+    const gridMaterial = createGridMaterial(data);
+    const gridUniforms = gridMaterial.uniforms
+        ? reactive(gridMaterial.uniforms) as UnReadonly<GroundGridMaterialUniforms>
+        : null;
 
     /** 网格子对象（不参与鼠标拾取） */
     let gridObject: Object3D;
@@ -203,7 +209,7 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
             components: [{
                 __type__: 'MeshRenderer',
                 geometry,
-                material: createGridMaterial(data),
+                material: gridMaterial,
             }],
         };
 
@@ -221,6 +227,18 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
         const cameraEntity = camera ? logicOrThrow(camera).entity : null;
         const cameraPosition = cameraEntity ? logicOrThrow(cameraEntity).worldPosition : null;
         if (!cameraPosition) return;
+
+        if (gridUniforms)
+        {
+            const far = (camera as { far?: number } | undefined)?.far;
+            gridUniforms.u_gridSize = data.gridSize ?? 1;
+            gridUniforms.u_opacity = data.opacity ?? 0.66;
+            if (typeof far === 'number' && far > 0)
+            {
+                gridUniforms.u_fadeStart = far * 0.45;
+                gridUniforms.u_fadeEnd = far * 0.9;
+            }
+        }
 
         reactive(gridObject).position = {
             x: cameraPosition.x,
