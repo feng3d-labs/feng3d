@@ -8,18 +8,39 @@ import { getGroundGridShaderWGSL } from '../src/feng3d/shaders/groundGrid';
 
 describe('GroundGrid', () =>
 {
-    it('用单个覆盖面承载屏幕空间网格，避免上百条亚像素三角形', () =>
+    it('用细分覆盖面承载屏幕空间网格，避免超长三角形的深度插值误差', () =>
     {
-        const geometry = createGroundGridGeometry(50);
+        const geometry = createGroundGridGeometry(50, 4);
 
-        expect(geometry.positions).toHaveLength(4 * 3);
-        expect(geometry.indices).toEqual([0, 1, 2, 0, 2, 3]);
-        expect(geometry.positions).toEqual([
-            -50, 0, -50,
-            -50, 0, 50,
-            50, 0, 50,
-            50, 0, -50,
-        ]);
+        expect(geometry.positions).toHaveLength((4 + 1) * (4 + 1) * 3);
+        expect(geometry.indices).toHaveLength(4 * 4 * 6);
+        expect(geometry.normals).toHaveLength((4 + 1) * (4 + 1) * 3);
+        expect(geometry.uvs).toHaveLength((4 + 1) * (4 + 1) * 2);
+
+        // 世界网格高度必须是 y = 0，细分不得改变它
+        for (let i = 1; i < geometry.positions!.length; i += 3)
+        {
+            expect(geometry.positions![i]).toBe(0);
+        }
+
+        // 覆盖面四角仍是 ±halfNum
+        const xs = geometry.positions!.filter((_, i) => i % 3 === 0);
+        const zs = geometry.positions!.filter((_, i) => i % 3 === 2);
+        expect(Math.min(...xs)).toBe(-50);
+        expect(Math.max(...xs)).toBe(50);
+        expect(Math.min(...zs)).toBe(-50);
+        expect(Math.max(...zs)).toBe(50);
+    });
+
+    it('默认覆盖面细分足够细，避免退回 2 个超长三角形', () =>
+    {
+        // 回归保护：issue #939 的根因是 40000 边长的大三角形让 1e-4 裁剪空间深度前移
+        // 在光栅化插值中失效。默认细分必须把单三角形边长降到远小于 40000 的量级。
+        const geometry = createGroundGridGeometry(20000);
+        const vertexCount = geometry.positions!.length / 3;
+
+        expect(vertexCount).toBeGreaterThan(1000);
+        expect(geometry.indices!.length / 6).toBeGreaterThan(1000);
     });
 
     it('着色器用屏幕导数保持线宽，并包含 Unity 风格的多级网格 LOD', () =>

@@ -468,74 +468,106 @@ await check('默认地面网格有抗锯齿线且不产生纯白散点', async (
     );
 });
 
-await check('相机移动时共面地面上的网格持续可见', async () =>
+await check('相机移动时共面地面上的网格持续可见（多姿态/多距离/多点）', async () =>
 {
     if (!await hasWebGpuForGrid('共面地面网格深度判据')) return;
 
-    const cube = await call('scene.find', { name: 'Cube' });
     const plane = await call('scene.find', { name: 'Plane' });
-    const cubeId = cube.matched?.[0]?.id;
     const planeId = plane.matched?.[0]?.id;
-    assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
+    assert(planeId, '默认场景应包含 Plane');
+
+    // 除 Plane 外全部隐藏：Cube/Sphere 会挡住 Plane 上的采样点，产生假失败。
+    // 采样点选在世界网格交点上，隐藏其余物体后 56×56 邻域里只可能有两种像素：
+    // Plane 底色（失败）或网格线（通过）。
+    const meshRenderers = await call('scene.find', { type: 'MeshRenderer' });
+    const hiddenIds = [];
+    for (const item of meshRenderers.matched ?? [])
+    {
+        if (item.id === planeId) continue;
+        await call('scene.set', { objectId: item.id, path: 'activeSelf', value: false });
+        hiddenIds.push(item.id);
+    }
+
+    // 对焦标记放在 y = 1（高于 Plane）：`camera.setView` 的 front 预设会把相机放到
+    // 目标包围盒中心高度，挂在 y = 0 的目标上会让相机与 Plane 共面、产生 edge-on 假失败。
+    const focus = await call('scene.add', {
+        name: 'E2E_GridFocus',
+        shape: 'cube',
+        position: { x: 0, y: 1, z: 0 },
+        color: { r: 0.1, g: 0.1, b: 0.1 },
+        tag: 'e2e-grid-scan',
+    });
+    await call('scene.set', { objectId: focus.id, path: 'activeSelf', value: false });
 
     const markerIds = [];
-    try
+    for (let xi = 0; xi < 5; xi++)
     {
-        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
-        // 覆盖 Plane 的四个象限，且全部落在世界网格交点上。单点采样会漏掉
-        // 近处/倾斜视角下局部共面深度失败。
-        const planePoints = [
-            [2, 4], [-2, 4],
-            [4, 2], [4, -2],
-            [2, -2], [-2, -2],
-            [-4, 2], [-4, -2],
-        ];
-        for (let i = 0; i < planePoints.length; i++)
+        for (let zi = 0; zi < 5; zi++)
         {
-            const [x, z] = planePoints[i];
+            const x = -4 + xi * 2;
+            const z = -4 + zi * 2;
             const marker = await call('scene.add', {
-                name: `E2E_GridPlaneMarker${i}`,
+                name: `E2E_GridPlaneMarker${xi}${zi}`,
                 shape: 'cube',
                 position: { x, y: 0, z },
                 color: { r: 0.1, g: 0.1, b: 0.1 },
-                tag: 'e2e-grid-plane',
+                tag: 'e2e-grid-scan',
             });
             markerIds.push(marker.id);
             await call('scene.set', { objectId: marker.id, path: 'activeSelf', value: false });
         }
+    }
 
-        let sampledCount = 0;
-        for (const distance of [4, 6, 8, 10, 12, 16, 20, 24])
+    let sampledCount = 0;
+    try
+    {
+        // 旧实现只扫 iso + 距离 4–24，恰好漏掉近景/低仰角：单三角形覆盖面的深度插值
+        // 误差在 2–4 单位距离的 iso/front 下最明显（issue #939）。这里两档高度 × 12 个距离
+        // × Plane 上 5×5 个世界网格交点，任一点丢失都失败。
+        for (const preset of ['iso', 'front'])
         {
-            await call('camera.setView', { preset: 'iso', objectId: cubeId, distance });
-            await new Promise((resolve) => setTimeout(resolve, 150));
-
-            const projected = await call('view.probe', { colors: 1, project: markerIds });
-            for (const item of projected.projected ?? [])
+            for (const distance of [2, 2.4, 2.8, 3.2, 3.6, 4, 5, 6, 8, 10, 12, 16])
             {
-                const screen = item.screen;
-                const size = 64;
-                if (!item.inFrustum || !screen) continue;
-                if (screen.x < size / 2 || screen.y < size / 2) continue;
-                if (screen.x > projected.width - size / 2 || screen.y > projected.height - size / 2) continue;
+                await call('camera.setView', { preset, objectId: focus.id, distance });
+                await new Promise((resolve) => setTimeout(resolve, 150));
 
-                const probe = await call('view.probe', {
-                    region: {
-                        x: Math.round(screen.x - size / 2),
-                        y: Math.round(screen.y - size / 2),
-                        width: size,
-                        height: size,
-                    },
-                    colors: 12,
-                });
-                sampledCount++;
-                assert(
-                    probe.nonDominantRatio > 0.002,
-                    `距离 ${distance}、${item.name} ${JSON.stringify(screen)} 处共面网格被深度比较隐藏：nonDominantRatio=${probe.nonDominantRatio}，主色=${JSON.stringify(probe.dominantColors)}`,
-                );
+                // view.probe 的 project 一次最多 20 个对象；5×5 采样点分两批投影
+                const projectedAll = [];
+                let frameWidth = 0;
+                let frameHeight = 0;
+                for (let i = 0; i < markerIds.length; i += 20)
+                {
+                    const projected = await call('view.probe', { colors: 1, project: markerIds.slice(i, i + 20) });
+                    frameWidth = projected.width;
+                    frameHeight = projected.height;
+                    projectedAll.push(...(projected.projected ?? []));
+                }
+                for (const item of projectedAll)
+                {
+                    const screen = item.screen;
+                    const size = 56;
+                    if (!item.inFrustum || !screen) continue;
+                    if (screen.x < size / 2 || screen.y < size / 2) continue;
+                    if (screen.x > frameWidth - size / 2 || screen.y > frameHeight - size / 2) continue;
+
+                    const probe = await call('view.probe', {
+                        region: {
+                            x: Math.round(screen.x - size / 2),
+                            y: Math.round(screen.y - size / 2),
+                            width: size,
+                            height: size,
+                        },
+                        colors: 12,
+                    });
+                    sampledCount++;
+                    assert(
+                        probe.nonDominantRatio > 0.002,
+                        `${preset} 距离 ${distance}、${item.name} ${JSON.stringify(screen)} 处共面网格被深度比较隐藏：nonDominantRatio=${probe.nonDominantRatio}，主色=${JSON.stringify(probe.dominantColors)}`,
+                    );
+                }
             }
         }
-        assert(sampledCount >= 20, `共面网格多点扫描仅得到 ${sampledCount} 个有效样本`);
+        assert(sampledCount >= 60, `共面网格多点扫描仅得到 ${sampledCount} 个有效样本`);
     }
     catch (error)
     {
@@ -549,10 +581,70 @@ await check('相机移动时共面地面上的网格持续可见', async () =>
     }
     finally
     {
-        if (markerIds.length) await call('scene.remove', { objectIds: markerIds }).catch(() => { /* 尽力恢复 */ });
-        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
-        await call('camera.setView', { preset: 'iso', objectId: cubeId, distance: 10 }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.remove', { tag: 'e2e-grid-scan' }).catch(() => { /* 尽力恢复 */ });
+        for (const id of hiddenIds) await call('scene.set', { objectId: id, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('camera.setView', { preset: 'iso', objectId: planeId }).catch(() => { /* 尽力恢复 */ });
     }
+});
+
+await check('场景物体仍能遮挡地面网格（网格不会永远置顶）', async () =>
+{
+    if (!await hasWebGpuForGrid('网格遮挡判据')) return;
+
+    const cube = await call('scene.find', { name: 'Cube' });
+    const cubeId = cube.matched?.[0]?.id;
+    assert(cubeId, '默认场景应包含 Cube');
+
+    let probe;
+    try
+    {
+        // 俯视 Cube：世界网格 X/Z 轴正好穿过 Cube 顶部中心。若网格被错误地置顶
+        // （例如 depthCompare: 'always'），蓝/灰色网格线会画到 Cube 顶面上。
+        await call('camera.setView', { preset: 'top', objectId: cubeId, distance: 5 });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        const projected = await call('view.probe', { colors: 1, project: [cubeId] });
+        const screen = projected.projected?.[0]?.screen;
+        assert(screen, `Cube 应投影到画面内：${JSON.stringify(projected.projected?.[0] ?? null)}`);
+        probe = await call('view.probe', {
+            region: {
+                x: Math.round(screen.x - 40),
+                y: Math.round(screen.y - 40),
+                width: 80,
+                height: 80,
+            },
+            colors: 16,
+        });
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（网格遮挡判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        await call('camera.setView', { preset: 'iso', objectId: cubeId }).catch(() => { /* 尽力恢复 */ });
+    }
+
+    assert(
+        probe.nonDominantRatio < 0.01,
+        `Cube 顶部不应出现网格线：nonDominantRatio=${probe.nonDominantRatio}，主色=${JSON.stringify(probe.dominantColors)}`,
+    );
+    // 蓝色 Z 轴线是「网格盖住 Cube」最灵敏的信号：Cube 是暖色，正常遮挡时区域里没有蓝主色像素。
+    const blueDominant = (probe.dominantColors ?? []).find((item) =>
+    {
+        const hex = String(item.color ?? '');
+        if (!/^#[0-9a-f]{6}$/i.test(hex)) return false;
+        const r = parseInt(hex.slice(1, 3), 16) / 255;
+        const b = parseInt(hex.slice(5, 7), 16) / 255;
+
+        return b > 0.2 && b > r * 1.5;
+    });
+    assert(!blueDominant, `Cube 顶部出现蓝色 Z 轴线（网格置顶）：${JSON.stringify(blueDominant)}`);
 });
 
 await check('低视角下网格无限延伸至远景且不被有限平面截断', async () =>
@@ -583,7 +675,9 @@ await check('低视角下网格无限延伸至远景且不被有限平面截断'
         await call('scene.set', { objectId: farObjectId, path: 'activeSelf', value: false });
         // 远超覆盖四边形的固定半长；只有网格跟随相机后这里仍应看得到。
         await call('camera.setView', { preset: 'front', objectId: farObjectId, distance: 20 });
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        // 相机瞬移到 25000 后，覆盖四边形要等 ticker 的一帧才会跟过去。
+        // 后台标签页的 rAF 会被浏览器节流到约 1 fps，250ms 不足以保证已跟上一帧。
+        await new Promise((resolve) => setTimeout(resolve, 2000));
         const frame = await call('view.probe', { colors: 1 });
         horizonProbe = await call('view.probe', {
             // 避开中央编辑器图标，采样远景网格的左侧区域

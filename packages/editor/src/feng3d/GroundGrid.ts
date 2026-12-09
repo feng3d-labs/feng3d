@@ -43,35 +43,63 @@ declare module '@feng3d/reactivity'
 const GRID_HALF_EXTENT = 20000;
 
 /**
+ * 覆盖四边形的每轴细分段数。
+ *
+ * 为什么不能只用 2 个三角形：覆盖面边长 40000，而光栅化器对超长三角形的深度插值精度有限，
+ * 顶点着色器里 `0.0001` 的裁剪空间深度前移会在插值过程中被吃掉，于是共面的默认 Plane
+ * 反过来遮住网格（issue #939：Plane 近景网格局部消失）。把同一四边形细分到 64×64 后，
+ * 单三角形边长降到 625，深度前移稳定生效；图案仍由片元着色器按世界坐标解析，
+ * 细分只增加一次 draw call 内的顶点/三角形数量，不改变网格的世界高度与外观。
+ */
+const GRID_QUAD_SEGMENTS = 64;
+
+/**
  * 生成网格覆盖面的几何体。
  *
  * 线本身由 `GroundGridMaterial` 的片元着色器解析绘制；这里只提供一个覆盖网格范围的
  * 平面。相比把每一条线做成世界空间中的极细三角形，片元着色器可以用屏幕空间导数把
  * 线宽稳定在约 1 像素，远处不会因亚像素采样退化成随机散点。
  *
- * 绕序：从 +Y 观察为逆时针（索引 `(0,1,2) + (0,2,3)`），与 `frontFace: 'ccw'` 的正面一致。
+ * 平面必须**细分**（默认 {@link GRID_QUAD_SEGMENTS}×{@link GRID_QUAD_SEGMENTS}）：
+ * 单个 40000 边长三角形的深度插值误差会大于材质里 1e-4 的裁剪空间深度前移，导致共面
+ * Plane 遮住网格；细分后深度前移可靠生效。
+ *
+ * 绕序：从 +Y 观察为逆时针（`(bottomLeft, topLeft, topRight) + (bottomLeft, topRight, bottomRight)`），
+ * 与 `frontFace: 'ccw'` 的正面一致。
  *
  * @param halfNum 网格半长（网格范围 [-halfNum, halfNum]）
+ * @param segments 每轴细分段数（至少 1；默认 {@link GRID_QUAD_SEGMENTS}）
  */
-export function createGroundGridGeometry(halfNum: number): CustomGeometry
+export function createGroundGridGeometry(halfNum: number, segments = GRID_QUAD_SEGMENTS): CustomGeometry
 {
-    return {
-        __type__: 'CustomGeometry',
-        positions: [
-            -halfNum, 0, -halfNum,
-            -halfNum, 0, halfNum,
-            halfNum, 0, halfNum,
-            halfNum, 0, -halfNum,
-        ],
-        normals: [
-            0, 1, 0,
-            0, 1, 0,
-            0, 1, 0,
-            0, 1, 0,
-        ],
-        uvs: [0, 0, 0, 1, 1, 1, 1, 0],
-        indices: [0, 1, 2, 0, 2, 3],
-    };
+    const seg = Math.max(1, Math.floor(segments));
+    const row = seg + 1;
+    const step = (2 * halfNum) / seg;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+
+    for (let j = 0; j <= seg; j++)
+    {
+        for (let i = 0; i <= seg; i++)
+        {
+            positions.push(-halfNum + i * step, 0, -halfNum + j * step);
+            normals.push(0, 1, 0);
+            uvs.push(i / seg, j / seg);
+        }
+    }
+
+    for (let j = 0; j < seg; j++)
+    {
+        for (let i = 0; i < seg; i++)
+        {
+            const base = j * row + i;
+            indices.push(base, base + row, base + row + 1, base, base + row + 1, base + 1);
+        }
+    }
+
+    return { __type__: 'CustomGeometry', positions, normals, uvs, indices };
 }
 
 /** 生成不受光照、带屏幕空间抗锯齿、LOD 和距离淡出的网格材质 */
@@ -166,7 +194,7 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
          */
         update()
         {
-            const nextGeometry = createGroundGridGeometry(GRID_HALF_EXTENT);
+            const nextGeometry = createGroundGridGeometry(GRID_HALF_EXTENT, GRID_QUAD_SEGMENTS);
             const r_geometry = reactive(geometry);
             r_geometry.positions = nextGeometry.positions;
             r_geometry.normals = nextGeometry.normals;
