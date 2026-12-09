@@ -280,7 +280,8 @@ function collectByPackage()
         //      `coverage-final.json`（逐语句逐函数明细），会把这条轻量脚本变重；
         //   ② 基线里的文件**不等于**"当前仍虚高"（补了测试后它仍在基线里，直到 `--update` 收紧），
         //      直接拿基线去扣除会反向出错。
-        // 函数级失真（含修复后残留的 5 个「函数计数被夸大、语句真实」文件）由
+        // 函数级失真（含修复后残留的 5 个「函数计数被夸大、语句真实」文件，基线条目
+        // `type: 'function-count-only'`，见 issue #693）由
         // `scripts/check-coverage-inflation.mjs`（随 `test:coverage` 进 CI）独立守住，
         // 它的 `--list` 输出可与本表对照阅读。
         entry.files += 1;
