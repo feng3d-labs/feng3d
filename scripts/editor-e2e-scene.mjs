@@ -146,6 +146,33 @@ function assert(condition, message)
     if (!condition) throw new Error(message);
 }
 
+/**
+ * 网格像素判据依赖 WebGPU；无 GPU 的 CI 必须在查找默认场景对象前跳过，
+ * 否则会误报为“默认场景缺少 Cube/Plane”。
+ *
+ * @param title 当前检查名
+ * @returns 当前环境是否可执行像素检查
+ */
+async function hasWebGpuForGrid(title)
+{
+    try
+    {
+        await call('view.probe', { colors: 1 });
+
+        return true;
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log(`     ⚠️ 跳过：${title} 需要可用 WebGPU`);
+
+            return false;
+        }
+        throw error;
+    }
+}
+
 /** 从 scene.list 收集所有节点 id */
 function collectIds(node, out = [])
 {
@@ -389,6 +416,8 @@ await check('view.probe 报出画面有内容', async () =>
 
 await check('默认地面网格有抗锯齿线且不产生纯白散点', async () =>
 {
+    if (!await hasWebGpuForGrid('默认地面网格像素判据')) return;
+
     const cube = await call('scene.find', { name: 'Cube' });
     const plane = await call('scene.find', { name: 'Plane' });
     const cubeId = cube.matched?.[0]?.id;
@@ -441,6 +470,8 @@ await check('默认地面网格有抗锯齿线且不产生纯白散点', async (
 
 await check('相机移动时共面地面上的网格持续可见', async () =>
 {
+    if (!await hasWebGpuForGrid('共面地面网格深度判据')) return;
+
     const cube = await call('scene.find', { name: 'Cube' });
     const plane = await call('scene.find', { name: 'Plane' });
     const cubeId = cube.matched?.[0]?.id;
@@ -504,6 +535,8 @@ await check('相机移动时共面地面上的网格持续可见', async () =>
 
 await check('低视角下网格无限延伸至远景且不被有限平面截断', async () =>
 {
+    if (!await hasWebGpuForGrid('低视角无限网格像素判据')) return;
+
     const cube = await call('scene.find', { name: 'Cube' });
     const plane = await call('scene.find', { name: 'Plane' });
     const cubeId = cube.matched?.[0]?.id;
