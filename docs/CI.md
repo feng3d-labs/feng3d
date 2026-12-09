@@ -289,7 +289,9 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > ✅ **issue #667 已修掉根因**（2026-10-05）：`vitest.config.ts` 改用本仓自定义 v8 provider
 > （`scripts/vitest-v8-coverage-provider.mjs`），把跨 worker 合并的函数身份从「根 range」改成
 > 「**函数名 + 根 range**」，8/13 个虚高文件落回真实值，基线收紧到 **5 个文件 / 44 条语句**
-> （剩下 5 个经逐条核实是「函数计数被夸大、语句真实执行」的判据边界）。`webgpu` 的真实行覆盖率
+> （剩下 5 个经逐条核实是「函数计数被夸大、语句真实执行」的判据边界；issue #693 给它们补了
+> `type: 'function-count-only'`——基线 note 不再写「该文件读数不可信」，改为「函数计数被夸大，
+> 但语句 / 行覆盖真实；仅豁免函数维度的失真提示」）。`webgpu` 的真实行覆盖率
 > 因此是 **25.9**（不是 40.1、更不是原先声称的 60.x）。
 
 > ⚠️ **在 worktree 里跑覆盖率必须补别名，否则读数会系统性偏低。**
@@ -642,8 +644,8 @@ PR 合并前 rebase 到最新 master（a61f05454）时，基线再降到 **125**
 | 落地物 | 作用 |
 |---|---|
 | `scripts/vitest-v8-coverage-provider.mjs`（**issue #667**） | **根因修复**：自定义 v8 provider，把跨 worker 合并的函数身份从「根 range」换成「函数名 + 根 range」；`vitest.config.ts` 用 `provider: 'custom'` 接入 |
-| `scripts/check-coverage-inflation.mjs` | 扫 `coverage/coverage-final.json` 列出虚高 / 函数计数失真文件；**新增即失败**、修好提示收紧 |
-| `scripts/coverage-inflation-baseline.json` | 存量基线（issue #667 后收紧为 **5 个文件 / 44 条语句**）；只登记 `inflated`，纯 enum / 常量模块判为 `real-const` 不登记 |
+| `scripts/check-coverage-inflation.mjs` | 扫 `coverage/coverage-final.json` 列出虚高 / 函数计数失真文件；**新增即失败**、修好提示收紧。基线条目按 `type` 区分 `inflated`（整份读数不可信）/ `function-count-only`（只有函数计数失真、语句 / 行覆盖真实），`type` 缺失或拼错直接失败（issue #693） |
+| `scripts/coverage-inflation-baseline.json` | 存量基线（issue #667 后收紧为 **5 个文件 / 44 条语句**，**全部是 `function-count-only`**——这些文件函数计数被夸大，但语句 / 行覆盖真实，仅豁免函数维度的失真提示）；纯 enum / 常量模块判为 `real-const` 不登记 |
 | `vitest.config.ts` 的 `coverage.reporter` 加 `json` | 判据要逐语句 / 逐函数的命中次数（`json-summary` 只有汇总百分比）；产物 7.2 MB / 678 个文件、序列化 <1 s，见 §1.3 与配置内注释 |
 | 根 `package.json`：`"test:coverage": "vitest run --coverage && node scripts/check-coverage-inflation.mjs"` | **接入点**（见下） |
 
@@ -681,7 +683,20 @@ CI 第 12 步天然会跑到它，而且**不需要改 `.github/workflows/`**（
 **含 §1.3 点名的全部 6 个漏网文件**，另多抓到 `Keyboard.ts`、`webgpu/src/data/Texture.ts`、
 `webgpu/src/data/Buffer.ts`、`WGPUBindGroupLayout.ts` 等同型文件。**已知残留**（有意不追求 100% 精确，
 方案 C 本就是"登记 + 复核"）：① 函数计数**不全等**、只有个别函数被夸大的文件（如 `WGPUTexture.ts` 的
-`map` / `_writeTextures`）不命中；② `WindowEventProxy.ts`（2 条语句、1 个箭头函数）属边缘命中。
+`map` / `_writeTextures`）不命中；② `WindowEventProxy.ts`（2 条语句、1 个箭头函数）属边缘命中——
+单函数的计数与加载次数同值（该函数基本是真执行），判据无法把它与「函数计数被夸大」区分开。
+
+**issue #667 根因修复后的 5 个残留怎么记**（issue #693 定口径，方案 2）：这 5 个文件
+（`Keyboard.ts` / `WGPUBindGroupLayout.ts` / `webgpu/src/data/Buffer.ts` / `webgpu/src/data/Texture.ts` /
+`WindowEventProxy.ts`）的**语句 / 分支 / 行覆盖是真实的**，只有函数计数字段被 V8 range 起点与函数声明
+起点的偏差夸大成模块加载次数。基线给它们加 `type: 'function-count-only'`，note 统一改为
+「函数计数被夸大，但语句 / 行覆盖真实；仅豁免函数维度的失真提示」，不再声称「读数不可信」；
+`inflated` 保留给「函数与语句都被整份算成加载次数、整份读数不可信」的条目，`--update` 对新条目
+默认填它。方案 1（把「函数体内语句计数 ≠ 加载次数」加进判据）**有意不采纳**：它豁免不了
+`WindowEventProxy.ts` 这类边缘命中（函数计数与加载次数同值、基本是真值），更会把 issue #645 型的
+真虚高放过去（那些文件的语句计数被 getter 访问打破成互不相同的值，正是旧判据漏检的原因）。
+判据与基线的 `type` 语义见 `scripts/check-coverage-inflation.mjs` 头部；判据自检与退出码回归见
+`scripts/test/coverageInflation.spec.ts`。
 
 **方案选型**（issue #667）：选 **方案 D（修映射链）**，A / B 均未选：
 

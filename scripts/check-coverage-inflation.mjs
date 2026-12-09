@@ -74,17 +74,36 @@
  * ——13 个里 **8 个真虚高**（`PointGeometry.ts` 64/64 → 1/64、`WGPURenderPassColorAttachment.ts`
  * 74/74 → 3/74 等）随根因修复落回真实值；剩下 5 个（`WGPUBindGroupLayout.ts`、
  * `webgpu/src/data/Buffer.ts`、`webgpu/src/data/Texture.ts`、`Keyboard.ts`、`WindowEventProxy.ts`）
- * 经逐条核实**是真执行的文件**——它们的函数体内语句计数多样（如 `WGPUBindGroupLayout.ts` 是
- * `4/2/8/1`），说明函数确实被调用了，只有**函数计数字段**因 V8 range 起点与函数声明起点的偏差
- * 被夸大成加载次数。它们的语句 / 分支 / 行覆盖率是真实的，属 V4 判据（只盯函数计数）的
- * **已知边界**，登记在基线里作为残留。
+ * 经逐条核实**语句是真实执行的**——它们的函数体内语句计数多样（如 `WGPUBindGroupLayout.ts` 是
+ * `4/2/8/1`），只有**函数计数字段**因 V8 range 起点与函数声明起点的偏差被夸大成加载次数。
+ * 它们的语句 / 分支 / 行覆盖率是真实的，属 V4 判据（只盯函数计数）的**已知边界**；issue #693
+ * 给这 5 个条目补上 `type: 'function-count-only'`，基线 note 不再写「该文件读数不可信」。
  *
- * **已知残留**（有意不追求 100% 精确）：
- * ① 上面那 5 个「函数计数被夸大、语句真实执行」的文件——V4 判据只盯函数计数，无法区分
- *    「整份虚高」与「函数计数残留」，故仍登记在基线里（它们的读数本身可信）；
- * ② `WindowEventProxy.ts`（2 条语句、1 个函数）属边缘命中：它 100% 基本是真的；
+ * **已知残留（issue #693 定口径）**：
+ * ① 上面那 5 个文件的**语句 / 分支 / 行覆盖是真实的**，只有函数计数字段被夸大。基线用
+ *    `type: 'function-count-only'` 登记它们：只豁免**函数维度**的失真提示；`type: 'inflated'`
+ *    才表示整份读数（含语句）不可信。两类语义见下节。
+ * ② `WindowEventProxy.ts`（2 条语句、1 个函数）属边缘命中：单函数的计数与加载次数同值
+ *    （该函数基本是真执行）——登记它只是为了让 V4 判据保持「函数计数全等即点名」的
+ *    简单形态，并不是它虚高。
  * ③ 函数计数**不全等**、只有个别函数被夸大的文件（如 `WGPUTexture.ts` 的 `map` / `_writeTextures`）
  *    不命中——它不影响「整份 100%」的判断，只影响该文件的函数覆盖率读数。
+ *
+ * ## 为什么**不**把「函数体内语句计数 ≠ 加载次数」加进判据（issue #693 方案 1 未采纳）
+ *
+ * 那个方向能豁免①里语句计数多样的文件，但豁免不了 `WindowEventProxy.ts` 这类边缘命中：它的
+ * 函数计数与加载次数同值、基本是真值，数据形状与「整份虚高」相同。更关键的是风险面：issue #645 型的
+ * 整份虚高文件，语句计数可能被 getter 访问打破成 `1/2/73` 这类**互不相同**的值（这正是旧
+ * 「语句全等」判据漏掉它们的原因）——「语句计数 ≠ 加载次数 ⇒ 判为真执行」会把这类真虚高
+ * 放过去，V4 判据就失去了它存在的意义。因此判据保持不动，改用基线 `type` 区分语义（方案 2）。
+ *
+ * ## 基线的 `type` 字段
+ *
+ * - `inflated`：函数计数与语句计数都被整份算成模块加载次数，**读数不可信**；`--update` 对
+ *   新条目默认填这个值（新登记的文件未经复核，先按最坏情况处理）。
+ * - `function-count-only`：只有函数计数字段被夸大，**语句 / 分支 / 行覆盖真实**，仅豁免函数
+ *   维度的失真提示。人工复核后写进基线，`--update` 会**保留**已登记的值，不会改回 `inflated`。
+ * - `type` 缺失或取值不在上表时，门禁直接失败（防止字段退化成装饰）。
  *
  * ## 用法
  *
@@ -128,6 +147,14 @@ const args = process.argv.slice(2);
 const update = args.includes('--update');
 const list = args.includes('--list');
 const stats = args.includes('--stats');
+
+/**
+ * 基线条目允许的 `type`（issue #693 方案 2）。
+ *
+ * - `inflated`：函数计数与语句计数都被整份算成加载次数，读数不可信；
+ * - `function-count-only`：只有函数计数字段被夸大，语句 / 分支 / 行覆盖真实。
+ */
+const TYPES = ['inflated', 'function-count-only'];
 
 // ---------------------------------------------------------------------------
 // 1. 判据
@@ -243,6 +270,87 @@ function analyse(data)
 }
 
 // ---------------------------------------------------------------------------
+// 1.1 判据自检（合成样例，启动时先跑；失败即 exit 1，避免门禁空转）
+// ---------------------------------------------------------------------------
+
+/**
+ * 造一份最小的 istanbul 覆盖数据（自检用，不读文件）。
+ *
+ * 语句布局：顶层语句放在第 1 行起；第 i 个函数体占第 `100 + i * 10` 起 8 行，
+ * 函数体内语句放在该范围内——这样「顶层 / 函数体内」的反选结果由入参决定。
+ *
+ * @param fnCounts 每个函数的 `f` 计数
+ * @param topCounts 每条模块顶层语句的计数
+ * @param bodyCounts 每个函数体内的语句计数（下标与 `fnCounts` 对齐）
+ * @returns `{ statementMap, fnMap, s, f }`
+ */
+function sampleCoverage(fnCounts, topCounts, bodyCounts)
+{
+    const statementMap = {};
+    const s = {};
+    let key = 0;
+
+    /**
+     * 追加一条语句。
+     *
+     * @param line 起始行
+     * @param count 命中次数
+     */
+    function addStatement(line, count)
+    {
+        statementMap[key] = { start: { line, column: 0 }, end: { line, column: 5 } };
+        s[key] = count;
+        key += 1;
+    }
+
+    topCounts.forEach((count, i) => addStatement(i + 1, count));
+
+    const fnMap = {};
+    const f = {};
+
+    fnCounts.forEach((count, i) =>
+    {
+        const startLine = 100 + i * 10;
+
+        fnMap[i] = {
+            name: `fn${i}`,
+            loc: { start: { line: startLine, column: 0 }, end: { line: startLine + 8, column: 0 } },
+        };
+        f[i] = count;
+        (bodyCounts[i] ?? []).forEach((bodyCount, j) => addStatement(startLine + 1 + j, bodyCount));
+    });
+
+    return { statementMap, fnMap, s, f };
+}
+
+/**
+ * 判据自检：用合成样例断言「该命中的命中、不该命中的不命中」。
+ *
+ * 这些样例与 `scripts/test/coverageInflation.spec.ts` 的真实子进程用例互补：
+ * 这里守 `analyse()` 的判据形状，spec 守脚本的退出码、基线与 `type` 校验。
+ */
+function selfCheck()
+{
+    const cases = [
+        ['函数计数全等且等于顶层语句计数 → 必须命中', sampleCoverage([5, 5], [5], [[4, 2]]), true],
+        ['函数计数不全等（真执行）→ 不能命中', sampleCoverage([3, 7], [5], [[1], [2]]), false],
+        ['函数计数全等但 ≠ 顶层计数 → 不能命中', sampleCoverage([5, 5], [9], [[4, 2]]), false],
+        ['没有函数 → 不能命中', sampleCoverage([], [5], []), false],
+        ['全是函数体内语句、没有顶层语句 → 不能命中', sampleCoverage([5], [], [[4]]), false],
+    ];
+    const failed = cases.filter(([, data, expectHit]) => (analyse(data) !== null) !== expectHit);
+
+    if (failed.length > 0)
+    {
+        console.error(`❌ 覆盖率虚高判据自检失败：${failed.length}/${cases.length} 条合成样例结果不符`);
+
+        failed.forEach(([name]) => console.error(`   - ${name}`));
+        console.error('   判据被改坏时会拦下所有新增，等于门禁空转——请先修判据再跑本脚本。');
+        process.exit(1);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 2. 扫描
 // ---------------------------------------------------------------------------
 
@@ -283,10 +391,11 @@ function scan()
         if (parsed === null) continue;
 
         const pkg = rel.split('/')[1];
-        const verdict = isConstOnlySource(join(ROOT, rel)) ? 'real-const' : 'inflated';
+        // 这里的 verdict 指「判据命中且源码含可执行体」，与基线条目的 type 是两个概念
+        const verdict = isConstOnlySource(join(ROOT, rel)) ? 'real-const' : 'candidate';
         const item = { rel, pkg, ...parsed, verdict };
 
-        (verdict === 'inflated' ? candidates : realConst).push(item);
+        (verdict === 'candidate' ? candidates : realConst).push(item);
     }
 
     candidates.sort((a, b) => bw(a) - bw(b) || a.rel.localeCompare(b.rel));
@@ -321,6 +430,8 @@ function groupByPackage(items)
 // 3. 主流程
 // ---------------------------------------------------------------------------
 
+selfCheck();
+
 const { candidates, realConst, files } = scan();
 const totalStatements = candidates.reduce((sum, item) => sum + item.statements, 0);
 
@@ -332,15 +443,19 @@ if (stats)
     console.log('  源码为常量 / 枚举形态（无 class / function / 箭头函数 / getter-setter）时判为 `real-const`——');
     console.log('  这类模块加载即全执行，100% 是真的，不计入虚高清单。');
     console.log('');
+    console.log('基线条目 `type`（issue #693 方案 2）：');
+    console.log('  inflated = 函数与语句计数都被整份算成加载次数，读数不可信；');
+    console.log('  function-count-only = 只有函数计数被夸大，语句 / 分支 / 行覆盖真实，仅豁免函数维度的失真提示。');
+    console.log('');
     console.log(`受统计文件：${files} 个`);
-    console.log(`虚高候选（inflated）：${candidates.length} 个 / ${totalStatements} 条语句`);
+    console.log(`虚高候选（判据命中）：${candidates.length} 个 / ${totalStatements} 条语句`);
     console.log(`判为真 100%（real-const）：${realConst.length} 个 / ${realConst.reduce((sum, item) => sum + item.statements, 0)} 条语句`);
     process.exit(0);
 }
 
 if (list)
 {
-    console.log(`=== 虚高候选（inflated，${candidates.length} 个 / ${totalStatements} 条语句）===`);
+    console.log(`=== 判据命中候选（${candidates.length} 个 / ${totalStatements} 条语句；含基线已登记的条目）===`);
 
     for (const [pkg, items] of groupByPackage(candidates))
     {
@@ -359,21 +474,32 @@ if (list)
 
 if (update)
 {
+    // 已有基线如果是人工复核过的，其 `type` 必须保留（`--update` 只刷新读数，不推翻语义）
+    const previous = existsSync(BASELINE)
+        ? (JSON.parse(readFileSync(BASELINE, 'utf8')).entries ?? {})
+        : {};
     const entries = {};
+    const notes = {
+        inflated: '函数计数被整份算成模块加载次数（vitest v8 provider 的映射失真），该文件读数不可信',
+        'function-count-only': '函数计数被夸大（V8 range 起点与函数声明起点的偏差），语句 / 行覆盖真实；仅豁免函数维度的失真提示',
+    };
 
     for (const item of candidates)
     {
+        const type = TYPES.includes(previous[item.rel]?.type) ? previous[item.rel].type : 'inflated';
+
         entries[item.rel] = {
+            type,
             statements: item.statements,
             coveredStatements: item.coveredStatements,
             functions: item.functions,
             loadCount: item.loadCount,
-            note: '函数计数被整份算成模块加载次数（vitest v8 provider 的映射失真），该文件读数不可信',
+            note: notes[type],
         };
     }
 
     const baseline = {
-        note: `覆盖率虚高文件基线：只登记判据命中且**源码含可执行体**的文件（inflated）。判据见 scripts/check-coverage-inflation.mjs 头部注释：文件的全部函数计数完全相等（= N），且 N 等于该文件「模块顶层语句」的计数（= 模块加载次数）。纯 enum / 常量模块（real-const）**有意不登记**——它们加载即全执行、100% 是真的。新增 inflated 条目即失败。 issue #667 修掉跨 worker 合并丢函数条目的根因后，条目从 13 个 / 448 条语句收紧到 5 个 / 44 条语句；剩下 5 个是「函数计数被夸大、语句真实执行」的判据边界（详见脚本头部「实测」与「已知残留」）。`,
+        note: `覆盖率虚高文件基线：登记判据命中且**源码含可执行体**的文件。判据见 scripts/check-coverage-inflation.mjs 头部注释：文件的全部函数计数完全相等（= N），且 N 等于该文件「模块顶层语句」的计数（= 模块加载次数）。纯 enum / 常量模块（real-const）**有意不登记**——它们加载即全执行、100% 是真的。新增条目即失败。字段 type 区分两类：inflated = 函数与语句都被整份算成加载次数，读数不可信；function-count-only = 只有函数计数被夸大，语句 / 分支 / 行覆盖真实（issue #693 定口径）。issue #667 修掉根因后条目从 13 个 / 448 条语句收紧到 5 个 / 44 条语句；剩下 5 个（issue #693 逐条核实）全部是 function-count-only——这些文件函数计数被夸大，但语句 / 行覆盖真实，仅豁免函数维度的失真提示（window 事件代理 WindowEventProxy.ts 是边缘命中：2 条语句 / 1 个函数，100% 基本为真）。`,
         criteria: 'all-function-counts-equal && equals-top-level-statement-count && !const-only-source',
         entries,
     };
@@ -392,7 +518,26 @@ if (!existsSync(BASELINE))
 
 const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'));
 const known = baseline.entries ?? {};
+
+// `type` 是人工复核过的语义，缺失 / 拼错会让「仅豁免函数维度」的说明失效，故硬失败
+const invalidType = Object.entries(known).filter(([, entry]) => !TYPES.includes(entry.type));
+
+if (invalidType.length > 0)
+{
+    console.error(`\n❌ 基线里有 ${invalidType.length} 个条目的 type 缺失或无法识别（允许值：${TYPES.join(' / ')}）：`);
+    invalidType.slice(0, 10).forEach(([rel, entry]) => console.error(`   - ${rel}  type=${JSON.stringify(entry.type)}`));
+    if (invalidType.length > 10) console.error(`   … 另 ${invalidType.length - 10} 个`);
+    console.error('   修法：inflated（整份读数不可信）或 function-count-only（仅函数计数失真、语句/行覆盖真实）。');
+    process.exit(1);
+}
+
 const current = new Map(candidates.map((item) => [item.rel, item]));
+const knownByType = Object.values(known).reduce((acc, entry) =>
+{
+    acc[entry.type] = (acc[entry.type] ?? 0) + 1;
+
+    return acc;
+}, {});
 
 const added = candidates.filter((item) => known[item.rel] === undefined);
 const fixed = Object.keys(known).filter((rel) => !current.has(rel));
@@ -408,8 +553,14 @@ const changed = candidates.filter((item) =>
 });
 
 console.log(`覆盖率虚高检测（issue #645 方案 C）：受统计文件 ${files} 个；`
-    + `虚高候选 ${candidates.length} 个 / ${totalStatements} 条语句（基线冻结 ${Object.keys(known).length} 个；`
+    + `判据命中 ${candidates.length} 个 / ${totalStatements} 条语句（基线冻结 ${Object.keys(known).length} 个；`
     + `另有 real-const ${realConst.length} 个不计入）`);
+
+if ((knownByType['function-count-only'] ?? 0) > 0)
+{
+    console.log(`ℹ 基线里 ${knownByType['function-count-only']} 个 function-count-only：函数计数被夸大，但语句 / 行覆盖真实；`
+        + '仅豁免函数维度的失真提示。');
+}
 
 if (added.length > 0)
 {
@@ -424,9 +575,10 @@ if (added.length > 0)
     }
 
     console.error('');
-    console.error('修法（三选一）：① 给它补一个真正会执行到代码的用例（推荐，读数会「跌」但那是虚高消失）；');
+    console.error('修法（四选一）：① 给它补一个真正会执行到代码的用例（推荐，读数会「跌」但那是虚高消失）；');
     console.error('              ② 若它确实是常量 / 枚举形态，检查是否被误判（见脚本 --stats 的判据说明）；');
-    console.error('              ③ 若确认是已存在的虚高、本批不处理，跑 --update 把它登记进基线（会冻结虚高，需在 PR 里说明理由）。');
+    console.error('              ③ 若确认是已存在的虚高、本批不处理，跑 --update 把它登记进基线（会冻结虚高，需在 PR 里说明理由）；');
+    console.error('              ④ 若核实是「函数计数被夸大、语句 / 行覆盖真实」，登记后把条目 type 改为 function-count-only 并写明理由。');
     process.exit(1);
 }
 
@@ -451,4 +603,9 @@ if (changed.length > 0)
     }
 }
 
-console.log(`\n✅ 没有新增覆盖率虚高文件（基线 ${Object.keys(known).length} 个已冻结，当前命中 ${candidates.length} 个）`);
+const typeSummary = TYPES
+    .filter((type) => knownByType[type] > 0)
+    .map((type) => `${type} ${knownByType[type]} 个`)
+    .join(' / ');
+
+console.log(`\n✅ 没有新增覆盖率虚高文件（基线 ${Object.keys(known).length} 个已冻结${typeSummary === '' ? '' : `：${typeSummary}`}；当前命中 ${candidates.length} 个）`);
