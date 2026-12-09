@@ -5,12 +5,14 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import {
     CONTEXT_LABELS,
+    HOST_GLOBALS,
     MODULE_LEVEL_CONTEXTS,
     baselineKey,
     checkCacheNameLists,
     collectModuleLevelCalls,
     collectModuleLevelGlobalThisWrites,
     collectModuleLevelGlobalSlotWrites,
+    collectModuleLevelHostGlobalReads,
     collectModuleLevelNews,
     collectTsFiles,
     diffCacheNameLists,
@@ -18,6 +20,7 @@ import {
     extractEditorCacheNames,
     extractRuleCacheConstructors,
     isEntryFile,
+    isHostGlobalExemptFile,
     isImportTimeCode,
     missingEntryFiles,
     moduleContextOf,
@@ -587,5 +590,179 @@ describe('collectModuleLevelGlobalSlotWrites（issue #679）', () =>
     it('类 static 字段里的赋值也算 import 期执行：命中', () =>
     {
         expect(collect("import { FS } from './FS';\nclass A { static init = (FS.fs = makeFS()); }\n")).toHaveLength(1);
+    });
+});
+
+/**
+ * 模块顶层读取宿主全局（issue #631）。
+ *
+ * 这条判据补的是 R2 的**可用性**空白：`const x = GPUBufferUsage.COPY_SRC;` 不伴随模块级 `new`
+ * 时，原先三条判据全绿，直到有人在 Node / SSR 里 `import` 才崩（#624）。
+ * 这里钉住「该报的报、不该报的不报」——**反例与正例同等重要**：
+ * 把判据删掉也能过全部正例，所以每个过滤条件（类型位置 / 属性名 / 同名绑定 / typeof 守卫 /
+ * globalThis / 黑名单外）都配了反例。
+ */
+describe('collectModuleLevelHostGlobalReads（issue #631：模块顶层读取宿主全局）', () =>
+{
+    /** 把一段源码解析并跑判据，返回 `名字/上下文@行号` 列表 */
+    function collect(code: string): string[]
+    {
+        return collectModuleLevelHostGlobalReads(parse(code)).map((hit) => `${hit.name}/${hit.context}@${hit.line}`);
+    }
+
+    it('模块顶层纯读取命中（不伴随模块级 new——原三条判据全绿的形态）', () =>
+    {
+        expect(collect('export const usage: number = GPUBufferUsage.COPY_SRC;')).toEqual(['GPUBufferUsage/module@1']);
+    });
+
+    it('类 static 字段初始化器命中（#624 的首个崩点形态）', () =>
+    {
+        expect(collect('class A\n{\n    static readonly usage = GPUBufferUsage.STORAGE;\n}'))
+            .toEqual(['GPUBufferUsage/static-field@3']);
+    });
+
+    it('顶层 IIFE 命中（#624 的第三个崩点形态）', () =>
+    {
+        expect(collect('const t = (() =>\n{\n    return self;\n})();')).toEqual(['self/module@3']);
+    });
+
+    it('模块级调用回调命中（保守：不判断回调是否立即执行）', () =>
+    {
+        expect(collect("[1].forEach(() => { document.body.innerHTML = ''; });"))
+            .toEqual(['document/module-call-callback@1']);
+    });
+
+    it('同一行同一个全局名只报一条（`A | B` 是同一个初始化点，重复报只会变成噪音）', () =>
+    {
+        expect(collect('export const usage = GPUBufferUsage.COPY_SRC | GPUBufferUsage.STORAGE;'))
+            .toEqual(['GPUBufferUsage/module@1']);
+    });
+
+    it('反例：函数体内读取不命中（显式函数被调用时才执行）', () =>
+    {
+        expect(collect('export function boot() { return GPUBufferUsage.COPY_SRC; }')).toEqual([]);
+    });
+
+    it('反例：类实例字段读取不命中（new 实例时才执行）', () =>
+    {
+        expect(collect('class A\n{\n    readonly usage = GPUBufferUsage.COPY_SRC;\n}')).toEqual([]);
+    });
+
+    it('反例：`if (typeof X !== \'undefined\')` 守卫内的同名读取不命中（正确写法）', () =>
+    {
+        expect(collect("if (typeof document !== 'undefined')\n{\n    const body = document.body;\n}")).toEqual([]);
+    });
+
+    it('反例：三元守卫 `typeof X !== \'undefined\' ? ... : ...` 内不命中（createTexture.ts 的真实写法）', () =>
+    {
+        expect(collect("export const t = typeof ImageData !== 'undefined' ? new ImageData(1, 1) : undefined;"))
+            .toEqual([]);
+    });
+
+    it('反例：`typeof X` 本身不命中（对未声明标识符安全）', () =>
+    {
+        expect(collect("export const hasGpu = typeof GPUBufferUsage !== 'undefined';")).toEqual([]);
+    });
+
+    it('反例：属性名不命中（`a.self` 不是对宿主全局的读取）', () =>
+    {
+        expect(collect('const a = { self: 1 };\nexport const b = a.self;')).toEqual([]);
+    });
+
+    it('反例：解构属性名不命中（`{ self: s }` 的 `self` 是键）', () =>
+    {
+        expect(collect('const { self: s } = {} as Record<string, number>;\nexport const t = s;')).toEqual([]);
+    });
+
+    it('反例：本文件内已绑定同名时不命中（词法判据不做作用域分析，宁可整体放行）', () =>
+    {
+        expect(collect('const self = { addEventListener() {} };\nexport const t = self;')).toEqual([]);
+    });
+
+    it('反例：类型位置不命中（类型引用 / `interface extends` / `implements`）', () =>
+    {
+        expect(collect('export let t: GPUTexture;\nexport interface A extends GPUTexture {}\nexport class B implements GPUTexture {}'))
+            .toEqual([]);
+    });
+
+    it('正例：`class A extends HTMLElement` 是**值位置**（import 时真的求值，Node 里同样 ReferenceError）', () =>
+    {
+        expect(collect('export class A extends HTMLElement {}')).toEqual(['HTMLElement/module@1']);
+    });
+
+    it('反例：`globalThis.X` 读取不命中（不会 ReferenceError，最坏拿到 undefined）', () =>
+    {
+        expect(collect('export const usage = globalThis.GPUBufferUsage;')).toEqual([]);
+    });
+
+    it('反例：不在黑名单里的全局不命中（`navigator` 在 Node 21+ 已存在，名单实测生成）', () =>
+    {
+        expect(collect('export const agent = navigator.userAgent;')).toEqual([]);
+    });
+
+    it('黑名单的单调性：必须包含 #624 的三个根因，且**不含** Node 已有的全局', () =>
+    {
+        expect(HOST_GLOBALS.size).toBeGreaterThan(0);
+        for (const name of ['GPUBufferUsage', 'GPUTexture', 'self', 'document', 'window']) expect(HOST_GLOBALS.has(name)).toBe(true);
+        for (const name of ['navigator', 'Event', 'performance', 'fetch', 'console']) expect(HOST_GLOBALS.has(name)).toBe(false);
+    });
+
+    it('★ 黑名单实测漂移：每一项在当前 Node 下必须 `typeof === undefined`（某项已存在即要按当前 Node 复测）', () =>
+    {
+        const stale = [...HOST_GLOBALS].filter((name) => typeof (globalThis as unknown as Record<string, unknown>)[name] !== 'undefined');
+
+        expect(stale).toEqual([]);
+    });
+
+    it('真实仓库的库代码里 0 处「模块级读取宿主全局」存量（应用层豁免除外，见下一个 describe）', () =>
+    {
+        const files = collectTsFiles(join(ROOT, 'packages'))
+            .filter((file) => !toRelative(ROOT, file).startsWith('packages/feng3d/examples/'));
+        const offenders: string[] = [];
+
+        for (const file of files)
+        {
+            const rel = toRelative(ROOT, file);
+
+            if (isHostGlobalExemptFile(rel)) continue;
+
+            const hits = collectModuleLevelHostGlobalReads(parse(readFileSync(file, 'utf8')));
+
+            for (const hit of hits) offenders.push(`${rel}:${hit.line} ${hit.name}`);
+        }
+
+        expect(offenders).toEqual([]);
+    }, 60000);
+});
+
+/**
+ * 宿主全局读取判据的豁免面（issue #631 §5.1.5）。
+ *
+ * 豁免面与应用入口同一口径：应用入口 / 各包 `examples/` / `webgpu/test_web/` / `editor` 应用包。
+ * 它必须**朝安全侧倒**：漏登记 → 门禁报错 → 人来登记；误登记 → 库代码的宿主全局读取被静默放行。
+ */
+describe('isHostGlobalExemptFile（issue #631 §5.1.5 豁免面）', () =>
+{
+    it('应用入口 / examples / test_web / editor 整类豁免', () =>
+    {
+        expect(isHostGlobalExemptFile('packages/editor/src/vue-app/main.ts')).toBe(true);
+        expect(isHostGlobalExemptFile('packages/editor/src/run.ts')).toBe(true);
+        expect(isHostGlobalExemptFile('packages/webgpu/examples/index.ts')).toBe(true);
+        expect(isHostGlobalExemptFile('packages/webgpu/examples/src/webgpu/hello/index.ts')).toBe(true);
+        expect(isHostGlobalExemptFile('packages/reactivity/examples/index.ts')).toBe(true);
+        expect(isHostGlobalExemptFile('packages/webgpu/test_web/index.ts')).toBe(true);
+    });
+
+    it('**库代码不豁免**（判据守的是「库能不能在 Node / SSR 里被 import」）', () =>
+    {
+        expect(isHostGlobalExemptFile('packages/webgpu/src/caches/WGPUBuffer.ts')).toBe(false);
+        expect(isHostGlobalExemptFile('packages/feng3d/src/utils/Ticker.ts')).toBe(false);
+        // `packages/ui` 是编辑器 UI 组件库、不是应用入口：它的 `TextMetrics._canvas` 已在本批改惰性
+        expect(isHostGlobalExemptFile('packages/ui/src/text/TextMetrics.ts')).toBe(false);
+    });
+
+    it('`ENTRY_FILES` 里每个文件都豁免（豁免面与应用入口清单同一口径）', () =>
+    {
+        for (const entry of entryFileList()) expect(isHostGlobalExemptFile(entry.rel)).toBe(true);
     });
 });

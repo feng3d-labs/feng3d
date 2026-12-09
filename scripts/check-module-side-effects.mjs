@@ -2,7 +2,7 @@
  * R2：零模块级副作用（运行时侧，issue #88；判据 AST 化见 issue #614）。
  *
  * 模块在 import 时执行代码，会让缓存无法按需分配、副作用无法关闭、tree-shaking 也判断不了
- * 模块能否整体消除。本脚本守三类：
+ * 模块能否整体消除。本脚本守四类：
  *
  *   1. **缓存创建**：模块级 `= new Map() / new WeakMap() / new Set() / new WeakSet() / new ChainMap()`。
  *      内置的四个容器要求**空参或只有泛型实参**（泛型实参不影响判定，`new WeakSet<Components>()` 同样拦下
@@ -12,6 +12,12 @@
  *   2. **启动型调用**：定时器 / rAF / ticker 启动（`setInterval` / `setTimeout` /
  *      `requestAnimationFrame` / `runTickerFuncs` / `startTicker`）。
  *   3. **`globalThis` 写入**。
+ *   4. **模块顶层读取未声明的宿主全局**（issue #631）：`const x = GPUBufferUsage.COPY_SRC;`、
+ *      类 `static` 字段里的 `self`、模块级 `self.addEventListener(...)` 等——这类代码在浏览器里全绿，
+ *      在 Node / SSR 里 `import` 即 `ReferenceError`（#624 的实际现象：`@feng3d/*` 在 Node 里
+ *      import 即崩）。黑名单 `HOST_GLOBALS` **实测生成**（Node v22.23.2），只收 Node 里
+ *      `typeof === 'undefined'` 的宿主全局；`typeof` 守卫放行、类型位置 / 属性名 / 文件内同名绑定
+ *      排除、应用层整类豁免。判据与口径写在 `scripts/r2-module-scope.mjs` 的 `HOST_GLOBALS` 上方。
  *
  * ## 判据为什么是 AST（issue #614）
  *
@@ -93,11 +99,14 @@ import {
     checkCacheNameLists,
     collectModuleLevelCalls,
     collectModuleLevelGlobalThisWrites,
+    collectModuleLevelHostGlobalReads,
     collectModuleLevelNews,
     collectTsFiles,
     CONTEXT_LABELS,
     entryFileList,
+    HOST_GLOBALS,
     isEntryFile,
+    isHostGlobalExemptFile,
     missingEntryFiles,
     readBaseline,
     toRelative,
@@ -276,6 +285,95 @@ const SELF_CHECKS = [
         code: 'export function install() { globalThis.__feng3d = {}; }',
         expect: [],
     },
+    {
+        kind: 'host-global',
+        title: '模块顶层读取 `GPUBufferUsage` 拦下（issue #624 的真实形态）',
+        code: 'export const usage: number = GPUBufferUsage.COPY_SRC;',
+        expect: ['GPUBufferUsage/module'],
+    },
+    {
+        kind: 'host-global',
+        title: '类 static 字段初始化器里的 `GPUBufferUsage` 拦下（#624 的首个崩点）',
+        code: 'class A\n{\n    static readonly usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;\n}',
+        expect: ['GPUBufferUsage/static-field'],
+    },
+    {
+        kind: 'host-global',
+        title: '顶层 IIFE 里的 `self` 拦下（#624 的第三个崩点）',
+        code: 'const t = (() =>\n{\n    return self;\n})();',
+        expect: ['self/module'],
+    },
+    {
+        kind: 'host-global',
+        title: '模块级调用回调里的 `document` 拦下',
+        code: "[1].forEach(() => { document.body.innerHTML = ''; });",
+        expect: ['document/module-call-callback'],
+    },
+    {
+        kind: 'host-global',
+        title: '函数体内读取宿主全局不拦（显式函数被调用时才执行）',
+        code: 'export function boot() { return GPUBufferUsage.COPY_SRC; }',
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '类实例字段里的读取不拦（new 实例时才执行）',
+        code: 'class A\n{\n    readonly usage = GPUBufferUsage.COPY_SRC;\n}',
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '`typeof X !== \'undefined\'` 守卫内的同名读取放行（正确写法）',
+        code: "if (typeof document !== 'undefined')\n{\n    const body = document.body;\n}",
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '★ 三元守卫 `typeof X !== \'undefined\' ? ... : ...` 内放行（仓内真实写法：createTexture.ts）',
+        code: "export const t = typeof ImageData !== 'undefined' ? new ImageData(1, 1) : undefined;",
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '`typeof X` 本身不拦（对未声明标识符安全，不会 ReferenceError）',
+        code: "export const hasGpu = typeof GPUBufferUsage !== 'undefined';",
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '属性名 `a.self` 不拦（不是对宿主全局的读取）',
+        code: 'const a = { self: 1 };\nexport const b = a.self;',
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '本文件内已绑定同名时不拦（词法判据不做作用域分析）',
+        code: 'const self = { addEventListener() {} };\nexport const t = self;',
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '类型位置不拦（`GPUTexture` 作为类型出现远多于作为值）',
+        code: 'export interface A { readonly texture: GPUTexture; }\nexport let t: GPUTexture;',
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '`globalThis.X` 读取不拦（不会 ReferenceError，最坏拿到 undefined）',
+        code: 'export const usage = globalThis.GPUBufferUsage;',
+        expect: [],
+    },
+    {
+        kind: 'host-global',
+        title: '不在黑名单里的全局不拦（`navigator` 在 Node 21+ 已存在，实测生成名单）',
+        code: 'export const agent = navigator.userAgent;',
+        expect: [],
+    },
+    {
+        kind: 'blacklist',
+        title: '★ 黑名单实测漂移检查：名单每一项在当前 Node 下必须 `typeof === undefined`（否则要按当前 Node 复测）',
+        expect: [],
+    },
 ];
 
 /**
@@ -286,6 +384,13 @@ const SELF_CHECKS = [
  */
 function runSelfCheck(check)
 {
+    // 黑名单漂移检查不解析源码：名单是「Node 里不存在的宿主全局」的实测快照，
+    // 某项在运行时已存在 = 快照过时（例如 Node 21 加了 navigator），必须按当前 Node 复测。
+    if (check.kind === 'blacklist')
+    {
+        return [...HOST_GLOBALS].filter((name) => typeof globalThis[name] !== 'undefined');
+    }
+
     const sourceFile = ts.createSourceFile('__r2_self_check__.ts', check.code, ts.ScriptTarget.Latest, true);
 
     if (check.kind === 'cache')
@@ -299,6 +404,10 @@ function runSelfCheck(check)
         return collectModuleLevelCalls(sourceFile, () => true)
             .filter((hit) => STARTUP_CALLS.test(hit.callee))
             .map((hit) => hit.callee);
+    }
+    if (check.kind === 'host-global')
+    {
+        return collectModuleLevelHostGlobalReads(sourceFile).map((hit) => `${hit.name}/${hit.context}`);
     }
 
     return collectModuleLevelGlobalThisWrites(sourceFile).map((hit) => hit.text);
@@ -343,6 +452,7 @@ const frozen = [];
 const stats = {
     constantSets: 0, registeredCalls: 0, otherTopLevelCalls: 0,
     entryFiles: 0, entryNews: 0, entryCalls: 0, moduleLevelNews: 0,
+    hostGlobalReads: 0, hostGlobalExempt: 0,
 };
 
 /** 记录模块级 `new` 的「文件::构造器」键（报告里与探针读数对照用） */
@@ -415,6 +525,27 @@ for (const file of tsFiles)
         if (isEntry) { stats.entryCalls++; continue; }       // 入口页整类豁免
         problems.push(`${rel}:${hit.line} 模块级写 globalThis \`${hit.text}\``);
     }
+
+    // 规则 4：模块顶层读取未声明的宿主全局（issue #631）。
+    // 应用层（ENTRY_FILES / examples / test_web / editor）整类豁免；库代码新增即失败（无基线）。
+    const hostGlobalHits = collectModuleLevelHostGlobalReads(sourceFile);
+
+    if (isHostGlobalExemptFile(rel))
+    {
+        stats.hostGlobalExempt += hostGlobalHits.length;
+    }
+    else
+    {
+        for (const hit of hostGlobalHits)
+        {
+            stats.hostGlobalReads++;
+
+            const label = CONTEXT_LABELS[hit.context] ?? hit.context;
+
+            problems.push(`${rel}:${hit.line} 模块级读取宿主全局 \`${hit.name}\``
+                + `（Node / SSR 里 import 即 ReferenceError）[${label}]`);
+        }
+    }
 }
 
 // 入口清单的反向校验先跑：清单是"单一事实来源"，过期的登记项会让豁免范围悄悄失真。
@@ -439,6 +570,9 @@ if (problems.length > 0)
         + '项目自有的 `ChainMap` 同样算缓存容器，见本脚本的候选名单注释）；');
     console.error('模块级的初始化代码移进显式函数（如 Ticker.startTicker），不要在 import 时执行；');
     console.error('globalThis 写入移到显式安装函数里，由入口或使用者调用。');
+    console.error('模块顶层不要读宿主全局（`document` / `window` / `self` / `GPU*` 等）：先 `typeof` 守卫，'
+        + '或把读取移进函数/惰性 getter——否则 Node / SSR 里 import 即 ReferenceError（issue #631）。'
+        + '黑名单与豁免口径见 scripts/r2-module-scope.mjs 的 HOST_GLOBALS 注释。');
 
     if (frozen.length > 0)
     {
@@ -452,7 +586,10 @@ if (problems.length > 0)
 
 console.log('✅ 模块级副作用检查通过（R2，AST 判据）');
 console.log(`   扫描 packages/ 下 .ts：import 时执行的 \`new\` ${stats.moduleLevelNews} 处 / `
-    + `${newsKeys.size} 个「文件::构造器」键；启动型调用 0 处；globalThis 写入 0 处`);
+    + `${newsKeys.size} 个「文件::构造器」键；启动型调用 0 处；globalThis 写入 0 处；`
+    + `库代码模块级读取宿主全局 0 处（黑名单 ${HOST_GLOBALS.size} 个，实测 Node v22.23.2）`);
+console.log(`   宿主全局读取的应用层豁免：${stats.hostGlobalExempt} 处`
+    + '（ENTRY_FILES / 各包 examples / webgpu test_web / editor 应用包，判据见 scripts/r2-module-scope.mjs 的 HOST_GLOBALS）');
 console.log(`   应用入口豁免（清单 ${entries.length} 个文件，见 scripts/r2-module-scope.mjs 的 ENTRY_FILES）：`
     + `${stats.entryNews} 处 \`new\` / ${stats.entryCalls} 处启动型调用或 globalThis 写入`
     + '——入口页 import 即执行是固有语义，真副作用**有意放行**，代价见 docs/CI.md §2.1');

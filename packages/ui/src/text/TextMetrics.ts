@@ -57,21 +57,47 @@ export class TextMetrics
     fontProperties: IFontMetrics;
 
     /**
-     * Cached canvas element for measuring text
+     * Cached canvas element for measuring text.
+     *
+     * **惰性创建（R2，issue #631）**：原先是类 `static` 字段里的 IIFE，会在 import 时读取宿主全局
+     * `document` —— 让 `@feng3d/ui` 在 Node / SSR 里 import 即 `ReferenceError`（与 #624 同类）。
+     * 改成 getter 后只在**首次测量**时创建，浏览器里行为不变。
      */
-    static _canvas = (() =>
+    static get _canvas(): HTMLCanvasElement
     {
+        const existing = TextMetrics.__canvas;
+
+        if (existing) return existing;
+
         const c = document.createElement('canvas');
 
         c.width = c.height = 10;
+        TextMetrics.__canvas = c;
 
-return c;
-    })();
+        return c;
+    }
+
+    /** `_canvas` 的实际存储（惰性创建，见上） */
+    private static __canvas: HTMLCanvasElement | undefined;
 
     /**
-     * Cache for context to use.
+     * Cache for context to use（惰性，见 `_canvas`）。
      */
-    static _context = <CanvasRenderingContext2D>TextMetrics._canvas.getContext('2d');
+    static get _context(): CanvasRenderingContext2D
+    {
+        const existing = TextMetrics.__context;
+
+        if (existing) return existing;
+
+        const context = <CanvasRenderingContext2D>TextMetrics._canvas.getContext('2d');
+
+        TextMetrics.__context = context;
+
+        return context;
+    }
+
+    /** `_context` 的实际存储（惰性创建，见上） */
+    private static __context: CanvasRenderingContext2D | undefined;
 
     /**
      * Cache of {@see PIXI.TextMetrics.FontMetrics} objects.
