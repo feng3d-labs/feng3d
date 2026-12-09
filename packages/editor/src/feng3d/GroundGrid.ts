@@ -188,8 +188,11 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
             if (gridParent)
             {
                 const children = reactive(gridParent).children;
-                const index = children.findIndex((child) => toRaw(child) === gridObject);
-                if (index >= 0) children.splice(index, 1);
+                if (children)
+                {
+                    const index = children.findIndex((child) => toRaw(child) === gridObject);
+                    if (index >= 0) children.splice(index, 1);
+                }
                 gridParent = null;
             }
             members.dispose();
@@ -255,8 +258,11 @@ export function groundGridLogic(data: GroundGrid): GroundGridLogic
         if (gridParent)
         {
             const oldChildren = reactive(gridParent).children;
-            const oldIndex = oldChildren.findIndex((child) => toRaw(child) === gridObject);
-            if (oldIndex >= 0) oldChildren.splice(oldIndex, 1);
+            if (oldChildren)
+            {
+                const oldIndex = oldChildren.findIndex((child) => toRaw(child) === gridObject);
+                if (oldIndex >= 0) oldChildren.splice(oldIndex, 1);
+            }
         }
 
         gridParent = parent;
