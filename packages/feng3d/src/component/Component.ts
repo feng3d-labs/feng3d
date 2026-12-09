@@ -1,6 +1,8 @@
 import type { Entity } from '../core/Entity';
 import type { Object3D } from '../core/Object3D';
 import type { RenderObject } from '@feng3d/webgpu';
+import { EventEmitter, IEventTarget } from '@feng3d/event';
+import { asEventTarget } from '../core/EventHooks';
 
 
 // ---- 组件数据接口 ----
@@ -272,6 +274,32 @@ export interface ComponentLogicState
 export function createComponentLogicBase(component?: Components): { state: ComponentLogicState; members: ComponentLogic }
 {
     const state: ComponentLogicState = { component, entity: null };
+
+    // ---- 事件冒泡（issue #43）----
+    // 组件不是对象树节点：自身没有下级（广播目标恒为空），冒泡目标是**宿主实体**（init 注入）。
+    // 宿主在 state 上是普通字段而非响应式状态，故按身份缓存：宿主未变时复用同一数组，
+    // 事件分发路径不再每次分配；Behavior 系 dispose 会把 entity 置空，缓存随之失效。
+    // （基类 dispose 不改 entity 是既有行为，见 docs/EVENT_HIERARCHY.md §五。）
+    if (component)
+    {
+        const emptyEventTargets: IEventTarget[] = [];
+        let cachedEntity: Entity | null = null;
+        let bubbleEventTargets: IEventTarget[] = emptyEventTargets;
+        EventEmitter.registerTargetHooks(component, {
+            getBubbleTargets: () =>
+            {
+                const entity = state.entity;
+                if (entity !== cachedEntity)
+                {
+                    cachedEntity = entity;
+                    bubbleEventTargets = entity ? [asEventTarget(entity)] : emptyEventTargets;
+                }
+
+                return bubbleEventTargets;
+            },
+            getBroadcastTargets: () => emptyEventTargets,
+        });
+    }
 
     const members: ComponentLogic = {
         /** 关联的组件数据（raw） */

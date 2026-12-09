@@ -1,3 +1,4 @@
+import { EventEmitter, IEvent, IEventTarget } from '@feng3d/event';
 import {
     mat4Append,
     mat4Copy,
@@ -18,6 +19,7 @@ import { BufferBinding, RenderObject } from '@feng3d/webgpu';
 import { Components } from '../component/Component';
 import type { Scene } from '../scene/Scene';
 import { BoundingBox } from './BoundingBox';
+import { asEventTarget, eventEmitterOf } from './EventHooks';
 import { applyPrefab } from './Prefab';
 import { resolveRefs } from './Ref';
 import { Container, ContainerLogic, createContainerLogicBase, setParent } from './Container';
@@ -216,6 +218,44 @@ export interface Object3DLogic extends ContainerLogic
 
     /** 渲染前写入 transform uniform */
     beforeRender(renderObject: RenderObject): void;
+
+    /**
+     * 事件发射器（同一数据对象全局唯一；首次访问时创建）。
+     *
+     * 冒泡 / 广播目标已由本 Logic 在构造时绑定（issue #43）：**冒泡到父对象、广播到子对象**。
+     * 需要 `once()` / `onAny()` / `eventNames()` 这类完整能力时直接用它。
+     */
+    readonly emitter: EventEmitter;
+
+    /**
+     * 监听自身事件（等价于 `emitter.on`）。
+     *
+     * @param type 事件类型（区分大小写）
+     * @param listener 事件回调
+     * @param thisObject 回调用作 `this` 的对象（缺省为发射器）
+     * @param priority 优先级，数字越大越先执行（缺省 0）
+     */
+    on(type: string, listener: (event: IEvent) => void, thisObject?: unknown, priority?: number): void;
+
+    /**
+     * 移除自身事件监听（等价于 `emitter.off`）。
+     *
+     * @param type 事件类型（缺省时移除全部监听）
+     * @param listener 要移除的回调（缺省时移除该类型的全部监听）
+     * @param thisObject 监听器的上下文
+     */
+    off(type?: string, listener?: (event: IEvent) => void, thisObject?: unknown): void;
+
+    /**
+     * 派发事件（等价于 `emitter.emit`）。
+     *
+     * @param type 事件类型（区分大小写）
+     * @param eventData 事件携带的数据
+     * @param bubbles 是否向父对象冒泡（缺省 `false`）
+     * @param broadcast 是否向子对象广播（缺省 `false`）
+     * @returns 派发后的事件；`event.targets` 为事件实际流经的目标链（自下而上 / 自上而下）
+     */
+    emit(type: string, eventData?: unknown, bubbles?: boolean, broadcast?: boolean): IEvent;
 
     /**
      * 让物体看向目标点（仅修改 rotation 数据）
@@ -430,6 +470,40 @@ export function object3DLogic(data: Object3D): Object3DLogic
     // 做字段级更新（不替换 .value 对象，失效粒度最小）。
     const transformBinding: BufferBinding<TransformUniforms> = { value: {} as TransformUniforms };
 
+    // ---- 事件绑定（issue #43）----
+    // 事件发射器惰性创建：没有监听 / 派发的对象不占用全局「目标 → 发射器」映射。
+    let eventEmitter: EventEmitter | null = null;
+    const getEmitter = () => (eventEmitter ??= eventEmitterOf(data));
+
+    // 冒泡目标 = 父对象；广播目标 = 子对象。两者都用 computed 缓存：只有 parent / children
+    // 真的变化时才重建数组，事件分发路径（同一帧可能多次）不再每次都分配。
+    const emptyEventTargets: IEventTarget[] = [];
+    const bubbleEventTargets = computed<IEventTarget[]>(() =>
+    {
+        const parent = members.parent;
+
+        return parent ? [asEventTarget(toRaw(parent))] : emptyEventTargets;
+    });
+    const broadcastEventTargets = computed<IEventTarget[]>(() =>
+    {
+        const kids = members.children;
+        if (kids.length === 0) return emptyEventTargets;
+        const targets: IEventTarget[] = [];
+        for (let i = 0; i < kids.length; i++)
+        {
+            // children 里的元素是响应式代理；事件目标必须与「目标 → 发射器」映射的 key 同一身份（raw）
+            targets.push(asEventTarget(toRaw(kids[i])));
+        }
+
+        return targets;
+    });
+    // 注册钩子而不是把方法写进数据：`Object3D` 是纯数据接口（AGENTS.md §11.1），
+    // 事件流按「目标对象自身方法 → 注册表 → parent/children 回退」的顺序取钩子。
+    EventEmitter.registerTargetHooks(data, {
+        getBubbleTargets: () => bubbleEventTargets.value,
+        getBroadcastTargets: () => broadcastEventTargets.value,
+    });
+
     const logic: Object3DLogic = {
         // ---- Entity / Container 基类成员（显式列出，委托基座 members）----
         /** 关联的 Entity 数据（raw） */
@@ -506,6 +580,25 @@ export function object3DLogic(data: Object3D): Object3DLogic
             const r_transformUniforms = reactive(transformBinding.value as TransformUniforms);
             r_transformUniforms.u_modelMatrix = local2world.value;
             r_transformUniforms.u_ITModelMatrix = ITlocal2world.value;
+        },
+
+        // ---- 事件（issue #43）----
+        /** 事件发射器（同一数据对象全局唯一；首次访问时创建） */
+        get emitter() { return getEmitter(); },
+        /** 监听自身事件（等价于 `emitter.on`） */
+        on(type: string, listener: (event: IEvent) => void, thisObject?: unknown, priority?: number): void
+        {
+            getEmitter().on(type, listener, thisObject, priority);
+        },
+        /** 移除自身事件监听（等价于 `emitter.off`） */
+        off(type?: string, listener?: (event: IEvent) => void, thisObject?: unknown): void
+        {
+            getEmitter().off(type, listener, thisObject);
+        },
+        /** 派发事件（等价于 `emitter.emit`；`bubbles` 向父对象冒泡，`broadcast` 向子对象广播） */
+        emit(type: string, eventData?: unknown, bubbles?: boolean, broadcast?: boolean): IEvent
+        {
+            return getEmitter().emit(type, eventData, bubbles, broadcast);
         },
         /**
          * 让物体看向目标点（仅修改 rotation 数据）
