@@ -370,7 +370,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 14 | 类型检查 | `npm run types:packages` | R6 | **22 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 15 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 19 步发布预演与工作区污染检查；其余 22 个包的 `build` 与 `types` 同为 `tsc`，已由第 14 步覆盖（issue #964） |
 | 16 | 模块级 `new` 存量门禁 | `node scripts/check-toplevel-new.mjs` | R2 | **AST 判据**（issue #614，与第 4 步共用同一份判据实现）下 import 时执行的**全部**模块级 `new`（`export const x = new X()` 声明形式、`new Set([...])` 只读常量集合、库代码单例、类 `static` 字段、顶层 IIFE 里的构造）按「文件::构造器」冻结在 `scripts/toplevel-new-baseline.json`（现 **94** 个组合；#614 的空参缓存欠账已清 7 个键、#624 批次清掉 terrain 的 1 个键、ChainMap 批再清掉 29 个键，见下），**新增即失败**、减少只提示。应用入口按 `ENTRY_FILES` 清单豁免、**不计入基线**，见下 |
-| 17 | 纯数据声明式 | `node scripts/check-imperative-construction.mjs` | R3 | 对「纯数据类」名单（`gen-objectview-schema.mjs` 的产物）使用 `new`；基线已归零、新增即失败 |
+| 17 | 纯数据声明式 | `node scripts/check-imperative-construction.mjs` | R3 | 对「纯数据类」名单（`gen-objectview-schema.mjs` 的产物）使用 `new`，且**按导入来源区分**（只有来自 `@feng3d/*` / 裸 `feng3d` / 仓库内 `packages/<包>/src/` 才算引擎侧，issue #586）；基线已归零、新增即失败 |
 | 18 | 包体基线与 byte 天花板 | `node scripts/check-bundle-size.mjs` | R9 | 3 档引用面 × raw/gzip 与 `scripts/bundle-size-baseline.json` 比对，超出容忍（+2%）即失败——判据是**改代码**，不是跑一次 `--update` |
 | 19 | 发布产物预演 | `npm run release:dry-run -- --force --no-build` | —— | 构建 + `npm pack` + **内容校验**，不发布（`--no-build` 复用第 15 步编辑器产物） |
 | 20 | 工作区污染检查 | `git status --porcelain` | —— | 构建若改动了受版本控制的文件则失败 |
@@ -381,7 +381,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 |---|---|---|
 | R1 依赖方向只向下 | 7、11 | `check-layer-deps.mjs`、`check-layer-direction.mjs` |
 | R2 零模块级副作用 | 1、4、5、16（编辑器侧另见 §2.2） | 规则 `feng3d/no-module-side-effect`（随 lint）、`check-module-side-effects.mjs --strict`、`check-tree-shaking.mjs`、`check-toplevel-new.mjs`、`check-editor-module-effects.mjs`；前两条 CI 脚本共用 AST 判据层 `scripts/r2-module-scope.mjs` |
-| R3 纯数据声明式 | 17 | `check-imperative-construction.mjs`（基线归零、0 处存量） |
+| R3 纯数据声明式 | 17 | `check-imperative-construction.mjs`（基线归零、0 处存量；判据按导入来源区分，issue #586） |
 | R4 响应式纪律 | 1 | 4 条自研规则（随 lint）；**仍是真缺口**：不识别 `toReactive` / `logic()` 产生的代理，`this.effect(` 不受检 |
 | R5 effect 必须注解 | 1、3 | 规则 `feng3d/effect-annotation` + `check-effect-inventory.mjs` |
 | R6 可空性显式 | 9、10、14 | `check-strict-dirs.mjs`、`check-strict-packages.mjs`、`types:packages` |
@@ -547,7 +547,8 @@ PR 合并前 rebase 到最新 master（a61f05454）时，基线再降到 **125**
 > 从那以后新增 `static map = new ChainMap()` / 模块顶层 `new ChainMap()` 会**直接失败**。
 > 本批实测：`packages/` 下非 spec 的 `.ts` 里模块级 `new ChainMap()` **0 处**（30 处都在 getter 函数体内，
 > 另 5 处在 `.spec.ts` 里、不在扫描范围），基线仍为 **94 键**——**扩名单不产生任何基线变动**。
-> **误报面**：判据按构造器**短名**匹配、不看导入来源（与 `check-imperative-construction.mjs` 同一局限），
+> **误报面**：判据按构造器**短名**匹配、不看导入来源（`check-imperative-construction.mjs` 原先也是这一局限，
+> 已在 issue #586 改为按导入来源区分；本 ChainMap 判据仍是短名），
 > 但全仓只有 `packages/webgpu/src/utils/ChainMap.ts` 一处定义，唯一用途就是 `caches/*` 的身份键缓存，
 > **没有非缓存语义的用例**，因此**不设任何豁免**。
 
