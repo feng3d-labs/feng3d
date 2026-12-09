@@ -129,6 +129,15 @@ let dragContainer: HTMLElement | null = null;
 const selectedObjectsHistory = ref<Object3D[]>([]);
 
 /**
+ * 是否已因"容器尺寸无效"打过一次告警（每个视图实例只打一次）。
+ *
+ * issue #942 的排查卡在一条现象上：用户日志里**完全没有** `SceneView: initializing scene`，
+ * 但从这条静默 `return false` 分不清"面板组件没挂载"与"挂载了、容器还没布局（尺寸 0）"。
+ * 打一条 warn 就能把这两者分开；只打一次是因为 ResizeObserver 会反复回调，刷屏反而掩盖别的日志。
+ */
+let warnedInvalidCanvasSize = false;
+
+/**
  * 视口导航执行器（Unity / Unreal / Blender / PlayCanvas 由 `sceneControlConfig.navigationScheme` 选择）。
  *
  * 环绕、平移、推拉、飞行、方向键行走都在其中实现；SceneView 只提供画布、相机与环绕中心。
@@ -179,8 +188,18 @@ function initScene() {
     
     const rect = canvas.value.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) {
-      // 尺寸无效，返回 false，等待 ResizeObserver 触发
-      return false;
+      // 尺寸无效时**不能**静默返回：日志里"完全没有 initializing scene"正是这种情况的唯一表现，
+      // 而它分不清"面板没挂载"与"挂载了但容器还没布局"（issue #942 就是这么卡住的）。
+      // 每个实例只打一次——ResizeObserver 会反复回调，刷屏反而掩盖别的日志。
+      if (!warnedInvalidCanvasSize) {
+        warnedInvalidCanvasSize = true;
+        console.warn('SceneView: 容器尺寸无效，等 ResizeObserver 回调后再初始化（面板可能在隐藏的标签页里）', {
+          width: rect.width,
+          height: rect.height,
+        });
+      }
+
+      return false; // 返回 false，等待 ResizeObserver 触发
     }
     
     console.log('SceneView: initializing scene', { canvasSize: { width: rect.width, height: rect.height } });
