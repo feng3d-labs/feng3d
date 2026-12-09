@@ -110,7 +110,7 @@ export interface TerrainUniforms
  * 自动传递；纹理（s_diffuse + s_blendTexture + s_splatTexture1/2/3）由 TerrainMaterialLogic
  * 监听变化重算 textureView/sampler 绑定，在 beforeRender 中写入 bindingResources。
  *
- * splat 混合按 {@link ../../../src/shaders/modules/terrainDefault_pars_frag.glsl} 翻译，
+ * splat 混合按 {@link ../../../docs/archive/shaders/feng3d/shaders/modules/terrainDefault_pars_frag.glsl} 翻译，
  * 用 textureSampleLevel（lod=0）支持非均匀控制流。
  */
 export interface TerrainMaterial extends Material

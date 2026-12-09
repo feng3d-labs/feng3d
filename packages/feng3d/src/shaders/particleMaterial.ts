@@ -1,7 +1,8 @@
 /**
  * 粒子材质着色器（TSL 构建）。
  *
- * 语义与手写版本（以及更早的 GLSL `particle_pars_vert.glsl`）逐条一致：
+ * 语义与手写版本（以及更早的 GLSL `particle_pars_vert.glsl`，已归档到
+ * `docs/archive/shaders/feng3d/shaders/modules/particle_pars_vert.glsl`）逐条一致：
  * 顶点做「缩放 → 旋转（YXZ）→ 公告牌 → 位移 → 模型 / 投影」，片元做「贴图 × 粒子颜色 × 材质色调」。
  *
  * 顶点输入（location 与 ParticleSystem 写入 renderObject.vertices 的属性名一一对应）：
@@ -75,7 +76,8 @@ function buildParticleShader(): { vertex: string; fragment: string }
     const v_uv = vec2(varying('uv'));
 
     /**
-     * 按 YXZ 顺序构造旋转矩阵（与 particle_pars_vert.glsl 的默认分支逐行一致；顶点数据里的 rotation 已是弧度）。
+     * 按 YXZ 顺序构造旋转矩阵（与 `docs/archive/shaders/feng3d/shaders/modules/particle_pars_vert.glsl`
+     * 的默认分支逐行一致；顶点数据里的 rotation 已是弧度）。
      */
     const makeParticleRotationMatrix = func(
         'makeParticleRotationMatrix',
