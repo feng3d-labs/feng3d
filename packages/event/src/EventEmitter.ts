@@ -1,6 +1,6 @@
 import { IEvent } from './IEvent';
 import { IEventListener } from './IEventListener';
-import { IEventTarget } from './IEventTarget';
+import { EventTargetHooks, IEventTarget } from './IEventTarget';
 
 /**
  * 事件发射器
@@ -77,6 +77,51 @@ export class EventEmitter<T = any> implements IEventTarget
         if (!EventEmitter._emitterListenerMap) EventEmitter._emitterListenerMap = new Map();
 
         return EventEmitter._emitterListenerMap;
+    }
+
+    /**
+     * 目标钩子注册表的存储（R2，issue #614：缓存一律 lazy-init，不在 import 时分配）。
+     */
+    private static _targetHooks: WeakMap<object, EventTargetHooks> | null = null;
+
+    /**
+     * 目标钩子注册表（目标对象 → 钩子）。
+     *
+     * 用 WeakMap 而非 Map：目标被回收时条目自动消失，无需显式注销（也不存在"忘记注销"的泄漏）。
+     */
+    private static get targetHooks(): WeakMap<object, EventTargetHooks>
+    {
+        if (!EventEmitter._targetHooks) EventEmitter._targetHooks = new WeakMap();
+
+        return EventEmitter._targetHooks;
+    }
+
+    /**
+     * 为事件目标注册冒泡 / 广播 / 分享钩子（issue #43）。
+     *
+     * 供**纯数据对象**（`Object3D` / `Component` 等只声明 readonly 字段、不含方法的对象）使用：
+     * 由它们的 Logic 在构造时登记钩子，数据对象本身保持干净。目标对象自身实现了同名方法时
+     * **以对象自身为准**（`TreeNode` 等既有用法不受影响）。
+     *
+     * 同一目标重复注册会覆盖旧钩子；同一数据对象由 `logic()` 缓存，正常只会注册一次。
+     *
+     * @param target 事件目标对象（与 `EventEmitter.getOrCreateEventEmitter` 使用的对象同一身份）
+     * @param hooks 事件钩子（至少提供其中一个；全部缺省等价于不注册）
+     */
+    static registerTargetHooks(target: object, hooks: EventTargetHooks): void
+    {
+        EventEmitter.targetHooks.set(target, hooks);
+    }
+
+    /**
+     * 取事件目标注册的钩子（未注册时为 `undefined`）。
+     *
+     * @param target 事件目标对象
+     * @returns 钩子；未注册时为 `undefined`
+     */
+    static getTargetHooks(target: object): EventTargetHooks | undefined
+    {
+        return EventEmitter.targetHooks.get(target);
     }
 
     /**
@@ -511,20 +556,20 @@ export class EventEmitter<T = any> implements IEventTarget
         if (!event.share || event.isStopShare || event.isStop || event.isStopTransmit) return;
 
         const eventTarget = EventEmitter.emitterTargetMap.get(this)!;
-        if (typeof eventTarget?.getShareTargets === 'function')
+        // 目标自身的方法优先；纯数据对象由 Logic 注册到钩子表（issue #43）
+        const shareTargets = typeof eventTarget?.getShareTargets === 'function'
+            ? eventTarget.getShareTargets()
+            : EventEmitter.getTargetHooks(eventTarget)?.getShareTargets?.();
+        shareTargets?.forEach((v) =>
         {
-            const bubbleTargets = eventTarget.getShareTargets();
-            bubbleTargets?.forEach((v) =>
-            {
-                if (v === undefined || event.targets.indexOf(v) !== -1) return;
+            if (v === undefined || event.targets.indexOf(v) !== -1) return;
 
-                // 处理事件
-                const eventEmitter = EventEmitter.getOrCreateEventEmitter(v);
-                eventEmitter.handleEvent(event);
-                // 继续分享事件
-                eventEmitter.handelEventShare(event);
-            });
-        }
+            // 处理事件
+            const eventEmitter = EventEmitter.getOrCreateEventEmitter(v);
+            eventEmitter.handleEvent(event);
+            // 继续分享事件
+            eventEmitter.handelEventShare(event);
+        });
     }
 
     /**
@@ -537,14 +582,23 @@ export class EventEmitter<T = any> implements IEventTarget
         if (!event.bubbles || event.isStopBubbles || event.isStop || event.isStopTransmit) return;
 
         const eventTarget = EventEmitter.emitterTargetMap.get(this)!;
+        // 目标自身的方法优先；纯数据对象由 Logic 注册到钩子表（issue #43）
         let bubbleTargets: IEventTarget[] = [];
         if (typeof eventTarget?.getBubbleTargets === 'function')
         {
             bubbleTargets = eventTarget.getBubbleTargets();
         }
-        else if (eventTarget['parent'])
+        else
         {
-            bubbleTargets = [eventTarget['parent']];
+            const hooks = EventEmitter.getTargetHooks(eventTarget);
+            if (hooks?.getBubbleTargets)
+            {
+                bubbleTargets = hooks.getBubbleTargets();
+            }
+            else if (eventTarget['parent'])
+            {
+                bubbleTargets = [eventTarget['parent']];
+            }
         }
         bubbleTargets?.forEach((v) =>
         {
@@ -570,14 +624,23 @@ export class EventEmitter<T = any> implements IEventTarget
         if (!event.broadcast || event.isStopBroadcast || event.isStop || event.isStopTransmit) return;
 
         const eventTarget = EventEmitter.emitterTargetMap.get(this)!;
+        // 目标自身的方法优先；纯数据对象由 Logic 注册到钩子表（issue #43）
         let broadcastTargets: IEventTarget[] = [];
         if (typeof eventTarget?.getBroadcastTargets === 'function')
         {
             broadcastTargets = eventTarget.getBroadcastTargets();
         }
-        else if (eventTarget['children'] && Array.isArray(eventTarget['children']))
+        else
         {
-            broadcastTargets = eventTarget['children'];
+            const hooks = EventEmitter.getTargetHooks(eventTarget);
+            if (hooks?.getBroadcastTargets)
+            {
+                broadcastTargets = hooks.getBroadcastTargets();
+            }
+            else if (eventTarget['children'] && Array.isArray(eventTarget['children']))
+            {
+                broadcastTargets = eventTarget['children'];
+            }
         }
         broadcastTargets?.forEach((v) =>
         {
