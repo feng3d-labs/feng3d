@@ -6,7 +6,7 @@
  * - 在 diffuse 之后插入 **splat 纹理混合**（`terrainMethod`）；
  * - **不含**环境反射步骤（地形无 envmap）。
  *
- * splat 混合对照 `src/shaders/modules/terrainDefault_pars_frag.glsl`：
+ * splat 混合对照 `docs/archive/shaders/feng3d/shaders/modules/terrainDefault_pars_frag.glsl`：
  * 权重图 RGB 依次把三层 splat 按 `u_splatRepeats.y/z/w` 缩放的 UV 混合进来。
  * 非均匀控制流下用 `textureLod`（lod=0）替代 `textureSample`。
  */

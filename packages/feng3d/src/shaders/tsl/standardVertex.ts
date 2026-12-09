@@ -1,8 +1,9 @@
 /**
  * 标准材质顶点着色器（TSL 版；标准/地形材质共用，含蒙皮变体）。
  *
- * 语义与迁移前的内联 WGSL 逐行一致（从 standard.vertex.glsl + vertex modules 翻译：
- * position_vert → worldposition_vert → project_vert → normalmap_vert），
+ * 语义与迁移前的内联 WGSL 逐行一致（从 `standard.vertex.glsl` + vertex modules 翻译：
+ * position_vert → worldposition_vert → project_vert → normalmap_vert；这些历史 GLSL 样本
+ * 已归档到 `docs/archive/shaders/feng3d/`，见该目录 README 的映射表），
  * 输出 worldPosition / worldNormal / worldTangent / worldBitangent / uv / color / shadowPos。
  *
  * 蒙皮变体（issue #337）：顶点输入多 4 个骨骼属性（两组 JOINTS/WEIGHTS，每顶点最多 8 根骨骼），

@@ -244,7 +244,7 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 | 1 | **异常安全**：`noMutationCount`/`batchRun` 无 `try/finally`，一次 submit 异常 → 变更计数永久关闭 → 渲染永久冻结 | 所有作用域守卫强制 `try/finally`；异常路径纳入单测；机制级"故障恢复"而非静默降级 | 自研（P0） |
 | 2 | **tree-shaking 冲突**：`registerLogic` 是 import 副作用（存量）；~~`logic.ts:62-63` 模块级 `new Map()`/`new WeakMap()`~~、~~`Ticker.ts:317` 顶层自启动~~ **已修（#88，CI 门禁）** | 零模块级副作用；缓存 lazy-init；可选特性一律 `() => import(...)`；显式 `registerXXX` 入口 | **Babylon Lite** |
 | 3 | **循环依赖**：`feng3d` ↔ `particlesystem`/`terrain`；`math` → `objectview` | 依赖方向铁律 + 把交叉依赖的类型/工具下沉到 Layer 0；`oav` 元数据改由对象自身声明 | **Babylon Lite**（One-Way Data Ownership）/ **PlayCanvas**（目录约束） |
-| 4 | **着色器双份人工维护**：79 个 `.glsl` 作为"翻译源" + WGSL 手写内联在 7 个材质类 | **收编 `@feng3d/tsl`**（v0.2.0，320 单测全绿），实现单源生成 GLSL + WGSL | 同 three.js TSL / Babylon 自动转换链 |
+| 4 | **着色器双份人工维护**：79 个 `.glsl` 作为"翻译源" + WGSL 手写内联在 7 个材质类（**`.glsl` 已归档到 [archive/shaders/](./archive/shaders/README.md)，#885**） | **收编 `@feng3d/tsl`**（v0.2.0，320 单测全绿），实现单源生成 GLSL + WGSL | 同 three.js TSL / Babylon 自动转换链 |
 | 5 | **类型安全被削弱**：`feng3d/tsconfig.json` 关闭 `strictNullChecks`/`noImplicitAny`/`strictFunctionTypes`/`noImplicitThis`；~~`logic()` 声明非空却返回 `null`~~ **已修（#92）** | 先修 `logic()` 的可空语义（返回 `Logic \| null` + 调用方显式处理），再分模块开启 `strictNullChecks` | 三家均严格类型（Babylon Lite 强制 strict） |
 | 6 | **资源生命周期**：~~refcount 未实现；仅 `WGPUTexture` 真 `destroy()`，其余只删缓存；无释放时机保证~~ **已修（#89）** | 显式 refcount + **deferred release**（等 `queue.submit()` 之后统一销毁） | **Babylon.js** |
 | 7 | **文档漂移**：DESIGN 写目标态、PLAN 混历史与现状、`webgpu/docs/` 未同步、AGENTS 第 7 章记录了已废弃的 submodule 时代 | 现状/目标分离 + 每章 status 标签 + 脚本校验（§5） | **Babylon Lite**（GUIDANCE 不可变 + parity 强制） |
@@ -372,7 +372,7 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 | `packages/tsl` 收进主仓（与其它 21 个包同等待遇） | ✅ 已达成（#709）：workspace 成员（第 22 个包）；R1 分层（Layer 0）与 R6 strict 清单已登记；lint 0 问题；320 用例随根 `vitest run`；纳入 `types:packages` / `build:packages` / `release:dry-run`（公共包 20 → 21） | workspace 识别、`tsc` 通过、纳入 lint/测试 |
 | 选 1 个材质试点（建议 `NormalMaterial`，着色器最短） | ✅ 已达成（#711 试点批） | 试点材质改用 TSL 生成，**渲染像素级一致**（见下方实测结论） |
 | 逐个材质迁移（7 个材质 + shadow/common 模块） | ✅ **已达成**（#711）：7 个材质全部迁完，**`packages/feng3d/src/**/*.wgsl.ts` 归零**（0 个残留） | 每迁移一个，e2e 基线验证 + 删除对应的手写 WGSL |
-| GLSL 源文件降级为"参考样本"并从构建路径移除 | ✅ **已完成**（#713 / #85）：全仓 79 个 `.glsl` 无代码读取，已从 feng3d 发布包排除，且**每个文件首行已标注「历史参考样本」**（不参与构建 / 不进入发布包 / 不作为翻译基准）；整体归档到 `docs/archive/` 由 #885 跟踪 | 仓库不再有必须人工保持同步的两份着色器；发布包不含 `.glsl` |
+| GLSL 源文件降级为"参考样本"并从构建路径移除 | ✅ **已完成**（#713 / #85，归档 #885）：全仓 79 个 `.glsl` 无代码读取，已从 feng3d 发布包排除，且**每个文件首行已标注「历史参考样本」**（不参与构建 / 不进入发布包 / 不作为翻译基准）；**已整体 `git mv` 到 [`docs/archive/shaders/`](./archive/shaders/README.md)（#885），并附「`.glsl` → TSL 源」映射表** | 仓库不再有必须人工保持同步的两份着色器；发布包不含 `.glsl`；`packages/feng3d/src` 下 `.glsl` 为 0 |
 | TSL 能力扩展：compute / storage buffer / 原子操作 | ✅ **已完成**（#710）：入口、storage、内置变量、同步、工作组共享内存、原子操作及迁移所需语句形式均已实现，并用于 bitonic compute 着色器迁移 | 所需 TSL 能力有实现及消费者 |
 | `packages/webgpu/examples` 的 71 个 `.wgsl` 全部 TSL 化 | ⏹️ **范围调整**（#712）：47 个已迁为 `*.tsl.ts`；余 24 个经负责人决定不迁，与 TSL 版双轨并存（约定见 `AGENTS.md` §9） | 按确认后的范围验收，不要求手写 WGSL 归零 |
 

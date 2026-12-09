@@ -167,7 +167,7 @@ src/
 ├── animators/        # skeleton/（Skeleton / SkinnedMeshRenderer）
 ├── textures/         # TextureResource / createTexture
 ├── audio/ skybox/    # AudioSource / AudioListener、SkyBox
-├── shaders/          # 内联 WGSL（由同目录 *.glsl 翻译而来）
+├── shaders/          # TSL 着色器（tsl/）+ 粒子着色器（历史 GLSL 样本见 docs/archive/shaders/）
 ├── test/             # 测试辅助（webgpu-stub / reactiveGeometryTest）
 └── utils/            # Ticker / Stats / Uuid / ImageUtil / FunctionWarp / RegExps / ObjectViewDefinitions
 ```

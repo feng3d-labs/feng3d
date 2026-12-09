@@ -30,7 +30,7 @@ WebGPU 默认 `maxVertexBuffers = 8`，而顶点缓冲按"属性数据对象"（
 
 ## 已明确的边界与欠账
 
-- **法线不参与蒙皮**：与 GLSL 旧源 `skeleton_pars_vert.glsl` 一致，只蒙皮位置。
+- **法线不参与蒙皮**：与 GLSL 旧源 [`skeleton_pars_vert.glsl`](./archive/shaders/feng3d/shaders/modules/skeleton_pars_vert.glsl) 一致，只蒙皮位置。
   严格来说蒙皮旋转（尤其非均匀缩放）下法线应使用骨骼矩阵的逆转置 3×3 变换；
   当前实现不做，因此蒙皮大形变时光照沿用绑定姿态法线。
   改成蒙皮法线会改变既有场景的逐像素结果，需单独一批并重跑可视基线。
