@@ -1,0 +1,36 @@
+// 示例的「配置对齐后」类型检查口径——**不接入 CI**（issue #587）。
+//
+// 背景：`tsc -p packages/webgpu/examples/tsconfig.json --noEmit` 实测 230 条 error TS
+// （2026-12-10，typescript@6.0.3），其中 230 - 128 = 102 条**不是示例的代码债**，
+// 而是下面两项配置漂移。本文件把这两项对齐，让后面的 128 条成为可评估的真实基线。
+//
+// 与原 `tsconfig.json` 的差别只有两项：
+//
+//   1. `strictPropertyInitialization: false`
+//      `packages/webgpu/tsconfig.json` 与 `packages/tsl/tsconfig.json` 都显式写了 false；
+//      本示例配置没写，而 typescript@6.0.3 在未显式关闭时按开启处理（实测：显式
+//      `"strict": false` 后相关 TS2564 全消），于是被 import 的 `webgpu/src/caches/*`（35 条）
+//      与 `tsl/src/*`（59 条）报出 94 条 TS2564。它们在各包自己的 `tsc` 下都是 0 错误。
+//
+//   2. `lib: ["es2023", "dom"]`（原为 es6 + es2020）
+//      不够用的三处：`toReversed` / `toSorted`（es2023，`reactivity` 2 条 TS2550）、
+//      `WeakRef`（es2021，`webgpu` 4 条 TS2304）、`new Error(msg, { cause })`
+//      （es2022，`webgpu` 2 条 TS2554）。各包的 lib 是 `["ESNext", "DOM", "DOM.Iterable"]`，
+//      提到 es2023 只是与它们对齐，不是放宽。
+//
+// 用法（只读测量，不改原配置语义、不改任何进 CI 的命令）：
+//
+//     node ./node_modules/typescript/bin/tsc -p packages/webgpu/examples/tsconfig.typecheck.json --noEmit
+//
+// 实测：230 → 128 条，且 128 条全部落在 `packages/webgpu/examples/src`。
+// 读数、根因分类与「怎样分批才进得了 CI」见 docs/CI.md §1.2。
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "strictPropertyInitialization": false,
+        "lib": [
+            "es2023",
+            "dom"
+        ]
+    }
+}
