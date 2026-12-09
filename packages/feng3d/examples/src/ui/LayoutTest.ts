@@ -12,7 +12,8 @@ import { TextStyle } from '@feng3d/ui';
  * 造一个 UI 元素的组件数据：布局 + 2D 变换 + 画布渲染器。
  *
  * 三个组件缺一不可：
- * - `TransformLayout` 决定位置 / 尺寸 / 锚点（**必须显式声明**，见 issue #729）；
+ * - `TransformLayout` 决定位置 / 尺寸 / 锚点（这里显式声明；也可以只声明 `Transform2D`，
+ *   由它在 init 时把已声明字段首帧对齐进新建的布局组件，见 issue #729）；
  * - `Transform2D` 把布局结果写进 UI 材质的 `u_rect`；
  * - `CanvasRenderer` 才是"可渲染"组件（UI Pass 收集的是它）。
  *
@@ -131,7 +132,7 @@ const view = buildView(webgpuCanvas, 'Transform2D / TransformLayout —— 锚�
     'min == max：点锚点（size 生效）',
     'min != max：拉伸（size 由锚点区间减边距）',
     'pivot：自身中心点（0=左上，1=右下）',
-    'Transform2D 字段靠变化驱动镜像（#729）',
+    'Transform2D 已声明字段首帧对齐进布局（#729）',
 ], [
     uiObject('Panel', [
         ...uiComponents({ x: 380, y: 280 }, { x: 205, y: 0 }),
