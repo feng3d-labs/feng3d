@@ -387,6 +387,50 @@ await check('view.probe 报出画面有内容', async () =>
     assert(probe.uniqueColors > 1, `画面不应是纯色，uniqueColors=${probe.uniqueColors}`);
 });
 
+await check('默认地面网格有抗锯齿线且不产生纯白散点', async () =>
+{
+    const cube = await call('scene.find', { name: 'Cube' });
+    const plane = await call('scene.find', { name: 'Plane' });
+    const cubeId = cube.matched?.[0]?.id;
+    const planeId = plane.matched?.[0]?.id;
+    assert(cubeId && planeId, '默认场景应包含 Cube 与 Plane');
+
+    let probe;
+    try
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: false });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: false });
+        probe = await call('view.probe', {
+            region: { x: 220, y: 120, width: 440, height: 220 },
+            colors: 40,
+        });
+    }
+    catch (error)
+    {
+        if (error.message.includes('WebGPU'))
+        {
+            console.log('     ⚠️ 跳过：当前环境无可用 WebGPU（网格像素判据需要 GPU）');
+
+            return;
+        }
+        throw error;
+    }
+    finally
+    {
+        await call('scene.set', { objectId: cubeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+        await call('scene.set', { objectId: planeId, path: 'activeSelf', value: true }).catch(() => { /* 尽力恢复 */ });
+    }
+
+    assert(
+        probe.maxLuminance < 0.8,
+        `隐藏场景物体后，地面网格不应产生纯白散点：maxLuminance=${probe.maxLuminance}，主色=${JSON.stringify(probe.dominantColors)}`,
+    );
+    assert(
+        probe.nonDominantRatio > 0.001,
+        `网格仍应可见：nonDominantRatio=${probe.nonDominantRatio}`,
+    );
+});
+
 // ---------------------------------------------------------------------------
 // 清理
 // ---------------------------------------------------------------------------

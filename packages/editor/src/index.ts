@@ -28,6 +28,7 @@ export * from './feng3d/hierarchy/HierarchyNode';
 export * from './feng3d/hierarchy/Hierarchy';
 export * from './feng3d/scene/SceneRotateTool';
 export * from './feng3d/GroundGrid';
+export * from './feng3d/GroundGridMaterial';
 export * from './feng3d/EditorView';
 export * from './feng3d/EditorComponent';
 export * from './feng3d/Feng3dScreenShot';

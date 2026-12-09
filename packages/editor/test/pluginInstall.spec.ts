@@ -62,7 +62,7 @@ describe('清单 → 引擎注册表（Logic）', () =>
 
         const declared = LOGIC_PLUGINS.flatMap((plugin) => plugin.contributes.logics ?? []);
 
-        expect(declared.length).toBe(23);
+        expect(declared.length).toBe(24);
 
         // 行为判据而不是"看清单里写了几个"：未注册的类型 `logic()` 会返回 null
         // （见 packages/reactivity/src/logic.ts）。构造需要的字段由各 Logic 自己补默认值，
@@ -190,7 +190,7 @@ describe('内置插件的总量基线', () =>
         expect(table.plugins.length).toBe(BUILTIN_PLUGINS.length);
         expect(table.panels.length).toBe(6);
         expect(table.sceneOverlays.length).toBe(1);
-        expect(table.logics.length).toBe(23);
+        expect(table.logics.length).toBe(24);
         expect(table.typeAttributeViews.length).toBe(16);
     });
 });

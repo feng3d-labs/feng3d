@@ -7,6 +7,7 @@ import { pointLightIconLogic } from '../scripts/PointLightIcon';
 import { spotLightIconLogic } from '../scripts/SpotLightIcon';
 import { editorComponentLogic } from '../feng3d/EditorComponent';
 import { groundGridLogic } from '../feng3d/GroundGrid';
+import { groundGridMaterialLogic } from '../feng3d/GroundGridMaterial';
 import { mrsToolLogic } from '../feng3d/mrsTool/MRSTool';
 import { mToolLogic } from '../feng3d/mrsTool/MTool';
 import { rToolLogic } from '../feng3d/mrsTool/RTool';
@@ -87,6 +88,7 @@ export const EDITOR_OBJECTS_PLUGIN: EditorPluginManifest = {
         logics: [
             { name: 'EditorComponent', logic: editorComponentLogic },
             { name: 'GroundGrid', logic: groundGridLogic },
+            { name: 'GroundGridMaterial', logic: groundGridMaterialLogic },
             { name: 'SceneRotateTool', logic: sceneRotateToolLogic },
         ],
     },
