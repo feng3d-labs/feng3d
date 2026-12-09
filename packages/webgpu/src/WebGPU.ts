@@ -38,6 +38,18 @@ interface CanvasTextureView
 }
 
 /**
+ * 自动重建的防风暴窗口（毫秒）。
+ *
+ * 设备丢失（GPU 进程崩溃 / 驱动重置）后重建是正确行为，但如果适配器已彻底不可用，
+ * 每次重建得到的新设备都会立刻再丢——不设上限就成了重建风暴。窗口内最多重建
+ * {@link MAX_AUTO_REBUILDS_PER_WINDOW} 次，超限后停止自动重建、等外部显式 `init()`。
+ */
+const AUTO_REBUILD_WINDOW_MS = 30_000;
+
+/** 自动重建窗口内允许的最大重建次数。 */
+const MAX_AUTO_REBUILDS_PER_WINDOW = 3;
+
+/**
  * WebGPU
  */
 export class WebGPU
@@ -47,32 +59,153 @@ export class WebGPU
      */
     async init(options?: GPURequestAdapterOptions, descriptor?: GPUDeviceDescriptor)
     {
-        const r_this = reactive(this as WebGPU);
+        const device = await getGPUDevice(options, descriptor);
 
-        r_this.device = await getGPUDevice(options, descriptor);
-        // 未捕获的 WebGPU 验证错误默认只在 devtools 内部记录，业务侧看不到任何提示；
-        // 这里统一转成 console.error，便于定位管线/绑定/绘制问题。
-        this.device?.addEventListener('uncapturederror', (ev) =>
-        {
-            console.error(`WebGPU 未捕获错误：${(ev as GPUUncapturedErrorEvent).error.message}`);
-        });
-        //
-        this.device?.lost.then(async (info) =>
-        {
-            console.error(`WebGPU device was lost: ${info.message}`);
+        // 显式初始化成功：重置自动重建的防风暴计数，重新给满额度
+        this._rebuildWindowStart = 0;
+        this._rebuildsInWindow = 0;
 
-            // 'reason' will be 'destroyed' if we intentionally destroy the device.
-            if (info.reason !== 'destroyed')
-            {
-                // try again
-                r_this.device = await getGPUDevice(options, descriptor);
-            }
-        });
+        this.bindDevice(device, options, descriptor);
 
         return this;
     }
 
     device!: GPUDevice;
+
+    /**
+     * 已挂载 `uncapturederror` 监听的设备。
+     *
+     * 用 `WeakSet` 而不是数组：同一设备重复 `init()`（或重复绑定）时不会重复挂监听，
+     * 且设备被替换后无需手动清理、不会阻止旧设备回收。
+     */
+    private _listenedDevices = new WeakSet<GPUDevice>();
+
+    /**
+     * 已挂载 `lost` 监听的设备（判据同上：同一设备只挂一次）。
+     */
+    private _lostHandlerDevices = new WeakSet<GPUDevice>();
+
+    /** 当前自动重建窗口的起始时间戳（毫秒，0 表示尚无窗口）。 */
+    private _rebuildWindowStart = 0;
+
+    /** 当前自动重建窗口内已执行的重建次数。 */
+    private _rebuildsInWindow = 0;
+
+    /**
+     * 绑定设备：写入 `device` 字段并挂载监听。
+     *
+     * 首次 `init()` 与设备丢失后的自动重建都走这里——重建后的新设备因此会**重新挂上**
+     * `lost` 监听（issue #154：旧实现只在 `init()` 内挂一次，第二次丢失就不会再重建）。
+     */
+    private bindDevice(device: GPUDevice, options?: GPURequestAdapterOptions, descriptor?: GPUDeviceDescriptor)
+    {
+        const r_this = reactive(this as WebGPU);
+
+        r_this.device = device;
+
+        this.installDeviceListeners(device, options, descriptor);
+    }
+
+    /**
+     * 为设备挂载设备级监听（`uncapturederror` + `lost`）。
+     */
+    private installDeviceListeners(device: GPUDevice, options?: GPURequestAdapterOptions, descriptor?: GPUDeviceDescriptor)
+    {
+        if (!this._listenedDevices.has(device))
+        {
+            this._listenedDevices.add(device);
+
+            // 未捕获的 WebGPU 验证错误默认只在 devtools 内部记录，业务侧看不到任何提示；
+            // 这里统一转成 console.error，便于定位管线/绑定/绘制问题。
+            device.addEventListener('uncapturederror', (ev) =>
+            {
+                console.error(`WebGPU 未捕获错误：${(ev as GPUUncapturedErrorEvent).error.message}`);
+            });
+        }
+
+        this.installLostHandler(device, options, descriptor);
+    }
+
+    /**
+     * 为设备挂载 `lost` 监听。**可重复调用**：同一设备只会挂一次
+     * （重复挂载会让一次丢失触发多次重建，是重建风暴的另一种来源）。
+     */
+    private installLostHandler(device: GPUDevice, options?: GPURequestAdapterOptions, descriptor?: GPUDeviceDescriptor)
+    {
+        if (this._lostHandlerDevices.has(device)) return;
+
+        this._lostHandlerDevices.add(device);
+
+        device.lost.then((info) =>
+        {
+            // 回调内再抛出会变成 unhandled rejection（例如重建时 `requestDevice` 失败），
+            // 这里统一兜住并如实报告，不让它扩散成错误风暴。
+            void this.handleDeviceLost(device, info, options, descriptor).catch((e) =>
+            {
+                console.error('WebGPU 设备重建失败：', e);
+            });
+        });
+    }
+
+    /**
+     * 处理设备丢失。
+     *
+     * 语义：
+     * 1. `reason === 'destroyed'` 是**用户主动销毁**，不重建（保持原有语义）；
+     * 2. 丢弃过期的丢失事件：设备已被替换（并发 `init()`）或实例已 `destroy()`；
+     * 3. 自动重建受防风暴窗口限制（见 {@link AUTO_REBUILD_WINDOW_MS}），超限后停止并报错；
+     * 4. 重建是异步的，期间当前设备可能已被替换或置空——重建完成后再核对一次身份，
+     *    不匹配就销毁新设备，避免覆盖别人的设备或让已销毁的实例"复活"。
+     */
+    private async handleDeviceLost(
+        device: GPUDevice,
+        info: GPUDeviceLostInfo,
+        options?: GPURequestAdapterOptions,
+        descriptor?: GPUDeviceDescriptor,
+    )
+    {
+        console.error(`WebGPU device was lost: ${info.message}`);
+
+        // 'reason' will be 'destroyed' if we intentionally destroy the device.
+        if (info.reason === 'destroyed') return;
+
+        // 过期事件：该设备已不是当前设备（已被重建或 destroy 置空）
+        if (this.device !== device) return;
+
+        // 防重建风暴：滚动窗口内限制自动重建次数
+        const now = Date.now();
+
+        if (now - this._rebuildWindowStart > AUTO_REBUILD_WINDOW_MS)
+        {
+            this._rebuildWindowStart = now;
+            this._rebuildsInWindow = 0;
+        }
+
+        if (this._rebuildsInWindow >= MAX_AUTO_REBUILDS_PER_WINDOW)
+        {
+            console.error(
+                `WebGPU 设备在 ${AUTO_REBUILD_WINDOW_MS / 1000}s 内已自动重建 ${this._rebuildsInWindow} 次仍未稳定，`
+                + '已停止自动重建；请修复 GPU 环境后重新初始化。',
+            );
+
+            return;
+        }
+
+        this._rebuildsInWindow++;
+
+        // try again
+        const newDevice = await getGPUDevice(options, descriptor);
+
+        // 重建期间当前设备已被替换（并发 init）或实例被 destroy()：丢弃这个新设备
+        if (this.device !== device)
+        {
+            newDevice.destroy();
+
+            return;
+        }
+
+        this.bindDevice(newDevice, options, descriptor);
+    }
 
     private _canvasContext: CanvasContext;
     private _canvasTextureView: CanvasTextureView;
