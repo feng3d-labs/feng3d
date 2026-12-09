@@ -13,6 +13,11 @@
  *   - import 的模块解析不到（Could not resolve）
  *   - html 引用的 .ts 入口不存在
  *
+ * 扫描范围是**示例站点的全部入口页**：根级 `*.html`（如 `examples/index.html`）与
+ * `src/**\/*.html`（各示例页），不含 `out/`（历史编译产物）与 `node_modules/`。
+ * 根级页面早年漏扫，于是 `webvr_cubes.html` 指向不存在的 `out/vr/*.js` 长期无人报
+ * （issue #591）——这就是「入口页」与「被扫描的入口页」两套清单的代价。
+ *
  * 用法：node scripts/check-examples-imports.mjs [--dir packages/feng3d/examples]
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -60,7 +65,15 @@ const feng3dSourceResolve = {
 /** 收集 html 引用的脚本入口（相对 examples 根） */
 function collectHtmlEntries()
 {
-    const htmls = fg.sync(['index.html', 'src/**/*.html'], { cwd: examplesDir, absolute: true });
+    // 根级 `*.html` 是入口页的一部分（`examples/index.html` 即示例索引页），必须与 `src/**/*.html` 同等扫描；
+    // 生成物目录与依赖目录放不进入口表，排除掉以免「编译产物里的旧页面」把门禁变成假失败。
+    const htmls = [
+        ...new Set(fg.sync(['*.html', 'src/**/*.html'], {
+            cwd: examplesDir,
+            absolute: true,
+            ignore: ['**/out/**', '**/node_modules/**'],
+        })),
+    ];
     const problems = [];
     const entries = new Set();
 
