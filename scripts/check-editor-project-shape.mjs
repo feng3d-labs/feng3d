@@ -14,12 +14,19 @@
  * - **决策 16**：`feng3d.project.json` 与 `package.json` **不合并** —— 前者是编辑器元数据
  *   （名称 / 入口场景 / 启用插件 / 构建覆盖），后者是工程的依赖与脚本。
  *
- * ## 判据（三条，**两向都验**）
+ * ## 判据（四条，**两向都验**）
  *
  * 1. 模板目录里**同时**有 `package.json` 与 `feng3d.project.json`，且都能 `JSON.parse`；
  * 2. `package.json` 里有 `scripts.build`（决策 13：构建命令由项目自己给）；
  * 3. **接线**：`EditorRS.ts` 的 `templateurls` 里**列了**这两个文件 ——
- *    模板文件存在、但清单没列，等于新项目里不会有它们（"文件有了、却没人写"是最容易漏的一向）。
+ *    模板文件存在、但清单没列，等于新项目里不会有它们（"文件有了、却没人写"是最容易漏的一向）；
+ * 4. **反向接线**：`templateurls` 里列出的**每个源文件都必须真实存在** ——
+ *    清单列了、磁盘上没有，`writeTemplateFiles()` 就会在 `loader.loadText` 处 reject，
+ *    新建 / 升级项目整条 `Promise.all` 直接失败（#619 就是这么断的：模板删了 `libs/`，
+ *    清单还列着 6 条）。
+ *
+ * 另外守一条**最小可运行**：模板 `index.html` 必须提供 `app.js` 要的 `<canvas id="webgpu">`，
+ * 否则新建项目启动即抛错。
  *
  * 另有**判据自证**（照 issue #652 做法）：判据函数喂正 / 负样例，判据写错时不会静默全绿。
  *
@@ -93,6 +100,69 @@ function templateLists(source, name)
 }
 
 /**
+ * 从 `EditorRS.ts` 源码里取出 `templateurls` 的**源路径**（清单第一项）。
+ *
+ * 只认 `['./resource/template/<相对路径>', …]` 这种行；注释掉的行先被砍掉，
+ * 所以"注释里提过"不会被误当成一条真实条目。
+ *
+ * @param {string} source `EditorRS.ts` 源码
+ * @returns {string[]} 模板内相对路径
+ */
+function templateSourceUrls(source)
+{
+    const urls = [];
+
+    for (const line of source.split('\n'))
+    {
+        const match = line.replace(/\/\/.*$/, '').match(/'\.\/resource\/template\/([^']+)'/);
+
+        if (match) urls.push(match[1]);
+    }
+
+    return urls;
+}
+
+/**
+ * 反向判据的判据函数：`templateurls` 列出的每个源文件都必须真实存在。
+ *
+ * 这条判据补的是"只验单向"的漏：`templateLists()` 只验"应有的文件被列进清单"，
+ * 却没人验"清单列出的文件真的在"——于是模板删掉 `libs/` 之后，清单里那 6 条源路径
+ * 长期悬空，而 `writeTemplateFiles()` 逐项 `loader.loadText(url)`，失败即 reject，
+ * 新建 / 升级项目整条 `Promise.all` 直接失败（#619）。
+ *
+ * @param {string} source `EditorRS.ts` 源码
+ * @param {(name: string) => boolean} exists 模板目录里是否存在该相对路径
+ * @returns {string[]} 问题清单（空 = 通过）
+ */
+function checkTemplateSources(source, exists)
+{
+    const urls = templateSourceUrls(source);
+
+    // 解析不到 = 判据空转，必须报（"0 项全过"是最危险的绿色）
+    if (urls.length === 0) return ['没能从 `EditorRS.ts` 的 `templateurls` 里解析出任何模板源路径（解析口径过期？）'];
+
+    return urls
+        .filter((name) => !exists(name))
+        .map((name) => `\`templateurls\` 列了 \`${name}\`，但模板目录里没有它（\`loadText\` 会 reject，新建/升级项目直接失败）`);
+}
+
+/**
+ * `index.html` 必须给 `app.js` 提供渲染画布。
+ *
+ * `app.js` 里写着 `if (!canvas) throw new Error('需要一个 <canvas id="webgpu">…')`，
+ * 模板没有画布时新建项目**启动即失败**——而"文件都在"这类判据照样全绿（#619）。
+ *
+ * @param {string} html 模板 `index.html` 文本
+ * @returns {string[]} 问题清单（空 = 通过）
+ */
+function checkTemplateCanvas(html)
+{
+    return /<canvas[^>]*\bid=["']webgpu["'][^>]*>/.test(html)
+        ? []
+        : ['模板 `index.html` 里没有 `<canvas id="webgpu">`（`app.js` 启动时会直接抛错）'];
+}
+
+/**
  * 判据 4 的判据函数：模板 `tsconfig.json` 是否已经改成"`include` 通配、不回写"。
  *
  * 三条各自对应一个**旧形态的标志**：
@@ -148,6 +218,50 @@ const SELF_CHECKS = [
         title: '清单里只有注释提到它 → 不认',
         run: () => templateLists("// ['./resource/template/feng3d.project.json', 'feng3d.project.json'],", 'feng3d.project.json'),
         expect: false,
+    },
+    {
+        title: '清单里列的源文件都存在 → 不报',
+        run: () => checkTemplateSources(
+            "const templateurls = [\n    ['./resource/template/app.js', 'app.js'],\n];",
+            () => true,
+        ).length === 0,
+        expect: true,
+    },
+    {
+        title: '清单里列了不存在的 `libs/feng3d.js` → 指名报（#619 的原始症状）',
+        run: () =>
+        {
+            const problems = checkTemplateSources(
+                "const templateurls = [\n    ['./resource/template/app.js', 'app.js'],\n    ['./resource/template/libs/feng3d.js', 'libs/feng3d.js'],\n];",
+                (name) => name !== 'libs/feng3d.js',
+            );
+
+            return problems.length === 1 && problems[0].includes('libs/feng3d.js');
+        },
+        expect: true,
+    },
+    {
+        title: '清单里一条都解析不出来 → 报（防空转）',
+        run: () => checkTemplateSources('const templateurls = [];', () => true).length === 1,
+        expect: true,
+    },
+    {
+        title: '注释掉的悬空条目 → 不报',
+        run: () => checkTemplateSources(
+            "// ['./resource/template/libs/feng3d.js', 'libs/feng3d.js'],\nconst templateurls = [\n    ['./resource/template/app.js', 'app.js'],\n];",
+            () => true,
+        ).length === 0,
+        expect: true,
+    },
+    {
+        title: '模板 index.html 有 `<canvas id="webgpu">` → 不报',
+        run: () => checkTemplateCanvas('<body><canvas id="webgpu" style="width: 100%"></canvas></body>').length === 0,
+        expect: true,
+    },
+    {
+        title: '模板 index.html 没有画布 → 报',
+        run: () => checkTemplateCanvas('<body><script type="module" src="/app.js"></script></body>').length === 1,
+        expect: true,
     },
     {
         title: 'tsconfig 走 include 通配 → 不报',
@@ -220,6 +334,12 @@ const editorRsSource = readFileSync(EDITOR_RS, 'utf8');
 const wiringProblems = REQUIRED.filter((name) => !templateLists(editorRsSource, name))
     .map((name) => `\`EditorRS.ts\` 的 \`templateurls\` 没列 \`${name}\`（模板有了、新项目里也不会有）`);
 
+// 反向：清单里列出的每个源文件必须真实存在（#619 就是只验单向漏掉的）
+const sourceProblems = checkTemplateSources(
+    editorRsSource,
+    (name) => existsSync(resolve(TEMPLATE_DIR, name)),
+);
+
 console.log('');
 console.log('--- 判据 ---');
 
@@ -235,8 +355,12 @@ if (tsconfigProblems.length === 0) console.log('  PASS  模板 tsconfig.json 走
 for (const problem of wiringProblems) console.log(`  FAIL  ${problem}`);
 if (wiringProblems.length === 0) console.log('  PASS  `templateurls` 列了这两个文件（接线没断）');
 
-const failed = fileProblems.length + (buildProblem ? 1 : 0) + tsconfigProblems.length + wiringProblems.length;
-const total = SELF_CHECKS.length + 4;
+for (const problem of sourceProblems) console.log(`  FAIL  ${problem}`);
+if (sourceProblems.length === 0) console.log('  PASS  `templateurls` 里每一项源文件都真实存在（清单没有悬空项）');
+
+const failed = fileProblems.length + (buildProblem ? 1 : 0) + tsconfigProblems.length
+    + wiringProblems.length + sourceProblems.length;
+const total = SELF_CHECKS.length + 5;
 
 console.log('');
 console.log(`共 ${total} 项：通过 ${total - failed - selfFailed}，失败 ${failed + selfFailed}`);
@@ -443,6 +567,10 @@ if (/new feng3d\.View\s*\(/.test(templateAppSource)) appProblems.push('还有 ne
 if (/project\.js/.test(templateAppSource)) appProblems.push('还在提 project.js');
 
 if (appProblems.length > 0) dirProblems.push(`模板 app.js 不是「ESM + npm 依赖」形态：${appProblems.join('；')}`);
+
+// **模板最小可运行**：`app.js` 要求一个 `<canvas id="webgpu">`，`index.html` 必须给（#619：
+// 模板此前一个画布都没有，新建项目启动即抛 "需要一个 <canvas id=\"webgpu\">"）。
+dirProblems.push(...checkTemplateCanvas(readFileSync(resolve(TEMPLATE_DIR, 'index.html'), 'utf8')));
 
 if (!entryScene.startsWith('scenes/'))
 {

@@ -5,19 +5,21 @@ import type { EditorCache } from '../caches/Editorcache';
 import { callHost, probeHost } from '../bridge/hostCall';
 import { HostFS } from './HostFS';
 
-// 使用相对路径，与 index.html 处于同一层级
-const templateurls: [string, string, boolean?][] = [
+/**
+ * 模板文件清单：`[模板内相对路径, 项目内目标路径, 是否只在新建时写入]`。
+ *
+ * **每一项的源路径都必须真实存在**：`writeTemplateFilesTo()` 会逐项 `loadText`，
+ * 而加载失败是 reject —— `Promise.all` 会让"新建 / 升级项目"整条失败。
+ * 模板现代化（2026-10-05）之后 `libs/` 快照已删、依赖走 `package.json`，
+ * 清单里那 6 条 `libs/*` 曾长期留着（#619），所以反向校验由
+ * `scripts/check-editor-project-shape.mjs` 与单测共同守着。
+ */
+export const templateurls: [string, string, boolean?][] = [
     ['./resource/template/.vscode/settings.json', '.vscode/settings.json'],
     ['./resource/template/app.js', 'app.js'],
     ['./resource/template/index.html', 'index.html'],
     ['./resource/template/tsconfig.json', 'tsconfig.json'],
     ['./resource/template/scenes/default.scene.json', 'scenes/default.scene.json'],
-    ['./resource/template/libs/feng3d.js', 'libs/feng3d.js'],
-    ['./resource/template/libs/feng3d.d.ts', 'libs/feng3d.d.ts'],
-    ['./resource/template/libs/cannon.js', 'libs/cannon.js'],
-    ['./resource/template/libs/cannon.d.ts', 'libs/cannon.d.ts'],
-    ['./resource/template/libs/cannon-plugin.js', 'libs/cannon-plugin.js'],
-    ['./resource/template/libs/cannon-plugin.d.ts', 'libs/cannon-plugin.d.ts'],
     // 【#274 新增·用户所有物】第三个元素 `true` = **只在新项目里写一次**：
     // 升级项目时**不覆盖**（用户会自己改依赖 / 入口场景 / 构建配置，理由见 `writeTemplateFiles`）。
     //
@@ -28,6 +30,53 @@ const templateurls: [string, string, boolean?][] = [
     ['./resource/template/feng3d.project.json', 'feng3d.project.json', true],
     ['./resource/template/vite.config.js', 'vite.config.js', true],
 ];
+
+/** 写模板用到的目标文件系统能力（`ReadWriteFS` 天然满足；抽出来便于单测注入） */
+export interface TemplateTargetFS
+{
+    /** 目标文件是否已存在（判断"只新建时写入"的那几项要不要跳过） */
+    exists(path: string): Promise<boolean>;
+
+    /** 写字符串到目标文件 */
+    writeString(path: string, content: string): Promise<void>;
+}
+
+/**
+ * 把模板文件逐个读进来、写进目标文件系统（"创建项目"与"升级项目"共用）。
+ *
+ * ## 为什么抽成独立函数
+ *
+ * 清单里只要**一项**源文件不存在，`loadText` 就会 reject，`Promise.all` 随之失败 ——
+ * 新建 / 升级项目整体失败（#619：模板早已删掉 `libs/`，清单却还列着 6 条）。
+ * 把 loader 与 FS 作为参数注入，单测就能在不碰真实 HTTP 的前提下验证
+ * "被请求的模板文件都真实存在"。
+ *
+ * ## 并发
+ *
+ * **并发**发（#274）：宿主 FS 每一次写就是两趟 HTTP，串行在这里是最贵的写法。
+ * 这些文件彼此独立（各写各的路径），并发不改变结果，只把等待叠起来。
+ * 并发建目录是安全的：`HostFS` 走 `mkdirSync(recursive)`，同目录被建两次不会失败。
+ *
+ * @param fs 目标文件系统
+ * @param loadText 读模板文本的能力（默认走编辑器页面的 `loader`）
+ */
+export async function writeTemplateFilesTo(
+    fs: TemplateTargetFS,
+    loadText: (url: string) => Promise<string> = (url) => loader.loadText(url),
+): Promise<void>
+{
+    await Promise.all(templateurls.map(async ([url, target, createOnly]) =>
+    {
+        // `createOnly` 的是**用户所有物**（#274）：`package.json` / `feng3d.project.json` /
+        // `vite.config.js` —— 用户会自己改（依赖、入口场景、构建配置），而"升级项目"
+        // 会重写全部模板文件；把这三份也覆盖回去等于**抹掉用户的改动**。
+        if (createOnly && await fs.exists(target)) return;
+
+        const content = await loadText(url);
+
+        await fs.writeString(target, content);
+    }));
+}
 
 /**
  * 编辑器资源系统
@@ -73,24 +122,12 @@ export class EditorRS extends ReadWriteRS
     /**
      * 把模板文件逐个读进来、写进当前文件系统（"创建"与"升级"走的是同一条链）。
      *
-     * **并发**发（#274）：模板有 14 个文件，而宿主 FS 每一次写就是两趟 HTTP——
-     * 串行在这里是最贵的写法。这些文件彼此独立（各写各的路径），并发不改变结果，只把等待叠起来。
-     *
-     * 并发建目录是安全的：`HostFS` 走 `mkdirSync(recursive)`，同目录被建两次不会失败。
+     * 实际逻辑在 `writeTemplateFilesTo()`：抽成独立函数是为了能被单测**注入** mock
+     * loader / 文件系统，从而钉住"清单里每一项都真实存在"（#619）。
      */
     private async writeTemplateFiles()
     {
-        await Promise.all(templateurls.map(async ([url, target, createOnly]) =>
-        {
-            // `createOnly` 的是**用户所有物**（#274）：`package.json` / `feng3d.project.json` /
-            // `vite.config.js` —— 用户会自己改（依赖、入口场景、构建配置），而"升级项目"
-            // 会重写全部模板文件；把这三份也覆盖回去等于**抹掉用户的改动**。
-            if (createOnly && await this.fs.exists(target)) return;
-
-            const content = await loader.loadText(url);
-
-            await this.fs.writeString(target, content);
-        }));
+        await writeTemplateFilesTo(this.fs);
     }
 
     /**
