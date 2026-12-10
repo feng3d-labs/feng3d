@@ -1624,7 +1624,7 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 | 文件 | 职责 |
 |---|---|
 | `.github/workflows/pr-preview.yml` | 构建并推送 `preview/pr-<号>/`，在 PR 上贴 / 更新预览评论 |
-| `.github/workflows/pr-preview-cleanup.yml` | PR 关闭立即删；每天 03:00 UTC 删超过 7 天的预览；手动触发默认 dry-run |
+| `.github/workflows/pr-preview-cleanup.yml` | 只靠每天 03:00 UTC 定时清理超过 7 天的预览（PR 关闭 / 合并不立即删）；手动触发默认 dry-run |
 | `scripts/preview-site.mjs` | 生成预览目录的 `meta.json` 与入口 `index.html`（只列真实存在的子站，转义 PR 标题） |
 | `scripts/preview-cleanup.mjs` | 清理判据（可本地干跑），单测 `scripts/test/previewCleanup.spec.ts` |
 
@@ -1657,3 +1657,7 @@ node scripts/preview-cleanup.mjs --root <目录> --now 2026-02-01T00:00:00Z --dr
 定时模式只清理 `preview/` 下**带可解析 `meta.json`** 的目录；没有 meta 的人工目录、
 `preview/` 之外的文件一律不动（`preview/demo-*` 若带 meta.json 同样按过期规则回收，
 本地 demo 验证即用这一口径）。
+
+**清理策略（2026-12-10 更新）**：只靠每天 03:00 UTC 的定时清理，删除 `builtAt` 超过 7 天的预览目录；
+**PR 关闭 / 合并不立即删除**，预览在 PR 结束后仍保留到过期。`scripts/preview-cleanup.mjs` 保留
+`--pr <号>` 的精确删除能力（手动 / 备用），但工作流不挂 `pull_request: closed` 事件。

@@ -6,11 +6,12 @@
  *
  * 方案 A 的 PR 预览产物推在 **`feng3d-labs/feng3d-previews`** 仓库的 `gh-pages` 分支：
  * 每个同仓 PR 的产物位于 `preview/pr-<号>/`（由 `.github/workflows/pr-preview.yml` 写入）。
- * 预览站本身只增不减的话会一直堆，因此这里负责两类回收：
+ * 预览站本身只增不减的话会一直堆，因此这里负责回收：
  *
- *   - **PR 关闭时立即删**：`--pr <号>` 精确删除 `preview/pr-<号>/`；
- *   - **定时兜底**：删除 `meta.json` 的 `builtAt` 超过 `--max-age-days`（默认 7）天的**预览目录**，
- *     用于兜住「PR 关闭事件丢了 / 删了目录但事件没跑」的漏网。
+ *   - **定时清理（当前唯一自动入口）**：删除 `meta.json` 的 `builtAt` 超过 `--max-age-days`
+ *     （默认 7）天的**预览目录**；
+ *   - **`--pr <号>` 精确删除**：手动 / 备用能力。按主人 2026-12-10 的口径，**PR 关闭 / 合并不立即删**，
+ *     清理工作流只挂每天 03:00 UTC 的定时任务，不挂 `pull_request: closed` 事件。
  *
  * ## 什么算「预览目录」
  *
@@ -37,7 +38,8 @@
  * # 模拟定时清理（把上限改成 3 天）
  * node scripts/preview-cleanup.mjs --root <目录> --dry-run --max-age-days 3
  *
- * # PR 关闭时精确删除（CI 用）
+ * # 手动 / 备用：按目录名精确删除某个 PR 的预览（不看 builtAt）
+ * # （当前清理策略只靠定时，PR 关闭 / 合并不立即删）
  * node scripts/preview-cleanup.mjs --root <目录> --pr 42
  * ```
  *
@@ -68,7 +70,8 @@ function printHelp()
   --root <目录>         gh-pages 检出目录（默认当前工作目录），其下应有 preview/ 子目录
   --dry-run             只列出将删除的目录，不实际删除
   --max-age-days <天数> 定时模式：builtAt 超过多少天视为过期（默认 ${DEFAULT_MAX_AGE_DAYS}；0 表示立即过期）
-  --pr <号>             PR 关闭模式：只删除 preview/pr-<号>/，不看 builtAt
+  --pr <号>             手动 / 备用：只删除 preview/pr-<号>/，不看 builtAt
+                        （当前清理策略只靠定时，PR 关闭 / 合并不立即删）
   --now <ISO8601>       把「现在」固定为指定时间（仅测试/复算用）
   -h, --help            显示本帮助
 
@@ -281,7 +284,7 @@ export function readBuiltAt(dir)
  * @param {string} options.root gh-pages 检出目录
  * @param {number} [options.maxAgeDays] 过期天数，默认 {@link DEFAULT_MAX_AGE_DAYS}
  * @param {boolean} [options.dryRun] 只列不删
- * @param {number | null} [options.pr] 只删该 PR 的目录（PR 关闭模式）
+ * @param {number | null} [options.pr] 只删该 PR 的目录（手动 / 备用；不挂在 PR 关闭事件上）
  * @param {number} [options.now] 注入「现在」（测试用）
  * @param {(...args: unknown[]) => void} [options.log] 普通日志
  * @param {(...args: unknown[]) => void} [options.warn] 告警日志
@@ -351,7 +354,7 @@ export function runCleanup({
         }
         else
         {
-            remove(name, dir, `PR #${pr} 已关闭`);
+            remove(name, dir, `手动清理 PR #${pr} 的预览`);
         }
     }
     else
@@ -393,7 +396,7 @@ export function runCleanup({
         }
     }
 
-    const mode = pr === null ? `定时清理（上限 ${maxAgeDays} 天）` : `PR #${pr} 关闭清理`;
+    const mode = pr === null ? `定时清理（上限 ${maxAgeDays} 天）` : `指定 PR 清理（手动 / 备用）`;
 
     log(
         `清理完成（${mode}${dryRun ? '，dry-run' : ''}）：`
