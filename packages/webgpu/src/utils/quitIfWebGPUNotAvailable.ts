@@ -1,6 +1,12 @@
 /**
- * Shows an error dialog if getting a adapter or device wasn't successful,
- * or if/when the device is lost or has an uncaptured error.
+ * 获取设备失败时如实报错；成功时**不挂任何监听**。
+ *
+ * 历史实现在这里给 `device.lost` / `device.onuncapturederror` 各挂了一个抛异常的回调，
+ * 于是设备丢失后的每一个未捕获错误都会变成一个 uncaught 异常（`[pageerror]` 风暴），
+ * 丢失事件本身也变成 unhandled rejection——这正是 issue #154 记录的错误风暴的一部分。
+ *
+ * 设备级监听现在由 `WebGPU.installDeviceListeners` 统一负责（未捕获错误记日志、
+ * 丢失后自动重建），这里只保留「初始化拿不到设备」这一条失败路径，避免重复挂载。
  */
 export function quitIfWebGPUNotAvailable(
     adapter: GPUAdapter | null,
@@ -11,18 +17,7 @@ export function quitIfWebGPUNotAvailable(
     {
         quitIfAdapterNotAvailable(adapter);
         fail('Unable to get a device for an unknown reason');
-
-        return;
     }
-
-    device.lost.then((reason) =>
-    {
-        fail(`Device lost ("${reason.reason}"):\n${reason.message}`);
-    });
-    device.onuncapturederror = (ev) =>
-    {
-        fail(`Uncaptured error:\n${ev.error.message}`);
-    };
 }
 
 /** Shows an error dialog if getting an adapter wasn't successful. */

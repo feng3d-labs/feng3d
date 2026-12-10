@@ -136,6 +136,12 @@ export class WGPUShaderModule
                     }
                 });
             }
+        }).catch((e) =>
+        {
+            // 设备丢失 / 被销毁时 `getCompilationInfo()` 会 reject（"Instance dropped" 一类）。
+            // 原先没有 catch，这个 rejection 会变成 unhandled rejection（issue #154 记录的错误
+            // 风暴之一）。这里如实记录一次后吞掉：着色器模块本身已创建，能编译时走上面的 then。
+            console.error('[WGSL] 获取着色器编译信息失败（设备可能已丢失）：', e);
         });
 
         this.map.set([device, code], gpuShaderModule);

@@ -92,6 +92,31 @@ export class WebGPU
     private _rebuildsInWindow = 0;
 
     /**
+     * 当前设备是否已不可用（丢失 / 提交时同步抛错）。
+     *
+     * 设备丢失后到重建完成前，命令编码会持续失败；继续每帧提交就是**错误风暴**
+     * （issue #154）。此标记让 `submit` 在设备不可用期间直接跳过，重建绑定新设备时复位。
+     */
+    private _deviceUnavailable = false;
+
+    /**
+     * 当前设备上是否已经记录过一次提交失败日志。
+     *
+     * 同一设备可能连续多帧提交失败，只报第一次，避免日志刷屏；重建新设备时复位。
+     */
+    private _submitErrorLogged = false;
+
+    /**
+     * 当前设备是否不可用（**诊断用**：丢失后重建完成前、或已 destroy() 时为 true）。
+     *
+     * 编辑器据此在设备丢失期间跳过提交并给出一次降级提示，而不是每帧抛错（issue #154）。
+     */
+    get deviceLost(): boolean
+    {
+        return !this.device || this._deviceUnavailable;
+    }
+
+    /**
      * 绑定设备：写入 `device` 字段并挂载监听。
      *
      * 首次 `init()` 与设备丢失后的自动重建都走这里——重建后的新设备因此会**重新挂上**
@@ -102,6 +127,13 @@ export class WebGPU
         const r_this = reactive(this as WebGPU);
 
         r_this.device = device;
+
+        // 新设备可用：复位设备不可用标记与「提交失败只报一次」标记（issue #154）。
+        this._deviceUnavailable = false;
+        this._submitErrorLogged = false;
+        // 新设备上还没有任何已提交内容：清空按需呈现的版本缓存，确保下一帧重新编码。
+        // 否则「重建前最后一次成功提交」的版本号会让同一 Submit 被跳过，画面停在空白。
+        this._lastSubmitVersions = new WeakMap();
 
         this.installDeviceListeners(device, options, descriptor);
     }
@@ -138,6 +170,9 @@ export class WebGPU
 
         device.lost.then((info) =>
         {
+            // 丢失事件到达即停止在该设备上提交（重建完成前每帧编码都会失败）。
+            if (this.device === device) this._deviceUnavailable = true;
+
             // 回调内再抛出会变成 unhandled rejection（例如重建时 `requestDevice` 失败），
             // 这里统一兜住并如实报告，不让它扩散成错误风暴。
             void this.handleDeviceLost(device, info, options, descriptor).catch((e) =>
@@ -259,13 +294,36 @@ export class WebGPU
     {
         const device = this.device;
 
+        // 设备缺失或已丢失：等待自动重建，期间不提交（issue #154 错误风暴的闸门）。
+        // 重建会经 bindDevice 换上新设备并复位标记，下一帧自然恢复。
+        if (!device || this._deviceUnavailable) return;
+
         // 按需呈现：版本号未变（数据无变化）则跳过编码与提交，画布保持最后呈现帧
         if (submit.version !== undefined && this._lastSubmitVersions.get(submit) === submit.version) return;
 
-        this._lastSubmitVersions.set(submit, submit.version);
         this._submitCount++;
 
-        runSubmit(device, submit, this._canvasContext);
+        try
+        {
+            runSubmit(device, submit, this._canvasContext);
+            // 只有成功提交才记录版本号：失败时若先记录，设备重建后同版本会被
+            // 「按需呈现」跳过，画面停在前一帧甚至空白，直到数据再次变化。
+            this._lastSubmitVersions.set(submit, submit.version);
+        }
+        catch (e)
+        {
+            // 编码期间同步抛错（设备丢失后 `createBuffer` 会抛 RangeError 一类）：
+            // 停用当前设备上的提交，避免同一设备每帧重复失败、刷出错误风暴。
+            // 只报第一次；真正的重建设备由 `device.lost` 回调负责。
+            this._deviceUnavailable = true;
+            if (!this._submitErrorLogged)
+            {
+                this._submitErrorLogged = true;
+                console.error('WebGPU 提交失败，已暂停该设备上的提交（等待设备重建）：', e);
+            }
+
+            throw e;
+        }
     }
 
     destoryTexture(texture: TextureLike)
