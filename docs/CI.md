@@ -206,7 +206,12 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
 | `webgpu` | 39.6 | 65/137 | 39.9 | 33.1 | 46.4 |
-| `editor` | 19.4 | 94/194 | 19.5 | 16.0 | 17.8 |
+| `editor` | 20.1 | 96/197 | 20.2 | 17.1 | 18.2 |
+
+> **2026-12-11（issue #42 示例浏览阶段 1 批）本机实测**：`editor` 行 **19.4 → 20.1**
+> （文件 **94/194 → 96/197**，新增 `src/examples/examplesManifest.ts`、`src/vue-app/views/ExamplesView.ts`
+> 与 `test/examplesBrowser.spec.ts`）。本批只改 `packages/editor` 与 `packages/feng3d/examples` 的
+> 构建配置，全局读数见上方阈值表，阈值 `52/42/45/52` 未变。
 
 > **2026-12-11（issue #99 Floating Origin 阶段 1 验收批，PR #1009，rebase 到最新 master 后本机实测）**：
 > 本批新增 `packages/feng3d/src/core/eyeRelative.spec.ts` 的 2 个 f32 上传统计量化用例与

@@ -13,6 +13,7 @@ feng3d 引擎的可视化编辑器（Vue 3 + TypeScript + Vite）。
 | [docs/NODE_HOST.md](docs/NODE_HOST.md) | Node 宿主 + Web UI 的宿主架构 |
 | [docs/PLUGIN_TRIPLE_HALF.md](docs/PLUGIN_TRIPLE_HALF.md) | 插件三端形态（宿主 / Web / 游戏运行时） |
 | [docs/OBJECT_VIEW_CONFIG.md](docs/OBJECT_VIEW_CONFIG.md) | 属性面板的字段与分组配置 |
+| [docs/EXAMPLES_BROWSER.md](docs/EXAMPLES_BROWSER.md) | 示例浏览面板：清单来源、base URL 配置、后续阶段 |
 | [../../docs/EDITOR_AI_BRIDGE.md](../../docs/EDITOR_AI_BRIDGE.md) | AI 桥接协议与方法表 |
 | [AGENTS.md](AGENTS.md) | 本包专属开发规范 |
 

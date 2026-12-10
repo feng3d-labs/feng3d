@@ -48,6 +48,108 @@ function getHtmlEntries(): Record<string, string>
     return obj;
 }
 
+/** 示例清单文件名（构建产物根目录；编辑器「示例浏览」按它读取） */
+const EXAMPLES_MANIFEST_FILE = 'files.json';
+
+/** 清单里的一条示例 */
+interface ExamplesManifestItem
+{
+    readonly name: string;
+    readonly path: string;
+}
+
+/** 清单里的一个分类 */
+interface ExamplesManifestCategory
+{
+    readonly name: string;
+    readonly items: readonly ExamplesManifestItem[];
+}
+
+/**
+ * 按**源码目录**生成最小示例清单（项目里没有现成的 files.json/tags.json 时用它）。
+ *
+ * 来源就是 {@link getHtmlEntries} 扫到的 `src/<分类>/<文件>.html`：
+ * 分类取 `src/` 下的第一段目录，条目名取文件名（不含 `.html`），`path` 是
+ * **相对示例站根**的页面路径。分类与条目都按名字排序，保证同一份源码每次生成的
+ * `files.json` 完全一致（避免无意义的产物 diff）。
+ *
+ * @param entries 相对示例根目录的 html 入口路径
+ * @returns 清单 JSON 文本
+ */
+function buildExamplesManifest(entries: readonly string[]): string
+{
+    const byCategory = new Map<string, ExamplesManifestItem[]>();
+
+    for (const entry of entries)
+    {
+        const matched = /^src\/([^/]+)\/(.+)\.html$/.exec(entry);
+        if (!matched) continue;
+
+        const category = matched[1];
+        const relative = matched[2];
+        const name = relative.split('/').pop() as string;
+        const items = byCategory.get(category) ?? [];
+        items.push({ name, path: `src/${category}/${relative}.html` });
+        byCategory.set(category, items);
+    }
+
+    const categories: ExamplesManifestCategory[] = [...byCategory.keys()]
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => ({
+            name,
+            items: (byCategory.get(name) ?? []).sort((a, b) => a.name.localeCompare(b.name)),
+        }));
+
+    return `${JSON.stringify({ version: 1, categories }, null, 2)}\n`;
+}
+
+/**
+ * 生成并分发示例清单 `files.json`。
+ *
+ * - **dev**：中间件在每次请求时重新扫源码，改完示例目录刷新编辑器即可看到新条目；
+ * - **build**：作为独立 asset 写进构建产物根目录（与 `src/<分类>/<文件>.html`
+ *   的页面路径对齐，Pages 上就是 `/preview/engine/files.json`）。
+ *
+ * 为什么在示例站生成、而不是编辑器直接读源码目录：编辑器部署在独立的静态子站
+ * （`/preview/editor/`），运行时只能通过网络拿清单；把「源码 → 清单」放在拥有源码的
+ * 示例构建里，两边都不需要跨包 import。
+ */
+function examplesManifestPlugin(): Plugin
+{
+    let manifest = '';
+
+    const refresh = (): string =>
+    {
+        manifest = buildExamplesManifest(Object.keys(getHtmlEntries()));
+
+        return manifest;
+    };
+
+    return {
+        name: 'examples-manifest',
+        configureServer(server)
+        {
+            server.middlewares.use((req, res, next) =>
+            {
+                if ((req.url ?? '').split('?')[0] !== `/${EXAMPLES_MANIFEST_FILE}`)
+                {
+                    next();
+
+                    return;
+                }
+
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.setHeader('Cache-Control', 'no-store');
+                res.end(refresh());
+            });
+        },
+        generateBundle()
+        {
+            this.emitFile({ type: 'asset', fileName: EXAMPLES_MANIFEST_FILE, source: refresh() });
+        },
+    };
+}
+
 /** 把着色器文件（*.glsl / *.wgsl / ...）转成 `export default \`...\`` 模块 */
 function shaderToString(): Plugin
 {
@@ -131,6 +233,7 @@ export default defineConfig({
     plugins: [
         feng3dSourceResolve(),
         shaderToString(),
+        examplesManifestPlugin(),
         errorLoggerPlugin(),
     ],
     worker: {
