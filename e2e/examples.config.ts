@@ -61,7 +61,8 @@ export const EXAMPLES: readonly ExampleSpec[] = [
     { category: 'away3d', name: 'DebugShadowMap', warmupFrames: 60, freezeFrames: 30, tier: 'typical' },
     { category: 'font', name: 'GeometryFontTest', warmupFrames: 30, freezeFrames: 30, tier: 'typical' },
     // 粒子系统（@feng3d/particlesystem）：实例属性合并 + 粒子材质 / 着色器渲染闭环
-    // 粒子发射方向 / 寿命由 Math.random 抽取，定格后仍有分布差异，故放宽像素容差
+    // `e2e/freeze.ts` 已把 Math.random 种子化，下列基础粒子示例按全局默认 0.01 比对；
+    // 仅爆炸 / 拖尾两例因定格后分布仍不稳定而放宽（见各自上方的理由注释）。
     { category: 'particlesystem', name: 'ParticleBasicTest', warmupFrames: 90, freezeFrames: 30 },
     { category: 'particlesystem', name: 'ParticleAdditiveTest', warmupFrames: 90, freezeFrames: 30 },
     { category: 'particlesystem', name: 'ParticleShapesTest', warmupFrames: 90, freezeFrames: 30 },
