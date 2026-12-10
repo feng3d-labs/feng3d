@@ -137,6 +137,11 @@ export function errorLoggerPlugin(options?: ErrorLoggerPluginOptions): Plugin
 
     return {
         name: 'error-logger',
+        // 只在 dev server 生效。日志接收端点是 `configureServer` 注册的中间件（仅 dev 有），
+        // 而 `transformIndexHtml` 注入的 `/@error-logger-init` 是**绝对路径**、构建产物里
+        // 也没有对应文件（rollup 不会为它输出 chunk）——落在任何静态站点上都是 404。
+        // 实测 `npm run build` 后 41 个示例页全部带着这条坏引用（共 224 处），所以 build 时不应注入。
+        apply: 'serve',
         configureServer(server)
         {
             const logDir = resolveLogDir(server.config.root);
