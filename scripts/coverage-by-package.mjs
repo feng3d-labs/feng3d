@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * 按包汇总覆盖率（issue #367）。
+ * 按包汇总覆盖率 + 与 `docs/CI.md` §1.3 的表比对（issue #367 / #369）。
  *
- * `vitest.config.ts` 的 `json-summary` reporter 产出 `coverage/coverage-summary.json`，
- * 但它的 key 是**绝对路径**（Windows 上是 `C:\...\packages\addons\src\index.ts`），
- * 所以要先归一化分隔符再按 `packages/<包名>/` 聚合。
+ * ⚠️ **本脚本只校验「文档与实测一致」，不是「按包覆盖率不许下降」**（issue #594 立项时的原话）。
+ * 按包防下降的地板门禁是 `scripts/coverage-by-package-floors.mjs`——它与本脚本**共用**
+ * `scripts/coverage-summary-by-package.mjs` 的聚合口径，但判据完全不同：
+ *   - 本脚本：文档写了 84.0、实测 84.0 → 绿；实测掉到 60.0、把文档也改成 60.0 → **也绿**；
+ *   - 地板门禁：实测跌破 `scripts/coverage-floors-baseline.json` 的地板 → **红**，改文档没用。
  *
  * 用法：
  *   node scripts/coverage-by-package.mjs            # 打印 Markdown 表格
@@ -32,6 +34,7 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectCoverageByPackage } from './coverage-summary-by-package.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SUMMARY = join(ROOT, 'coverage', 'coverage-summary.json');
@@ -210,93 +213,14 @@ const PLATFORM_DIFFS = new Map([
     ['path', { ci: 90.2 }],
 ]);
 
-/** 从 coverage-summary.json 按包聚合（按行数加权，不用"平均百分比"——那是错的算法） */
-function collectByPackage()
-{
-    let json;
-    try
-    {
-        json = JSON.parse(readFileSync(SUMMARY, 'utf8'));
-    }
-    catch
-    {
-        throw new Error(`读不到 ${SUMMARY}，请先跑 \`npm run test:coverage\``);
-    }
-
-    const byPackage = new Map();
-
-    for (const [path, metrics] of Object.entries(json))
-    {
-        if (path === 'total') continue;
-
-        // key 是绝对路径且用平台分隔符（Windows 上是反斜杠），先归一化
-        const normalized = path.replace(/\\/g, '/');
-        const matched = normalized.match(/\/packages\/([^/]+)\//);
-
-        if (!matched) continue;
-
-        const name = matched[1];
-        const entry = byPackage.get(name) ?? {
-            statements: [0, 0], branches: [0, 0], functions: [0, 0], lines: [0, 0],
-            files: 0, coveredFiles: 0,
-        };
-
-        // 「文件覆盖」这一列是本脚本自己对每个条的判断：该文件有任何一行被命中即算"有覆盖"。
-        // 加它的原因（issue #371）：只看百分比分不出"0.1% 因为整包只测了 1 个文件"和
-        // "0.1% 因为测试被 exclude 了"——前者要补测试，后者是配置 bug，应对完全不同。
-        //
-        // ✅ **issue #667 之后这一列已可信**：此前它**高估**覆盖文件数——只被其它模块间接
-        // `import`、自身一行都没执行的模块会被 v8 provider 整份算成 100%（`lines.covered > 0`
-        // 必然为真），实测 `webgpu` 的 `58/132` 里有 9 个是虚高文件。issue #667 修掉了根因
-        // （内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目，见
-        // `scripts/vitest-v8-coverage-provider.mjs`），那些文件现在按真实覆盖参与判断：
-        // `webgpu` 的文件数仍是 `58/132`，但原因是 `WGPURenderPassColorAttachment.ts` 这类文件
-        // **确实有 3 条顶层语句被执行**，不是虚高。
-        //
-        // 仍然**不**用 `scripts/check-coverage-inflation.mjs` 的判据替换它：
-        //   ① 本脚本只读 `coverage-summary.json`（汇总百分比）；判"当前是否仍虚高"必须额外读
-        //      `coverage-final.json`（逐语句逐函数明细），会把这条轻量脚本变重；
-        //   ② 基线里的文件**不等于**"当前仍虚高"（补了测试后它仍在基线里，直到 `--update` 收紧），
-        //      直接拿基线去扣除会反向出错。
-        // 函数级失真（含修复后残留的 5 个「函数计数被夸大、语句真实」文件，基线条目
-        // `type: 'function-count-only'`，见 issue #693）由
-        // `scripts/check-coverage-inflation.mjs`（随 `test:coverage` 进 CI）独立守住，
-        // 它的 `--list` 输出可与本表对照阅读。
-        entry.files += 1;
-        if (metrics.lines.covered > 0) entry.coveredFiles += 1;
-
-        for (const key of ['statements', 'branches', 'functions', 'lines'])
-        {
-            entry[key][0] += metrics[key].covered;
-            entry[key][1] += metrics[key].total;
-        }
-
-        byPackage.set(name, entry);
-    }
-
-    const rows = [];
-    for (const [name, entry] of byPackage)
-    {
-        const pct = (pair) => (pair[1] === 0 ? 0 : (pair[0] * 100) / pair[1]);
-        rows.push({
-            name,
-            files: entry.files,
-            coveredFiles: entry.coveredFiles,
-            statements: pct(entry.statements),
-            branches: pct(entry.branches),
-            functions: pct(entry.functions),
-            lines: pct(entry.lines),
-            linesTotal: entry.lines[1],
-        });
-    }
-
-    // 按行覆盖率降序（与 §1.3 原表的"分档"意图一致：一眼看出谁高谁低）
-    rows.sort((a, b) => b.lines - a.lines);
-
-    return { rows, total: json.total, jsonEntries: Object.keys(json).filter((k) => k !== 'total').length };
-}
-
-const { rows, total, jsonEntries } = collectByPackage();
+/**
+ * 从 `coverage-summary.json` 按包聚合（按 `covered / total` 加权，不用"平均百分比"——那是错的算法）。
+ *
+ * 聚合口径已抽到 `scripts/coverage-summary-by-package.mjs`（issue #594）：按包地板门禁
+ * （`scripts/coverage-by-package-floors.mjs`）必须与本脚本读**同一份数字**，否则「文档一致」
+ * 与「地板」会各说各话。本脚本只保留自己的判据（§1.3 表比对），不复制聚合逻辑。
+ */
+const { rows, total, jsonEntries } = collectCoverageByPackage(SUMMARY);
 const fmt = (n) => `${n.toFixed(1)}`;
 
 const table = [
