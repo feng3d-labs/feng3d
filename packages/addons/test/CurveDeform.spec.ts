@@ -185,6 +185,46 @@ describe('curveDeformPositions（基于曲线的网格形变）', () =>
             expect(v[1][0]).toBeCloseTo(0, 10);
             expect(v[1][1]).toBeCloseTo(1, 10);
         });
+
+        it('★ 沿 x 轴扭转 π/2：偏移从 +y 转到 +z', () =>
+        {
+            // axis=x 时旋转平面为 (y,z)，起点 (0,1,0) 在末端旋到 (0,0,1)
+            const result = curveDeformPositions([0, 1, 0, 1, 1, 0], {
+                axis: 'x',
+                mode: 'twist',
+                twist: Math.PI / 2,
+                rangeMin: 0,
+                rangeMax: 1,
+            });
+            const v = toVertices(result.positions);
+
+            expect(v[0][0]).toBeCloseTo(0, 10);
+            expect(v[0][1]).toBeCloseTo(1, 10);
+            expect(v[0][2]).toBeCloseTo(0, 10);
+            expect(v[1][0]).toBeCloseTo(1, 10);
+            expect(v[1][1]).toBeCloseTo(0, 10);
+            expect(v[1][2]).toBeCloseTo(1, 10);
+        });
+
+        it('★ 沿 y 轴扭转 π/2：偏移从 +z 转到 +x', () =>
+        {
+            // axis=y 时旋转平面为 (z,x)，起点 (0,0,1) 在末端旋到 (1,0,0)
+            const result = curveDeformPositions([0, 0, 1, 0, 1, 1], {
+                axis: 'y',
+                mode: 'twist',
+                twist: Math.PI / 2,
+                rangeMin: 0,
+                rangeMax: 1,
+            });
+            const v = toVertices(result.positions);
+
+            expect(v[0][0]).toBeCloseTo(0, 10);
+            expect(v[0][1]).toBeCloseTo(0, 10);
+            expect(v[0][2]).toBeCloseTo(1, 10);
+            expect(v[1][0]).toBeCloseTo(1, 10);
+            expect(v[1][1]).toBeCloseTo(1, 10);
+            expect(v[1][2]).toBeCloseTo(0, 10);
+        });
     });
 
     describe('输入校验与统计', () =>
