@@ -88,6 +88,8 @@ export * from './materials/WaterMaterial';
 export * from './Menu';
 export * from './MixinsGlobalEvents';
 export * from './pick/Raycaster';
+export * from './pick/gpuVertexPicking';
+export * from './pick/GpuVertexPick';
 export * from './primitives/CapsuleGeometry';
 export * from './primitives/ConeGeometry';
 export * from './primitives/CubeGeometry';
