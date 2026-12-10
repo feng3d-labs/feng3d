@@ -40,7 +40,7 @@ const init = async (canvas: HTMLCanvasElement) =>
 
     const uniforms = {
         bufferView: new Uint8Array(uniformBuffer, 0, matrixSize),
-        value: { modelViewProjectionMatrix: null as Float32Array }, // 在帧循环中设置
+        value: { modelViewProjectionMatrix: undefined as Float32Array | undefined }, // 在帧循环中设置
     };
 
     const renderObject: RenderObject = {
@@ -62,7 +62,7 @@ const init = async (canvas: HTMLCanvasElement) =>
 
     const uniforms1 = {
         bufferView: new Uint8Array(uniformBuffer, offset, matrixSize),
-        value: { modelViewProjectionMatrix: null as Float32Array }, // 在帧循环中设置
+        value: { modelViewProjectionMatrix: undefined as Float32Array | undefined }, // 在帧循环中设置
     };
 
     const renderObject1: RenderObject = {

@@ -17,14 +17,14 @@ export class WGPURenderPassDescriptor extends ReactiveObject
         return this._computedGpuRenderPassDescriptor.value;
     }
 
-    private _computedGpuRenderPassDescriptor: Computed<GPURenderPassDescriptor>;
+    private _computedGpuRenderPassDescriptor!: Computed<GPURenderPassDescriptor>;
 
     get renderPassFormat()
     {
         return this._computedRenderPassFormat.value;
     }
 
-    private _computedRenderPassFormat: Computed<RenderPassFormat>;
+    private _computedRenderPassFormat!: Computed<RenderPassFormat>;
 
     constructor(device: GPUDevice, descriptor: RenderPassDescriptor, canvasContext?: CanvasContext)
     {

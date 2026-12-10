@@ -20,9 +20,9 @@ export class Vec4 implements ShaderValue
     readonly glslType = 'vec4';
     readonly wgslType = 'vec4<f32>';
 
-    toGLSL: () => string;
-    toWGSL: () => string;
-    dependencies: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
+    dependencies!: IElement[];
 
     constructor();
     constructor(color: FragColor);

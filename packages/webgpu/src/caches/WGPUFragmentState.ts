@@ -13,7 +13,7 @@ export class WGPUFragmentState extends ReactiveObject
         return this._computedGpuFragmentState.value;
     }
 
-    private _computedGpuFragmentState: Computed<GPUFragmentState>;
+    private _computedGpuFragmentState!: Computed<GPUFragmentState>;
 
     constructor(device: GPUDevice, fragmentState: FragmentState, colorAttachments: readonly GPUTextureFormat[])
     {

@@ -6,7 +6,7 @@ import { mat4 } from 'wgpu-matrix';
 
 import { getSolidColorLitWGSL } from '../../shaders/solidColorLit.tsl';
 
-const info = document.querySelector('#info');
+const info = document.querySelector('#info')!;
 
 const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
 {

@@ -12,9 +12,9 @@ export class UInt implements ShaderValue
     readonly glslType = 'uint';
     readonly wgslType = 'u32';
 
-    toGLSL: () => string;
-    toWGSL: () => string;
-    dependencies: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
+    dependencies!: IElement[];
 
     /**
      * 获取原始 WGSL 表达式（不带类型转换）

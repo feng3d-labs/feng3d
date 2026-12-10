@@ -10,7 +10,7 @@
  *
  * 构建结果懒加载并缓存（模块顶层不执行构建，见 AGENTS.md §15 R2）。
  */
-import { attribute, dot, fragment, gl_Position, let_, mat4, normalize, return_, struct, uniform, varying, vec3, vec4, vertex } from '@feng3d/tsl';
+import { attribute, dot, float, fragment, gl_Position, let_, mat4, normalize, return_, struct, uniform, varying, vec3, vec4, vertex } from '@feng3d/tsl';
 
 /** 懒构建缓存 */
 let cachedMultipleCanvases: { vertex: string; fragment: string } | null = null;
@@ -52,7 +52,7 @@ function buildMultipleCanvases(): { vertex: string; fragment: string }
     const fragmentShader = fragment('fs', () =>
     {
         const lightDirection = let_('lightDirection', normalize(vec3(4.0, 10.0, 6.0)));
-        const light = let_('light', dot(normalize(v_normal), lightDirection).multiply(0.5).add(0.5));
+        const light = let_('light', dot(normalize(v_normal), lightDirection).multiply(float(0.5)).add(float(0.5)));
 
         return_(vec4(uni.color.xyz.multiply(light), uni.color.a));
     });

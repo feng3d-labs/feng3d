@@ -45,7 +45,7 @@ export class WGPUCanvasContext extends ReactiveObject
         return this._computedCanvas.value;
     }
 
-    private _computedCanvas: Computed<HTMLCanvasElement | OffscreenCanvas>;
+    private _computedCanvas!: Computed<HTMLCanvasElement | OffscreenCanvas>;
 
     /**
      * WebGPU画布上下文
@@ -58,7 +58,7 @@ export class WGPUCanvasContext extends ReactiveObject
         return this._computedGpuCanvasContext.value;
     }
 
-    private _computedGpuCanvasContext: Computed<GPUCanvasContext>;
+    private _computedGpuCanvasContext!: Computed<GPUCanvasContext>;
 
     /**
      * 画布上下文版本号
@@ -71,7 +71,7 @@ export class WGPUCanvasContext extends ReactiveObject
         return this._computedVersion.value;
     }
 
-    private _computedVersion: Computed<number>;
+    private _computedVersion!: Computed<number>;
 
     /**
      * 构造函数

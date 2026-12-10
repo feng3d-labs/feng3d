@@ -52,9 +52,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
             Number(config.highlightFlange),
         ]);
 
-        if (Buffer.getBuffer(bufConfig.buffer).writeBuffers)
+        const writeBuffers = Buffer.getBuffer(bufConfig.buffer).writeBuffers;
+
+        if (writeBuffers)
         {
-            Buffer.getBuffer(bufConfig.buffer).writeBuffers.push({ bufferOffset: 64, data });
+            writeBuffers.push({ bufferOffset: 64, data });
         }
         else
         {
@@ -150,11 +152,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
 
             ctlMin.onChange((value: number) =>
             {
-                if (r_samplerDescriptor.lodMaxClamp < value) ctlMax.setValue(value);
+                if ((r_samplerDescriptor.lodMaxClamp ?? 4) < value) ctlMax.setValue(value);
             });
             ctlMax.onChange((value: number) =>
             {
-                if (r_samplerDescriptor.lodMinClamp > value) ctlMin.setValue(value);
+                if ((r_samplerDescriptor.lodMinClamp ?? 0) > value) ctlMin.setValue(value);
             });
 
             {

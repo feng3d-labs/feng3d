@@ -14,8 +14,8 @@ export class Array<T extends ShaderValue> implements ShaderValue
     readonly wgslType: string;
 
     // ShaderValue 接口实现
-    toGLSL: () => string;
-    toWGSL: () => string;
+    toGLSL!: () => string;
+    toWGSL!: () => string;
     dependencies: IElement[] = [];
 
     // 用于动态索引的访问路径

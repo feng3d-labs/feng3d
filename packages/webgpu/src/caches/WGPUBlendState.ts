@@ -21,7 +21,7 @@ export class WGPUBlendState extends ReactiveObject
         return this._computedGpuBlendState.value;
     }
 
-    private _computedGpuBlendState: Computed<GPUBlendState>;
+    private _computedGpuBlendState!: Computed<GPUBlendState>;
 
     /**
      * 构造函数

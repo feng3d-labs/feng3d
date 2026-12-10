@@ -141,9 +141,9 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         lineUniformValues: Float32Array;
         lineUniformBuffer: {
             readonly bufferView: Float32Array;
-            stride: number;
-            thickness: number;
-            alphaThreshold: number;
+            stride?: number;
+            thickness?: number;
+            alphaThreshold?: number;
         };
         litBindGroup: BindingResources;
         wireframeBindGroups: BindingResources[];
@@ -187,9 +187,9 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         const lineUniformValuesAsU32 = new Uint32Array(lineUniformValues.buffer);
         const lineUniformBuffer = {
             bufferView: lineUniformValues,
-            stride: undefined as number,
-            thickness: undefined as number,
-            alphaThreshold: undefined as number,
+            stride: undefined as number | undefined,
+            thickness: undefined as number | undefined,
+            alphaThreshold: undefined as number | undefined,
         };
 
         lineUniformValuesAsU32[0] = 6; // the array stride for positions for this model.

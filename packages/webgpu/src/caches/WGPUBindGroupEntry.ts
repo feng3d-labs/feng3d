@@ -78,7 +78,7 @@ export class WGPUBindGroupEntry extends RefCountedReactiveObject
         return this._computedGpuBindGroupEntry!.value;
     }
 
-    private _computedGpuBindGroupEntry: Computed<GPUBindGroupEntry> | null;
+    private _computedGpuBindGroupEntry!: Computed<GPUBindGroupEntry> | null;
 
     constructor(device: GPUDevice, bindGroupLayout: GPUBindGroupLayoutEntry, bindingResources: BindingResources)
     {

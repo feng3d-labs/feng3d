@@ -86,7 +86,7 @@ function flattenNormals({
 
     for (let i = 0; i < indices.length; i += 3)
     {
-        const positions = [];
+        const positions: Float32Array[] = [];
 
         for (let j = 0; j < 3; ++j)
         {

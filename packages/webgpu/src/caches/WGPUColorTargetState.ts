@@ -11,7 +11,7 @@ export class WGPUColorTargetState extends ReactiveObject
         return this._computedGpuColorTargetState.value;
     }
 
-    private _computedGpuColorTargetState: Computed<GPUColorTargetState>;
+    private _computedGpuColorTargetState!: Computed<GPUColorTargetState>;
 
     constructor(colorTargetState: ColorTargetState, format: GPUTextureFormat)
     {

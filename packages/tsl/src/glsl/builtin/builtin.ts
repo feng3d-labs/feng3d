@@ -23,7 +23,7 @@ function toCamelCase(name: string): string
 export class Builtin implements IElement
 {
     readonly builtinName: string; // WGSL 中内置的固定名称（如 "position" 或 "gl_Position"）
-    value: ShaderValue;
+    value!: ShaderValue;
     dependencies: IElement[] = [];
 
     /**

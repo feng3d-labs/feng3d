@@ -134,6 +134,8 @@ const init = async () =>
     };
 
     const outerElem = document.querySelector('#outer');
+
+    if (!outerElem) throw new Error('Missing #outer element.');
     const canvasToInfoMap = new Map<HTMLCanvasElement, CanvasInfo>();
     const numProducts = 200;
 
@@ -184,7 +186,7 @@ const init = async () =>
         colorValue.set(randColor());
 
         // Make a bind group for this uniform
-        const bindGroup = {
+        const bindGroup: BindingResources = {
             uni: {
                 bufferView: uniformValues,
                 value: {
@@ -221,6 +223,8 @@ const init = async () =>
         visibleCanvasSet.forEach((canvas) =>
         {
             const canvasInfo = canvasToInfoMap.get(canvas);
+
+            if (!canvasInfo) return;
             const {
                 context,
                 uniformValues,

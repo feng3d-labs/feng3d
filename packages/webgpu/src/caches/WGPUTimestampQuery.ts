@@ -43,7 +43,7 @@ export class WGPUTimestampQuery extends ReactiveObject
         return this._computedGpuPassTimestampWrites.value;
     }
 
-    private _computedGpuPassTimestampWrites: Computed<GPURenderPassTimestampWrites | GPUComputePassTimestampWrites>;
+    private _computedGpuPassTimestampWrites!: Computed<GPURenderPassTimestampWrites | GPUComputePassTimestampWrites>;
 
     /**
      * 构造函数

@@ -172,11 +172,20 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     const box = createBoxMeshWithTangents(1.0, 1.0, 1.0);
 
     // Uniform bindGroups and bindGroupLayout
-    const spaceTransform = {
+    const spaceTransform: {
+        worldViewProjMatrix?: Float32Array;
+        worldViewMatrix?: Float32Array;
+    } = {
         worldViewProjMatrix: undefined,
         worldViewMatrix: undefined,
     };
-    const mapInfo = {
+    const mapInfo: {
+        lightPosVS?: Float32Array;
+        mode?: number;
+        lightIntensity?: number;
+        depthScale?: number;
+        depthLayers?: number;
+    } = {
         lightPosVS: undefined,
         mode: undefined,
         lightIntensity: undefined,

@@ -11,7 +11,7 @@ export class WGPUSampler extends RefCountedReactiveObject
         return this._computedGpuSampler.value;
     }
 
-    private _computedGpuSampler: Computed<GPUSampler>;
+    private _computedGpuSampler!: Computed<GPUSampler>;
 
     constructor(device: GPUDevice, sampler: Sampler)
     {

@@ -47,7 +47,7 @@ export class WGPUVertexState extends ReactiveObject
         return this._computedGpuVertexState.value;
     }
 
-    private _computedGpuVertexState: Computed<GPUVertexState>;
+    private _computedGpuVertexState!: Computed<GPUVertexState>;
 
     /**
      * 构造函数

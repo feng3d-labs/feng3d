@@ -13,9 +13,9 @@
 		"resolveJsonModule": true,
 		"noEmit": true,
 		"lib": [
-			"ES2015",
-			"es2020",
-			"dom"
+			"ESNext",
+			"DOM",
+			"DOM.Iterable"
 		],
 		"types": [
 			"@webgpu/types",

@@ -18,7 +18,7 @@ function createFibonacciSphereVertices({
     radius: number;
 })
 {
-    const vertices = [];
+    const vertices: number[] = [];
     const increment = Math.PI * (3 - Math.sqrt(5));
 
     for (let i = 0; i < numSamples; ++i)
@@ -113,6 +113,8 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     // Use canvas 2d to make texture data
     const ctx = new OffscreenCanvas(64, 64).getContext('2d');
 
+    if (!ctx) throw new Error('Failed to create 2d canvas context.');
+
     ctx.font = '60px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -135,6 +137,10 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
                 matrix: undefined,
                 resolution: undefined,
                 size: undefined,
+            } as {
+                matrix?: Float32Array;
+                resolution?: number[];
+                size?: number;
             },
         },
         // 键名按 TSL 的采样器展开约定：sampler2D(uniform('t')) 展开成 t_texture（纹理）+ t（采样器）
@@ -172,7 +178,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     gui.add(settings, 'size', 0, 80);
 
     const ro: RenderObject = {
-        pipeline: undefined,
+        pipeline: pipelines[0][0],
         bindingResources: bindingResources,
         vertices,
         draw: { __type__: 'DrawVertex', vertexCount: 6, instanceCount: kNumPoints },

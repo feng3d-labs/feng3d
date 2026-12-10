@@ -9,7 +9,7 @@ export class WGPUStencilFaceState extends ReactiveObject
         return this._computedGpuStencilFaceState.value;
     }
 
-    private _computedGpuStencilFaceState: Computed<GPUStencilFaceState>;
+    private _computedGpuStencilFaceState!: Computed<GPUStencilFaceState>;
 
     constructor(stencilFaceState: StencilFaceState)
     {

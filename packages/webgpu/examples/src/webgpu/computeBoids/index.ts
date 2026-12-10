@@ -1,4 +1,4 @@
-import { RenderObject, RenderPassDescriptor, Submit } from '@feng3d/webgpu';
+import { BindingResources, RenderObject, RenderPassDescriptor, Submit, VertexAttributes } from '@feng3d/webgpu';
 import { ComputeObject, WebGPU } from '@feng3d/webgpu';
 import GUI from 'lil-gui';
 
@@ -53,32 +53,32 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         particleBuffers[i] = initialParticleData.slice();
     }
 
+    const computeBindingResources: BindingResources = {
+        params: { value: simParams },
+        particlesA: {
+            bufferView: particleBuffers[0],
+        },
+        particlesB: {
+            bufferView: particleBuffers[1],
+        },
+    };
+
     const computeObject0: ComputeObject = {
         pipeline: {
             compute: { code: getUpdateSpritesWGSL() },
         },
-        bindingResources: {
-            params: { value: simParams },
-            particlesA: {
-                bufferView: particleBuffers[0],
-            },
-            particlesB: {
-                bufferView: particleBuffers[1],
-            },
-        },
+        bindingResources: computeBindingResources,
         workgroups: { workgroupCountX: Math.ceil(numParticles / 64) },
     };
 
     const computeObject1: ComputeObject = {
         ...computeObject0,
         bindingResources: {
-            ...computeObject0.bindingResources,
+            ...computeBindingResources,
             particlesA: {
-                ...computeObject0.bindingResources.particlesA as {},
                 bufferView: particleBuffers[1],
             },
             particlesB: {
-                ...computeObject0.bindingResources.particlesA as {},
                 bufferView: particleBuffers[0],
             },
         },
@@ -93,6 +93,12 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         ],
     };
 
+    const renderVertices: VertexAttributes = {
+        a_particlePos: { data: particleBuffers[0], format: 'float32x2', offset: 0, arrayStride: 4 * 4, stepMode: 'instance' },
+        a_particleVel: { data: particleBuffers[0], format: 'float32x2', offset: 2 * 4, arrayStride: 4 * 4, stepMode: 'instance' },
+        a_pos: { data: vertexBufferData, format: 'float32x2' },
+    };
+
     const renderObject: RenderObject = {
         pipeline: {
             vertex: { code: getComputeBoidsSpriteWGSL() }, fragment: { code: getComputeBoidsSpriteWGSL() },
@@ -100,11 +106,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
                 cullFace: 'back',
             },
         },
-        vertices: {
-            a_particlePos: { data: particleBuffers[0], format: 'float32x2', offset: 0, arrayStride: 4 * 4, stepMode: 'instance' },
-            a_particleVel: { data: particleBuffers[0], format: 'float32x2', offset: 2 * 4, arrayStride: 4 * 4, stepMode: 'instance' },
-            a_pos: { data: vertexBufferData, format: 'float32x2' },
-        },
+        vertices: renderVertices,
         draw: { __type__: 'DrawVertex', vertexCount: 3, instanceCount: numParticles },
     };
 
@@ -112,13 +114,13 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         ...renderObject,
         draw: renderObject.draw,
         vertices: {
-            ...renderObject.vertices,
+            ...renderVertices,
             a_particlePos: {
-                ...renderObject.vertices.a_particlePos,
+                ...renderVertices.a_particlePos!,
                 data: particleBuffers[1],
             },
             a_particleVel: {
-                ...renderObject.vertices.a_particleVel,
+                ...renderVertices.a_particleVel!,
                 data: particleBuffers[1],
             },
         },

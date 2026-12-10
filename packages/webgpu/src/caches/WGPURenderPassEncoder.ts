@@ -26,13 +26,13 @@ export class WGPURenderPassEncoder implements GPURenderPassEncoder
     private _setViewport: [x: number, y: number, width: number, height: number, minDepth: number, maxDepth: number] | undefined;
     private _setScissorRect: [x: GPUIntegerCoordinate, y: GPUIntegerCoordinate, width: GPUIntegerCoordinate, height: GPUIntegerCoordinate] | undefined;
     private _setBlendConstant: GPUColor | undefined;
-    private _setPipeline: GPURenderPipeline;
+    private _setPipeline: GPURenderPipeline | undefined;
     private _setStencilReference: number | undefined;
     private _setBindGroup: GPUBindGroup[] = [];
     // setVertexBuffer / setIndexBuffer 的参数按 WebGPU 规范允许 null（解除绑定）与 undefined（不传），
     // 缓存与命令表如实带上这两种值
     private _setVertexBuffer: [buffer: GPUBuffer | null | undefined, offset?: GPUSize64, size?: GPUSize64][] = [];
-    private _setIndexBuffer: [buffer: GPUBuffer | null | undefined, indexFormat: GPUIndexFormat, offset?: GPUSize64, size?: GPUSize64];
+    private _setIndexBuffer: [buffer: GPUBuffer | null | undefined, indexFormat: GPUIndexFormat, offset?: GPUSize64, size?: GPUSize64] | undefined;
 
     constructor(public readonly device: GPUDevice, public readonly renderPassFormat: RenderPassFormat, public readonly attachmentSize: { readonly width: number, readonly height: number })
     {
@@ -173,8 +173,8 @@ export class WGPURenderPassEncoder implements GPURenderPassEncoder
     }
 
     //
-    __brand: 'GPURenderPassEncoder';
-    label: string;
+    __brand!: 'GPURenderPassEncoder';
+    label!: string;
     end(): undefined
     {
         throw new Error('Method not implemented.');

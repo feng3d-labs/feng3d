@@ -16,9 +16,9 @@ export class Vec3 implements ShaderValue
 {
     readonly glslType = 'vec3';
     readonly wgslType = 'vec3<f32>';
-    dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    dependencies!: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     constructor();
     constructor(value: Float | number);

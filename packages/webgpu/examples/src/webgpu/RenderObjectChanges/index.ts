@@ -65,9 +65,15 @@ const init = async (canvas: HTMLCanvasElement) =>
         reactive(renderObject.pipeline.vertex).code = getRenderObjectChangesVariantWGSL().vertex;
 
         // 修改片段着色器代码
-        reactive(renderObject.pipeline.fragment).code = getRenderObjectChangesVariantWGSL().fragment;
+        const fragment = renderObject.pipeline.fragment;
 
-        reactive(renderObject.bindingResources.color as BufferBinding).value = [0, 1, 0, 1];
+        if (!fragment) return;
+        reactive(fragment).code = getRenderObjectChangesVariantWGSL().fragment;
+
+        const bindingResources = renderObject.bindingResources;
+
+        if (!bindingResources) return;
+        reactive(bindingResources.color as BufferBinding).value = [0, 1, 0, 1];
     };
 };
 

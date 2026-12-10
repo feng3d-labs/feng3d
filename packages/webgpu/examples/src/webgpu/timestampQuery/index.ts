@@ -14,6 +14,9 @@ import PerfCounter from './PerfCounter';
 const init = async (canvas: HTMLCanvasElement) =>
 {
     const renderPassDurationCounter = new PerfCounter();
+    const perfDisplay = document.querySelector('#info pre');
+
+    if (!perfDisplay) throw new Error('Missing #info pre element.');
     // GPU-side timer and the CPU-side counter where we accumulate statistics:
     // NB: Look for 'timestampQueryManager' in this file to locate parts of this
     // snippets that are related to timestamps. Most of the logic is in
@@ -62,15 +65,13 @@ const init = async (canvas: HTMLCanvasElement) =>
     //
     const context: CanvasContext = { canvasId: canvas.id };
 
-    const perfDisplay = document.querySelector('#info pre');
-
     // Create a vertex buffer from the cube data.
     const vertices: VertexAttributes = {
         position: { data: cubeVertexArray, format: 'float32x4', offset: cubePositionOffset, arrayStride: cubeVertexSize },
         uv: { data: cubeVertexArray, format: 'float32x2', offset: cubeUVOffset, arrayStride: cubeVertexSize },
     };
 
-    const uniforms = { value: { modelViewProjectionMatrix: null as Float32Array } };
+    const uniforms = { value: { modelViewProjectionMatrix: undefined as Float32Array | undefined } };
 
     const pipeline: RenderPipeline = {
         vertex: {

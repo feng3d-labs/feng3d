@@ -19,7 +19,7 @@ import { Int } from '../../types/scalar/int';
  */
 class DepthTextureResult extends Vec4
 {
-    private _depthWgslExpr: () => string;
+    private _depthWgslExpr!: () => string;
 
     constructor()
     {

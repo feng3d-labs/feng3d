@@ -10,7 +10,7 @@
  *
  * 构建结果懒加载并缓存（模块顶层不执行构建，见 AGENTS.md §15 R2）。
  */
-import { attribute, fragment, gl_Position, return_, uniform, var_, vec2, vec3, vec4, vertex } from '@feng3d/tsl';
+import { attribute, float, fragment, gl_Position, return_, uniform, var_, vec2, vec3, vec4, vertex } from '@feng3d/tsl';
 
 /** 懒构建缓存 */
 let cachedVariant: { vertex: string; fragment: string } | null = null;
@@ -39,7 +39,7 @@ function buildVariant(): { vertex: string; fragment: string }
         const position = vec2(attribute('position', 0));
         const pos = var_('pos', position);
 
-        pos.assign(vec2(position.x.add(0.5), position.y));
+        pos.assign(vec2(position.x.add(float(0.5)), position.y));
         gl_Position.assign(vec4(vec3(pos, 0.0), 1.0));
     });
 
@@ -47,7 +47,7 @@ function buildVariant(): { vertex: string; fragment: string }
     {
         const col = var_('col', color);
 
-        col.assign(vec4(0.5, 0.6, 0.7, color.w));
+        col.assign(vec4(float(0.5), float(0.6), float(0.7), color.w));
         return_(col);
     });
 

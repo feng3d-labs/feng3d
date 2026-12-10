@@ -12,9 +12,9 @@ export class Mat2 implements ShaderValue
     readonly glslType = 'mat2';
     readonly wgslType = 'mat2x2<f32>';
 
-    dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    dependencies!: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     constructor();
     constructor(diagonal: number);

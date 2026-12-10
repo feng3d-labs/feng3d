@@ -9,8 +9,8 @@ export class BVec3 implements ShaderValue
     readonly glslType = 'bvec3';
     readonly wgslType = 'vec3<bool>';
     dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     constructor()
     {

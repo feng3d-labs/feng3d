@@ -10,7 +10,7 @@ export class WGPUExternalTexture extends ReactiveObject
         return this._computedGpuExternalTexture.value;
     }
 
-    private _computedGpuExternalTexture: Computed<GPUExternalTexture>;
+    private _computedGpuExternalTexture!: Computed<GPUExternalTexture>;
 
     constructor(device: GPUDevice, videoTexture: VideoTexture)
     {

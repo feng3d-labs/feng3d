@@ -16,7 +16,7 @@ export class WGPUBindGroup extends RefCountedReactiveObject
         return this._computedGpuBindGroup.value;
     }
 
-    private _computedGpuBindGroup: Computed<GPUBindGroup>;
+    private _computedGpuBindGroup!: Computed<GPUBindGroup>;
 
     constructor(device: GPUDevice, bindGroupLayout: BindGroupLayoutDescriptor, bindingResources: BindingResources)
     {

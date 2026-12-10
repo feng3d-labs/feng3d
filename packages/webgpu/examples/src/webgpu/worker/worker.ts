@@ -23,7 +23,7 @@ self.addEventListener('message', (ev) =>
             catch (err)
             {
                 console.error(
-                    `Error while initializing WebGPU in worker process: ${err.message}`,
+                    `Error while initializing WebGPU in worker process: ${err instanceof Error ? err.message : String(err)}`,
                 );
             }
             break;
@@ -70,7 +70,7 @@ async function init(canvas: OffscreenCanvas)
     };
 
     const uniformBindGroup = {
-        uniforms: { value: { modelViewProjectionMatrix: undefined } },
+        uniforms: { value: { modelViewProjectionMatrix: undefined as Float32Array | undefined } },
     };
 
     const renderPassDescriptor: RenderPassDescriptor = {
