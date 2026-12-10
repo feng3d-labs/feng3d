@@ -25,8 +25,9 @@
 4. **两处现在就该改（都是零依赖，不涉及选型）**：
    - `EventEmitter` 里「目标 → 发射器」「发射器 → 目标」两张静态**强** `Map` 没有任何删除路径，
      把每个用过事件的目标对象**永久固定**——这是真实泄漏，改 `WeakMap` 即可（§5.1）；
-   - `ScenePickCache.collectActiveModels` 用 `queue = queue.concat(children)` 展开场景树，实测比 `push` 写法慢
-     **约 30–60×**（一个数量级以上，§5.2）。
+   - 场景遍历的同一处写法共 **4 处**（`ScenePickCache.collectActiveModels`、`Scene.collectComponentsInChildren`、
+     `Scene.mouseCheckObjects`、`SceneUtil.getActiveRenderers`）都在用 `X = X.concat(children)` 展开实体树，
+     实测比 `push` 写法慢 **约 30–60×**（一个数量级以上，§5.2 逐处列出）。
 5. **两处暂不引入**：**空间索引**（rbush / quadtree）与**有序映射**（ordered-map）。
    前者实测单次 10 000 对象拾取 60–110 µs、而建一次均匀网格就要 0.6–1.0 ms——拾取是**低频事件**，索引的维护成本收不回来（§6.1）；
    后者本仓没有「按 key 范围遍历」的需求，两个候选一个停更 12 年、一个 3.4 KB gzip 换不来收益（§3.5）。
@@ -166,8 +167,8 @@ mnemonist 子路径 7 233 B 基本贴着线；**但这只是「不撞门禁」�
   （`immer@11.2.14` 本地实测，见 §6.3）。把它接到 `reactive()` 上，就是判据 1 的「静默不代理」：
   代码不报错，界面不更新。这不是适配问题，是**变更模型互斥**（immer 是 copy-on-write：每次产出新对象、旧对象当快照；
   本仓是代理原地写 + 细粒度失效）。
-- **mobx**：官方文档明确「`observable` 返回的是 **Proxy**」「class 实例默认不被 observable 化」
-  （<https://mobx.js.org/observable-state.html>）。它是**另一套引擎**：双 Proxy、双依赖图、双调度，
+- **mobx**：mobx 官方文档《observable-state》原文写明「`observable` 返回的是 **Proxy**」「class 实例默认不被 observable 化」
+  （本机直连该站点不可达，故只写文字引用，**不把外链作为验收依据**）。它是**另一套引擎**：双 Proxy、双依赖图、双调度，
   与本仓 `effectScope` / `batchRun` / `logic()` 全链路无法共存。
 - **mnemonist / js-sdsl / denque 的容器实例**：可以被代理，但**没有意义**——索引这类结构应当放在**逻辑层闭包**里
   （不响应式、不进序列化），只在数据变化时重建或失效，而不是塞进数据模型（§4.1「拾取」行的同一个道理）。
@@ -212,7 +213,7 @@ mnemonist 子路径 7 233 B 基本贴着线；**但这只是「不撞门禁」�
 | 资源 id 表 | **保持强 `Map` + 显式 `delete`** | 需要枚举全部（`getAllLoadedAssetDatas`）；`WeakMap` 不可枚举 | 忘 `delete` 即泄漏（`AssetData.ts:92-103` 是唯一清理路径，建议加测试盯住） |
 | GPU 缓存 | **保持 `WeakMap` / `ChainMap`** | 弱键随 device / scene 释放；多键链式避免字符串拼接 | `ChainMap` 的 primitive key 包装表是无界强 `Map`（`ChainMap.ts:128-145`），见 §8 |
 | GPU 资源池 | **保持自研 `createResourcePool`** | 池的是同步 `destroy()` 的对象，`generic-pool` 那类异步池语义不匹配 | 单 device 淘汰要扫桶（`ResourcePool.ts:124-141`，O(buckets)） |
-| 场景遍历 / 剔除 | **`concat` 改 `push`**（§5.2） | 实测 30–60×（一个数量级以上）；零依赖、零语义变化 | 同一 `computed` 的失效粒度不变 |
+| 场景遍历 / 剔除 | **4 处一处不漏地改**：`concat` → `push`（§5.2） | 实测 30–60×（一个数量级以上）；零依赖、零语义变化 | 同一 `computed` 的失效粒度不变；四处一起改并有「遍历序列不变」断言 |
 | 拾取 | **暂不引入空间索引**；先维持线性 + 层级包围盒剔除 | 实测 10 000 对象单次查询 60–110 µs；建一次 2D 网格 0.6–1.0 ms；拾取是低频事件，且**索引要跟着每帧变换维护**。若真要做，索引也放逻辑层闭包（不响应式、不进序列化） | 10 万级场景或「每帧多次查询」出现时另立 issue：先自研均匀网格（§6.1 脚本里的实现约 40 行） |
 | ticker 调度 | **加脏标记**（P1，可选） | 实测 2000 项每帧 25–50 µs → 脏标记后 <0.1 µs；每帧 sort 是纯浪费。**同类问题的正解已经在本仓落地**：`TaskScheduler` 用「插入时保持有序 + 帧初快照」绕开了每帧 sort（`TaskScheduler.ts:367,390`） | 动的是调度核心；需补「帧内注册 / 优先级变更」回归用例 |
 | A* 优先队列 | **保持自研二叉堆 + TypedArray** | 已是既有实现（`NavMeshQuery.ts:326-368`，约 40 行），零依赖、可复用 | 无 |
@@ -282,18 +283,34 @@ mnemonist 子路径 7 233 B 基本贴着线；**但这只是「不撞门禁」�
 **验收**：`packages/event/test/` 加用例——清空监听后再 `emit` 不再触达旧监听器
 （私有表没法直接断言，用这条语义验证）；`docs/EVENT_HIERARCHY.md` §四补一句「目标表是弱引用，随对象回收」。
 
-### 5.2 场景遍历：`concat` → `push`（实测 30–60×）
+### 5.2 场景遍历：`concat` → `push`（实测 30–60×，同模式共 **4 处**）
 
-**现状**（`packages/feng3d/src/scene/ScenePickCache.ts:36-63`）：用一个数组当栈，
-每展开一个节点就 `object3Ds = object3Ds.concat(children)`（`:62`）——**整体复制剩余队列**。
+**现状**：四处**同构**写法——用数组当栈 / 队列展开实体树，每展开一个节点就整体复制一次剩余队列：
+
+| # | 位置 | 函数 / 场景 | 当前写法 |
+|---|---|---|---|
+| 1 | `packages/feng3d/src/scene/ScenePickCache.ts:36-63`（复制在 `:62`） | `collectActiveModels`（渲染 / 拾取候选，`computed`） | `object3Ds = object3Ds.concat((r_object3D.children ?? []).map(c => toRaw(c)))` |
+| 2 | `packages/feng3d/src/scene/Scene.ts:64-83`（复制在 `:79`） | `collectComponentsInChildren`（响应式遍历收集指定类型组件，供 `behaviours` 用） | `object3Ds = object3Ds.concat((r_object3D.children ?? []).map(c => toRaw(c)))` |
+| 3 | `packages/feng3d/src/scene/Scene.ts:287-313`（复制在 `:308`） | `mouseCheckObjects`（拾取候选，帧内缓存，下标扫描） | `checkList = checkList.concat((reactive(checkObject).children ?? []).slice())` |
+| 4 | `packages/feng3d/src/scene/SceneUtil.ts:25-50`（复制在 `:46`） | `getActiveRenderers`（收集渲染对象 + 视锥剔除） | `object3Ds = object3Ds.concat((object3D.children ?? []))` |
+
+> 表中的代码片段略去了 `as Object3D` / `as Object3D[]` 类型断言，只为对照写法。
 
 **实测**（§6.1 `scene` 组，多次运行，1000 / 5000 节点）：`concat` 170–440 µs / 1.1–2.4 ms，
 `push` 7–10 µs / 40–43 µs——比值落在 **30–60×**（`concat` 的成本 ≈ 节点数 × 队列平均长度，队列越长越糟）。
-这个量级已经超出「微优化」范畴：`collectActiveModels` 是 `computed`，动画场景里每次失效都重跑一遍。
+量级已经超出「微优化」范畴：第 1 处是 `computed`（动画场景里每次失效都重跑），第 3 处是拾取候选收集。
+微基准复刻的是第 1 处的写法，但四处**逐字同构**（都是「`X = X.concat(children)` 之后 `pop()` 或按下标扫描」），
+修法与收益同量级。
 
-**改法**：`for (const child of children) object3Ds.push(child)`，其余不动（`toRaw` 映射、`pop` 顺序都不变）。
-**风险**：遍历顺序必须一致（当前是 `pop` 取栈顶 + 子节点按序追加，`push` 后仍一致）；
-验收用 `SceneCulling.spec.ts` / `SceneGate.spec.ts` 现有断言兜底。
+**改法**（**四处一起改**，一个 issue / 一个 PR，避免「只改一处漏三处」）：
+- 栈式（#1 / #2 / #4）：`for (const child of children) object3Ds.push(child)`；
+- 下标扫描式（#3）：`for (const child of children) checkList.push(child)`；
+- 其余不动：`toRaw(...)` / `slice()` 的映射照旧。
+
+**风险 / 验收**：遍历顺序必须一致——`concat` 与逐个 `push` 都是「按 `children` 顺序追加到末尾」，
+`pop()` 仍取最后一个（#3 的 `checkList[i++]` 也仍按原序扫描），所以命中顺序不变。
+验收除现有 `SceneCulling.spec.ts` / `SceneGate.spec.ts` / `ScenePickCache` 相关用例兜底外，
+再逐处对照「改前 / 改后遍历到的对象序列」完全相同（四处各一条断言）。
 
 ### 5.3 名字注册表：裸 `{}` → `Object.create(null)`（原型链碰撞）
 
@@ -477,7 +494,7 @@ import('immer').then(({ produce }) => {
 |---|---|---|---|
 | **P0** | §5.1 事件目标表改弱引用 | 消除「用过事件的对象永不回收」 | `packages/event/test/` 新增用例 + R2 两门禁绿 |
 | **P0** | §5.3 `ClassUtils` 字典改 `Object.create(null)` | 外部 `__class__` 不再撞原型链 | 新用例覆盖 `constructor` / `__proto__` / `toString` |
-| **P1** | §5.2 场景遍历改 `push` | 场景收集快 30–60×（每次失效重算都受益） | `SceneCulling.spec.ts` / `SceneGate.spec.ts` 绿 + 用 §6.1 前后对比 |
+| **P1** | §5.2 场景遍历的 **4 处**一起改 `push` | 场景收集快 30–60×（每次失效重算都受益） | `SceneCulling.spec.ts` / `SceneGate.spec.ts` 绿 + 四处「遍历序列不变」断言 + §6.1 前后对比 |
 | **P1** | `Ticker` 加脏标记 | 2000 项时每帧省 25–50 µs | `Ticker.spec.ts` 补「帧内注册 / 优先级变更」用例 |
 | **P2** | 拾取空间索引（仅当出现 10 万级 / 每帧多次查询的场景） | 单查询降一个量级 | 先自研均匀网格，用 §6.1 的 `pick` 组证明摊销回本 |
 | **P2** | `ChainMap` primitive key 包装表（`ChainMap.ts:128-145` 的 `keyMap` 是**无界强 Map**，`delete` 不清理） | 消除「大量不同字符串 key 常驻」的隐患 | 改成「只包对象 key / 或加 LRU 上限」+ 用例 |
@@ -508,7 +525,7 @@ import('immer').then(({ produce }) => {
 | 响应式判据 | `packages/reactivity/src/shared/general.ts:26-48`、`reactive.ts:49-71`、`logic.ts:70-97` |
 | 序列化契约 | `packages/serialization/src/Serialization.ts:4,206-241` |
 | immer 产出被冻结 | `immer@11.2.14` 本地实测（§6.3） |
-| mobx 是 Proxy 引擎 | <https://mobx.js.org/observable-state.html>（「The object returned by `observable` will be a Proxy」） |
+| mobx 是 Proxy 引擎 | mobx 官方文档《observable-state》：「The object returned by `observable` will be a Proxy」（本机直连该站不可达，只作文字引用、未作为验收链接） |
 | 包体门禁与容差 | `scripts/check-bundle-size.mjs:30,33-57`、`scripts/bundle-size-baseline.json` |
 | R2 门禁 | `scripts/check-module-side-effects.mjs`、`scripts/check-toplevel-new.mjs`、`scripts/toplevel-new-baseline.json` |
 
