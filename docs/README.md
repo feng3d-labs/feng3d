@@ -87,6 +87,7 @@
 | [EVENT_HIERARCHY.md](./EVENT_HIERARCHY.md) | 理解者/执行者 | 对象树事件冒泡 / 广播：钩子注册表、现状绑定、语义与边界 |
 | [ISSUE_PRIORITY.md](./ISSUE_PRIORITY.md) | 执行者 | issue 四档判据、定级流程、维护规则 |
 | [EDITOR_AI_BRIDGE.md](./EDITOR_AI_BRIDGE.md) | 执行者 | 桥接协议、方法表、§13 AI 工作流建议 |
+| [FENG3D_VIEWER.md](./FENG3D_VIEWER.md) | 执行者 | `<feng3d-viewer>` Web Component 用法、属性 / 事件表、`src` 来源与边界（issue #125） |
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |
 | [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) | 决策者 | 物理引擎选型 |
 | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
