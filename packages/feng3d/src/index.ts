@@ -79,6 +79,8 @@ export { getStandardLightingPars, getStandardLightingParsWGSL } from './shaders/
 export * from './materials/TextureMaterial';
 export * from './Menu';
 export * from './MixinsGlobalEvents';
+export * from './navigation/NavMesh';
+export * from './navigation/NavMeshQuery';
 export * from './pick/Raycaster';
 export * from './primitives/CapsuleGeometry';
 export * from './primitives/ConeGeometry';
