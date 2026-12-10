@@ -2806,7 +2806,7 @@ math 的 19 个 `XxxLike` 里 18 个是只读，只有 `Vector3Like` 沿用了 c
 |---|---|
 | `npx vitest run packages/math/test` | ✅ 64 文件 / **1133 用例**全绿（改前 63 / 1102；新增 `shapeCorePure.spec.ts` 1 文件 + 31 用例） |
 | `npx vitest run`（全量） | ✅ 374 文件 / **4146 通过 + 1 跳过** |
-| `npm run test:coverage` | ✅ 通过；`math` 行 **83.8**（本机）/ **83.7**（CI 复测）/ 文件 **55/63** / 语句 83.6→83.5 / 分支 76.4→76.3 / 函数 89.3（`docs/CI.md` §1.3 的分包行与全局四项基线均已按 CI 实测更新） |
+| `npm run test:coverage` | ✅ 通过；`math` 行 **83.8**（本机）/ **83.7**（CI 复测，master 合入后同值）/ 文件 **55/63** / 语句 83.5 / 分支 76.3 / 函数 89.3（`docs/CI.md` §1.3 的 math 行与全局四项基线均已按 CI 实测更新：61.68 / 51.53 / 56.43 / 62.43） |
 | `npx tsc -p packages/math/tsconfig.json --noEmit` | ✅ 无输出 |
 | `npm run types:packages` | ✅ 23 个包类型检查通过 |
 | `node scripts/check-strict-dirs.mjs` | ✅ feng3d / editor 全部 src 0 错误 |
