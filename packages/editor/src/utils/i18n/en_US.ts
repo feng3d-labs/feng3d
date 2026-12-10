@@ -84,6 +84,13 @@ export const en_US: LanguageResources = {
         aiWrite: 'Allow AI to modify the scene',
         aiWriteHint: 'When off, AI can only inspect the scene (on by default)',
         plugins: 'Plugins',
+        objectView: 'ObjectView',
+        transformAmplitude: 'Transform Control Amplitude',
+        transformAmplitudeHint: 'Change per drag; rotation is in radians (0.01 ≈ 0.57°). Empty or invalid values fall back to the panel defaults.',
+        positionStep: 'Position',
+        rotationStep: 'Rotation',
+        scaleStep: 'Scale',
+        resetObjectView: 'Reset to Default',
     },
 
     // Inspector

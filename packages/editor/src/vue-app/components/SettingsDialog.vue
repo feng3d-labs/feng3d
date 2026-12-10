@@ -75,6 +75,64 @@
         </div>
       </div>
 
+      <!-- ObjectView 设置（issue #120）：变换控件幅度 -->
+      <div class="settings-section">
+        <h3 class="settings-section-title">{{ t('settings.objectView') }}</h3>
+
+        <div class="settings-item settings-item-column">
+          <div class="settings-switch-head">
+            <label class="settings-label">{{ t('settings.transformAmplitude') }}</label>
+            <a
+              href="#"
+              data-test="objectview-reset"
+              @click.prevent="onResetObjectViewSettings"
+            >{{ t('settings.resetObjectView') }}</a>
+          </div>
+          <div class="settings-hint">{{ t('settings.transformAmplitudeHint') }}</div>
+          <div class="objectview-step-grid">
+            <label class="objectview-step-item">
+              <span>{{ t('settings.positionStep') }}</span>
+              <el-input-number
+                :model-value="transformSteps.position"
+                :min="MIN_STEP"
+                :max="MAX_STEP"
+                :step="0.01"
+                :precision="4"
+                size="small"
+                data-test="objectview-step-position"
+                @update:model-value="onPositionStepChange"
+              />
+            </label>
+            <label class="objectview-step-item">
+              <span>{{ t('settings.rotationStep') }}</span>
+              <el-input-number
+                :model-value="transformSteps.rotation"
+                :min="MIN_STEP"
+                :max="MAX_STEP"
+                :step="0.01"
+                :precision="4"
+                size="small"
+                data-test="objectview-step-rotation"
+                @update:model-value="onRotationStepChange"
+              />
+            </label>
+            <label class="objectview-step-item">
+              <span>{{ t('settings.scaleStep') }}</span>
+              <el-input-number
+                :model-value="transformSteps.scale"
+                :min="MIN_STEP"
+                :max="MAX_STEP"
+                :step="0.01"
+                :precision="4"
+                size="small"
+                data-test="objectview-step-scale"
+                @update:model-value="onScaleStepChange"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
       <!-- AI 桥接 -->
       <div class="settings-section">
         <h3 class="settings-section-title">{{ t('settings.aiBridge') }}</h3>
@@ -143,13 +201,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { globalEmitter } from 'feng3d';
 import { useThemeStore, type ThemeType } from '../stores/themeStore';
 import { useI18n, type Language } from '../composables/useI18n';
 import Icon from './Icon.vue';
 import { ThemeService, type ThemeInfo } from '../../themes';
 import { isWriteEnabled, setWriteEnabled } from '../../bridge/write/writeCore';
 import { usePluginSettings } from '../composables/usePluginSettings';
+import {
+  loadObjectViewSettings,
+  resetObjectViewSettings,
+  saveObjectViewSettings,
+  MAX_STEP,
+  MIN_STEP,
+  TRANSFORM_FIELDS,
+  type TransformField,
+} from '../../configs/objectViewSettings';
 
 const props = withDefaults(defineProps<{
   modelValue?: boolean;
@@ -169,13 +237,20 @@ const visible = computed({
   get: () => props.modelValue,
   set: (value) => {
     emit('update:modelValue', value);
-    // 对话框打开时，同步当前主题ID与写通道开关
-    if (value) {
-      syncCurrentThemeId();
-      syncAiWriteEnabled();
-    }
   },
 });
+
+// 对话框由父组件（工具栏按钮）打开时，只会改 prop，不会走上面 computed 的 set——
+// 所以回读逻辑必须放在 watch 里，否则"刷新后设置面板全是空"（实测踩过）。
+watch(
+  () => props.modelValue,
+  (value) => {
+    if (!value) return;
+    syncCurrentThemeId();
+    syncAiWriteEnabled();
+    syncObjectViewSettings();
+  },
+);
 
 // 同步当前主题ID
 function syncCurrentThemeId() {
@@ -280,6 +355,50 @@ function onAiWriteChange(value: boolean | string | number) {
   aiWriteEnabled.value = isWriteEnabled();
 }
 
+// ---------------------------------------------------------------------------
+// ObjectView 设置（issue #120）：变换控件幅度
+// ---------------------------------------------------------------------------
+
+/** 三个变换字段的步长（未设置时为 undefined，控件显示为空、实际用 schema 值） */
+const transformSteps = reactive<Record<TransformField, number | undefined>>({
+  position: undefined,
+  rotation: undefined,
+  scale: undefined,
+});
+
+/** 打开对话框时从 localStorage 回读（设置可能被另一个标签页改过） */
+function syncObjectViewSettings() {
+  const settings = loadObjectViewSettings();
+  for (const field of TRANSFORM_FIELDS) {
+    transformSteps[field] = settings.transformStep[field];
+  }
+}
+
+/**
+ * 保存并让属性面板重建：步长在创建控件时读取（`registerComponents.ts`），
+ * 不重建就只是"设置里改了、面板上还是旧精度"。`inspector.update` 是既有事件。
+ */
+function persistObjectViewSettings() {
+  saveObjectViewSettings({ transformStep: { ...transformSteps } });
+  globalEmitter.emit('inspector.update');
+}
+
+function onStepChange(field: TransformField, value: number | undefined) {
+  transformSteps[field] = value;
+  persistObjectViewSettings();
+}
+
+function onPositionStepChange(value: number | undefined) { onStepChange('position', value); }
+function onRotationStepChange(value: number | undefined) { onStepChange('rotation', value); }
+function onScaleStepChange(value: number | undefined) { onStepChange('scale', value); }
+
+/** 恢复默认：清掉用户覆盖，回到 `objectViewSchema.ts` 里写的 schema 值 */
+function onResetObjectViewSettings() {
+  resetObjectViewSettings();
+  syncObjectViewSettings();
+  globalEmitter.emit('inspector.update');
+}
+
 // 插件启用状态（issue #169）。列表与开关都在 composable 里，这里只转发用户操作：
 // 开关不做乐观更新——必需插件会被注册表拒绝，回读实际状态才不会出现"看起来开了其实没开"
 const { plugins, enable: onPluginToggle, reset: onPluginReset } = usePluginSettings();
@@ -373,6 +492,37 @@ function onClose() {
 .settings-hint a {
   color: var(--button-background);
   text-decoration: underline;
+}
+
+.settings-switch-head a {
+  font-size: 12px;
+  color: var(--button-background);
+  text-decoration: underline;
+}
+
+/* 变换控件幅度：三个字段并排，窄对话框里自动换行 */
+.objectview-step-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.objectview-step-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.objectview-step-item > span {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.objectview-step-item :deep(.el-input-number) {
+  width: 100%;
 }
 
 .settings-radio-group :deep(.el-radio-button__inner) {

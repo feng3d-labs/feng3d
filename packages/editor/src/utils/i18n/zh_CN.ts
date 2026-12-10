@@ -84,6 +84,13 @@ export const zh_CN: LanguageResources = {
         aiWrite: '允许 AI 写场景',
         aiWriteHint: '关闭后 AI 只能查询场景、不能改动（默认开启）',
         plugins: '插件',
+        objectView: 'ObjectView 设置',
+        transformAmplitude: '变换控件幅度',
+        transformAmplitudeHint: '拖拽一次的变化量；旋转单位为弧度（0.01 ≈ 0.57°）。留空或非法值使用面板默认值。',
+        positionStep: '移动',
+        rotationStep: '旋转',
+        scaleStep: '缩放',
+        resetObjectView: '恢复默认',
     },
 
     // 检查器
