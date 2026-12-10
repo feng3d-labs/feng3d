@@ -1,5 +1,5 @@
 {
-    "note": "R13 纯函数层清单：登记「我们希望它保持纯粹」的包目录或单文件。判据见 scripts/check-pure-modules.mjs 与 docs/CODE_TAXONOMY.md §2（第 ② 类）——这些模块不得 import 下面 forbidden 里的任何依赖，首要是响应式运行时 @feng3d/reactivity。新增纯函数模块必须手工登记：脚本会做反向校验（登记项必须存在、且其下至少 1 个 .ts），但「该登记却没登记」无法自动发现（没有客观状态可推断），这是本门禁的已知局限，如实写在这里而不是假装彻底。",
+    "note": "R13 纯函数层清单：登记「我们希望它保持纯粹」的包目录或单文件。判据见 scripts/check-pure-modules.mjs 与 docs/CODE_TAXONOMY.md §2（第 ② 类）——这些模块不得 import 下面 forbidden 里的任何依赖，首要是响应式运行时 @feng3d/reactivity。新增纯函数模块必须手工登记：脚本会做反向校验（登记项必须存在、且其下至少 1 个 .ts），但「该登记却没登记」无法自动发现（没有客观状态可推断），这是本门禁的已知局限，如实写在这里而不是假装彻底。整目录与单文件两种粒度都支持：整目录要求该目录下每个 .ts 都经核实（新增文件自动纳入判据），目录里混有第 ③ 类模块时只能逐个登记单文件。",
     "forbidden": {
         "@feng3d/reactivity": "响应式运行时（reactive / computed / effect / toRaw 等）——纯函数层不得知道「代理」这个概念存在；需要把代理还原成原始对象时，由调用方（第 ③ 类逻辑）在边界用 toRaw 完成，清洗动作不许漏进纯函数层",
         "@feng3d/serialization": "序列化层——@feng3d/math 已在 issue #134 A1 阶段移除该依赖，不得回退",
@@ -12,6 +12,20 @@
     },
     "modules": {
         "packages/math": "整包：Layer 0 的纯数值 / 几何运算层。issue #134 阶段 C 已把 19 个数值 / 几何 class 全部删除，改为「纯数据接口 + 纯函数」（585 个导出函数），class 基线已归零，详见 docs/migrations/MATH_PURE_FUNCTIONS_MIGRATION.md",
-        "packages/feng3d/src/core/eyeRelative.ts": "单文件：眼相对（eye-relative）变换纯函数（issue #99），只依赖 @feng3d/math 的矩阵 / 向量纯函数，零响应式依赖"
+        "packages/feng3d/src/core/eyeRelative.ts": "单文件：眼相对（eye-relative）变换纯函数（issue #99），只依赖 @feng3d/math 的矩阵 / 向量纯函数，零响应式依赖",
+        "packages/feng3d/src/shaders/tsl": "整目录：引擎内置 TSL 着色器构建纯函数（19 个 .ts，issue #711 / #712）。只 import @feng3d/tsl（Layer 2 着色器 DSL，自身零依赖）与目录内相对模块；构建结果懒加载缓存、模块顶层不执行构建（R2），入参只有 uniform / attribute 描述，零响应式类型",
+        "packages/feng3d/src/shaders/particleMaterial.ts": "单文件：粒子材质 TSL 着色器构建纯函数，只依赖 @feng3d/tsl 与 ./tsl/uniforms（已登记的纯目录）",
+        "packages/feng3d/src/core/Color3.ts": "单文件：Color3 纯数据接口，无运行时代码、零 import；字段的响应式追踪由调用方（第 ③ 类）经 reactive 开启，模块自身不知道代理存在",
+        "packages/feng3d/src/core/Color4.ts": "单文件：Color4 纯数据接口，无运行时代码、零 import；字段的响应式追踪由调用方（第 ③ 类）经 reactive 开启，模块自身不知道代理存在",
+        "packages/feng3d/src/core/HideFlags.ts": "单文件：HideFlags 位掩码常量枚举，零 import",
+        "packages/feng3d/src/core/RunEnvironment.ts": "单文件：运行环境枚举，零 import",
+        "packages/feng3d/src/assets/AssetType.ts": "单文件：资源类型枚举（序列化与 UI 的映射键），零 import",
+        "packages/feng3d/src/assets/MD5Anim.ts": "单文件：MD5 动画解析纯函数（parseMD5Anim / getMD5AnimJoint），只依赖 @feng3d/math 的向量 / 四元数纯函数",
+        "packages/feng3d/src/assets/MD5Mesh.ts": "单文件：MD5 网格解析纯函数（parseMD5Mesh / getMD5WeightPosition），只依赖 @feng3d/math 的向量 / 四元数纯函数",
+        "packages/feng3d/src/cameras/enums/CameraClearFlags.ts": "单文件：相机清屏标志枚举，零 import",
+        "packages/feng3d/src/light/LightType.ts": "单文件：光源类型枚举，零 import",
+        "packages/feng3d/src/light/shadow/ShadowType.ts": "单文件：阴影类型枚举，零 import",
+        "packages/feng3d/src/render/data/enums.ts": "单文件：渲染数据枚举（CullFace / BlendFactor 等），零 import",
+        "packages/feng3d/src/utils/ObjectViewDefinitions.ts": "单文件：对象视图字段参数（OAVVector3Param 等）纯数据接口，零 import"
     }
 }
