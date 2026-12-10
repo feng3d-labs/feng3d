@@ -100,8 +100,23 @@ export function batchRun<T>(fn: () => T): T
     // 批次处理待运行的依赖
     if (_needEffectDeps.length > 0)
     {
-        _needEffectDeps.forEach((dep) =>
+        // **先摘队列再执行**（与 `flushDeferredReleases` 同一口径，issue #154）：
+        // 某个依赖求值抛异常时，若先执行后清空，异常会让剩下的依赖与整个队列原样滞留；
+        // 它们的 `batch()` 去重判断会认为「已在队列中」，于是永不重新入队——effect
+        // 从此不再触发，表现为画面冻结。摘空后即便抛异常也没有残留，下一批能重新排。
+        // 执行期间新入队的依赖留在 `_needEffectDeps` 里，由下一批处理（不在本批丢弃）。
+        const deps = _needEffectDeps.splice(0);
+
+        // 单个依赖抛异常不能拖垮同批其它依赖：先捕获并继续跑完，最后把第一个错误
+        // 原样抛给调用方。若像旧实现那样在第一个异常处中断，后面的 effect 本批就不会
+        // 执行——而属性 trigger 已清空父链，它们也不会重新订阅，等于永久失效。
+        let firstError: unknown;
+        let hasError = false;
+
+        for (let i = 0; i < deps.length; i++)
         {
+            const dep = deps[i];
+
             // 独立执行回调，避免影响其他依赖
             const pre = Reactivity.activeReactivity;
 
@@ -111,14 +126,23 @@ export function batchRun<T>(fn: () => T): T
             {
                 dep.runIfDirty();
             }
+            catch (e)
+            {
+                if (!hasError)
+                {
+                    hasError = true;
+                    firstError = e;
+                }
+            }
             finally
             {
                 // 依赖求值抛异常（如设备丢失）时也必须恢复活动节点（issue #154），
                 // 否则全局活动节点会残留错误值，后续依赖收集错位。
                 Reactivity.activeReactivity = pre;
             }
-        });
-        _needEffectDeps.length = 0;
+        }
+
+        if (hasError) throw firstError;
     }
 
     return result;
