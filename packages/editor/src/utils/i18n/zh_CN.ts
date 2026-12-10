@@ -109,7 +109,6 @@ export const zh_CN: LanguageResources = {
         console: '控制台',
         animation: '动画',
         terrain: '地形',
-        host: '宿主',
         examples: '示例',
     },
 
