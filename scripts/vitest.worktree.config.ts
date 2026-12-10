@@ -24,7 +24,10 @@ import base from '../vitest.config';
  *   只写 `@feng3d/<pkg>` 会漏掉它 —— `import ... from 'feng3d'`（addons / editor / particlesystem
  *   的测试大量使用）仍会解析到主工作区，于是 `packages/feng3d/src/index.ts` 显示 **0/111 覆盖**、
  *   整个包少 22 个文件（issue #492 的根因就是这个，不是平台差异）；
- * - `@feng3d/<pkg>` 覆盖其余 18 个包。
+ * - `@feng3d/<pkg>` 覆盖 `packages/` 下所有 `@feng3d/*` 包（**包数不写死**，以
+ *   `packages/` 下各 `package.json` 的 `name` 实测为准）；`feng3d` / `feng3d-editor` /
+ *   `eslint-plugin-feng3d` / `feng3d.com` 这些**不带 `@feng3d/` 前缀**的包名不会命中这条别名，
+ *   需各自确认解析路径（`feng3d` 已由上一条单独覆盖）。
  *
  * 补全后，本地读数与 CI 只剩 `path` 一行的**真实平台差异**（本地 90.9 / CI 90.2），
  * 详见 `docs/CI.md` §1.3 表下的说明。

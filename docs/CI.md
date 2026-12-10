@@ -19,7 +19,7 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | 范围 | 说明 |
 |---|---|
 | `packages/feng3d/src/**/*.spec.ts` | 引擎主包测试与源码同目录（该包无独立 `test/`） |
-| `packages/*/test/**/*.spec.ts` | 其余 19 个子包的测试 |
+| `packages/*/test/**/*.spec.ts` | 其余各子包的测试（有 `test/` 目录的包，数字不写死，由 `check-package-counts.mjs` 对照实测） |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
 **当前基线：379 个测试文件 / 4205 个测试用例通过（另有 1 条 skip）**（vitest 5.0.3；补测试后请同步本行与 §2.1）。
@@ -470,7 +470,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 
 | # | 步骤 | 命令 | 规范 | 拦什么 |
 |---|---|---|---|---|
-| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（21 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
+| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（21 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）→ `check-package-counts.mjs`（包数量写死数字：现状断言比对 `packages/` 实测 + 未登记表述扫描 + 不可换算位置禁写死，issue #593）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
 | 2 | 文档相对链接 | `node scripts/check-docs-links.mjs` | ——（文档，非 R 编号） | 仓库内相对链接失效即失败（外链与页内锚点不查） |
 | 3 | effect 盘点 | `node scripts/check-effect-inventory.mjs` | R5 | `EFFECT_INVENTORY.md` 与实际 `effect(` 调用点**按文件比对数量**，脱节即失败 |
 | 4 | 模块级副作用 | `node scripts/check-module-side-effects.mjs --strict` | R2 | **AST 判据**（issue #614；与第 17 步共用 `scripts/r2-module-scope.mjs`）——模块顶层 / 类 **`static` 字段与 `static` 块** / **模块级调用回调**（含**顶层 IIFE**、多行声明、对象字面量、缩进的顶层块）里的：① 缓存创建（空参 / 只有泛型实参的 `new Map/WeakMap/Set/WeakSet()`，外加**项目自有**的 `new ChainMap()`——`ChainMap` 是 webgpu 的链式字典、不套空参限制）；② 启动型调用（定时器 / rAF / ticker 启动）；③ `globalThis` 写入；④ **模块顶层读取未声明的宿主全局**（`GPUBufferUsage` / `GPUTexture` / `self` / `document` 等，issue #631——黑名单 `HOST_GLOBALS` 实测生成、`typeof` 守卫放行、类型位置 / 属性名 / 文件内同名绑定排除、应用层整类豁免，见下）。**新增即失败**（已实测的存量按 `scripts/toplevel-new-baseline.json` 冻结放行）；应用入口按 `ENTRY_FILES` 清单**整类**豁免 |
@@ -955,6 +955,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 | `check-strict-packages.mjs`（第二批） | `packages/*` 下带 `tsconfig.json` 的包数（R6） | ≥ 1 |
 | `check-register-logic-factory.mjs`（第二批） | 各包 `src`/`test` + `examples/src` + `test` 下 TS 文件数（#653） | ≥ 1 |
 | `check-examples-imports.mjs`（第四批） | html 入口页数（根级 `*.html` + `src/**/*.html`）；html 引用到的**可解析**脚本入口数 | 两者都 ≥ 1（0 个时 `problems` / `entries` 同时为空 → 打印「检查通过」） |
+| `check-package-counts.mjs`（issue #593） | `packages/` 下的包数；`SCAN_FILES` 文件数；扫到的「N 个包」表述数 | 包数 ≥ 20；文件数 ≥ 6；表述数 ≥ 8（自带阈值，与 `scan-volume.mjs` 同思路、未接它）——扫描根改名 / 正则写坏时判据会平凡通过 |
 
 - 公共判据 `scripts/scan-volume.mjs`：`describeScanVolume`（纯函数）+ `assertScanVolume`（不达标即 exit 1）。
   阈值优先表达「**应为正数**」（`min` 默认 1），**不写死具体数字**——具体数字会随仓库变大而过期；
@@ -1106,7 +1107,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 | **步骤表 ↔ 实际**（§2.1 的 22 步） | 说"这条在 CI 里跑"，其实它只在本地 | 同脚本：每条命令必须出现在 `ci.yml` **或** `prelint:ci` 链路里 |
 | **可达性**（不只是"被引用"） | 引用它的那个聚合脚本**本身是孤儿** | 同脚本判据 5：从每个 workflow 的 `run:` 出发做**传递闭包** |
 | **文档说明**（手动脚本要有用法） | 写了却谁也不跑、也没人说它是干什么的 | 同脚本判据 6：每个 `scripts/*.mjs` **要么可达、要么文档里说得清** |
-| **数量断言**（"N 个包 / N 条 / N 秒"） | 数字过时（包数、测试数、条数、耗时） | 同脚本判据 7 + 条数断言：**只钉"现状断言"**（历史读数与语境计数**不钉**），且**扫全部匹配**（`matchAll` 而非 `match`） |
+| **数量断言**（"N 个包 / N 条 / N 秒"） | 数字过时（包数、测试数、条数、耗时） | 同脚本判据 7 + 条数断言：**只钉"现状断言"**（历史读数与语境计数**不钉**），且**扫全部匹配**（`matchAll` 而非 `match`）；**包数量**这一类单独由 `check-package-counts.mjs` 守（issue #593）：登记「哪句话是哪个口径」并对照 `packages/` 实测，未登记的「N 个包」与不可换算位置写死即失败，口径与扩容方式见该脚本文件头 |
 | **回归保护**（判据自己的测试） | "门禁自身的可靠性"反而没人守 | 同脚本判据 7：钉住 `r2ModuleScope.spec.ts` 的条数、两个脚本的自检条数、provider 回归文件的存在性 |
 
 **还没钉、但值得周期性复查的**（写在这里，供下一次清查接手）：

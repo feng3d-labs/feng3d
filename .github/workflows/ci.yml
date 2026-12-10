@@ -132,10 +132,11 @@ jobs:
         run: npm run types:packages
 
       - name: 编辑器产物构建（供发布预演与污染检查）
-        # 其余 22 个包的 `build` 与 `types` 是同一条 `tsc`（各包 tsconfig 为 noEmit），
+        # 其余各包的 `build` 与 `types` 是同一条 `tsc`（各包 tsconfig 为 noEmit），
         # 第 14 步 `types:packages` 已经把它们全跑过一遍；这里只跑真正会产出文件的
         # editor（`vite build`），供下面 `release:dry-run --no-build` 使用。
-        # 原先 `build:packages` 会把同一批 22 次 tsc 再跑一遍（实测 51s，其中 ~42s 是重复），issue #964。
+        # 原先 `build:packages` 会把同一批 tsc 再跑一遍（实测 51s，其中 ~42s 是重复），issue #964。
+        # 这里不写「N 个包」：它是相对量（除 editor 外），写死必随包数漂移（issue #593）。
         run: node scripts/run-in-packages.mjs build --only feng3d-editor
 
       - name: 模块级 `new` 存量门禁（R2 补强）

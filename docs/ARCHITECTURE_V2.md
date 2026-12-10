@@ -374,7 +374,7 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 |---|---|---|
 | 在**当前主仓环境**下跑通 TSL 的 320 个测试 | ✅ 已达成（#709） | 320 个用例在主仓 vitest 5.0.2 下全绿 |
 | 产出 API 差异清单（TSL 期望的 API vs 主仓现状） | ✅ 已达成（#709 收编）；#81 补清单并入库：[migrations/TSL_ADOPTION.md](./migrations/TSL_ADOPTION.md)。收编当时的适配差异只有 3 类、**无「缺失级」**；迁移期逼出的缺失能力（compute / struct 数组 / mat3 等）见该文档 §2.3 | 差异项分级：类型级 / 语义级 / 缺失级 |
-| `packages/tsl` 收进主仓（与其它 21 个包同等待遇） | ✅ 已达成（#709）：workspace 成员（第 22 个包）；R1 分层（Layer 0）与 R6 strict 清单已登记；lint 0 问题；320 用例随根 `vitest run`；纳入 `types:packages` / `build:packages` / `release:dry-run`（公共包 20 → 21） | workspace 识别、`tsc` 通过、纳入 lint/测试 |
+| `packages/tsl` 收进主仓（与其余子包同等待遇） | ✅ 已达成（#709）：workspace 成员；R1 分层（Layer 0）与 R6 strict 清单已登记；lint 0 问题；320 用例随根 `vitest run`；纳入 `types:packages` / `build:packages` / `release:dry-run`（收编时公共包由 20 增至 21——那是**批次快照**，现状包数**不写死**，以 `packages/*/package.json` 实测 + `scripts/check-package-counts.mjs` 为准，issue #593） | workspace 识别、`tsc` 通过、纳入 lint/测试 |
 | 选 1 个材质试点（建议 `NormalMaterial`，着色器最短） | ✅ 已达成（#711 试点批） | 试点材质改用 TSL 生成，**渲染像素级一致**（见下方实测结论） |
 | 逐个材质迁移（7 个材质 + shadow/common 模块） | ✅ **已达成**（#711）：7 个材质全部迁完，**`packages/feng3d/src/**/*.wgsl.ts` 归零**（0 个残留） | 每迁移一个，e2e 基线验证 + 删除对应的手写 WGSL |
 | GLSL 源文件降级为"参考样本"并从构建路径移除 | ✅ **已完成**（#713 / #85，归档 #885）：全仓 79 个 `.glsl` 无代码读取，已从 feng3d 发布包排除，且**每个文件首行已标注「历史参考样本」**（不参与构建 / 不进入发布包 / 不作为翻译基准）；**已整体 `git mv` 到 [`docs/archive/shaders/`](./archive/shaders/README.md)（#885），并附「`.glsl` → TSL 源」映射表** | 仓库不再有必须人工保持同步的两份着色器；发布包不含 `.glsl`；`packages/feng3d/src` 下 `.glsl` 为 0 |
