@@ -5,6 +5,7 @@
 > 相关文件：
 > - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) —— PR / 推送的质量门禁
 > - [`.github/workflows/release.yml`](../.github/workflows/release.yml) —— 推 tag 发布到 npm
+> - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) —— 官网 + 示例预览的 Pages 部署（见 §3.9）
 > - [`scripts/release-packages.mjs`](../scripts/release-packages.mjs) —— 发布编排（可本地跑）
 > - [`scripts/run-in-packages.mjs`](../scripts/run-in-packages.mjs) —— 逐包执行 npm 脚本
 > - [`vitest.config.ts`](../vitest.config.ts) + [`vitest.setup.ts`](../scripts/vitest.setup.ts) —— 单元测试范围与全局补齐
@@ -1449,6 +1450,28 @@ node scripts/check-issue-priority.mjs --from tmp/issues-open.json
 **建立这套机制时实测到的过期项**（下次复核先看它们还在不在）：
 `#120`（ObjectView 配置系统，可能已由 #170 改为清单声明）、`#111` 与 `#280`（多人协作，疑似重复）、
 `#109`（shader 编辑器，属 [POSITIONING.md](./POSITIONING.md) §5 明确的非目标）。
+
+### 3.9 官网与示例预览 Pages（`.github/workflows/pages.yml`）
+
+Pages 不属于 npm 发布（不发包、不建 Release），但它决定「合并到 master 的代码在哪里被看到」：
+
+| 路径 | 内容 | 来源 |
+|---|---|---|
+| `/` | 官网静态站（docsify） | `packages/feng3d.com` |
+| `/dev/` | dev 预览站 | `dev` 分支的 `packages/feng3d.com` |
+| `/preview/engine/` | **引擎示例验收站** | `packages/feng3d/examples`（CI 中 `npx vite build`） |
+| `/preview/webgpu/` | **WebGPU 示例验收站** | `packages/webgpu/examples`（`npm run build --workspace webgpu-examples`） |
+
+- **触发**：`push` 到 `main` / `master` / `dev` 一律重新组装并部署；PR 只在改动
+  `packages/feng3d.com/**`、两个 `examples` 目录或本工作流时触发，且**只构建、不部署**（验证组装脚本本身没坏）。
+- **合并即验收**：master 合并后打开 <https://feng3d-labs.github.io/feng3d/preview/>，
+  页面显示本次构建的 commit SHA，两个入口分别对应引擎示例与 WebGPU 示例。
+- **不再有「版本号门禁」**：旧规则是 `packages/feng3d.com/package.json` 版本号不变则跳过部署；
+  现在示例预览必须随每次合并更新，所以 master / dev 推送一律部署（该版本号仍决定站点页脚显示，
+  见 [packages/feng3d.com/README.md](../packages/feng3d.com/README.md)）。
+- **安全阀**：正式分支或示例产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
+- **本地等价命令**：在 `packages/feng3d/examples` 下 `npx vite build --config vite.config.ts`；
+  `npm run build --workspace webgpu-examples`。
 
 ---
 
