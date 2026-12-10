@@ -29,10 +29,6 @@ function copyProjectStaticDirs(dirs)
         apply: 'build',
         closeBundle()
         {
-            const resourceManifest = resolve(PROJECT_ROOT, 'resource.json');
-
-            if (existsSync(resourceManifest)) cpSync(resourceManifest, resolve(PROJECT_ROOT, 'dist', 'resource.json'));
-
             for (const dir of dirs)
             {
                 const from = resolve(PROJECT_ROOT, dir);

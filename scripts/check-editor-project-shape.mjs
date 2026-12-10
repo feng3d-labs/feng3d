@@ -360,8 +360,9 @@ if (sourceProblems.length === 0) console.log('  PASS  `templateurls` 里每一�
 
 const failed = fileProblems.length + (buildProblem ? 1 : 0) + tsconfigProblems.length
     + wiringProblems.length + sourceProblems.length;
-// 5 条基础工程判据 + 7 条 D12 模板最小集（依赖 x2 / 构建装饰器 / dev 预打包 / 缺失导出 / gitignore / 删 project.js）
-const total = SELF_CHECKS.length + 12;
+// 5 条基础工程判据 + 9 条 D12 模板最小集（依赖 x2 / 构建装饰器 / dev 预打包 / 缺失导出 /
+// gitignore / 删 project.js / 运行占位清单只放 public）
+const total = SELF_CHECKS.length + 14;
 
 console.log('');
 console.log(`共 ${total} 项：通过 ${total - failed - selfFailed}，失败 ${failed + selfFailed}`);
@@ -562,6 +563,14 @@ const appProblems = [];
 
 if (templateLibs) dirProblems.push('模板里还有 `libs/` 引擎快照目录 —— 依赖应一律来自 package.json');
 if (existsSync(resolve(TEMPLATE_DIR, 'project.js'))) dirProblems.push('模板里还有空的 `project.js` —— 旧编译产物入口应删除');
+if (existsSync(resolve(TEMPLATE_DIR, 'resource.json')))
+{
+    dirProblems.push('项目根出现了 `resource.json` —— 编辑器把它当资源权威，运行占位清单应放在 public/');
+}
+if (!existsSync(resolve(TEMPLATE_DIR, 'public/resource.json')))
+{
+    dirProblems.push('模板缺少 `public/resource.json` —— 独立运行的资源索引请求会 404');
+}
 if (!/^import .* from 'feng3d'/m.test(templateAppSource)) appProblems.push('缺 import from feng3d');
 if (!/from '@feng3d\/webgpu'/.test(templateAppSource)) appProblems.push('缺 @feng3d/webgpu 依赖');
 if (/eval\s*\(/.test(templateAppSource)) appProblems.push('还有 eval(...)');

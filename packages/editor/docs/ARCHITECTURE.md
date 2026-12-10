@@ -363,7 +363,7 @@ R1（依赖方向只向下）不受影响：宿主是新的**最上层**。
 **新建项目的模板文件清单**（`EditorRS.ts` 的 `templateurls`，源文件在 `resource/template/`）：
 `.gitignore`、`.vscode/settings.json`、`README.md`、`app.js`、`index.html`、`package.json`、
 `package-lock.json`、`feng3d.project.json`、`tsconfig.json`、`vite.config.js`、
-`resource.json`、`scenes/default.scene.json` 以及 `scripts/` / `Assets/` / `plugins/` 的占位目录。
+`public/resource.json`、`scenes/default.scene.json` 以及 `scripts/` / `Assets/` / `plugins/` 的占位目录。
 
 > **`resource/template/` 是独立运行的起点**：`index.html` 只加载 ESM `app.js`，后者从 npm
 > 依赖导入引擎，读纯数据场景并交给 `logic(view)`；不再加载 `libs/` 全局脚本，也不 `eval`
