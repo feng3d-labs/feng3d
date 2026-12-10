@@ -322,7 +322,7 @@ registerLogic('CubeGeometry', cubeGeometryLogic);
 | R2 | 零模块级副作用 | ✅ 规则 + `check-module-side-effects.mjs --strict`（缓存 / 启动型调用 / `globalThis` / 模块顶层读取宿主全局，新增即失败）+ `check-toplevel-new.mjs`（其余模块级 `new`，基线冻结）+ `check-tree-shaking.mjs`（产物级）+ `check-node-import.mjs`（运行时冒烟）——均进 CI；前两条静态脚本的判据是**同一份 AST 实现** `scripts/r2-module-scope.mjs`（#614） |
 | R3 | 纯数据声明式 | ✅ `check-imperative-construction.mjs`（进 CI，**基线已归零 / 0 处存量**；math 两处豁免已随阶段 C 收尾收回） |
 | R4 | 响应式纪律 | 🔶 4 条规则在跑（随 lint 进 CI），但 `toReactive` / `logic()` 代理不被识别、`this.effect(` 不受检——**仍是真缺口** |
-| R5 | effect 必须注解 | ✅ `check-effect-inventory.mjs`（进 CI；实测计数以本节末的机器校验块为准——当前 66 处 / 36 文件，旧读数曾为 55 / 32） |
+| R5 | effect 必须注解 | ✅ `check-effect-inventory.mjs`（进 CI；实测计数以本节末的机器校验块为准——当前 69 处 / 38 文件，旧读数曾为 55 / 32） |
 | R6 | 可空性显式 | ✅ `check-strict-dirs.mjs` + `check-strict-packages.mjs` + `types:packages`（均进 CI） |
 | R7 | 作用域守卫异常安全 | 🔶 机制已有（`batchRun` / `noMutationCount` 均 `try/finally` + API 级回归），但 11 个生产调用点没有逐个异常用例，**无执行者** |
 | R8 | 视觉回归强度 | 🔶 容差集中配置：全局默认 0.01；主集 `e2e/examples.config.ts` 放宽 **5 处**（最宽 0.4），webgpu 独立套件 `e2e/webgpuExamples.config.ts` 收敛到 0.01、仅 `worker` 放宽到 0.1。**像素层未进 CI**（runner 无 GPU，基线与真实 GPU 不可比）；**行为层已进**：`e2e/particlesystem.spec.ts` 挂在 `editor-e2e` job 上，9 个粒子示例逐个校验「运行期无错误」+ 有 GPU 时「渲染循环在提交帧」。**机器执行者**：`scripts/check-e2e-thresholds.mjs`（两套配置的放宽项上限 / 中文理由 / 全局默认）+ `scripts/check-e2e-golden.mjs`（sha256 清单，golden 变更必须显式刷新清单），均挂 `prelint:ci` |
@@ -335,8 +335,8 @@ registerLogic('CubeGeometry', cubeGeometryLogic);
 > **R5 的实测计数口径（机器校验，`scripts/check-doc-stale-assertions.mjs`）**
 >
 > <!-- stale-doc-assertions:begin -->
-> - `effect-points`：**66**
-> - `effect-files`：**36**
+> - `effect-points`：**69**
+> - `effect-files`：**38**
 > <!-- stale-doc-assertions:end -->
 >
 > 取数口径：`node scripts/check-effect-inventory.mjs`。代码推进后按实测同步本块，否则 issue #604 的门禁变红；
