@@ -1,4 +1,4 @@
-import * as dat from 'dat.gui';
+import GUI from 'lil-gui';
 import { WebGPU } from '@feng3d/webgpu';
 import { logic, reactive, ticker } from 'feng3d';
 import type { Object3D, View } from 'feng3d';
@@ -9,7 +9,7 @@ import { createPhysicsDebugLayers, updatePhysicsDebugVisuals, type PhysicsDebugL
 /**
  * feng3d 版的 cannon-es 示例脚手架。
  *
- * 对应 cannon-es 仓库的 `examples/js/Demo.js`：右上角四个 dat.GUI 文件夹
+ * 对应 cannon-es 仓库的 `examples/js/Demo.js`：右上角四个 lil-gui 文件夹
  * （Rendering / World / Solver / Scenes）、多场景切换、以及世界参数的实时调整。
  *
  * 与原版的分工差异只有一处：原版 `addScene(title, initfunc)` 的回调直接往 CANNON.World 里加刚体，
@@ -75,8 +75,8 @@ export type PhysicsSceneFactory = (world: PhysicsWorld, context: PhysicsSceneCon
 
 export interface PhysicsDemo
 {
-    /** dat.GUI 实例（右上角面板） */
-    readonly gui: dat.GUI;
+    /** lil-gui 实例（右上角面板） */
+    readonly gui: GUI;
     /** 全局设置（默认值与原版 Demo.js 一致） */
     readonly settings: PhysicsDemoSettings;
     /**
@@ -101,7 +101,7 @@ export interface PhysicsDemo
 const MAX_GRAVITY = 20;
 
 /**
- * 创建脚手架：在 canvas 上建 WebGPU 视图，并挂出与原版一致的 dat.GUI 面板。
+ * 创建脚手架：在 canvas 上建 WebGPU 视图，并挂出与原版一致的 lil-gui 面板。
  *
  * @param canvas 渲染画布
  * @returns 脚手架实例
@@ -133,7 +133,7 @@ export function createPhysicsDemo(canvas: HTMLCanvasElement): PhysicsDemo
         maxSubSteps: 20,
     };
 
-    const gui = new dat.GUI();
+    const gui = new GUI();
 
     const scenes: PhysicsSceneFactory[] = [];
     /** 当前场景的物理世界数据（GUI 直接改它，经 reactive 生效） */
