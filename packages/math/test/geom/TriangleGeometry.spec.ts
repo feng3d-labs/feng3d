@@ -122,7 +122,7 @@ describe('TriangleGeometry', () =>
         }
     });
 
-    it('classifySegment（既有行为：不相交时给 ±1，相交时抛「未实现」——原样保留）', () =>
+    it('classifySegment：不相交时按端点所在侧给 ±1', () =>
     {
         const box = { __type__: 'Box3', min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
         const triangleGeometry = triGeomFromBox(box);
@@ -136,11 +136,77 @@ describe('TriangleGeometry', () =>
         const outside = triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 5, y: 5, z: 5 }, { x: 6, y: 6, z: 6 }));
 
         assert.equal(outside, 1);
+    });
 
-        // 既有行为：只要线段真的与几何体相交，`intersectionWithSegment` 给的就是「交点」形态，
-        // 而 `classifySegment` 的交点分支在原实现里是 `throw \`未实现\``（抛字符串）——逐字保留。
-        expect(() => triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 0.5, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 })))
-            .toThrow('未实现');
+    it('classifySegment：从中心向面外穿出 / 贯穿盒子 → 横跨（2）', () =>
+    {
+        const box = { __type__: 'Box3', min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+        const triangleGeometry = triGeomFromBox(box);
+
+        // 从盒子中心向面外穿出：`intersectionWithSegment` 只给一个交点（不产生相交线段），
+        // 但线段一段在内、一段在外 → 横跨（这是旧实现必抛 `未实现` 的入口之一）
+        const fromCenter = seg3FromPoints({ x: 0.5, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 });
+        const r = triGeomIntersectionWithSegment(triangleGeometry, fromCenter);
+
+        assert.ok(r);
+        assert.equal(r?.segments.length, 0);
+        assert.equal(r?.points.length, 1);
+        assert.equal(triGeomClassifySegment(triangleGeometry, fromCenter), 2);
+
+        // 贯穿盒子（两个交点）：外部 → 内部 → 外部 → 横跨
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: -1, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 })), 2);
+
+        // 从表面端点向外（只有一个交点，其余都在外部）→ 外部
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 1, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 })), 1);
+    });
+
+    it('classifySegment：从内部走到表面端点（终点在面）→ 内部（-1）', () =>
+    {
+        const box = { __type__: 'Box3', min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+        const triangleGeometry = triGeomFromBox(box);
+
+        // 只有一个交点（终点落在 z = 1 面上），其余都在内部 → 内部
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 0.5, y: 0.5, z: 0.5 }, { x: 0.5, y: 0.5, z: 1 })), -1);
+    });
+
+    it('classifySegment：擦过顶点 → 外部（1）', () =>
+    {
+        const box = { __type__: 'Box3', min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+        const triangleGeometry = triGeomFromBox(box);
+
+        // 擦过顶点 (0, 1, 1)：孤立交点，其余都在外部 → 外部
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: -1, y: 0, z: 0 }, { x: 1, y: 2, z: 2 })), 1);
+    });
+
+    it('classifySegment：擦过棱 → 外部（1）', () =>
+    {
+        const box = { __type__: 'Box3', min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+        const triangleGeometry = triGeomFromBox(box);
+
+        // 擦过棱 x = 0, y = 0（交点 (0, 0, 0.5)）：孤立交点，其余都在外部 → 外部
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: -1, y: 1, z: 0.5 }, { x: 1, y: -1, z: 0.5 })), 1);
+    });
+
+    it('classifySegment：整段落在表面上 → 0（边界）', () =>
+    {
+        const box = { __type__: 'Box3', min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+        const triangleGeometry = triGeomFromBox(box);
+
+        // 前面（z = 0）内的线段
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 0.2, y: 0.2, z: 0 }, { x: 0.8, y: 0.6, z: 0 })), 0);
+
+        // 沿棱（x = y = 0）的线段
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 })), 0);
+    });
+
+    it('classifySegment：退化线段（两端点重合）按点分类', () =>
+    {
+        const box = { __type__: 'Box3', min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } };
+        const triangleGeometry = triGeomFromBox(box);
+
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 0.5, y: 0.5, z: 0.5 }, { x: 0.5, y: 0.5, z: 0.5 })), -1);
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 1, y: 0.5, z: 0.5 }, { x: 1, y: 0.5, z: 0.5 })), 0);
+        assert.equal(triGeomClassifySegment(triangleGeometry, seg3FromPoints({ x: 2, y: 0.5, z: 0.5 }, { x: 2, y: 0.5, z: 0.5 })), 1);
     });
 
     it('copy 深拷贝三角形列表（out 缺省新建）', () =>
