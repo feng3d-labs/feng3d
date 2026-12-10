@@ -101,6 +101,7 @@ export const zh_CN: LanguageResources = {
         inspector: '检查器',
         console: '控制台',
         animation: '动画',
+        terrain: '地形',
     },
 
     // 右键菜单

@@ -389,7 +389,7 @@ function onBrushSelect(index: number) {
 function getBrushImageUrl(index: number): string {
     // 尝试从资源中加载画笔图片
     // 如果资源不存在，返回占位符
-    const brushName = `terrain_brushes_${index}_png`;
+    const brushName = `3d/terrain/brushes/terrain_brushes_${index}.png`;
     // TODO: 从资源管理器加载图片
     // 这里暂时返回一个占位符路径
     // 实际使用时应该通过资源管理器获取图片 URL

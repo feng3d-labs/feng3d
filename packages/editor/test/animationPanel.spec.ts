@@ -52,7 +52,8 @@ describe('动画面板已接线（issue #44）', () =>
         expect(typeof animation?.view).toBe('function');
 
         // 默认落位在检查器同一组（右下），order 1 排在检查器之后
-        expect(getPanelContributionsAt('bottom').map((panel) => panel.id)).toEqual(['inspector', 'animation']);
+        expect(getPanelContributionsAt('bottom').map((panel) => panel.id))
+            .toEqual(['inspector', 'animation', 'terrain']);
         expect(animation?.order).toBe(1);
     });
 
@@ -69,7 +70,8 @@ describe('动画面板已接线（issue #44）', () =>
         // 开回来：与关闭前等价
         expect(() => setPluginEnabled(ANIMATION_PLUGIN.id, true)).not.toThrow();
         expect(getPanelContributions().map((panel) => panel.id)).toContain('animation');
-        expect(getPanelContributionsAt('bottom').map((panel) => panel.id)).toEqual(['inspector', 'animation']);
+        expect(getPanelContributionsAt('bottom').map((panel) => panel.id))
+            .toEqual(['inspector', 'animation', 'terrain']);
     });
 
     it('视图 loader 指向真实存在的 AnimationView.vue（不是指向一个已删除的文件）', () =>

@@ -114,6 +114,7 @@ const MY_PLUGIN: EditorPluginManifest = {
 | `@feng3d/editor-plugin-console` | 控制台 | `project` / 1 |
 | `@feng3d/editor-plugin-inspector` | 属性面板（检查器） | `bottom` / 0 |
 | `@feng3d/editor-plugin-animation` | 动画面板（播放控制 / 动画片段 / 属性 clip） | `bottom` / 1 |
+| `@feng3d/editor-plugin-terrain` | 地形面板（高度 / 平滑 / 纹理 / 笔刷） | `bottom` / 2 |
 | `@feng3d/editor-plugin-host` | 宿主（项目文件与构建，调 `host.*` 宿主方法） | `project` / 2 |
 
 > 落位与座位一一对应（`hierarchy` ↔ `panel.hierarchy`，映射表在 `src/plugins/panelSlot.ts`）。
@@ -140,6 +141,7 @@ const MY_PLUGIN: EditorPluginManifest = {
 | 面板 | `console` | `@feng3d/editor-plugin-console` | `project` |
 | 面板 | `inspector` | `@feng3d/editor-plugin-inspector` | `bottom` |
 | 面板 | `animation` | `@feng3d/editor-plugin-animation` | `bottom` |
+| 面板 | `terrain` | `@feng3d/editor-plugin-terrain` | `bottom` |
 | 面板 | `host` | `@feng3d/editor-plugin-host` | `project` |
 | 场景浮层 | `particleEffectController` | `@feng3d/editor-plugin-particle` | — |
 

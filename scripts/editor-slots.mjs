@@ -19,7 +19,7 @@
  *
  * ## 判据
  *
- * 1. 界面标签 = 内置面板（层级 / 场景 / 项目 / 控制台 / 检查器 / 动画），且标签数与贡献表面板数一致；
+ * 1. 界面标签 = 内置面板（层级 / 场景 / 项目 / 控制台 / 检查器 / 动画 / 地形），且标签数与贡献表面板数一致；
  * 2. 用桥接关掉「层级」插件 → **界面标签少一个**，贡献表里也没有它；
  * 3. 恢复 → 标签回来；
  * 4. 关掉「粒子」插件（只贡献 `scene.overlay` 浮层）→ 面板标签集合不受影响；
@@ -47,6 +47,7 @@ const PANEL_IDS = {
     '@feng3d/editor-plugin-console': 'console',
     '@feng3d/editor-plugin-inspector': 'inspector',
     '@feng3d/editor-plugin-animation': 'animation',
+    '@feng3d/editor-plugin-terrain': 'terrain',
 };
 
 /**
@@ -65,6 +66,7 @@ const PANEL_LABELS = {
     console: '控制台',
     inspector: '检查器',
     animation: '动画',
+    terrain: '地形',
 };
 
 const HIERARCHY = '@feng3d/editor-plugin-hierarchy';
