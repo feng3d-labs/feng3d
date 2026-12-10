@@ -1,5 +1,8 @@
 <template>
   <div class="main-layout">
+    <div v-if="staticPreview" class="static-preview-banner" role="status">
+      GitHub Pages 只读预览 · 内置默认场景 · 项目读写、构建与 AI 桥接不可用
+    </div>
     <!-- 顶部菜单栏和工具栏 -->
     <TopView />
     
@@ -87,8 +90,10 @@ import { PANEL_SLOT_BY_PLACEMENT, panelPlacementOfSlot } from '../../plugins/slo
 import { useAllPanelEntries } from '../composables/useSlots';
 import type { PanelContribution, PanelPlacement } from '../../plugins';
 import type { SlotEntry } from '../../plugins/slots';
+import { isStaticPreview } from '../../preview/staticPreview';
 
 const { t } = useI18n();
+const staticPreview = isStaticPreview();
 
 /**
  * 面板 id → 异步组件包装。
@@ -355,6 +360,17 @@ function onBottomTabClose(index: number) {
   position: relative;
   padding: 0;
   background-color: var(--editor-background, #1f1f1f);
+}
+
+.static-preview-banner {
+  flex: none;
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--el-color-warning) 18%, var(--editor-background, #1f1f1f));
+  border-bottom: 1px solid var(--el-color-warning);
+  color: var(--editor-foreground, #ffffff);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .panel-placeholder {

@@ -32,21 +32,21 @@ http://feng3d.com 的**静态站点快照**，由 [gitee.com/feng3d/feng3d.com](
 
 ## Pages 发布（`.github/workflows/pages.yml`）
 
-同一个 Pages 站点（<https://feng3d-labs.github.io/feng3d/>）里组装三块内容：
+同一个 Pages 站点（<https://feng3d-labs.github.io/feng3d/>）里组装以下内容：
 
 | 路径 | 内容 | 来源 | 更新时机 |
 |---|---|---|---|
 | `/` | 官网静态站（docsify 文档） | `packages/feng3d.com` | 每次 `main` / `master` 推送 |
 | `/dev/` | dev 预览站 | `dev` 分支的 `packages/feng3d.com` | 每次 `dev` 推送 |
-| `/preview/` | **示例验收预览**：`/preview/engine/`（引擎示例）、`/preview/webgpu/`（WebGPU 示例） | 由 `packages/feng3d/examples` 与 `packages/webgpu/examples` 在 CI 中 `vite build` | 每次 `main` / `master` 推送 |
+| `/preview/` | **验收预览**：`/preview/engine/`（引擎示例）、`/preview/webgpu/`（WebGPU 示例）、`/preview/editor/`（编辑器只读预览） | 由两个 examples 包与 `packages/editor` 在 CI 中 `vite build` | 每次 `main` / `master` 推送 |
 
 - **触发**：push 到 `main` / `master` / `dev` 一律重新组装并部署（示例预览必须反映最新代码，
   因此不再用 `feng3d.com/package.json` 的版本号是否变化来决定「跳过部署」——旧规则见 git 历史）。
-  PR 只有在改动本目录、两个 `examples` 目录或本工作流时才触发，且**只构建、不部署**（验证构建与组装脚本本身没坏）。
+  PR 只有在改动本目录、两个 `examples` 目录、`packages/editor` 或本工作流时才触发，且**只构建、不部署**（验证构建与组装脚本本身没坏）。
   `workflow_dispatch` 手动触发时强制部署。
 - **整体部署**：每次都重新组装「正式站（main/master 当前内容）+ `/dev/` 预览（dev 当前内容）+ `/preview/` 示例」，
   所以一次 dev 发布不会把正式站覆盖成 dev 内容。
-- **安全阀**：正式分支缺少 `index.html`、或示例构建产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
+- **安全阀**：正式分支、示例或编辑器构建产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
 - **前置条件**：仓库 Settings → Pages → Source 选「GitHub Actions」（本仓已配置 `build_type: workflow`）。
 - 部署历史在 Actions 的 `github-pages` environment 里；每次发布会在 job summary 里记录版本号与触发的分支。
 - **验收方式**：合并到 master 后打开 <https://feng3d-labs.github.io/feng3d/preview/>，
@@ -65,17 +65,36 @@ python -m http.server 8080 -d packages/feng3d.com
 
 本地看到的页脚版本号来自 `index.html` 的 meta（默认 `0.1.0`）；发布环境以 `package.json` 为准。
 
-两个示例站也可以本地构建后预览（CI 里走的就是这两条命令，产物分别是
-`packages/feng3d/examples/public` 与 `packages/webgpu/examples/public`）：
+两个示例站与编辑器也可以本地构建后预览（CI 里走的就是这三条命令，产物分别是
+`packages/feng3d/examples/public`、`packages/webgpu/examples/public` 与 `packages/editor/public`）：
 
 ```bash
 # 引擎示例（在 packages/feng3d/examples 下执行）
 npx vite build --config vite.config.ts
 # WebGPU 示例
 npm run build --workspace webgpu-examples
+# 编辑器
+npm run build --workspace feng3d-editor
 ```
 
-两个站点的 `vite` 配置都是 `base: './'`（相对路径），产物可以放在任意子路径下直接打开。
+三个站点的 `vite` 配置都使用相对 `base`，产物可以放在任意子路径下直接打开。
+
+编辑器预览必须放在 `/preview/editor/`：页面据该路径进入只读模式，跳过宿主探测与 AI 桥接。
+本地可这样模拟 Pages 的子路径：
+
+```bash
+mkdir -p /tmp/feng3d-preview/preview/editor
+cp -a packages/editor/public/. /tmp/feng3d-preview/preview/editor/
+python -m http.server 8080 -d /tmp/feng3d-preview
+# 打开 http://127.0.0.1:8080/preview/editor/
+```
+
+### 编辑器只读预览的能力边界
+
+- 可浏览：内置默认场景、场景视图、层级、属性面板、地形面板与 ObjectView 设置等 UI。
+- 不可用：项目目录读写、保存/导入/导出、宿主构建、本地用户 patch、AI 桥接（依赖 Node 宿主）。
+- 预览中的面板开关与选中操作只影响当前浏览器会话；刷新后回到内置场景，不会写回仓库或用户项目。
+- 该降级只发生在 `/preview/editor/` 路径；npm 包与宿主启动的编辑器仍使用原有完整能力。
 
 ## 同步上游
 

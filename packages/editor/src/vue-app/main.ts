@@ -40,6 +40,7 @@ registerObjectViewComponents();
 // 显式安装而不是模块级副作用——"有哪些功能"由清单决定，门禁见 issue #170
 import { installBuiltinPlugins, loadUserPatch } from '../plugins';
 import { installEditorResourceSystem, pickBaseFS } from '../assets/EditorRS';
+import { isStaticPreview } from '../preview/staticPreview';
 import { editorRSKey } from './composables/useEditorRS';
 import { menusKey } from './composables/useMenus';
 import { MenuConfig } from '../configs/CommonConfig';
@@ -55,11 +56,19 @@ installBuiltinPlugins();
 // 必须在下面的 `pickBaseFS()` **之前**：读写包装先就位，再按宿主能力选 `FS.basefs`。
 // **装配并留住返回值**：Vue 侧通过注入拿它（`useEditorRS()`），而不是各自 import 单例
 const resourceSystem = installEditorResourceSystem();
+const staticPreview = isStaticPreview();
 
 // 项目形态（#274 / 决策 ①）：**宿主打开的那个磁盘目录就是项目**（不再有"页面内副本"）。
 // 位置有讲究：必须在**任何资源读取之前**——所以放在这里（模块顶层 await，早于 mount 与主题初始化）。
 // 探测失败是正常态（静态部署），静默保持原样；见 docs/MIGRATE_TO_HOST_FS.md。
-if (await pickBaseFS()) console.info('[editor] 项目来自宿主（磁盘目录）');
+if (staticPreview)
+{
+  console.info('[editor] GitHub Pages 只读预览：跳过宿主探测，使用内置默认场景');
+}
+else if (await pickBaseFS())
+{
+  console.info('[editor] 项目来自宿主（磁盘目录）');
+}
 
 // 安装插槽（#276 S2b）：声明核心界面座位，并把**启用的清单投影进座位**。
 // 顺序有讲究：必须在 installBuiltinPlugins() 之后（投影要读清单）、在 mount 之前（首帧就要有内容）。
@@ -79,9 +88,12 @@ installPluginsFromBoot().catch((error) => {
 // 用户覆盖层（issue #171）：本地、不入库的 editor.patch.json（`?patch=<url>` 可换地址）。
 // **故意不 await**：它是可选的本地文件，读它（网络往返）不该拖慢启动；加载完会通知界面刷新。
 // 读不到（404）是正常状态；文件存在但写坏了也不影响启动——错误进 getPatchState()，见 editor.plugins。
-loadUserPatch().catch((error) => {
-  console.error('[plugins] 加载用户 patch 时出错：', error);
-});
+if (!staticPreview)
+{
+  loadUserPatch().catch((error) => {
+    console.error('[plugins] 加载用户 patch 时出错：', error);
+  });
+}
 
 // 字段标签的悬停提示：替代浏览器原生 title，保证提示不超出窗口（见 fieldTooltip.ts）
 import { installFieldTooltip } from './objectview/utils/fieldTooltip';
