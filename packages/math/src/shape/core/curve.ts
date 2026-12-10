@@ -30,14 +30,13 @@ import { vec3Copy, vec3Cross, vec3Dot, vec3From, vec3Length, vec3NormalizeThickn
  * - `Curve<T>` 是**兼容视图接口**：方法签名与原 class 逐字一致，由 `curveDefault()` / 各曲线实例提供。
  *
  * 注意它**不是** `AGENTS.md` §11.1 意义上的纯数据接口（那种接口只声明 `readonly` 字段、不含方法）——
- * 这里的方法是有意的兼容层，等批 E 迁移曲线叶子类型时再决定是否收成「数据 + 纯函数」。
+ * 这里的方法是有意的兼容层。批 E 的曲线叶子已采用「`XxxLike` 只读数据 + `Xxx` 兼容类型 +
+ * 模块函数 + 工厂」的正式形态；公共 `Curve<T>` 继续承载跨具体曲线的运行时多态方法面。
  *
- * ## 与曲线叶子类（批 E）的过渡桥
+ * ## 与曲线叶子工厂（批 E）
  *
- * `shape/curves/*` 的 10 个叶子类型本批仍是 class（`ArcCurve2` 甚至只 `extends EllipseCurve2`），
- * 它们已不再是 `extends Curve`（基类已不存在）。过渡期由 `curveInitBase()` 在构造函数里
- * **补齐基类默认方法**（子类在原型上覆写过的同名方法优先，判据是 `name in instance`）。
- * 批 E 把这些 class 改成工厂后，`curveInitBase` 可直接删除。
+ * `shape/curves/*` 的 10 个叶子类型由工厂创建：具体文件先装配状态与多态原语，再调用
+ * `curveAttachBaseApi()` 补齐共享方法面。这里不再有“给 class 实例打补丁”的过渡桥。
  */
 
 /**
@@ -546,8 +545,8 @@ export function curveComputeFrenetFrames<T extends VectorLike>(curve: Curve<T>, 
 /**
  * 生成 `Curve` 兼容视图里**除多态原语（`getResolution` / `getPoint`）之外**的全部方法。
  *
- * 抽成单一出处是为了控制包体：`curveDefault()`、`CurvePath` 的兼容对象与曲线叶子类的
- * `curveInitBase()` 都从这里取方法，避免同一批算法在产物里各存一份
+ * 抽成单一出处是为了控制包体：`curveDefault()`、`CurvePath` 的兼容对象与曲线叶子工厂
+ * 都从这里取方法，避免同一批算法在产物里各存一份
  * （`scripts/check-bundle-size.mjs` 的 2% 上限很紧）。
  *
  * @param curve 曲线（方法内部按它做动态分派）
@@ -625,53 +624,33 @@ export function curveDefault<T extends VectorLike>(): Curve<T>
         },
     } as unknown as Curve<T>;
 
-    Object.assign(curve, curveBaseApi(curve));
+    return curveAttachBaseApi(curve);
+}
+
+/**
+ * 把共享曲线方法显式装配到工厂创建的对象上。
+ *
+ * 这是正式的对象字面量工厂辅助函数，不再像批 D 的临时桥一样探测并修改 class 实例。
+ * 工厂先提供 `getResolution` / `getPoint`，本函数再补齐其余方法；需要覆写的方法
+ * （例如直线曲线的 `getPointAt` / `getTangent`）在调用后显式替换。
+ *
+ * @param curve 工厂正在装配的曲线兼容对象
+ * @returns 同一个对象，便于工厂直接返回
+ */
+export function curveAttachBaseApi<T extends VectorLike, C extends Curve<T>>(curve: C): C
+{
+    const baseApi = curveBaseApi(curve);
+
+    curve.getPointAt = baseApi.getPointAt;
+    curve.getPoints = baseApi.getPoints;
+    curve.getSpacedPoints = baseApi.getSpacedPoints;
+    curve.getLength = baseApi.getLength;
+    curve.getLengths = baseApi.getLengths;
+    curve.updateArcLengths = baseApi.updateArcLengths;
+    curve.getUtoTmapping = baseApi.getUtoTmapping;
+    curve.getTangent = baseApi.getTangent;
+    curve.getTangentAt = baseApi.getTangentAt;
+    curve.computeFrenetFrames = baseApi.computeFrenetFrames;
 
     return curve;
-}
-
-/**
- * 沿原型链判断成员是否存在。
- *
- * 单独包一层是为了躲开 TS 的 `in` 收窄：`target` 的静态类型上这些方法都存在，
- * 直接写 `'getXxx' in target` 会把「不存在」分支收窄成 `never`。
- *
- * @param target 目标对象
- * @param name 成员名
- */
-function hasMember(target: object, name: string): boolean
-{
-    return name in target;
-}
-
-/**
- * 给**仍是 class** 的曲线叶子类型补齐基类默认方法（批 D 的过渡桥，批 E 完成后删除）。
- *
- * 这些叶子类本批只把 `extends Curve<T>` 换成 `implements` 风格的接口合并（`interface Xxx extends Curve<T>`），
- * 构造函数里调用本函数后，实例同时拥有：
- *
- * - 三个状态字段的默认值（子类自己赋过就不覆盖）；
- * - 原 `Curve` 原型上除 `getPoint` / 覆写项之外的全部方法（`getPoints` / `getLengths` / `getTangentAt` …）。
- *
- * 判据 `name in curve` 会沿原型链查找，因此**子类已经覆写的同名方法优先**：
- * `LineCurve2` 的 `getPointAt` / `getTangent`、`EllipseCurve2` 的 `getResolution` 等都不会被覆盖。
- *
- * @param curve 曲线实例（在构造函数最开头调用）
- */
-export function curveInitBase<T extends VectorLike>(curve: Curve<T>): void
-{
-    const target = curve as Curve<T> & Record<string, unknown>;
-
-    if (target.arcLengthDivisions === undefined) target.arcLengthDivisions = 200;
-    if (target.needsUpdate === undefined) target.needsUpdate = false;
-
-    // 子类没在原型链上定义 getResolution 时才补基类默认实现
-    if (!hasMember(target, 'getResolution')) target.getResolution = (divisions: number) => divisions;
-
-    const baseApi = curveBaseApi(curve) as unknown as Record<string, unknown>;
-
-    for (const name of Object.keys(baseApi))
-    {
-        if (!hasMember(target, name)) target[name] = baseApi[name];
-    }
 }

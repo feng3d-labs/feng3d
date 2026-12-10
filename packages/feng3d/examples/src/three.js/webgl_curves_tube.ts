@@ -1,7 +1,7 @@
 import { WebGPU } from '@feng3d/webgpu';
 import { logic, View, ticker } from 'feng3d';
 import { Vector3 } from '@feng3d/math';
-import { CatmullRomCurve3 } from '@feng3d/math';
+import { catmullRomCurve3 } from '@feng3d/math';
 import type { TubeGeometry } from '@feng3d/addons';
 import '@feng3d/addons';
 
@@ -16,8 +16,7 @@ for (let i = 0; i <= 20; i++)
     const t = i / 20;
     curvePoints.push({ x: Math.sin(t * Math.PI * 4) * 80, y: (t - 0.5) * 200, z: Math.cos(t * Math.PI * 4) * 80 });
 }
-const curve = new CatmullRomCurve3();
-curve.points = curvePoints;
+const curve = catmullRomCurve3(curvePoints);
 
 const v: View = {
     __type__: 'View', canvas: wc,

@@ -1,6 +1,6 @@
 import { WebGPU } from '@feng3d/webgpu';
 import { loadGLFFromUrl } from '@feng3d/addons';
-import { Font } from '@feng3d/math';
+import { font } from '@feng3d/math';
 import { createTextureFromCanvas, FogMode, logic, reactive, ShadowType, StandardMaterial, ticker, View } from 'feng3d';
 import type { Animation, AnimationClipData, DebugShadowMapMaterial, DirectionalLight, Object3D, OrbitControls, PlaneGeometry } from 'feng3d';
 
@@ -548,7 +548,7 @@ addMorph(parrotMesh, parrot.animationClips[0], 450, 0.5, 500 - random() * 500, F
 // 参数与原示例逐项一致。注意 `bevelSegments` 沿用 three 的默认值 3——分层的 `t` 最大只到
 // `(segments-1)/segments`，所以实际外扩量略小于 `bevelSize`（three 同样如此）。
 const fontJson = await (await fetch('/helvetiker_bold.typeface.json')).json();
-const textFont = new Font(fontJson);
+const textFont = font(fontJson);
 const textShapes = textFont.generateShapes('THREE.JS', 200);
 
 /** three.js: textMaterial = new THREE.MeshPhongMaterial({ color: 0xff0000, specular: 0xffffff }) */
