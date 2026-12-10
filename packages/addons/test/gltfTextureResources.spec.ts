@@ -11,8 +11,8 @@ import type { StandardMaterial, TextureResource } from 'feng3d';
  * issue #96：glTF 纹理 → 声明式纹理引用（`{ __type__: 'Texture', url }`）。
  *
  * 覆盖三条来源转 url 的规则（data: 原样 / 普通 uri 原样 / bufferView 转 data URL）、
- * 两个有语义对应字段的槽位（baseColorTexture → s_diffuse、normalTexture → s_normal），
- * 以及"没有对应字段的槽位不硬塞"。
+ * 四个 PBR 基础通道（baseColor / metallicRoughness / normal / emissive），
+ * 以及本阶段尚未映射 occlusionTexture 的边界。
  */
 
 /** 二进制布局：顶点 0..36、索引 36..42、图片字节 42..50 */
@@ -34,7 +34,7 @@ function makeBin(): Uint8Array
 }
 
 /**
- * 造一份最小 glTF：4 个材质，分别覆盖三种图片来源与「不映射的槽位」。
+ * 造一份最小 glTF：6 个材质，分别覆盖三种图片来源与 occlusion 未映射边界。
  */
 function makeTextureGltf(): string
 {
@@ -77,7 +77,7 @@ function makeTextureGltf(): string
             },
             // 4：没有纹理
             { pbrMetallicRoughness: {} },
-            // 5：只有 metallicRoughness / occlusion / emissive（都不映射）
+            // 5：只有 metallicRoughness / occlusion / emissive（前两者映射，occlusion 暂不映射）
             {
                 pbrMetallicRoughness: { metallicRoughnessTexture: { index: 0 } },
                 occlusionTexture: { index: 0 },
@@ -134,13 +134,16 @@ describe('GLTFLoader 纹理映射（issue #96）', () =>
         expect(url).toBe(expected);
     });
 
-    it('normalTexture → s_normal；其余无对应字段的槽位不映射', () =>
+    it('四个 PBR 基础通道分别映射；occlusion 暂不映射', () =>
     {
         // 材质 3：baseColorTexture 与 normalTexture 都映射
         expect(asResource(materials[3].s_diffuse).url).toBe('albedo.png');
         expect(asResource(materials[3].s_normal).url).toBe('albedo.png');
-        // 三个没有对应字段的槽位：不产生任何材质字段（只有 s_diffuse / s_normal 两个写入点）
-        expect(Object.keys(materials[3]).filter((key) => key.startsWith('s_'))).toEqual(['s_diffuse', 's_normal']);
+        expect(asResource(materials[3].s_metallicRoughness).url).toBe('albedo.png');
+        expect(asResource(materials[3].s_emissive).url).toBe('albedo.png');
+        expect(Object.keys(materials[3]).filter((key) => key.startsWith('s_'))).toEqual([
+            's_diffuse', 's_metallicRoughness', 's_normal', 's_emissive',
+        ]);
     });
 
     it('没有纹理的材质不产生 s_ 字段', () =>
@@ -149,11 +152,15 @@ describe('GLTFLoader 纹理映射（issue #96）', () =>
         expect(materials[4].s_normal).toBeUndefined();
     });
 
-    it('只有 metallicRoughness / occlusion / emissive 时仍然不产生 s_ 字段', () =>
+    it('只有 metallicRoughness / occlusion / emissive 时映射前两者，occlusion 暂不产生字段', () =>
     {
         expect(materials[5].s_diffuse).toBeUndefined();
         expect(materials[5].s_normal).toBeUndefined();
-        expect(Object.keys(materials[5]).filter((key) => key.startsWith('s_'))).toEqual([]);
+        expect(asResource(materials[5].s_metallicRoughness).url).toBe('albedo.png');
+        expect(asResource(materials[5].s_emissive).url).toBe('albedo.png');
+        expect(Object.keys(materials[5]).filter((key) => key.startsWith('s_'))).toEqual([
+            's_metallicRoughness', 's_emissive',
+        ]);
     });
 
     it('索引链仍然独立可用（textures 列表不受映射影响）', () =>

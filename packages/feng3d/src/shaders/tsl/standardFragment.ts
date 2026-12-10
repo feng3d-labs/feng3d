@@ -34,6 +34,9 @@ interface MaterialLike
     readonly u_alphaThreshold: FloatValue;
     readonly u_specular: Vec4Value;
     readonly u_glossiness: FloatValue;
+    readonly u_metallic: FloatValue;
+    readonly u_roughness: FloatValue;
+    readonly u_normalScale: FloatValue;
     readonly u_ambient: Vec4Value;
     readonly u_reflectivity: FloatValue;
     readonly u_emissive: Vec4Value;
@@ -74,6 +77,8 @@ export interface StandardFragmentOptions
      *   与 three.js 的色彩管理一致（intensity 因此可直接用 three 的取值并按需补 1/π）。
      */
     linearLighting?: boolean;
+    /** 是否生成 glTF PBR 金属-粗糙度变体（默认 false） */
+    pbr?: boolean;
 }
 
 /** 懒构建缓存（StandardMaterial 的默认变体） */
@@ -82,14 +87,41 @@ let cachedStandardFragment: string | null = null;
 /** 懒构建缓存（线性光照变体） */
 let cachedLinearStandardFragment: string | null = null;
 
+/** 懒构建缓存（PBR 变体） */
+let cachedPbrStandardFragment: string | null = null;
+
+/** 懒构建缓存（线性光照 + PBR 变体） */
+let cachedLinearPbrStandardFragment: string | null = null;
+
 /**
  * 获取标准片段着色器的 WGSL（首次调用时构建并缓存）。
  *
  * @param linearLighting 是否取线性光照变体（见 {@link StandardFragmentOptions.linearLighting}），默认 false
+ * @param pbr 是否取 PBR 金属-粗糙度变体，默认 false
  * @returns WGSL 文本
  */
-export function getStandardFragmentWGSL(linearLighting = false): string
+export function getStandardFragmentWGSL(linearLighting = false, pbr = false): string
 {
+    if (linearLighting && pbr)
+    {
+        if (cachedLinearPbrStandardFragment === null)
+        {
+            cachedLinearPbrStandardFragment = buildStandardFragment({ linearLighting: true, pbr: true });
+        }
+
+        return cachedLinearPbrStandardFragment;
+    }
+
+    if (pbr)
+    {
+        if (cachedPbrStandardFragment === null)
+        {
+            cachedPbrStandardFragment = buildStandardFragment({ pbr: true });
+        }
+
+        return cachedPbrStandardFragment;
+    }
+
     if (linearLighting)
     {
         if (cachedLinearStandardFragment === null)
@@ -118,16 +150,16 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
 {
     const withEnvMap = options.withEnvMap !== false;
     const linearLighting = options.linearLighting === true;
+    const pbr = options.pbr === true;
 
     // ---- varying ----
     // **必须显式指定 location**：TSL 自动分配是按"使用顺序"来的，而这里必须与顶点着色器的
     // VertexOutput 严格对齐（0=worldPosition 1=worldNormal 2=worldTangent 3=worldBitangent
     // 4=uv 5=color 6=shadowPos），否则插值数据整体错位。
-    // tangent/bitangent 当前不参与计算（法线贴图待后续），但必须保留以维持布局。
     const worldPosition = vec3(varying('worldPosition', 0));
     const worldNormal = vec3(varying('worldNormal', 1));
-    vec3(varying('worldTangent', 2));
-    vec3(varying('worldBitangent', 3));
+    const worldTangent = vec3(varying('worldTangent', 2));
+    const worldBitangent = vec3(varying('worldBitangent', 3));
     const v_uv: Vec2Value = vec2(varying('uv', 4));
     const v_color = vec4(varying('color', 5));
     const shadowPos = vec3(varying('shadowPos', 6));
@@ -140,6 +172,9 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
         u_alphaThreshold: float,
         u_specular: vec4,
         u_glossiness: float,
+        u_metallic: float,
+        u_roughness: float,
+        u_normalScale: float,
         u_ambient: vec4,
         u_reflectivity: float,
         u_fogMinDistance: float,
@@ -155,7 +190,9 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
 
     const s_diffuse = sampler2D(uniform('s_diffuse', 1, 0));
     const s_specular = sampler2D(uniform('s_specular', 1, 2));
-
+    const s_normal = sampler2D(uniform('s_normal', 1, 6));
+    const s_metallicRoughness = pbr ? sampler2D(uniform('s_metallicRoughness', 1, 8)) : undefined;
+    const s_emissive = pbr ? sampler2D(uniform('s_emissive', 1, 10)) : undefined;
 
     // pars 提供 struct/绑定声明、辅助函数对象，以及 lights / shadowData 的 uniform 实例
     const pars = getStandardLightingPars();
@@ -194,19 +231,48 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
         finalColor.assign(v_color.multiply(finalColor));
 
         // ---- normal_frag ----
-        // 法线贴图待后续实现，暂用顶点法线
-        const normal = let_('normal', normalize(worldNormal));
+        // glTF 法线贴图是切线空间法线；T/B 由顶点阶段转换到世界空间。
+        // 默认 1×1 法线纹理为 (0.5,0.5,1)，解码后不会改变几何法线。
+        const sampledNormal = let_('sampledNormal', texture(s_normal, v_uv).xyz.multiply(2.0).subtract(1.0));
+        const scaledNormal = let_(
+            'scaledNormal',
+            vec3(sampledNormal.x.multiply(material.u_normalScale), sampledNormal.y.multiply(material.u_normalScale), sampledNormal.z),
+        );
+        const tangent = let_('tangent', normalize(worldTangent));
+        const bitangent = let_('bitangent', normalize(worldBitangent));
+        const normal = let_(
+            'normal',
+            normalize(
+                tangent.multiply(scaledNormal.x)
+                    .add(bitangent.multiply(scaledNormal.y))
+                    .add(normalize(worldNormal).multiply(scaledNormal.z)),
+            ),
+        );
 
         // ---- diffuse_frag ----
         const diffuseColor = var_('diffuseColor', material.u_diffuse);
-        diffuseColor.assign(finalColor.multiply(diffuseColor).multiply(texture(s_diffuse, v_uv)));
+        const sampledDiffuse = let_('sampledDiffuse', texture(s_diffuse, v_uv));
 
-        // 线性光照模式：顶点色 / 材质色 / 纹理采样都是 sRGB 编码值，先解码到线性空间再参与光照
-        if (linearLighting)
+        if (pbr)
         {
-            const linearDiffuse = let_('linearDiffuse', pow(diffuseColor.xyz, vec3(2.2, 2.2, 2.2)));
+            // glTF：baseColorFactor / COLOR_0 已是线性值，只有 baseColorTexture 是 sRGB，
+            // 因此只解码纹理，不能把因子一起 pow（否则深色材质会系统性偏暗）。
+            const linearDiffuseTexture = let_('linearDiffuseTexture', pow(sampledDiffuse.xyz, vec3(2.2, 2.2, 2.2)));
+            diffuseColor.assign(finalColor.multiply(diffuseColor).multiply(
+                vec4(linearDiffuseTexture.x, linearDiffuseTexture.y, linearDiffuseTexture.z, sampledDiffuse.a),
+            ));
+        }
+        else
+        {
+            diffuseColor.assign(finalColor.multiply(diffuseColor).multiply(sampledDiffuse));
 
-            diffuseColor.assign(vec4(linearDiffuse.x, linearDiffuse.y, linearDiffuse.z, diffuseColor.a));
+            // 历史线性光照模式：顶点色 / 材质色 / 纹理采样都按 sRGB 编码值处理。
+            if (linearLighting)
+            {
+                const linearDiffuse = let_('linearDiffuse', pow(diffuseColor.xyz, vec3(2.2, 2.2, 2.2)));
+
+                diffuseColor.assign(vec4(linearDiffuse.x, linearDiffuse.y, linearDiffuse.z, diffuseColor.a));
+            }
         }
 
         // ---- 可选的额外步骤 ----
@@ -240,7 +306,11 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
             calculateLightSpecular: pars.calculateLightSpecular,
             computeDistanceLightFalloff: pars.computeDistanceLightFalloff,
             getShadow: pars.getShadow,
+            calculatePbrDirect: pars.calculatePbrDirect,
             linearLighting,
+            pbr,
+            s_metallicRoughness,
+            s_emissive,
         });
 
         // ---- envmap_frag（u_reflectivity > 0 时生效；terrain 无此步）----
