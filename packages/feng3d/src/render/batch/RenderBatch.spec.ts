@@ -1,7 +1,7 @@
 import type { RenderObject } from '@feng3d/webgpu';
 import { describe, expect, it } from 'vitest';
 
-import type { RenderData, RenderDataKey } from './RenderBatch';
+import type { RenderData, RenderDataBatch, RenderDataKey, RenderMergePlugin } from './RenderBatch';
 import {
     batchRenderData,
     collectRenderData,
@@ -79,6 +79,16 @@ describe('RenderBatch 数据收集与排序（issue #128 阶段 1）', () =>
 
         expect(sorted.map((item) => item.id)).toEqual(['alpha', 'gamma', 'delta', 'beta']);
     });
+
+    it('缺失状态的条目排在已声明状态之后', () =>
+    {
+        const missing = makeRenderData('missing', 'material-a', 'geometry-a');
+        const opaque = makeRenderData('opaque', 'material-b', 'geometry-b', 'opaque');
+
+        const sorted = sortRenderData([missing, opaque], [renderStateSortPlugin]);
+
+        expect(sorted.map((item) => item.id)).toEqual(['opaque', 'missing']);
+    });
 });
 
 describe('RenderBatch 合并（issue #128 阶段 1）', () =>
@@ -138,5 +148,35 @@ describe('RenderBatch 合并（issue #128 阶段 1）', () =>
             mergeCount: 0,
             byPlugin: [],
         });
+    });
+
+    it('单元素输入保持原节点，不发生合并', () =>
+    {
+        const alpha = makeRenderData('alpha', 'material-a', 'geometry-a');
+        const result = batchRenderData([alpha]);
+
+        expect(result.nodes).toEqual([alpha]);
+        expect(result.stats).toEqual({
+            inputCount: 1,
+            outputCount: 1,
+            mergeCount: 0,
+            byPlugin: [],
+        });
+    });
+
+    it('合并插件返回旧节点时抛出明确错误', () =>
+    {
+        const invalidMergePlugin: RenderMergePlugin = {
+            name: 'invalid',
+            canMerge: () => true,
+            merge: (left) => left as unknown as RenderDataBatch,
+        };
+        const alpha = makeRenderData('alpha', 'material-a', 'geometry-a');
+        const beta = makeRenderData('beta', 'material-b', 'geometry-b');
+
+        expect(() => batchRenderData([alpha, beta], {
+            sortPlugins: [],
+            mergePlugins: [invalidMergePlugin],
+        })).toThrow('[RenderBatch] 合并插件「invalid」必须返回新节点。');
     });
 });
