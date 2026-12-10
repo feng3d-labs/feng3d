@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { CatmullRomCurve3, Vector3, shape2Default } from '@feng3d/math';
+import { catmullRomCurve3, Vector3, shape2Default } from '@feng3d/math';
 import { StandardMaterial, View, logic, ticker } from 'feng3d';
 import '@feng3d/addons';
 import type { TubeGeometry, ExtrudeGeometry, ConvexGeometry } from '@feng3d/addons';
@@ -16,7 +16,7 @@ const webgpu = await new WebGPU().init();
 const hullPts: Vector3[] = [];
 for (let i = 0; i < 20; i++) hullPts.push({ x: Math.random()*2-1, y: Math.random()*2-1, z: Math.random()*2-1 });
 // 管道路径
-const tubePath = new CatmullRomCurve3([{ x: -1, y: 0, z: 0 },{ x: 0, y: 1, z: 0 },{ x: 1, y: 0, z: 0 },{ x: 0, y: -1, z: 0 },{ x: -1, y: 0, z: 0 }]);
+const tubePath = catmullRomCurve3([{ x: -1, y: 0, z: 0 },{ x: 0, y: 1, z: 0 },{ x: 1, y: 0, z: 0 },{ x: 0, y: -1, z: 0 },{ x: -1, y: 0, z: 0 }]);
 // 挤出形状
 const star = shape2Default();
 for (let i = 0; i < 10; i++) { const a=i/10*Math.PI*2, r=i%2===0?1:0.5; if(i===0) star.moveTo(Math.cos(a)*r,Math.sin(a)*r); else star.lineTo(Math.cos(a)*r,Math.sin(a)*r); }

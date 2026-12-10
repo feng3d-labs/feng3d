@@ -6,7 +6,7 @@
  * 校验是否为最新（CI 门禁）：`node scripts/gen-objectview-schema.mjs --check`
  *
  * 来源：packages/feng3d 里所有自带 `readonly __type__: '<字面量>'` 的导出 interface
- * （共 113 个类型 / 696 个字段）。判据是接口自己声明的 `__type__`——
+ * （共 123 个类型 / 729 个字段）。判据是接口自己声明的 `__type__`——
  * 新增组件按范式写接口，本表自动跟随，面板无需改代码。
  */
 import type { DataTypeFieldSchema } from '../dataTypeSchema';
@@ -86,6 +86,12 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'specularSegment', type: 'number', control: 'number', readonly: true },
         { name: 'cartoon_Anti_aliasing', type: 'boolean', control: 'Boolean', readonly: true },
     ],
+    'CatmullRomCurve3': [
+        { name: 'points', type: 'Vector3Like[]', control: 'Array', readonly: true, itemControl: 'Object' },
+        { name: 'closed', type: 'boolean', control: 'Boolean', readonly: true },
+        { name: 'curveType', type: 'string', control: 'String', readonly: true },
+        { name: 'tension', type: 'number', control: 'number', readonly: true },
+    ],
     'Color3': [
         { name: 'r', type: 'number', control: 'number', optional: true, readonly: true },
         { name: 'g', type: 'number', control: 'number', optional: true, readonly: true },
@@ -131,6 +137,18 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'name', type: 'string', control: 'String', optional: true, readonly: true },
         { name: 'scaleU', type: 'number', control: 'number', optional: true, readonly: true },
         { name: 'scaleV', type: 'number', control: 'number', optional: true, readonly: true },
+    ],
+    'CubicBezierCurve2': [
+        { name: 'v0', type: 'Vector2Like', control: 'Vector2', readonly: true },
+        { name: 'v1', type: 'Vector2Like', control: 'Vector2', readonly: true },
+        { name: 'v2', type: 'Vector2Like', control: 'Vector2', readonly: true },
+        { name: 'v3', type: 'Vector2Like', control: 'Vector2', readonly: true },
+    ],
+    'CubicBezierCurve3': [
+        { name: 'v0', type: 'Vector3Like', control: 'Vector3', readonly: true },
+        { name: 'v1', type: 'Vector3Like', control: 'Vector3', readonly: true },
+        { name: 'v2', type: 'Vector3Like', control: 'Vector3', readonly: true },
+        { name: 'v3', type: 'Vector3Like', control: 'Vector3', readonly: true },
     ],
     'CustomGeometry': [
         { name: 'drawRange', type: 'DrawRange', control: 'Object', optional: true, readonly: true },
@@ -187,6 +205,16 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'debugShadowMap', type: 'boolean', control: 'Boolean', readonly: true },
         { name: 'enabled', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'runEnvironment', type: 'RunEnvironment', control: 'Enum', optional: true, readonly: true, values: ['feng3d', 'editor', 'all'], numeric: true },
+    ],
+    'EllipseCurve2': [
+        { name: 'aX', type: 'number', control: 'number', readonly: true },
+        { name: 'aY', type: 'number', control: 'number', readonly: true },
+        { name: 'xRadius', type: 'number', control: 'number', readonly: true },
+        { name: 'yRadius', type: 'number', control: 'number', readonly: true },
+        { name: 'aStartAngle', type: 'number', control: 'number', readonly: true },
+        { name: 'aEndAngle', type: 'number', control: 'number', readonly: true },
+        { name: 'aClockwise', type: 'boolean', control: 'Boolean', readonly: true },
+        { name: 'aRotation', type: 'number', control: 'number', readonly: true },
     ],
     'Entity': [
         { name: 'components', type: 'Components[]', control: 'Components', optional: true, readonly: true, itemControl: 'Object' },
@@ -245,6 +273,14 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
     'Line3': [
         { name: 'origin', type: 'Vector3Like', control: 'Vector3', readonly: true },
         { name: 'direction', type: 'Vector3Like', control: 'Vector3', readonly: true },
+    ],
+    'LineCurve2': [
+        { name: 'v1', type: 'Vector2Like', control: 'Vector2', readonly: true },
+        { name: 'v2', type: 'Vector2Like', control: 'Vector2', readonly: true },
+    ],
+    'LineCurve3': [
+        { name: 'v1', type: 'Vector3Like', control: 'Vector3', readonly: true },
+        { name: 'v2', type: 'Vector3Like', control: 'Vector3', readonly: true },
     ],
     'MD5Anim': [
         { name: 'version', type: 'number', control: 'number', readonly: true },
@@ -373,6 +409,10 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'morphWeights', type: 'number[]', control: 'Array', optional: true, readonly: true, itemControl: 'number' },
         { name: 'enabled', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'runEnvironment', type: 'RunEnvironment', control: 'Enum', optional: true, readonly: true, values: ['feng3d', 'editor', 'all'], numeric: true },
+    ],
+    'Noise': [
+        { name: 'seed', type: 'number', control: 'number', readonly: true },
+        { name: 'p', type: 'number[]', control: 'Array', readonly: true, itemControl: 'number' },
     ],
     'NormalMaterial': [
         { name: 'depthWrite', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
@@ -717,6 +757,16 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'scaleU', type: 'number', control: 'number', optional: true, readonly: true },
         { name: 'scaleV', type: 'number', control: 'number', optional: true, readonly: true },
     ],
+    'QuadraticBezierCurve2': [
+        { name: 'v0', type: 'Vector2Like', control: 'Vector2', readonly: true },
+        { name: 'v1', type: 'Vector2Like', control: 'Vector2', readonly: true },
+        { name: 'v2', type: 'Vector2Like', control: 'Vector2', readonly: true },
+    ],
+    'QuadraticBezierCurve3': [
+        { name: 'v0', type: 'Vector3Like', control: 'Vector3', readonly: true },
+        { name: 'v1', type: 'Vector3Like', control: 'Vector3', readonly: true },
+        { name: 'v2', type: 'Vector3Like', control: 'Vector3', readonly: true },
+    ],
     'Quaternion': [
         { name: 'x', type: 'number', control: 'number', readonly: true },
         { name: 'y', type: 'number', control: 'number', readonly: true },
@@ -795,6 +845,9 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'name', type: 'string', control: 'String', optional: true, readonly: true },
         { name: 'scaleU', type: 'number', control: 'number', optional: true, readonly: true },
         { name: 'scaleV', type: 'number', control: 'number', optional: true, readonly: true },
+    ],
+    'SplineCurve2': [
+        { name: 'points', type: 'Vector2Like[]', control: 'Array', readonly: true, itemControl: 'Object' },
     ],
     'SpotLight': [
         { name: 'lightType', type: 'LightType.Spot', control: 'number', readonly: true },

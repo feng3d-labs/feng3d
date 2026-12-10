@@ -1,4 +1,4 @@
-import { reactive, ticker, View, logic, Font } from 'feng3d';
+import { reactive, ticker, View, logic, font as createFont } from 'feng3d';
 import { WebGPU } from '@feng3d/webgpu';
 import * as opentype from 'opentype.js';
 
@@ -23,7 +23,7 @@ const fontBuffer = await fetch('/fonts/simfang.ttf')
 const font = opentype.parse(fontBuffer);
 const fontData = extractFontData(font);
 const contoursInfo = convert(fontData);
-const font1 = new Font(contoursInfo);
+const font1 = createFont(contoursInfo);
 const { vertices, normals, uvs, indices } = font1.calculateGeometry(text1, 1);
 
 const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;

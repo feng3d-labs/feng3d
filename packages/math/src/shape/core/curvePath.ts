@@ -1,6 +1,6 @@
 import type { VectorLike } from '../../geom/Vector';
 import type { Vector2Like } from '../../geom/vector2';
-import { LineCurve2 } from '../curves/LineCurve2';
+import { lineCurve2 } from '../curves/LineCurve2';
 import type { Curve } from './curve';
 import { curveBaseApi, pointEquals } from './curve';
 
@@ -83,7 +83,7 @@ export function curvePathClosePath<T extends VectorLike>(path: CurvePath<T>): vo
 
     if (!pointEquals(startPoint, endPoint))
     {
-        self.curves.push(new LineCurve2(endPoint, startPoint));
+        self.curves.push(lineCurve2(endPoint, startPoint));
     }
 }
 

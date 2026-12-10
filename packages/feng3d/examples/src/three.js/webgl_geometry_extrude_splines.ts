@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { CatmullRomCurve3 } from '@feng3d/math';
+import { catmullRomCurve3 } from '@feng3d/math';
 import { logic, StandardMaterial, View, ticker } from 'feng3d';
 import '@feng3d/addons';
 import type { TubeGeometry } from '@feng3d/addons';
@@ -23,7 +23,7 @@ const splinePoints = [
     { x: 5, y: -5, z: 5 },
     { x: 10, y: 0, z: -10 },
 ];
-const path = new CatmullRomCurve3(splinePoints);
+const path = catmullRomCurve3(splinePoints);
 
 const view: View = {
     __type__: 'View',

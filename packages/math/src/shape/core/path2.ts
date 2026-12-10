@@ -1,10 +1,10 @@
 import type { Vector2Like, WritableVector2Like } from '../../geom/vector2';
 import { vec2Copy, vec2Equals, vec2From } from '../../geom/vector2';
-import { CubicBezierCurve2 } from '../curves/CubicBezierCurve2';
-import { EllipseCurve2 } from '../curves/EllipseCurve2';
-import { LineCurve2 } from '../curves/LineCurve2';
-import { QuadraticBezierCurve2 } from '../curves/QuadraticBezierCurve2';
-import { SplineCurve2 } from '../curves/SplineCurve2';
+import { cubicBezierCurve2 } from '../curves/CubicBezierCurve2';
+import { ellipseCurve2 } from '../curves/EllipseCurve2';
+import { lineCurve2 } from '../curves/LineCurve2';
+import { quadraticBezierCurve2 } from '../curves/QuadraticBezierCurve2';
+import { splineCurve2 } from '../curves/SplineCurve2';
 import type { CurvePath } from './curvePath';
 import { curvePathDefault } from './curvePath';
 
@@ -112,7 +112,7 @@ export function path2MoveTo(path: Path2, x: number, y: number): Path2
  */
 export function path2LineTo(path: Path2, x: number, y: number): Path2
 {
-    const curve = new LineCurve2(vec2Copy(path.currentPoint), vec2From(x, y));
+    const curve = lineCurve2(vec2Copy(path.currentPoint), vec2From(x, y));
 
     path.curves.push(curve);
 
@@ -132,7 +132,7 @@ export function path2LineTo(path: Path2, x: number, y: number): Path2
  */
 export function path2QuadraticCurveTo(path: Path2, aCPx: number, aCPy: number, aX: number, aY: number): Path2
 {
-    const curve = new QuadraticBezierCurve2(
+    const curve = quadraticBezierCurve2(
         vec2Copy(path.currentPoint),
         vec2From(aCPx, aCPy),
         vec2From(aX, aY)
@@ -158,7 +158,7 @@ export function path2QuadraticCurveTo(path: Path2, aCPx: number, aCPy: number, a
  */
 export function path2BezierCurveTo(path: Path2, aCP1x: number, aCP1y: number, aCP2x: number, aCP2y: number, aX: number, aY: number): Path2
 {
-    const curve = new CubicBezierCurve2(
+    const curve = cubicBezierCurve2(
         vec2Copy(path.currentPoint),
         vec2From(aCP1x, aCP1y),
         vec2From(aCP2x, aCP2y),
@@ -182,7 +182,7 @@ export function path2SplineThru(path: Path2, pts: Vector2Like[]): Path2
 {
     const npts = [vec2Copy(path.currentPoint)].concat(pts);
 
-    const curve = new SplineCurve2(npts);
+    const curve = splineCurve2(npts);
 
     path.curves.push(curve);
 
@@ -271,7 +271,7 @@ export function path2Ellipse(path: Path2, aX = 0, aY = 0, xRadius = 1, yRadius =
  */
 export function path2AbsEllipse(path: Path2, aX = 0, aY = 0, xRadius = 1, yRadius = 1, aStartAngle = 0, aEndAngle = 2 * Math.PI, aClockwise = false, aRotation = 0): Path2
 {
-    const curve = new EllipseCurve2(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
+    const curve = ellipseCurve2(aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation);
 
     if (path.curves.length > 0)
     {

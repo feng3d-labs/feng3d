@@ -1,42 +1,67 @@
 import type { Vector3Like, WritableVector3Like } from '../../geom/vector3';
 import { vec3From } from '../../geom/vector3';
 import type { Curve } from '../core/curve';
-import { curveInitBase } from '../core/curve';
+import { curveAttachBaseApi } from '../core/curve';
 import { interpolationsQuadraticBezier } from '../core/interpolations';
 
-/** 批 D 过渡：把基类方法面并进类类型（运行时由构造函数里的 `curveInitBase` 补齐）。 */
-export interface QuadraticBezierCurve3 extends Curve<Vector3Like> { }
-
-export class QuadraticBezierCurve3
+/** 三维二次贝塞尔曲线的只读数据。 */
+export interface QuadraticBezierCurve3Like
 {
-    v0: Vector3Like;
-    v1: Vector3Like;
-    v2: Vector3Like;
+    readonly __type__: 'QuadraticBezierCurve3';
+    readonly v0: Vector3Like;
+    readonly v1: Vector3Like;
+    readonly v2: Vector3Like;
+}
 
-    constructor(v0: Vector3Like = { x: 0, y: 0, z: 0 }, v1: Vector3Like = { x: 0, y: 0, z: 0 }, v2: Vector3Like = { x: 0, y: 0, z: 0 })
-    {
-        curveInitBase(this);
+/** 三维二次贝塞尔曲线的兼容视图。 */
+export type QuadraticBezierCurve3 = QuadraticBezierCurve3Like & Curve<Vector3Like>;
 
-        this.v0 = v0;
-        this.v1 = v1;
-        this.v2 = v2;
-    }
+/**
+ * 取三维二次贝塞尔曲线在参数 `t` 处的点。
+ *
+ * @param curve 曲线数据
+ * @param t 曲线参数
+ * @param optionalTarget 可复用的输出点
+ */
+export function quadraticBezierCurve3GetPoint(curve: QuadraticBezierCurve3Like, t: number, optionalTarget: WritableVector3Like = { x: 0, y: 0, z: 0 }): WritableVector3Like
+{
+    const point = optionalTarget;
 
-    getPoint(t: number, optionalTarget: WritableVector3Like = { x: 0, y: 0, z: 0 }): WritableVector3Like
-    {
-        const point = optionalTarget;
+    vec3From(
+        interpolationsQuadraticBezier(t, curve.v0.x, curve.v1.x, curve.v2.x),
+        interpolationsQuadraticBezier(t, curve.v0.y, curve.v1.y, curve.v2.y),
+        interpolationsQuadraticBezier(t, curve.v0.z, curve.v1.z, curve.v2.z),
+        point
+    );
 
-        const v0 = this.v0;
-        const v1 = this.v1;
-        const v2 = this.v2;
+    return point;
+}
 
-        vec3From(
-            interpolationsQuadraticBezier(t, v0.x, v1.x, v2.x),
-            interpolationsQuadraticBezier(t, v0.y, v1.y, v2.y),
-            interpolationsQuadraticBezier(t, v0.z, v1.z, v2.z),
-            point
-        );
+/**
+ * 创建三维二次贝塞尔曲线的兼容对象。
+ *
+ * @param v0 起点（缺省原点）
+ * @param v1 控制点（缺省原点）
+ * @param v2 终点（缺省原点）
+ */
+export function quadraticBezierCurve3(
+    v0: Vector3Like = { x: 0, y: 0, z: 0 },
+    v1: Vector3Like = { x: 0, y: 0, z: 0 },
+    v2: Vector3Like = { x: 0, y: 0, z: 0 },
+): QuadraticBezierCurve3
+{
+    const data: QuadraticBezierCurve3Like = { __type__: 'QuadraticBezierCurve3', v0, v1, v2 };
+    const curve = {
+        arcLengthDivisions: 200,
+        needsUpdate: false,
+        cacheArcLengths: undefined,
+        get __type__() { return data.__type__; },
+        get v0() { return data.v0; },
+        get v1() { return data.v1; },
+        get v2() { return data.v2; },
+        getResolution(divisions: number) { return divisions; },
+        getPoint(t: number, optionalTarget?: WritableVector3Like) { return quadraticBezierCurve3GetPoint(data, t, optionalTarget); },
+    } as QuadraticBezierCurve3;
 
-        return point;
-    }
+    return curveAttachBaseApi(curve);
 }

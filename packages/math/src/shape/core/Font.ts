@@ -2,88 +2,210 @@ import type { Shape2 } from './shape2';
 import type { ShapePath2 } from './shapePath2';
 import { shapePath2Default } from './shapePath2';
 
-export class Font
+interface CharGeometry
 {
-    data: FontData;
-    isCCW = false;
-    private charGeometryCache: {
-        [char: string]: {
-            geometry: {
-                points: number[];
-                indices: number[];
-            };
-            width: number;
-        }
-    } = {};
-
-    constructor(data: FontData)
-    {
-        this.data = data;
-    }
-
-    generateShapes(text: string, size: number, lineHeight?: number, align: 'left' | 'center' | 'right' = 'left'): Shape2[]
-    {
-        if (size === undefined)
-        {
-            size = 100;
-        }
-        if (lineHeight === undefined)
-        {
-            lineHeight = size * 1.25;
-        }
-
-        const shapes: Shape2[] = [];
-        const paths = createPaths(text, size, lineHeight, this.data, align);
-
-        for (let p = 0, pl = paths.length; p < pl; p++)
-        {
-            const pathShapes = paths[p].toShapes(this.isCCW);
-
-            for (let i = 0, il = pathShapes.length; i < il; i++)
-            {
-                shapes.push(pathShapes[i]);
-            }
-        }
-
-        return shapes;
-    }
-
-    generateCharGeometry(char: string, geometry: { points: number[], indices: number[] } = { points: [], indices: [] })
-    {
-        if (this.charGeometryCache[char])
-        {
-            return this.charGeometryCache[char];
-        }
-        const { path, offsetX } = createPath(char, 1, 0, 0, this.data);
-        const shapes = path.toShapes(this.isCCW);
-
-        for (let i = 0, n = shapes.length; i < n; i++)
-        {
-            shapes[i].triangulate(geometry);
-        }
-
-        this.charGeometryCache[char] = { geometry, width: offsetX };
-
-        return this.charGeometryCache[char];
-    }
-
-    calculateGeometry(text: string, fontSize: number, lineHeight?: number, align: 'left' | 'center' | 'right' = 'left', textBaseline: 'alphabetic' | 'top' | 'middle' | 'bottom' = 'alphabetic', tabCharWidth = 128)
-    {
-        if (lineHeight === undefined)
-        {
-            lineHeight = fontSize * 1.25;
-        }
-        lineHeight = lineHeight / fontSize * this.data.resolution;
-
-        const textInfo = calculateTextInfo(this, text, tabCharWidth);
-        const { vertices, indices } = calculateTextStyle(textInfo, fontSize, lineHeight, align, textBaseline);
-        const { normals, uvs } = calculateNormalUV(vertices);
-
-        return { vertices, normals, uvs, indices };
-    }
+    geometry: {
+        points: number[];
+        indices: number[];
+    };
+    width: number;
 }
 
-function createPaths(text: string, size: number, lineHeight: number, data: FontData, align: 'left' | 'center' | 'right' = 'left'): ShapePath2[]
+/** 字体生成器对外的方法面（兼容原 `Font` class）。 */
+export interface FontApi
+{
+    generateShapes(text: string, size: number, lineHeight?: number, align?: 'left' | 'center' | 'right'): Shape2[];
+    generateCharGeometry(char: string, geometry?: { points: number[]; indices: number[] }): CharGeometry;
+    calculateGeometry(
+        text: string,
+        fontSize: number,
+        lineHeight?: number,
+        align?: 'left' | 'center' | 'right',
+        textBaseline?: 'alphabetic' | 'top' | 'middle' | 'bottom',
+        tabCharWidth?: number,
+    ): { vertices: Float32Array; normals: Float32Array; uvs: Float32Array; indices: Uint32Array };
+}
+
+/** 字体生成器的只读数据。 */
+export interface FontLike
+{
+    readonly data: FontDataLike;
+    readonly isCCW: boolean;
+}
+
+/** 字体生成器兼容视图。 */
+export type Font = Omit<FontLike, 'isCCW'> & FontApi & { isCCW: boolean };
+
+/**
+ * 生成文本对应的形状。
+ *
+ * @param font 字体兼容对象
+ * @param text 文本
+ * @param size 字号
+ * @param lineHeight 行高
+ * @param align 对齐方式
+ */
+export function fontGenerateShapes(
+    font: FontLike,
+    text: string,
+    size: number,
+    lineHeight?: number,
+    align: 'left' | 'center' | 'right' = 'left',
+): Shape2[]
+{
+    if (size === undefined)
+    {
+        size = 100;
+    }
+    if (lineHeight === undefined)
+    {
+        lineHeight = size * 1.25;
+    }
+
+    const shapes: Shape2[] = [];
+    const paths = createPaths(text, size, lineHeight, font.data, align);
+
+    for (let p = 0, pl = paths.length; p < pl; p++)
+    {
+        const pathShapes = paths[p].toShapes(font.isCCW);
+
+        for (let i = 0, il = pathShapes.length; i < il; i++)
+        {
+            shapes.push(pathShapes[i]);
+        }
+    }
+
+    return shapes;
+}
+
+/**
+ * 生成单个字符的几何。
+ *
+ * 此函数不缓存；兼容对象的方法会传入实例闭包缓存，保持原 class 的重复调用行为。
+ *
+ * @param font 字体数据
+ * @param char 单字符
+ * @param geometry 可复用的输出几何
+ */
+export function fontGenerateCharGeometry(
+    font: FontLike,
+    char: string,
+    geometry: { points: number[]; indices: number[] } = { points: [], indices: [] },
+): CharGeometry
+{
+    return fontGenerateCharGeometryCached(font, char, geometry, {});
+}
+
+function fontGenerateCharGeometryCached(
+    font: FontLike,
+    char: string,
+    geometry: { points: number[]; indices: number[] },
+    cache: Record<string, CharGeometry>,
+): CharGeometry
+{
+    if (cache[char])
+    {
+        return cache[char];
+    }
+    const { path, offsetX } = createPath(char, 1, 0, 0, font.data);
+    const shapes = path.toShapes(font.isCCW);
+
+    for (let i = 0, n = shapes.length; i < n; i++)
+    {
+        shapes[i].triangulate(geometry);
+    }
+
+    cache[char] = { geometry, width: offsetX };
+
+    return cache[char];
+}
+
+/**
+ * 计算整段文本的 GPU 几何。
+ *
+ * @param font 字体数据
+ * @param text 文本
+ * @param fontSize 字号
+ * @param lineHeight 行高
+ * @param align 水平对齐
+ * @param textBaseline 垂直基线
+ * @param tabCharWidth 制表符宽度
+ */
+export function fontCalculateGeometry(
+    font: FontLike,
+    text: string,
+    fontSize: number,
+    lineHeight?: number,
+    align: 'left' | 'center' | 'right' = 'left',
+    textBaseline: 'alphabetic' | 'top' | 'middle' | 'bottom' = 'alphabetic',
+    tabCharWidth = 128,
+): { vertices: Float32Array; normals: Float32Array; uvs: Float32Array; indices: Uint32Array }
+{
+    return fontCalculateGeometryCached(font, text, fontSize, lineHeight, align, textBaseline, tabCharWidth, {});
+}
+
+function fontCalculateGeometryCached(
+    font: FontLike,
+    text: string,
+    fontSize: number,
+    lineHeight: number | undefined,
+    align: 'left' | 'center' | 'right',
+    textBaseline: 'alphabetic' | 'top' | 'middle' | 'bottom',
+    tabCharWidth: number,
+    cache: Record<string, CharGeometry>,
+): { vertices: Float32Array; normals: Float32Array; uvs: Float32Array; indices: Uint32Array }
+{
+    if (lineHeight === undefined)
+    {
+        lineHeight = fontSize * 1.25;
+    }
+    lineHeight = lineHeight / fontSize * font.data.resolution;
+
+    const textInfo = calculateTextInfo(font, text, tabCharWidth, cache);
+    const { vertices, indices } = calculateTextStyle(textInfo, fontSize, lineHeight, align, textBaseline);
+    const { normals, uvs } = calculateNormalUV(vertices);
+
+    return { vertices, normals, uvs, indices };
+}
+
+/**
+ * 创建字体生成器的兼容对象。
+ *
+ * @param data 字体数据
+ */
+export function font(data: FontDataLike): Font
+{
+    let isCCW = false;
+    const charGeometryCache: Record<string, CharGeometry> = {};
+    const instance = {
+        get data() { return data; },
+        get isCCW() { return isCCW; },
+        set isCCW(value: boolean) { isCCW = value; },
+        generateShapes(text: string, size: number, lineHeight?: number, align: 'left' | 'center' | 'right' = 'left')
+        {
+            return fontGenerateShapes(instance, text, size, lineHeight, align);
+        },
+        generateCharGeometry(char: string, geometry: { points: number[]; indices: number[] } = { points: [], indices: [] })
+        {
+            return fontGenerateCharGeometryCached(instance, char, geometry, charGeometryCache);
+        },
+        calculateGeometry(
+            text: string,
+            fontSize: number,
+            lineHeight?: number,
+            align: 'left' | 'center' | 'right' = 'left',
+            textBaseline: 'alphabetic' | 'top' | 'middle' | 'bottom' = 'alphabetic',
+            tabCharWidth = 128,
+        )
+        {
+            return fontCalculateGeometryCached(instance, text, fontSize, lineHeight, align, textBaseline, tabCharWidth, charGeometryCache);
+        },
+    };
+
+    return instance as Font;
+}
+
+function createPaths(text: string, size: number, lineHeight: number, data: FontDataLike, align: 'left' | 'center' | 'right' = 'left'): ShapePath2[]
 {
     const scale = size / data.resolution;
     const paths: ShapePath2[] = [];
@@ -165,7 +287,7 @@ function createPaths(text: string, size: number, lineHeight: number, data: FontD
     return paths;
 }
 
-function createPath(char: string, scale: number, offsetX: number, offsetY: number, data: FontData): { offsetX: number, path: ShapePath2 }
+function createPath(char: string, scale: number, offsetX: number, offsetY: number, data: FontDataLike): { offsetX: number, path: ShapePath2 }
 {
     const glyph = data.glyphs[char] || data.glyphs['?'];
 
@@ -194,7 +316,7 @@ function createPath(char: string, scale: number, offsetX: number, offsetY: numbe
 
     if (glyph.o)
     {
-        const outline = glyph._cachedOutline || (glyph._cachedOutline = glyph.o.split(' '));
+        const outline = glyph.o.split(' ');
 
         for (let i = 0, l = outline.length; i < l;)
         {
@@ -241,20 +363,22 @@ function createPath(char: string, scale: number, offsetX: number, offsetY: numbe
     return { offsetX: glyph.ha * scale, path };
 }
 
-export interface Glyph
+/** 字体字形数据。 */
+export interface GlyphLike
 {
-    ha: number,
-     
-    x_min: number,
-     
-    x_max: number,
-    o: string,
-    _cachedOutline?: string[]
+    readonly ha: number;
+    readonly x_min: number;
+    readonly x_max: number;
+    readonly o: string;
 }
 
-interface FontData
+/** 兼容原 `Glyph` 类型名。 */
+export type Glyph = GlyphLike;
+
+/** typeface.json 的只读数据形状。 */
+export interface FontDataLike
 {
-    glyphs: { [index: string]: Glyph },
+    readonly glyphs: { readonly [index: string]: GlyphLike };
     /**
      * 每个 em 的坐标分辨率。
      *
@@ -262,21 +386,21 @@ interface FontData
      * 这里原先写作 `unitsPerEm`——**字体数据里没有这个字段**，于是 `scale = size / undefined = NaN`，
      * 生成出来的轮廓点全是 NaN（表现为文字画不出来、几何包围盒是 ±Infinity）。
      */
-    resolution: number,
-    ascender: number,
-    descender: number,
-    underlinePosition: number,
-    underlineThickness: number,
-    familyName: string,
-    boundingBox: {
-        yMin: number,
-        xMin: number,
-        yMax: number,
-        xMax: number,
-    }
+    readonly resolution: number;
+    readonly ascender: number;
+    readonly descender: number;
+    readonly underlinePosition: number;
+    readonly underlineThickness: number;
+    readonly familyName: string;
+    readonly boundingBox: {
+        readonly yMin: number;
+        readonly xMin: number;
+        readonly yMax: number;
+        readonly xMax: number;
+    };
 }
 
-function calculateTextInfo(font: Font, text: string, tabCharWidth: number)
+function calculateTextInfo(font: FontLike, text: string, tabCharWidth: number, charGeometryCache: Record<string, CharGeometry>)
 {
     const textInfo: TextInfo = { text, font, width: 0, numVertices: 0, numIndices: 0, lines: [] };
     //
@@ -303,7 +427,7 @@ function calculateTextInfo(font: Font, text: string, tabCharWidth: number)
             }
             else
             {
-                const charVertices = font.generateCharGeometry(char);
+                const charVertices = fontGenerateCharGeometryCached(font, char, { points: [], indices: [] }, charGeometryCache);
                 const charItem = lineItem.chars[j] = {
                     text: char,
                     width: charVertices.width,
@@ -449,7 +573,7 @@ function calculateNormalUV(vertices: Float32Array)
 interface TextInfo
 {
     text: string,
-    font: Font,
+    font: FontLike,
     width: number,
     numVertices: number,
     numIndices: number,
