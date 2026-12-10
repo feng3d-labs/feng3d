@@ -759,64 +759,155 @@ describe('reactivity/computed', () =>
     });
 
     // #11928
+    // issue #508：原判据是**绝对毫秒**（`elapsed < 300`，更早是 100ms），它测的是「机器忙不忙」，
+    // 不是「实现有没有指数级回归」：同一份代码单跑该文件 ~34ms、全量并行 ~110ms、
+    // CPU 被争抢时可到 400ms 以上（issue #508 实测 388ms），于是仓库里**新增任意一个测试文件**
+    // 都可能改变并行调度，让这条断言与被测改动无关地变红。
+    //
+    // 现在的主判据是**相对增长**、且与负载完全无关：1000 层与 500 层在「根变更传播」期间的
+    // computed **求值次数比**。指数级回归的实质就是求值次数随层数指数膨胀，求值次数是确定性整数，
+    // 不随机器快慢/并行 worker 数量变化（实测两档都是 12 次/层，比值恰好 2.0）。
+    // 耗时比保留为**次级判据**，但只在测量干净时（1000 层最小耗时 < 200ms）才断言：
+    // 机器被严重抢占时，耗时比反映的是调度与 GC 停顿（实测 5 轮全部 319～373ms，
+    // 500 层却只要 9～43ms，比值 8.3～41），那不是实现复杂度，不该判红。
     test('should not lead to exponential perf cost with deeply chained computed', () =>
     {
-        const start = {
-            prop1: ref(1),
-            prop2: ref(2),
-            prop3: ref(3),
-            prop4: ref(4),
-        };
-
-        let layer = start;
-
-        const LAYERS = 1000;
-
-        for (let i = LAYERS; i > 0; i--)
+        /** 链上节点：4 个属性都只需可读的 `.value`（ref 与 computed 都满足） */
+        interface ChainLayer
         {
-            const m = layer;
-            const s = {
-                prop1: computed(() => m.prop2.value),
-                prop2: computed(() => m.prop1.value - m.prop3.value),
-                prop3: computed(() => m.prop2.value + m.prop4.value),
-                prop4: computed(() => m.prop3.value),
-            };
-
-            effect(() => s.prop1.value);
-            effect(() => s.prop2.value);
-            effect(() => s.prop3.value);
-            effect(() => s.prop4.value);
-
-            s.prop1.value;
-            s.prop2.value;
-            s.prop3.value;
-            s.prop4.value;
-
-            layer = s as any;
+            prop1: { value: number }
+            prop2: { value: number }
+            prop3: { value: number }
+            prop4: { value: number }
         }
 
-        const t = performance.now();
+        /**
+         * 建 `layers` 层 computed 链：每层 4 个 computed 挂在上一层 4 个属性上，
+         * 并各挂一条 effect 订阅（与上游 Vue #11928 用例结构一致）。
+         */
+        function createChain(layers: number)
+        {
+            const start = {
+                prop1: ref(1),
+                prop2: ref(2),
+                prop3: ref(3),
+                prop4: ref(4),
+            };
 
-        start.prop1.value = 4;
-        start.prop2.value = 3;
-        start.prop3.value = 2;
-        start.prop4.value = 1;
-        // 阈值 300ms（原为 100ms）：这条断言是**指数级成本回归**的防线——
-        // 正常实现是 ~100ms 量级（1000 层链 × 4 条 effect），而指数级实现会到**秒级以上**，
-        // 所以放宽到 300ms 仍然抓得住它想抓的东西。
-        //
-        // 原来的 100ms 在 `--coverage`（v8 插桩，全局门禁 `npm run test:coverage` 就是这么跑的）
-        // 叠加并行 worker 时**没有余量**：issue #276 阶段 2 实测 103.57ms 被判失败，
-        // 而同一份代码单跑该文件只有 ~90ms、不带覆盖率全量跑也全过。
-        expect(performance.now() - t).toBeLessThan(300);
+            let layer: ChainLayer = start;
 
-        const end = layer;
+            for (let i = layers; i > 0; i--)
+            {
+                const m = layer;
+                const s: ChainLayer = {
+                    prop1: computed(() => m.prop2.value),
+                    prop2: computed(() => m.prop1.value - m.prop3.value),
+                    prop3: computed(() => m.prop2.value + m.prop4.value),
+                    prop4: computed(() => m.prop3.value),
+                };
 
+                effect(() => s.prop1.value);
+                effect(() => s.prop2.value);
+                effect(() => s.prop3.value);
+                effect(() => s.prop4.value);
+
+                s.prop1.value;
+                s.prop2.value;
+                s.prop3.value;
+                s.prop4.value;
+
+                layer = s;
+            }
+
+            return { start, end: layer };
+        }
+
+        /** 写根 ref：依次写入 base、base-1、base-2、base-3（写相同值不会触发传播） */
+        function mutateRoots(start: ChainLayer, base: number)
+        {
+            start.prop1.value = base;
+            start.prop2.value = base - 1;
+            start.prop3.value = base - 2;
+            start.prop4.value = base - 3;
+        }
+
+        const BASE_LAYERS = 500;
+        const LAYERS = 1000;
+        // 5 轮取比值最小值：被操作系统抢占的轮次会拖慢测量，多轮保证至少有一轮是干净的
+        const ROUNDS = 5;
+        // 线性实现的耗时比 ≈ 2（1000 层是 500 层的 2 倍工作量），实测 1.6～2.5；
+        // 阈值 8 留 3 倍以上噪声余量，而指数级回归会到几十以上，仍然抓得住。
+        const MAX_TIME_RATIO = 8;
+        // 求值次数与 CPU 负载完全无关：实测 500 层 6002 次、1000 层 12000 次，比值恰好 2.0；
+        // 阈值 3 允许常数因子变化，但拦下平方级及以上的求值次数增长。
+        const MAX_EVAL_RATIO = 3;
+        // 耗时判据只在「干净测量」时生效：1000 层最小耗时超过它，说明测量被调度/GC 主导，
+        // 此时任何耗时比都不再反映实现复杂度，跳过这条、由求值次数判据守门。
+        const CLEAN_MEASURE_LIMIT = 200;
+
+        const baseChain = createChain(BASE_LAYERS);
+        const chain = createChain(LAYERS);
+        const cases = [baseChain, chain];
+
+        // JIT 预热：每档先变更一次（不计入测量），让传播路径先完成编译
+        for (const c of cases)
+        {
+            mutateRoots(c.start, 8);
+        }
+
+        // timings[0] / evalCounts[0] 对应 500 层，[1] 对应 1000 层
+        const timings: number[][] = [[], []];
+        const evalCounts: number[][] = [[], []];
+
+        for (let round = 0; round < ROUNDS; round++)
+        {
+            // 交替写 4 与 8 两组根值，保证每一轮都真正触发传播
+            const base = round % 2 === 0 ? 4 : 8;
+
+            for (let i = 0; i < cases.length; i++)
+            {
+                resetComputedEvalCount();
+                const startAt = performance.now();
+
+                mutateRoots(cases[i].start, base);
+                const elapsed = performance.now() - startAt;
+
+                timings[i].push(elapsed);
+                evalCounts[i].push(getComputedEvalCount());
+            }
+        }
+
+        // 判据一（确定性）：computed 求值次数随层数线性增长，与机器负载无关
+        const evalRatio = evalCounts[1][0] / evalCounts[0][0];
+
+        expect(
+            evalRatio,
+            `computed 求值次数比 ${LAYERS}:${BASE_LAYERS} = ${evalRatio.toFixed(2)}（阈值 ${MAX_EVAL_RATIO}，`
+            + `应 ≈ 2；${BASE_LAYERS} 层 ${evalCounts[0][0]} 次、${LAYERS} 层 ${evalCounts[1][0]} 次）`,
+        ).toBeLessThanOrEqual(MAX_EVAL_RATIO);
+
+        // 判据二（相对耗时，次级）：每轮相邻测量得到一对耗时，取 5 轮比值的最小值。
+        // 只有在「1000 层的最小耗时仍是干净量级」时才断言——否则这次测量测的是机器忙不忙。
+        const min1000 = Math.min(...timings[1]);
+        const timeRatios = timings[1].map((elapsed, i) => elapsed / timings[0][i]);
+        const timeRatio = Math.min(...timeRatios);
+        const format = (ms: number) => `${ms.toFixed(2)}ms`;
+
+        if (min1000 <= CLEAN_MEASURE_LIMIT)
+        {
+            expect(
+                timeRatio,
+                `传播耗时比 ${LAYERS}:${BASE_LAYERS} = ${timeRatio.toFixed(2)}（阈值 ${MAX_TIME_RATIO}，应 ≈ 2；`
+                + `${BASE_LAYERS} 层 ${timings[0].map(format).join('/')}，${LAYERS} 层 ${timings[1].map(format).join('/')}）`,
+            ).toBeLessThanOrEqual(MAX_TIME_RATIO);
+        }
+
+        // 数值正确性：最后一轮写入的是 4、3、2、1，1000 层链末端应得到与原用例相同的值
         expect([
-            end.prop1.value,
-            end.prop2.value,
-            end.prop3.value,
-            end.prop4.value,
+            chain.end.prop1.value,
+            chain.end.prop2.value,
+            chain.end.prop3.value,
+            chain.end.prop4.value,
         ]).toMatchObject([-2, -4, 2, 3]);
     });
 
