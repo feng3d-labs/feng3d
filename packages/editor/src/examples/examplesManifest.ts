@@ -217,6 +217,50 @@ export function filterExamplesManifest(manifest: ExamplesManifest, query: string
 }
 
 /**
+ * 统计清单里的示例条目总数。
+ *
+ * @param manifest 清单
+ * @returns 各分类条目数之和
+ */
+export function countExamples(manifest: ExamplesManifest): number
+{
+    return manifest.categories.reduce((sum, category) => sum + category.items.length, 0);
+}
+
+/** 示例计数摘要（面板标题据此显示「共 N 个」或「筛选后 M 个 / 共 N 个」） */
+export interface ExamplesCountSummary
+{
+    /** 清单条目总数（不受搜索关键字影响） */
+    readonly total: number;
+
+    /** 当前关键字下实际可见的条目数 */
+    readonly visible: number;
+
+    /** 是否处于筛选状态（关键字去掉首尾空白后非空） */
+    readonly filtering: boolean;
+}
+
+/**
+ * 计算当前筛选状态下的计数摘要。
+ *
+ * 计数规则与 i18n 文案解耦：无筛选时 `visible === total`、`filtering === false`；
+ * 有关键字时 `visible` 是命中条目数、`total` 仍是清单总数；0 结果时
+ * `visible === 0` 且 `filtering === true`。面板据此避免「过滤后仍显示总数」。
+ *
+ * @param manifest 原清单
+ * @param query 搜索关键字
+ * @returns 计数摘要
+ */
+export function summarizeExamples(manifest: ExamplesManifest, query: string): ExamplesCountSummary
+{
+    return {
+        total: countExamples(manifest),
+        visible: countExamples(filterExamplesManifest(manifest, query)),
+        filtering: query.trim().length > 0,
+    };
+}
+
+/**
  * 拼装示例页面链接（base + 相对路径）。
  *
  * base 允许是**绝对 URL**（`https://host/preview/engine/`）、**绝对路径**

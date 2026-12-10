@@ -7,6 +7,7 @@ import {
     filterExamplesManifest,
     loadExamplesManifest,
     resolveExamplesBase,
+    summarizeExamples,
 } from '../../examples/examplesManifest';
 import type { ExampleItem, ExamplesManifest } from '../../examples/examplesManifest';
 
@@ -78,8 +79,8 @@ export function useExamplesBrowser()
     /** 当前关键字下可见的清单 */
     const filtered = computed(() => filterExamplesManifest(manifest.value, query.value));
 
-    /** 清单总条目数（用来区分「清单为空」与「过滤无结果」） */
-    const total = computed(() => manifest.value.categories.reduce((sum, category) => sum + category.items.length, 0));
+    /** 计数摘要：总数、过滤后可见数、是否在筛选（标题文案据此切换） */
+    const counts = computed(() => summarizeExamples(manifest.value, query.value));
 
     /** 过滤后是否还有可显示条目 */
     const hasItems = computed(() => filtered.value.categories.some((category) => category.items.length > 0));
@@ -140,7 +141,7 @@ export function useExamplesBrowser()
         loading,
         error,
         filtered,
-        total,
+        counts,
         hasItems,
         urlOf,
         load,
