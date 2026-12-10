@@ -12,12 +12,12 @@
  * 每个实例方法 → 一个模块级导出函数，`this.xxx(...)` → 直接调模块级函数，
  * `private` 的两个小工具 → 模块级非导出函数，`new EquationSolving()` 单例 → 删除。
  *
- * ## 另一份重复实现：`BezierCurve.ts`（本批**不合并**，见方案 §11.18）
+ * ## 已结案：两份重复实现（批 C 合并，见方案 §11.20）
  *
- * `packages/math/src/curve/BezierCurve.ts` 与 `packages/math/src/bezier/Bezier.ts` 是**逐方法重复**
- * 的两份实现（由 `packages/feng3d/test/bezierConsistency.spec.ts` 专门钉住它们的行为一致性）。
- * 两者都消费本文件的 `line`，但本批只做「去 class 化」，**顺便合并那两份是另一批的事**
- * （去 class 化恰好是合并它们唯一的窗口，已登记在方案 §11.18 与 issue #603 的分批计划里）。
+ * `curve/bezierCurve.ts` 与 `bezier/Bezier.ts` 曾是**逐方法重复**的两份实现
+ * （由 `packages/math/test/bezierConsistency.spec.ts` 钉住行为一致性）。
+ * 批 C 已把它们合并进 `bezier/bezier.ts` 一份实现：本文件只被那一份消费，
+ * 两个旧文件名分别变成别名层（`curve/bezierCurve.ts`）与类型/命名空间兼容层（`bezier/bezier.ts` 内的 `bezier` / `Bezier`）。
  *
  * 方程求解
  *

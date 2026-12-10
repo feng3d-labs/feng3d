@@ -71,7 +71,8 @@ describe('新建项目模板拷贝（#619）', () =>
 
         // 请求数 = 清单长度（`exists` 恒 false，所以 createOnly 项也都会写）
         expect(requested).toHaveLength(templateurls.length);
-        expect(written).toEqual(templateurls.map(([, target]) => target));
+        // `writeTemplateFilesTo()` 是并发写，完成顺序不等于清单顺序；按集合判，不把时序当契约。
+        expect(new Set(written)).toEqual(new Set(templateurls.map(([, target]) => target)));
 
         // 全清单只剩"真实存在"的项：再显式钉一次"一个悬空项都没有"
         expect(requested.filter((url) => !existsSync(resolve(TEMPLATE_DIR, toTemplatePath(url))))).toEqual([]);
@@ -91,5 +92,52 @@ describe('新建项目模板拷贝（#619）', () =>
 
         // app.js 里 `if (!canvas) throw …`；没有这块画布，新项目启动即失败
         expect(html).toMatch(/<canvas[^>]*\bid=["']webgpu["'][^>]*>/);
+    });
+
+    it('★ app.js 使用当前纯数据 / 变换 API，不回流旧全局形态', () =>
+    {
+        const source = readFileSync(resolve(TEMPLATE_DIR, 'app.js'), 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/^\s*\/\/.*$/gm, '');
+
+        expect(source).toContain("from '@feng3d/webgpu'");
+        expect(source).toContain("from 'feng3d'");
+        expect(source).toContain("__type__: 'View'");
+        expect(source).toContain('feng3d.logic(view)');
+        expect(source).toContain('window.__RUN_PREVIEW__');
+
+        for (const legacy of [
+            /new feng3d\.View\s*\(/,
+            /feng3d\.rs\.init\s*\(/,
+            /\.transform\b/,
+            /new feng3d\.Vector3\s*\(/,
+            /eval\s*\(/,
+            /project\.js/,
+        ])
+        {
+            expect(source, `模板入口又出现旧 API：${legacy}`).not.toMatch(legacy);
+        }
+    });
+
+    it('★ npm 工程的版本、装饰器转换与缺失导出门禁都已落到模板', () =>
+    {
+        const pkg = JSON.parse(readFileSync(resolve(TEMPLATE_DIR, 'package.json'), 'utf8'));
+        const vite = readFileSync(resolve(TEMPLATE_DIR, 'vite.config.js'), 'utf8');
+        const gitignore = readFileSync(resolve(TEMPLATE_DIR, '.gitignore'), 'utf8');
+        const readme = readFileSync(resolve(TEMPLATE_DIR, 'README.md'), 'utf8');
+
+        expect(pkg.dependencies.feng3d).toBe('^0.9.2');
+        expect(pkg.dependencies['@feng3d/webgpu']).toBe('^0.6.2');
+        expect(pkg.engines.node).toBe('>=20.19.0');
+        expect(vite).toContain('experimentalDecorators: true');
+        expect(vite).toContain('optimizeDeps');
+        expect(vite).toContain('esbuildOptions');
+        expect(vite).toContain("warning.code === 'MISSING_EXPORT'");
+        expect(gitignore).toMatch(/^node_modules\/$/m);
+        expect(gitignore).toMatch(/^dist\/$/m);
+        expect(readme).toContain('npm install');
+        expect(readme).toContain('不会自动执行联网安装');
+        expect(existsSync(resolve(TEMPLATE_DIR, 'resource.json')), '项目根的 resource.json 是编辑器资源权威，不能被运行占位污染').toBe(false);
+        expect(existsSync(resolve(TEMPLATE_DIR, 'public/resource.json'))).toBe(true);
     });
 });

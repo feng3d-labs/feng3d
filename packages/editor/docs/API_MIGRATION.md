@@ -540,7 +540,10 @@ export * from '@feng3d/math';                  // ← math 的同名 interface�
 | **`Color4`** | **interface** | ❌ 崩 | `feng3d/src/core/Color4.ts`（显式导出优先） |
 | **`Gradient`** | **interface**（issue #134 第二批·渐变族起） | ❌ 崩 | `@feng3d/math/src/gradient/gradient.ts`（原 `Gradient.ts` 已删除） |
 | **`MinMaxGradient`** | **interface**（issue #134 第二批·渐变族起） | ❌ 崩 | `@feng3d/math/src/gradient/minMaxGradient.ts`（原 `MinMaxGradient.ts` 已删除） |
-| `MinMaxCurve` / `AnimationCurve` / `Curve` / `Bezier` 等 | class（**仍在**，属 §8 的曲线 / 形状 / 字体批；**该批落地后本行即失效**，以脚本输出为准） | ✅ | `@feng3d/math` |
+| **`MinMaxCurve` / `AnimationCurve` / `AnimationCurveVector3` / `MinMaxCurveVector3`** | **interface**（issue #603 批 B 起；默认工厂 `animationCurveDefault()` / `minMaxCurveDefault()` / `minMaxCurveVector3Default()` + 取值纯函数） | ✅ | `@feng3d/math/src/curve/animationCurve.ts` 等 |
+| **`BezierCurve`** | **纯函数**（issue #603 批 B 起；22 个 `bezierCurve*` 名字保留为别名） | ✅ | `@feng3d/math/src/curve/bezierCurve.ts`（别名层；唯一实现在 `bezier/bezier.ts`） |
+| **`Bezier`** | **类型别名 + 纯函数对象**（issue #603 批 C 起：`export type Bezier = typeof bezier`，`bezier` 是纯函数命名空间对象，`new Bezier()` 不再可用） | ✅ | `@feng3d/math/src/bezier/bezier.ts`（原 `bezier/Bezier.ts` 已删除） |
+| `Curve` 等 `shape/` 继承树 | class（**仍在**，属 §8 的形状继承树批；**该批落地后本行即失效**，以脚本输出为准） | ✅ | `@feng3d/math` |
 
 **迁移写法**：
 
@@ -605,7 +608,7 @@ Get-ChildItem 'packages/<pkg>/src' -Recurse -Filter *.ts |
 |---|---|---|
 | ~~`ImageUtil` 参数仍是 math class `Color4`~~ **✅ 已解决** | `ImageUtil` 各方法已改为接受 **`ImageUtilColorLike`**（`{ readonly r?, g?, b?, a? }`，`packages/feng3d/src/utils/ImageUtil.ts:13`），内部原先对 `mix` / `clone` 的调用也已换成纯函数 | 不再需要 `toImageUtilColor()` 边界转换（该方法已从代码中移除）；`colorUtils.ts` 现在只是通用颜色工具集，**不再承担 `ImageUtil` 兼容职责** |
 | ~~`Gradient` / `MinMaxGradient` 仍是 math class~~ **✅ 已解决**（issue #134 第二批·渐变族） | 两个类型已迁为**带 `__type__` 的纯数据接口**（`gradient.ts` / `minMaxGradient.ts`），关键点颜色本来就已是纯数据；`Gradient.getColor()` 的 `v.mixTo(...)` 在阶段 C-b 就换成了纯函数 | 读取侧仍可用 `ColorLike`（只读 r/g/b/a）兼容；**写入侧**：字段类型上是 `readonly`，要改经 `reactive(...) as WritableMinMaxGradientLike` / `WritableGradientLike`（`MinMaxGradientView.vue` / `GradientEditor.vue` 已按此改）。`ImageUtil.drawMinMaxGradient` 的入参同时放宽为 `GradientLike`，调用方不必补判别字段 |
-| **`MinMaxCurve` 仍是 math class** | 与 `AnimationCurve` / `BezierCurve` 同属 §8 的「曲线 / 形状 / 字体」批，**尚未迁移** | 读取侧用数字形态即可（`MinMaxCurve.getValue()` 返回 `number`）；**不要**假定它可整体替换为字面量——它的 `curve` / `curveMin` / `curveMax` 仍是 `AnimationCurve` 实例 |
+| ~~**`MinMaxCurve` 仍是 math class**~~ **✅ 已解决**（issue #603 批 B / 批 C） | 曲线族已迁为「纯数据接口 + 纯函数」：`animationCurveDefault()` / `minMaxCurveDefault()` / `minMaxCurveVector3Default()` 补默认字段，`animationCurveGetValue` / `minMaxCurveGetValue` 取值；`BezierCurve` 的 22 个方法变成 `bezierCurve*`（实现在 `bezier/bezier.ts` 的 `bezier*`），`Bezier` 的 class 名保留为 `typeof bezier` 的**类型别名** | 读取侧用数字形态即可（`minMaxCurveGetValue(curve, t)` 返回 `number`）；**不要**假定可整体替换为空字面量——`curve` / `curveMin` / `curveMax` 现在是 `AnimationCurve` **纯数据接口**，字段可选、由默认工厂补全 |
 | **默认值口径不一致** | `colorToHexString` 按主仓约定缺失分量补 `1`（白，依据 `webgpu/caches/color4Logic.ts` 的 `?? 1`），而部分 editor 代码补 `0`（黑） | 字段齐全时完全等价；仅「漏写 r/g/b 的异常字面量」会出现色块与 Hex 框不一致，后续统一到 `colorToCssRgb` / `colorToCssRgba` |
 
 > 根治需主仓把这些类型迁为纯数据接口。在此之前，**`colorUtils.ts` 是唯一合法的颜色形态转换层**，

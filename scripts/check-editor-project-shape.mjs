@@ -360,7 +360,9 @@ if (sourceProblems.length === 0) console.log('  PASS  `templateurls` 里每一�
 
 const failed = fileProblems.length + (buildProblem ? 1 : 0) + tsconfigProblems.length
     + wiringProblems.length + sourceProblems.length;
-const total = SELF_CHECKS.length + 5;
+// 5 条基础工程判据 + 9 条 D12 模板最小集（依赖 x2 / 构建装饰器 / dev 预打包 / 缺失导出 /
+// gitignore / 删 project.js / 运行占位清单只放 public）
+const total = SELF_CHECKS.length + 14;
 
 console.log('');
 console.log(`共 ${total} 项：通过 ${total - failed - selfFailed}，失败 ${failed + selfFailed}`);
@@ -560,13 +562,57 @@ const templateAppSource = readFileSync(resolve(TEMPLATE_DIR, 'app.js'), 'utf8')
 const appProblems = [];
 
 if (templateLibs) dirProblems.push('模板里还有 `libs/` 引擎快照目录 —— 依赖应一律来自 package.json');
+if (existsSync(resolve(TEMPLATE_DIR, 'project.js'))) dirProblems.push('模板里还有空的 `project.js` —— 旧编译产物入口应删除');
+if (existsSync(resolve(TEMPLATE_DIR, 'resource.json')))
+{
+    dirProblems.push('项目根出现了 `resource.json` —— 编辑器把它当资源权威，运行占位清单应放在 public/');
+}
+if (!existsSync(resolve(TEMPLATE_DIR, 'public/resource.json')))
+{
+    dirProblems.push('模板缺少 `public/resource.json` —— 独立运行的资源索引请求会 404');
+}
 if (!/^import .* from 'feng3d'/m.test(templateAppSource)) appProblems.push('缺 import from feng3d');
 if (!/from '@feng3d\/webgpu'/.test(templateAppSource)) appProblems.push('缺 @feng3d/webgpu 依赖');
 if (/eval\s*\(/.test(templateAppSource)) appProblems.push('还有 eval(...)');
 if (/new feng3d\.View\s*\(/.test(templateAppSource)) appProblems.push('还有 new feng3d.View(...)');
 if (/project\.js/.test(templateAppSource)) appProblems.push('还在提 project.js');
+if (/feng3d\.rs\.init\s*\(/.test(templateAppSource)) appProblems.push('还有旧回调 feng3d.rs.init(...)');
+if (/\.transform\b/.test(templateAppSource)) appProblems.push('还有已移除的 transform 字段');
+if (/new feng3d\.(Vector2|Vector3|Vector4|Matrix4x4)\s*\(/.test(templateAppSource)) appProblems.push('还在 new math class');
+if (!templateAppSource.includes('window.__RUN_PREVIEW__')) appProblems.push('缺可诊断的 window.__RUN_PREVIEW__ 运行状态');
 
 if (appProblems.length > 0) dirProblems.push(`模板 app.js 不是「ESM + npm 依赖」形态：${appProblems.join('；')}`);
+
+// D12 的真实 npm 工程最小集：依赖版本、源码 TS 装饰器转换、缺失导出硬失败、生成物忽略。
+// 版本钉在当前已发布的源码入口；若升级依赖，必须同时实测模板构建，不能只改数字。
+const templatePackage = JSON.parse(readFileSync(resolve(TEMPLATE_DIR, 'package.json'), 'utf8'));
+const templateVite = readFileSync(resolve(TEMPLATE_DIR, 'vite.config.js'), 'utf8');
+const templateGitignore = readFileSync(resolve(TEMPLATE_DIR, '.gitignore'), 'utf8');
+
+if (templatePackage.dependencies?.feng3d !== '^0.9.2')
+{
+    dirProblems.push('模板 feng3d 依赖不是已实测可用的 ^0.9.2（0.6.0 是旧全局快照 API）');
+}
+if (templatePackage.dependencies?.['@feng3d/webgpu'] !== '^0.6.2')
+{
+    dirProblems.push('模板 @feng3d/webgpu 依赖不是已实测可用的 ^0.6.2');
+}
+if (!templateVite.includes('experimentalDecorators: true'))
+{
+    dirProblems.push('模板 vite.config.js 没给 node_modules 源码依赖开启实验性装饰器');
+}
+if (!templateVite.includes('optimizeDeps') || !templateVite.includes('esbuildOptions'))
+{
+    dirProblems.push('模板 vite.config.js 没把装饰器转换接到 dev 依赖预打包（npm run dev 仍会红）');
+}
+if (!templateVite.includes("warning.code === 'MISSING_EXPORT'"))
+{
+    dirProblems.push('模板 vite.config.js 没把依赖缺失导出升级为构建失败');
+}
+if (!/^node_modules\/$/m.test(templateGitignore) || !/^dist\/$/m.test(templateGitignore))
+{
+    dirProblems.push('模板 .gitignore 没有同时忽略 node_modules/ 与 dist/');
+}
 
 // **模板最小可运行**：`app.js` 要求一个 `<canvas id="webgpu">`，`index.html` 必须给（#619：
 // 模板此前一个画布都没有，新建项目启动即抛 "需要一个 <canvas id=\"webgpu\">"）。

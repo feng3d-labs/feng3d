@@ -1,40 +1,50 @@
 /**
  * 项目自己的运行入口（模板）。
  *
- * ## 它取代了什么（旧形态为什么不通）
+ * ## 形态
  *
- * | 旧写法 | 问题 |
- * |---|---|
- * | 全局 `feng3d`（靠 `libs/feng3d.js` 快照） | 与 `package.json` 的 npm 依赖**两套并存**，版本会漂 |
- * | `new feng3d.View()` | `View` 纯数据化后运行时**无值**，`new` 直接抛 `TypeError` |
- * | 读 `project.js` 后 `eval()` | 那条链路 D12 已整体取消（且编辑器侧有"不再请求 project.js"的反向断言） |
+ * 项目是标准 npm 工程：引擎与 WebGPU 后端来自 `package.json`，由 Vite 打包；
+ * 场景保持纯数据（`{ __type__: 'Object3D', … }`），读出 JSON 后直接交给 `logic(view)`。
+ * 不加载全局脚本、不读取 `project.js`、也不反序列化成旧式类实例。
  *
- * ## 新形态（与运行形态 `src/run.ts` 同构）
- *
- * 场景**本来就是纯数据**（`{ __type__: 'Object3D', … }`），所以不需要"反序列化出类实例"：
- * 读出 JSON → 直接当视图的 `root` → `logic(view)` → 用 WebGPU 的 `submit` 循环渲染。
- *
- * 用法：
+ * ## 用法
  *
  * ```bash
- * npm install      # 模板声明的依赖（feng3d / @feng3d/webgpu / vite）
- * npm run dev      # 开发者模式
- * npm run build    # 产物到 dist/
+ * npm install
+ * npm run dev
+ * npm run build
  * ```
+ *
+ * 首次创建项目时编辑器只写骨架，**不会自动联网安装依赖**；用户（或宿主）需要先执行
+ * `npm install`。离线机器应使用本地 npm 缓存或私有 registry。
  */
 import { WebGPU } from '@feng3d/webgpu';
 import * as feng3d from 'feng3d';
 
 /** 场景文件路径，可用 `?scene=xxx.json` 覆盖 */
-const scenePath = (new URLSearchParams(location.search).get('scene') ?? 'scenes/default.scene.json').replace(/^\/+/, '');
+const scenePath = (new URLSearchParams(location.search).get('scene') ?? 'scenes/default.scene.json')
+    .replace(/^\/+/, '');
 
-/** 画布（见 index.html） */
+/** 渲染画布（见 index.html） */
 const canvas = document.getElementById('webgpu');
+
+/**
+ * 更新运行状态，供浏览器手动验收与 headless 冒烟断言。
+ *
+ * `objects > 0` 证明场景已读到；`started` 只在 WebGPU 初始化成功后才为 true。
+ * 无 GPU 的 CI 仍能区分“场景/模块加载失败”和“环境没有 WebGPU adapter”。
+ *
+ * @param {{ started: boolean, objects: number, error: string | null, frames: number }} state 当前状态
+ */
+function setRunState(state)
+{
+    window.__RUN_PREVIEW__ = state;
+}
 
 /**
  * 数一棵对象树（含自身）。
  *
- * @param {object} object 根对象
+ * @param {object | undefined} object 根对象
  * @returns {number} 对象总数
  */
 function countObjects(object)
@@ -46,45 +56,100 @@ function countObjects(object)
     return 1 + children.reduce((sum, child) => sum + countObjects(child), 0);
 }
 
-/** 启动 */
-async function main()
+/**
+ * 显式装配项目运行形态的只读文件系统。
+ *
+ * 当前已发布到 npm 的 `feng3d@0.9.x` 尚未导出仓库内新增的 `installHttpFS()` /
+ * `installReadFS()` 助手，因此这里按其等价语义直接装配公开的类，并保留“只填空槽位”
+ * 的幂等约束。待下一版发布包含两个助手后，可改为调用助手而无需改变模板结构。
+ */
+function installReadOnlyFS()
 {
-    if (!canvas) throw new Error('需要一个 <canvas id="webgpu">（见 index.html）');
+    if (!feng3d.FS.basefs) feng3d.FS.basefs = new feng3d.HttpFS();
+    if (!feng3d.FS.fs) feng3d.FS.fs = new feng3d.ReadFS();
+}
 
-    // **显式装配引擎的 FS 全局槽位**（issue #679）：`ReadFS` / `HttpFS` 不再在模块顶层写
-    // `FS.fs` / `FS.basefs`，所以「import feng3d 后就能读文件」得由入口自己保证。
-    // 运行形态是只读的静态产物：基础 FS 用 `HttpFS`（以页面目录为根），外层只读包装就是默认的 `ReadFS`。
-    feng3d.installHttpFS();
-    feng3d.installReadFS();
+/**
+ * 有 `resource.json` 时才初始化资源索引。
+ *
+ * 纯数据场景不依赖资源清单；空白新项目没有该文件。先用 `fetch` 探测可避免底层 loader
+ * 把正常的“无资源清单”打成控制台 404，同时保留用户后续添加资源目录后的完整初始化。
+ */
+async function initResourceSystem()
+{
+    const response = await fetch('resource.json', { cache: 'no-store' });
 
-    // 资源系统初始化。**运行形态是只读的静态产物**，这里必须容错：
-    // `ReadRS.init()` 在读不到资源清单时会去创建根目录，那在只读 FS 上必然抛。
-    // 场景是纯数据、资源按需读取，所以初始化失败不该拦住运行。
+    if (!response.ok)
+    {
+        console.info('[run] 没有 resource.json，按无资源索引的纯数据场景启动');
+        return;
+    }
+
+    // 消费响应，避免无意义的 keep-alive 悬挂；真正的反序列化仍由 ReadRS 统一负责。
+    await response.arrayBuffer();
+
     try
     {
         await feng3d.ReadRS.rs.init();
     }
     catch (error)
     {
-        console.warn('[run] 资源系统未初始化（只读 FS 且没有资源清单时属正常）：', error);
+        console.warn('[run] 资源系统未初始化（只读 FS 且资源清单不完整）：', error);
+    }
+}
+
+/** 启动项目 */
+async function main()
+{
+    if (!(canvas instanceof HTMLCanvasElement))
+    {
+        throw new Error('需要一个 <canvas id="webgpu">（见 index.html）');
     }
 
+    setRunState({ started: false, objects: 0, error: null, frames: 0 });
+    installReadOnlyFS();
+    await initResourceSystem();
+
     const scene = JSON.parse(await feng3d.FS.fs.readString(scenePath));
+    const objects = countObjects(scene);
+
+    // 先记录场景读取结果，再碰 GPU：没有 adapter 的机器也能证明模板的模块与数据链是通的。
+    setRunState({ started: false, objects, error: null, frames: 0 });
 
     const webgpu = await new WebGPU({ canvasId: 'webgpu' }).init();
-
     const view = { __type__: 'View', canvas, root: scene };
     const viewLogic = feng3d.logic(view);
 
     if (!viewLogic) throw new Error('视图类型未注册：`logic(view)` 返回 null');
 
-    feng3d.ticker.onframe(() => webgpu.submit(viewLogic.submit));
+    let frames = 0;
 
-    console.log(`[run] 已启动：${scenePath}（${countObjects(scene)} 个对象）`);
+    feng3d.ticker.onframe(() =>
+    {
+        webgpu.submit(viewLogic.submit);
+        frames += 1;
+
+        if (frames % 10 === 0)
+        {
+            setRunState({ started: true, objects, error: null, frames });
+        }
+    });
+
+    setRunState({ started: true, objects, error: null, frames: 0 });
+    console.log(`[run] 已启动：${scenePath}（${objects} 个对象）`);
 }
 
 main().catch((error) =>
 {
-    // 失败**如实**暴露：旧形态的教训正是"失败了还弹成功"
+    const message = error instanceof Error ? error.message : String(error);
+    const previous = window.__RUN_PREVIEW__;
+
+    // 失败如实暴露；保留已经算出的对象数，便于区分数据链失败与 GPU 环境限制。
     console.error('[run] 启动失败：', error);
+    setRunState({
+        started: false,
+        objects: previous?.objects ?? 0,
+        error: message,
+        frames: previous?.frames ?? 0,
+    });
 });

@@ -269,6 +269,10 @@ if (options.new)
     const created = createProjectSkeleton(options.new);
 
     console.log(`[feng3d-editor] 已新建项目：${created.root}（${created.files} 个文件，名称 ${created.name}）`);
+    if (created.dependencies.needsInstall)
+    {
+        console.log(`[feng3d-editor] 依赖尚未安装；先运行：cd "${created.root}" && npm install`);
+    }
     options.project = created.root;
 }
 
@@ -382,6 +386,7 @@ hostMethods.register('host.build.run', async ({ script } = {}) =>
         ok: result.code === 0,
         output: result.output,
         cancelled: result.cancelled === true,
+        installRequired: result.installRequired === true,
     };
 });
 

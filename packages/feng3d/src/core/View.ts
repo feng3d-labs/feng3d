@@ -2,6 +2,7 @@ import { ErrorCode, reportDegradation } from './CodedError';
 import { computed, getMutationCount, logicOrThrow as getLogicOrThrow, reactive, registerLogic, toRaw, type Computed } from '@feng3d/reactivity';
 import { CanvasContext, CanvasTexture, Color, PassEncoder, RenderObject, RenderPass, RenderPassDescriptor, RenderPassObject, Submit, Texture, TextureSize, TextureView } from '@feng3d/webgpu';
 import { Camera } from "../cameras/Camera";
+import { updateBoneAttachments } from '../animators/skeleton/BoneAttachment';
 import type { Components } from '../component/Component';
 import { ShadowType } from '../light/shadow/ShadowType';
 // 内置 renderer 在各自模块里注册渲染贡献者（issue #93），这里只需要「被加载」：
@@ -166,6 +167,12 @@ function updateView(
     if (!scene) return;
 
     getLogicOrThrow(scene).update();
+
+    // 骨骼挂点（issue #6 阶段 1）：把挂件对象的世界变换同步到骨骼姿势。
+    // 必须放在渲染链求值**之前**（与上面 Behaviour update 同一原因）：同步会写回
+    // position/rotation/scale，若发生在 computed 求值期间就是「在求值里写回自己依赖的字段」，
+    // 会造成自激失效。挂点为空时只是一次空数组遍历。
+    updateBoneAttachments();
 
     const canvas = resolveCanvas(view);
     // 画布布局尺寸为 0 时（面板卸载后 canvas 移出 DOM、窗口最小化、display:none）

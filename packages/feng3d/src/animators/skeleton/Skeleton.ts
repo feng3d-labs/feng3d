@@ -90,6 +90,21 @@ function findBoneFrom(entity: Object3D, name: string): Object3D | null
 }
 
 /**
+ * 在骨骼所在对象树里按名字解析骨骼对象（供骨骼挂点等上层能力复用）。
+ *
+ * 与 `SkeletonLogic.globalMatrices` 使用**同一套**搜索规则：先搜 `entity` 子树（同名取先遇到的），
+ * 搜不到时上溯到对象树根再做一次全树搜索——兼容 glTF 里骨骼与蒙皮网格同层的常见布局。
+ *
+ * @param entity 搜索起点（通常是 `Skeleton` 组件所在实体）
+ * @param boneName 骨骼名称
+ * @returns 骨骼对象；找不到时为 `null`
+ */
+export function findSkeletonBone(entity: Object3D, boneName: string): Object3D | null
+{
+    return findBoneFrom(entity, boneName);
+}
+
+/**
  * Skeleton 逻辑处理接口。
  *
  * 提供 globalMatrices：当前骨骼姿势的全局矩阵列表（由外部 SkinnedMeshRenderer 读取）。

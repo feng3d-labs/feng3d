@@ -1,4 +1,4 @@
-export * from './bezier/Bezier';
+export * from './bezier/bezier';
 export * from './bezier/equationSolving';
 export * from './bezier/highFunction';
 export * from './buildLineGeometry';

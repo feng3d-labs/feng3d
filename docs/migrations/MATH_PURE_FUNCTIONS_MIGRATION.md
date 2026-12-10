@@ -484,7 +484,9 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
    「全量版」（含第二批）要等第二批方案定下来再说。**C 收尾后基线为 `entries: {}`（19 → 0）**；
    **第二批收尾时把「渐变族」2 个类型（`Gradient` / `MinMaxGradient`）加进同一份名单**（19 → 21）——
    它们既无继承也无 tagged union，改造性质与数值类型相同，落地后一并进判据（见 §11.17.1）；
-   曲线 / 形状继承树、`Noise`、`curve/` 家族、`Bezier` 重复对仍不在判据内（math 全树现 23 个 `export class`，分批方案见 §11.18.6）；
+   **批 A / 批 B / 批 C 已相继把纯 static 容器、曲线族与 `bezier/Bezier` 收进同一份名单**（21 → 27 → 32 → 33，
+   见 §11.18 / §11.19 / §11.20）；仍未进判据的只剩 `shape/` 继承树与 `Noise`（math 全树现 17 个 `export class`，
+   分批方案见 §11.18.6 与 §11.20）；
 8. 按脚本提示重跑基线 `--update`（`imperative-construction-baseline.json` 的 `note` 已写明键值口径）——
    ✅ C 收尾已做（13 → 1）；
 9. 同一批提交更新既有文档（M8）—— ✅ C 收尾已做（四处：`SERIALIZATION_MIGRATION.md` §2 / §4-S1 / §6、
@@ -531,6 +533,10 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 它们在纯函数形态下需要「tagged union + 分发」或保留继承，**改造性质与数值类型不同**，不并入第一批，
 否则阶段 C 的爆炸半径不可控。
 
+> 本清单是**历史分界**，不是当前待办：`EquationSolving` / `HighFunction` / `Interpolations` / `ShapeUtils` 已由批 A（§11.18）迁移，
+> `AnimationCurve` / `AnimationCurveVector3` / `MinMaxCurve` / `MinMaxCurveVector3` / `BezierCurve` 已由批 B（§11.19）迁移，
+> `Bezier` 已由批 C（§11.20）合并迁移。**当前台账以 §8.1 与 `check-math-no-class.mjs --stats` 的输出为准。**
+
 [^shapeutils]: **`ShapeUtils` 归本清单的依据（2026-10 实测核实，修正本文原先的自相矛盾——它同时出现在本清单与下面的「不进本方案」表里）**：
     读源码（[shapeUtils.ts](../../packages/math/src/shape/shapeUtils.ts)——即原 `ShapeUtils.ts`，**批 A 已迁移**，
     见 §11.18；91 行）实测**只有 3 个 `static` 方法**
@@ -563,7 +569,7 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 > 「无实例状态或已是函数式，按需在 B 阶段顺带确认」——`ShapeUtils` 确实无实例状态，**但它是带 `export class` 的静态容器、
 > 属于要改的对象**，「不进本方案」与「第二批」两种归类不能同时成立。本次核实后归入**第二批**，本表只保留真正不打算改的类型。
 
-### 8.1 `packages/math` 全树 `export class` 台账（批 A 收尾实测：29 → 23）
+### 8.1 `packages/math` 全树 `export class` 台账（批 C 收尾实测：29 → 17）
 
 扫描口径与门禁 `scripts/check-math-no-class.mjs` 一致（`packages/math/src` 全树的 `export class`，先删注释再匹配）：
 
@@ -572,12 +578,14 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 | `src/` | ~~`Mathf`~~、~~`Time`~~ | **批 A ✅** |
 | `src/shape/` | ~~`ShapeUtils`~~ | **批 A ✅** |
 | `src/shape/core/` | ~~`Interpolations`~~ | **批 A ✅** |
-| `src/bezier/` | ~~`HighFunction`~~、~~`EquationSolving`~~ | **批 A ✅** |
-| `src/` | `Noise` | 批 B |
-| `src/bezier/` + `src/curve/` | `Bezier`、`BezierCurve`（**逐方法重复的两份实现**） | 批 C（单列） |
-| `src/curve/` | `AnimationCurve`、`AnimationCurveVector3`、`MinMaxCurve`、`MinMaxCurveVector3` | 批 D |
+| `src/bezier/` | ~~`HighFunction`~~、~~`EquationSolving`~~、~~`Bezier`~~ | **批 A ✅ / 批 C ✅** |
+| `src/curve/` | ~~`BezierCurve`~~、~~`AnimationCurve`~~、~~`AnimationCurveVector3`~~、~~`MinMaxCurve`~~、~~`MinMaxCurveVector3`~~ | **批 B ✅** |
+| `src/` | `Noise` | 后续批 |
 | `src/shape/core/` | `Curve<T>`（基类）、`CurvePath`、`Font`、`Path2`、`Shape2`、`ShapePath2` | 批 E（最难） |
 | `src/shape/curves/` | `ArcCurve2`、`CatmullRomCurve3`、`CubicBezierCurve2`、`CubicBezierCurve3`、`EllipseCurve2`、`LineCurve2`、`LineCurve3`、`QuadraticBezierCurve2`、`QuadraticBezierCurve3`、`SplineCurve2` | 批 E（最难） |
+
+**当前剩余 17 个** = `shape/` 继承树 16 个（`shape/core` 6 + `shape/curves` 10）+ `src/Noise` 1 个。
+批 C 的产出（两份 Bézier 重复实现合并为一份）见 §11.20。
 
 **`MathUtil`**（`packages/polyfill/src/MathUtil.ts`，正被另一个批次移入 math）：**本批不动它**（避免与并发批次冲突）。
 若它落地时仍是 `class`，需并入某一批（建议批 B 或批 D），并按 §11.18.4 的对照表与 `Mathf` 的重复实现合并——**不允许两份并存**。
@@ -598,9 +606,10 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
    （`check-math-no-class.mjs`，走 `prelint:ci` 钩子随 `npm run lint:ci` 进 CI，见 §11.7.1；基线归零即这些类型全数去 class）；
    **收尾批把判据名单扩到「19 + 渐变 2 = 21 个」**（`Gradient` / `MinMaxGradient`，见 §11.17）；
    **批 A 再扩到「21 + 纯 static 工具容器 6 = 27 个」**（`Mathf` / `Time` / `ShapeUtils` / `Interpolations` /
-   `HighFunction` / `EquationSolving`，见 §11.18）——**判据的终极目标是 math 全树 `export class` 为 0**
+   `HighFunction` / `EquationSolving`，见 §11.18）；**批 B 扩到 32 个**（曲线族 5 个，见 §11.19）；
+   **批 C 扩到 33 个**（`Bezier`，见 §11.20）——**判据的终极目标是 math 全树 `export class` 为 0**
    （用户要求），但**分批收敛**：每批扩名单 + `--update` 收紧基线，而不是一次改成「所有 `export class`」
-   （当前全树剩 23 个，全量判据会立刻误伤，分批方案见 §11.18.6）；
+   （当前全树剩 17 个：`shape/` 继承树 16 + `Noise` 1，全量判据会立刻误伤，分批方案见 §11.18.6）；
    `Color3`/`Color4` 的 R3 豁免已删且 `npm run ci` 全绿；
 8. 三处既有文档（M8）已同步，`node scripts/check-docs-links.mjs` 通过。
 
@@ -667,7 +676,7 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 ③ **B 后续批次的前置障碍（B1 实测，口径：`packages/feng3d/src` 内 `标识符: Vector2|3|4 / Color3|4` 形式的声明，不含 getter 返回类型）**：`feng3d` 公共 API 里**仍是 class 类型**的字段/参数标注 **99 处**，改成 `*Like` 的 **0 处**——即「放宽」这一步在 `feng3d` 侧**一次都还没做过**。被外部构造点直接赋值/传参、因而必须放宽的高频项：`Object3D.lookAt(target, upAxis?)`（11 处调用点）、`Camera.project` / `#unprojectPoint(point3d: Vector3)`（4 处）、`TransformLayout` 的 `position/size/leftTop/rightBottom/anchorMin/anchorMax/pivot`（8 处声明）、`PointGeometry.color/uv`、`SegmentGeometry.startColor`、`OutLine.color`、`Wireframe.color`、`Raycaster` 的 `localPosition/localNormal/uv`、`Uniform.ts` 的 15 处 `u_*` uniform 字段（新增 `Vec3`/`Color4` 字面量的旧渲染路径）。**放宽是纯放开**（class 实例结构上满足 `*Like`，既有调用点不受影响），所以每处都是一行声明改动，**牵连面 = 该字段/参数的调用点数**；后续批次宜**按 API 分批**（如「Object3D/Transform 家族」「Camera 家族」「Geometry/Uniform 家族」），而不是按包分批 |
 | B 调用点迁移 | ✅ 完成（B1–B7 七个批次，B7 是本阶段最后一个欠账）：**B1 = terrain 首批试水**（PR #531）——先补 B 的硬前置：`index.ts` 导出 17 个 `*Ops` 模块（阶段 A 只写了函数、没从入口导出，B 原本 `import` 不到），并收口 `Vector4Like` 双定义（P9）；再迁移 `packages/terrain` 的 **10 处** class 构造（`new Vector2/3/4` 9 处 + `new Color4` 1 处）为纯数据字面量 / 纯函数。B1 **未撞上任何 feng3d 签名障碍**，因为那三处恰好都不经过 feng3d 的 class 类型收窄：`TerrainMergeMethod` 的 8 处走 `(renderObject as any).uniforms`（且该类已无调用方）、`TerrainData.size` 是 terrain 自身字段、`Color4` 传给**在 #134 之前就已放宽**的 `ImageUtilColorLike`。**B2（Object3D / Transform 家族）**——把 `Matrix4x4.lookAt`、`Object3DLogic.lookAt`、`TransformLayout` 七个字段放宽为 `Vector3Like`，并迁移仓内全部调用点到字面量（实测清单与下一批候选见 §11.1）；**B3（`Matrix4x4` 的 Vector3 参数族）**——把 `Matrix4x4` 里 **17 个纯入参**放宽为 `Vector3Like`，**out / 返回形态一律不动**（实测清单与保留清单见 §11.2）；**B4（Camera + Controller 家族）**——`project` / `getScaleByDepth` 的入参与 `CameraUniforms.u_cameraPos` 放宽为 `*Like`，`unproject` 的第 4 个 out 参数加类型重载，`LookAtController` 的 getter 用「字段留 class + setter 内部转换」保住 `Vector3` 返回类型（实测清单与保留清单见 §11.4）；**B5（Geometry / Material / Uniform 家族 + `setAxisX|Y` 补漏）**——放宽 **23 处** `@feng3d/math` 类型声明（`Uniform.ts` 10 + `Cartoon`/`OutLine`/`Wireframe` 8 + `setAxisX|Y` 2 + `u_lightPosition` 3），实测**可迁移调用点只有 1 处**，并校正了「清单 42 处里近半不是 math 类型」的口径（实测清单、保留清单与两套 `Color4` 的不可互换证据见 §11.3）；**B6（剩下的四个小家族 ⑤⑥⑦⑧）**——资产 MD5（`MD5Anim` / `MD5Mesh` 的位置类字段）、拾取（`PickingCollisionVO` 的 `uv` / `localPosition` / `localNormal`）、光照与场景（`Light.color`、`Scene.background` / `ambientColor`）、`ImageUtil.drawLine` 的端点，一律放宽为对应的 `*Like`；其中三个颜色字段**收的不是 math 的 class**而是本包的纯数据接口，故改用联合 `Like \| 原接口`（实测清单、保留清单与两处不一致见 §11.5）；**B7（`Quaternion` 参数族，B 的最后一个欠账）**——把 `Quaternion` 的 **7 处纯入参**（`fromAxisAngle` / `fromUnitVectors` / `integrate` / `integrateTo` / `rotatePoint` / `vmult` / `multiplyVector`）放宽为 `Vector3Like`，连带把 MD5 的 **6 个朝向字段**（`MD5FrameJoint.orientation` / `absoluteOrientation`、`MD5Joint.orientation` / `localOrientation` / `absoluteOrientation`）放宽为 `QuaternionLike`；out 参数一律保留，`Quaternion` 类型的入参实测无收益也一并保留（实测清单、保留清单与四处不一致见 §11.6）。**B7 合入即 B 的欠账清零** |
 | C 删除 class + 引入带 `__type__` 的接口 + 门禁 + 文档同步 | ✅ **阶段 C 全部完成**（C1 + C-a…C-f + C 收尾，产出见 **§11.15**）：① 新增门禁 `scripts/check-math-no-class.mjs` + 基线 `scripts/math-no-class-baseline.json`（挂在 `prelint:ci` 钩子上随 `npm run lint:ci` 进 CI——改 workflow 文件需要 `workflow` scope 凭据，见 §11.7.1）——拦住 19 个目标类型新增 `export class`，判据名单刻意写死、不用「所有 export class」（否则误伤 31 个第二批 / 不做的类）；② 产出 **19 个目标类型的完整清单 + 引用面实测 + 6 批删除顺序 + 逐类型前置条件 + 明确不在范围的 31 个类**（见 §11.7，含四次破坏性 / 反向验证）；③ 定案 **`Ray3` 按 `Line3` 类型别名处理**（无自有成员、不设 `ray3`，删除时机与 `Line3` 绑定）。**本批不改任何 class。** 未开始：同名接口替换、`SCAN_DIRS` 纳入 math、资源迁移、R3 豁免收回、三处既有文档同步（§12）——以及 §11.7.8 登记的其余发现（非目标批次也是目标类型的消费者、`Vector3Like` 定义位置、`Serialization` 的 `constructor` 比对等）。另有**一项已登记欠账**：编辑器模板里随包分发的 `packages/editor/resource/template/libs/feng3d.d.ts` 打包快照仍是旧声明，见 §7 C 第 10 条。**C 收尾已完成**（§11.15）：两处 R3 math 豁免收回 + 基线 13 → 1；`gen-objectview-schema.mjs` 加「math 每个带 `__type__` 的导出 interface 都在产物里」断言；资源补 `__type__: 'Vector3'`（2 文件 / 42 处 + 反向守门）；`Vector3Like` 统一为只读；四处既有文档同批同步。唯一**未决**项是编辑器模板的 2022 打包快照（§7 C 第 10 条的结案说明） |
-| 第二批（Curve / Gradient 家族） | 🔶 **渐变族（`Gradient` / `MinMaxGradient`）已完成**（见 **§11.17**）；**批 A 的四个「非继承」第二梯队成员（`ShapeUtils` / `Interpolations` / `HighFunction` / `EquationSolving`）已随 math 全树第一批完成**（见 **§11.18**，范围已按用户要求扩到 math 全树）；**曲线 / 形状 / 字体的继承树**（`Bezier` / `BezierCurve` / `AnimationCurve` / `MinMaxCurve` / `Curve` / `CurvePath` / `Path2` / `Shape2` / `ShapePath2` / `Font` / 各样条曲线）与 `Noise` 仍未开始（分批方案见 §11.18.6） |
+| 第二批（Curve / Gradient 家族） | 🔶 **渐变族（`Gradient` / `MinMaxGradient`）已完成**（见 **§11.17**）；**批 A 的四个「非继承」第二梯队成员（`ShapeUtils` / `Interpolations` / `HighFunction` / `EquationSolving`）已随 math 全树第一批完成**（见 **§11.18**，范围已按用户要求扩到 math 全树）；**曲线族（`BezierCurve` / `AnimationCurve` / `MinMaxCurve` 等）已由批 B 完成（§11.19）、`Bezier` 已由批 C 合并完成（§11.20）**；**仍未开始的是 `shape/` 的继承树**（`Curve` / `CurvePath` / `Path2` / `Shape2` / `ShapePath2` / `Font` / 10 个样条曲线）**与 `Noise`**（分批方案见 §11.18.6） |
 | **C-a 零内依赖叶子（Euler / Rectangle / TriangleGeometry）** | ✅ 完成（见 **§11.9**）：① 三个 class 删除，改为**带 `readonly __type__` 的纯数据接口**（`Euler` 进 `euler.ts`、`Rectangle` 进 `rectangle.ts`、`TriangleGeometry` 进**新建**的 `triangleGeometry.ts`），`*Like` / `Writable*Like` 保持不带判别字段（A / B 阶段放宽过的签名不回头加字段）；② 调用点全部迁移，实测 `new <三类型>(` 由 **119 处 → 0**（math/src 6 + math/test 104 + 外部 9——**外部 9 = feng3d 的 5 处 `.ts` + editor 的 4 处 `.vue`**，C1 的清单只扫了 `.ts`）；③ 门禁基线 `19 → 16`（`check-math-no-class.mjs --update` 后 `--check` 通过）；④ **P5 前置（C1 没排进本批）**：新建 `intersection.ts` 收 `Line3.intersectWithLine3D` / `Segment3.intersectionWithLine` / `Triangle3.intersectionWithLine`（结构化判别替代 `instanceof`，class 侧委托 + 装配回实例），并抽出 `box3ToTriangles`；`instanceof` 在 math/src 由 8 处降到 4 处；⑤ **序列化侧专项验证结案**（P3 / N4）：带 `__type__` 的纯数据对象走「处理普通Object」分支，**到不了** `Serialization.ts` 的 `obj.constructor` |
 | **C-b 颜色（Color3 / Color4）** | ✅ 完成（见 **§11.10**）：① 两个 class 删除，接口落在各自的 ops 文件（`color/color3.ts` 的 `Color3`、`color/color4.ts` 的 `Color4`，都带 `readonly __type__`），`ColorKeywords` 从 `Color3.ts` 一并搬进 `color3.ts`，`index.ts` 去掉 `export * from './Color3'` / `'./Color4'`；② **调用点实测 76 处 → 0**（`new` 68 处 = math/src 25 + math/test 32 + 外部 11；另 8 处非 `new` 的调用点：`Color4Math.WHITE` 1、粒子颜色实例方法 4、editor 脚本模板 2、`Color3.prototype.toColor4` 原型补丁 1）；③ 门禁基线 `16 → 14`；④ **两套颜色体系本批不合流**（决策与理由见 §11.10.3），`Color3Like \| Color3` / `Color4Like \| Color4` 的联合过渡沿用；⑤ 覆盖率表 `math` 行按实测更新（69/78 → 67/76） |
 | **C-c 几何叶子（Frustum / Sphere / Triangle3 / Segment3）** | ✅ 完成（见 **§11.11**）：① 四个 class 删除，接口落在各自的 ops 文件（`frustum.ts` / `sphere.ts` / `triangle3.ts` / `segment3.ts`，都带 `readonly __type__`），`index.ts` 去掉四行 `export *` 且**不新增任何 `export *`**（消费方 `import { Sphere } from '@feng3d/math'` 一字不改）；② **调用点实测**：四个类型的 `new` 由 **96 处 → 0**（math/src 14 + math/test 78 + 外部 4），另有一批**方法调用点**（`frustum.intersectsBox` × 4、`segment.getPointDistance` / `getNormalWithPoint` × 4、`segment.p0.equals` / `p1.subTo(p0).normalize()` / `p0.addTo(...)`、`triangle.getNormal()` / `rasterizeCustom()` 等），它们**不 import 类型名**、只能靠编译与实测发现（C1 台账看不见）；③ 门禁基线 `14 → 10`；④ **P5 前置**：`Segment3.intersectionWithSegment` / `Triangle3.intersectionWithSegment` / `decomposeWith*` 全部纯函数化，**math/src 的 4 处可执行 `instanceof` 全部消失**（结构化判别 `'p0' in r`，与 C-a 同款；`instanceof Vector3` 那三处随 class 删除一并消解）；⑤ `box3` 收跨类型 `box3IntersectsSphere` / `box3IntersectsTriangle`（含原 `Box3.ts` 的私有 `satForAxes`）；⑥ 顺带收口 A3 的两处保留（`Segment3.getLine` → `seg3GetLine`、`closestPointWithPoint` → `seg3ClosestPointWithPoint`）；⑦ 覆盖率表按实测更新 |
@@ -678,6 +687,7 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 | **批 A·纯 static 工具容器（math 全树去 class 的第一批，issue #603）** | ✅ 完成（见 **§11.18**）：① `Mathf` / `Time` / `ShapeUtils` / `Interpolations` / `HighFunction` / `EquationSolving` 六个 class 删除，形态分别是「44 个 `mathf*` 纯函数 + 6 个 `MATHF_*` 常量」/「**删除**（零消费方的 `throw '未实现'` 骨架）」/「3 个 `shapeUtils*`」/「3 个 `interpolations*`」/「`interface HighFunction` + `highFunctionGetValue`」/「7 个 `equationSolving*`（模块级单例删除）」；② **判据名单扩到 27 个类型**（21 + 6），基线重跑后仍为 `entries: {}`；③ 调用点实测 172 + 13 + 23 + 29 + 22 + 8 处 → 0，**包外消费方为 0**（爆炸半径 0）；④ `Mathf.SmoothDamp*` / `SmoothDampAngle*` 六个重载合并为 2 个**显式传 `deltaTime`** 的纯函数（与 `vec3SmoothDamp` 逐字同构）；⑤ `Time` 连同 math → `Time` 的隐式时间源一并删除（决策与三条实测证据见 §11.18.2）；⑥ 给出 `Mathf` vs `MathUtil` 的**重叠对照表与合并建议**（§11.18.4，**本批不合并**，避免与并发批次冲突）；⑦ 覆盖率表 `math` 行按实测更新（54/63 → 54/62）；⑧ 剩余 **23 个** `export class` 的清单与后续分批方案见 §11.18.6 |
 
 | **批 B·曲线族（`AnimationCurve` / `AnimationCurveVector3` / `MinMaxCurve` / `MinMaxCurveVector3` / `BezierCurve`）** | ✅ 完成（见 **§11.19**）：① 五个 class 删除，接口落在小写文件（`curve/animationCurve.ts` 等），`new` 换成 `animationCurveDefault()` / `minMaxCurveDefault()` / `minMaxCurveVector3Default()`，实例方法换成 `animationCurve*` / `bezierCurve*` 纯函数；② **判据名单扩到 32 个类型**（27 + 5），基线重跑后仍为 `entries: {}`；③ 调用点迁移：particlesystem 20 个文件 + feng3d `ImageUtil` + editor 曲线编辑器 3 个 `.vue` + math / particlesystem 测试；④ 过渡兼容层 `mergeObjectInto` 改为「纯数据对象也深合并」（曲线变纯数据后 `minMaxCurveDefault()` 字段要靠它补默认）；⑤ `gen-objectview-schema` 产物 85/445 → **89/464**；⑥ 剩余 **18 个** `export class`（形状继承树 + `Noise` + `bezier/Bezier` 与已删 `BezierCurve` 的重复对）留待后续批次 |
+| **批 C·Bezier 合并（`Bezier`）** | ✅ 完成（见 **§11.20**）：① `bezier/Bezier.ts` 的 class + `new Bezier()` 单例删除，与批 B 已纯函数化的 `curve/bezierCurve.ts` **合并为唯一一份 `bezier/bezier.ts`**（22 个 `bezier*` 函数，`curve/bezierCurve.ts` 降为 22 行再导出的**别名兼容层**）；② 兼容层保留：`bezier` 由「class 单例」变成**纯函数命名空间对象**、`Bezier` 变成 `typeof bezier` **类型别名**（`bezier.getSamples` 仍返回 `number[]`）；③ **两个分歧点定案**（§11.20.2）：`getSamples` 两种形态各自保留、`merge` 非法 `mergeType` 统一为抛错；④ **判据名单扩到 33 个类型**（32 + 1），基线重跑后仍为 `entries: {}`；⑤ `check-toplevel-new` 基线 86 → 85（清掉 `bezier/Bezier.ts::Bezier`）；⑥ 新增 `test/bezier.spec.ts` 23 个用例、重写 `test/bezierConsistency.spec.ts` 11 个用例（不再拿 class 当基准）；⑦ 剩余 **17 个** `export class`（`shape/` 继承树 16 + `Noise`） |
 
 | **批 A 收尾·纯转发清理（分支 `refactor/mathf-drop-passthrough`）** | ✅ 完成（见 **§11.18.9**）：① 删除 `mathf.ts` 里 **19 个「对原生 `Math.*` 的纯转发」**（`mathfSin` / `mathfCos` / `mathfTan` / `mathfAsin` / `mathfAcos` / `mathfAtan` / `mathfAtan2` / `mathfSqrt` / `mathfAbs` / `mathfPow` / `mathfExp` / `mathfLog` / `mathfLog10` / `mathfCeil` / `mathfFloor` / `mathfRound` / `mathfCeilToInt` / `mathfFloorToInt` / `mathfRoundToInt`）；② 判据是三层核对（源码层抽单表达式 + 21 个边界值的一元 21 / 二元 441 组样本实调 + `Object.is` 比较），**与批 A 的清单逐名一致**；③ 消费点实测：包内 15 处（8 个函数体）+ `vector2.ts` 1 处；**包外消费方为 0**；④ 测试：删掉 3 组「只在测 `Math.*`」的用例，补一组**不回退守卫**（断言这 19 个名字不再导出）；⑤ 覆盖率表 `math` 行按实测更新（语句 83.3 → 83.2、函数 90.9 → 90.7；行覆盖率与文件数不变）；⑥ §11.18.8 的欠账 2 结案 |
 
@@ -2619,8 +2629,76 @@ math 的 19 个 `XxxLike` 里 18 个是只读，只有 `Vector3Like` 沿用了 c
 | `gen-objectview-schema` 产物 | 85 类型 / 445 字段 → **89 / 464**（新增 4 个带 `__type__` 的曲线接口） |
 | 包体 / 覆盖率 | 无新增运行时依赖；纯函数替代 class，读数按实测同步到 `docs/CI.md` §1.3 |
 
-**剩余**：math 全树仍有 **18 个** `export class`——`shape/` 的继承树（`Curve<T>` 基类 + 10 个样条曲线 + `Path2` / `Shape2` / `ShapePath2` / `Font`）、`src/Noise`、
+**剩余**：本批之后 math 全树仍有 **18 个** `export class`——`shape/` 的继承树（`Curve<T>` 基类 + 10 个样条曲线 + `Path2` / `Shape2` / `ShapePath2` / `Font`）、`src/Noise`、
 以及 `bezier/Bezier`（与已纯函数化的 `bezierCurve` 是两份重复实现，去 class 化正是把它们合并成一份的窗口）。
+**其中 `bezier/Bezier` 已由批 C（§11.20）合并删除**，当前剩余 **17 个**（`shape/` 继承树 16 + `Noise`）。
+
+### 11.20 批 C 产出：`Bezier` 与 `BezierCurve` 两份重复实现合并为一份
+
+**背景**：issue #603 的「建议分批顺序」把 Bezier 双实现列为批 ②，并强调「去 class 化是把它们合并成一份的唯一窗口」。
+批 B（§11.19）先迁完了 `BezierCurve`（`curve/bezierCurve.ts`），本批（团 A 收尾）把剩下的 `Bezier` class 也拆掉，
+并**把两份 22 函数的重复实现合并成一份**。
+
+#### 11.20.1 最终形态
+
+| 项 | 形态 |
+|---|---|
+| 唯一实现 | `packages/math/src/bezier/bezier.ts`（22 个 `bezier*` 函数） |
+| class | `export class Bezier` + 文件末尾 `export const bezier = new Bezier()` **删除** |
+| 旧单例 `bezier` | 改为**纯函数命名空间对象**（对象字面量，不是 `new`），22 个方法名与签名不变 |
+| 旧 class 名 `Bezier` | 改为 `export type Bezier = typeof bezier`（类型可用、`new` 不再可用） |
+| `bezierCurve*` 历史命名 | `curve/bezierCurve.ts` 降为 **22 行 `export { … as … } from '../bezier/bezier'`** 别名层 |
+| 消费点 | `curve/animationCurve.ts` 的 2 处调用改 `bezierGetValue` / `bezierGetDerivative`（走唯一实现） |
+| 文件名 | `bezier/Bezier.ts` → `bezier/bezier.ts`（小写 camelCase，与批 A / 批 B 的文件命名一致）；`index.ts` 同步 |
+
+#### 11.20.2 两个分歧点（合并时必须有决策）
+
+两份实现逐方法重复，但实测有两处**真实分歧**（`bezierConsistency.spec.ts` 在批 B 时就抓到过 `getSamples`）：
+
+| 分歧 | 旧 `Bezier` | 旧 `bezierCurve` | 本批决策 |
+|---|---|---|---|
+| `getSamples` 返回形态 | `number[]` | `{ t, v }[]` | **两者都保留**：函数层 `bezierGetSamples`（含 `bezierCurveGetSamples` 别名）返回 `{ t, v }[]`；兼容对象 `bezier.getSamples` 用一层 `map` 保持 `number[]`。两条旧 API 的调用方都不需要改 |
+| `merge` 非法 `mergeType` | `throw '合并类型 mergeType N 错误!'` | `console.error(...)` 后静默继续（产出含 `NaN` 的数组） | **统一为抛错**（旧 `Bezier` 的形态）：静默继续是缺陷，且实测无生产消费者依赖它；正常路径（0 / 1）逐位不变 |
+
+#### 11.20.3 门禁
+
+| 项 | 变化 |
+|---|---|
+| `scripts/check-math-no-class.mjs` | `TARGET_TYPES` **32 → 33**（+`Bezier`），头部注释同步为「四组」并更新剩余台账；`--update` 后基线仍 `entries: {}` |
+| 破坏性验证 | 探针 `export class Bezier` / `export class BezierCurve` → **exit 1**；非目标 `export class ProbeHelper` → **exit 0**（边界未扩大）；删除探针后恢复 |
+| `scripts/check-toplevel-new.mjs` | 基线 **86 → 85**，清掉 `packages/math/src/bezier/Bezier.ts::Bezier`（原模块级 `new Bezier()`） |
+| R2 | `bezier` 现在**不是**模块级 `new`；`check-module-side-effects.mjs --strict` 无新增 |
+
+#### 11.20.4 测试（P3 口径）
+
+| 文件 | 变化 |
+|---|---|
+| `packages/math/test/bezier.spec.ts` | **新增 23 个用例**：长度分派、端点、极值 / 单调区间 / 反求、`split` / `merge`（旧实现一次性产出后**硬编码**）、`bn*` 边界、`bezier` 兼容对象与 `type Bezier` |
+| `packages/math/test/bezierConsistency.spec.ts` | **重写为 11 个用例**：从「两份 class 互相一致」改为「别名层 == 核心函数」「兼容对象 == 核心函数」+ 两个分歧点 + 伯恩斯坦闭式对照；**不再 `new Bezier()`** |
+| `packages/math/test/bezierCurve.spec.ts` | **原样保留**（20 个用例）：它测的正是别名层，顺带守住 22 个 `bezierCurve*` 名字 |
+
+#### 11.20.5 验收（本批实测）
+
+| 命令 | 结果 |
+|---|---|
+| `npx vitest run packages/math/test` | ✅ 63 文件 / 1102 用例全绿（新增 `bezier.spec.ts` 23 用例、`bezierConsistency` 由 9 → 11） |
+| `npx vitest run`（全量） | ✅ 370 文件 / **4054 通过 + 1 跳过** |
+| `npm run test:coverage` | ✅ 通过；`math` 行 **83.4** / 文件 **55/63** / 语句 83.3 / 分支 75.9 / 函数 90.3（`docs/CI.md` §1.3 已按实测更新） |
+| `npx tsc -p packages/math/tsconfig.json --noEmit` | ✅ 无输出 |
+| `npm run lint:ci` | ✅ 零警告（含 `prelint:ci` 的 `check-math-no-class` 等全部门禁） |
+| `npm run types:packages` / `npm run build:packages` | ✅ 23 个包类型 / 24 个包构建全通过 |
+| `npm run ci` | ✅ 全绿（含 23 个包的发布预演） |
+| `node scripts/check-math-no-class.mjs` | ✅ 33 个目标类型、0 命中；全树 17 个后继批次 class |
+| `node scripts/check-toplevel-new.mjs` | ✅ 85 个组合（原 86） |
+| `node scripts/check-module-side-effects.mjs --strict` | ✅ 无新增（模块级 `new Bezier()` 已随 class 删除） |
+| `node scripts/check-docs-links.mjs` | ✅ 66 个文件 / 516 条相对链接、坏链 0 条 |
+
+#### 11.20.6 欠账
+
+1. `curve/bezierCurve.ts` 的别名层可以删：把 `bezierCurve.spec.ts` 的 import 改 `bezier*` 后即可整体移除（本批有意保留，避免一次改动同时动 API 面与测试）。
+2. `getSamples` 的两种形态是历史遗留；若要统一成 `{ t, v }[]`，需要单独一批并同步旧 `bezier.getSamples` 的调用方（本批实测仓内 0 处）。
+3. `merge` 的 `t = 0/0 → NaN` 传播是既有行为（§11.20.4 的用例钉住）；是否改成显式报错属独立议题。
+4. `shape/` 继承树（16 个）与 `Noise` 仍未迁移——`Curve<T>` 的 tagged union + 分发方案要先写，不能与「一份叶子批」混做。
 
 ## 12. 需要同步的既有文档
 
@@ -2637,4 +2715,7 @@ math 的 19 个 `XxxLike` 里 18 个是只读，只有 `Vector3Like` 沿用了 c
 | [CI.md](../CI.md) | §1.3 分包覆盖率表的 `math` 行按实测更新（82.7 / 54/63 → 83.1 / 54/62） | ✅ 本批已完成 |
 | 本文 | **批 A 收尾批（分支 `refactor/mathf-drop-passthrough`）**：新增 §11.18.9（三层核对方法 + 19 个纯转发的删除清单 + 「为什么保留那些」的差异实测表 + 消费点/测试处置）；§11.18.8 的欠账 2 结案；§11 进度表加「批 A 收尾·纯转发清理」一行；§12 本表加两行 | ✅ 本批已完成 |
 | [CI.md](../CI.md) | §1.3 分包覆盖率表的 `math` 行按实测再更新（语句 83.3 → 83.2、函数 90.9 → 90.7；**行覆盖率 83.3 与文件数 55/63 不变**，`coverage-by-package.mjs --check` 通过） | ✅ 本批已完成 |
+| 本文 | **批 C（分支 `refactor/603-math-no-class`）**：新增 §11.20（两份 Bézier 重复实现合并的最终形态 / **两个分歧点决策表** / 门禁 32 → 33 与破坏性验证 / 测试 P3 口径 / 验收 / 欠账）；§8.1 台账更新为「29 → 17」并标记批 A / B / C 已完成项；§9 第 7 条与 §7 C 第 7 条的判据计数更新；§11 进度表加「批 C」行；§11.19 的「剩余 18 个」标注 `Bezier` 已由本批承接 | ✅ 本批已完成 |
+| [../packages/editor/docs/API_MIGRATION.md](../../packages/editor/docs/API_MIGRATION.md) | §9 可构造性矩阵与 §10.3 形态边界表：`Bezier` 从「仍是 class」改为「类型别名 + 纯函数对象」；`MinMaxCurve` / `AnimationCurve` 的过期描述一并结案 | ✅ 本批已完成 |
+| [CI.md](../CI.md) | §1.3 分包覆盖率表的 `math` 行按实测更新：行 83.2 → **83.4**、文件 56/63 → **55/63**、语句 83.2 → 83.3、分支 75.1 → 75.9、函数 90.7 → 90.3（`coverage-by-package.mjs --check` 通过；文件列漂移只警告、不阻塞） | ✅ 本批已完成 |
 

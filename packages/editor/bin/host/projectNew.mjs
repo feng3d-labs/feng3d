@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Service } from '@deepseek-ai/cordis';
+import { inspectProjectDependencies } from './projectDependencies.mjs';
 
 /**
  * 模板目录（包内资源）。
@@ -20,7 +21,7 @@ const TEMPLATE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../res
  * ——也就是"目录即项目"的前半步：给一个目录，写出一个**标准 npm 工程的骨架**。
  *
  * 骨架的内容就是模板目录（`resource/template/`）：`package.json` + `feng3d.project.json` +
- * `vite.config.js` + `tsconfig.json` + `index.html` + `scenes/default.scene.json` + `libs/`。
+ * `vite.config.js` + `tsconfig.json` + `index.html` + `scenes/default.scene.json`。
  * **不在这里手写一份**——手写就会和模板漂移（而模板有门禁守着：`check-editor-project-shape.mjs`）。
  *
  * ## 一条纪律：只写进**空目录**
@@ -52,7 +53,12 @@ export class ProjectNew extends Service
      *
      * @param {string} dir 目标目录
      * @param {string} [name] 项目名
-     * @returns {{ root: string, name: string, files: number }} 建好的项目
+     * @returns {{
+     *   root: string,
+     *   name: string,
+     *   files: number,
+     *   dependencies: ReturnType<typeof inspectProjectDependencies>
+     * }} 建好的项目
      */
     create(dir, name)
     {
@@ -70,7 +76,12 @@ export class ProjectNew extends Service
  *
  * @param {string} dir 目标目录（不存在会被创建；**必须为空或不存在**）
  * @param {string} [name] 项目名（缺省取目录名）
- * @returns {{ root: string, name: string, files: number }} 建好的项目
+ * @returns {{
+ *   root: string,
+ *   name: string,
+ *   files: number,
+ *   dependencies: ReturnType<typeof inspectProjectDependencies>
+ * }} 建好的项目
  */
 export function createProjectSkeleton(dir, name)
 {
@@ -102,7 +113,17 @@ export function createProjectSkeleton(dir, name)
         mkdirSync(full, { recursive: true });
     }
 
-    cpSync(TEMPLATE_DIR, full, { recursive: true });
+    // 模板的开发目录可能在验收时真实执行过 `npm install`。依赖与构建产物属于本机生成物，
+    // 绝不能跟着项目骨架复制出去（跨平台二进制、绝对路径与体积都不可控）。
+    cpSync(TEMPLATE_DIR, full, {
+        recursive: true,
+        filter: (source) =>
+        {
+            const name = basename(source);
+
+            return name !== 'node_modules' && name !== 'dist';
+        },
+    });
 
     // 项目名写进元数据（模板里是占位的 `my-project`）
     const metaPath = join(full, 'feng3d.project.json');
@@ -111,7 +132,12 @@ export function createProjectSkeleton(dir, name)
     meta.name = (typeof name === 'string' && name.trim() !== '') ? name : basename(full);
     writeFileSync(metaPath, `${JSON.stringify(meta, null, 4)}\n`, 'utf8');
 
-    return { root: full, name: meta.name, files: countFiles(full) };
+    return {
+        root: full,
+        name: meta.name,
+        files: countFiles(full),
+        dependencies: inspectProjectDependencies(full),
+    };
 }
 
 /**
