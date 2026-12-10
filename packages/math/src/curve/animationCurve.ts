@@ -1,7 +1,7 @@
 import { mathUtilClamp } from '../mathutil';
 import type { AnimationCurveKeyframe, WritableAnimationCurveKeyframe } from './animationCurveKeyframe';
 import { animationCurveKeyframeDefault } from './animationCurveKeyframe';
-import { bezierCurveGetDerivative, bezierCurveGetValue } from './bezierCurve';
+import { bezierGetDerivative, bezierGetValue } from '../bezier/bezier';
 import { WrapMode } from './WrapMode';
 
 /**
@@ -17,7 +17,7 @@ import { WrapMode } from './WrapMode';
  * | `getKey` / `indexOfKeys` / `getPoint` / `getValue` / `findKey` / `getSamples` | 同名 `animationCurve*`（只读） |
  *
  * 方法体逐行来自原实现（只把 `this.` 换成 `curve.`、把 `bezierCurve.getValue` 换成
- * `bezierCurveGetValue`），因此数值语义与旧实现逐位一致。
+ * `bezierGetValue`），因此数值语义与旧实现逐位一致。
  */
 
 /** 纯函数可接受的最小「动画曲线」形状。 */
@@ -193,7 +193,7 @@ export function animationCurveGetPoint(curve: AnimationCurveLike, t: number): An
 
     for (let i = 0, n = keys.length; i < n; i++)
     {
-        // 使用 bezierCurve 进行采样曲线点
+        // 使用贝塞尔纯函数进行采样曲线点
         const key = keys[i];
         const prekey = keys[i - 1];
 
@@ -210,11 +210,11 @@ export function animationCurveGetPoint(curve: AnimationCurveLike, t: number): An
             {
                 const ct = (t - prekey.time) / (key.time - prekey.time);
                 const sys = [ystart, ystart + tanstart * (xend - xstart) / 3, yend - tanend * (xend - xstart) / 3, yend];
-                const fy = bezierCurveGetValue(ct, sys);
+                const fy = bezierGetValue(ct, sys);
 
                 isfind = true;
                 value = fy;
-                tangent = bezierCurveGetDerivative(ct, sys) / (xend - xstart);
+                tangent = bezierGetDerivative(ct, sys) / (xend - xstart);
                 break;
             }
             else
