@@ -120,6 +120,7 @@ export * from './utils/ImageUtil';
 export * from './utils/ObjectViewDefinitions';
 export * from './utils/RegExps';
 export * from './utils/Stats';
+export * from './utils/TaskScheduler';
 export * from './utils/Ticker';
 export * from './utils/Uuid';
 

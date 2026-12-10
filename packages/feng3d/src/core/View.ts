@@ -24,6 +24,7 @@ import {
     type ViewRenderContext,
 } from '../render/renderer/ViewSequence';
 import { skyboxRenderObject } from '../skybox/SkyBox';
+import { getTaskScheduler } from '../utils/TaskScheduler';
 import { Object3D } from './Object3D';
 import { registerPrefabs } from './Prefab';
 import type { Renderable } from './Renderable';
@@ -173,6 +174,12 @@ function updateView(
     // position/rotation/scale，若发生在 computed 求值期间就是「在求值里写回自己依赖的字段」，
     // 会造成自激失效。挂点为空时只是一次空数组遍历。
     updateBoneAttachments();
+
+    // 分帧多任务（issue #57 阶段 1）：推进引擎全局任务调度器，每帧只做预算内的那么多步。
+    // 必须放在渲染链求值**之前**、且排在 Behaviour update / 骨骼挂点之后：任务体通常会
+    // 创建或修改场景数据，晚于求值就等于「本帧新建的对象下一帧才画得出来」。
+    // 没有登记任务时调度器直接返回（不读时钟、不分配）。
+    getTaskScheduler().update();
 
     const canvas = resolveCanvas(view);
     // 画布布局尺寸为 0 时（面板卸载后 canvas 移出 DOM、窗口最小化、display:none）
