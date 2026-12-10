@@ -63,6 +63,9 @@ WebGPU 默认 `maxVertexBuffers = 8`，而顶点缓冲按"属性数据对象"（
 
 ## 已明确的边界与欠账
 
+- **拾取（issue #59 阶段 1）**：蒙皮顶点在 GPU 侧才定型，`Raycaster` 默认按绑定姿态求交。
+  现由 `pickGpuVertexObject` 走 CPU 蒙皮重算 + 三角形求交（无骨骼时回退绑定姿态）；
+  方案比较、精度限制与阶段 2（GPU id buffer / 深度回读）见 [GPU_VERTEX_PICKING.md](./GPU_VERTEX_PICKING.md)。
 - **法线不参与蒙皮**：与 GLSL 旧源 [`skeleton_pars_vert.glsl`](./archive/shaders/feng3d/shaders/modules/skeleton_pars_vert.glsl) 一致，只蒙皮位置。
   严格来说蒙皮旋转（尤其非均匀缩放）下法线应使用骨骼矩阵的逆转置 3×3 变换；
   当前实现不做，因此蒙皮大形变时光照沿用绑定姿态法线。

@@ -42,6 +42,7 @@
 - [FOG_OF_WAR.md](./FOG_OF_WAR.md) — 战争迷雾核心（网格三态 / 射线可见性 / 阵营隔离，issue #119）
 - [BEHAVIOR_TREE.md](./BEHAVIOR_TREE.md) — 行为树核心（节点类型 / 三态语义 / 断点续跑 / JSON 构建与编辑器预留，issue #49）
 - [WATER_EFFECT.md](./WATER_EFFECT.md) — 水面效果（issue #47）：参数、波浪公式、阶段 1 限制与阶段 2 规划
+- [GPU_VERTEX_PICKING.md](./GPU_VERTEX_PICKING.md) — 蒙皮 / 粒子等 GPU 顶点处理对象的拾取（issue #59 阶段 1）
 
 ### 我要改代码 / 跑门禁
 
@@ -99,6 +100,7 @@
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |
 | [TOON_SHADING.md](./TOON_SHADING.md) | 理解者/执行者 | 卡通渲染用法、参数表、色阶算法与阶段 1 限制 |
 | [TREE_GENERATOR.md](./TREE_GENERATOR.md) | 理解者/执行者 | 程序化树生成：参数、确定性、复杂度与阶段 2 边界 |
+| [GPU_VERTEX_PICKING.md](./GPU_VERTEX_PICKING.md) | 理解者/执行者 | GPU 顶点处理对象（蒙皮 / 粒子）的拾取：API、方案比较、精度限制与阶段 2 |
 | [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) | 决策者 | 物理引擎选型 |
 | [DATA_STRUCTURE_SELECTION.md](./DATA_STRUCTURE_SELECTION.md) | 决策者/执行者 | 数据结构库选型：各场景的硬需求、候选实测、不引入的默认立场与例外条件（issue #45） |
 | [RESEARCH_VOXEL_PATHTRACING.md](./RESEARCH_VOXEL_PATHTRACING.md) | 决策者/执行者 | 体素 / 路径追踪预研：现状盘点、两条路线评估、推荐顺序与 CPU DDA 验证 |
