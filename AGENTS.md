@@ -335,8 +335,8 @@ registerLogic('CubeGeometry', cubeGeometryLogic);
 > **R5 的实测计数口径（机器校验，`scripts/check-doc-stale-assertions.mjs`）**
 >
 > <!-- stale-doc-assertions:begin -->
-> - `effect-points`：**69**
-> - `effect-files`：**38**
+> - `effect-points`：**71**
+> - `effect-files`：**39**
 > <!-- stale-doc-assertions:end -->
 >
 > 取数口径：`node scripts/check-effect-inventory.mjs`。代码推进后按实测同步本块，否则 issue #604 的门禁变红；
