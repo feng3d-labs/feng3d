@@ -101,6 +101,7 @@ export const en_US: LanguageResources = {
         inspector: 'Inspector',
         console: 'Console',
         animation: 'Animation',
+        terrain: 'Terrain',
     },
 
     // Context Menu

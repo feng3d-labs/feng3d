@@ -17,6 +17,7 @@ export {
     CONSOLE_PLUGIN,
     INSPECTOR_PLUGIN,
     ANIMATION_PLUGIN,
+    TERRAIN_PLUGIN,
 } from './builtinPanels';
 export { LOGIC_PLUGINS } from './builtinLogics';
 export { OBJECT_VIEW_PLUGIN } from './builtinObjectView';

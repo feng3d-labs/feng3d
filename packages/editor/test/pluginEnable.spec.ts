@@ -203,7 +203,7 @@ describe('禁用后贡献点从各处消失', () =>
     it('内置面板插件关掉后：只有它的面板消失（一个面板一个插件，issue #180）', () =>
     {
         installBuiltinPlugins();
-        expect(getPanelContributions().length).toBe(7);
+        expect(getPanelContributions().length).toBe(8);
 
         setPluginEnabled('@feng3d/editor-plugin-console', false);
 
@@ -211,14 +211,14 @@ describe('禁用后贡献点从各处消失', () =>
         // 只少了控制台，其余面板不受影响——这正是把面板拆成独立插件的意义
         // （用 arrayContaining + "不含 console" 表达"只少了它"，不写死顺序与总数）
         expect(table.panels.map((panel) => panel.id))
-            .toEqual(expect.arrayContaining(['hierarchy', 'scene', 'project', 'host', 'inspector', 'animation']));
+            .toEqual(expect.arrayContaining(['hierarchy', 'scene', 'project', 'host', 'inspector', 'animation', 'terrain']));
         expect(table.panels.map((panel) => panel.id)).not.toContain('console');
         expect(table.plugins.find((plugin) => plugin.id === '@feng3d/editor-plugin-console')?.enabled).toBe(false);
         expect(table.plugins.find((plugin) => plugin.id === '@feng3d/editor-plugin-console')?.userSwitch).toBe(true);
 
         // 开回来与关闭前等价
         setPluginEnabled('@feng3d/editor-plugin-console', true);
-        expect(getContributionTable().panels.length).toBe(7);
+        expect(getContributionTable().panels.length).toBe(8);
         expect(getPanelContributionsAt('project').map((panel) => panel.id))
             .toEqual(expect.arrayContaining(['project', 'console', 'host']));
     });
@@ -235,6 +235,7 @@ describe('禁用后贡献点从各处消失', () =>
             ['@feng3d/editor-plugin-console', 'console'],
             ['@feng3d/editor-plugin-inspector', 'inspector'],
             ['@feng3d/editor-plugin-animation', 'animation'],
+            ['@feng3d/editor-plugin-terrain', 'terrain'],
             ['@feng3d/editor-plugin-host', 'host'],
         ] as const)
         {
@@ -242,11 +243,11 @@ describe('禁用后贡献点从各处消失', () =>
 
             setPluginEnabled(pluginId, false);
             expect(getPanelContributions().map((panel) => panel.id), `关掉 ${pluginId} 后`).not.toContain(panelId);
-            expect(getPanelContributions().length, `关掉 ${pluginId} 后`).toBe(6);
+            expect(getPanelContributions().length, `关掉 ${pluginId} 后`).toBe(7);
             setPluginEnabled(pluginId, true);
         }
 
-        expect(getPanelContributions().length).toBe(7);
+        expect(getPanelContributions().length).toBe(8);
     });
 
     it('关掉变换工具插件后，它贡献的桥接方法也没了（方法表跟着功能走）', () =>

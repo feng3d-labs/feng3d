@@ -19,6 +19,7 @@ import type { EditorPluginManifest } from './types';
  * | 控制台 | `project`（下方右） | 1 |
  * | 属性面板 | `bottom`（右下） | 0 |
  * | 动画面板 | `bottom`（右下，检查器之后的标签） | 1 |
+ * | 地形面板 | `bottom`（右下，动画面板之后的标签） | 2 |
  *
  * `project` 落位上有两个面板，靠 `order` 定先后（资源管理器 0、控制台 1）——
  * 换插件不改变顺序，因为顺序是 `order` 决定的，不是插件登记顺序。
@@ -136,6 +137,32 @@ export const ANIMATION_PLUGIN: EditorPluginManifest = {
     },
 };
 
+/**
+ * 地形面板：抬升 / 绘制高度、平滑、绘制纹理与笔刷选择（issue #8）。
+ *
+ * `TerrainView.vue` 已实现完整工具 UI，但此前没有任何清单引用它。这里按普通面板插件接线，
+ * 并在选中含 `Terrain` 组件的对象时自动打开；视图本身仍可独立开关与关闭。
+ */
+export const TERRAIN_PLUGIN: EditorPluginManifest = {
+    id: '@feng3d/editor-plugin-terrain',
+    name: '地形面板',
+    description: '地形编辑：抬升/绘制高度、平滑、绘制纹理与笔刷选择',
+    apiVersion: '^1.0.0',
+    contributes: {
+        panels: [
+            {
+                id: 'terrain',
+                labelKey: 'panels.terrain',
+                view: () => import('../vue-app/components/TerrainView.vue'),
+                placement: 'bottom',
+                order: 2,
+                icon: 'mdi:landscape',
+                openOnSelectionComponent: 'Terrain',
+            },
+        ],
+    },
+};
+
 /** 属性面板（检查器）：选中对象的属性编辑 */
 export const INSPECTOR_PLUGIN: EditorPluginManifest = {
     id: '@feng3d/editor-plugin-inspector',
@@ -182,5 +209,6 @@ export const PANEL_PLUGINS: readonly EditorPluginManifest[] = [
     CONSOLE_PLUGIN,
     INSPECTOR_PLUGIN,
     ANIMATION_PLUGIN,
+    TERRAIN_PLUGIN,
     HOST_PLUGIN,
 ];

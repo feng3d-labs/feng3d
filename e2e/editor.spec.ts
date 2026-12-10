@@ -145,6 +145,34 @@ test.describe('编辑器主界面', () =>
         await expect(page.locator('.animation-view')).toHaveCount(1);
     });
 
+    /*
+     * 地形面板接线（issue #8）。
+     *
+     * 除了 SFC 能加载，这里还点一次工具按钮，确认 setup 与事件接线可交互；再切走切回，
+     * 确认面板只有一个实例。笔刷图片是静态资源，单独计数可发现资源路径或模板退化。
+     */
+    test('地形面板可打开、可交互且不重复挂载（#8）', async ({ page }) =>
+    {
+        const errors: string[] = [];
+        await openEditor(page, errors);
+
+        const terrainTab = page.getByRole('tab', { name: /^(Terrain|地形)$/ });
+        await expect(terrainTab, '地形面板应当作为右下标签组的默认标签出现').toBeVisible();
+        await terrainTab.click();
+
+        await expect(page.locator('.terrain-view')).toBeVisible();
+        await expect(page.locator('.terrain-brush-item')).toHaveCount(20);
+
+        await page.locator('.terrain-toolbar button').first().click();
+        await expect(page.locator('.terrain-settings-section')).toBeVisible();
+
+        await page.getByRole('tab', { name: /^(Inspector|检查器)$/ }).click();
+        await expect(page.locator('.terrain-view')).toBeHidden();
+        await terrainTab.click();
+        await expect(page.locator('.terrain-view')).toBeVisible();
+        await expect(page.locator('.terrain-view')).toHaveCount(1);
+    });
+
     test('默认场景已加载到层级树', async ({ page }) =>
     {
         const errors: string[] = [];

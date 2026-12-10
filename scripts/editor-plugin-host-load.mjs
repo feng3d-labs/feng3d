@@ -213,7 +213,7 @@ check('**宿主装载的插件贡献的面板出现在界面上**（无需重新
     labels.some((label) => label.includes('rotate')),
     `${labels.length} 个标签：${labels.join(' / ')}`);
 
-check('内置面板一个不少（插件是加上去的，不是替换）', labels.length >= 6, `${labels.length} 个标签`);
+check('内置面板一个不少（插件是加上去的，不是替换）', labels.length >= 8, `${labels.length} 个标签`);
 
 check('零 pageerror', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
 
