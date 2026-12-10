@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Vector2 } from '../src/geom/vector2';
 import { curvePathAdd, curvePathClosePath, curvePathDefault, curvePathGetCurveLengths, curvePathGetLength, curvePathGetPoint, curvePathGetSpacedPoints, curvePathUpdateArcLengths } from '../src/shape/core/curvePath';
-import { LineCurve2 } from '../src/shape/curves/LineCurve2';
+import { lineCurve2 } from '../src/shape/curves/LineCurve2';
 
 /**
  * `CurvePath`（`packages/math/src/shape/core/CurvePath.ts`，53 行，此前**行覆盖率 35.84%**）。
@@ -32,8 +32,8 @@ function twoSegments()
 {
     const path = curvePathDefault<Vector2>();
 
-    path.add(new LineCurve2(v2(0, 0), v2(1, 0)));
-    path.add(new LineCurve2(v2(1, 0), v2(2, 0)));
+    path.add(lineCurve2(v2(0, 0), v2(1, 0)));
+    path.add(lineCurve2(v2(1, 0), v2(2, 0)));
 
     return path;
 }
@@ -53,8 +53,8 @@ describe('CurvePath（math/shape/core）', () =>
         it('★ 每次 add 让 curves 长度加一，且顺序保持', () =>
         {
             const path = curvePathDefault<Vector2>();
-            const a = new LineCurve2(v2(0, 0), v2(1, 0));
-            const b = new LineCurve2(v2(1, 0), v2(2, 0));
+            const a = lineCurve2(v2(0, 0), v2(1, 0));
+            const b = lineCurve2(v2(1, 0), v2(2, 0));
 
             path.add(a);
             expect(path.curves.length).toBe(1);
@@ -90,8 +90,8 @@ describe('CurvePath（math/shape/core）', () =>
         {
             const path = curvePathDefault<Vector2>();
 
-            path.add(new LineCurve2(v2(0, 0), v2(1, 0)));
-            path.add(new LineCurve2(v2(1, 0), v2(0, 0)));   // 回到起点
+            path.add(lineCurve2(v2(0, 0), v2(1, 0)));
+            path.add(lineCurve2(v2(1, 0), v2(0, 0)));   // 回到起点
 
             path.closePath();
 
@@ -146,7 +146,7 @@ describe('CurvePath（math/shape/core）', () =>
         {
             const path = curvePathDefault<Vector2>();
 
-            path.add(new LineCurve2(v2(0, 0), v2(0, 10)));
+            path.add(lineCurve2(v2(0, 0), v2(0, 10)));
 
             expect(path.getLength()).toBeCloseTo(10, 6);
 
@@ -169,7 +169,7 @@ describe('CurvePath（math/shape/core）', () =>
         {
             const path = twoSegments();
 
-            path.add(new LineCurve2(v2(2, 0), v2(2, 3)));   // 再加一条长 3 的
+            path.add(lineCurve2(v2(2, 0), v2(2, 3)));   // 再加一条长 3 的
 
             const lengths = path.getCurveLengths();
 
@@ -256,13 +256,13 @@ describe('CurvePath 纯函数层（issue #603 批 D）', () =>
     {
         const byMethod = curvePathDefault<Vector2>();
 
-        byMethod.add(new LineCurve2(v2(0, 0), v2(1, 0)));
-        byMethod.add(new LineCurve2(v2(1, 0), v2(2, 0)));
+        byMethod.add(lineCurve2(v2(0, 0), v2(1, 0)));
+        byMethod.add(lineCurve2(v2(1, 0), v2(2, 0)));
 
         const byFunction = curvePathDefault<Vector2>();
 
-        curvePathAdd(byFunction, new LineCurve2(v2(0, 0), v2(1, 0)));
-        curvePathAdd(byFunction, new LineCurve2(v2(1, 0), v2(2, 0)));
+        curvePathAdd(byFunction, lineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(byFunction, lineCurve2(v2(1, 0), v2(2, 0)));
 
         expect(curvePathGetLength(byFunction)).toBeCloseTo(byMethod.getLength(), 12);
         expect(curvePathGetCurveLengths(byFunction)).toEqual(byMethod.getCurveLengths());
@@ -278,7 +278,7 @@ describe('CurvePath 纯函数层（issue #603 批 D）', () =>
     {
         const path = curvePathDefault<Vector2>();
 
-        curvePathAdd(path, new LineCurve2(v2(3, 4), v2(3, 4)));
+        curvePathAdd(path, lineCurve2(v2(3, 4), v2(3, 4)));
 
         expect(curvePathGetLength(path)).toBe(0);
         expect(curvePathGetPoint(path, 0)).toEqual({ x: 3, y: 4 });
@@ -291,15 +291,15 @@ describe('CurvePath 纯函数层（issue #603 批 D）', () =>
     {
         const open = curvePathDefault<Vector2>();
 
-        curvePathAdd(open, new LineCurve2(v2(0, 0), v2(1, 0)));
-        curvePathAdd(open, new LineCurve2(v2(1, 0), v2(2, 0)));
+        curvePathAdd(open, lineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(open, lineCurve2(v2(1, 0), v2(2, 0)));
         curvePathClosePath(open);
         expect(open.curves.length).toBe(3);
 
         const closed = curvePathDefault<Vector2>();
 
-        curvePathAdd(closed, new LineCurve2(v2(0, 0), v2(1, 0)));
-        curvePathAdd(closed, new LineCurve2(v2(1, 0), v2(0, 0)));
+        curvePathAdd(closed, lineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(closed, lineCurve2(v2(1, 0), v2(0, 0)));
         curvePathClosePath(closed);
         expect(closed.curves.length).toBe(2);
     });
@@ -308,7 +308,7 @@ describe('CurvePath 纯函数层（issue #603 批 D）', () =>
     {
         const path = curvePathDefault<Vector2>();
 
-        curvePathAdd(path, new LineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(path, lineCurve2(v2(0, 0), v2(1, 0)));
 
         expect(curvePathGetSpacedPoints(path, 2).length).toBe(3);
         path.autoClose = true;
@@ -319,7 +319,7 @@ describe('CurvePath 纯函数层（issue #603 批 D）', () =>
     {
         const path = curvePathDefault<Vector2>();
 
-        curvePathAdd(path, new LineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(path, lineCurve2(v2(0, 0), v2(1, 0)));
 
         const first = curvePathGetCurveLengths(path);
 

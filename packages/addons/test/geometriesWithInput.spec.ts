@@ -5,7 +5,7 @@ import './browser-stub';
 
 import { logic } from 'feng3d';
 import type { Shape2 } from '@feng3d/math';
-import { LineCurve3, shape2Default, Vector2 } from '@feng3d/math';
+import { lineCurve3, shape2Default, Vector2 } from '@feng3d/math';
 
 import '../src/geometries/ExtrudeGeometry';
 import '../src/geometries/LatheGeometry';
@@ -21,8 +21,8 @@ import '../src/geometries/TubeGeometry';
  * 这 4 个恰好算法最复杂（挤出 / 旋转 / 三角化 / 路径扫掠），所以除了 #382 那组不变量之外，
  * 还额外断言**"输入确实生效"**（改参数 → 产出的几何随之变化），这是本文件独有的价值。
  *
- * 批 D 之后 `Shape2` 已纯函数化（用 `shape2Default(...)` 构造），`LineCurve3` 仍是 class（批 E），用 `new` 是允许的
- * （仓库规范禁止的是 `new` **纯数据类**）。
+ * 批 D 之后 `Shape2` 已纯函数化（用 `shape2Default(...)` 构造）；批 E 的 `LineCurve3`
+ * 也改为 `lineCurve3(...)` 工厂，不再有 class 构造点。
  */
 
 interface GeometryLike
@@ -96,7 +96,7 @@ function latheData(segments: number, points: Vector2[]): unknown
 /** 一条沿 X 轴的单位线段，供 TubeGeometry 当路径 */
 function linePath(): LineCurve3
 {
-    return new LineCurve3({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+    return lineCurve3({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
 }
 
 describe('需要输入的几何生成器（issue #388）', () =>
