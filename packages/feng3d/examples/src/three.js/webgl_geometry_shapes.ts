@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { Shape2 } from '@feng3d/math';
+import { shape2Default } from '@feng3d/math';
 import { logic, StandardMaterial, View, ticker } from 'feng3d';
 import '@feng3d/addons';
 import type { ShapeGeometry, ExtrudeGeometry } from '@feng3d/addons';
@@ -10,7 +10,7 @@ import type { ShapeGeometry, ExtrudeGeometry } from '@feng3d/addons';
  * 原示例：用 Shape 定义 2D 形状（圆/方/心/三角等），ShapeGeometry 平面渲染 + ExtrudeGeometry 挤出 3D。
  *
  * feng3d 适配：库已实现 ShapeGeometry（earcut 三角化）+ ExtrudeGeometry（简化版挤出）。
- * feng3d math 的 Shape2 支持 points 构造 + Path2 的 moveTo/lineTo/absarc。
+ * feng3d math 的 shape2Default(points) 支持 points 构造，Path2 提供 moveTo/lineTo/absarc。
  */
 
 const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
@@ -18,16 +18,16 @@ const webgpu = await new WebGPU().init();
 
 // 创建几个 2D 形状
 // 圆形
-const circleShape = new Shape2();
+const circleShape = shape2Default();
 circleShape.absarc(0, 0, 4, 0, Math.PI * 2, false);
 
 // 方形
-const squareShape = new Shape2([
+const squareShape = shape2Default([
     { x: -3, y: -3 }, { x: 3, y: -3 }, { x: 3, y: 3 }, { x: -3, y: 3 },
 ]);
 
 // 三角形
-const triangleShape = new Shape2([
+const triangleShape = shape2Default([
     { x: 0, y: 4 }, { x: -3.5, y: -2 }, { x: 3.5, y: -2 },
 ]);
 

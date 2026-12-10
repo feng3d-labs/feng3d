@@ -1,15 +1,19 @@
 import type { Vector2Like, WritableVector2Like } from '../../geom/vector2';
 import { vec2Add, vec2Copy, vec2Normalize, vec2ScaleNumber, vec2Sub } from '../../geom/vector2';
-import { Curve } from '../core/Curve';
+import type { Curve } from '../core/curve';
+import { curveInitBase } from '../core/curve';
 
-export class LineCurve2 extends Curve<Vector2Like>
+/** 批 D 过渡：把基类方法面并进类类型（运行时由构造函数里的 `curveInitBase` 补齐）。 */
+export interface LineCurve2 extends Curve<Vector2Like> { }
+
+export class LineCurve2
 {
     v1: Vector2Like;
     v2: Vector2Like;
 
     constructor(v1: Vector2Like = { x: 0, y: 0 }, v2: Vector2Like = { x: 0, y: 0 })
     {
-        super();
+        curveInitBase(this);
         this.v1 = v1;
         this.v2 = v2;
     }

@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest';
 import './browser-stub';
 
 import { logicOrThrow } from 'feng3d';
-import { Shape2 } from '@feng3d/math';
+import type { Shape2 } from '@feng3d/math';
+import { shape2Default } from '@feng3d/math';
 import '../src/geometries/ExtrudeGeometry';
 
 /** 边长为 size 的正方形轮廓（离散点，不走曲线，便于精确断言） */
 function square(size: number): Shape2
 {
-    return new Shape2([
+    return shape2Default([
         { x: 0, y: 0 },
         { x: size, y: 0 },
         { x: size, y: size },

@@ -1,9 +1,13 @@
 import type { Vector3Like, WritableVector3Like } from '../../geom/vector3';
 import { vec3From } from '../../geom/vector3';
-import { Curve } from '../core/Curve';
+import type { Curve } from '../core/curve';
+import { curveInitBase } from '../core/curve';
 import { interpolationsQuadraticBezier } from '../core/interpolations';
 
-export class QuadraticBezierCurve3 extends Curve<Vector3Like>
+/** 批 D 过渡：把基类方法面并进类类型（运行时由构造函数里的 `curveInitBase` 补齐）。 */
+export interface QuadraticBezierCurve3 extends Curve<Vector3Like> { }
+
+export class QuadraticBezierCurve3
 {
     v0: Vector3Like;
     v1: Vector3Like;
@@ -11,7 +15,7 @@ export class QuadraticBezierCurve3 extends Curve<Vector3Like>
 
     constructor(v0: Vector3Like = { x: 0, y: 0, z: 0 }, v1: Vector3Like = { x: 0, y: 0, z: 0 }, v2: Vector3Like = { x: 0, y: 0, z: 0 })
     {
-        super();
+        curveInitBase(this);
 
         this.v0 = v0;
         this.v1 = v1;

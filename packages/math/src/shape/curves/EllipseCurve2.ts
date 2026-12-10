@@ -1,8 +1,12 @@
 import type { Vector2Like, WritableVector2Like } from '../../geom/vector2';
 import { vec2From } from '../../geom/vector2';
-import { Curve } from '../core/Curve';
+import type { Curve } from '../core/curve';
+import { curveInitBase } from '../core/curve';
 
-export class EllipseCurve2 extends Curve<Vector2Like>
+/** 批 D 过渡：把基类方法面并进类类型（运行时由构造函数里的 `curveInitBase` 补齐）。 */
+export interface EllipseCurve2 extends Curve<Vector2Like> { }
+
+export class EllipseCurve2
 {
     aX: number;
     aY: number;
@@ -15,7 +19,7 @@ export class EllipseCurve2 extends Curve<Vector2Like>
 
     constructor(aX = 0, aY = 0, xRadius = 1, yRadius = 1, aStartAngle = 0, aEndAngle = 2 * Math.PI, aClockwise = false, aRotation = 0)
     {
-        super();
+        curveInitBase(this);
 
         this.aX = aX;
         this.aY = aY;

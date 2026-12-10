@@ -1,15 +1,19 @@
 import type { Vector2Like, WritableVector2Like } from '../../geom/vector2';
 import { vec2From } from '../../geom/vector2';
-import { Curve } from '../core/Curve';
+import type { Curve } from '../core/curve';
+import { curveInitBase } from '../core/curve';
 import { interpolationsCatmullRom } from '../core/interpolations';
 
-export class SplineCurve2 extends Curve<Vector2Like>
+/** 批 D 过渡：把基类方法面并进类类型（运行时由构造函数里的 `curveInitBase` 补齐）。 */
+export interface SplineCurve2 extends Curve<Vector2Like> { }
+
+export class SplineCurve2
 {
     points: Vector2Like[];
 
     constructor(points: Vector2Like[] = [])
     {
-        super();
+        curveInitBase(this);
         this.points = points;
     }
 

@@ -1,5 +1,6 @@
-import { Shape2 } from './Shape2';
-import { ShapePath2 } from './ShapePath2';
+import type { Shape2 } from './shape2';
+import type { ShapePath2 } from './shapePath2';
+import { shapePath2Default } from './shapePath2';
 
 export class Font
 {
@@ -180,7 +181,7 @@ function createPath(char: string, scale: number, offsetX: number, offsetY: numbe
         throw new TypeError(message);
     }
 
-    const path = new ShapePath2();
+    const path = shapePath2Default();
 
     let x: number;
     let y: number;
