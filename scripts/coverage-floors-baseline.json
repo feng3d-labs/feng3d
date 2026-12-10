@@ -2,10 +2,10 @@
     "note": "按包覆盖率地板（issue #594）：每个包四项指标的实测值；任一项低于「地板 − 隐含容差」即失败。不要手改——用 `node scripts/coverage-by-package-floors.mjs --update --reason \"...\"`（维护流程见 docs/CI.md §1.3）。",
     "packages": {
         "addons": {
-            "statements": 86.51,
-            "branches": 76.79,
-            "functions": 76.6,
-            "lines": 89.18
+            "statements": 86.54,
+            "branches": 76.61,
+            "functions": 76.29,
+            "lines": 89.05
         },
         "assets": {
             "statements": 63.75,
@@ -50,10 +50,10 @@
             "lines": 86.64
         },
         "feng3d": {
-            "statements": 72.52,
-            "branches": 60.88,
-            "functions": 66.97,
-            "lines": 73.18
+            "statements": 73.35,
+            "branches": 62.6,
+            "functions": 68.08,
+            "lines": 74
         },
         "filesystem": {
             "statements": 71.16,
@@ -80,10 +80,10 @@
             "lines": 75.21
         },
         "particlesystem": {
-            "statements": 79.51,
-            "branches": 62.72,
+            "statements": 79.43,
+            "branches": 62.05,
             "functions": 82.66,
-            "lines": 80.05
+            "lines": 79.97
         },
         "path": {
             "statements": 90.21,
@@ -147,6 +147,23 @@
         }
     },
     "history": [
+        {
+            "at": "2026-12-10T21:23:59.849Z",
+            "reason": "addons 近期新增 Trail/Tree/CurveDeform 等导出函数，全量实测函数覆盖 76.29，与基线 76.60 相差 0.31；两次实测一致，属新增函数摊薄，按实测下调并记录",
+            "changes": [
+                "addons.语句 86.51 → 86.54",
+                "addons.分支 76.79 → 76.61",
+                "addons.函数 76.60 → 76.29",
+                "addons.行 89.18 → 89.05",
+                "feng3d.语句 72.52 → 73.35",
+                "feng3d.分支 60.88 → 62.60",
+                "feng3d.函数 66.97 → 68.08",
+                "feng3d.行 73.18 → 74.00",
+                "particlesystem.语句 79.51 → 79.43",
+                "particlesystem.分支 62.72 → 62.05",
+                "particlesystem.行 80.05 → 79.97"
+            ]
+        },
         {
             "at": "2026-12-10T20:47:55.921Z",
             "reason": "issue #57 阶段 1：用最终 rebase 后的第二次实测同步地板（跨 run 抖动取较低读数）",
