@@ -303,13 +303,13 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 | **R10** 覆盖率门禁 | ✅ `vitest.config.ts:34-74`（`coverage.thresholds`）+ `npm run test:coverage`（= `vitest run --coverage` **加** `scripts/check-coverage-inflation.mjs`，issue #645 方案 C；根因修复见 `scripts/vitest-v8-coverage-provider.mjs`，issue #667）+ **按包地板** `scripts/coverage-by-package-floors.mjs`（issue #594，任一分包任一指标跌破地板即失败，见 `docs/CI.md` §1.3.1） | ✅ ci.yml:123 | 当前阈值 **statements 52 / branches 42 / functions 45 / lines 52**（2026-10-05 修复 issue #667 的读数虚高后本机复测为 54.69 / 44.56 / 51.56 / 54.65——虚高消失让全局限整体下降约 1.1～2.6 个点，阈值按新基线向下留约 2.5 个百分点重定，取"实测基线向下留余量"的**防下降**口径，见 #74 / #356 / #134；函数阈值 2026-10-05 因 #674 的工厂闭包形态使函数分母 +499 而由 49 重定为 45）。排除项已显式列出：`vitest.config.ts:38`（`**/*.spec.ts`、`**/*.d.ts`）。**读数可信度缺口已根治（issue #667）**：内置 v8 provider 跨 worker 合并 V8 coverage 时会丢函数条目，把"被间接 `import` 却从未执行"的文件整份算成 100%；改用自定义 provider（合并 key 从「根 range」换成「函数名 + 根 range」）后 8/13 个虚高文件落回真实值，基线从 13 个 / 448 条语句收紧到 5 个 / 44 条语句，详见 `docs/CI.md` §1.3 与 §2.1。**「某个包单独下降」当时没有执行者**（全局阈值会被体量平均、分包表 `--check` 只查文档一致性），已由 issue #594 的按包地板补上（`docs/CI.md` §1.3.1） |
 | **R11** 文档现状标签 | ✅ `scripts/check-doc-status-labels.mjs`（#78） | ✅ ci.yml:96 | 实测（本次运行）：`FRAMEWORK_DESIGN.md` **10 章全部带标签**（10 处） |
 | **R12** 提交规范 | ✅ 约定式提交（`AGENTS.md` §12）+ PR 评审 | ❌ 无机器门禁 | 一直执行良好，保持；不设门禁是**有意**的（提交信息语义无法机器判定） |
-| **R13** 纯函数层（不依赖响应式） | ✅ `scripts/check-pure-modules.mjs` + `scripts/pure-modules.json`（清单反向校验：登记项必须存在且含 `.ts`；命中禁用依赖即失败） | ✅ `prelint:ci`（随 ci.yml 的 `npm run lint:ci` 步骤） | 清单 **17 项 / 97 个 `.ts`**（issue #659 扩批：`packages/math` 整包 + `feng3d/src/shaders/tsl` 整目录 + 纯 core / 资产解析 / 枚举单文件；拖尾 issue #7 追加 `addons/src/trail/trail.ts`；取数以 `--stats` 输出为准）。**已知局限**：清单漏登记无法自动发现（「该不该是纯函数」没有客观状态可推断），只能靠 code review；随机 / 时间函数与 `console.error` **不在判据内**（math 的有意现状）。**两项评估已给结论**：值级污染零误报下不可判、随机 / 时间函数保留（见 [docs/CODE_TAXONOMY.md](./CODE_TAXONOMY.md) §7.1 / §7.2） |
+| **R13** 纯函数层（不依赖响应式） | ✅ `scripts/check-pure-modules.mjs` + `scripts/pure-modules.json`（清单反向校验：登记项必须存在且含 `.ts`；命中禁用依赖即失败） | ✅ `prelint:ci`（随 ci.yml 的 `npm run lint:ci` 步骤） | 清单 **18 项 / 99 个 `.ts`**（issue #659 扩批：`packages/math` 整包 + `feng3d/src/shaders/tsl` 整目录 + 纯 core / 资产解析 / 枚举单文件；拖尾 issue #7 追加 `addons/src/trail/trail.ts`；水面 issue #47 追加 `feng3d/src/utils/waterWaves.ts`；取数以 `--stats` 输出为准）。**已知局限**：清单漏登记无法自动发现（「该不该是纯函数」没有客观状态可推断），只能靠 code review；随机 / 时间函数与 `console.error` **不在判据内**（math 的有意现状）。**两项评估已给结论**：值级污染零误报下不可判、随机 / 时间函数保留（见 [docs/CODE_TAXONOMY.md](./CODE_TAXONOMY.md) §7.1 / §7.2） |
 
 > **纯数据类名单的现状口径（机器校验，`scripts/check-doc-stale-assertions.mjs`）**
 >
 > <!-- stale-doc-assertions:begin -->
-> - `schema-types`：**123**
-> - `schema-fields`：**731**
+> - `schema-types`：**124**
+> - `schema-fields`：**734**
 > - `effect-points`：**71**
 > - `effect-files`：**39**
 > <!-- stale-doc-assertions:end -->
