@@ -83,6 +83,9 @@ export default {
         "SceneLoadTest",
         "SkinningTest",
     ],
+    "viewer": [
+        "ViewerTest",
+    ],
     "away3d": [
         "Basic_View",
         "Basic_SkyBox",

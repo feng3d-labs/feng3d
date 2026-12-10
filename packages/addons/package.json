@@ -1,7 +1,7 @@
 {
   "name": "@feng3d/addons",
   "version": "0.1.0",
-  "description": "feng3d 非核心扩展模块（移植自 three.js 的几何体/函数库等），按需显式 import",
+  "description": "feng3d 非核心扩展模块（移植自 three.js 的几何体/函数库、模型加载器与 `<feng3d-viewer>` 网页嵌入查看器等），按需显式 import",
   "author": "feng",
   "license": "MIT",
   "type": "module",
@@ -11,6 +11,10 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./viewer": {
+      "types": "./src/viewer/index.ts",
+      "import": "./src/viewer/index.ts"
     },
     "./geometries/*": "./src/geometries/*"
   },

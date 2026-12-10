@@ -42,3 +42,6 @@ export * from './loaders/STLLoader';
 export * from './loaders/OBJLoader';
 export * from './loaders/PLYLoader';
 export * from './loaders/GLTFLoader';
+
+// 网页嵌入查看器（<feng3d-viewer> Web Component，issue #125）
+export * from './viewer';
