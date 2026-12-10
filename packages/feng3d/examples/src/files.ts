@@ -27,6 +27,7 @@ export default {
     "geometry": [
         "PrimitiveTest",
         "GeometryTest",
+        "CurveDeformTest",
     ],
     "lights": [
         "PointLightTest",
