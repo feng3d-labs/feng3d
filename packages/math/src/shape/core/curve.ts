@@ -544,28 +544,19 @@ export function curveComputeFrenetFrames<T extends VectorLike>(curve: Curve<T>, 
 }
 
 /**
- * `new Curve()` 的替代品：基类占位曲线的对象字面量工厂。
+ * 生成 `Curve` 兼容视图里**除多态原语（`getResolution` / `getPoint`）之外**的全部方法。
  *
- * 与原 class 的默认值逐字一致（`arcLengthDivisions = 200`、`needsUpdate = false`、
- * `cacheArcLengths` 未初始化），`getPoint` 仍是「告警 + 返回 null」的占位实现。
- * `new Curve()` 不再可用（去 class 化的既定取舍，见 issue #603 验收判据 3）。
+ * 抽成单一出处是为了控制包体：`curveDefault()`、`CurvePath` 的兼容对象与曲线叶子类的
+ * `curveInitBase()` 都从这里取方法，避免同一批算法在产物里各存一份
+ * （`scripts/check-bundle-size.mjs` 的 2% 上限很紧）。
+ *
+ * @param curve 曲线（方法内部按它做动态分派）
  */
-export function curveDefault<T extends VectorLike>(): Curve<T>
+export function curveBaseApi<T extends VectorLike>(curve: Curve<T>): Pick<Curve<T>,
+    'getPointAt' | 'getPoints' | 'getSpacedPoints' | 'getLength' | 'getLengths'
+    | 'updateArcLengths' | 'getUtoTmapping' | 'getTangent' | 'getTangentAt' | 'computeFrenetFrames'>
 {
-    const curve: Curve<T> = {
-        arcLengthDivisions: 200,
-        needsUpdate: false,
-        cacheArcLengths: undefined,
-        getResolution(divisions: number)
-        {
-            return divisions;
-        },
-        getPoint(_t: number, _optionalTarget?: T): T | null
-        {
-            console.warn('Curve: .getPoint() not implemented.');
-
-            return null;
-        },
+    return {
         getPointAt(u: number, optionalTarget?: T)
         {
             return curveGetPointAt(curve, u, optionalTarget);
@@ -607,6 +598,34 @@ export function curveDefault<T extends VectorLike>(): Curve<T>
             return curveComputeFrenetFrames(curve, segments, closed);
         },
     };
+}
+
+/**
+ * `new Curve()` 的替代品：基类占位曲线的对象字面量工厂。
+ *
+ * 与原 class 的默认值逐字一致（`arcLengthDivisions = 200`、`needsUpdate = false`、
+ * `cacheArcLengths` 未初始化），`getPoint` 仍是「告警 + 返回 null」的占位实现。
+ * `new Curve()` 不再可用（去 class 化的既定取舍，见 issue #603 验收判据 3）。
+ */
+export function curveDefault<T extends VectorLike>(): Curve<T>
+{
+    const curve = {
+        arcLengthDivisions: 200,
+        needsUpdate: false,
+        cacheArcLengths: undefined,
+        getResolution(divisions: number)
+        {
+            return divisions;
+        },
+        getPoint(_t: number, _optionalTarget?: T): T | null
+        {
+            console.warn('Curve: .getPoint() not implemented.');
+
+            return null;
+        },
+    } as unknown as Curve<T>;
+
+    Object.assign(curve, curveBaseApi(curve));
 
     return curve;
 }
@@ -646,16 +665,13 @@ export function curveInitBase<T extends VectorLike>(curve: Curve<T>): void
     if (target.arcLengthDivisions === undefined) target.arcLengthDivisions = 200;
     if (target.needsUpdate === undefined) target.needsUpdate = false;
 
-    // 以下每个分支都是「子类没在原型链上定义同名方法时才补基类默认实现」
+    // 子类没在原型链上定义 getResolution 时才补基类默认实现
     if (!hasMember(target, 'getResolution')) target.getResolution = (divisions: number) => divisions;
-    if (!hasMember(target, 'getPointAt')) target.getPointAt = (u: number, optionalTarget?: T) => curveGetPointAt(curve, u, optionalTarget);
-    if (!hasMember(target, 'getPoints')) target.getPoints = (divisions?: number) => curveGetPoints(curve, divisions);
-    if (!hasMember(target, 'getSpacedPoints')) target.getSpacedPoints = (divisions?: number) => curveGetSpacedPoints(curve, divisions);
-    if (!hasMember(target, 'getLength')) target.getLength = () => curveGetLength(curve);
-    if (!hasMember(target, 'getLengths')) target.getLengths = (divisions?: number) => curveGetLengths(curve, divisions);
-    if (!hasMember(target, 'updateArcLengths')) target.updateArcLengths = () => curveUpdateArcLengths(curve);
-    if (!hasMember(target, 'getUtoTmapping')) target.getUtoTmapping = (u: number, distance?: number) => curveGetUtoTmapping(curve, u, distance);
-    if (!hasMember(target, 'getTangent')) target.getTangent = (t: number, optionalTarget: T) => curveGetTangent(curve, t, optionalTarget);
-    if (!hasMember(target, 'getTangentAt')) target.getTangentAt = (u: number, optionalTarget: T) => curveGetTangentAt(curve, u, optionalTarget);
-    if (!hasMember(target, 'computeFrenetFrames')) target.computeFrenetFrames = (segments: number, closed: boolean) => curveComputeFrenetFrames(curve, segments, closed);
+
+    const baseApi = curveBaseApi(curve) as unknown as Record<string, unknown>;
+
+    for (const name of Object.keys(baseApi))
+    {
+        if (!hasMember(target, name)) target[name] = baseApi[name];
+    }
 }
