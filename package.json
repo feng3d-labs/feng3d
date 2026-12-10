@@ -65,6 +65,20 @@
         "vite": "6.4.5",
         "vitest": "5.0.3"
     },
+    "overrides": {
+        "@eslint/config-array": {
+            "minimatch": "11.0.12"
+        },
+        "@typescript-eslint/typescript-estree": {
+            "minimatch": "11.0.12"
+        },
+        "eslint": {
+            "minimatch": "11.0.12"
+        },
+        "typedoc": {
+            "minimatch": "11.0.12"
+        }
+    },
     "repository": {
         "type": "git",
         "url": "https://gitee.com/feng3d/feng3d.git"
