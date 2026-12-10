@@ -8,16 +8,17 @@
  * 每个同仓 PR 的产物位于 `preview/pr-<号>/`（由 `.github/workflows/pr-preview.yml` 写入）。
  * 预览站本身只增不减的话会一直堆，因此这里负责回收：
  *
- *   - **定时清理（当前唯一自动入口）**：删除 `meta.json` 的 `builtAt` 超过 `--max-age-days`
- *     （默认 7）天的**预览目录**；
- *   - **`--pr <号>` 精确删除**：手动 / 备用能力。按主人 2026-12-10 的口径，**PR 关闭 / 合并不立即删**，
- *     清理工作流只挂每天 03:00 UTC 的定时任务，不挂 `pull_request: closed` 事件。
+ *   - **定时清理**：只删除**已合并或已关闭**、且 `meta.json.builtAt` 超过
+ *     `--max-age-days`（默认 30）天的 `preview/pr-<号>/`；
+ *   - **开放 PR 永不自动删**：即使超过保留期也保留，给主人充足验收时间；
+ *   - **`--pr <号>` 验收后精确删除**：忽略保留期与 PR 状态，由主人验收完成后手动触发。
+ *     清理工作流不挂 `pull_request: closed` 事件，避免刚合并就删。
  *
  * ## 什么算「预览目录」
  *
- * 定时模式的判据是**`preview/` 下任一真实子目录 + 该目录里有可解析 `meta.json.builtAt`**，
- * 不要求目录名是 `pr-<号>`：人工放进去的 demo 目录（实测 gh-pages 上有 `demo-*`）
- * 只要带 meta.json 就同样按过期规则回收——这正是本地 demo 验证要的行为。
+ * 定时模式只处理 `preview/pr-<号>/`，并且必须同时满足：workflow 采集到明确的 PR 状态、
+ * 状态为 `merged` / `closed`、目录里有可解析 `meta.json.builtAt`、构建时间超过保留期。
+ * 人工 demo 目录（实测 gh-pages 上有 `demo-*`）即使带 meta.json 也不自动删除。
  *
  * ## 安全边界（宁可漏删，不可错删）
  *
@@ -25,7 +26,8 @@
  * `preview/` 下也可能有人工放的文件或**没有 meta.json 的目录**。因此：
  *
  *   - 只处理 `preview/` 的**直属子目录**，`preview/` 之外的一律不动；
- *   - 定时模式下 `meta.json` 缺失 / JSON 损坏 / `builtAt` 解析不出 → **保留**并告警；
+ *   - 定时模式下 PR 状态缺失 / 未知、`meta.json` 缺失 / JSON 损坏 / `builtAt` 解析不出
+ *     → **保留**并告警；
  *   - 符号链接一律跳过（`Dirent.isDirectory()` 对链接为 false），避免顺着链接删到仓库外；
  *   - 删除前不跟随链接：`rmSync(dir, { recursive: true })` 只删目录项本身。
  *
@@ -35,11 +37,10 @@
  * # 本地干跑（只列不删）；对着任意 gh-pages 检出目录都能跑
  * node scripts/preview-cleanup.mjs --root <gh-pages 检出目录> --dry-run
  *
- * # 模拟定时清理（把上限改成 3 天）
- * node scripts/preview-cleanup.mjs --root <目录> --dry-run --max-age-days 3
+ * # 模拟定时清理（状态文件由清理 workflow 用 gh api 采集）
+ * node scripts/preview-cleanup.mjs --root <目录> --status-file <status.json> --dry-run
  *
- * # 手动 / 备用：按目录名精确删除某个 PR 的预览（不看 builtAt）
- * # （当前清理策略只靠定时，PR 关闭 / 合并不立即删）
+ * # 验收完成后：按目录名精确删除某个 PR 的预览（不看状态与 builtAt）
  * node scripts/preview-cleanup.mjs --root <目录> --pr 42
  * ```
  *
@@ -56,8 +57,8 @@ import { pathToFileURL } from 'node:url';
 /** 一天的毫秒数。 */
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-/** 默认过期天数：与 workflow 的 `cron` 兜底口径一致。 */
-export const DEFAULT_MAX_AGE_DAYS = 7;
+/** 默认保留天数：已合并 / 关闭 PR 的预览在验收窗口内保留 30 天。 */
+export const DEFAULT_MAX_AGE_DAYS = 30;
 
 /** 预览目录名：只认 `pr-<正整数>`，其余（README、人工演示目录等）一律不动。 */
 export const PREVIEW_DIR_PATTERN = /^pr-(\d+)$/;
@@ -65,13 +66,13 @@ export const PREVIEW_DIR_PATTERN = /^pr-(\d+)$/;
 /** 打印帮助。 */
 function printHelp()
 {
-    console.log(`用法：node scripts/preview-cleanup.mjs [--root <目录>] [--dry-run] [--max-age-days <天数>] [--pr <号>] [--now <ISO8601>]
+    console.log(`用法：node scripts/preview-cleanup.mjs [--root <目录>] [--dry-run] [--max-age-days <天数>] [--status-file <文件>] [--pr <号>] [--now <ISO8601>]
 
   --root <目录>         gh-pages 检出目录（默认当前工作目录），其下应有 preview/ 子目录
   --dry-run             只列出将删除的目录，不实际删除
-  --max-age-days <天数> 定时模式：builtAt 超过多少天视为过期（默认 ${DEFAULT_MAX_AGE_DAYS}；0 表示立即过期）
-  --pr <号>             手动 / 备用：只删除 preview/pr-<号>/，不看 builtAt
-                        （当前清理策略只靠定时，PR 关闭 / 合并不立即删）
+  --max-age-days <天数> 已合并 / 关闭 PR 的保留期（默认 ${DEFAULT_MAX_AGE_DAYS}；0 表示立即过期）
+  --status-file <文件>  workflow 采集的 PR 状态 JSON（如 {"42":"merged","43":"open"}）
+  --pr <号>             验收后立即删除 preview/pr-<号>/，不看 PR 状态与 builtAt
   --now <ISO8601>       把「现在」固定为指定时间（仅测试/复算用）
   -h, --help            显示本帮助
 
@@ -82,7 +83,7 @@ function printHelp()
  * 解析命令行参数。
  *
  * @param {string[]} argv 不含 `node` 与脚本名的参数
- * @returns {{ root: string, maxAgeDays: number, dryRun: boolean, pr: number | null, now: number, help: boolean }}
+ * @returns {{ root: string, maxAgeDays: number, dryRun: boolean, statusFile: string | null, pr: number | null, now: number, help: boolean }}
  * @throws {Error} 参数缺失 / 取值非法时抛出，由 {@link main} 转成退出码 1
  */
 export function parseArgs(argv)
@@ -91,6 +92,7 @@ export function parseArgs(argv)
         root: process.cwd(),
         maxAgeDays: DEFAULT_MAX_AGE_DAYS,
         dryRun: false,
+        statusFile: null,
         pr: null,
         now: Date.now(),
         help: false,
@@ -139,6 +141,11 @@ export function parseArgs(argv)
                 }
                 break;
 
+            case '--status-file':
+                options.statusFile = resolve(takeValue(i, '--status-file'));
+                i++;
+                break;
+
             case '--pr':
                 {
                     const raw = takeValue(i, '--pr');
@@ -180,6 +187,59 @@ export function parseArgs(argv)
     }
 
     return options;
+}
+
+/**
+ * 读取 workflow 采集的 PR 状态文件。
+ *
+ * 文件格式为 `{ "<PR 号>": "open" | "merged" | "closed" | "unknown" }`。
+ * 状态缺失时清理脚本一律保守保留，因此未知状态不需要伪造为关闭。
+ *
+ * @param {string} file 状态 JSON 文件
+ * @returns {Map<number, 'open' | 'merged' | 'closed' | 'unknown'>} PR 号到状态的映射
+ * @throws {Error} 文件无法读取 / JSON 非法 / 键或状态值非法时抛出
+ */
+export function readPrStatuses(file)
+{
+    let data;
+
+    try
+    {
+        data = JSON.parse(readFileSync(file, 'utf8'));
+    }
+    catch (error)
+    {
+        throw new Error(
+            `--status-file 读取失败：${file}（${error instanceof Error ? error.message : String(error)}）`,
+            { cause: error },
+        );
+    }
+
+    if (!data || typeof data !== 'object' || Array.isArray(data))
+    {
+        throw new Error('--status-file 必须是 { "<PR 号>": "open|merged|closed|unknown" } 对象');
+    }
+
+    const statuses = new Map();
+
+    for (const [rawPr, rawState] of Object.entries(data))
+    {
+        const pr = Number(rawPr);
+
+        if (!Number.isInteger(pr) || pr <= 0)
+        {
+            throw new Error(`--status-file 含非法 PR 号：${rawPr}`);
+        }
+
+        if (rawState !== 'open' && rawState !== 'merged' && rawState !== 'closed' && rawState !== 'unknown')
+        {
+            throw new Error(`--status-file 中 PR #${rawPr} 的状态非法：${String(rawState)}`);
+        }
+
+        statuses.set(pr, rawState);
+    }
+
+    return statuses;
 }
 
 /**
@@ -285,6 +345,7 @@ export function readBuiltAt(dir)
  * @param {number} [options.maxAgeDays] 过期天数，默认 {@link DEFAULT_MAX_AGE_DAYS}
  * @param {boolean} [options.dryRun] 只列不删
  * @param {number | null} [options.pr] 只删该 PR 的目录（手动 / 备用；不挂在 PR 关闭事件上）
+ * @param {Map<number, 'open' | 'merged' | 'closed' | 'unknown'> | null} [options.prStatuses] 定时清理所需的 PR 状态
  * @param {number} [options.now] 注入「现在」（测试用）
  * @param {(...args: unknown[]) => void} [options.log] 普通日志
  * @param {(...args: unknown[]) => void} [options.warn] 告警日志
@@ -296,6 +357,7 @@ export function runCleanup({
     maxAgeDays = DEFAULT_MAX_AGE_DAYS,
     dryRun = false,
     pr = null,
+    prStatuses = null,
     now = Date.now(),
     log = console.log,
     warn = console.warn,
@@ -354,7 +416,7 @@ export function runCleanup({
         }
         else
         {
-            remove(name, dir, `手动清理 PR #${pr} 的预览`);
+            remove(name, dir, `验收后手动清理 PR #${pr} 的预览（忽略保留期）`);
         }
     }
     else
@@ -366,6 +428,32 @@ export function runCleanup({
 
         for (const item of dirs)
         {
+            if (item.pr === null)
+            {
+                log(`[跳过] preview/${item.name}：不是 pr-<号> 目录，不参与自动清理`);
+                summary.skipped.push({ name: item.name, reason: '不是 pr-<号> 目录' });
+
+                continue;
+            }
+
+            const prState = prStatuses?.get(item.pr) ?? 'unknown';
+
+            if (prState === 'open')
+            {
+                log(`[保留] preview/${item.name}：开放 PR，不自动清理`);
+                summary.kept.push(item.name);
+
+                continue;
+            }
+
+            if (prState === 'unknown')
+            {
+                warn(`[跳过] preview/${item.name}：无法确认 PR 状态，保留不动`);
+                summary.skipped.push({ name: item.name, reason: 'PR 状态未知' });
+
+                continue;
+            }
+
             const builtAt = readBuiltAt(item.dir);
 
             if (!Number.isFinite(builtAt))
@@ -377,14 +465,19 @@ export function runCleanup({
             }
 
             const ageDays = (now - builtAt) / MS_PER_DAY;
+            const stateLabel = prState === 'merged' ? '已合并 PR' : '已关闭 PR';
 
             if (ageDays > maxAgeDays)
             {
-                remove(item.name, item.dir, `${ageDays.toFixed(1)} 天前构建，超过 ${maxAgeDays} 天上限`);
+                remove(
+                    item.name,
+                    item.dir,
+                    `${stateLabel}，${ageDays.toFixed(1)} 天前构建，超过 ${maxAgeDays} 天保留期`,
+                );
             }
             else
             {
-                log(`[保留] preview/${item.name}：${ageDays.toFixed(1)} 天前构建`);
+                log(`[保留] preview/${item.name}：${stateLabel}，${ageDays.toFixed(1)} 天前构建，未超过保留期`);
                 summary.kept.push(item.name);
             }
         }
@@ -396,7 +489,7 @@ export function runCleanup({
         }
     }
 
-    const mode = pr === null ? `定时清理（上限 ${maxAgeDays} 天）` : `指定 PR 清理（手动 / 备用）`;
+    const mode = pr === null ? `定时清理（保留 ${maxAgeDays} 天，仅合并 / 关闭 PR）` : `指定 PR 清理（验收后手动）`;
 
     log(
         `清理完成（${mode}${dryRun ? '，dry-run' : ''}）：`
@@ -437,6 +530,11 @@ export function main(argv = process.argv.slice(2))
 
     try
     {
+        if (options.pr === null && options.statusFile !== null)
+        {
+            options.prStatuses = readPrStatuses(options.statusFile);
+        }
+
         const summary = runCleanup(options);
 
         return summary.errors.length > 0 ? 1 : 0;
