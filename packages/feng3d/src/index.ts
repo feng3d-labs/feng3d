@@ -97,6 +97,7 @@ export * from './primitives/TorusGeometry';
 export * from './render/data/enums';
 export * from './render/data/Index';
 export * from './render/data/Uniform';
+export * from './render/batch/RenderBatch';
 export * from './render/eyeRelativeRender';
 export * from './render/renderer/ForwardRenderer';
 export * from './render/renderer/OutlineRenderer';
