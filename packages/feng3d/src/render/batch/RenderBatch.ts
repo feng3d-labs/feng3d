@@ -33,8 +33,13 @@ export interface RenderDataSource
  */
 export interface RenderData
 {
-    /** 数据类型字面量。 */
-    readonly __type__: 'RenderData';
+    /**
+     * 批处理节点判别字段。
+     *
+     * 这里刻意不使用 `__type__`：批处理计划含运行时 `RenderObject` 与 GPU 绑定资源，
+     * 不是可由编辑器属性面板构造的场景数据。
+     */
+    readonly kind: 'renderData';
     /** 稳定标识。 */
     readonly id: string;
     /** 现有渲染路径产出的渲染对象。 */
@@ -54,8 +59,8 @@ export interface RenderData
  */
 export interface RenderDataBatch
 {
-    /** 数据类型字面量。 */
-    readonly __type__: 'RenderDataBatch';
+    /** 批处理节点判别字段；原因见 {@link RenderData.kind}。 */
+    readonly kind: 'renderBatch';
     /** 本次批处理运行内的稳定标识。 */
     readonly id: string;
     /** 生成该节点的插件名。 */
@@ -233,7 +238,7 @@ export function collectRenderData(sources: readonly RenderDataSource[]): readonl
     {
         const source = sources[i];
         result.push({
-            __type__: 'RenderData',
+            kind: 'renderData',
             id: source.id,
             renderObject: source.renderObject,
             materialKey: source.materialKey,
@@ -385,7 +390,7 @@ export function sortRenderData(
  */
 export function isRenderData(node: RenderBatchNode): node is RenderData
 {
-    return node.__type__ === 'RenderData';
+    return node.kind === 'renderData';
 }
 
 function getRenderDataCount(node: RenderBatchNode): number
@@ -401,7 +406,7 @@ function createInstanceMergeBatch(
 ): RenderDataBatch
 {
     return {
-        __type__: 'RenderDataBatch',
+        kind: 'renderBatch',
         id: context.nextBatchId(pluginName),
         plugin: pluginName,
         materialKey: left.materialKey,

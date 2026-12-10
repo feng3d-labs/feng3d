@@ -43,7 +43,7 @@ describe('RenderBatch 数据收集与排序（issue #128 阶段 1）', () =>
         }]);
 
         expect(data).toEqual([{
-            __type__: 'RenderData',
+            kind: 'renderData',
             id: 'alpha',
             renderObject,
             materialKey: 'material-a',
@@ -96,8 +96,8 @@ describe('RenderBatch 合并（issue #128 阶段 1）', () =>
 
         expect(result.nodes).toHaveLength(1);
         const batch = result.nodes[0];
-        expect(batch.__type__).toBe('RenderDataBatch');
-        if (batch.__type__ !== 'RenderDataBatch') throw new Error('预期批处理节点');
+        expect(batch.kind).toBe('renderBatch');
+        if (batch.kind !== 'renderBatch') throw new Error('预期批处理节点');
         expect(batch.renderDataCount).toBe(3);
         expect(batch.depth).toBe(2);
         expect(flattenRenderBatchNode(batch).map((item) => item.id)).toEqual(['alpha', 'beta', 'gamma']);

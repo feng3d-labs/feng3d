@@ -25,11 +25,14 @@ RenderBatchNode[] + 统计
 ### 数据模型
 
 - `RenderDataSource`：现有渲染路径向批处理层提供的最小数据，包括 `renderObject`、材质键、几何键和可选状态键。
-- `RenderData`：收集后的叶条目，保留 `sourceIndex` 用于稳定排序和诊断。
-- `RenderDataBatch`：合并插件产出的多层节点，`children` 保持左右原始顺序，`depth` 表示合并树深度，`renderDataCount` 表示覆盖的叶条目数。
+- `RenderData`：收集后的叶条目，`kind: 'renderData'` 判别节点，保留 `sourceIndex` 用于稳定排序和诊断。
+- `RenderDataBatch`：合并插件产出的多层节点，`kind: 'renderBatch'` 判别节点，`children` 保持左右原始顺序，`depth` 表示合并树深度，`renderDataCount` 表示覆盖的叶条目数。
 - `RenderBatchResult`：同时给出原始输入、排序结果、顶层输出节点和合并统计。
 
 键只使用 `string | number`。调用方负责为真实材质、几何和状态生成稳定键；同一批输入中相同对象必须使用相同键。
+
+这些批处理计划含运行时 `RenderObject` 与 GPU 绑定资源，不属于可由编辑器属性面板构造的场景数据，
+因此使用 `kind` 而不是 `__type__` 判别，避免进入可挂载纯数据类型 schema。
 
 ## 排序插件
 
