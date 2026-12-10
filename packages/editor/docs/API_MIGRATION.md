@@ -543,7 +543,8 @@ export * from '@feng3d/math';                  // ← math 的同名 interface�
 | **`MinMaxCurve` / `AnimationCurve` / `AnimationCurveVector3` / `MinMaxCurveVector3`** | **interface**（issue #603 批 B 起；默认工厂 `animationCurveDefault()` / `minMaxCurveDefault()` / `minMaxCurveVector3Default()` + 取值纯函数） | ✅ | `@feng3d/math/src/curve/animationCurve.ts` 等 |
 | **`BezierCurve`** | **纯函数**（issue #603 批 B 起；22 个 `bezierCurve*` 名字保留为别名） | ✅ | `@feng3d/math/src/curve/bezierCurve.ts`（别名层；唯一实现在 `bezier/bezier.ts`） |
 | **`Bezier`** | **类型别名 + 纯函数对象**（issue #603 批 C 起：`export type Bezier = typeof bezier`，`bezier` 是纯函数命名空间对象，`new Bezier()` 不再可用） | ✅ | `@feng3d/math/src/bezier/bezier.ts`（原 `bezier/Bezier.ts` 已删除） |
-| `Curve` 等 `shape/` 继承树 | class（**仍在**，属 §8 的形状继承树批；**该批落地后本行即失效**，以脚本输出为准） | ✅ | `@feng3d/math` |
+| **`Curve` / `CurvePath` / `Path2` / `Shape2` / `ShapePath2`** | **interface + 对象字面量工厂**（issue #603 批 D 起：`curveDefault()` / `curvePathDefault()` / `path2Default()` / `shape2Default()` / `shapePath2Default()`；`new Xxx()` 不再可用，方法面与原 class 一致） | ✅ | `@feng3d/math/src/shape/core/{curve,curvePath,path2,shape2,shapePath2}.ts`（原 PascalCase 文件已删除） |
+| `Font` 与 10 个曲线叶子类（`LineCurve2` / `CatmullRomCurve3` 等） | class（**仍在**，属批 E；它们已不再 `extends Curve`，靠 `curveInitBase` 补基类方法面，**该批落地后本行即失效**，以脚本输出为准） | ✅ | `@feng3d/math` |
 
 **迁移写法**：
 
