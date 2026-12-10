@@ -1,16 +1,26 @@
-# feng3d.com 官网 Pages 发布
+# feng3d.com 官网 + 示例站预览的 Pages 发布
 #
 # 来源目录：packages/feng3d.com（gitee.com/feng3d/feng3d.com 的站点快照，见其 README.md）
 #
-# 发布规则：
-#   * 版本号门禁：packages/feng3d.com/package.json 的 version 与推送前不同才发布；
-#     版本号没变时本次 push 只跑检查、不重新部署（workflow_dispatch 手动触发时强制发布）。
-#   * 正式站：main（或 master，取存在者）分支 → 站点根目录。
-#   * dev 预览：dev 分支 → 站点 /dev/ 子路径；dev 不存在时只发正式站。
-#   * 任一侧版本变化都会重新组装「正式站 + /dev/ 预览」整体部署，保证两边始终是各自分支的最新内容。
+# ## 发布什么（三块内容，同一个 Pages 站点内组装）
 #
-# 前置条件：仓库 Settings → Pages → Build and deployment → Source 选「GitHub Actions」
-# （本仓已配置，build_type=workflow；若 Pages 被关闭，deploy-pages 会失败）。
+#   * 正式站：packages/feng3d.com → 站点根目录（内容随 master 走，版本号见下）
+#   * 示例预览：packages/feng3d/examples 与 packages/webgpu/examples 构建出的静态站
+#     → /preview/engine/ 与 /preview/webgpu/（每次 master 合并都重建，供测试验收）
+#   * dev 预览：dev 分支的 packages/feng3d.com → /dev/ 子路径（分支不存在时跳过）
+#
+# ## 触发与部署规则
+#
+#   * push 到 main / master / dev：一律重新组装并部署——示例预览必须反映最新代码，
+#     所以不再用「feng3d.com 版本号是否变化」来跳过部署（旧规则见 git 历史）。
+#   * pull_request（仅当改动落在站点/示例/本工作流时）：**只构建、不部署**，
+#     用来在合并前验证构建与组装脚本本身没坏。
+#   * workflow_dispatch：手动强制部署。
+#
+# ## 前置条件
+#
+#   仓库 Settings → Pages → Build and deployment → Source 选「GitHub Actions」
+#   （本仓已配置，build_type=workflow；若 Pages 被关闭，deploy-pages 会失败）。
 #
 # 版本号来源只有一处：packages/feng3d.com/package.json 的 version；
 # 构建时注入 index.html 的 <meta name="feng3d.com-version">，页面页脚显示 vX.Y.Z。
@@ -23,9 +33,12 @@ on:
       - main
       - master
       - dev
+  pull_request:
     paths:
-      - 'packages/feng3d.com/**'
       - '.github/workflows/pages.yml'
+      - 'packages/feng3d.com/**'
+      - 'packages/feng3d/examples/**'
+      - 'packages/webgpu/examples/**'
   workflow_dispatch:
 
 concurrency:
@@ -40,7 +53,7 @@ permissions:
 
 jobs:
   prepare:
-    name: 版本号门禁
+    name: 版本号与部署门禁
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.gate.outputs.publish }}
@@ -55,41 +68,65 @@ jobs:
         run: |
           set -euo pipefail
           current="$(node -p "require('./packages/feng3d.com/package.json').version")"
-          publish=true
-          reason="版本号变化"
+          publish=false
+          reason=""
 
-          if [ "${{ github.event_name }}" = "push" ]; then
-            before="${{ github.event.before }}"
-            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ] \
-               && git cat-file -e "$before:packages/feng3d.com/package.json" 2>/dev/null; then
-              previous="$(git show "$before:packages/feng3d.com/package.json" | node -pe "JSON.parse(require('fs').readFileSync(0,'utf8')).version")"
-              if [ "$current" = "$previous" ]; then
-                publish=false
-                reason="版本号未变化（$current）"
-              fi
-            fi
-          fi
+          case "${{ github.event_name }}" in
+            push)
+              # master / dev 推送一律部署：示例预览必须随每次合并更新
+              publish=true
+              reason="push 到 ${{ github.ref_name }}：更新正式站与示例预览"
+              ;;
+            workflow_dispatch)
+              publish=true
+              reason="手动触发：强制发布"
+              ;;
+            pull_request)
+              publish=false
+              reason="PR 只验证构建与组装，不部署"
+              ;;
+          esac
 
           echo "version=$current" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
           {
-            echo "### 版本号门禁"
+            echo "### 部署门禁"
             echo ""
             echo "- 站点版本：`$current`"
             echo "- 触发分支：`${{ github.ref_name }}`"
-            echo "- 结论：$([ "$publish" = true ] && echo "发布" || echo "跳过")（$reason）"
+            echo "- 结论：$([ "$publish" = true ] && echo "部署" || echo "跳过部署（仅构建验证）")（$reason）"
           } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: 组装站点
     needs: prepare
-    if: needs.prepare.outputs.publish == 'true'
+    # PR 上也要构建（验证构建与组装脚本），只是不进入 deploy
+    if: ${{ needs.prepare.outputs.publish == 'true' || github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 构建引擎示例（packages/feng3d/examples）
+        # 只跑 vite build，不跑其 package.json 的 `tsc && vite build`：
+        # 示例的类型检查不在本次发布职责内（examples 的既存 tsc 问题见 issue #587），
+        # 成功与否只看「能不能出可验收的静态站」，别再掺入类型错误。
+        working-directory: packages/feng3d/examples
+        run: npx vite build --config vite.config.ts
+
+      - name: 构建 WebGPU 示例（packages/webgpu/examples）
+        run: npm run build --workspace webgpu-examples
 
       - name: 组装正式站与 dev 预览
         shell: bash
@@ -128,11 +165,60 @@ jobs:
             echo "没有 dev 分支，跳过 dev 预览"
           fi
 
+          # 示例预览：/preview/ 子路径（验收入口）
+          # 两个示例站的 vite 配置都是 base: './'（相对路径），放任何子路径都能直接跑。
+          if [ ! -f packages/feng3d/examples/public/index.html ]; then
+            echo "::error::引擎示例构建产物缺少 index.html（packages/feng3d/examples/public/index.html）"
+            exit 1
+          fi
+          if [ ! -f packages/webgpu/examples/public/index.html ]; then
+            echo "::error::WebGPU 示例构建产物缺少 index.html（packages/webgpu/examples/public/index.html）"
+            exit 1
+          fi
+          mkdir -p _site/preview/engine _site/preview/webgpu
+          cp -a packages/feng3d/examples/public/. _site/preview/engine/
+          cp -a packages/webgpu/examples/public/. _site/preview/webgpu/
+
           echo "origin/$OFFICIAL = $(git rev-parse "origin/$OFFICIAL")"
           echo "--- _site/index.html 前 12 行 ---"
           head -n 12 _site/index.html
+          echo "--- 预览产物体量 ---"
+          du -sh _site/preview/engine _site/preview/webgpu
           # 静态站点不要走 Jekyll（_images 等下划线目录会被忽略）
           touch _site/.nojekyll
+
+      - name: 生成预览验收入口页
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          cat > _site/preview/index.html <<HTML
+          <!DOCTYPE html>
+          <html lang="zh-CN">
+          <head>
+          <meta charset="utf-8">
+          <title>feng3d 预览验收</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+                   max-width: 760px; margin: 48px auto; padding: 0 16px; color: #222; line-height: 1.7; }
+            h1 { font-size: 22px; }
+            code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+            ul { padding-left: 20px; }
+            li { margin: 10px 0; }
+            .meta { color: #666; font-size: 13px; }
+          </style>
+          </head>
+          <body>
+            <h1>feng3d 预览验收</h1>
+            <p class="meta">提交 <code>${GITHUB_SHA}</code> · 分支 <code>${GITHUB_REF_NAME}</code> · 构建时间 <code>${BUILD_TIME}</code></p>
+            <ul>
+              <li><a href="./engine/">引擎示例</a> —— packages/feng3d/examples（WebGL / WebGPU 引擎功能验收）</li>
+              <li><a href="./webgpu/">WebGPU 示例</a> —— packages/webgpu/examples（原生 WebGPU 后端验收，需要浏览器支持 WebGPU）</li>
+            </ul>
+            <p class="meta">本页每次 master 合并都会重建；访问的站点内容与上方提交一一对应。</p>
+          </body>
+          </html>
+          HTML
 
       - name: 注入版本号
         shell: bash
@@ -166,12 +252,14 @@ jobs:
           fi
 
       - uses: actions/upload-pages-artifact@v3
+        if: ${{ github.event_name != 'pull_request' }}
         with:
           path: _site
 
   deploy:
     name: 部署 Pages
     needs: [prepare, build]
+    if: ${{ needs.prepare.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
