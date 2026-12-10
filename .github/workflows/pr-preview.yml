@@ -1,0 +1,421 @@
+# feng3d PR 预览（方案 A：构建产物推到独立仓库 feng3d-previews 的 gh-pages）
+#
+# ## 为什么在独立仓库
+#
+# 主站 Pages（`.github/workflows/pages.yml`）只能有一个部署，多个 PR 的预览需要并存。
+# 方案 A 把每个 PR 的产物推到 **`feng3d-labs/feng3d-previews`**（public）的 `gh-pages` 分支：
+#
+#   https://feng3d-labs.github.io/feng3d-previews/preview/pr-<号>/
+#
+# 本工作流**不碰**主站 `pages.yml`，也不改主站 Pages 的发布源。
+#
+# ## 触发（三种入口）
+#
+#   1. `pull_request`（opened / synchronize / reopened / ready_for_review）：
+#      只对**同仓库分支**、**非 draft** 的 PR 生效；路径命中示例 / 站点 / 编辑器 /
+#      引擎依赖源码（`packages/*/src/**`）时跑。fork PR 拿不到 secret，job 直接 skipped。
+#   2. `workflow_dispatch` 输入 `pr`：**回填**用——给改的文件不在 paths 里的 PR
+#      （例如只改 `scripts/`）补一份预览。回填会检出 `refs/pull/<pr>/head` 并**全量构建**
+#      （engine + webgpu + editor），因为拿不到「本来该构建什么」的可靠判据。
+#      回填同样只接受同仓库分支的 PR（避免把 deploy key 暴露给 fork 的代码）。
+#   3. 同一 PR 的旧运行会被 concurrency 取消，预览只保留最新一次构建。
+#
+# ## 目录约定（与清理工作流、脚本一致）
+#
+#   preview/pr-<号>/
+#     index.html         CI 生成的入口页（scripts/preview-site.mjs）
+#     meta.json          pr / sha / builtAt / title / apps（清理脚本按 builtAt 判过期）
+#     engine/            packages/feng3d/examples 的 vite 产物（命中即重建）
+#     webgpu/            packages/webgpu/examples 的 vite 产物（相关路径有改动时重建）
+#     editor/            packages/editor 的 vite 产物（相关路径有改动时重建）
+#
+# **只替换本 PR 的目录**：clone 最新 gh-pages → 只覆盖 `preview/pr-<号>/` →
+# 只 `git add` 这一个目录 → push。别的 PR 目录、根目录 README/index.html 原样保留。
+# 本次没重建的子站（webgpu / editor）沿用该 PR 上一次的构建，不会凭空消失。
+#
+# ## 凭据与防覆盖
+#
+#   - 用 **SSH deploy key** 推预览站：secret `PREVIEWS_SSH_KEY` 是 feng3d-previews
+#     仓库里 deploy key（write）对应的私钥；由 `webfactory/ssh-agent` 加载，
+#     remote 是 `git@github.com:feng3d-labs/feng3d-previews.git`。不打印密钥、不写凭据文件。
+#   - 没有这个 secret 时本工作流会**显式失败**并说明缺什么，不会静默跳过。
+#   - push 被拒时 `git pull --rebase origin gh-pages` 后重试，最多 3 次；
+#     各 PR 只改自己的目录，rebase 不会互相冲突，真冲突则显式失败。
+#
+# ## 前置条件（仓库管理员一次性配置）
+#
+#   Settings → Secrets and variables → Actions → New repository secret
+#     PREVIEWS_SSH_KEY = 与 feng3d-previews 仓库 deploy key 配对的 SSH 私钥
+#                       （deploy key 需勾选 Allow write access）。
+#
+# ## 说明：站点快照不复制进 PR 预览
+#
+#   `packages/feng3d.com/**` 在 paths 里，是为了与 `pages.yml` 的 PR 验证范围对齐；
+#   它是 ~135 MB 静态快照，复制进每个 PR 预览会让 gh-pages 迅速膨胀，因此预览站只放
+#   三个 vite 产物子站。站点本身的发布仍由主站 `pages.yml` 负责。
+
+name: PR preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/pr-preview.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'packages/*/package.json'
+      - 'packages/*/src/**'
+      - 'packages/*/examples/**'
+      - 'packages/feng3d.com/**'
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: '要回填预览的 PR 号（仅同仓库分支、非 draft 的 PR）'
+        required: true
+        type: number
+
+# 同一 PR 的旧运行直接取消：预览只需保留最新一次构建（dispatch 用输入的 PR 号）
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # 在 PR 上创建 / 更新预览评论
+  pull-requests: write
+
+env:
+  PREVIEWS_BRANCH: gh-pages
+  PREVIEWS_SITE: https://feng3d-labs.github.io/feng3d-previews
+  TARGET_PR: ${{ github.event.pull_request.number || inputs.pr }}
+
+jobs:
+  preview:
+    name: 构建并发布 PR 预览
+    # pull_request：只处理同仓库分支的非 draft PR；workflow_dispatch：在「解析目标 PR」里校验
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+    steps:
+      - name: 校验 PREVIEWS_SSH_KEY
+        env:
+          SSH_KEY: ${{ secrets.PREVIEWS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SSH_KEY:-}" ]; then
+            echo "::error title=缺少 PREVIEWS_SSH_KEY::PR 预览需要 secrets.PREVIEWS_SSH_KEY（与 feng3d-labs/feng3d-previews 的 deploy key 配对的 SSH 私钥），否则无法把构建产物推送到预览站。"
+            {
+              echo "### ❌ 无法发布 PR 预览：缺少 \`PREVIEWS_SSH_KEY\`"
+              echo ""
+              echo "需要在仓库 **Settings → Secrets and variables → Actions** 新增 secret："
+              echo ""
+              echo "| 名称 | 值 |"
+              echo "|---|---|"
+              echo "| \`PREVIEWS_SSH_KEY\` | 与 \`feng3d-labs/feng3d-previews\` 仓库 deploy key（勾选 Allow write access）配对的 SSH 私钥 |"
+              echo ""
+              echo "配置后重新运行本工作流即可。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: 解析目标 PR（同仓库校验 / draft 跳过 / 取 sha 与标题）
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pr="${TARGET_PR:-}"
+          if [ -z "$pr" ]; then
+            echo "::error::缺少目标 PR 号（pull_request 事件应有 PR 号；workflow_dispatch 需要输入 pr）"
+            exit 1
+          fi
+
+          info="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${pr}")"
+          head_repo="$(jq -r '.head.repo.full_name // ""' <<<"$info")"
+          draft="$(jq -r '.draft' <<<"$info")"
+          number="$(jq -r '.number' <<<"$info")"
+          head_sha="$(jq -r '.head.sha' <<<"$info")"
+          base_sha="$(jq -r '.base.sha' <<<"$info")"
+          title="$(jq -r '.title' <<<"$info")"
+
+          if [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
+            # 回填入口可能指向 fork：绝不能检出并执行它的代码（本 job 持有 deploy key）
+            echo "::error::PR #${number} 来自 fork（${head_repo:-已删除}），只服务同仓库分支的 PR"
+            exit 1
+          fi
+
+          if [ "$draft" = "true" ]; then
+            echo "::notice::PR #${number} 是 draft，不生成预览（转为 ready for review 时会重新触发）"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          {
+            echo "number=$number"
+            echo "head_sha=$head_sha"
+            echo "base_sha=$base_sha"
+            echo "title=$title"
+            echo "skip=false"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: 检出 PR 合并提交
+        if: ${{ github.event_name == 'pull_request' && steps.target.outputs.skip != 'true' }}
+        uses: actions/checkout@v4
+        with:
+          # 需要完整历史：base 提交与 PR head 都要能算 diff
+          fetch-depth: 0
+
+      - name: 检出 PR head（workflow_dispatch 回填）
+        if: ${{ github.event_name == 'workflow_dispatch' && steps.target.outputs.skip != 'true' }}
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ inputs.pr }}/head
+          fetch-depth: 0
+
+      - name: 安装依赖
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: npm ci
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        run: npm ci
+
+      - name: 识别改动范围（决定是否重建 webgpu / editor）
+        id: changes
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        env:
+          BASE_SHA: ${{ steps.target.outputs.base_sha }}
+          HEAD_SHA: ${{ steps.target.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          webgpu=false
+          editor=false
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            # 回填：拿不到「本来该构建什么」的可靠判据，全量构建
+            webgpu=true
+            editor=true
+            echo "workflow_dispatch 回填：全量构建 engine + webgpu + editor"
+          else
+            # 三点 diff：只取 PR 分支相对 merge-base 的改动（base 前进也不掺进来）
+            git diff --name-only "${BASE_SHA}...${HEAD_SHA}" | tee /tmp/changed-files.txt
+
+            # 引擎示例始终重建（它是预览主体）；webgpu / editor 按依赖路径选择性重建。
+            # 根依赖清单、各包 package.json、本 workflow 变化会影响所有构建，按全量处理。
+            match() { grep -Eq "$1" /tmp/changed-files.txt; }
+
+            if match '^(\.github/workflows/pr-preview\.yml|package\.json|package-lock\.json|packages/[^/]+/package\.json|packages/webgpu/(examples|src)/|packages/tsl/src/|packages/reactivity/src/|packages/watcher/src/)'; then
+              webgpu=true
+            fi
+
+            if match '^(\.github/workflows/pr-preview\.yml|package\.json|package-lock\.json|packages/[^/]+/package\.json|packages/editor/|packages/(feng3d|webgpu|ui|math|reactivity|tsl|watcher|assets|event|filesystem|objectview|path|polyfill|serialization|shortcut|particlesystem|cannon-plugin|error-logger)/src/)'; then
+              editor=true
+            fi
+
+            echo "WebGPU 示例重建：$webgpu；编辑器重建：$editor"
+          fi
+
+          echo "webgpu=$webgpu" >> "$GITHUB_OUTPUT"
+          echo "editor=$editor" >> "$GITHUB_OUTPUT"
+
+      - name: 构建引擎示例（packages/feng3d/examples）
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        # 与 pages.yml 同口径：只跑 vite build，不跑 examples 的 `tsc && vite build`
+        # （examples 的既存 tsc 问题见 issue #587，预览只关心能否产出可验收的静态站）
+        working-directory: packages/feng3d/examples
+        run: npx vite build --config vite.config.ts
+
+      - name: 构建 WebGPU 示例（packages/webgpu/examples）
+        if: ${{ steps.target.outputs.skip != 'true' && steps.changes.outputs.webgpu == 'true' }}
+        run: npm run build --workspace webgpu-examples
+
+      - name: 构建编辑器只读预览（packages/editor）
+        if: ${{ steps.target.outputs.skip != 'true' && steps.changes.outputs.editor == 'true' }}
+        run: npm run build --workspace feng3d-editor
+
+      - name: 加载预览站 deploy key（SSH）
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PREVIEWS_SSH_KEY }}
+
+      - name: 信任 github.com 主机指纹
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+      - name: 检出预览站最新 gh-pages
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        run: |
+          set -euo pipefail
+          rm -rf _previews
+          git clone --branch gh-pages --single-branch git@github.com:feng3d-labs/feng3d-previews.git _previews
+
+      - name: 组装本次预览目录
+        id: assemble
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        env:
+          PR_NUMBER: ${{ steps.target.outputs.number }}
+          HEAD_SHA: ${{ steps.target.outputs.head_sha }}
+          PR_TITLE: ${{ steps.target.outputs.title }}
+          WEBGPU_BUILT: ${{ steps.changes.outputs.webgpu }}
+          EDITOR_BUILT: ${{ steps.changes.outputs.editor }}
+        run: |
+          set -euo pipefail
+          target="_previews/preview/pr-${PR_NUMBER}"
+          mkdir -p "$target"
+
+          require_file() {
+            if [ ! -f "$1" ]; then
+              echo "::error::缺少构建产物：$1"
+              exit 1
+            fi
+          }
+
+          require_file packages/feng3d/examples/public/index.html
+          # 引擎示例每次命中都重建
+          rm -rf "$target/engine"
+          mkdir -p "$target/engine"
+          cp -a packages/feng3d/examples/public/. "$target/engine/"
+
+          if [ "$WEBGPU_BUILT" = "true" ]; then
+            require_file packages/webgpu/examples/public/index.html
+            rm -rf "$target/webgpu"
+            mkdir -p "$target/webgpu"
+            cp -a packages/webgpu/examples/public/. "$target/webgpu/"
+          elif [ -f "$target/webgpu/index.html" ]; then
+            echo "WebGPU 示例本次未重建，沿用该 PR 上一次的构建"
+          fi
+
+          if [ "$EDITOR_BUILT" = "true" ]; then
+            require_file packages/editor/public/index.html
+            rm -rf "$target/editor"
+            mkdir -p "$target/editor"
+            cp -a packages/editor/public/. "$target/editor/"
+          elif [ -f "$target/editor/index.html" ]; then
+            echo "编辑器本次未重建，沿用该 PR 上一次的构建"
+          fi
+
+          built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          node scripts/preview-site.mjs \
+            --out "$target" \
+            --pr "$PR_NUMBER" \
+            --sha "$HEAD_SHA" \
+            --title "$PR_TITLE" \
+            --built-at "$built_at" \
+            --url "${PREVIEWS_SITE}/preview/pr-${PR_NUMBER}/" \
+            --repo "$GITHUB_REPOSITORY"
+
+          # 入口页与 meta.json 由同一份检测逻辑生成，这里复用脚本的 detectApps 输出
+          apps="$(PREVIEW_DIR="$target" node --input-type=module -e \
+            "import { detectApps } from './scripts/preview-site.mjs'; console.log(detectApps(process.env.PREVIEW_DIR).map((app) => app.key).join(' '));")"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "built_at=$built_at" >> "$GITHUB_OUTPUT"
+
+          echo "--- preview/pr-${PR_NUMBER} 目录 ---"
+          ls -la "$target"
+          du -sh "$target"/* 2>/dev/null || true
+
+      - name: 提交并推送（失败自动 rebase 重试 3 次）
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        working-directory: _previews
+        env:
+          PR_NUMBER: ${{ steps.target.outputs.number }}
+          HEAD_SHA: ${{ steps.target.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A "preview/pr-${PR_NUMBER}"
+          if git diff --cached --quiet; then
+            echo "预览内容无变化，跳过推送"
+            exit 0
+          fi
+          git commit -m "preview(pr-${PR_NUMBER}): 更新预览 ${HEAD_SHA:0:7}"
+
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${PREVIEWS_BRANCH}"; then
+              echo "预览已推送（第 ${attempt} 次尝试成功）"
+              exit 0
+            fi
+
+            echo "::warning::推送被拒（第 ${attempt} 次尝试），同步最新 ${PREVIEWS_BRANCH} 后重试"
+            if ! git pull --rebase origin "${PREVIEWS_BRANCH}"; then
+              git rebase --abort 2>/dev/null || true
+              echo "::error::同步预览站最新提交时发生冲突，请手动检查该 PR 的预览目录"
+              exit 1
+            fi
+          done
+
+          echo "::error::连续 3 次推送失败，PR 预览未更新"
+          exit 1
+
+      - name: 在目标 PR 上贴预览地址
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ env.PREVIEWS_SITE }}/preview/pr-${{ steps.target.outputs.number }}/
+          TARGET_PR: ${{ steps.target.outputs.number }}
+          APPS: ${{ steps.assemble.outputs.apps }}
+          BUILT_AT: ${{ steps.assemble.outputs.built_at }}
+          HEAD_SHA: ${{ steps.target.outputs.head_sha }}
+        with:
+          script: |
+            const marker = '<!-- feng3d-pr-preview -->';
+            const prNumber = Number(process.env.TARGET_PR);
+            const apps = new Set((process.env.APPS || '').split(/\s+/).filter(Boolean));
+            const appLinks = [
+              ['engine', '引擎示例', 'engine/', 'packages/feng3d/examples（WebGL / WebGPU 引擎功能验收）'],
+              ['webgpu', 'WebGPU 示例', 'webgpu/', 'packages/webgpu/examples（需要浏览器支持 WebGPU）'],
+              ['editor', '编辑器只读预览', 'editor/', 'packages/editor（内置默认场景，只读）'],
+            ].filter(([key]) => apps.has(key));
+
+            const body = [
+              marker,
+              '### 🧪 PR 预览已更新',
+              '',
+              ...appLinks.map(([, label, path, desc]) =>
+                `- [${label}](${process.env.PREVIEW_URL}${path}) —— ${desc}`),
+              '',
+              `提交：\`${process.env.HEAD_SHA.slice(0, 7)}\` · 构建时间：\`${process.env.BUILT_AT}\``,
+              '',
+              `产物目录：\`preview/pr-${prNumber}/\`。只有本次改动命中的子站会重建，其余沿用上一次构建；7 天未更新的预览会被自动清理。`,
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const existing = comments.find((comment) => comment.body && comment.body.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+              core.info(`已更新预览评论 #${existing.id}`);
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number: prNumber, body });
+              core.info('已创建预览评论');
+            }
+
+      - name: 写入 job summary
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        run: |
+          {
+            echo "### PR 预览"
+            echo ""
+            echo "- PR：#${{ steps.target.outputs.number }}"
+            echo "- 预览地址：<${PREVIEWS_SITE}/preview/pr-${{ steps.target.outputs.number }}/>"
+            echo "- 子站：\`${{ steps.assemble.outputs.apps }}\`"
+            echo "- 构建时间：\`${{ steps.assemble.outputs.built_at }}\`"
+            echo "- 产物目录：\`preview/pr-${{ steps.target.outputs.number }}/\`"
+          } >> "$GITHUB_STEP_SUMMARY"
