@@ -38,6 +38,8 @@ const GUARDED_SCRIPTS = [
     'check-docs-links.mjs',
     'check-strict-packages.mjs',
     'check-register-logic-factory.mjs',
+    // #652 第四批（做法 3，本轮接上）
+    'check-examples-imports.mjs',
 ];
 
 const SCAN_VOLUME_URL = pathToFileURL(join(REPO, 'scripts', 'scan-volume.mjs')).href;
