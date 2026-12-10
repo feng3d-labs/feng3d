@@ -226,6 +226,16 @@ describe('check-math-no-class.mjs 的退出码（math 去 class）', () =>
         expect(result.status).toBe(0);
         expect(result.stdout).toContain('无新增 class');
     }, 30000);
+
+    it('名单外新增 export class → 退出码 1（全树归零终态）', () =>
+    {
+        const result = runGate('check-math-no-class.mjs', {
+            files: { 'packages/math/src/probe.ts': 'export class UnlistedProbe {}\n' },
+        });
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('全树仍有 1 个');
+    }, 30000);
 });
 
 /** R1 依赖方向用例的干净底稿：math（Layer 0）← feng3d（Layer 3），基线为空 */

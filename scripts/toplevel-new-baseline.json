@@ -42,8 +42,6 @@
         "packages/filesystem/examples/src/index.ts::ReadFS",
         "packages/filesystem/src/PathUtils.ts::PathUtils",
         "packages/filesystem/src/base/Loader.ts::Loader",
-        "packages/math/src/Noise.ts::Noise",
-        "packages/math/src/shape/curves/CatmullRomCurve3.ts::CubicPoly",
         "packages/objectview/src/ObjectView.ts::ObjectView",
         "packages/path/src/Path.ts::PosixPath",
         "packages/path/src/Path.ts::Win32Path",

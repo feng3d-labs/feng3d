@@ -11,7 +11,7 @@
  * 所以本判据的**终极目标是 math 全树 `export class` 为 0**——但仍是**分批收敛**：
  * 每批扩一次名单、`--update` 收紧一次基线，**不是**一次改成「所有 `export class`」（理由见下）。
  *
- * 判据名单分五组（**38 个**）：
+ * 判据名单分六组（**50 个**）：
  *
  * - **阶段 C1**：第一批「数值 / 几何类型」**19 个**；
  * - **渐变族**：`Gradient` / `MinMaxGradient` **2 个**（issue #134 收尾批落地）；
@@ -26,19 +26,23 @@
  * - **批 D「shape 核心」**：`Curve` / `CurvePath` / `Path2` / `Shape2` / `ShapePath2` **5 个**
  *   （同文 §11.21）——`shape/core` 的继承树上层：改为「纯数据字段 + 模块级纯函数 +
  *   对象字面量工厂（兼容视图）」，曲线叶子类本批仍是 class（批 E）。
+ * - **批 E「收口」**：`Font` + 10 个曲线叶子类 + `Noise` **12 个**——曲线叶子改为
+ *   「纯数据接口 + 纯函数 + 对象字面量工厂」，`Font` / `Noise` 同样工厂化；全树归零。
  *
- * ## 为什么判据是「显式写死的 38 个名字」而不是「所有 export class」
+ * ## 为什么仍保留「显式写死的 50 个名字」
  *
- * 实测（批 D 收尾）`packages/math/src` 里剩 **12 个 `export class`**：
+ * 批 D 收尾时 `packages/math/src` 里曾剩 **12 个 `export class`**：
  *
  * - **11 个**是 `shape/` 的剩余继承树（`shape/core` 的 `Font` + `shape/curves` 的 10 个曲线
  *   叶子类——它们已不再 `extends Curve`，只靠 `curveInitBase` 补基类方法，批 E 再改成工厂）——
  *   纯函数形态需要「tagged union + 分发」或保留继承，**改造性质与前面几批不同**（同文 §8 划界）；
  * - **1 个**是 `src/Noise`（有实例状态，形态要先定）。
  *
- * 所以「所有 `export class`」当判据会**一次误伤这 12 个**、门禁第一天就是红的。
- * 名单显式写在这里是**有意的**：每删掉一批就 `--update` 收紧一次基线，
- * **`entries` 归零即「math 全树再无 `export class`」——那是本方案的终点**。
+ * 批 E 已把上述 12 个类型全部迁移，`entries` 归零且全树 `export class` 为 0。
+ * 显式名单保留为历史台账；解析结果仍分两层校验：
+ *
+ * 1. 名单内类型命中超过基线 → 报“新增了目标类型”；
+ * 2. 名单外任何 `export class` 也开始失败 → 全树归零的终态由机器守住。
  *
  * **补充（`MathUtil` 迁移批）**：`packages/polyfill/src/MathUtil.ts` 的 `class MathUtil`
  * 已迁入 `packages/math/src/mathutil.ts` 并纯函数化（`mathUtil*` 前缀），本判据不受影响
@@ -139,6 +143,10 @@ const TARGET_TYPES = [
     'Bezier',
     // 批 D：shape 核心（shape/core 继承树上层，见 §11.21）
     'Curve', 'CurvePath', 'Path2', 'Shape2', 'ShapePath2',
+    // 批 E：收口批（Font + 10 个曲线叶子 + Noise，见 §11.22）
+    'Font', 'ArcCurve2', 'CatmullRomCurve3', 'CubicBezierCurve2', 'CubicBezierCurve3',
+    'EllipseCurve2', 'LineCurve2', 'LineCurve3', 'QuadraticBezierCurve2', 'QuadraticBezierCurve3',
+    'SplineCurve2', 'Noise',
 ];
 
 const args = process.argv.slice(2);
@@ -198,6 +206,7 @@ function scan()
 {
     const counts = new Map();
     const allClasses = new Map();
+    const allCounts = new Map();
     const files = [];
 
     /** @param dir 绝对路径 */
@@ -241,20 +250,24 @@ function scan()
             for (const m of cleaned.matchAll(/\bexport\s+(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/g))
             {
                 allClasses.set(m[1], (allClasses.get(m[1]) || 0) + 1);
+
+                const key = `${relOf(full)}::${m[1]}`;
+
+                allCounts.set(key, (allCounts.get(key) || 0) + 1);
             }
         }
     }
 
     walk(join(ROOT, SCAN_DIR));
 
-    return { counts, allClasses, files };
+    return { counts, allClasses, allCounts, files };
 }
 
 // ---------------------------------------------------------------------------
 // 2. 主流程
 // ---------------------------------------------------------------------------
 
-const { counts, allClasses, files } = scan();
+const { counts, allClasses, allCounts, files } = scan();
 
 assertScanVolume({
     label: 'math 去 class 扫描（packages/math/src 下的 .ts）',
@@ -272,10 +285,11 @@ if (stats)
     console.log(`目标类型名单（写死在脚本里的 ${TARGET_TYPES.length} 个）：`);
     console.log(`  ${TARGET_TYPES.join('、')}`);
     console.log(`\n扫描范围：${SCAN_DIR}（${files.length} 个 .ts 文件）`);
-    console.log(`math 全树 export class（目标为 0，分批收敛中）：${allTotal} 个`);
+    console.log(`math 全树 export class（目标为 0）：${allTotal} 个`);
     console.log(`其中目标类型命中：${total} 个「文件::类型」组合`);
-    console.log(`不在判据内（后续批次，${outside.length} 个）：`);
-    console.log(`  ${outside.join('、')}`);
+    console.log(allTotal === 0
+        ? '分批判据已收口：全树无 export class'
+        : `名单外仍有 ${outside.length} 个类型：${outside.join('、')}`);
     process.exit(0);
 }
 
@@ -289,7 +303,7 @@ if (list)
 if (update)
 {
     const baseline = {
-        note: `math 全树去 class 的存量基线（C1 建立、每批删完就收紧一次）：packages/math/src 里「目标类型」的 export class 位置与个数。判据名单写死在 scripts/check-math-no-class.mjs 的 TARGET_TYPES（${TARGET_TYPES.length} 个名字 = 阶段 C1 的 19 个 + 渐变族 2 个 + 批 A 的 6 个纯 static 工具容器 + 批 B 的 5 个曲线族 + 批 C 的 1 个 Bezier + 批 D 的 5 个 shape 核心）——刻意不用「所有 export class」当判据，因为 math 全树还剩 ${allTotal} 个 export class，其中 ${outside.length} 个（剩余形状继承树、Noise）要按批推进。**终极目标是 entries 归零（math 全树无 export class）**，分批收敛。键是「相对路径::类型名」，值是出现次数：不含行号（行号会随无关改动漂移导致误报），但保留次数（否则同文件同类型新增第二处会被漏掉）。新增即失败；每删掉一批就重跑 --update 收紧基线。`,
+        note: `math 全树去 class 的存量基线（C1 建立、每批删完就收紧一次）：packages/math/src 里「目标类型」的 export class 位置与个数。判据名单写死在 scripts/check-math-no-class.mjs 的 TARGET_TYPES（${TARGET_TYPES.length} 个名字 = 阶段 C1 的 19 个 + 渐变族 2 个 + 批 A 的 6 个纯 static 工具容器 + 批 B 的 5 个曲线族 + 批 C 的 1 个 Bezier + 批 D 的 5 个 shape 核心 + 批 E 的 12 个收口类型）。批 E 后 entries 为空，且脚本同时要求 math 全树 export class 为 0；键是「相对路径::类型名」，值是出现次数：不含行号（行号会随无关改动漂移导致误报），但保留次数（否则同文件同类型新增第二处会被漏掉）。新增即失败。`,
         entries: Object.fromEntries([...counts].sort((a, b) => a[0].localeCompare(b[0]))),
     };
 
@@ -343,8 +357,17 @@ if (increased.length > 0)
     process.exit(1);
 }
 
+if (allTotal > 0)
+{
+    console.error(`❌ packages/math 全树仍有 ${allTotal} 个 \`export class\`（终态要求为 0）`);
+    [...allCounts].sort((a, b) => a[0].localeCompare(b[0])).forEach(([key, n]) => console.error(`  - ${key} ×${n}`));
+    console.error('\n修法：改成只读数据接口 + 模块级纯函数 + 工厂/兼容对象；');
+    console.error('     名单内类型同时检查新增，名单外类型由本全树判据直接拦下。');
+    process.exit(1);
+}
+
 console.log(`✅ math 目标类型无新增 class：当前 ${total} 个（存量 ${knownTotal} 个已冻结在基线）`);
-console.log(`   （判据是写死的 ${TARGET_TYPES.length} 个目标类型；math 全树另有 ${outside.length} 个后继批次的 export class，未计入——终极目标是全树归零）`);
+console.log(`   （写死名单 ${TARGET_TYPES.length} 个；math 全树 export class ${allTotal} 个——全树终态已由门禁守住）`);
 
 if (decreased.length > 0)
 {

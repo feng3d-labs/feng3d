@@ -518,13 +518,9 @@ export * from '@feng3d/math';                  // ← math 的同名 interface�
 因此 `import { Color4 } from 'feng3d'` 拿到的是**本包的** interface，`new Color4()` 运行时抛
 `TypeError: Color4 is not a constructor`。
 
-> **issue #134 之后的口径已经反转**：原先这张表的重点是「math 侧还是 class、`new` 合法」，
-> 而**math 的 19 个数值 / 几何 class（阶段 C）与 2 个渐变 class（第二批）现已全部删除**，
-> 所以表里来自 `@feng3d/math` 的**数值 / 几何 / 渐变 / 曲线 / 贝塞尔**类型、以及批 D 迁走的
-> `shape/` 核心类型都不可构造。**当前**剩下的可构造类型只有 `Font` + 10 个曲线叶子类
-> （`LineCurve2` / `CatmullRomCurve3` 等，批 E）与 `Noise`——`MinMaxCurve` / `AnimationCurve` /
-> `BezierCurve` / `Bezier` / `Mathf` / `Time` 都已随 issue #603 的批次迁成 interface / 纯函数 /
-> 类型别名（具体名单与数量以 `node scripts/check-math-no-class.mjs --stats` 的输出为准，本文不写死）。
+> **issue #603 批 E 之后**：`packages/math/src` 全树 `export class` 已归零，所有原 math class 名字
+> 现在都是纯数据接口、类型别名或工厂返回的兼容对象。来自 `@feng3d/math` 的这些类型均不可用 `new` 构造；
+> 具体迁移见 `docs/migrations/MATH_PURE_FUNCTIONS_MIGRATION.md` §11.22。
 >
 > **时效性**：下表「形态 / `new` 是否合法」是**当前口径**，随 math 各批推进而变化（issue #604）。
 > 本节表格由 `scripts/check-doc-stale-assertions.mjs` 机器校验：形态列写 `interface` / `纯函数` /
@@ -548,7 +544,8 @@ export * from '@feng3d/math';                  // ← math 的同名 interface�
 | **`BezierCurve`** | **纯函数**（issue #603 批 B 起；22 个 `bezierCurve*` 名字保留为别名） | ❌ 崩（改用 `bezierCurve*` 函数） | `@feng3d/math/src/curve/bezierCurve.ts`（别名层；唯一实现在 `bezier/bezier.ts`） |
 | **`Bezier`** | **类型别名 + 纯函数对象**（issue #603 批 C 起：`export type Bezier = typeof bezier`，`bezier` 是纯函数命名空间对象，`new Bezier()` 不再可用） | ❌ 崩（改用 `bezier` 对象 / `bezier*` 函数） | `@feng3d/math/src/bezier/bezier.ts`（原 `bezier/Bezier.ts` 已删除） |
 | **`Curve` / `CurvePath` / `Path2` / `Shape2` / `ShapePath2`** | **interface + 对象字面量工厂**（issue #603 批 D 起：`curveDefault()` / `curvePathDefault()` / `path2Default()` / `shape2Default()` / `shapePath2Default()`；`new Xxx()` 不再可用，方法面与原 class 一致） | ❌ 崩（改用默认工厂） | `@feng3d/math/src/shape/core/{curve,curvePath,path2,shape2,shapePath2}.ts`（原 PascalCase 文件已删除） |
-| `Font` 与 10 个曲线叶子类（`LineCurve2` / `CatmullRomCurve3` 等） | class（**仍在**，属批 E；它们已不再 `extends Curve`，靠 `curveInitBase` 补基类方法面，**该批落地后本行即失效**，以脚本输出为准） | ✅ | `@feng3d/math` |
+| `LineCurve2` / `LineCurve3` / `QuadraticBezierCurve2/3` / `CubicBezierCurve2/3` / `EllipseCurve2` / `ArcCurve2` / `SplineCurve2` / `CatmullRomCurve3` | **interface 只读数据 + 纯函数 + 工厂兼容对象**（issue #603 批 E 起：`lineCurve2(...)` / 同名小驼峰工厂；方法面保留） | ❌ 崩 | `@feng3d/math/src/shape/curves/*` |
+| `Font` / `Noise` | **纯函数 + 工厂兼容对象**（issue #603 批 E 起：`font(data)` / `noiseDefault(seed?)`） | ❌ 崩 | `@feng3d/math/src/shape/core/Font.ts` / `Noise.ts` |
 
 **迁移写法**：
 
@@ -561,6 +558,14 @@ const g = new Gradient().fromColors([0xff0000, 0x0000ff]);   // ← 第二批起
 const c: Color4 = { __type__: 'Color4', r: 1, g: 0, b: 0, a: 0.5 };
 const g = gradientFromColors([0xff0000, 0x0000ff]);         // 只需 GradientLike 的入参就够
 const g2: Gradient = { __type__: 'Gradient', ...gradientFromColors([0xff0000, 0x0000ff]) };
+
+// 曲线 / 字体 / 噪声：工厂返回兼容对象，实例方法仍可直接调用
+const line = lineCurve2({ x: 0, y: 0 }, { x: 1, y: 0 });
+line.getPoints(4);
+const textFont = font(fontData);
+textFont.calculateGeometry('feng3d', 16);
+const perlin = noiseDefault(42);
+perlin.perlin2(0.5, 0.25);
 ```
 
 注意 `Color4` / `Color3`（**本包这一套**）的字段**全部可选**（缺失时由消费方补默认），
