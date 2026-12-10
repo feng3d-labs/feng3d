@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { Vector2 } from '../src/geom/vector2';
-import { CurvePath } from '../src/shape/core/CurvePath';
+import type { Vector2 } from '../src/geom/vector2';
+import { curvePathAdd, curvePathClosePath, curvePathDefault, curvePathGetCurveLengths, curvePathGetLength, curvePathGetPoint, curvePathGetSpacedPoints, curvePathUpdateArcLengths } from '../src/shape/core/curvePath';
 import { LineCurve2 } from '../src/shape/curves/LineCurve2';
 
 /**
@@ -30,7 +30,7 @@ const v2 = (x: number, y: number) => ({ x: x, y: y });
 /** 一条沿 x 轴、由两条单位长直线接成的路径（总长 2） */
 function twoSegments()
 {
-    const path = new CurvePath<Vector2>();
+    const path = curvePathDefault<Vector2>();
 
     path.add(new LineCurve2(v2(0, 0), v2(1, 0)));
     path.add(new LineCurve2(v2(1, 0), v2(2, 0)));
@@ -44,7 +44,7 @@ describe('CurvePath（math/shape/core）', () =>
     {
         it('新建时 curves 为空、autoClose 为 false', () =>
         {
-            const path = new CurvePath<Vector2>();
+            const path = curvePathDefault<Vector2>();
 
             expect(path.curves.length).toBe(0);
             expect(path.autoClose).toBe(false);
@@ -52,7 +52,7 @@ describe('CurvePath（math/shape/core）', () =>
 
         it('★ 每次 add 让 curves 长度加一，且顺序保持', () =>
         {
-            const path = new CurvePath<Vector2>();
+            const path = curvePathDefault<Vector2>();
             const a = new LineCurve2(v2(0, 0), v2(1, 0));
             const b = new LineCurve2(v2(1, 0), v2(2, 0));
 
@@ -88,7 +88,7 @@ describe('CurvePath（math/shape/core）', () =>
 
         it('★★ 首尾相接时**不**追加（路径本来就闭合）', () =>
         {
-            const path = new CurvePath<Vector2>();
+            const path = curvePathDefault<Vector2>();
 
             path.add(new LineCurve2(v2(0, 0), v2(1, 0)));
             path.add(new LineCurve2(v2(1, 0), v2(0, 0)));   // 回到起点
@@ -144,7 +144,7 @@ describe('CurvePath（math/shape/core）', () =>
 
         it('★ 单条直线路径：getLength 等于该直线长度、中点就是直线中点', () =>
         {
-            const path = new CurvePath<Vector2>();
+            const path = curvePathDefault<Vector2>();
 
             path.add(new LineCurve2(v2(0, 0), v2(0, 10)));
 
@@ -159,7 +159,7 @@ describe('CurvePath（math/shape/core）', () =>
         it('★★ 空路径的 getLength 是 undefined（不是 0）—— 如实钉住', () =>
         {
             // 实测：没有子曲线时返回 undefined，而不是 0。
-            expect(new CurvePath<Vector2>().getLength()).toBeUndefined();
+            expect(curvePathDefault<Vector2>().getLength()).toBeUndefined();
         });
     });
 
@@ -238,5 +238,96 @@ describe('CurvePath（math/shape/core）', () =>
             expect(pts[0].x).toBeCloseTo(0, 6);
             expect(pts[pts.length - 1].x).toBeCloseTo(2, 6);
         });
+    });
+});
+
+/**
+ * 批 D 新增：**纯函数层**（`curvePath*`）与兼容对象必须等价，并补齐三类边界。
+ *
+ * | 边界 | 断言 |
+ * |---|---|
+ * | 空路径 | `getLength()` 与 `curvePathGetLength()` 都是 `undefined`（原实现如此） |
+ * | 零长度子曲线 | 总长 0 时 `getPoint(0)` 仍能取到子曲线起点（`segmentLength === 0 ⇒ u = 0`） |
+ * | 闭合 / 非闭合 | `closePath` 只在首尾不接时补线；`autoClose` 只追加首点 |
+ */
+describe('CurvePath 纯函数层（issue #603 批 D）', () =>
+{
+    it('★★ curvePathAdd / curvePathGetLength / curvePathGetCurveLengths 与兼容对象等价', () =>
+    {
+        const byMethod = curvePathDefault<Vector2>();
+
+        byMethod.add(new LineCurve2(v2(0, 0), v2(1, 0)));
+        byMethod.add(new LineCurve2(v2(1, 0), v2(2, 0)));
+
+        const byFunction = curvePathDefault<Vector2>();
+
+        curvePathAdd(byFunction, new LineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(byFunction, new LineCurve2(v2(1, 0), v2(2, 0)));
+
+        expect(curvePathGetLength(byFunction)).toBeCloseTo(byMethod.getLength(), 12);
+        expect(curvePathGetCurveLengths(byFunction)).toEqual(byMethod.getCurveLengths());
+        expect(curvePathGetPoint(byFunction, 0.5)).toEqual(byMethod.getPoint(0.5));
+    });
+
+    it('★ 边界：空路径的 getLength 是 undefined（纯函数层同样如实保留）', () =>
+    {
+        expect(curvePathGetLength(curvePathDefault<Vector2>())).toBeUndefined();
+    });
+
+    it('★ 边界：零长度子曲线 → 总长 0，getPoint(0) 仍是起点而不是 null', () =>
+    {
+        const path = curvePathDefault<Vector2>();
+
+        curvePathAdd(path, new LineCurve2(v2(3, 4), v2(3, 4)));
+
+        expect(curvePathGetLength(path)).toBe(0);
+        expect(curvePathGetPoint(path, 0)).toEqual({ x: 3, y: 4 });
+        expect(curvePathGetSpacedPoints(path, 2)).toEqual([
+            { x: 3, y: 4 }, { x: 3, y: 4 }, { x: 3, y: 4 },
+        ]);
+    });
+
+    it('★ 闭合：curvePathClosePath 首尾相接时不补线、不相接时补一条', () =>
+    {
+        const open = curvePathDefault<Vector2>();
+
+        curvePathAdd(open, new LineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(open, new LineCurve2(v2(1, 0), v2(2, 0)));
+        curvePathClosePath(open);
+        expect(open.curves.length).toBe(3);
+
+        const closed = curvePathDefault<Vector2>();
+
+        curvePathAdd(closed, new LineCurve2(v2(0, 0), v2(1, 0)));
+        curvePathAdd(closed, new LineCurve2(v2(1, 0), v2(0, 0)));
+        curvePathClosePath(closed);
+        expect(closed.curves.length).toBe(2);
+    });
+
+    it('★ autoClose：getSpacedPoints 在末尾追加首点（不 autoClose 则不追加）', () =>
+    {
+        const path = curvePathDefault<Vector2>();
+
+        curvePathAdd(path, new LineCurve2(v2(0, 0), v2(1, 0)));
+
+        expect(curvePathGetSpacedPoints(path, 2).length).toBe(3);
+        path.autoClose = true;
+        expect(curvePathGetSpacedPoints(path, 2).length).toBe(4);
+    });
+
+    it('★ updateArcLengths 把 cacheLengths 置 null 并重算；缓存命中返回同一数组', () =>
+    {
+        const path = curvePathDefault<Vector2>();
+
+        curvePathAdd(path, new LineCurve2(v2(0, 0), v2(1, 0)));
+
+        const first = curvePathGetCurveLengths(path);
+
+        expect(curvePathGetCurveLengths(path)).toBe(first);
+
+        curvePathUpdateArcLengths(path);
+        expect(path.cacheLengths).not.toBeNull();
+        expect(curvePathGetCurveLengths(path)).not.toBe(first);
+        expect(curvePathGetLength(path)).toBeCloseTo(1, 12);
     });
 });
