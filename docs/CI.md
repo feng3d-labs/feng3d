@@ -1607,3 +1607,53 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 | `--bump-all` | 保证每个候选包都发出版本：落后的抬到目标版本，已占用的沿该包版本序列递进 patch，**绝不降级**（见 §3.2.1） |
 | `--allow-downgrade` | 允许发布低于 npm `latest` 的版本（默认拒绝，避免 `latest` 标签回退） |
 | `--json <文件>` | 输出 JSON 结果报告 |
+
+## 8. PR 预览（示例验收，方案 A）
+
+主站 Pages 每个分支只有一个部署，多个 PR 的预览无法并存，因此另起一个仓库
+**`feng3d-labs/feng3d-previews`**（public，gh-pages 分支，GitHub Pages 源 = gh-pages /）。
+每个同仓库分支的 PR 各占一个目录：
+
+- 预览地址：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-<号>/`
+- 目录结构：`engine/`（`packages/feng3d/examples`）、`webgpu/`（`packages/webgpu/examples`）、
+  `editor/`（`packages/editor`），外加 CI 生成的 `index.html` 与 `meta.json`
+- `meta.json` 记 `pr` / `sha` / `builtAt` / `title` / `apps`；清理按 `builtAt` 判过期
+
+工作流与脚本：
+
+| 文件 | 职责 |
+|---|---|
+| `.github/workflows/pr-preview.yml` | 构建并推送 `preview/pr-<号>/`，在 PR 上贴 / 更新预览评论 |
+| `.github/workflows/pr-preview-cleanup.yml` | PR 关闭立即删；每天 03:00 UTC 删超过 7 天的预览；手动触发默认 dry-run |
+| `scripts/preview-site.mjs` | 生成预览目录的 `meta.json` 与入口 `index.html`（只列真实存在的子站，转义 PR 标题） |
+| `scripts/preview-cleanup.mjs` | 清理判据（可本地干跑），单测 `scripts/test/previewCleanup.spec.ts` |
+
+触发与范围：
+
+- `pull_request`（opened / synchronize / reopened / ready_for_review）：只对**同仓库分支、非 draft** 的 PR；
+  路径命中 `packages/*/src/**`、`packages/*/examples/**`、`packages/feng3d.com/**`、
+  `package.json` / `package-lock.json` / `packages/*/package.json` 或本 workflow 时运行。
+  fork PR 不进（拿不到 secret）。
+- `workflow_dispatch` 输入 `pr`：回填不在 paths 里的 PR（例如只改 `scripts/`），
+  检出 `refs/pull/<pr>/head` 并全量构建 engine + webgpu + editor；同样只接受同仓库分支的 PR。
+- 同一 PR 的并发运行由 `concurrency` 取消，只保留最新一次构建；不同 PR 推送冲突时
+  `git pull --rebase` 后重试 3 次。只写自己的 `preview/pr-<号>/`，其他目录原样保留。
+- 凭据：secret `PREVIEWS_SSH_KEY`（与 feng3d-previews 的 deploy key 配对的私钥，
+  deploy key 需勾选 Allow write access）。缺失时工作流显式失败，不会静默跳过。
+
+本地干跑清理（对着任意 gh-pages 检出目录）：
+
+```bash
+# 只列不删：列出 builtAt 超过 7 天的预览目录
+node scripts/preview-cleanup.mjs --root <gh-pages 检出目录> --max-age-days 7 --dry-run
+
+# PR 关闭时的精确删除（按目录名，不看 builtAt）
+node scripts/preview-cleanup.mjs --root <目录> --pr 42
+
+# 一次性复算：把「现在」固定住（测试用）
+node scripts/preview-cleanup.mjs --root <目录> --now 2026-02-01T00:00:00Z --dry-run
+```
+
+定时模式只清理 `preview/` 下**带可解析 `meta.json`** 的目录；没有 meta 的人工目录、
+`preview/` 之外的文件一律不动（`preview/demo-*` 若带 meta.json 同样按过期规则回收，
+本地 demo 验证即用这一口径）。
