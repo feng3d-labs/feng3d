@@ -29,6 +29,7 @@
         "packages/feng3d/src/render/data/enums.ts": "单文件：渲染数据枚举（CullFace / BlendFactor 等），零 import",
         "packages/feng3d/src/utils/ObjectViewDefinitions.ts": "单文件：对象视图字段参数（OAVVector3Param 等）纯数据接口，零 import",
         "packages/addons/src/trail/trail.ts": "单文件：拖尾纯逻辑（历史环形缓冲 / 点 → 条带几何 / 宽度与颜色采样，issue #7 阶段 1），零 import、零响应式依赖",
-        "packages/addons/src/procedural/TreeGenerator.ts": "单文件：程序化树生成纯函数（issue #130），自带向量运算与 mulberry32 PRNG，零 import、零响应式依赖"
+        "packages/addons/src/procedural/TreeGenerator.ts": "单文件：程序化树生成纯函数（issue #130），自带向量运算与 mulberry32 PRNG，零 import、零响应式依赖",
+        "packages/feng3d/src/utils/waterWaves.ts": "单文件：水面波浪（三正弦叠加）的高度 / 法线 CPU 纯函数（issue #47），零依赖、确定性，供着色器同公式对照与离线单测"
     }
 }
