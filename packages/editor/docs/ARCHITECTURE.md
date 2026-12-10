@@ -449,6 +449,90 @@ my-project/                      # 标准 npm 工程（D12）：可脱离 editor
   再以严格 headless Chromium 打开 dist；它不进入每次 CI（网络与 GPU 不适合作为普通门禁），
   但被本说明登记为手工验收路径。
 
+#### 5.2.1 旧项目升级路径（`libs/` + `project.js` → 标准 npm 工程）
+
+> 适用对象：**2026-10-05 之前**由旧模板创建、根目录带 `libs/` 与 `project.js` 的项目。
+> 新建项目不需要这一步（`host.project.new` 直接复制当前模板）。本节补的是 #619 / PR #1007
+> 评审指出的「旧项目没有升级路径」这个缺口。用户视角的精简清单同步写在模板 README
+> （[`resource/template/README.md`](../resource/template/README.md)），两处口径一致。
+
+**先看清编辑器的边界——它不会替旧项目做迁移**：
+
+- **打开旧项目不会自动升级**：`EditorRS.initproject()` 只在项目**不存在**时创建；已有项目原样打开，
+  不扫描文件、不改写入口。
+- 菜单里的「升级项目」= `EditorRS.upgradeProject()` → `writeTemplateFilesTo()`，它只把**当前模板
+  文件重写一遍**：
+  - **总是覆盖**：`index.html` / `app.js` / `tsconfig.json` / `.vscode/settings.json` /
+    `scenes/default.scene.json`；
+  - **只在目标不存在时写**（`createOnly`，用户所有物）：`package.json` / `package-lock.json` /
+    `feng3d.project.json` / `vite.config.js` / `README.md` / `.gitignore` / `public/resource.json`；
+  - **只写不删**：`libs/`、`project.js`、根目录 `default.scene.json` 会原样留着。
+- 因此「升级项目」只解决“模板文件落后”，**不解决“旧形态 → npm 工程”的语义迁移**；旧项目必须
+  按下表手工迁移一次。**升级前必须先备份**——它会把 `scenes/default.scene.json` 也覆盖成模板场景。
+
+**手动迁移清单**：
+
+| 动作 | 文件 | 做什么 |
+|---|---|---|
+| 新增 | `package.json` | 若「升级项目」没写出，照模板补：`"type": "module"`、`dependencies` 里的 `feng3d` / `@feng3d/webgpu`、`devDependencies` 里的 `vite`、`scripts` 里的 `dev` / `build` / `preview`、`engines.node >= 20.19.0` |
+| 新增 | `package-lock.json` | `npm install` 生成并入库；模板把它一起复制进新项目，保证依赖解析一致 |
+| 新增 | `vite.config.js` | 从模板复制；它负责依赖源码里的实验性装饰器转换，并把 Rollup `MISSING_EXPORT` 升级为构建失败 |
+| 新增 | `feng3d.project.json` | 编辑器元数据；`entryScene` 必须指到 `scenes/default.scene.json` |
+| 新增 | `public/resource.json` | 资源索引占位（`[]`）；`templateurls` 会写它 |
+| 改写 | `index.html` | 只留 `<canvas id="webgpu">` 与 `<script type="module" src="/app.js">`；删掉 `libs/feng3d.js` 与全局 `app.js` 的 script 标签 |
+| 改写 | `app.js` | 换成模板的 ESM 入口（`import * as feng3d from 'feng3d'` + `logic(view)`）；**旧 `project.js` 不再被加载**，自定义脚本要在 `app.js` 里显式 `import`，并按当前 API 重写（`feng3d.rs.init` / math class / 旧 `transform` 均已移除，见 [API_MIGRATION.md](API_MIGRATION.md)） |
+| 改写 | `tsconfig.json` | 去掉 `outFile: "project.js"` 与 `files`（后者由旧 `ScriptCompiler` 回写），改成 `noEmit: true` + `include: ["app.js", "scripts/**/*.ts"]` |
+| 迁移 | 场景文件 | 若旧 `default.scene.json` 仍是 `__class__` 序列化格式，先跑 `node scripts/migrate-scene-json.mjs <旧文件路径>` 转成 `__type__` 纯数据，再放进 `scenes/`；脚本会把原文件备份为同目录的 `default.scene.legacy.json` |
+| 删除 | `libs/` | 整个目录（`feng3d.js` / `feng3d.d.ts`，若项目用过物理能力还有 `cannon.js` / `cannon-plugin.js`）：引擎改为 npm 依赖，快照留着只会与 `package.json` 版本漂移 |
+| 删除 | `project.js` | 旧 `tsc outFile` 的合并产物；D12 起构建由项目自己的 `npm run build` 负责（#619） |
+| 检查 | `.gitignore` | 含 `node_modules/` 与 `dist/`；`package-lock.json` 与 `public/resource.json` 必须入库 |
+
+**验证（三步缺一不可）**：
+
+1. `npm install` 成功，并生成 `package-lock.json`；
+2. `npm run build` 成功，产出 `dist/`（含 `index.html`、`assets/*.js`，以及被 Vite 插件复制的
+   `scenes/` / `Assets/`）；
+3. `npm run dev` 打开页面，控制台无报错，`window.__RUN_PREVIEW__` 满足 `objects > 0`；有 WebGPU
+   的机器 `started === true` 且 `frames` 递增；无 GPU 的机器允许 `started === false`，但 `error`
+   必须指向 WebGPU adapter，而不是模块加载 / 场景读取失败。
+
+**仓库内的可选复核**：在仓库根运行 `node scripts/editor-template-runtime-smoke.mjs <项目目录>`
+（先在项目里完成 `npm install && npm run build`）。它用严格 headless Chromium 打开 `dist/`，
+判据同上；该脚本**不在常规 CI** 里跑（联网安装 + GPU 不适合作为普通门禁），发布前手动执行。
+
+#### 5.2.2 模板依赖版本策略（`feng3d` 发布后如何追上）
+
+模板的 `package.json` 把依赖显式写在验证过的范围里：`feng3d@^0.9.2`、`@feng3d/webgpu@^0.6.2`、
+`vite@^7.3.8`；`package-lock.json` 也随模板一起复制进新项目（`EditorRS.ts` 的 `templateurls`
+里它是 `createOnly`）。于是**引擎发布新版本后模板不会自动跟上**：没有 workflow 会把模板依赖
+改成最新版，`check-editor-project-shape.mjs` 也只验“是 npm 工程 / 清单没断”，不验版本新旧。
+
+**维护者升级模板（`feng3d` / `@feng3d/webgpu` 在 npm 发布后按需执行）**：
+
+1. 取目标版本：`npm view feng3d version`、`npm view @feng3d/webgpu version`（两个包独立发版，
+   不要求同号；需要兼容窗口时按 release tag 指定）；
+2. 改 `packages/editor/resource/template/package.json` 的依赖范围（`vite` 单独评估，不跟着引擎走）；
+3. 在模板目录重锁：`cd packages/editor/resource/template && npm install --package-lock-only`
+   ——只更新 `package-lock.json`，不产生 `node_modules/`；确认锁文件根条目的依赖清单与
+   `node_modules/feng3d` 等解析版本都已变；
+4. 构建 + 冒烟：把模板复制到临时目录（避免在仓库里留 `node_modules/`），依次 `npm install`、
+   `npm run build`，再回仓库根跑 `node scripts/editor-template-runtime-smoke.mjs <临时目录>`；
+5. `package.json` 与 `package-lock.json` **必须同一提交**入库——只改一个会让新项目拿到的依赖
+   范围与解析结果对不上。
+
+**门禁边界（有意的现状，不是漏配）**：
+
+| 检查 | 何时跑 | 覆盖什么 |
+|---|---|---|
+| `scripts/check-editor-project-shape.mjs`（`gates:host` → `prelint:ci`） | 每次 CI | 模板是标准 npm 工程、`templateurls` 无悬空项、`tsconfig` 不回流 `outFile` / `files` |
+| `packages/editor/test/editorRSTemplateFiles.spec.ts` | 每次 CI（单元测试） | 模板清单每项真实存在、不含 `libs/`、`app.js` 不回流旧全局形态 |
+| `scripts/editor-template-runtime-smoke.mjs` | **发布前手动** | 真实 `npm install && npm run build` 后的 `dist/` 能在 headless Chromium 里加载，`objects > 0`（有 GPU 时再验提交帧） |
+
+**项目侧升级依赖**：在项目里执行 `npm install feng3d@latest @feng3d/webgpu@latest`（需要锁在兼容
+窗口时把 `@latest` 换成具体版本号），它会同时更新 `package.json` 与 `package-lock.json`；随后
+重跑 `npm run build`，按 §5.2.1 的验证步骤检查 `window.__RUN_PREVIEW__`。编辑器「升级项目」
+**不会覆盖**这两个文件，依赖版本始终由用户自己决定。
+
 ---
 
 ## 6. 子系统
