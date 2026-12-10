@@ -32,6 +32,7 @@ export * from './geom/triangleGeometry';
 export * from './geom/vector2';
 export * from './geom/vector3';
 export * from './geom/vector4';
+export * from './geom/voxelGrid';
 export * from './gradient/gradient';
 export * from './gradient/GradientAlphaKey';
 export * from './gradient/GradientColorKey';
