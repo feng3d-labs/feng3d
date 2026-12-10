@@ -388,6 +388,8 @@ jobs:
               `提交：\`${process.env.HEAD_SHA.slice(0, 7)}\` · 构建时间：\`${process.env.BUILT_AT}\``,
               '',
               `产物目录：\`preview/pr-${prNumber}/\`。只有本次改动命中的子站会重建，其余沿用上一次构建；7 天未更新的预览会被自动清理。`,
+              '',
+              '> 具体验收路径（示例页 / 编辑器操作步骤）见本 PR 描述里的「验收清单」与「详细验收步骤」。',
             ].join('\n');
 
             const { owner, repo } = context.repo;
