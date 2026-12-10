@@ -109,7 +109,6 @@ export const en_US: LanguageResources = {
         console: 'Console',
         animation: 'Animation',
         terrain: 'Terrain',
-        host: 'Host',
         examples: 'Examples',
     },
 
