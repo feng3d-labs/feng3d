@@ -271,6 +271,7 @@ registerLogic('CubeGeometry', cubeGeometryLogic);
 - 测试框架：Vitest
 - 新功能必加测试，修 bug 加回归测试，改公共 API 必更新测试
 - **覆盖率由门禁守着**（issue #74）：`npm run test:coverage`（= `vitest run --coverage`）在跑完同一批测试后校验阈值，低于阈值即失败。阈值取「实测基线向下留余量」——作用是**防下降**，不是宣告达标；各包现状分档与冲击 80% 的路径见 [docs/CI.md](docs/CI.md) §1.3。上调阈值时同步更新该表。**读数虚高已修根因**（issue #667）：原先只被间接 `import`、自身一行都没执行的模块会被整份算成 100%（内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目），现由自定义 provider `scripts/vitest-v8-coverage-provider.mjs` 修正；`test:coverage` 末尾仍追加 `node scripts/check-coverage-inflation.mjs` 拦函数级失真（新增即失败，基线 `scripts/coverage-inflation-baseline.json`；条目带 `type`：`inflated` = 整份读数不可信、`function-count-only` = 只有函数计数失真而语句 / 行覆盖真实，`type` 缺失或拼错直接失败，issue #693；判据与残留面见该脚本文件头）
+- **按包防下降**（issue #594）：全局四项阈值会被其它包的体量平均掉，`coverage-by-package.mjs --check` 又只校验「文档与实测一致」（把表同步改低就能绿）——所以每个包的四项实测值另存为**地板**（`scripts/coverage-floors-baseline.json`），`scripts/coverage-by-package-floors.mjs` 判定「任一项跌破地板 − 隐含容差（默认 0.2 个百分点）即失败」，**改文档没用**、某个包掉 0.3 点必然红。地板用 `--update --reason "..."` 更新（理由必填、写进 `history`），**默认只升不降**，接受下跌须再加 `--allow-lower`。判据、逐指标容差与维护流程见 [docs/CI.md](docs/CI.md) §1.3.1
 - **升级测试基础设施（vitest / coverage provider）后必须按新口径重测阈值**，不能沿用旧值：vitest 3.2.6 → 5.0.2 时同一份代码的语句总数从 56571 变 30142、分支分母从 4366 变 12996（插桩与 sourcemap 映射方式变了），旧阈值会让门禁立刻全红。**升级 vitest 时还要核对 `scripts/vitest-v8-coverage-provider.mjs` 是否仍与新版 `@vitest/coverage-v8` 的 `generateCoverage` 一致**（它 override 了对方内部实现），回归保护见 `scripts/test/coverageProviderMerge.spec.ts`；上游若修好 `mergeScriptCovs`，删掉该 provider 与 `scripts/vitest-v8-merge-script-covs.mjs`、改回内置 v8
 
 ## 14. 其他约定
@@ -326,7 +327,7 @@ registerLogic('CubeGeometry', cubeGeometryLogic);
 | R7 | 作用域守卫异常安全 | 🔶 机制已有（`batchRun` / `noMutationCount` 均 `try/finally` + API 级回归），但 11 个生产调用点没有逐个异常用例，**无执行者** |
 | R8 | 视觉回归强度 | 🔶 容差集中配置：全局默认 0.01；主集 `e2e/examples.config.ts` 放宽 **5 处**（最宽 0.4），webgpu 独立套件 `e2e/webgpuExamples.config.ts` 收敛到 0.01、仅 `worker` 放宽到 0.1。**像素层未进 CI**（runner 无 GPU，基线与真实 GPU 不可比）；**行为层已进**：`e2e/particlesystem.spec.ts` 挂在 `editor-e2e` job 上，9 个粒子示例逐个校验「运行期无错误」+ 有 GPU 时「渲染循环在提交帧」。**机器执行者**：`scripts/check-e2e-thresholds.mjs`（两套配置的放宽项上限 / 中文理由 / 全局默认）+ `scripts/check-e2e-golden.mjs`（sha256 清单，golden 变更必须显式刷新清单），均挂 `prelint:ci` |
 | R9 | 包体天花板 | ✅ `check-bundle-size.mjs` + `scripts/bundle-size-baseline.json`（进 CI） |
-| R10 | 覆盖率门禁 | ✅ `vitest.config.ts` `coverage.thresholds`（**52/42/45/52**：函数阈值 2026-10-05 因 #674「Logic 改工厂闭包对象形态」让函数分母 +499、比例 53.5%→47.5% 而由 49 重定为 45；其余三项按 issue #667 新基线复测重定）+ `npm run test:coverage`（进 CI；末尾追加 `check-coverage-inflation.mjs` 拦新增的函数级失真；根因修复见 `scripts/vitest-v8-coverage-provider.mjs`） |
+| R10 | 覆盖率门禁 | ✅ `vitest.config.ts` `coverage.thresholds`（**52/42/45/52**：函数阈值 2026-10-05 因 #674「Logic 改工厂闭包对象形态」让函数分母 +499、比例 53.5%→47.5% 而由 49 重定为 45；其余三项按 issue #667 新基线复测重定）+ `npm run test:coverage`（进 CI；末尾依次追加 `check-coverage-inflation.mjs` 拦新增的函数级失真、`coverage-by-package-floors.mjs` 拦**任一包任一指标跌破地板**，issue #594；根因修复见 `scripts/vitest-v8-coverage-provider.mjs`） |
 | R11 | 文档现状标签 | ✅ `check-doc-status-labels.mjs`（进 CI） |
 | R12 | 提交规范 | ✅ 约定式提交 + PR 评审（**无机器门禁**，有意为之） |
 | R13 | 纯函数层 | ✅ `scripts/check-pure-modules.mjs` + `scripts/pure-modules.json`（进 CI：挂在 `prelint:ci` 上）——登记为纯函数的模块不得依赖 `@feng3d/reactivity` 与上层包；分类口径与已知局限见 [docs/CODE_TAXONOMY.md](docs/CODE_TAXONOMY.md) |
