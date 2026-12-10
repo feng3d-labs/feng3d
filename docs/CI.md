@@ -179,6 +179,8 @@ issue #587 立案时记录 167 条。`@feng3d/tsl` 收编后，`webgpu/src/utils
 npm run test:coverage && node scripts/coverage-by-package.mjs   # 打印本表
 node scripts/coverage-by-package.mjs --check                    # 与本节比对（分包行 + 文件数 + 全局阈值表），不一致则失败
 #   ↑ 这条已在 CI 里跑（紧跟 `npm run test:coverage` 之后，复用它的 json 产出）
+node scripts/coverage-by-package-floors.mjs                     # 按包地板：任一包任一指标跌破地板即失败（见 §1.3.1）
+#   ↑ 已挂在 `npm run test:coverage` 的末尾（不是单列步骤），见 §1.3.1
 ```
 
 | 包 | 行 | 文件 | 语句 | 分支 | 函数 |
@@ -384,6 +386,8 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > 当前基线 **13 个文件 / 448 条语句**，按包为 `webgpu` 9、`shortcut` 2、`editor` 1、`feng3d` 1
 > ——其中 **6 个 / 265 条语句**正是上面那批"躲过旧判据"的 `webgpu` 文件。
 > 方案 A（收紧 `include` 语义）与方案 B（#594 的按包阈值）**本批有意不做**，理由见 §2.1。
+> ✅ **方案 B 已在本节之后的阶段落地**（issue #594，见 §1.3.1）：先修读数可信（#667 / #693），
+> 再在「可信读数」上设按包地板——这正是当时那条「应当在本条之后独立推进」的顺序。
 >
 > ✅ **issue #667 已修掉根因**（2026-10-05）：`vitest.config.ts` 改用本仓自定义 v8 provider
 > （`scripts/vitest-v8-coverage-provider.mjs`），把跨 worker 合并的函数身份从「根 range」改成
@@ -445,6 +449,85 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 
 往 80% 走的路径（对应已开的 issue）：补 serialization（#103，已完成）、替换占位测试（#104：objectview / terrain / particlesystem / webgpu）、渲染核心补单测（#105：render / materials / shaders / cameras / light）。**上调阈值时同步改本表与本文件 §1 的基线行**——阈值与现状脱节会让门禁变成噪声。
 
+### 1.3.1 按包覆盖率地板（issue #594）
+
+> 现状：✅ 已落地（`scripts/coverage-by-package-floors.mjs` + `scripts/coverage-floors-baseline.json`，挂在 `npm run test:coverage` 末尾，随 CI 第 13 步跑）
+
+**为什么还要第三道门禁**：上面两道都管不住「**某个包单独**下降」——
+
+- 全局四项阈值是**全仓合计**：某个包掉几个点会被其它包的体量平均掉，只要合计仍在 52/42/45/52 之上就不红；
+- `coverage-by-package.mjs --check` 只要求 `docs/CI.md` §1.3 的表与实测**一致**：实测掉了**把表同步改低就绿**。它的语义是「文档要跟上」，不是「覆盖率不许降」（issue #594 立项时的原话）。
+
+于是「某个包的覆盖率被吃掉」这件事此前**没有执行者**（`AGENTS.md` §15 元规则针对的形态）。本门禁把它补上：
+
+| 门禁 | 判据 | 某个包掉 0.3 点会怎样 |
+|---|---|---|
+| `vitest.config.ts` 的全局四项阈值 | 全仓合计 ≥ 52 / 42 / 45 / 52 | 多半**不红**（被其它包平均掉） |
+| `coverage-by-package.mjs --check` | §1.3 表与实测一致（行覆盖率 ±0.5） | 红，但**把表改掉就绿** |
+| **`coverage-by-package-floors.mjs`（本节）** | **每个包的语句 / 分支 / 函数 / 行都 ≥ 地板 − 隐含容差** | **红；改文档没用** |
+
+**用法**：
+
+```bash
+npm run test:coverage                                # 门禁随它一起跑（vitest → 虚高自检 → 按包地板）
+node scripts/coverage-by-package-floors.mjs          # 单独判定（等价于上面的末尾一步）
+node scripts/coverage-by-package-floors.mjs --list   # 打印「实测 vs 门槛」全表（只读）
+```
+
+地板文件 `scripts/coverage-floors-baseline.json` 按包记录四项实测值（`statements` / `branches` / `functions` / `lines`），
+与 `--check` 共用 `scripts/coverage-summary-by-package.mjs` 的聚合口径（同一份数字、两套判据）。
+
+**判据**（`scripts/coverage-by-package-floors.mjs` 文件头有完整版）：
+
+1. 门槛 = **地板 − 隐含容差**（默认 **0.2** 个百分点）：**某个包掉 0.3 点必然红**，0.1～0.2 的环境抖动不红。
+   这与全局阈值「实测基线向下留余量」是同一口径——作用是**防下降**，不是宣告达标；
+2. **新增包**（实测有、基线没有）与**缺包**（基线有、实测没有）都算失败：仓库结构变了要显式复核，
+   不能由一条静默 `continue` 吞掉；
+3. 覆盖率产物读不到、一个包都没聚合出来、聚合漏包 → 失败（**判据坏了不能平凡通过**，
+   与 `scripts/scan-volume.mjs` 同一取向）。
+
+**容差为什么不是 0**：同一份代码跨环境 / 跨 run 有真实摆动（本节上面记录过 `path` 90.9 / 90.2 的平台差异）。
+**计时 / 调度敏感**的两个包实测摆得更大，逐指标登记在脚本的 `METRIC_MARGINS`（注释里写着读数出处）：
+
+| 包.指标 | 观测读数（同一 base 三次 + CI artifact + 一次探针 run） | 观测极差 | 登记容差 |
+|---|---|---|---|
+| `particlesystem.分支` | 61.38（CI）/ 62.05 / 63.17 / 63.62 | 2.24 | 1.4 |
+| `particlesystem.行` | 79.71 / 79.80 / 80.14 / 80.14 | 0.43 | 0.5 |
+| `particlesystem.语句` | 79.19 / 79.27 / 79.59 / 79.59 | 0.40 | 0.4 |
+| `polyfill.分支` | 67.52（三次）/ 66.88（一次）/ 67.52（CI） | 0.64 | 1.0 |
+| `polyfill.语句` | 63.46（两次）/ 63.21（两次） | 0.25 | 0.6 |
+| `polyfill.行` | 62.43（两次）/ 62.15（两次） | 0.28 | 0.6 |
+
+登记值 = **观测极差的一半 + 0.2**（向上取到 0.1，至少 1.0 倍的观测极差），用来覆盖**未观测到的**抖动；
+其余**所有包**与这两个包的其它指标都是默认 0.2（**0.3 点即红**）。这两个包的源码与测试在 rebase 前后没有变化
+（新 master 的三个提交只动 `math`、文档与门禁），所以跨 base 的读数可以一起看；其余包在同一 base 的多次测量里**逐位一致**。
+代价写在明处：上面几项只能防更大尺度的下跌；要收窄先修用例的时序依赖，**不要**直接改数字。
+
+**维护流程（`--update` 不是一键放宽）**：
+
+1. 覆盖率**有实质变化**（补了用例、加了未测文件、新增/删除包）后，由维护者跑
+   `node scripts/coverage-by-package-floors.mjs --update --reason "..."`；
+2. `--reason` **必填**（至少 6 个字符），理由写进基线 JSON 的 `history`，在 PR diff 里可见；
+3. `--update` **默认只升不降**：任一项比原地板低会被拒绝并列出「跌了多少」；确实要接受下跌
+   （例如 #674 把 class 改成工厂闭包、函数分母结构性变大）才加 `--allow-lower`——
+   这样「接受一次下降」在评审里是**两处显式改动**（`--allow-lower` 参数 + `history` 里的理由），
+   不会退化成一键放宽；
+4. 新增包 / 缺包由 `--update` 同步，也记进 `history`；`history` 只留最近 30 条（更早的在 git 历史里）；
+5. 用 CI 的覆盖率 artifact 重建地板时加 `--summary <path>`（可重复）：**多份测量时逐指标取最低值**当地板——
+   跨环境安全（本 PR 的初始地板就是同一 base 上本机三次实测逐指标取最低值，再叠加下表的逐指标容差）；
+   多份测量的包集合必须一致，比对模式只接受一份。
+
+**已知边界**（评估结论的一部分，不要当成 bug 再发现一次）：
+
+- 地板**分不清「新增未测代码」与「质量退步」**：给某个包加未测源码会让该包所有指标下降 → 红。
+  这是有意的（新代码应当带测试）；确有例外就按上面的流程登记理由；
+- 计时敏感指标只能防大尺度下跌（上表）；收窄需要先让用例确定化；
+- 与 #645 / #667 / #693 的虚高门禁是**依赖关系**：本门禁**信任读数**，读数可信由
+  `scripts/check-coverage-inflation.mjs` 保证。若读数又整份虚高，地板会把虚高冻成基线——
+  所以两条门禁必须同时在 CI 跑（`test:coverage` 里先虚高自检、后地板判定）；
+- 地板是**棘轮**：覆盖率上涨后不跑 `--update` 不会自动抬门槛（门槛停在上次实测 − 容差），
+  想让它继续收紧就按第 1 步更新。
+
 ---
 
 ## 2. CI 工作流（`.github/workflows/ci.yml`）
@@ -482,7 +565,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
 | 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **384 个测试文件 / 4255 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **384 个测试文件 / 4255 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 15 | 类型检查 | `npm run types:packages` | R6 | **23 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 23 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
@@ -506,7 +589,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | R7 作用域守卫异常安全 | —— | **无执行者**：`batchRun` / `noMutationCount` 机制已有 `try/finally` 与 API 级回归，但 11 个生产调用点没有逐个异常用例 |
 | R8 视觉回归强度 | —— | **像素层未进 CI**（runner 无 GPU、基线与真实 GPU 不可比）；**行为层已进 CI**：`e2e/particlesystem.spec.ts` 挂在 `editor-e2e` job 上，逐个粒子示例校验「运行期无错误」，有 GPU 环境再加「渲染循环在提交帧」。容差在 `playwright.config.ts`（全局 0.01）、`e2e/examples.config.ts`（主集 **5 处**放宽，issue #72）与 `e2e/webgpuExamples.config.ts`（收敛到 0.01，仅 `worker` 为 0.1；`playwright.webgpu-examples.config.ts` 默认严格 0，issue #712）里，examples 视觉回归不在任一 workflow；`editor-e2e` 跑的是编辑器产物、不校验容差。**防漂移执行者**：`check-e2e-thresholds.mjs`（放宽项上限 / 中文理由 / 全局默认）+ `check-e2e-golden.mjs`（golden sha256 清单），均挂 `prelint:ci` |
 | R9 包体天花板 | 18 | `check-bundle-size.mjs` + `scripts/bundle-size-baseline.json` |
-| R10 覆盖率门禁 | 12、13、21 | `npm run test:coverage`（四项阈值 + `check-coverage-inflation.mjs` 虚高自检）+ `coverage-by-package.mjs --check`（§1.3 表一致性）+ 上传 `coverage/` 产物（`if: always()`，定位摆动用，issue #642） |
+| R10 覆盖率门禁 | 12、13、21 | `npm run test:coverage`（四项全局阈值 + `check-coverage-inflation.mjs` 虚高自检 + `coverage-by-package-floors.mjs` **按包地板**，见 §1.3.1）+ `coverage-by-package.mjs --check`（§1.3 表一致性）+ 上传 `coverage/` 产物（`if: always()`，定位摆动用，issue #642） |
 | R11 文档现状标签 | 6 | `check-doc-status-labels.mjs` |
 | R12 提交规范 | —— | **有意不设机器门禁**（约定式提交 + PR 评审；提交信息语义无法机器判定） |
 | R13 纯函数层 | 1（`prelint:ci` 钩子） | `check-pure-modules.mjs` + `scripts/pure-modules.json`；规范口径见 [CODE_TAXONOMY.md](./CODE_TAXONOMY.md) |
@@ -790,6 +873,8 @@ CI 第 13 步天然会跑到它，而且**不需要改 `.github/workflows/`**（
   虚高文件照样虚高；还会让"新文件没测试"不再可见（那正是当初加 `include` 要防的事）。
 - **方案 B（#594 的按包 / 按文件阈值）**：在虚高读数上设阈值 = **把虚高冻结成"不许下降"的基线**，
   反而掩盖问题；它应当在本条（读数可信）之后独立推进。
+  ✅ **已完成**：issue #594 已在本条修好读数（#667 / #693）之后落地为
+  `scripts/coverage-by-package-floors.mjs`（按包地板，不是按文件阈值），见 §1.3.1。
 - **方案 D（修映射链）**：唯一治本，所以选它（落地物见上）。
 
 另：`scripts/coverage-by-package.mjs` 的"文件"列以 `lines.covered > 0` 判"文件已覆盖"，
@@ -1687,8 +1772,9 @@ node scripts/check-layer-deps.mjs         # R1（第 8 步）
 node scripts/check-strict-dirs.mjs        # R6（第 10 步）
 node scripts/check-strict-packages.mjs    # R6（第 11 步）
 node scripts/check-layer-direction.mjs    # R1（第 12 步）
-npm run test:coverage    # 全量单元测试 + 覆盖率门禁（阈值与现状见 §1.3，第 13 步）
+npm run test:coverage    # 全量单元测试 + 覆盖率门禁（四项阈值 + 虚高自检 + 按包地板，阈值与现状见 §1.3 / §1.3.1，第 13 步）
 node scripts/coverage-by-package.mjs --check   # §1.3 覆盖率表一致性（第 14 步）
+node scripts/coverage-by-package-floors.mjs    # §1.3.1 按包地板（已含在 `npm run test:coverage` 末尾，这里供单独复跑）
 # 两次覆盖率产物的逐行差异（issue #642）：产物在 coverage/ 下，CI 上从 run 的 artifact 下载
 node scripts/coverage-diff.mjs <A>/coverage-final.json <B>/coverage-final.json --package feng3d
 npm run test:run         # 只要测试结果、不要覆盖率门禁时用这个
