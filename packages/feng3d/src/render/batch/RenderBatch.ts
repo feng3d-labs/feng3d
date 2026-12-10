@@ -259,8 +259,6 @@ function compareSortKey(
 ): number
 {
     if (left === right) return 0;
-    if (left === undefined) return -1;
-    if (right === undefined) return 1;
 
     return context.rank(kind, left) - context.rank(kind, right);
 }
@@ -288,7 +286,7 @@ export const renderGeometrySortPlugin: RenderSortPlugin = {
 };
 
 /**
- * 按渲染状态首次出现顺序排序；缺失状态排在已声明状态之前。
+ * 按渲染状态首次出现顺序排序；缺失状态排在已声明状态之后。
  */
 export const renderStateSortPlugin: RenderSortPlugin = {
     name: 'state',
