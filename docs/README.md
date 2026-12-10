@@ -38,6 +38,7 @@
 - [SKINNING.md](./SKINNING.md) — 蒙皮
 - [FLOATING_ORIGIN.md](./FLOATING_ORIGIN.md) — 大坐标场景的精度方案（eye-relative / floating origin / F64 取舍与已知限制）
 - [FOG_OF_WAR.md](./FOG_OF_WAR.md) — 战争迷雾核心（网格三态 / 射线可见性 / 阵营隔离，issue #119）
+- [BEHAVIOR_TREE.md](./BEHAVIOR_TREE.md) — 行为树核心（节点类型 / 三态语义 / 断点续跑 / JSON 构建与编辑器预留，issue #49）
 
 ### 我要改代码 / 跑门禁
 
