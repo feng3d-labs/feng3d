@@ -92,6 +92,9 @@ export class EditorView
     /** 每帧渲染回调（`start()` / `stop()` 配对） */
     #frame: (() => void) | null = null;
 
+    /** 设备不可用的降级提示是否已记录（恢复后复位，避免每帧刷屏） */
+    #deviceLostLogged = false;
+
     /**
      * @param canvas 宿主画布
      */
@@ -250,7 +253,24 @@ export class EditorView
             // 尺寸恢复后下一帧照常提交（`viewLogic.update` 会把新尺寸同步回响应式源）。
             if (!this.#hasRenderableCanvas()) return;
 
-            this.#webgpu?.submit(this.viewLogic.submit);
+            // WebGPU 设备丢失 / 重建中：暂停提交并在**首次**给出降级提示（issue #154）。
+            // 设备丢失后继续提交只会每帧失败一次，形成错误风暴；`WebGPU` 会在后台
+            // 自动重建，重建完成后 `deviceLost` 变回 false，这里随即恢复提交。
+            const webgpu = this.#webgpu;
+            if (!webgpu) return;
+            if (webgpu.deviceLost)
+            {
+                if (!this.#deviceLostLogged)
+                {
+                    this.#deviceLostLogged = true;
+                    console.error('[EditorView] WebGPU 设备不可用（已丢失或重建中），已暂停提交；设备恢复后自动继续。');
+                }
+
+                return;
+            }
+            this.#deviceLostLogged = false;
+
+            webgpu.submit(this.viewLogic.submit);
         }
         catch (e)
         {
@@ -299,6 +319,8 @@ export class EditorView
     async captureFrame(): Promise<ReadPixels>
     {
         if (!this.#webgpu) throw new Error('编辑器 WebGPU 尚未初始化完成，请稍后重试');
+        // 设备丢失期间不读回：读回的只会是上一帧或失败纹理，静默返回反而会误导调用方。
+        if (this.#webgpu.deviceLost) throw new Error('WebGPU 设备不可用（已丢失或重建中），暂时无法截帧');
 
         const canvas = typeof this.canvas === 'string'
             ? document.getElementById(this.canvas) as HTMLCanvasElement | null
