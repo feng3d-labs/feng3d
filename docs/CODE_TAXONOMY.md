@@ -2,6 +2,8 @@
 
 > 现状：✅ 分类口径已定，第 ② 类的机器门禁已落地（[check-pure-modules.mjs](../scripts/check-pure-modules.mjs) +
 > [pure-modules.json](../scripts/pure-modules.json)，随根 `package.json` 的 `prelint:ci` 进 CI）。
+> 清单已由 issue #659 从初版扩批到 **16 项 / 96 个 `.ts`**（取数：`node scripts/check-pure-modules.mjs --stats`）；
+> 「值级污染能否静态判定」与「随机 / 时间函数的长期口径」两项评估的结论见 §7.1 / §7.2。
 > 🔶 第 ③ 类的**形态**正在从 class 迁移为工厂函数（issue #653），本文按**职责**而非形态定义它，
 > 因此该迁移不会让本文过时。
 >
@@ -171,6 +173,7 @@ const s_radius = computed(() =>
   与旧实现的报错路径逐字一致。
 
 两者都**不在 R13 判据内**——R13 只拦"依赖响应式与上层包"，不拦随机与诊断。
+长期口径（保留而不是收敛）与重新评估的触发条件见 §7.2。
 
 **可机器执行的判据**：
 
@@ -309,24 +312,108 @@ const s_radius = computed(() =>
 - **反向校验**：登记项必须存在、且其下至少 1 个 `.ts`——清单不会悄悄腐化；
 - 命令：`node scripts/check-pure-modules.mjs`（校验）、`--stats`（打印登记项与扫描面）。
 
-初版清单 **2 项 / 64 个 `.ts`**：
+当前清单 **16 项 / 96 个 `.ts`**（issue #659 扩批；取数以 `node scripts/check-pure-modules.mjs --stats` 为准）：
 
-| 登记项 | 理由 |
+| 登记项 | 粒度 | 理由（核实依据） |
+|---|---|---|
+| `packages/math` | 整包 | Layer 0 纯数值 / 几何运算层，19 个 class 已全部去 class 化（585 个导出函数） |
+| `packages/feng3d/src/core/eyeRelative.ts` | 单文件 | 眼相对变换纯函数（issue #99），只依赖 `@feng3d/math` |
+| `packages/feng3d/src/shaders/tsl` | 整目录（19 个 `.ts`） | 内置 TSL 着色器构建纯函数（#711 / #712）；只 import `@feng3d/tsl`（Layer 2，自身零依赖）与目录内相对模块；构建懒加载、模块顶层不执行（R2） |
+| `packages/feng3d/src/shaders/particleMaterial.ts` | 单文件 | 粒子材质 TSL 着色器构建纯函数；只依赖 `@feng3d/tsl` 与已登记的 `./tsl/uniforms` |
+| `packages/feng3d/src/core/Color3.ts`、`Color4.ts`、`HideFlags.ts`、`RunEnvironment.ts` | 单文件 ×4 | 纯数据接口 / 位掩码与运行环境枚举，零 import；响应式追踪由调用方（第 ③ 类）经 `reactive` 建立，模块自身不知道代理存在 |
+| `packages/feng3d/src/assets/AssetType.ts` | 单文件 | 资源类型枚举（序列化与 UI 的映射键），零 import |
+| `packages/feng3d/src/assets/MD5Anim.ts`、`MD5Mesh.ts` | 单文件 ×2 | MD5 动画 / 网格解析纯函数（`parseMD5Anim` / `parseMD5Mesh` 等），只依赖 `@feng3d/math` 的向量 / 四元数纯函数 |
+| `packages/feng3d/src/cameras/enums/CameraClearFlags.ts`、`light/LightType.ts`、`light/shadow/ShadowType.ts`、`render/data/enums.ts` | 单文件 ×4 | 枚举 / 常量（`CullFace` / `BlendFactor` 等），零 import |
+| `packages/feng3d/src/utils/ObjectViewDefinitions.ts` | 单文件 | 对象视图字段参数（`OAVVector3Param` 等）纯数据接口，零 import |
+
+**为什么整目录与单文件两种粒度并存**：整目录登记要求该目录下**每个** `.ts` 都经核实，新增文件自动纳入判据；
+目录里混有第 ③ 类模块时（如 `packages/feng3d/src/core/`、`animators/`），只能逐个登记单文件——这比"整包跳过"
+更能拦住真实污染，也不会因为一个逻辑文件把整目录挡在门外。`scripts/pure-modules.json` 的 `note` 里写了这条。
+
+**扩批的逐项核实方法**（每一项都做了，不是抽样）：
+
+1. **直接依赖**：列出登记项的全部 import 说明符（静态 `import` / `export ... from` / `import = require` / 动态 `import()` / `require()`）；
+2. **间接依赖**：对登记项做**相对 import 闭包**扫描，闭包内不得出现 `forbidden` 说明符——`shaders/tsl` 的闭包只到
+   `@feng3d/tsl`（该包零依赖），`particleMaterial` 的闭包到 `./tsl/uniforms`（已登记），MD5 解析的闭包到 `@feng3d/math`；
+3. **值级**：参数 / 返回值 / 字段里不出现响应式或代理类型；新登记项的**代码**里零 `reactive` 引用（只有 `Color3` / `Color4`
+   的注释说明"由调用方 reactive 驱动"，模块自身零 import）；
+4. **副作用**：新登记项无 `console` / 定时器 / DOM / `globalThis` / `Math.random`（math 的随机例外见 §7.2）；
+5. **门禁改坏即红**：对"整目录"与"单文件"两种粒度各注入一次 `import { toRaw } from '@feng3d/reactivity'`，
+   门禁均 exit 1 并报到具体文件行号；还原后 exit 0（演示见 issue #659 的 PR 正文）。
+
+**本轮明确未登记（及理由）**——"未登记"不等于"判定它不纯"，而是它不属于第 ② 类：
+
+| 未登记位置（示例） | 理由 |
 |---|---|
-| `packages/math` | Layer 0 纯数值 / 几何运算层，19 个 class 已全部去 class 化（585 个导出函数） |
-| `packages/feng3d/src/core/eyeRelative.ts` | 眼相对变换纯函数（issue #99），只依赖 `@feng3d/math` |
+| `core/` 的 `Object3D` / `Entity` / `Container` / `Renderable` / `View` / `MeshRenderer` / `Script` / `TransformLayout` / `Mouse3DManager` / `GetByPath` / `EventHooks` / `Prefab` / `Ref` / `BoundingBox` / `RayCastable` | 第 ③ 类逻辑：直接依赖 `@feng3d/reactivity`（多数还依赖 `@feng3d/webgpu`） |
+| `animators/` 的 `MorphMeshRenderer` / `Skeleton` / `SkinnedMeshRenderer` / `BoneAttachment` | 同上：响应式 + 渲染边界 |
+| `core/CodedError.ts`、`core/Validate.ts` | 模块级可变计数 / 开关 + `console` / `process.env`：诊断与边界，不是第 ② 类——登记它会把"引用透明"混进"依赖纯度"判据 |
+| `utils/Ticker.ts`、`utils/Stats.ts`、`utils/ImageUtil.ts`、`Menu.ts`、`render/renderer/MouseRenderer.ts` | 定时器 / DOM / 模块级可变注册表 / 单例：第 ④ 边界或第 ③ 系统 |
+| `animation/AnimationClip.ts`（`extends EventEmitter`）、`animation/PropertyClip.ts`（`console.error` 诊断） | 行为载体 / 诊断输出 |
+| `utils/FunctionWarp.ts`、`utils/RegExps.ts`、`utils/Uuid.ts` | 模块级 `new` 单例（R2 冻结基线）；`Uuid` 还依赖随机源——先把 R2 存量与随机口径分开，见 §7.2 |
+| `test/webgpu-stub.ts` | 测试桩，不属于引擎运行时代码 |
 
 ---
 
-## 7. 已知局限（如实写下，不假装彻底）
+## 7. 已知局限与两项评估（issue #659）
+
+> 本节把**现状局限**与 issue #659 要求的两项**评估结论**分开写：局限是"现在查不到什么"，
+> 评估是"能不能补、值不值得补"。评估只给结论与依据，不实现静态分析（本轮不扩大门禁的判据面）。
 
 | 局限 | 说明 |
 |---|---|
-| **漏登记无法自动发现** | "一个模块该不该是纯函数"没有客观状态可推断（不像 R6 的 strict 开关写在 `tsconfig.json` 里）。新增纯函数模块必须**手工登记**，补强只能靠 code review |
-| **值级污染类型系统看不见** | 代理经变量传递后，`fn(proxy)` 与 `fn(raw)` 编译结果一样。责任闭环：纯函数层靠"不 import reactivity"自证，调用方靠 §8.6 + `no-reactive-argument` 保证 |
-| **高阶回调是暗门** | `sort(cmp)` / `forEach(fn)` 这类若回调内部读代理，纯函数被间接污染，静态判据查不到。约定位：纯函数层不接收回调，或要求纯回调 |
-| **随机 / 时间不进判据** | `Math.random()` 等是 math 的**有意现状**（与旧 class 逐字一致），强行禁止会误伤合法的 `*Random` 工具函数 |
+| **漏登记无法自动发现** | "一个模块该不该是纯函数"没有客观状态可推断（不像 R6 的 strict 开关写在 `tsconfig.json` 里）。新增纯函数模块必须**手工登记**，补强只能靠 code review。评估见 §7.1 |
+| **值级污染类型系统看不见** | 代理经变量传递后，`fn(proxy)` 与 `fn(raw)` 编译结果一样。责任闭环：纯函数层靠"不 import reactivity"自证，调用方靠 §8.6 + `no-reactive-argument` 保证。评估见 §7.1 |
+| **高阶回调是暗门** | `sort(cmp)` / `forEach(fn)` 这类若回调内部读代理，纯函数被间接污染，静态判据查不到。约定：纯函数层不接收"会读代理"的回调。评估见 §7.1 |
+| **随机 / 时间不进判据** | `Math.random()` 等是 math 的**有意现状**（与旧 class 逐字一致），强行禁止会误伤合法的 `*Random` 工具函数。长期口径见 §7.2 |
 | **分类单位是声明不是文件** | §4 要求数据与逻辑同文件，所以门禁只能按声明判定；"文件级分类"与既有规范冲突 |
+
+### 7.1 值级污染的静态可判性：**零误报下不可判**
+
+**结论**：代理经变量传进纯函数这件事，用静态分析**判不出来**；能判的只有"模块边界"与"标记形式"，
+而标记形式要先做一次目录迁移，本轮**不实施**，只登记为候选项。
+
+| 候选方向 | 可判性 | 依据 / 代价 | 本轮结论 |
+|---|---|---|---|
+| **值级**（看签名或实参是不是代理） | ❌ 不可判 | `reactive()` 的代理与原始对象在类型层**同构**（都是 `readonly` 形状），`fn(proxy)` 与 `fn(raw)` 的 AST 与类型完全相同；reactivity 又明确不提供 `markRaw` / 品牌类型（§8.7），没有可判别的类型标记 | 不做。责任闭环维持："纯层不 import reactivity"自证 + 调用方 §8.6 / `no-reactive-argument` 收口 |
+| **目录 / 后缀标记**（如 `pure/`、`*.pure.ts`） | ✅ 可判（但需先迁移） | 可做**双向校验**：标记目录下的 `.ts` 必须全部登记；清单里的每一项必须落在标记目录。代价：本仓分类单位是**声明**不是文件（§1，数据与逻辑同文件），要先把纯函数模块搬进标记目录，并同步相对 import / 构建入口 | 不实施。前置条件（目录迁移）与判据形状已写清；收益要在"纯层模块多到 review 看不过来"时才成立 |
+| **清单反向补全**（自动发现"该登记却没登记"） | ❌ 不可判（无客观状态） | 与 R6 不同：strict 是 `tsconfig.json` 里的一个开关，可读；"这个模块想不想纯"没有任何配置文件承载，只能由人判断 | 维持"手工登记 + review"，`pure-modules.json` 的 `note` 已如实写明这是边界而不是缺陷 |
+| **高阶回调**（禁止纯层接收函数类型参数） | ❌ 会大面积误伤 | 纯层只看得到自己的函数体，看不到调用方传入的回调；零误报只能靠"禁止函数类型参数"，而**登记面内已有 15 处**（8 个不同声明位置，含重载重复）：`packages/math/src/bezier/equationSolving.ts` 的求根回调 `f: (x) => number`、`packages/math/src/geom/triangleGeometry.ts` 的 `compare` 等——机械禁止会直接误伤合法的数值算法 | 不做。维持约定"纯回调"，靠 review |
+| **"只判新增"的最小形态**（存量冻结成基线，新增函数类型参数即失败） | ✅ 可实现 | 与 R2 `check-toplevel-new` 同一套路：把现存 15 处冻结，新增即失败。但要为 15 处建基线、且只覆盖"新增"；没有实际的回调污染事故支撑这笔维护成本 | 暂不立项。若未来出现一次真实的"纯层回调读代理"事故，按这条立项 |
+
+**一句话判据**：R13 的机器执行者是**依赖纯度**（模块不 import 什么），不是**引用透明**（函数是否读代理）。
+值级污染属于后者，责任在调用方的边界（第 ③ 类）与 code review。
+
+### 7.2 随机 / 时间函数：**保留，不进判据**
+
+**结论**：保留 `Math.random()` 与 `console.error` 为**显式例外**，不收敛进 R13 判据；
+重新评估的触发条件写在下面。三选一（保留 / 收敛 / 分批）中的答案是**保留**。
+
+**现状（机器可核）**：
+
+- `Math.random()`：`packages/math` 的 15 个导出 `*Random` 函数（`vec2Random` / `vec3Random` / `vec4Random` /
+  `color4Random` / `eulerRandom` / `mat4Random` / `planeRandom` / `quatRandom` / `tri3Random` 等），
+  以及 `minMaxCurveGetValue(minMaxCurve, time, randomBetween = Math.random())` 这类**缺省参数即随机源**的形态；
+- `console.error`：`packages/math/src/geom/matrix4x4.ts` 的"无法获取逆矩阵"与"错误旋转顺序"两处诊断；
+- 登记面内**没有任何时间函数**（`Date.now` / `performance.now` / 定时器）；时间读只出现在未登记的
+  `utils/Ticker.ts`（第 ④ 类边界）。
+
+**为什么保留**：
+
+1. 它们是**非确定性纯函数**：没有外部状态、没有依赖方向问题，只是"同输入不同输出"；R13 判据是**依赖纯度**，
+   随机与诊断不构成对 reactivity / 上层包的依赖；
+2. **调用次数与顺序是既有行为**的一部分（math 去 class 化时逐字保留，见
+   [MATH_PURE_FUNCTIONS_MIGRATION.md](./migrations/MATH_PURE_FUNCTIONS_MIGRATION.md)），收掉会破坏依赖固定随机序列的用例；
+3. 收掉也**不会让门禁更能拦真问题**：真正的风险是"纯层读了代理"，与随机无关；强行禁止只会制造
+   "为了过门禁而把随机搬到第 ③ 类"的假迁移。
+
+**长期口径（保留的边界）**：
+
+- 例外只针对"函数内部产生随机值 / 打印诊断"，**不构成**"纯层可以读时间、读全局"的通行证——纯层的入参 / 返回值
+  仍然必须是干净纯数据；
+- 新增代码推荐"随机源参数注入"形态（`randomBetween` 就是范本），这样需要可复现时调用方传固定值即可；
+- **触发重新评估的条件（任一）**：① 视觉回归或单测出现随机不稳定；② 需要 Node / SSR 下可复现；
+  ③ 纯层引入时间读（`Date.now` / `performance.now`）。届时按"注入随机源 / 时间源"改造，而不是简单禁止。
 
 ---
 
