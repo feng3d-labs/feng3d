@@ -23,7 +23,7 @@ import { WebGPU } from '@feng3d/webgpu';                      // GPU 执行
 | **光源与阴影** | `DirectionalLight`、`PointLight`、`SpotLight`、`LightType`、`ShadowType`、`LightPicker` |
 | **几何体** | `Geometry`、`CustomGeometry`、`GeometryUtils`、`PointGeometry`、`SegmentGeometry`；内置体元：`Cube` / `Sphere` / `Plane` / `Quad` / `Cylinder` / `Cone` / `Capsule` / `Torus` |
 | **材质** | `Material`（虚类基接口，不预设字段；子类各自声明 uniforms / renderPipeline / sampler / textureView 并经 `MaterialMap` 纳入联合类型）、`ColorMaterial`、`TextureMaterial`、`NormalMaterial`、`PointMaterial`、`SegmentMaterial`、`StandardMaterial`、`DebugShadowMapMaterial`、`ProjectedShadowMaterial`（平面投影阴影，复刻 three.js ShadowMesh） |
-| **渲染器** | `ForwardRenderer`、`ShadowRenderer`、`OutlineRenderer`、`WireframeRenderer`；渲染数据 `Index` / `Uniform` / `enums` |
+| **渲染器** | `ForwardRenderer`、`ShadowRenderer`、`OutlineRenderer`、`WireframeRenderer`；渲染数据 `Index` / `Uniform` / `enums`；批处理计划 `RenderBatch`（issue #128 阶段 1，详见 [渲染数据合并文档](./docs/render-batching.md)） |
 | **拾取** | `Raycaster`（含层级包围盒剔除）、`ScenePickCache`（编辑器用）、`Mouse3DManager`（游戏侧鼠标拾取）、`RayCastable` |
 | **动画** | `Animation`、`AnimationClip`、`PropertyClip`；骨骼 `Skeleton`、`SkinnedMeshRenderer` |
 | **控制器** | `FPSController`、`OrbitControls`、`HoverController`、`LookAtController`、`ControllerBase` |
@@ -160,7 +160,7 @@ src/
 ├── geometry/         # Geometry / CustomGeometry / GeometryUtils
 ├── primitives/       # Cube / Sphere / Plane / Quad / Cylinder / Cone / Capsule / Torus
 ├── materials/        # Material 与各内置材质
-├── render/           # data/（Index / Uniform / enums）+ renderer/（Forward / Shadow / Outline / Wireframe）
+├── render/           # batch/ 批处理计划 + data/（Index / Uniform / enums）+ renderer/（Forward / Shadow / Outline / Wireframe）
 ├── pick/             # Raycaster
 ├── controllers/      # FPS / Orbit / Hover / LookAt
 ├── animation/        # Animation / AnimationClip / PropertyClip
