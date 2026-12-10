@@ -72,6 +72,9 @@ export default {
         "Basic",
         "DashedLine",
     ],
+    "trail": [
+        "TrailRendererTest",
+    ],
     "particlesystem": [
         "ParticleBasicTest",
         "ParticleAdditiveTest",
