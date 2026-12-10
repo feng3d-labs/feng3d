@@ -40,6 +40,9 @@ export * from './math/ImprovedNoise';
 // 曲线
 export * from './curves/NURBSCurve';
 
+// 程序化生成（issue #130：自动生成树）
+export * from './procedural/TreeGenerator';
+
 // 模型加载器
 export * from './loaders/STLLoader';
 export * from './loaders/OBJLoader';

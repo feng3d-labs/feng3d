@@ -95,6 +95,7 @@
 | [TASK_SCHEDULER.md](./TASK_SCHEDULER.md) | 执行者 | 分帧多任务调度：两种任务形态、预算语义、与 `View` 每帧更新对接、限制（issue #57 阶段 1） |
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |
 | [TOON_SHADING.md](./TOON_SHADING.md) | 理解者/执行者 | 卡通渲染用法、参数表、色阶算法与阶段 1 限制 |
+| [TREE_GENERATOR.md](./TREE_GENERATOR.md) | 理解者/执行者 | 程序化树生成：参数、确定性、复杂度与阶段 2 边界 |
 | [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) | 决策者 | 物理引擎选型 |
 | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
