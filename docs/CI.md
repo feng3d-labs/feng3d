@@ -470,7 +470,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 
 | # | 步骤 | 命令 | 规范 | 拦什么 |
 |---|---|---|---|---|
-| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-doc-stale-assertions.mjs`（文档形态 / 计数断言：math README 示例类型检查 + 真跑输出比对、marker 计数与脚本实测一致、API_MIGRATION 形态表自洽，issue #604）→ `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（22 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）→ `check-package-counts.mjs`（包数量写死数字：现状断言比对 `packages/` 实测 + 未登记表述扫描 + 不可换算位置禁写死，issue #593）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
+| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-doc-stale-assertions.mjs`（文档形态 / 计数断言：math README 示例类型检查 + 真跑输出比对、marker 计数与脚本实测一致、API_MIGRATION 形态表自洽，issue #604）→ `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（22 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）→ `check-duplicate-implementations.mjs`（重复实现 / 孤儿副本，issue #596，判据见 §2.1.3）→ `check-package-counts.mjs`（包数量写死数字：现状断言比对 `packages/` 实测 + 未登记表述扫描 + 不可换算位置禁写死，issue #593）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
 | 2 | 文档相对链接 | `node scripts/check-docs-links.mjs` | ——（文档，非 R 编号） | 仓库内相对链接失效即失败（外链与页内锚点不查） |
 | 3 | effect 盘点 | `node scripts/check-effect-inventory.mjs` | R5 | `EFFECT_INVENTORY.md` 与实际 `effect(` 调用点**按文件比对数量**，脱节即失败 |
 | 4 | 模块级副作用 | `node scripts/check-module-side-effects.mjs --strict` | R2 | **AST 判据**（issue #614；与第 17 步共用 `scripts/r2-module-scope.mjs`）——模块顶层 / 类 **`static` 字段与 `static` 块** / **模块级调用回调**（含**顶层 IIFE**、多行声明、对象字面量、缩进的顶层块）里的：① 缓存创建（空参 / 只有泛型实参的 `new Map/WeakMap/Set/WeakSet()`，外加**项目自有**的 `new ChainMap()`——`ChainMap` 是 webgpu 的链式字典、不套空参限制）；② 启动型调用（定时器 / rAF / ticker 启动）；③ `globalThis` 写入；④ **模块顶层读取未声明的宿主全局**（`GPUBufferUsage` / `GPUTexture` / `self` / `document` 等，issue #631——黑名单 `HOST_GLOBALS` 实测生成、`typeof` 守卫放行、类型位置 / 属性名 / 文件内同名绑定排除、应用层整类豁免，见下）。**新增即失败**（已实测的存量按 `scripts/toplevel-new-baseline.json` 冻结放行）；应用入口按 `ENTRY_FILES` 清单**整类**豁免 |
@@ -956,6 +956,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 | `check-register-logic-factory.mjs`（第二批） | 各包 `src`/`test` + `examples/src` + `test` 下 TS 文件数（#653） | ≥ 1 |
 | `check-examples-imports.mjs`（第四批） | html 入口页数（根级 `*.html` + `src/**/*.html`）；html 引用到的**可解析**脚本入口数 | 两者都 ≥ 1（0 个时 `problems` / `entries` 同时为空 → 打印「检查通过」） |
 | `check-package-counts.mjs`（issue #593） | `packages/` 下的包数；`SCAN_FILES` 文件数；扫到的「N 个包」表述数 | 包数 ≥ 20；文件数 ≥ 6；表述数 ≥ 8（自带阈值，与 `scan-volume.mjs` 同思路、未接它）——扫描根改名 / 正则写坏时判据会平凡通过 |
+| `check-duplicate-implementations.mjs`（issue #596） | `packages/*/src` 下实际扫到的源码文件数 | ≥ 1（空集合会让判据 3 / 4 平凡通过） |
 
 - 公共判据 `scripts/scan-volume.mjs`：`describeScanVolume`（纯函数）+ `assertScanVolume`（不达标即 exit 1）。
   阈值优先表达「**应为正数**」（`min` 默认 1），**不写死具体数字**——具体数字会随仓库变大而过期；
@@ -975,7 +976,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
   `check-register-logic-factory.mjs`（#653 的工厂形态，已有判据自检、无扫描量自证）；
 - **第四批（本批）补上 1 个**：`check-examples-imports.mjs`（示例入口扫描）。它的「入口数」断言刻意排在
   `problems` 为空时才跑——否则「html 引用的脚本不存在」会被扫描量自证抢先盖住，读者看到的就不是真原因；
-- **仍欠账**：全仓现 **48 个** `check-*.mjs`，已接扫描量自证的 **12 个**；其余约 36 个尚未逐条核实
+- **仍欠账**：全仓现 **51 个** `check-*.mjs`，已接扫描量自证的 **13 个**；其余约 38 个尚未逐条核实
   是否存在同类空集合分支（全量清单见 issue #652）。
 
 #### 做法 4：退出码回归（临时仓库 + `spawnSync`）
@@ -995,6 +996,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 | `check-layer-deps.mjs`（第二批） | 干净依赖图 / math 依赖 `@feng3d/objectview` / feng3d 反向依赖上层扩展 / 上层扩展缺 `feng3d` 声明 | 干净 exit 0；三处倒置都 exit 1 |
 | `check-pure-modules.mjs`（第二批） | 干净登记项 / `import @feng3d/reactivity` / 清单登记项不存在 | 干净 exit 0；依赖命中与清单腐化都 exit 1 |
 | `check-doc-status-labels.mjs`（第二批） | 合法标签 / 章节缺标签 / 全文无 `## ` 章节 | 干净 exit 0；两类判据命中都 exit 1 |
+| `check-duplicate-implementations.mjs`（issue #596） | 根 `src/` / 同名 feature 文件 / 白名单 / 孤儿目录 / barrel 误报 / 同内容警告与 `--strict-identical` / `--self-test` / `--root` 非仓库根 | 根 `src/`、同名重复、孤儿目录、同内容超阈值都 exit 1；正常树、白名单、barrel 同名 exit 0；`--root` 指向非仓库根 exit 1 |
 
 **第三批（issue #652 收尾）**：补上 R1 三件套里**唯一仍 0 覆盖**的 `check-feng3d-barrel-exports.mjs`
 （判据单测 / 内联自检 / 退出码 / 扫描量自证四类都没有）。新增 `scripts/test/feng3dBarrelExports.spec.ts`（8 条）：
@@ -1068,8 +1070,8 @@ math README 示例抽取（注释剥离、期望输出）、API_MIGRATION §9 �
   （8 条真实子进程用例），本批只核对覆盖、不重复补；
 - **破坏性验证（第二批实测）**：分别把 `if (toLevel > fromLevel)` 与 `if (forbidden[specifier])`
   改成恒 `false`（各一处改动），对应判据单测与退出码用例**各红 2 条**（`31 通过 / 2 失败`），恢复后回到 `33 通过 / 0 失败`。
-- **仍欠账**：全仓 `check-*.mjs` 现 **48 个**，有退出码回归的 **17 个**（第一批 3 + 第二批 4 +
-  `check-imperative-construction` + 第四批 9）；其余 **31 个**仍是「顶层执行」结构，判据写错依旧可能
+- **仍欠账**：全仓 `check-*.mjs` 现 **51 个**，有退出码回归的 **18 个**（第一批 3 + 第二批 4 +
+  `check-imperative-construction` + 第四批 9）；其余 **33 个**仍是「顶层执行」结构，判据写错依旧可能
   静默全绿。第四批之后剩下的大头是**活体验收类**（`check-editor-host*` / `check-bridge-*` /
   `check-editor-boot` / `check-runtime-artifact` 等）：它们跑真宿主、真产物，「改坏即红」只能靠临时
   改坏生产代码，需要另定做法（目前只有 `gates:host` 在 CI 上跑真实行为）。
@@ -1135,6 +1137,69 @@ math README 示例抽取（注释剥离、期望输出）、API_MIGRATION §9 �
    **"它不是错的"也是一个结论，同样需要证据。**
 3. **凡阈值，按干净检出的读数定**（宁低勿高），并在输出 detail 里写明基准
    （例如 `58 份 .md（仓库内，不含 tmp/）`），让下一次读日志的人立刻看出按什么定的。
+
+### 2.1.3 重复实现 / 孤儿副本门禁（issue #596）
+
+**背景**：仓库根目录 `src/` 是搬家遗留的孤儿副本。`d160dd221` 把 `src/*` 移到 `packages/feng3d/src` 后，
+`f4f28533e` 合并 GitHub master 时按「保留两侧」解决冲突，把整套旧 `src/`（426 files / 63253 insertions）
+又带了回来；它不在 `workspaces` 里，不被 lint / 类型检查 / 构建 / 测试覆盖，全仓也没有引用，却安静存在了两个月。
+一次性删除与迁移核对记录见 issue #595，本门禁负责**防复发**：同一个 feature 不允许保留第二份副本。
+
+**判据**（`scripts/check-duplicate-implementations.mjs`）：
+
+| # | 判据 | 判定 |
+|---|---|---|
+| 1 | 根目录不得再出现 `src/` | `<仓库根>/src` 存在即失败（**空目录也失败**，不必等文件入库）；报错附 issue #596 背景与删除方法 |
+| 2 | 一级目录必须是「已知合法目录」或 package 源码 | 仓库根一级目录若含源码文件却不在 `ALLOWED_ROOT_DIRS` 里，报「孤儿源码目录」——典型是 `old-src/` / `legacy/` 这类搬家遗留副本 |
+| 3 | 同名 feature 文件不得同时存在于非包目录与 `packages/*/src` | 比较**父目录名 + 文件名**（如 `math/Vector3D.ts`）与仓库根文件名；命中即失败。`index.*` 这类 barrel 与 `*.d.ts` 声明文件不参与比较（几乎每个包都有 `src/index.ts`，同名是结构常态） |
+| 4 | `packages/*/src` 内不得成片出现内容完全相同的实现 | 对 `.ts/.tsx/.mts/.cts`（≥300 字节，排除 `*.spec.ts` / `*.test.ts` / `*.d.ts` / `index.*`）算 sha256；≤3 组只警告，>3 组或加 `--strict-identical` 才失败（**谨慎，避免误红**） |
+
+判据 2 与 3 的分工：判据 2 管「目录整体就是孤儿」，判据 3 管「目录本身合法、但里面藏了一份与包内同名同路径的实现」
+（例如有人把旧 `src/math/Vector3D.ts` 塞进 `e2e/` 或 `scripts/`）。判据 4 兜「文件名不同、内容逐字相同」的复制粘贴。
+
+**白名单与扩容**（都在脚本顶部的常量里，改一处即可）：
+
+- **合法一级目录** `ALLOWED_ROOT_DIRS`：新增仓库级目录（如 `benchmarks/`）时登记，值必须写中文理由。
+  判据 2 只按目录名判断、不猜测内容；`tmp/` / `coverage/` / `.verify/` 等不入库或产物目录已在清单里，
+  因此**本地临时目录里的副本不算违规**（这是有意的，CI 上也看不到它们）。
+- **允许的同名 / 同内容重复** `DUPLICATE_PATH_ALLOWLIST`：条目形如
+  `{ prefix: 'docs/archive/', reason: '……' }`；`prefix` 以 `/` 结尾按目录前缀匹配，否则按精确文件路径匹配。
+  现有条目是 `docs/archive/`——历史 GLSL 参考样本**有意**按原相对路径归档（AGENTS.md §9），
+  与 `packages/feng3d/src` 同名不是第二份实现。
+- **同内容重复阈值** `IDENTICAL_WARN_LIMIT`（默认 3 组）：超过才失败；`--strict-identical` 可收紧到 1 组即失败。
+- 白名单条目**必须写理由**（自检会断言），且只影响判据 3 / 4；**根目录 `src/` 没有任何豁免**。
+
+**改坏即红（自证方式）**：
+
+- 脚本**每次启动先跑 10 条内置合成样例自检**（`runSelfCheck`），覆盖「正常树 / 根 `src/` / 同名重复 /
+  白名单 / 孤儿目录 / barrel 误报 / 同内容警告 / 同内容超限 / 扫描量自证 / 清单条目自身有效」。
+  任一条不符合预期即 `exit 1`，**不会带着坏掉的判据去扫仓库**；`--self-test` 只跑这一组（不依赖仓库内容）。
+- 退出码回归：`scripts/test/duplicateImplementations.spec.ts`（11 条，临时仓库 + 真实子进程），
+  证明「判据命中 → 真的退出非 0」而不是「只打印一行字」。
+- 手工验证红 / 绿（在真实仓库里即可，验完删除临时目录）：
+
+  ```bash
+  node scripts/check-duplicate-implementations.mjs                 # 正常树 → 0
+  mkdir src && node scripts/check-duplicate-implementations.mjs; rm -rf src   # 根 src/ 回来 → 1（issue #596）
+  node scripts/check-duplicate-implementations.mjs --self-test    # 只验判据本身 → 0
+  ```
+
+  Windows PowerShell 用 `New-Item -ItemType Directory src` / `Remove-Item -Recurse -Force src`。
+- 用 `git archive` / 临时检出验证：`node <仓库>/scripts/check-duplicate-implementations.mjs --root <临时目录>`。
+  `--root` 会拒绝没有 `package.json` 的目录，避免扫错地方却给出绿色结论。
+
+**已知边界**（如实写下，不假装是语义级重复检测）：
+
+- 判据 3 只认「父目录名 + 文件名」相同。同一实现改成不同文件名 / 不同父目录名不会被认出——
+  它守的是 issue #596 那种「整目录搬回来」的常见形态，不是编译器级 clone detection；判据 4 兜内容相同的部分。
+- 判据 3 对「同名但内容不同」也报：同名本身就会误导检索与重构（正是 issue #596 的问题），
+  不是只有逐字相同才算重复实现。
+- 判据只按路径与内容判断，**不判断两份实现是否语义等价**；判据 4 的阈值是为了避免「少量同内容样板」
+  把门禁变成天天误红，超阈值时仍需人工确认后合并实现或登记白名单。
+
+**接线位置**：`package.json` 的 `prelint:ci` 末尾加
+`node scripts/check-duplicate-implementations.mjs`；`ci.yml` **不需要新增步骤**——quality job 第 1 步
+`npm run lint:ci` 会先触发 `prelint:ci`，所以它随 CI 一起跑，本地 `npm run ci` 也覆盖它。
 
 ### 2.2 编辑器 job
 
@@ -1609,7 +1674,7 @@ npm ci
 npm run ci
 
 # 单独跑（括号里是 §2.1 的步骤号）
-npm run lint:ci          # eslint，零警告（含 gates:host 22 条宿主门禁 + check-math-no-class + check-doc-stale-assertions + check-readonly-array-fields + check-pure-modules + check-register-logic-factory）
+npm run lint:ci          # eslint，零警告（含 gates:host 22 条宿主门禁 + check-math-no-class + check-doc-stale-assertions + check-readonly-array-fields + check-pure-modules + check-register-logic-factory + check-duplicate-implementations + check-package-counts）
 npm run lint:examples    # 示例 eslint（examples/src/**/*.ts，零警告，§2.1 第 9 步）
 node scripts/check-examples-imports.mjs   # 示例入口可解析（等价 Vite dev 的依赖扫描）
 node scripts/check-docs-links.mjs         # 文档相对链接（第 2 步）
@@ -1636,6 +1701,8 @@ node scripts/check-doc-stale-assertions.mjs    # 文档形态 / 计数断言防�
 node scripts/check-readonly-array-fields.mjs      # 只读形状：属性 + 数组（§11.1 / §11.6，issue #605 / #625；仅经 prelint:ci）
 node scripts/check-pure-modules.mjs      # R13 纯函数层（仅经 prelint:ci）
 node scripts/check-register-logic-factory.mjs     # registerLogic 只接受工厂函数（issue #653；无独立步骤，只在 prelint:ci 里跑）
+node scripts/check-duplicate-implementations.mjs  # 重复实现 / 孤儿副本（issue #596；无独立步骤，只在 prelint:ci 里跑）
+node scripts/check-package-counts.mjs     # 包数量写死数字（issue #593；无独立步骤，只在 prelint:ci 里跑）
 node scripts/check-bundle-size.mjs        # R9（第 19 步）
 
 # 发布预演（安全，不发布）
