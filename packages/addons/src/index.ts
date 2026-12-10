@@ -49,3 +49,7 @@ export * from './loaders/FBXLoader';
 
 // 网页嵌入查看器（<feng3d-viewer> Web Component，issue #125）
 export * from './viewer';
+
+// 拖尾渲染（issue #7 阶段 1）：TrailRenderer 组件 + 纯逻辑（历史缓冲 / 条带几何）
+export * from './trail/trail';
+export * from './trail/TrailRenderer';
