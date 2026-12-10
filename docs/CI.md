@@ -243,7 +243,11 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
 | `webgpu` | 37.4 | 64/137 | 37.7 | 30.6 | 43.4 |
-| `editor` | 18.8 | 90/192 | 18.9 | 15.3 | 17.3 |
+| `editor` | 19.4 | 94/194 | 19.5 | 16.0 | 17.8 |
+
+> **2026-12-10（issue #120 ObjectView 设置模式批，PR #988）CI 实测**：`editor` 行
+> **18.8 → 19.4**（文件 **90/192 → 94/194**，新增 `src/configs/objectViewSettings.ts` 与
+> `test/objectViewSettings.spec.ts`）。本批只改 `packages/editor` 与文档，全局读数由同一 CI run 复测。
 
 > **2026-12-10（issue #43 事件接线批）CI 实测**：`event` 行 **85.5 → 86.6**（新增目标钩子注册表用例）、
 > `feng3d` 行 **68.8 → 68.9**（文件 **114/129 → 115/130**，新增 `packages/feng3d/src/core/EventHooks.ts`）。
