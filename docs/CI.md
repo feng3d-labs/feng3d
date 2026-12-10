@@ -998,6 +998,12 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 | `check-pure-modules.mjs`（第二批） | 干净登记项 / `import @feng3d/reactivity` / 清单登记项不存在 | 干净 exit 0；依赖命中与清单腐化都 exit 1 |
 | `check-doc-status-labels.mjs`（第二批） | 合法标签 / 章节缺标签 / 全文无 `## ` 章节 | 干净 exit 0；两类判据命中都 exit 1 |
 
+**第三批（issue #652 收尾）**：补上 R1 三件套里**唯一仍 0 覆盖**的 `check-feng3d-barrel-exports.mjs`
+（判据单测 / 内联自检 / 退出码 / 扫描量自证四类都没有）。新增 `scripts/test/feng3dBarrelExports.spec.ts`（8 条）：
+该脚本的 `ROOT` 取自 `import.meta.dirname` 的上一级、`cwd` 驱动不了，所以用例把它**原样复制**进
+`mkdtempSync` 临时仓库再跑真实子进程；覆盖三条判据（未声明导出 / 重复导出 / 声明了却漏出桶）、
+两条白名单反向校验、空桶自证与 `export * as ns` 形态。
+
 临时仓库里要铺的**启动前置**（与判据无关）：`ENTRY_FILES` 的 3 个应用入口
 （R2 两条脚本的 `missingEntryFiles` 反向校验）、空基线，以及 `check-module-side-effects.mjs`
 名单一致性断言要读的两份对侧名单文件——**原样复制**而不是在测试里再写一份，避免测试变成
