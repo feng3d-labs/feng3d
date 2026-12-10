@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { BindingResources, RenderPassDescriptor, RenderPipeline, Sampler, Submit, Texture } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { mat4 } from 'wgpu-matrix';
 
 import { getVolumeWGSL } from './volume.tsl';
@@ -24,7 +24,7 @@ const init = async (canvas: HTMLCanvasElement) =>
         far: 7.0,
     };
 
-    gui.add(params, 'rotateCamera', true);
+    gui.add(params, 'rotateCamera');
     gui.add(params, 'near', 2.0, 7.0);
     gui.add(params, 'far', 2.0, 7.0);
 

@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { BindingResources, Buffer, RenderPass, RenderPassDescriptor, RenderPipeline, Sampler, Submit, Texture } from '@feng3d/webgpu';
 import { ComputePass, ComputePipeline, WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import { getFullscreenTexturedQuadWGSL } from '../../shaders/fullscreenTexturedQuad.tsl';
 import blurWGSL from './blur.wgsl';

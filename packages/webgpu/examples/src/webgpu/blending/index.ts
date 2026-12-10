@@ -1,10 +1,11 @@
 import { reactive } from '@feng3d/reactivity';
 import { BindingResources, CanvasContext, Color, RenderObject, RenderPassDescriptor, RenderPassObject, RenderPipeline, Sampler, Submit, Texture, TextureView } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { mat4 } from 'wgpu-matrix';
 
 import { getBlendingTexturedQuadWGSL } from './texturedQuad.tsl';
+import { updateGUI } from '../gui';
 
 const texturedQuadShader = getBlendingTexturedQuadWGSL();
 
@@ -367,29 +368,6 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         preset: 'premultiplied blend (source-over)',
     };
 
-    // Translates to/from a normalized color value and an 8bit unsigned color value.
-    // This is because dat.gui only edits 8bit unsigned color values but we need normalized color values.
-    class GUIColorHelper
-    {
-        normalizedColor: number[];
-
-        constructor(normalizedColor: number[])
-        {
-            this.normalizedColor = normalizedColor;
-        }
-
-        get value()
-        {
-            return this.normalizedColor.map((v) => Math.round(v * 255));
-        }
-
-        set value(rgb255Color: number[])
-        {
-            this.normalizedColor.forEach(
-                (_, i) => (this.normalizedColor[i] = rgb255Color[i] / 255),
-            );
-        }
-    }
     const constantColor: Color = [0, 0, 0, 0];
     const srcPipeline: RenderPipeline = {
         label: 'hardcoded textured quad pipeline',
@@ -460,9 +438,8 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     const constantFolder = gui.addFolder('constant');
 
     constantFolder.open();
-    constantFolder
-        .addColor(new GUIColorHelper(constant.color), 'value')
-        .name('color');
+    // lil-gui 的数组色值接口直接按 0~1 归一化处理（旧库是 0~255），原 GUIColorHelper 转换层不再需要。
+    constantFolder.addColor(constant, 'color');
     constantFolder.add(constant, 'alpha', 0, 1);
 
     const clearFolder = gui.addFolder('clear color');
@@ -470,7 +447,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     clearFolder.open();
     clearFolder.add(clear, 'premultiply');
     clearFolder.add(clear, 'alpha', 0, 1);
-    clearFolder.addColor(new GUIColorHelper(clear.color), 'value');
+    clearFolder.addColor(clear, 'color');
 
     const dstPipeline: RenderPipeline = {
         label: 'hardcoded textured quad pipeline',
@@ -532,7 +509,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
 
     function render()
     {
-        gui.updateDisplay();
+        updateGUI(gui);
 
         const { srcTexture, dstTexture, srcBindGroup, dstBindGroup }
             = textureSets[settings.textureSet === 'premultiplied alpha' ? 0 : 1];

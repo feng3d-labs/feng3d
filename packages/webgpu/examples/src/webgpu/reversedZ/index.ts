@@ -1,4 +1,4 @@
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import { Mat4, mat4, vec3 } from 'wgpu-matrix';
 

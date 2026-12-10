@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { OcclusionQuery, RenderObject, RenderPass, RenderPassDescriptor, RenderPipeline, Submit } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { mat4 } from 'wgpu-matrix';
 
 import { getSolidColorLitWGSL } from '../../shaders/solidColorLit.tsl';

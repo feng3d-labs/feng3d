@@ -1,4 +1,4 @@
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import atmosphericScatteringSkyWGSL from './atmosphericScatteringSky.wgsl';
 

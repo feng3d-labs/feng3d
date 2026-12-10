@@ -1,4 +1,4 @@
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { getCheckerShaderWGSL } from './checker.tsl';
 
 import { reactive } from '@feng3d/reactivity';
