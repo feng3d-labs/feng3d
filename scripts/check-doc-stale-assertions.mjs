@@ -447,27 +447,34 @@ function typeCheckSnippet(code, problems)
 /**
  * 打包并执行示例，把 stdout 与注释里的期望输出比对。
  *
+ * 用 esbuild 的 **Node API** 而不是 `node node_modules/esbuild/bin/esbuild`：后者在 Linux 上是
+ * 原生 ELF 可执行文件，用 `node` 去跑会报 `SyntaxError: Invalid or unexpected token`（Windows 上
+ * 它恰好是 JS 垫片，所以本机不复现——这是 CI 第一次跑就抓到的跨平台坑）。
+ *
  * @param code 示例代码
  * @param expected 期望输出（已 JSON.parse）
  * @param problems 问题收集数组
  */
-function executeSnippet(code, expected, problems)
+async function executeSnippet(code, expected, problems)
 {
     writeFileSync(SNIPPET_FILE, code, 'utf8');
 
-    const build = runNode([
-        join('node_modules', 'esbuild', 'bin', 'esbuild'),
-        SNIPPET_FILE,
-        '--bundle',
-        '--format=esm',
-        '--platform=node',
-        `--outfile=${BUNDLE_FILE}`,
-        '--log-level=warning',
-    ]);
-
-    if (build.status !== 0)
+    try
     {
-        problems.push(`${MATH_README} 的示例**打包失败**（esbuild exit ${build.status}）：\n${describeRunFailure(build)}`);
+        const { build } = await import('esbuild');
+
+        await build({
+            entryPoints: [SNIPPET_FILE],
+            bundle: true,
+            format: 'esm',
+            platform: 'node',
+            outfile: BUNDLE_FILE,
+            logLevel: 'warning',
+        });
+    }
+    catch (error)
+    {
+        problems.push(`${MATH_README} 的示例**打包失败**（esbuild）：${error?.message ?? error}`);
 
         return;
     }
@@ -574,7 +581,7 @@ export function judgeApiMigrationTable(text)
 /**
  * 主流程。
  */
-function main()
+async function main()
 {
     const problems = [];
 
@@ -628,7 +635,7 @@ function main()
 
             try
             {
-                if (typeCheckSnippet(code, problems)) executeSnippet(code, expected, problems);
+                if (typeCheckSnippet(code, problems)) await executeSnippet(code, expected, problems);
             }
             finally
             {
@@ -668,4 +675,4 @@ function main()
 }
 
 // 入口守卫：只有直接运行本文件才执行；被 scripts/test/ import 时不执行（issue #652 的做法）。
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
