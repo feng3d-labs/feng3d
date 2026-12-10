@@ -316,7 +316,7 @@ const s_radius = computed(() =>
 
 | 登记项 | 粒度 | 理由（核实依据） |
 |---|---|---|
-| `packages/math` | 整包 | Layer 0 纯数值 / 几何运算层，19 个 class 已全部去 class 化（585 个导出函数） |
+| `packages/math` | 整包 | Layer 0 纯数值 / 几何运算层，去 class 化已收口（`export class` 为 0）；导出函数数量随批次变化，不写死，详见 [MATH_PURE_FUNCTIONS_MIGRATION.md](./migrations/MATH_PURE_FUNCTIONS_MIGRATION.md) |
 | `packages/feng3d/src/core/eyeRelative.ts` | 单文件 | 眼相对变换纯函数（issue #99），只依赖 `@feng3d/math` |
 | `packages/feng3d/src/shaders/tsl` | 整目录（19 个 `.ts`） | 内置 TSL 着色器构建纯函数（#711 / #712）；只 import `@feng3d/tsl`（Layer 2，自身零依赖）与目录内相对模块；构建懒加载、模块顶层不执行（R2） |
 | `packages/feng3d/src/shaders/particleMaterial.ts` | 单文件 | 粒子材质 TSL 着色器构建纯函数；只依赖 `@feng3d/tsl` 与已登记的 `./tsl/uniforms` |
