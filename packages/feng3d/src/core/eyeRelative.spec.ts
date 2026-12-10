@@ -1,4 +1,4 @@
-import { mat4Append, mat4Copy, mat4Equals, mat4FromPosition, mat4FromTRS, mat4Invert, mat4SetPerspectiveFromFOV, Matrix4x4Like } from '@feng3d/math';
+import { mat4Append, mat4Copy, mat4Equals, mat4FromPosition, mat4FromTRS, mat4GetPosition, mat4Invert, mat4SetPerspectiveFromFOV, mat4TransformVector4, Matrix4x4, Matrix4x4Like, Vector3Like, Vector4Like } from '@feng3d/math';
 import { describe, expect, it } from 'vitest';
 import { eyeRelativeTranslationError, float32Spacing, makeCameraAtOrigin, makeEyeRelative } from './eyeRelative';
 
@@ -115,4 +115,102 @@ describe('眼相对变换（issue #99）', () =>
 
         expect(relativeSpacing).toBe(0);
     });
+});
+
+/**
+ * 模拟 GPU 上传边界：相机 / 物体都在 1e6~1e7 量级，比较「直接上传世界矩阵」
+ * 与「眼相对上传」在 **f32 量化后**的屏幕空间误差（不依赖 GPU，纯算术）。
+ *
+ * 量化只作用于**上传的矩阵元素**（CPU 侧 f64 → `mat4x4<f32>`），矩阵乘法本身用 f64 计算——
+ * 这样误差来源被隔离为「上传精度」本身，正是 Floating Origin 要解决的问题。GPU 内部的
+ * 逐运算舍入是另一层误差，但它无法抵消世界坐标量级带来的上传损失。
+ */
+describe('眼相对上传的 f32 量化模拟（无 GPU，issue #99）', () =>
+{
+    /** 把矩阵每个元素量化到 f32，模拟 CPU → `mat4x4<f32>` 的上传。 */
+    function uploadAsFloat32(matrix: Matrix4x4Like): Matrix4x4
+    {
+        return {
+            __type__: 'Matrix4x4',
+            elements: Array.from(matrix.elements, (value) => Math.fround(value)),
+        };
+    }
+
+    /** 列向量约定：`clip = VP × (M × [x,y,z,1])`。 */
+    function project(viewProjection: Matrix4x4Like, model: Matrix4x4Like, p: Vector3Like): Vector4Like
+    {
+        const world = mat4TransformVector4(model, { x: p.x, y: p.y, z: p.z, w: 1 });
+
+        return mat4TransformVector4(viewProjection, world);
+    }
+
+    /** 裁剪坐标 → NDC（透视除法）。 */
+    function toNdc(clip: Vector4Like)
+    {
+        return { x: clip.x / clip.w, y: clip.y / clip.w };
+    }
+
+    /** 两个 NDC 点之间的屏幕距离（归一化坐标，1 = 整个屏幕宽度）。 */
+    function ndcDistance(a: { x: number; y: number }, b: { x: number; y: number })
+    {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    /** 构造「相机在 `cameraWorld`、物体在相机前方 10 米、相机看向 -Z」的最小场景。 */
+    function buildScene(cameraWorld: Vector3Like)
+    {
+        const offset = { x: 2, y: 1, z: -10 };
+        const objectWorld = {
+            x: cameraWorld.x + offset.x,
+            y: cameraWorld.y + offset.y,
+            z: cameraWorld.z + offset.z,
+        };
+        const model = mat4FromPosition(objectWorld.x, objectWorld.y, objectWorld.z);
+        const view = mat4FromPosition(-cameraWorld.x, -cameraWorld.y, -cameraWorld.z);
+        const projection = mat4SetPerspectiveFromFOV(60, 1, 0.1, 1e9);
+        // `mat4Append(a, lhs) = lhs × a`；列向量约定下 `VP = P × V`
+        const viewProjection = mat4Append(view, projection);
+        /** 物体本地顶点（米级，远小于世界坐标） */
+        const vertex = { x: 0.5, y: -0.25, z: 0 };
+
+        return { offset, model, viewProjection, vertex };
+    }
+
+    for (const scale of [1e6, 1e7])
+    {
+        it(`世界坐标 ${scale.toExponential()} 处：眼相对后屏幕误差 < 1e-5，直接上传则明显抖动`, () =>
+        {
+            const cameraWorld = { x: scale, y: -scale / 2, z: scale / 3 };
+            const { offset, model, viewProjection, vertex } = buildScene(cameraWorld);
+
+            const exactNdc = toNdc(project(viewProjection, model, vertex));
+
+            // 直接上传世界矩阵：平移量是世界坐标量级，f32 量化后误差可达 0.06（1e6）/ 1（1e7）个世界单位
+            const absoluteNdc = toNdc(project(
+                uploadAsFloat32(viewProjection),
+                uploadAsFloat32(model),
+                vertex,
+            ));
+
+            // 眼相对上传：平移量是「物体到相机的距离」（~10 米）
+            const eyeRelativeModel = uploadAsFloat32(makeEyeRelative(model, cameraWorld));
+            const cameraAtOrigin = uploadAsFloat32(makeCameraAtOrigin(viewProjection, cameraWorld));
+            const eyeRelativeNdc = toNdc(project(cameraAtOrigin, eyeRelativeModel, vertex));
+
+            const absoluteError = ndcDistance(absoluteNdc, exactNdc);
+            const eyeRelativeError = ndcDistance(eyeRelativeNdc, exactNdc);
+
+            // 上传的模型平移量：眼相对 = 物体到相机的距离，而不是世界坐标
+            const absoluteTranslation = mat4GetPosition(uploadAsFloat32(model));
+            const relativeTranslation = mat4GetPosition(eyeRelativeModel);
+            const offsetLength = Math.hypot(offset.x, offset.y, offset.z);
+
+            expect(Math.hypot(absoluteTranslation.x, absoluteTranslation.y, absoluteTranslation.z)).toBeGreaterThan(scale * 0.5);
+            expect(Math.hypot(relativeTranslation.x, relativeTranslation.y, relativeTranslation.z)).toBeCloseTo(offsetLength, 3);
+
+            // 核心结论：眼相对后屏幕误差进入亚像素（< 1e-5），且比直接上传好 1e4 倍以上
+            expect(eyeRelativeError).toBeLessThan(1e-5);
+            expect(absoluteError).toBeGreaterThan(eyeRelativeError * 1e4);
+        });
+    }
 });
