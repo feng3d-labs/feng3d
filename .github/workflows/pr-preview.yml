@@ -17,6 +17,10 @@
 #   2. `workflow_dispatch` 输入 `pr`：**回填**用——给改的文件不在 paths 里的 PR
 #      （例如只改 `scripts/`）补一份预览。回填会检出 `refs/pull/<pr>/head` 并**全量构建**
 #      （engine + webgpu + editor），因为拿不到「本来该构建什么」的可靠判据。
+#      注意：组装用的 `scripts/preview-site.mjs` **一律取 master 版本**——回填检出的是 PR
+#      分支代码，老 PR 分支可能早于该脚本入库（#999~#1003 即如此，run 48586816183 报
+#      `Cannot find module .../scripts/preview-site.mjs`），所以不能用 PR 分支的脚本。
+#      `pull_request` 路径不受影响（它检出的是已含 master 的合并提交）。
 #      回填同样只接受同仓库分支的 PR（避免把 deploy key 暴露给 fork 的代码）。
 #   3. 同一 PR 的旧运行会被 concurrency 取消，预览只保留最新一次构建。
 #
@@ -174,6 +178,35 @@ jobs:
           ref: refs/pull/${{ inputs.pr }}/head
           fetch-depth: 0
 
+      - name: 准备预览组装脚本（回填时取 master 版本）
+        if: ${{ steps.target.outputs.skip != 'true' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            # 回填检出的是 refs/pull/<pr>/head（PR 分支代码），老 PR 分支可能早于
+            # scripts/preview-site.mjs 入库（#999~#1003 即如此）。回填的职责是「用 PR head
+            # 的代码构建产物」，组装逻辑不该跟着 PR head 走——这里一律取 master 版本。
+            git fetch --no-tags origin '+refs/heads/master:refs/remotes/origin/master'
+            if ! git cat-file -e 'origin/master:scripts/preview-site.mjs' 2>/dev/null; then
+              echo "::error::master 上找不到 scripts/preview-site.mjs，无法组装预览"
+              exit 1
+            fi
+            mkdir -p "$RUNNER_TEMP/preview-scripts"
+            script="$RUNNER_TEMP/preview-scripts/preview-site.mjs"
+            git show 'origin/master:scripts/preview-site.mjs' > "$script"
+            echo "回填：组装脚本取自 origin/master（$(git rev-parse --short origin/master)）"
+          else
+            # pull_request 路径行为不变：用本次检出（PR 合并提交，已含 master）里的脚本
+            script="$GITHUB_WORKSPACE/scripts/preview-site.mjs"
+          fi
+          if [ ! -s "$script" ]; then
+            echo "::error::预览组装脚本为空或不存在：$script"
+            exit 1
+          fi
+          echo "PREVIEW_SITE_SCRIPT=$script" >> "$GITHUB_ENV"
+
       - name: 安装依赖
         if: ${{ steps.target.outputs.skip != 'true' }}
         uses: actions/setup-node@v4
@@ -304,7 +337,8 @@ jobs:
           fi
 
           built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          node scripts/preview-site.mjs \
+          echo "使用组装脚本：$PREVIEW_SITE_SCRIPT"
+          node "$PREVIEW_SITE_SCRIPT" \
             --out "$target" \
             --pr "$PR_NUMBER" \
             --sha "$HEAD_SHA" \
@@ -314,8 +348,8 @@ jobs:
             --repo "$GITHUB_REPOSITORY"
 
           # 入口页与 meta.json 由同一份检测逻辑生成，这里复用脚本的 detectApps 输出
-          apps="$(PREVIEW_DIR="$target" node --input-type=module -e \
-            "import { detectApps } from './scripts/preview-site.mjs'; console.log(detectApps(process.env.PREVIEW_DIR).map((app) => app.key).join(' '));")"
+          apps="$(PREVIEW_DIR="$target" PREVIEW_SITE_SCRIPT="$PREVIEW_SITE_SCRIPT" node --input-type=module -e \
+            "const { pathToFileURL } = await import('node:url'); const { detectApps } = await import(pathToFileURL(process.env.PREVIEW_SITE_SCRIPT).href); console.log(detectApps(process.env.PREVIEW_DIR).map((app) => app.key).join(' '));")"
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
           echo "built_at=$built_at" >> "$GITHUB_OUTPUT"
 
