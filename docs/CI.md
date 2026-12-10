@@ -470,7 +470,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 
 | # | 步骤 | 命令 | 规范 | 拦什么 |
 |---|---|---|---|---|
-| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（21 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）→ `check-package-counts.mjs`（包数量写死数字：现状断言比对 `packages/` 实测 + 未登记表述扫描 + 不可换算位置禁写死，issue #593）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
+| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-doc-stale-assertions.mjs`（文档形态 / 计数断言：math README 示例类型检查 + 真跑输出比对、marker 计数与脚本实测一致、API_MIGRATION 形态表自洽，issue #604）→ `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（22 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）→ `check-package-counts.mjs`（包数量写死数字：现状断言比对 `packages/` 实测 + 未登记表述扫描 + 不可换算位置禁写死，issue #593）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
 | 2 | 文档相对链接 | `node scripts/check-docs-links.mjs` | ——（文档，非 R 编号） | 仓库内相对链接失效即失败（外链与页内锚点不查） |
 | 3 | effect 盘点 | `node scripts/check-effect-inventory.mjs` | R5 | `EFFECT_INVENTORY.md` 与实际 `effect(` 调用点**按文件比对数量**，脱节即失败 |
 | 4 | 模块级副作用 | `node scripts/check-module-side-effects.mjs --strict` | R2 | **AST 判据**（issue #614；与第 17 步共用 `scripts/r2-module-scope.mjs`）——模块顶层 / 类 **`static` 字段与 `static` 块** / **模块级调用回调**（含**顶层 IIFE**、多行声明、对象字面量、缩进的顶层块）里的：① 缓存创建（空参 / 只有泛型实参的 `new Map/WeakMap/Set/WeakSet()`，外加**项目自有**的 `new ChainMap()`——`ChainMap` 是 webgpu 的链式字典、不套空参限制）；② 启动型调用（定时器 / rAF / ticker 启动）；③ `globalThis` 写入；④ **模块顶层读取未声明的宿主全局**（`GPUBufferUsage` / `GPUTexture` / `self` / `document` 等，issue #631——黑名单 `HOST_GLOBALS` 实测生成、`typeof` 守卫放行、类型位置 / 属性名 / 文件内同名绑定排除、应用层整类豁免，见下）。**新增即失败**（已实测的存量按 `scripts/toplevel-new-baseline.json` 冻结放行）；应用入口按 `ENTRY_FILES` 清单**整类**豁免 |
@@ -1015,8 +1015,12 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 | `check-strict-dirs.mjs` | R6 | 6 | 白名单内计数、`packages/<pkg>/src` 前缀、跨包同名目录不计入、混合输出、无错误行 |
 | `check-e2e-thresholds.mjs` | R8 | 9 | 中文理由、主集 5 / webgpu 1 的上限、全局默认、0.01 边界、全局缺失 |
 | `check-bundle-size.mjs` | R9 | 8 | 2% 容忍边界（±1 字节）、gzip 维度、缺档、基线缺失、`--report` / `--update` |
-| `check-doc-workflow-refs.mjs` | 文档 / 统计 | 8 | 越界 / 空行引用、`gates:host` 与 `prelint:ci` 条数断言、§2.1 命令空转、两条空转自证 |
+| `check-doc-workflow-refs.mjs` | 文档 / 统计 | 9 | 越界 / 空行引用、`gates:host`（「共 N 条」与「N 条宿主门禁」两种写法）与 `prelint:ci` 条数断言、§2.1 命令空转、两条空转自证 |
 | `check-examples-imports.mjs` | 示例入口 | 5 | 入口页缺失、入口不存在、导出不存在、扫描根为 0、入口数为 0 的扫描量自证 |
+
+**issue #604 追加**：`check-doc-stale-assertions.mjs`（文档形态 / 计数断言）由
+`scripts/test/docStaleAssertions.spec.ts` 守 **15 条**用例——marker 解析 / 计数比对 / 必需键缺失、
+math README 示例抽取（注释剥离、期望输出）、API_MIGRATION §9 形态表自洽、真仓库入口 exit 0。
 
 - 三个新文件按**驱动方式**分组：`gateExitCodesCriteria.spec.ts`（AST 判据族）、`gateExitCodesRoster.spec.ts`
   （名单 / 统计类）、`gateExitCodesStubs.spec.ts`（外部工具桩）；
@@ -1160,7 +1164,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 
 - **只在 CI 路径上跑**：`prelint`（本地 `npm run lint` 用的那个钩子）**没有被改**，所以日常 lint
   不会多花这十几秒；`npm run lint:ci` 与 `npm run ci` 会跑。
-- **失败即停**：`gates:host` 里 20 条用 `&&` 串起来，**第一条失败、后面的就不再执行**——
+- **失败即停**：`gates:host` 里 22 条用 `&&` 串起来，**第一条失败、后面的就不再执行**——
   红了先看是哪一条、修完再推，别把"后面没报错"当成"后面没问题"。
 
 本地实测（Windows + 完整 `node_modules`）：**22 条全绿，总耗时约 32 秒**
@@ -1605,7 +1609,7 @@ npm ci
 npm run ci
 
 # 单独跑（括号里是 §2.1 的步骤号）
-npm run lint:ci          # eslint，零警告（含 gates:host 20 条宿主门禁 + check-math-no-class + check-readonly-array-fields + check-pure-modules + check-register-logic-factory）
+npm run lint:ci          # eslint，零警告（含 gates:host 22 条宿主门禁 + check-math-no-class + check-doc-stale-assertions + check-readonly-array-fields + check-pure-modules + check-register-logic-factory）
 npm run lint:examples    # 示例 eslint（examples/src/**/*.ts，零警告，§2.1 第 9 步）
 node scripts/check-examples-imports.mjs   # 示例入口可解析（等价 Vite dev 的依赖扫描）
 node scripts/check-docs-links.mjs         # 文档相对链接（第 2 步）
@@ -1628,6 +1632,7 @@ npm run build:packages   # 24 个包构建（本地超集；CI 第 16 步只构�
 node scripts/check-toplevel-new.mjs       # R2 其余模块级 new（第 17 步）
 node scripts/check-imperative-construction.mjs   # R3（第 18 步）
 node scripts/check-math-no-class.mjs      # math 数值 / 几何禁 class（无独立步骤，只在 prelint:ci 里跑，issue #964）
+node scripts/check-doc-stale-assertions.mjs    # 文档形态 / 计数断言防腐化（issue #604；math README 示例 tsc + 真跑、marker 计数对脚本实测、API_MIGRATION 形态表自洽；仅经 prelint:ci）
 node scripts/check-readonly-array-fields.mjs      # 只读形状：属性 + 数组（§11.1 / §11.6，issue #605 / #625；仅经 prelint:ci）
 node scripts/check-pure-modules.mjs      # R13 纯函数层（仅经 prelint:ci）
 node scripts/check-register-logic-factory.mjs     # registerLogic 只接受工厂函数（issue #653；无独立步骤，只在 prelint:ci 里跑）

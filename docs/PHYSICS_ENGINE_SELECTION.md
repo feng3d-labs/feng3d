@@ -252,8 +252,9 @@ content/features/featuresDeepDive/physics/ 下 v1/ 与 v2/ 两个子目录）
   不是需要序列化/响应式的场景数据；
 - 强行改用 `@feng3d/math` 纯函数 = 1500+ 处改写 + 物理正确性回归风险，**不划算**。
 
-> 这条与 R3「纯数据声明式」不冲突：R3 判据取自 `scripts/gen-objectview-schema.mjs` 的 84 个
-> **纯数据类名单**，物理内部向量不在其中；`scripts/check-math-no-class.mjs` 的扫描范围
+> 这条与 R3「纯数据声明式」不冲突：R3 判据取自 `scripts/gen-objectview-schema.mjs` 的
+> **纯数据类名单**（数量随产物变化，以 `node scripts/gen-objectview-schema.mjs --check` 输出为准），
+> 物理内部向量不在其中；`scripts/check-math-no-class.mjs` 的扫描范围
 > 也只有 packages/math/src。**但包内私有可变数学层必须写清理由**（本表就是理由）。
 
 ### 6.2 组件层适配（纯数据 + Logic 闭包工厂，issue #674 新范式）

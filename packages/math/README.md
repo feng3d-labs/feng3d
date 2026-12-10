@@ -22,10 +22,14 @@ import type { Vector3 } from '@feng3d/math';
 
 // 数据类型是纯数据 interface：用带 __type__ 的字面量声明，不要 `new`
 const v: Vector3 = { __type__: 'Vector3', x: 1, y: 2, z: 3 };
-const u = vec3From(4, 5, 6); // 新建普通字面量（等价于过去的 new Vector3(4, 5, 6)）
+const u = vec3From(4, 5, 6); // 新建普通字面量（过去的 class 构造已删除）
 
 console.log(vec3ToArray(vec3Cross(v, u))); // [ -3, 6, -3 ]
 ```
+
+> 上面这段示例由 `scripts/check-doc-stale-assertions.mjs` 机器校验（issue #604）：它会删掉注释后
+> 断言示例里没有 `new`、用 `tsc` 类型检查，再打包执行并比对注释里的期望输出 `[ -3, 6, -3 ]`。
+> 改坏示例或输出注释都会让门禁变红。
 
 同一族里 `vec3` 前缀的函数（`vec3Add` / `vec3Lerp` / `vec3Normalized` …）都遵循 `out` 约定：
 末位可选参数既是结果容器也是就地运算目标，省略时新建字面量。完整清单见

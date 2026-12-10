@@ -42,7 +42,7 @@
  *
  * **补充（`MathUtil` 迁移批）**：`packages/polyfill/src/MathUtil.ts` 的 `class MathUtil`
  * 已迁入 `packages/math/src/mathutil.ts` 并纯函数化（`mathUtil*` 前缀），本判据不受影响
- * （`MathUtil` 从来不在写死的 27 个目标类型里），但它让 math 全树的 `export class` 又少 1 个。
+ * （`MathUtil` 从来不在写死的目标类型名单里），但它让 math 全树的 `export class` 又少 1 个。
  *
  * ## 判据口径
  *
