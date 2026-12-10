@@ -406,49 +406,27 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > （#731 实测：一轮里 rebase 了 4 次、改了 5 轮读数，没有一处差异来自该 PR 的改动）。
 > 判据仍在：脚本只把漂移打到 stdout 提醒，`problems`（行覆盖率 / 阈值 / 结构）为空才算通过。
 >
-> **`feng3d` 在 CI 上有 run-to-run 摆动，故该包单独放宽了比对容差**（2026-10-05，`@feng3d/ui` 四批迁移批）：
-> **同一个 commit 的两次 CI run 分别给出 66.4 与 67.1**（run `37256357717` = 66.4、run `37256948216` = 67.1；
-> 两者被测代码完全相同，只差两个文档/脚本文件），本机连续多轮稳定 **67.1**，两次 run 都是
-> 246 个测试文件 / 2805 个用例全过、分母完全相同（92/108 文件）。也就是说**CI 上这个包在 66.4 ~ 67.1 之间摆（0.7），
-> 本机读的是上限**——不是文档腐化，也不是本机/CI 的平台分支差异。该摆动疑似来自 `@feng3d/ui` 的测试所触达的
-> 那批 feng3d 文件里的**时序敏感路径**（帧驱动 / effect 调度：只跑 `packages/feng3d/src` 的测试时 feng3d 是
-> 57.6% / 70 文件，ui 的测试把它抬到 67.1% / 92 文件），**未逐行定位**。
+> **`feng3d` 的 run-to-run 摆动已定位并修复（issue #642）**：历史上同一个 commit 的两次 CI run
+> 曾给出 **66.4 / 67.1（摆动 0.7）**，因此该包临时把比对容差放宽到 **0.8**。CI 现已把
+> `coverage/` 整份上传为 `coverage-<run_id>-attempt<n>` artifact（quality job 最后一步、
+> `if: always()`，见 §2.1 第 21 步），可直接用
+> `node scripts/coverage-diff.mjs a/coverage-final.json b/coverage-final.json --package feng3d`
+> 按语句命中翻转定位到行。
 >
-> 处置：表中这一行写**本机实测值 67.1**（与 `node scripts/coverage-by-package.mjs` 的输出一致），并在
-> `scripts/coverage-by-package.mjs` 的 `PACKAGE_TOLERANCES` 里把 `feng3d` 的容差放宽到 **0.8**
-> （覆盖 0.7 的摆动 + 0.1 的常规抖动）——这样 CI 摆到 66.4 或 67.1 都判绿。**摆动消除后应收回该行。**
-> （上面是**当时**的处置口径；后续几批新用例把读数抬上来了，当前口径见下。）
+> 2026-12-10 对旧 PR #972 的同一 commit（`c43f30e56bebbbaf1c81b0b83df0e145dfc13453`）
+> 重跑并下载 `coverage-48391647978-attempt1` / `coverage-48391647978-attempt2`：
+> 两次均为 **68.756%（4628/6731 行、129 个文件）**，`coverage-diff` 报告**全仓逐语句 0 差异**。
+> 早先本机降并发复测翻转的行落在 `TransformLayout` 的布局重算体与 `Ticker` 的摘除分支，
+> 与帧回调的时序归属一致。
 >
-> ✅ **取证障碍已解除（issue #642，2026-10-17）**：CI 现在把 `coverage/` 整份上传为 artifact
-> ——quality job 的**最后一步**、`if: always()`（失败也传），见 §2.1 第 21 步。定位路径因此变成：
-> 下载同一 commit 两次 run 的产物，跑
-> `node scripts/coverage-diff.mjs a/coverage-final.json b/coverage-final.json --package feng3d`，
-> 它按**语句命中翻转**列出具体行（`coverage-summary.json` 只能给到文件级；两次产物的绝对路径前缀
-> 必然不同，脚本会先归一化成 `packages/<包名>/…` 再比）。
+> 根因放大器是 `TransformLayout.invalidateLayout()` 每次注册新的
+> `ticker.onframe(() => updateLayout())` 包装闭包，而 `dispose()` 用 `updateLayout` 的引用摘除，
+> 按函数身份比对永远摘不掉这些闭包；回调会活到测试进程结束并跨测试文件执行。
+> 现改为可合并的 `ticker.nextframe(updateLayout)` 稳定引用：重复失效只排一帧、`dispose()` 能真正摘除，
+> 同时停止布局 effect 并拒绝释放后的再次失效。回归测试在旧代码上红（dispose 后位置仍从 50/25
+> 被迟到回调改成 52.5/27.5），修复后绿。
 >
-> **本机复测（Windows / threads 池）没能复现 0.7**：同一配置连跑两次，`feng3d` 都是 **68.756（114/129 文件）**，
-> 仅 `particlesystem` 有 1 行随机路径差异；把并发降到 `--maxWorkers=1` 后是 **68.667（-6 行，-0.09 个百分点）**，
-> 翻转的行只有两处：`packages/feng3d/src/core/TransformLayout.ts` 的 **140、175、176、186、187**
-> 与 `packages/feng3d/src/utils/Ticker.ts` 的 **263、264**。这与「时序敏感路径（帧驱动 / effect 调度）」的
-> 假设**方向一致**：`TransformLayout` 的布局重算注册在 `ticker.onframe` 上，回调在 Node 下走
-> `setTimeout(~16.7ms)`，于是它**可能落在另一个测试文件的覆盖率窗口里**——有时算在这个文件、有时算在
-> 那个文件、run 尾部还可能谁都没算上，取决于调度。
->
-> 代码上还有一个**放大器**（静态可核对，与调度叠加）：`TransformLayout` 的 `invalidateLayout()` 每次调用都
-> `ticker.onframe(() => updateLayout(), undefined)` 注册**一个新的包装闭包**，而 `dispose()` 里
-> `ticker.offframe(updateLayout, undefined)` 按函数引用比对、摘不掉包装闭包
-> （`Ticker.removeTickerFunc` 的判据是 `element.func === item.func`）——于是这些帧回调会一直活到测试进程
-> 结束，跨测试文件执行。
->
-> **当前口径（不收回 0.8 容差）**：本机复现不出 0.7、也**不能**声称已消除摆动，所以
-> `PACKAGE_TOLERANCES` 里 `feng3d` 仍保留 **0.8**。表里这一行已按**实测同步到 68.8**：PR #972 的
-> quality job（CI run `48391647978`）实测就是 **68.8 / 114/129**（语句 68.2 / 分支 56.3 / 函数 62.2），
-> 与本机一致——也就是说原值 68.2 是**更早批次的残留读数**（比当前代码低 0.6），不是本机/CI 的平台差异，
-> 这 0.6 此前一直被 0.8 容差兜着。该 run 的产物 `coverage-48391647978-attempt1` 保留 30 天，
-> 可直接作为下一次对比的起点。
-> 下一步（收回 0.8 的条件）：① 用两次 CI artifact 的 `coverage-diff` 结果确认
-> 摆动行是否就是上面这批；② 让帧回调的归属确定——候选是「`invalidateLayout` 只注册一次 + `dispose` 能真摘掉」
-> 或「ui 测试在触发布局后把一帧显式推进到用例结束前」；③ 两项落地后再收回 0.8。
+> 因此 `PACKAGE_TOLERANCES` 中的 `feng3d: 0.8` 已收回默认 **0.5**。
 
 往 80% 走的路径（对应已开的 issue）：补 serialization（#103，已完成）、替换占位测试（#104：objectview / terrain / particlesystem / webgpu）、渲染核心补单测（#105：render / materials / shaders / cameras / light）。**上调阈值时同步改本表与本文件 §1 的基线行**——阈值与现状脱节会让门禁变成噪声。
 
