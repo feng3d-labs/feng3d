@@ -6,8 +6,8 @@ declare module '@feng3d/reactivity'
     }
 }
 
-import { reactive, registerLogic } from '@feng3d/reactivity';
-import { RenderPipeline } from '@feng3d/webgpu';
+import { effect, reactive, registerLogic } from '@feng3d/reactivity';
+import { BlendState, RenderPipeline } from '@feng3d/webgpu';
 import type { Color4 } from '../core/Color4';
 import { getColorShaderWGSL } from '../shaders/tsl/colorMaterial';
 import { Material, MaterialLogic, materialLogic, writeMaterialBase } from './Material';
@@ -51,6 +51,20 @@ export interface ColorMaterial extends Material
      * 也不希望挡住场景的绘制（见 issue #157）。
      */
     readonly depthWrite?: boolean;
+    /**
+     * 可选混合状态（省略时不启用 blend）。
+     *
+     * 材质语义属性（对应 three.js Material.blending/blendSrc/blendDst/blendEquation），
+     * 经响应式修改可运行时切换（pipeline 由 logic 内部监听同步）。
+     * 拖尾这类需要 alpha 渐隐的效果用它开启半透明。
+     */
+    readonly blend?: BlendState;
+    /**
+     * 面剔除方式（缺省 `'back'`，与历史默认一致）。
+     *
+     * `'none'` 为双面渲染，用于 billboard 条带这类朝向随相机变化的几何。
+     */
+    readonly cullFace?: 'back' | 'front' | 'none';
 }
 
 /**
@@ -81,6 +95,7 @@ export function colorMaterialLogic(data: ColorMaterial): ColorMaterialLogic
             u_diffuseInput: { __type__: 'Color4', r: 1, g: 1, b: 1, a: 1 },
         });
     const depthWrite = () => r_material.depthWrite ?? true; // 缺省沿用该材质原默认值（issue #157）
+    const cullFace = () => r_material.cullFace ?? 'back';
 
     // TSL 构建的着色器（首次调用时构建并缓存，见 shaders/tsl/colorMaterial.ts）
     const shaderWGSL = getColorShaderWGSL();
@@ -88,15 +103,32 @@ export function colorMaterialLogic(data: ColorMaterial): ColorMaterialLogic
     const renderPipeline = reactive({
         vertex: { wgsl: shaderWGSL.vertex },
         fragment: { wgsl: shaderWGSL.fragment, targets: [{}] },
-        primitive: { topology: 'triangle-list', cullFace: 'back', frontFace: 'ccw' },
+        primitive: { topology: 'triangle-list', cullFace: cullFace(), frontFace: 'ccw' },
         depthStencil: { depthWriteEnabled: depthWrite(), depthCompare: 'less' },
     }) as RenderPipeline;
+
+    // @过渡 effect：blend → pipeline 派生字段可 computed 化（与 TextureMaterial 同模式）
+    effect(() =>
+    {
+        const target0 = reactive(renderPipeline).fragment?.targets?.[0] as { blend?: BlendState } | undefined;
+
+        if (target0)
+        {
+            target0.blend = r_material.blend ? { ...r_material.blend } : undefined;
+        }
+    });
+
+    // @过渡 effect：cullFace → pipeline 派生字段可 computed 化（与 StandardMaterial 同模式）
+    effect(() =>
+    {
+        (reactive(renderPipeline).primitive as { cullFace: 'back' | 'front' | 'none' }).cullFace = cullFace();
+    });
 
     // 组合基类工厂：未覆写的成员显式委托（不要用 ...base 展开——会把 getter 立刻求值）
     const base = materialLogic(data);
 
     const logic: ColorMaterialLogic = {
-        get isTransparent() { return base.isTransparent; },
+        get isTransparent() { return !!r_material.blend; },
         get isPrimitivesTopology() { return base.isPrimitivesTopology; },
         get isLoaded() { return base.isLoaded; },
         beforeRender(renderObject) { writeMaterialBase(renderObject, renderPipeline, uniforms); },
