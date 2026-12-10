@@ -153,12 +153,15 @@ Lite 领先的 CSM、VAT、Resource Pool、Floating Origin、High-Precision Matr
 **恰恰是"重场景"需要的**——而重场景正是本规划的战场 B。这不是"少几个特性"，
 而是"在自选战场上的关键能力缺失"。
 
-> **进展（issue #99）**：Floating Origin / 高精度矩阵已完成**方案评估 + 可复核的量化证据**，落在
-> `packages/feng3d/src/core/eyeRelative.ts` 与它的单测（6 个用例）：f32 间隔表（1e6 → 6.25e-2、1e7 → 1）、
+> **进展（issue #99）**：Floating Origin / 高精度矩阵已完成**方案评估 + 可复核的量化证据**
+> （三路线取舍与已知限制见 [FLOATING_ORIGIN.md](./FLOATING_ORIGIN.md)），落在
+> `packages/feng3d/src/core/eyeRelative.ts` 与它的单测（8 个用例）：f32 间隔表（1e6 → 6.25e-2、1e7 → 1）、
 > 眼相对后参与 f32 运算的平移量降到"物体到相机的距离"（实测 1e6 → 10，精度提升 >1e4 倍）、
-> `viewProjection′ × modelMatrix′ == viewProjection × modelMatrix` 的恒等性、相机在原点时的退化。
+> `viewProjection′ × modelMatrix′ == viewProjection × modelMatrix` 的恒等性、相机在原点时的退化；
+> **上传边界的 f32 量化模拟**：屏幕误差 1e6 时 `2.96e-3 → 8.12e-9`、1e7 时 `2.63e-2 → 7.83e-9`。
 > **已接入渲染链（issue #99 后续批次）**：`packages/feng3d/src/render/eyeRelativeRender.ts` 把变换、相机、阴影、点光的
-> 上传量改为相机相对坐标，由 `ForwardRenderer` 在 GPU 上传边界调用；默认启用，可用运行期开关关闭。
+> 上传量改为相机相对坐标，由 `ForwardRenderer` 在 GPU 上传边界调用；**默认关闭（opt-in，`setEyeRelativeEnabled(true)` 开启）**，
+> 真机像素验收前不默认开启。
 > **"抖动消失"的像素级验收仍需有 GPU 的真机**（本仓 CI 无 GPU）；示例页与前后对比截图待后续补。
 
 > **进展（issue #98）**：Resource Pool 的**缓冲区池**已落地，分两层：
