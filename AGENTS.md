@@ -418,3 +418,18 @@ R1 的分层依据另见 **§2.1 分层蓝图**，该节只含依赖方向一项
 - 每个代理的交付报告必须列出：截图路径 / PR 链接、像素统计、headless 说明。
 - 代码审查（§15.1）把「仓库内出现截图或临时测试文件」列为**阻塞项**，不因"反正是 gitignore"放行。
 - 新增临时文件目录时，先确认它已在 `.gitignore`，否则不得创建。
+
+### 18.5 验收 URL 必须是 GitHub Pages 公开地址
+
+- 可视化验收的演示 / 验收 URL **一律使用 GitHub Pages 部署地址**
+  （引擎示例：`https://feng3d-labs.github.io/feng3d/preview/engine/...`，
+  WebGPU 示例：`https://feng3d-labs.github.io/feng3d/preview/webgpu/...`），
+  **禁止** `localhost` / `127.0.0.1` / `file://` / 本地绝对路径。
+- 截图必须是**公网可访问的图片链接**；受网络限制无法直传时，至少提供 Pages 上的
+  **在线验收页**作为活体验收，并同时按 §18.3 记录截图的路径、尺寸与像素统计。
+- 新增示例页时，确认它会被 `.github/workflows/pages.yml` 构建进 `/preview/engine/`
+  或 `/preview/webgpu/`，并在 PR 给出**合并后的公开 URL**（路径与源码树一致，
+  如 `packages/feng3d/examples/src/viewer/ViewerTest.html` →
+  `/preview/engine/src/viewer/ViewerTest.html`）。
+- 若目标页面尚未纳入 Pages 部署（例如编辑器），先评估能否部署；确实不能时在 PR
+  写明原因与后续 issue，**不得用本地 URL 代替**。
