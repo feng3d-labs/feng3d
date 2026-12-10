@@ -6,7 +6,7 @@
  * 校验是否为最新（CI 门禁）：`node scripts/gen-objectview-schema.mjs --check`
  *
  * 来源：packages/feng3d 里所有自带 `readonly __type__: '<字面量>'` 的导出 interface
- * （共 123 个类型 / 729 个字段）。判据是接口自己声明的 `__type__`——
+ * （共 123 个类型 / 731 个字段）。判据是接口自己声明的 `__type__`——
  * 新增组件按范式写接口，本表自动跟随，面板无需改代码。
  */
 import type { DataTypeFieldSchema } from '../dataTypeSchema';
@@ -106,6 +106,8 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
     'ColorMaterial': [
         { name: 'uniforms', type: 'ColorUniforms', control: 'Object', readonly: true },
         { name: 'depthWrite', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'blend', type: 'BlendState', control: 'Object', optional: true, readonly: true },
+        { name: 'cullFace', type: '"back" | "front" | "none"', control: 'Enum', optional: true, readonly: true, values: ['back', 'front', 'none'] },
         { name: 'name', type: 'string', control: 'String', optional: true, readonly: true },
     ],
     'ConeGeometry': [
