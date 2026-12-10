@@ -22,11 +22,13 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `packages/*/test/**/*.spec.ts` | 其余 19 个子包的测试 |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
-**当前基线：355 个测试文件 / 3920 个测试用例通过（另有 1 条 skip）**（vitest 5.0.2；补测试后请同步本行与 §2.1）。
+**当前基线：359 个测试文件 / 3947 个测试用例通过（另有 1 条 skip）**（vitest 5.0.3；补测试后请同步本行与 §2.1）。
 基线 347 / 3817+1 skip 取自 master `c3deba318` 的 CI 实测；#652 第二批新增 1 个测试文件
 （`gateCriteriaUnits.spec.ts` 27 条）+ `gateExitCodes.spec.ts` 14 条，按 1:1 计数得 348 / 3858+1 skip。
 本批 rebase 到 master `17f70ae61` 时基线为 354 / 3904；issue #125 新增
-`packages/addons/test/feng3dViewer.spec.ts` **16 条**，按 1:1 计数得当前 355 / 3920+1 skip。
+`packages/addons/test/feng3dViewer.spec.ts` **16 条**，按 1:1 计数得 355 / 3920+1 skip。
+本行按 2026-12-10 本机全量实测更新（issue #154 新增 2 个文件 8 条：
+`computedExceptionSafety.spec.ts` 4 条 + `quitIfWebGPUNotAvailable.spec.ts` 4 条）。
 本行原先记的是「234 / 2709」、§2.1 第 13 步记的是「252 / 2843」——**两处长期互不一致**（每次都只同步一处），
 issue #652 落地时（新增 `scripts/test/r2ModuleScope.spec.ts` 的 46 条用例）按实测把两处一起对齐；
 issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-verifier-wiring.mjs` 的条数断言同步。
@@ -489,7 +491,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
 | 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **355 个测试文件 / 3920 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **359 个测试文件 / 3947 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 15 | 类型检查 | `npm run types:packages` | R6 | **22 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 22 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
@@ -1191,9 +1193,23 @@ CI 会以 `ERR_MODULE_NOT_FOUND: Cannot find module .../node_modules/eslint-plug
 
 **为什么断言只覆盖「加载层错误」**：CI 是 ubuntu headless、**没有可用 GPU**，实测会连锁报出
 `WebGPU device was lost: Device was destroyed.` → `提交渲染失败：RangeError ... createBuffer`
-→ `Maximum call stack size exceeded`。这些在本地（有 GPU）不出现，属环境差异。
+→ `Maximum call stack size exceeded`。这些在本地（有 GPU）不会出现。
 
-所以用例只匹配模块解析失败 / 资源 404 / 脚本执行异常这类**加载层**错误，GPU 渲染层的问题单独立项跟踪（见 §6）。若把整串错误都设成门禁，用例会在 CI 上恒红，反而掩盖真正的产物缺陷。
+**issue #154 已把这条链拆开并给出结论**（不依赖 GPU 也能复现）：
+
+| 现象 | 性质 | 处理 |
+|---|---|---|
+| `Device lost ("destroyed")` / `Uncaptured error` 变成 `[pageerror]` | 错误处理路径的真实缺陷：`quitIfWebGPUNotAvailable` 给 `device.lost` / `device.onuncapturederror` 挂了**会抛异常**的回调，丢失后每个未捕获错误都变成一个 uncaught 异常 | 删掉这两处重复监听（设备级监听统一由 `WebGPU.installDeviceListeners` 负责），初始化失败路径保留 |
+| `createBuffer` 的误导性 `RangeError` | 设备已失效后的**次生**现象（64 字节不可能"太大"），不是尺寸计算错误 | 设备丢失后 `WebGPU.submit` 直接跳过，重建完成前不再编码 |
+| `Maximum call stack size exceeded` | **独立缺陷**：`ComputedReactivity.run()` 求值抛异常时不恢复 `Reactivity.activeReactivity`，下一帧再读同一 computed 会把它登记成自己的父节点，之后一次属性变更在 `trigger()` 里自我递归 | 在 `run()` / `isChildrenChanged()` / `forceTrack()` / `noTrack()` / `batchRun()` 的异常路径补 `finally` 恢复 |
+| `getCompilationInfo` 报 "Instance dropped" | 设备丢失时该 Promise 会 reject，原代码没 `.catch`，变成 unhandled rejection | 补 `.catch` 如实记录 |
+
+因此「设备丢失 → 错误风暴」这条路径已**降级为最多各记一条日志**：设备丢失后 `WebGPU` 自动重建（30s 窗口内最多 3 次，防重建风暴），重建期间 `EditorView` 跳过提交并只提示一次。
+
+即便如此，用例**仍只匹配模块解析失败 / 资源 404 / 脚本执行异常**这类**加载层**错误：无 GPU 的 runner 拿不到 adapter 属于环境差异，把它设成门禁会让用例在 CI 上恒红，反而掩盖真正的产物缺陷。设备丢失的回归由**不依赖 GPU 的单元测试**承担：
+`packages/reactivity/test/computedExceptionSafety.spec.ts`（栈溢出根因）、
+`packages/webgpu/test/WebGPUDeviceLost.spec.ts`（重建 / 重建期不提交 / 提交失败只报一次）、
+`packages/webgpu/test/quitIfWebGPUNotAvailable.spec.ts`（不再挂会抛错的监听）。
 
 **有 GPU 环境下的对照结论**（补记，供将来有人拿到 GPU runner 时参考）：
 
