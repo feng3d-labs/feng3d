@@ -28,6 +28,8 @@ export interface StandardLightingPars
     calculateLightDiffuse: (...args: never[]) => ReturnType<typeof float>;
     /** `calculateLightSpecular(normal, lightDir, viewDir, glossiness)` */
     calculateLightSpecular: (...args: never[]) => ReturnType<typeof float>;
+    /** `calculatePbrDirect(normal, lightDir, viewDir, baseColor, metallic, roughness, radiance)` */
+    calculatePbrDirect: (...args: never[]) => ReturnType<typeof vec3>;
     /** `computeDistanceLightFalloff(lightDistance, range)` */
     computeDistanceLightFalloff: (...args: never[]) => ReturnType<typeof float>;
     /** `getShadow(shadowPos)` */
@@ -274,6 +276,73 @@ function buildStandardLightingPars(): StandardLightingPars
             return_(pow(specComp, glossiness));
         });
 
+    /**
+     * Cook-Torrance 金属-粗糙度直接光（GGX 分布 + Smith 几何项 + Schlick 菲涅耳）。
+     *
+     * 返回值已乘 `NdotL`、光源颜色/强度与阴影/衰减，可直接累加到 outgoing radiance。
+     */
+    const calculatePbrDirect = func(
+        'calculatePbrDirect',
+        [
+            ['normal', vec3],
+            ['lightDir', vec3],
+            ['viewDir', vec3],
+            ['baseColor', vec3],
+            ['metallic', float],
+            ['roughness', float],
+            ['radiance', vec3],
+        ],
+        vec3,
+        (normal, lightDir, viewDir, baseColor, metallic, roughness, radiance) =>
+        {
+            const nDotL = let_('pbrNdotL', clamp(dot(normal, lightDir), 0.0, 1.0));
+            const nDotV = let_('pbrNdotV', clamp(dot(normal, viewDir), 0.0001, 1.0));
+            const halfVec = let_('pbrHalfVec', normalize(lightDir.add(viewDir)));
+            const nDotH = let_('pbrNdotH', clamp(dot(normal, halfVec), 0.0, 1.0));
+            const hDotV = let_('pbrHdotV', clamp(dot(halfVec, viewDir), 0.0, 1.0));
+
+            const alpha = let_('pbrAlpha', roughness.multiply(roughness));
+            const alpha2 = let_('pbrAlpha2', alpha.multiply(alpha));
+            const distributionDenominator = let_(
+                'pbrDistributionDenominator',
+                nDotH.multiply(nDotH).multiply(alpha2.subtract(float(1.0))).add(float(1.0)),
+            );
+            const distribution = let_(
+                'pbrDistribution',
+                alpha2.divide(distributionDenominator.multiply(distributionDenominator).multiply(float(Math.PI))),
+            );
+
+            const geometryK = let_('pbrGeometryK', roughness.add(float(1.0)).multiply(roughness.add(float(1.0))).divide(float(8.0)));
+            const geometryV = let_('pbrGeometryV', nDotV.divide(nDotV.multiply(float(1.0).subtract(geometryK)).add(geometryK)));
+            const geometryL = let_('pbrGeometryL', nDotL.divide(nDotL.multiply(float(1.0).subtract(geometryK)).add(geometryK)));
+
+            const dielectricF0 = let_('pbrDielectricF0', vec3(0.04, 0.04, 0.04));
+            const f0 = let_('pbrF0', mix(dielectricF0, baseColor, metallic));
+            const oneMinusHdotV = let_('pbrOneMinusHdotV', float(1.0).subtract(hDotV));
+            const fresnelFactor = let_('pbrFresnelFactor', pow(oneMinusHdotV, float(5.0)));
+            const fresnel = let_(
+                'pbrFresnel',
+                f0.add(
+                    vec3(1.0, 1.0, 1.0)
+                        .subtract(f0)
+                        .multiply(vec3(fresnelFactor, fresnelFactor, fresnelFactor)),
+                ),
+            );
+            const specular = let_(
+                'pbrSpecular',
+                distribution.multiply(geometryV).multiply(geometryL).multiply(fresnel).divide(
+                    nDotV.multiply(nDotL).multiply(float(4.0)).add(float(0.0001)),
+                ),
+            );
+            const diffuseWeight = let_('pbrDiffuseWeight', float(1.0).subtract(metallic));
+            const diffuse = let_(
+                'pbrDiffuse',
+                baseColor.multiply(diffuseWeight).divide(float(Math.PI)),
+            );
+
+            return_(diffuse.add(specular).multiply(radiance).multiply(nDotL));
+        });
+
     // ---- 拼接（顺序与手写一致）----
     const sections: string[] = [
         '// ---- lights_pars_frag ----',
@@ -290,12 +359,14 @@ function buildStandardLightingPars(): StandardLightingPars
         computeDistanceLightFalloff.toWGSL(),
         calculateLightDiffuse.toWGSL(),
         calculateLightSpecular.toWGSL(),
+        calculatePbrDirect.toWGSL(),
     ];
 
     return {
         wgsl: sections.join('\n\n') + '\n',
         calculateLightDiffuse: calculateLightDiffuse as unknown as StandardLightingPars['calculateLightDiffuse'],
         calculateLightSpecular: calculateLightSpecular as unknown as StandardLightingPars['calculateLightSpecular'],
+        calculatePbrDirect: calculatePbrDirect as unknown as StandardLightingPars['calculatePbrDirect'],
         computeDistanceLightFalloff: computeDistanceLightFalloff as unknown as StandardLightingPars['computeDistanceLightFalloff'],
         getShadow: getShadow as unknown as StandardLightingPars['getShadow'],
         lights: lights as unknown,

@@ -1,6 +1,7 @@
 import { mat4Append, mat4FromPosition, mat4FromQuaternion, mat4FromScale, mat4Identity, mat4Invert, mat4TransformPoints, mat4TransformVector3, mat4Transpose, Matrix4x4, quatSet } from '@feng3d/math';
+import type { Sampler } from '@feng3d/webgpu';
 import { AssetType, CustomGeometry, Object3D, PropertyClip, PropertyClipPathItemType, reactive, StandardMaterial } from 'feng3d';
-import type { AnimationClipData, Components, Skeleton, TextureResource } from 'feng3d';
+import type { AnimationClipData, Components, Skeleton, StandardMaterialSamplers, TextureResource } from 'feng3d';
 
 /**
  * glTF 2.0 加载器（做深而非做多）。
@@ -30,31 +31,30 @@ import type { AnimationClipData, Components, Skeleton, TextureResource } from 'f
  *   解出 `material.<槽位>.index` → `textures[i].source` → `images[j].uri`（或
  *   `bufferView` + `mimeType`）这条链，落在 {@link GLTFResult.textures}（按 `textures` 下标一一对应）
  *   与 {@link GLTFPrimitive.textures}（该 primitive 的材质实际引用了哪些槽位）。`samplers` 的
- *   `wrapS`/`wrapT`/`magFilter`/`minFilter` 按 glTF 数字枚举**原样保留**（不映射到 feng3d 字段）
+ *   `wrapS`/`wrapT`/`magFilter`/`minFilter` 同时保留原始数字枚举，并映射成 WebGPU `Sampler`
  * - 覆盖的纹理槽位：`pbrMetallicRoughness.baseColorTexture` / `metallicRoughnessTexture`、
  *   `normalTexture` / `occlusionTexture` / `emissiveTexture`；`texCoord` 原样保留
- * - **纹理映射**：`baseColorTexture` → `s_diffuse`、`normalTexture` → `s_normal`，值是声明式
- *   纹理引用 `{ __type__: 'Texture', url }`，由引擎的 `resolveTexture` 异步加载（见下段）
+ * - **纹理映射**：`baseColorTexture` → `s_diffuse`、`metallicRoughnessTexture` → `s_metallicRoughness`、
+ *   `normalTexture` → `s_normal`、`emissiveTexture` → `s_emissive`，值是声明式纹理引用
+ *   `{ __type__: 'Texture', url }`，由引擎的 `resolveTexture` 异步加载（见下段）
  *
  * 变换语义：**顶点在解析期被烘焙到世界空间**——每个节点沿父链累乘得到世界矩阵
  * （`M_world = M_local × M_parent_world`，与 {@link Object3DLogic.local2world} 同一约定），
  * 位置用世界矩阵变换、法线用其逆转置变换。因此产出的 Object3D 树只承载层级/名称，
  * 其自身 transform 保持单位矩阵，避免对已烘焙的顶点二次变换。
  *
- * **纹理映射（本批）**：在索引链之上，把能映射到 `StandardMaterial` 的槽位写成声明式纹理引用
+ * **纹理映射**：在索引链之上，把 glTF PBR 基础通道写成声明式纹理引用
  * （`{ __type__: 'Texture', url }`，见 `TextureResource`），由引擎的 `resolveTexture` 异步加载：
- * `baseColorTexture` → `s_diffuse`、`normalTexture` → `s_normal`。`metallicRoughnessTexture` /
- * `occlusionTexture` / `emissiveTexture` **不映射**——`StandardMaterial` 是 Phong 风格，没有
- * metallic/roughness/自发光字段，AO 也没有语义对应的槽位，不臆造等价映射。
+ * `baseColorTexture` → `s_diffuse`、`metallicRoughnessTexture` → `s_metallicRoughness`、
+ * `normalTexture` → `s_normal`、`emissiveTexture` → `s_emissive`。`occlusionTexture` 本阶段不映射。
  *
  * 来源转 url 的三条规则：`data:` URI（`.gltf` 内嵌图片）原样作为 url；普通 `uri`（外部图片）按
  * `baseUri` 解析成绝对地址——`loadGltfFromUrl` / `loadGLTFWithExternalBuffersFromUrl` 会传 glTF 自身地址，
  * `parseGLTF` 直接调用时没有基准、**原样保留**（不猜基准）；`bufferView`（GLB 内嵌图片）转成
  * `data:<mimeType>;base64,…`——GLB 的常见形态，转完即可被引擎加载。
  *
- * 不支持：`metallicFactor` / `roughnessFactor` / `emissiveFactor`（无对应字段，不做臆造的等价映射）、
- * `alphaMode: 'BLEND'` 的透明混合（无可用开关）、`metallicRoughnessTexture` / `occlusionTexture` /
- * `emissiveTexture` 的槽位映射（无对应字段）、Draco 压缩、外部文件 URI
+ * 暂不支持：`alphaMode: 'BLEND'` 的透明混合、`occlusionTexture`、非 `TEXCOORD_0` 的纹理坐标、
+ * Draco 压缩、外部文件 URI
  * （`buffers[].uri` 指向外部文件需网络/文件读取，暂不实现）。
  *
  * **动画可播放（本批）**：`animations` 除索引链外，另产出 {@link GLTFResult.animationClips}——
@@ -189,7 +189,7 @@ interface GLTFTextureRefDef
     index: number;
     /** 用哪一组 TEXCOORD（glTF 缺省 `0`） */
     texCoord?: number;
-    /** `normalTexture` 的法线强度（glTF 缺省 `1`，**未映射**，无依据不硬塞） */
+    /** `normalTexture` 的法线强度（glTF 缺省 `1`，映射到 `u_normalScale`） */
     scale?: number;
     /** `occlusionTexture` 的环境光遮蔽强度（glTF 缺省 `1`，**未映射**） */
     strength?: number;
@@ -198,10 +198,8 @@ interface GLTFTextureRefDef
 /**
  * glTF 材质定义（`materials[i]`）。
  *
- * 只声明**本轮实际消费**的字段：纹理引用（`baseColorTexture` / `normalTexture` / …）、
- * `metallicFactor` / `roughnessFactor` / `emissiveFactor` 有意不声明——目标材质
- * `StandardMaterial` 是 Phong 风格，这些量没有对应字段，声明了也无法消费，
- * 详见 `parseGLTFDocument` 内的 `buildMaterial`。
+ * 只声明**本轮实际消费**的字段：PBR 因子、四个基础通道的纹理引用与渲染状态。
+ * 逐项映射见 `parseGLTFDocument` 内的 `buildMaterial`。
  *
  * 纹理引用有两条消费路径：`baseColorTexture` / `normalTexture` 进 `StandardMaterial` 的
  * `s_diffuse` / `s_normal`（声明式纹理引用，见 `buildMaterial`），全部槽位另进
@@ -211,10 +209,14 @@ interface GLTFMaterialDef
 {
     /** 材质名称（glTF 可选） */
     name?: string;
-    /** PBR 金属-粗糙度参数（仅取其 `baseColorFactor`；纹理引用走索引链） */
+    /** PBR 金属-粗糙度参数 */
     pbrMetallicRoughness?: {
         /** 基础色因子 `[r,g,b,a]`，glTF 缺省 `[1,1,1,1]` */
         baseColorFactor?: number[];
+        /** 金属度因子，glTF 缺省 `1` */
+        metallicFactor?: number;
+        /** 粗糙度因子，glTF 缺省 `1` */
+        roughnessFactor?: number;
         /** 基础色贴图（索引链第一跳） */
         baseColorTexture?: GLTFTextureRefDef;
         /** 金属-粗糙度贴图（索引链第一跳） */
@@ -226,6 +228,8 @@ interface GLTFMaterialDef
     occlusionTexture?: GLTFTextureRefDef;
     /** 自发光贴图（索引链第一跳） */
     emissiveTexture?: GLTFTextureRefDef;
+    /** 自发光颜色因子 `[r,g,b]`，glTF 缺省 `[0,0,0]` */
+    emissiveFactor?: number[];
     /** 是否双面渲染（glTF 缺省 `false`，即单面 + 剔除背面） */
     doubleSided?: boolean;
     /** 透明度模式（glTF 缺省 `'OPAQUE'`） */
@@ -237,9 +241,8 @@ interface GLTFMaterialDef
 /**
  * glTF 采样器定义（`samplers[i]`，规范 5.26）。
  *
- * 四个字段全部是 glTF 的**数字枚举**，本加载器**原样保留**，不映射到 feng3d 的纹理字段：
- * feng3d 侧的对应关系没有查到依据（issue #96 材质部分已确立"查不到依据就不要硬塞"的口径），
- * 映射错了比不映射更难排查，故如实留在返回值里供调用方自行消费。
+ * 四个字段保留 glTF 的**数字枚举**，同时映射成 WebGPU `Sampler`。原始数字仍留在
+ * {@link GLTFTextureInfo} 中，便于排错与无损往返。
  *
  * 枚举取值（规范 5.26 / 3.8.3）：
  * - `wrapS` / `wrapT`：`10497` REPEAT（缺省）、`33071` CLAMP_TO_EDGE、`33648` MIRRORED_REPEAT；
@@ -318,6 +321,8 @@ export interface GLTFTextureInfo
     readonly sourceIndex?: number;
     /** `textures[i].sampler`，即采样器 `samplers[]` 下标（缺省或用不到时为 undefined） */
     readonly samplerIndex?: number;
+    /** 映射后的 WebGPU 采样器；采样器缺省或下标越界时为 undefined */
+    readonly sampler?: Sampler;
     /** `textures[i].name`（glTF 可选） */
     readonly name?: string;
     /** 图片来源 `uri`（相对路径或内嵌 `data:` URI，**原样保留**） */
@@ -1053,6 +1058,76 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
     }
 
     /**
+     * glTF sampler 数字枚举 → WebGPU Sampler。
+     *
+     * `texture.sampler` 缺省时 glTF 要求 repeat + 自动过滤；显式 sampler 内缺省的
+     * wrap/filter 也落到同一组实现选择（repeat + linear）。未知枚举不抛错，退回该默认值，
+     * 原始数字仍保留在 {@link GLTFTextureInfo} 中供排错。
+     */
+    function buildSampler(samplerDef: GLTFSamplerDef): Sampler
+    {
+        const wrap = (value: number | undefined): Sampler['addressModeU'] =>
+        {
+            if (value === 33071) return 'clamp-to-edge';
+            if (value === 33648) return 'mirror-repeat';
+            return 'repeat';
+        };
+
+        const magFilter: Sampler['magFilter'] = samplerDef.magFilter === 9728 ? 'nearest' : 'linear';
+        let minFilter: Sampler['minFilter'] = 'linear';
+        let mipmapFilter: Sampler['mipmapFilter'];
+        let lodMaxClamp: number | undefined;
+
+        switch (samplerDef.minFilter)
+        {
+            case 9728:
+                minFilter = 'nearest';
+                lodMaxClamp = 0;
+                break;
+            case 9984:
+                minFilter = 'nearest';
+                mipmapFilter = 'nearest';
+                break;
+            case 9985:
+                minFilter = 'linear';
+                mipmapFilter = 'nearest';
+                break;
+            case 9986:
+                minFilter = 'nearest';
+                mipmapFilter = 'linear';
+                break;
+            case 9987:
+                minFilter = 'linear';
+                mipmapFilter = 'linear';
+                break;
+            case 9729:
+            default:
+                lodMaxClamp = 0;
+                break;
+        }
+
+        return {
+            ...(samplerDef.name !== undefined && { label: samplerDef.name }),
+            addressModeU: wrap(samplerDef.wrapS),
+            addressModeV: wrap(samplerDef.wrapT),
+            magFilter,
+            minFilter,
+            ...(mipmapFilter !== undefined && { mipmapFilter }),
+            ...(lodMaxClamp !== undefined && { lodMaxClamp }),
+            maxAnisotropy: 1,
+        };
+    }
+
+    /** 取某个 texture 下标对应的可用采样器（缺省/越界返回 undefined，交给材质默认采样器） */
+    function getTextureSampler(index: number): Sampler | undefined
+    {
+        const samplerIndex = texturesDef[index]?.sampler;
+        const samplerDef = samplerIndex === undefined ? undefined : samplersDef[samplerIndex];
+
+        return samplerDef === undefined ? undefined : buildSampler(samplerDef);
+    }
+
+    /**
      * 把 `materials[index]` 的**因子**解析为一份 StandardMaterial 数据。
      *
      * 映射及其依据（glTF 2.0 规范条目 + 仓库字段）：
@@ -1063,19 +1138,18 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
      * - `alphaMode` / `alphaCutoff`（规范 5.19 / 3.9.2）→ `uniforms.u_alphaThreshold`：
      *   `'MASK'` 用 `alphaCutoff`（缺省 `0.5`），其余模式为 `0`（规范明确 `alphaCutoff`
      *   只对 `'MASK'` 有效，`'OPAQUE'`/`'BLEND'` 不应受它影响）；
-     * - `name`（规范 5.19）→ `Material.name`。
+     * - `name`（规范 5.19）→ `Material.name`；
+     * - `metallicFactor` / `roughnessFactor`（缺省均为 `1`）→ `u_metallic` / `u_roughness`；
+     * - `emissiveFactor`（缺省 `[0,0,0]`）→ `u_emissive`。
      *
-     * **贴图映射（本批）**：`baseColorTexture` → `s_diffuse`、`normalTexture` → `s_normal`，
-     * 值是声明式纹理引用（`{ __type__: 'Texture', url }`），由引擎异步加载；其余三个槽位
-     * 没有语义对应的字段，不映射。
+     * glTF 材质启用 `pbr` 着色器变体与线性光照；`StandardMaterial` 的历史 Phong 路径保持不变。
      *
-     * **有意不映射**（无依据，不臆造等价映射）：
-     * - `metallicFactor` / `roughnessFactor`：StandardMaterial 没有 metallic/roughness 字段；
-     * - `emissiveFactor`：StandardMaterial 没有自发光字段；
-     * - `alphaMode: 'BLEND'` 的透明混合：`StandardMaterial` 数据接口没有 `blend` 字段
-     *   （该字段只存在于 `TextureMaterial`，见 `packages/feng3d/src/materials/TextureMaterial.ts`），
-     *   其 logic（`StandardMaterialLogic`）也未覆写 `isTransparent`（基类 `MaterialLogic.isTransparent`
-     *   恒为 `false`），因此既没有可写的开关、也不该靠写 `s_diffuse` 贴图绕过——如实不做。
+     * **贴图映射**：`baseColorTexture` → `s_diffuse`、`metallicRoughnessTexture` →
+     * `s_metallicRoughness`、`normalTexture` → `s_normal`、`emissiveTexture` → `s_emissive`，
+     * 值均为声明式纹理引用（`{ __type__: 'Texture', url }`）。每个槽位同时写入 glTF sampler
+     * 映射后的材质级采样器，避免共享 url 时把采样方式错误地绑到图片缓存上。
+     *
+     * `alphaMode: 'BLEND'` 的透明混合仍不在本阶段：当前 `StandardMaterial` 没有混合状态字段。
      *
      * @param index primitive 的 `material` 下标（缺省/越界时回落默认材质）
      */
@@ -1087,19 +1161,45 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         // Color4 是纯数据接口（packages/feng3d/src/core/Color4.ts）：下面用 __type__ 字面量构造，禁止 new。
         // baseColorFactor 缺省 [1,1,1,1]（规范 5.20），分量缺失按 1 处理
         const baseColor = materialDef.pbrMetallicRoughness?.baseColorFactor;
+        const emissiveFactor = materialDef.emissiveFactor;
         const alphaMode = materialDef.alphaMode ?? 'OPAQUE';
         const alphaThreshold = alphaMode === 'MASK' ? (materialDef.alphaCutoff ?? 0.5) : 0;
-        // 贴图：只映射语义上真有对应字段的两个槽位（见文件头"纹理映射"）
+        const factor = (value: number | undefined, fallback: number) =>
+            value !== undefined && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+
+        // 四个 PBR 基础通道都写入声明式纹理引用。
         const baseColorTexture = materialDef.pbrMetallicRoughness?.baseColorTexture;
+        const metallicRoughnessTexture = materialDef.pbrMetallicRoughness?.metallicRoughnessTexture;
         const normalTexture = materialDef.normalTexture;
+        const emissiveTexture = materialDef.emissiveTexture;
+        const normalScale = normalTexture?.scale;
         const s_diffuse = baseColorTexture === undefined ? undefined : textureInfoToResource(buildTextureInfo(baseColorTexture.index));
+        const s_metallicRoughness = metallicRoughnessTexture === undefined ? undefined : textureInfoToResource(buildTextureInfo(metallicRoughnessTexture.index));
         const s_normal = normalTexture === undefined ? undefined : textureInfoToResource(buildTextureInfo(normalTexture.index));
+        const s_emissive = emissiveTexture === undefined ? undefined : textureInfoToResource(buildTextureInfo(emissiveTexture.index));
+
+        const baseColorSampler = baseColorTexture === undefined ? undefined : getTextureSampler(baseColorTexture.index);
+        const metallicRoughnessSampler = metallicRoughnessTexture === undefined ? undefined : getTextureSampler(metallicRoughnessTexture.index);
+        const normalSampler = normalTexture === undefined ? undefined : getTextureSampler(normalTexture.index);
+        const emissiveSampler = emissiveTexture === undefined ? undefined : getTextureSampler(emissiveTexture.index);
+        const samplers: StandardMaterialSamplers = {
+            ...(baseColorSampler !== undefined && { s_diffuse: baseColorSampler }),
+            ...(metallicRoughnessSampler !== undefined && { s_metallicRoughness: metallicRoughnessSampler }),
+            ...(normalSampler !== undefined && { s_normal: normalSampler }),
+            ...(emissiveSampler !== undefined && { s_emissive: emissiveSampler }),
+        };
+        const hasSamplers = Object.keys(samplers).length > 0;
 
         return {
             __type__: 'StandardMaterial',
             ...(materialDef.name !== undefined && { name: materialDef.name }),
             ...(s_diffuse !== undefined && { s_diffuse }),
+            ...(s_metallicRoughness !== undefined && { s_metallicRoughness }),
             ...(s_normal !== undefined && { s_normal }),
+            ...(s_emissive !== undefined && { s_emissive }),
+            ...(hasSamplers && { samplers }),
+            pbr: true,
+            linearLighting: true,
             // doubleSided 缺省 false：glTF 默认单面 + 剔除背面
             cullFace: materialDef.doubleSided === true ? 'none' : 'back',
             uniforms: {
@@ -1111,9 +1211,19 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
                     a: baseColor?.[3] ?? 1,
                 },
                 u_alphaThreshold: alphaThreshold,
-                // Phong 高光参数沿用默认材质：glTF 的 metallic/roughness 无对应字段，不能塞到这里
+                // 历史 Phong 字段保留默认值；glTF 材质走 pbr 着色器变体，不会消费它们
                 u_specular: { __type__: 'Color4', r: 0.04, g: 0.04, b: 0.04, a: 1 },
                 u_glossiness: 32,
+                u_metallic: factor(materialDef.pbrMetallicRoughness?.metallicFactor, 1),
+                u_roughness: factor(materialDef.pbrMetallicRoughness?.roughnessFactor, 1),
+                u_normalScale: normalScale !== undefined && Number.isFinite(normalScale) ? Math.max(0, normalScale) : 1,
+                u_emissive: {
+                    __type__: 'Color4',
+                    r: factor(emissiveFactor?.[0], 0),
+                    g: factor(emissiveFactor?.[1], 0),
+                    b: factor(emissiveFactor?.[2], 0),
+                    a: 1,
+                },
                 u_reflectivity: 0,
             },
         };
@@ -1128,7 +1238,7 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
      * 2. `textures[index].source` → `images[j]`，取其 `uri`（**原样保留**，内嵌
      *    `data:image/png;base64,...` 也不解码、不截断）或 `bufferView` + `mimeType`；
      * 3. `textures[index].sampler` → `samplers[k]`，其 `wrapS`/`wrapT`/`magFilter`/`minFilter`
-     *    按 glTF **数字枚举原样保留**（不映射到 feng3d 字段，理由见 {@link GLTFSamplerDef}）。
+     *    同时保留原始数字枚举并映射为 WebGPU {@link Sampler}。
      *
      * 容错取舍：`source` / `sampler` 下标越界或 `textures[index]` 不存在时**不抛错**——贴图是
      * 装饰性数据，缺一张图不该让整份资产的几何与因子都加载不出来；此时只保留能拿到的下标，
@@ -1144,11 +1254,13 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
 
         const samplerIndex = textureDef?.sampler;
         const samplerDef = samplerIndex === undefined ? undefined : samplersDef[samplerIndex];
+        const sampler = samplerDef === undefined ? undefined : buildSampler(samplerDef);
 
         return {
             textureIndex: index,
             ...(sourceIndex !== undefined && { sourceIndex }),
             ...(samplerIndex !== undefined && { samplerIndex }),
+            ...(sampler !== undefined && { sampler }),
             ...(textureDef?.name !== undefined && { name: textureDef.name }),
             ...(imageDef?.uri !== undefined && { uri: imageDef.uri }),
             ...(imageDef?.mimeType !== undefined && { mimeType: imageDef.mimeType }),
@@ -1667,12 +1779,17 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
             for (let i = 0; i < vertexCount; i++) colors.push(1, 1, 1, 1);
         }
 
+        // 法线贴图需要世界空间切线。glTF 的 TANGENT 是可选属性，缺失时规范要求客户端自行生成；
+        // 这里统一按世界位置 + UV 计算，保证有 TEXCOORD_0 的模型都能正确进入 TBN。
+        const tangents = computeVertexTangents(worldPositions, normals, uvs, indices, vertexCount);
+
         const geo: CustomGeometry = { __type__: 'CustomGeometry' };
         // 顶点数据通过响应式数据接口写入（logic 字段只读）
         const r_geo = reactive(geo);
         r_geo.positions = worldPositions;
         r_geo.normals = normals;
         r_geo.uvs = uvs;
+        r_geo.tangents = tangents;
         r_geo.indices = indices;
         r_geo.colors = colors;
 
@@ -1794,6 +1911,89 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         }
 
         return normals;
+    }
+
+    /**
+     * 按三角形 UV 梯度计算每顶点切线，并正交化到顶点法线。
+     *
+     * 退化三角形与零 UV 面积会保留一个与法线正交的稳定兜底切线，避免法线贴图产生 NaN。
+     */
+    function computeVertexTangents(
+        positions: number[],
+        normals: number[],
+        uvs: number[],
+        indices: number[],
+        vertexCount: number,
+    ): number[]
+    {
+        const tangents = new Array<number>(vertexCount * 3).fill(0);
+
+        for (let i = 0; i + 2 < indices.length; i += 3)
+        {
+            const i0 = indices[i];
+            const i1 = indices[i + 1];
+            const i2 = indices[i + 2];
+            const p0 = i0 * 3;
+            const p1 = i1 * 3;
+            const p2 = i2 * 3;
+            const uv0 = i0 * 2;
+            const uv1 = i1 * 2;
+            const uv2 = i2 * 2;
+
+            const e1x = positions[p1] - positions[p0];
+            const e1y = positions[p1 + 1] - positions[p0 + 1];
+            const e1z = positions[p1 + 2] - positions[p0 + 2];
+            const e2x = positions[p2] - positions[p0];
+            const e2y = positions[p2 + 1] - positions[p0 + 1];
+            const e2z = positions[p2 + 2] - positions[p0 + 2];
+            const duv1x = uvs[uv1] - uvs[uv0];
+            const duv1y = uvs[uv1 + 1] - uvs[uv0 + 1];
+            const duv2x = uvs[uv2] - uvs[uv0];
+            const duv2y = uvs[uv2 + 1] - uvs[uv0 + 1];
+            const determinant = duv1x * duv2y - duv2x * duv1y;
+            if (Math.abs(determinant) < 1e-12) continue;
+
+            const reciprocal = 1 / determinant;
+            const tx = (e1x * duv2y - e2x * duv1y) * reciprocal;
+            const ty = (e1y * duv2y - e2y * duv1y) * reciprocal;
+            const tz = (e1z * duv2y - e2z * duv1y) * reciprocal;
+            for (const vertex of [i0, i1, i2])
+            {
+                const o = vertex * 3;
+                tangents[o] += tx;
+                tangents[o + 1] += ty;
+                tangents[o + 2] += tz;
+            }
+        }
+
+        for (let i = 0; i < vertexCount; i++)
+        {
+            const o = i * 3;
+            const nx = normals[o];
+            const ny = normals[o + 1];
+            const nz = normals[o + 2];
+            const projection = tangents[o] * nx + tangents[o + 1] * ny + tangents[o + 2] * nz;
+            let tx = tangents[o] - nx * projection;
+            let ty = tangents[o + 1] - ny * projection;
+            let tz = tangents[o + 2] - nz * projection;
+            let length = Math.sqrt(tx * tx + ty * ty + tz * tz);
+
+            if (length < 1e-8)
+            {
+                const fallbackX = Math.abs(nx) < 0.9 ? 1 : 0;
+                const fallbackY = fallbackX === 0 ? 1 : 0;
+                tx = fallbackY * nz - 0 * ny;
+                ty = 0 * nx - fallbackX * nz;
+                tz = fallbackX * ny - fallbackY * nx;
+                length = Math.sqrt(tx * tx + ty * ty + tz * tz);
+            }
+
+            tangents[o] = tx / length;
+            tangents[o + 1] = ty / length;
+            tangents[o + 2] = tz / length;
+        }
+
+        return tangents;
     }
 
     /** 用世界矩阵的逆转置变换法线并归一化 */

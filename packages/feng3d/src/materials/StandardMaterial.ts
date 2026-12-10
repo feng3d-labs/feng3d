@@ -81,6 +81,23 @@ export enum FogMode
 }
 
 /**
+ * StandardMaterial 各纹理槽位可选的采样器。
+ *
+ * 采样器属于“纹理在材质中的使用方式”，不应塞进按 url 缓存的 {@link TextureResource}：
+ * 同一张图片可以被不同材质用不同 wrap/filter 采样。
+ */
+export interface StandardMaterialSamplers
+{
+    readonly s_diffuse?: Sampler;
+    readonly s_normal?: Sampler;
+    readonly s_specular?: Sampler;
+    readonly s_ambient?: Sampler;
+    readonly s_envMap?: Sampler;
+    readonly s_metallicRoughness?: Sampler;
+    readonly s_emissive?: Sampler;
+}
+
+/**
  * StandardMaterial uniforms。
  */
 export interface StandardUniforms
@@ -93,6 +110,12 @@ export interface StandardUniforms
     readonly u_specular?: Color4;
     /** 光泽度 */
     readonly u_glossiness?: number;
+    /** PBR 金属度（0..1；仅 `pbr` 着色器变体消费） */
+    readonly u_metallic?: number;
+    /** PBR 粗糙度（0..1；仅 `pbr` 着色器变体消费） */
+    readonly u_roughness?: number;
+    /** 法线贴图 XY 分量缩放（glTF `normalTexture.scale`，缺省 1） */
+    readonly u_normalScale?: number;
     /** 环境光颜色 */
     readonly u_ambient?: Color4;
     /** 反射率 */
@@ -130,14 +153,20 @@ export interface StandardMaterial extends Material
     readonly uniforms?: StandardUniforms;
     /** 漫反射纹理（运行时 Texture 或 `{ __type__: 'Texture', url }` 声明式引用） */
     readonly s_diffuse?: Texture | TextureResource;
+    /** 金属-粗糙度纹理（G=roughness，B=metallic） */
+    readonly s_metallicRoughness?: Texture | TextureResource;
     /** 法线纹理 */
     readonly s_normal?: Texture | TextureResource;
+    /** 自发光纹理 */
+    readonly s_emissive?: Texture | TextureResource;
     /** 镜面反射光泽图 */
     readonly s_specular?: Texture | TextureResource;
     /** 环境纹理 */
     readonly s_ambient?: Texture | TextureResource;
     /** 环境映射贴图（立方体） */
     readonly s_envMap?: Texture | TextureResource;
+    /** 各纹理槽位的采样器；缺省时使用引擎的线性 + repeat 采样器 */
+    readonly samplers?: StandardMaterialSamplers;
     /**
      * 背面剔除模式：
      * - `'back'`（默认）：剔除背面（单面渲染）
@@ -154,6 +183,13 @@ export interface StandardMaterial extends Material
      * （见 issue #157）。
      */
     readonly depthWrite?: boolean;
+
+    /**
+     * 是否启用 PBR 金属-粗糙度着色器变体（缺省 false，保留历史 Phong 光照）。
+     *
+     * 该字段在 Logic 创建时选择着色器；运行时修改不会切换变体。
+     */
+    readonly pbr?: boolean;
 
     /**
      * 是否按**线性色彩空间**做光照并编码输出（缺省 `false`，即历史行为）。
@@ -178,6 +214,9 @@ const STANDARD_DEFAULT_UNIFORMS = {
     u_alphaThreshold: 0,
     u_specular: { __type__: 'Color4', r: 0, g: 0, b: 0, a: 1 },
     u_glossiness: 50,
+    u_metallic: 0,
+    u_roughness: 1,
+    u_normalScale: 1,
     u_ambient: { __type__: 'Color4', r: 1, g: 1, b: 1, a: 1 },
     u_reflectivity: 1,
     u_emissive: { __type__: 'Color4', r: 0, g: 0, b: 0, a: 1 },
@@ -209,7 +248,9 @@ export function standardMaterialLogic(data: StandardMaterial): StandardMaterialL
     // 经代理读取建立字段依赖，传参用原始对象（规范 8.6）。
     const r_material = reactive(data);
     const s_diffuse = () => resolveTexture(asTextureField(toRaw(r_material.s_diffuse)), defaultTexture);
+    const s_metallicRoughness = () => resolveTexture(asTextureField(toRaw(r_material.s_metallicRoughness)), defaultTexture);
     const s_normal = () => resolveTexture(asTextureField(toRaw(r_material.s_normal)), defaultNormalTexture);
+    const s_emissive = () => resolveTexture(asTextureField(toRaw(r_material.s_emissive)), defaultTexture);
     const s_specular = () => resolveTexture(asTextureField(toRaw(r_material.s_specular)), defaultTexture);
     const s_ambient = () => resolveTexture(asTextureField(toRaw(r_material.s_ambient)), defaultTexture);
     const s_envMap = () => resolveTexture(asTextureField(toRaw(r_material.s_envMap)), defaultCubeTexture);
@@ -239,10 +280,11 @@ export function standardMaterialLogic(data: StandardMaterial): StandardMaterialL
 
     // 线性光照是**着色器变体**：创建时选定（与 three.js 的色彩管理对齐，见数据接口注释）
     const linearLighting = r_material.linearLighting === true;
+    const pbr = r_material.pbr === true;
 
     const renderPipeline = reactive({
         vertex: { wgsl: standardVertexWGSL },
-        fragment: { wgsl: getStandardFragmentWGSL(linearLighting), targets: [{}] },
+        fragment: { wgsl: getStandardFragmentWGSL(linearLighting, pbr), targets: [{}] },
         primitive: { topology: 'triangle-list', cullFace: 'back', frontFace: 'ccw' },
         depthStencil: { depthWriteEnabled: depthWrite(), depthCompare: 'less' },
     }) as RenderPipeline;
@@ -279,19 +321,23 @@ export function standardMaterialLogic(data: StandardMaterial): StandardMaterialL
     };
 
     // 纹理绑定（纯 computed）：纹理字段变化或声明式纹理加载完成（缓存写入）时精确失效
-    const textureByKey: Record<string, () => Texture> = {
-        s_diffuse, s_normal, s_specular, s_ambient, s_envMap,
+    const textureByKey: Record<keyof StandardMaterialSamplers, () => Texture> = {
+        s_diffuse, s_normal, s_specular, s_ambient, s_envMap, s_metallicRoughness, s_emissive,
     };
     const bindingResources = computed<Record<string, import('@feng3d/webgpu').BindingResource>>(() =>
     {
         const result: Record<string, import('@feng3d/webgpu').BindingResource> = {};
-        for (const key in textureByKey)
+        for (const key of Object.keys(textureByKey) as (keyof StandardMaterialSamplers)[])
         {
             // 键名按 TSL 的采样器展开约定：sampler2D(uniform('s_diffuse')) 展开成
             // s_diffuse_texture（纹理）+ s_diffuse（采样器），与手写的
             // s_diffuse（纹理）+ s_diffuseSampler（采样器）相反。见 shaders/tsl/standardFragment.ts。
             result[key + '_texture'] = textureViewOf(textureByKey[key]());
-            result[key] = DEFAULT_SAMPLER;
+            // 占位纹理不生成 mip；加载完成前先用无 mipmapFilter 的默认采样器，
+            // 避免首帧告警。声明式纹理状态是响应式的，加载完成后这里会自动换成材质采样器。
+            result[key] = isTextureFieldLoaded(asTextureField(toRaw(r_material[key])))
+                ? r_material.samplers?.[key] ?? DEFAULT_SAMPLER
+                : DEFAULT_SAMPLER;
         }
 
         return result;
@@ -300,7 +346,9 @@ export function standardMaterialLogic(data: StandardMaterial): StandardMaterialL
     // 加载状态：声明式引用查缓存（未加载时 false），运行时 Texture 视为已加载
     const textureFields = () => [
         asTextureField(toRaw(r_material.s_diffuse)),
+        asTextureField(toRaw(r_material.s_metallicRoughness)),
         asTextureField(toRaw(r_material.s_normal)),
+        asTextureField(toRaw(r_material.s_emissive)),
         asTextureField(toRaw(r_material.s_specular)),
         asTextureField(toRaw(r_material.s_ambient)),
         asTextureField(toRaw(r_material.s_envMap)),

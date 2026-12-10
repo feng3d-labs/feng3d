@@ -41,7 +41,14 @@ export interface StandardLightsContext
 export interface StandardLightingContext
 {
     /** 材质 uniform */
-    material: { u_specular: Vec4Value; u_glossiness: Float; u_ambient: Vec4Value; u_emissive: Vec4Value };
+    material: {
+        u_specular: Vec4Value;
+        u_glossiness: Float;
+        u_metallic: Float;
+        u_roughness: Float;
+        u_ambient: Vec4Value;
+        u_emissive: Vec4Value;
+    };
     /** 光照 uniform */
     lights: StandardLightsContext;
     /** 阴影 uniform */
@@ -52,6 +59,10 @@ export interface StandardLightingContext
     global: { u_sceneAmbientColor: Vec4Value };
     /** 镜面贴图采样器（调用方声明为 `@group(1) @binding(2/3)` 的 s_specular） */
     s_specular: ReturnType<typeof sampler2D>;
+    /** 金属-粗糙度贴图（G=roughness，B=metallic） */
+    s_metallicRoughness?: ReturnType<typeof sampler2D>;
+    /** 自发光贴图 */
+    s_emissive?: ReturnType<typeof sampler2D>;
     /** 片元 uv（varying） */
     uv: Vec2Value;
     /** 片元世界坐标（varying） */
@@ -68,6 +79,16 @@ export interface StandardLightingContext
     calculateLightDiffuse(normal: Vec3Value, lightDir: Vec3Value): Float;
     /** 光照辅助函数 */
     calculateLightSpecular(normal: Vec3Value, lightDir: Vec3Value, viewDir: Vec3Value, glossiness: Float): Float;
+    /** PBR 直接光辅助函数 */
+    calculatePbrDirect(
+        normal: Vec3Value,
+        lightDir: Vec3Value,
+        viewDir: Vec3Value,
+        baseColor: Vec3Value,
+        metallic: Float,
+        roughness: Float,
+        radiance: Vec3Value,
+    ): Vec3Value;
     /** 距离衰减 */
     computeDistanceLightFalloff(lightDistance: Float, range: Float): Float;
     /** 阴影因子 */
@@ -79,6 +100,8 @@ export interface StandardLightingContext
      * 因此自发光直接在线性空间相加（three 的 outgoingLight 语义）。
      */
     linearLighting?: boolean;
+    /** 是否走 PBR 金属-粗糙度路径（由着色器变体固定） */
+    pbr?: boolean;
 }
 
 /**
@@ -91,13 +114,6 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
     const material = ctx.material;
     const lights = ctx.lights;
 
-    // ---- specular_frag ----
-    const glossiness = var_('glossiness', material.u_glossiness);
-    const specularColor = var_('specularColor', material.u_specular.xyz);
-    const specularMapColor = let_('specularMapColor', texture(ctx.s_specular, ctx.uv));
-    specularColor.assign(specularMapColor.xyz);
-    glossiness.assign(glossiness.multiply(specularMapColor.a));
-
     // ---- ambient_frag ----
     const ambientColor = let_('ambientColor', material.u_ambient.a
         .multiply(material.u_ambient.xyz)
@@ -107,6 +123,7 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
     // ---- lights_frag ----
     const viewDir = let_('viewDir', normalize(ctx.camera.u_cameraPos.subtract(ctx.worldPosition)));
     const resultColor = var_('resultColor', vec3(0.0, 0.0, 0.0));
+    const count = let_('count', uint(clamp(lights.u_pointLightCount, 0.0, 8.0)));
 
     // 阴影因子：**只遮蔽直射光**（对应 three.js 在 lights_fragment_begin 里的
     // `directLight.color *= getShadow(...)`），环境光与自发光不受阴影影响。
@@ -118,89 +135,127 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
         shadow.assign(ctx.getShadow(ctx.shadowPos));
     });
 
-    // 方向光
-    // 注：手写这里是 `let dirLight = lights.u_directionalLight`。TSL 的 let_ 只接受 ShaderValue，
-    // 结构体实例不能包，所以直接引用（生成的访问路径相同，只少一行 let；WGSL 语义等价）。
     const dirLight = lights.u_directionalLight;
-    if_(dirLight.intensity.greaterThan(0.0), () =>
-    {
-        const lightDir = let_('lightDir', normalize(dirLight.direction.multiply(-1.0)));
-        const diffuse = let_('diffuse', ctx.calculateLightDiffuse(ctx.normal, lightDir));
-        const specular = let_('specular', ctx.calculateLightSpecular(ctx.normal, lightDir, viewDir, glossiness));
-        resultColor.assign(resultColor.add(
-            // 高光也要乘 `dotNL`（即这里的 `diffuse`）：three 的 `irradiance = lightColor * dotNL` 会同时
-            // 调制漫反射与高光（`directSpecular += irradiance * BRDF_BlinnPhong(...)`）。
-            // 早先高光没有这一项，导致高光相对过弱——实测文字纯红像素的 G/B 只有 1.5/1.2，
-            // 而 three 是 47/32（文字材质的 specular 是白色，G/B 全部来自高光）。
-            //
-            // `1/π` 的位置：three 的 `1/π` **只属于 `BRDF_Lambert`（漫反射）**——
-            //   directDiffuse  += irradiance * BRDF_Lambert( diffuseColor )        // 含 1/π
-            //   directSpecular += irradiance * BRDF_BlinnPhong( specularColor, … ) // 不含 1/π
-            // 而本仓此前把它折进了 `intensity`（示例写 `3 * INV_PI`），于是**高光被额外压低了 π 倍**。
-            //
-            // 实测证据（文字材质 `u_diffuse = (1,0,0)`、`u_specular` 是白 ⇒ G/B 只可能来自高光）：
-            // 逆推雾前线性亮度后，G/B 与 three 差 5~9 倍，而 R（含漫反射大项）只差 2.76 倍。
-            // 现在把 1/π 显式放在漫反射项上，与 three 的 BRDF 逐项对应；示例的 `intensity`/`ambientColor`
-            // 也相应改回不带 1/π 的原值。
-            diffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI)).add(specular.multiply(specularColor).multiply(diffuse))
-                .multiply(dirLight.color).multiply(dirLight.intensity).multiply(shadow),
-        ));
-    });
-
-    // 点光源（运行期上界）
-    const count = let_('count', uint(clamp(lights.u_pointLightCount, 0.0, 8.0)));
-    forU32_('i', 0, count, (i) =>
-    {
-        // 同上：结构体元素不包 let_（见 dirLight 的说明）
-        const light = lights.u_pointLights.index(i);
-        const lightOffset = let_('lightOffset', light.position.subtract(ctx.worldPosition));
-        const lightDir = let_('lightDir', normalize(lightOffset));
-        const falloff = let_('falloff', ctx.computeDistanceLightFalloff(length(lightOffset), light.range));
-        const diffuse = let_('diffuse', ctx.calculateLightDiffuse(ctx.normal, lightDir));
-        const specular = let_('specular', ctx.calculateLightSpecular(ctx.normal, lightDir, viewDir, glossiness));
-        resultColor.assign(resultColor.add(
-            // `1/π` 只加在漫反射项上，理由见方向光处
-            diffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI)).add(specular.multiply(specularColor))
-                .multiply(light.color).multiply(light.intensity).multiply(falloff),
-        ));
-    });
-
-    // 聚光灯（取第一个）
-    // 同上：结构体不包 let_（见 dirLight 的说明）
     const spot = lights.u_spotLight;
-    if_(spot.intensity.greaterThan(0.0), () =>
+    if (ctx.pbr === true)
     {
+        const metallicRoughness = let_('metallicRoughness', texture(ctx.s_metallicRoughness!, ctx.uv));
+        const metallic = let_('metallic', clamp(material.u_metallic.multiply(metallicRoughness.b), 0.0, 1.0));
+        const pbrRoughness = let_('pbrRoughness', clamp(material.u_roughness.multiply(metallicRoughness.g), 0.04, 1.0));
+        const pbrBaseColor = let_('pbrBaseColor', ctx.diffuseColor.xyz);
+        const addPbrLight = (lightDir: Vec3Value, radiance: Vec3Value) =>
+        {
+            resultColor.assign(resultColor.add(ctx.calculatePbrDirect(
+                ctx.normal,
+                lightDir,
+                viewDir,
+                pbrBaseColor,
+                metallic,
+                pbrRoughness,
+                radiance,
+            )));
+        };
+
+        if_(dirLight.intensity.greaterThan(0.0), () =>
+        {
+            const lightDir = let_('lightDir', normalize(dirLight.direction.multiply(-1.0)));
+            const radiance = let_('pbrRadiance', dirLight.color.multiply(dirLight.intensity).multiply(shadow));
+            addPbrLight(lightDir, radiance);
+        });
+
+        forU32_('i', 0, count, (i) =>
+        {
+            const light = lights.u_pointLights.index(i);
+            const lightOffset = let_('lightOffset', light.position.subtract(ctx.worldPosition));
+            const lightDir = let_('lightDir', normalize(lightOffset));
+            const falloff = let_('falloff', ctx.computeDistanceLightFalloff(length(lightOffset), light.range));
+            const radiance = let_('pbrRadiance', light.color.multiply(light.intensity).multiply(falloff));
+            addPbrLight(lightDir, radiance);
+        });
+
         const spotOffset = let_('spotOffset', ctx.worldPosition.subtract(spot.position));
         const spotDist = let_('spotDist', length(spotOffset));
         const spotLightDir = let_('spotLightDir', spotOffset.divide(spotDist));
         const spotFalloff = let_('spotFalloff', ctx.computeDistanceLightFalloff(spotDist, spot.range));
         const thetaCos = let_('thetaCos', dot(spotLightDir, normalize(spot.direction)));
         const cosRange = let_('cosRange', spot.penumbraCos.subtract(spot.coneCos));
-        // 手写：clamp((thetaCos - coneCos) / select(cosRange, 0.0001, cosRange < 0.0001), 0.0, 1.0)
-        // WGSL 的 select(f, t, cond) ↔ TSL 的 select(cond, t, f)
         const spotAngleAttenuation = var_('spotAngleAttenuation', clamp(
             thetaCos.subtract(spot.coneCos).divide(select(cosRange.lessThan(0.0001), 0.0001, cosRange)),
             0.0,
             1.0,
         ));
         spotAngleAttenuation.assign(spotAngleAttenuation.multiply(spotAngleAttenuation));
-        const spotDiffuse = let_('spotDiffuse', ctx.calculateLightDiffuse(ctx.normal, spotLightDir));
-        const spotSpecular = let_('spotSpecular', ctx.calculateLightSpecular(ctx.normal, spotLightDir, viewDir, glossiness));
-        resultColor.assign(resultColor.add(
-            // `1/π` 只加在漫反射项上，理由见方向光处
-            spotDiffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI)).add(spotSpecular.multiply(specularColor))
-                .multiply(spot.color).multiply(spot.intensity).multiply(spotFalloff).multiply(spotAngleAttenuation),
-        ));
-    });
+        if_(spot.intensity.greaterThan(0.0), () =>
+        {
+            const radiance = let_(
+                'pbrRadiance',
+                spot.color.multiply(spot.intensity).multiply(spotFalloff).multiply(spotAngleAttenuation),
+            );
+            addPbrLight(spotLightDir, radiance);
+        });
 
-    // 环境光
-    //
-    // 与直射光的漫反射同理，three 的间接光也走 `BRDF_Lambert`（`RE_IndirectDiffuse`）：
-    //   indirectDiffuse += irradiance * BRDF_Lambert( diffuseColor )   // 含 1/π
-    // 所以这里同样要乘 1/π。早先示例把 1/π 折进了 `ambientColor`，本批统一移进引擎后，
-    // 若漏掉这一处，环境光会**增强 π 倍**——实测地面（`u_diffuse` 是 sRGB 的 0xffdd99、
-    // 且该材质未开 `linearLighting`）会过曝到 (+12.8, +35.6, +31.8)。
-    resultColor.assign(resultColor.add(ambientColor.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))));
+        resultColor.assign(resultColor.add(
+            ambientColor.multiply(ctx.diffuseColor.xyz).multiply(float(1.0).subtract(metallic)).multiply(float(1 / Math.PI)),
+        ));
+    }
+    else
+    {
+        const specularMapColor = let_('specularMapColor', texture(ctx.s_specular, ctx.uv));
+        const phongSpecularColor = let_('specularColor', specularMapColor.xyz);
+        const phongGlossiness = let_('glossiness', material.u_glossiness.multiply(specularMapColor.a));
+
+        if_(dirLight.intensity.greaterThan(0.0), () =>
+        {
+            const lightDir = let_('lightDir', normalize(dirLight.direction.multiply(-1.0)));
+            const diffuse = let_('diffuse', ctx.calculateLightDiffuse(ctx.normal, lightDir));
+            const specular = let_('specular', ctx.calculateLightSpecular(ctx.normal, lightDir, viewDir, phongGlossiness));
+            resultColor.assign(resultColor.add(
+                diffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))
+                    .add(specular.multiply(phongSpecularColor).multiply(diffuse))
+                    .multiply(dirLight.color).multiply(dirLight.intensity).multiply(shadow),
+            ));
+        });
+
+        forU32_('i', 0, count, (i) =>
+        {
+            const light = lights.u_pointLights.index(i);
+            const lightOffset = let_('lightOffset', light.position.subtract(ctx.worldPosition));
+            const lightDir = let_('lightDir', normalize(lightOffset));
+            const falloff = let_('falloff', ctx.computeDistanceLightFalloff(length(lightOffset), light.range));
+            const diffuse = let_('diffuse', ctx.calculateLightDiffuse(ctx.normal, lightDir));
+            const specular = let_('specular', ctx.calculateLightSpecular(ctx.normal, lightDir, viewDir, phongGlossiness));
+            resultColor.assign(resultColor.add(
+                diffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))
+                    .add(specular.multiply(phongSpecularColor))
+                    .multiply(light.color).multiply(light.intensity).multiply(falloff),
+            ));
+        });
+
+        const spotOffset = let_('spotOffset', ctx.worldPosition.subtract(spot.position));
+        const spotDist = let_('spotDist', length(spotOffset));
+        const spotLightDir = let_('spotLightDir', spotOffset.divide(spotDist));
+        const spotFalloff = let_('spotFalloff', ctx.computeDistanceLightFalloff(spotDist, spot.range));
+        const thetaCos = let_('thetaCos', dot(spotLightDir, normalize(spot.direction)));
+        const cosRange = let_('cosRange', spot.penumbraCos.subtract(spot.coneCos));
+        const spotAngleAttenuation = var_('spotAngleAttenuation', clamp(
+            thetaCos.subtract(spot.coneCos).divide(select(cosRange.lessThan(0.0001), 0.0001, cosRange)),
+            0.0,
+            1.0,
+        ));
+        spotAngleAttenuation.assign(spotAngleAttenuation.multiply(spotAngleAttenuation));
+        if_(spot.intensity.greaterThan(0.0), () =>
+        {
+            const spotDiffuse = let_('spotDiffuse', ctx.calculateLightDiffuse(ctx.normal, spotLightDir));
+            const spotSpecular = let_('spotSpecular', ctx.calculateLightSpecular(ctx.normal, spotLightDir, viewDir, phongGlossiness));
+            resultColor.assign(resultColor.add(
+                spotDiffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))
+                    .add(spotSpecular.multiply(phongSpecularColor))
+                    .multiply(spot.color).multiply(spot.intensity).multiply(spotFalloff).multiply(spotAngleAttenuation),
+            ));
+        });
+
+        resultColor.assign(resultColor.add(ambientColor.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))));
+    }
 
     // 自发光（three.js：outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance）。
     // - 线性光照模式：调用方已在线性空间计算，直接相加（与 three 完全同域）。
@@ -209,14 +264,25 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
     //   u_emissive 仍是**线性**值（与 three 的 material.emissive 同域），
     //   暗面（无光照）的输出恰为 (emissive_linear)^(1/2.2) = 该颜色的 sRGB 分量。
     // 注：WGSL 的 pow 只接受 (vecN, vecN) 或 (标量, 标量)，不能 vec3 配标量，故逐分量给指数
+    const emissive = ctx.pbr === true
+        ? let_(
+            'emissive',
+            ctx.material.u_emissive.xyz.multiply(
+                ctx.linearLighting === true
+                    ? pow(texture(ctx.s_emissive!, ctx.uv).xyz, vec3(2.2, 2.2, 2.2))
+                    : texture(ctx.s_emissive!, ctx.uv).xyz,
+            ),
+        )
+        : let_('emissive', ctx.material.u_emissive.xyz);
+
     if (ctx.linearLighting === true)
     {
-        resultColor.assign(resultColor.add(ctx.material.u_emissive.xyz as unknown as Vec3Value));
+        resultColor.assign(resultColor.add(emissive));
     }
     else
     {
         resultColor.assign(pow(
-            pow(resultColor, vec3(2.2, 2.2, 2.2)).add(ctx.material.u_emissive.xyz as unknown as Vec3Value),
+            pow(resultColor, vec3(2.2, 2.2, 2.2)).add(emissive),
             vec3(1 / 2.2, 1 / 2.2, 1 / 2.2),
         ));
     }

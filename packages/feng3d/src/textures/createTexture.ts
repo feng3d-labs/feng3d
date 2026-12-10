@@ -133,7 +133,9 @@ export async function createTextureFromUrl(url: string): Promise<Texture>
     const imageData = imageUtil.imageData;
 
     return {
-        descriptor: { size: [imageData.width, imageData.height], format: 'rgba8unorm' },
+        // glTF sampler 的 minFilter 可要求 mipmap；URL 纹理统一生成 mip 链，
+        // 由采样器决定是否实际使用（非 mipmap 模式由 lodMaxClamp=0 固定到 0 级）。
+        descriptor: { size: [imageData.width, imageData.height], format: 'rgba8unorm', generateMipmap: true },
         sources: [{ image: imageData }],
     };
 }
