@@ -8,6 +8,7 @@ import {
     ellipseCurve2GetPoint,
     lineCurve2,
     lineCurve2GetPoint,
+    lineCurve3,
     quadraticBezierCurve2,
     quadraticBezierCurve2GetPoint,
     quadraticBezierCurve3,
@@ -56,6 +57,70 @@ describe('直线与圆弧（math/shape/curves）', () =>
 
 describe('曲线数据接口与模块函数的等价性', () =>
 {
+    it('全部工厂暴露完整的数据读取面与分辨率方法', () =>
+    {
+        const line2 = lineCurve2({ x: 0, y: 0 }, { x: 1, y: 1 });
+        const line3 = lineCurve3({ x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 });
+        const quad2 = quadraticBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 2 }, { x: 2, y: 0 });
+        const quad3 = quadraticBezierCurve3({ x: 0, y: 0, z: 0 }, { x: 1, y: 2, z: 1 }, { x: 2, y: 0, z: 0 });
+        const cubic2 = cubicBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 2 }, { x: 2, y: 2 }, { x: 3, y: 0 });
+        const cubic3 = cubicBezierCurve3({ x: 0, y: 0, z: 0 }, { x: 1, y: 2, z: 1 }, { x: 2, y: 2, z: 2 }, { x: 3, y: 0, z: 0 });
+        const ellipse = ellipseCurve2(1, 2, 3, 4, 0, Math.PI, true, 0.5);
+        const arc = arcCurve2(1, 2, 3, 0, Math.PI, false);
+        const spline = splineCurve2([{ x: 0, y: 0 }, { x: 1, y: 2 }]);
+
+        expect(line2.__type__).toBe('LineCurve2');
+        expect(line2.v1).toEqual({ x: 0, y: 0 });
+        expect(line2.v2).toEqual({ x: 1, y: 1 });
+        expect(line2.arcLengthDivisions).toBe(200);
+        expect(line2.needsUpdate).toBe(false);
+
+        expect(line3.__type__).toBe('LineCurve3');
+        expect(line3.v1.z).toBe(0);
+        expect(line3.v2.z).toBe(1);
+        expect(line3.getResolution(8)).toBe(1);
+
+        expect(quad2.v0.y).toBe(0);
+        expect(quad2.v1.y).toBe(2);
+        expect(quad2.v2.x).toBe(2);
+        expect(quad2.getResolution(8)).toBe(8);
+
+        expect(quad3.v0.z).toBe(0);
+        expect(quad3.v1.z).toBe(1);
+        expect(quad3.v2.z).toBe(0);
+        expect(quad3.getResolution(8)).toBe(8);
+
+        expect(cubic2.v0.x).toBe(0);
+        expect(cubic2.v1.x).toBe(1);
+        expect(cubic2.v2.x).toBe(2);
+        expect(cubic2.v3.x).toBe(3);
+        expect(cubic2.getResolution(8)).toBe(8);
+
+        expect(cubic3.v0.z).toBe(0);
+        expect(cubic3.v1.z).toBe(1);
+        expect(cubic3.v2.z).toBe(2);
+        expect(cubic3.v3.z).toBe(0);
+        expect(cubic3.getResolution(8)).toBe(8);
+
+        expect(ellipse.__type__).toBe('EllipseCurve2');
+        expect(ellipse.aX).toBe(1);
+        expect(ellipse.aY).toBe(2);
+        expect(ellipse.xRadius).toBe(3);
+        expect(ellipse.yRadius).toBe(4);
+        expect(ellipse.aStartAngle).toBe(0);
+        expect(ellipse.aEndAngle).toBe(Math.PI);
+        expect(ellipse.aClockwise).toBe(true);
+        expect(ellipse.aRotation).toBe(0.5);
+        expect(ellipse.getResolution(8)).toBe(16);
+
+        expect(arc.__type__).toBe('ArcCurve2');
+        expect(arc.getResolution(8)).toBe(16);
+
+        expect(spline.__type__).toBe('SplineCurve2');
+        expect(spline.points).toHaveLength(2);
+        expect(spline.getResolution(8)).toBe(16);
+    });
+
     it('二维直线、二次/三次贝塞尔、椭圆与样条的纯函数结果等于兼容方法', () =>
     {
         const line = lineCurve2({ x: 0, y: 0 }, { x: 2, y: 4 });

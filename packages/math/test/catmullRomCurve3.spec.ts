@@ -40,6 +40,19 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
         expect(catmullRomCurve3GetPoint(curve, 0.37)).toEqual(curve.getPoint(0.37));
     });
 
+    it('★ 工厂暴露 Type、点集、闭合、类型、张力与分辨率字段', () =>
+    {
+        const points = collinearPoints();
+        const curve = catmullRomCurve3(points, true, 'catmullrom', 0.75);
+
+        expect(curve.__type__).toBe('CatmullRomCurve3');
+        expect(curve.points).toBe(points);
+        expect(curve.closed).toBe(true);
+        expect(curve.curveType).toBe('catmullrom');
+        expect(curve.tension).toBe(0.75);
+        expect(curve.getResolution(8)).toBe(8);
+    });
+
     describe('★★ 共线控制点 ⇒ 插值点仍在同一条直线上', () =>
     {
         it('★★ 沿 x 轴的直线点：所有插值点 y = z = 0', () =>

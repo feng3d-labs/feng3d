@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { font, fontCalculateGeometry, type FontDataLike } from '../src/shape/core/Font';
+import { font, fontCalculateGeometry, fontGenerateCharGeometry, type FontDataLike } from '../src/shape/core/Font';
 
 /**
  * `Font` 工厂（issue #603 批 E）。
@@ -44,6 +44,18 @@ describe('Font（math/shape/core）', () =>
         expect(first.width).toBe(100);
         expect(first.geometry.points.length).toBeGreaterThan(0);
         expect(first.geometry.indices.length).toBeGreaterThan(0);
+    });
+
+    it('模块函数生成单字几何，isCCW 可写并影响后续形状方向', () =>
+    {
+        const textFont = font(fontData);
+        const byFunction = fontGenerateCharGeometry(textFont, 'A');
+
+        expect(byFunction.geometry.indices.length).toBeGreaterThan(0);
+
+        textFont.isCCW = true;
+        expect(textFont.isCCW).toBe(true);
+        expect(() => textFont.generateShapes('A', 1)).not.toThrow();
     });
 
     it('缺失字符回退到问号字形', () =>

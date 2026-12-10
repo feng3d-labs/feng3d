@@ -214,6 +214,8 @@ describe('Noise（math）', () =>
         {
             const own = noiseDefault(0);
 
+            expect(noise.__type__).toBe('Noise');
+            expect(own.__type__).toBe('Noise');
             for (const x of [0, 0.5, 1, 2])
             {
                 expect(noise.perlin1(x), `x=${x}`).toBe(own.perlin1(x));
