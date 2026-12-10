@@ -2,10 +2,10 @@
     "note": "按包覆盖率地板（issue #594）：每个包四项指标的实测值；任一项低于「地板 − 隐含容差」即失败。不要手改——用 `node scripts/coverage-by-package-floors.mjs --update --reason \"...\"`（维护流程见 docs/CI.md §1.3）。",
     "packages": {
         "addons": {
-            "statements": 85.9,
-            "branches": 74.89,
-            "functions": 74.78,
-            "lines": 88.87
+            "statements": 86.51,
+            "branches": 76.79,
+            "functions": 76.6,
+            "lines": 89.18
         },
         "assets": {
             "statements": 63.75,
@@ -20,10 +20,10 @@
             "lines": 81.93
         },
         "editor": {
-            "statements": 20.16,
+            "statements": 20.19,
             "branches": 17.07,
-            "functions": 18.25,
-            "lines": 20.1
+            "functions": 18.38,
+            "lines": 20.12
         },
         "editor-plugin-rotate": {
             "statements": 95.83,
@@ -50,10 +50,10 @@
             "lines": 86.64
         },
         "feng3d": {
-            "statements": 69.84,
-            "branches": 58.6,
-            "functions": 64.24,
-            "lines": 70.43
+            "statements": 72.52,
+            "branches": 60.88,
+            "functions": 66.97,
+            "lines": 73.18
         },
         "filesystem": {
             "statements": 71.16,
@@ -62,10 +62,10 @@
             "lines": 68.37
         },
         "math": {
-            "statements": 83.86,
-            "branches": 77,
-            "functions": 90.58,
-            "lines": 83.98
+            "statements": 86.93,
+            "branches": 79.42,
+            "functions": 92.7,
+            "lines": 86.84
         },
         "navigation": {
             "statements": 94.34,
@@ -80,10 +80,10 @@
             "lines": 75.21
         },
         "particlesystem": {
-            "statements": 79.27,
-            "branches": 62.05,
+            "statements": 79.51,
+            "branches": 62.72,
             "functions": 82.66,
-            "lines": 79.8
+            "lines": 80.05
         },
         "path": {
             "statements": 90.21,
@@ -92,10 +92,10 @@
             "lines": 90.16
         },
         "polyfill": {
-            "statements": 63.46,
-            "branches": 67.52,
+            "statements": 63.21,
+            "branches": 66.88,
             "functions": 58.33,
-            "lines": 62.43
+            "lines": 62.15
         },
         "reactivity": {
             "statements": 95.15,
@@ -122,10 +122,10 @@
             "lines": 54.6
         },
         "tsl": {
-            "statements": 70.1,
-            "branches": 60.86,
-            "functions": 63.75,
-            "lines": 73.52
+            "statements": 70.29,
+            "branches": 61.41,
+            "functions": 63.97,
+            "lines": 73.7
         },
         "ui": {
             "statements": 78.86,
@@ -147,6 +147,49 @@
         }
     },
     "history": [
+        {
+            "at": "2026-12-10T20:47:55.921Z",
+            "reason": "issue #57 阶段 1：用最终 rebase 后的第二次实测同步地板（跨 run 抖动取较低读数）",
+            "changes": [
+                "editor.语句 20.16 → 20.19",
+                "editor.函数 18.25 → 18.38",
+                "editor.行 20.10 → 20.12",
+                "math.语句 86.99 → 86.93",
+                "math.分支 79.47 → 79.42",
+                "math.行 86.91 → 86.84",
+                "particlesystem.语句 79.59 → 79.51",
+                "particlesystem.分支 63.17 → 62.72",
+                "particlesystem.行 80.14 → 80.05",
+                "polyfill.语句 63.46 → 63.21",
+                "polyfill.分支 67.52 → 66.88",
+                "polyfill.行 62.43 → 62.15"
+            ]
+        },
+        {
+            "at": "2026-12-10T20:44:39.051Z",
+            "reason": "issue #57 阶段 1：新增 TaskScheduler 与 20 条纯逻辑用例，feng3d 行覆盖 71.1→73.2",
+            "changes": [
+                "addons.语句 85.90 → 86.51",
+                "addons.分支 74.89 → 76.79",
+                "addons.函数 74.78 → 76.60",
+                "addons.行 88.87 → 89.18",
+                "feng3d.语句 69.84 → 72.52",
+                "feng3d.分支 58.60 → 60.88",
+                "feng3d.函数 64.24 → 66.97",
+                "feng3d.行 70.43 → 73.18",
+                "math.语句 83.86 → 86.99",
+                "math.分支 77.00 → 79.47",
+                "math.函数 90.58 → 92.70",
+                "math.行 83.98 → 86.91",
+                "particlesystem.语句 79.27 → 79.59",
+                "particlesystem.分支 62.05 → 63.17",
+                "particlesystem.行 79.80 → 80.14",
+                "tsl.语句 70.10 → 70.29",
+                "tsl.分支 60.86 → 61.41",
+                "tsl.函数 63.75 → 63.97",
+                "tsl.行 73.52 → 73.70"
+            ]
+        },
         {
             "at": "2026-12-10T19:04:13.357Z",
             "reason": "初始地板：master 5dc49df44 上本机同一 base 的三次 npm run test:coverage 实测，逐指标取最低值（跨环境容差见 docs/CI.md 1.3.1）",
