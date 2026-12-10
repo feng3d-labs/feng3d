@@ -1,19 +1,21 @@
 # PR 预览清理（回收 feng3d-previews 仓库 gh-pages 上的 preview/pr-<号>/）
 #
-# ## 清理策略（主人 2026-12-10 更新口径：**只靠 7 天定时清理**）
+# ## 清理策略（主人 2026-12-11 更新口径）
 #
-#   * **PR 关闭 / 合并时不立即删**：预览目录保留到超过 7 天，由每天 03:00 UTC 的定时任务回收；
-#   * `schedule`（每天 03:00 UTC）——删除 `meta.json.builtAt` 超过 7 天的预览目录；
-#   * `workflow_dispatch` —— 手动触发，输入 `dry_run`（**默认 true，只列不删**）与 `max_age_days`。
+#   * **开放 PR 永不自动删**，无论预览构建多久；
+#   * **已合并 / 已关闭 PR 默认保留 30 天**：仓库变量 `PR_PREVIEW_RETENTION_DAYS`
+#     可统一调整，`workflow_dispatch` 可用 `max_age_days` 单次覆盖；
+#   * `schedule`（每天 03:00 UTC）——只删除超过保留期且 PR 已合并 / 已关闭的目录；
+#   * `workflow_dispatch`——默认 dry-run，可指定 `pr` 在验收完成后立即删除该 PR 预览。
 #
-#   脚本 `scripts/preview-cleanup.mjs` 仍保留 `--pr <号>` 的精确删除能力（手动 / 备用），
-#   但**本工作流不挂 `pull_request: closed` 事件**——按主人要求，PR 关闭后预览继续可用 7 天。
+#   **本工作流不挂 `pull_request: closed` 事件**，合并后仍保留完整验收窗口。
 #
 # ## 安全
 #
 #   * 只处理 `preview/` 的直属子目录：`preview/` 之外（根 README / index.html / .nojekyll）一律不动；
-#   * 只清理**带可解析 `meta.json.builtAt`** 的目录；没有 meta.json 的人工目录一律保留并告警
+#   * 只清理目录名符合 `pr-<号>`、PR 状态明确且带可解析 `meta.json.builtAt` 的目录；人工目录一律保留
 #     （宁可漏删，不可错删）；
+#   * PR 状态查询失败视为 `unknown`，只保留不删除；
 #   * 推送用 deploy key（SSH）：secret `PREVIEWS_SSH_KEY` 由 `webfactory/ssh-agent` 加载，
 #     remote 是 `git@github.com:feng3d-labs/feng3d-previews.git`；不打印密钥、不写凭据文件。
 #   * 脚本代码固定从 **master** 检出（不在持有预览站写权限的作业里执行任意分支代码）。
@@ -34,9 +36,13 @@ on:
         type: boolean
         default: true
       max_age_days:
-        description: '过期天数（需 ≥ 1）'
+        description: '已合并 / 关闭 PR 的保留天数（1–365）'
         type: number
-        default: 7
+        default: 30
+      pr:
+        description: '可选：验收完成后立即删除该 PR 预览（留空则按策略清理）'
+        type: number
+        required: false
 
 # 清理作业之间不并发：都写同一个 gh-pages 分支
 concurrency:
@@ -45,6 +51,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   cleanup:
@@ -54,7 +61,8 @@ jobs:
     env:
       # 手动触发默认 dry-run；定时触发一律真删
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
-      MAX_AGE_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_age_days || 7 }}
+      RETENTION_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_age_days || vars.PR_PREVIEW_RETENTION_DAYS || '30' }}
+      TARGET_PR: ${{ inputs.pr }}
     steps:
       - name: 校验 PREVIEWS_SSH_KEY
         env:
@@ -94,20 +102,62 @@ jobs:
           rm -rf _previews
           git clone --branch gh-pages --single-branch git@github.com:feng3d-labs/feng3d-previews.git _previews
 
+      - name: 采集 PR 预览对应生命周期状态
+        id: statuses
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          status_dir="$RUNNER_TEMP/pr-preview-statuses"
+          status_ndjson="$status_dir/statuses.ndjson"
+          status_file="$status_dir/statuses.json"
+          mkdir -p "$status_dir"
+          : > "$status_ndjson"
+
+          while IFS= read -r dir_name; do
+            pr="${dir_name#pr-}"
+            response="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${pr}" 2>/dev/null || true)"
+
+            if [ -z "$response" ]; then
+              state="unknown"
+              echo "::warning::无法读取 PR #${pr} 的状态，本次保留 preview/${dir_name}"
+            else
+              state="$(jq -r 'if .merged then "merged" elif .state == "closed" then "closed" else "open" end' <<<"$response")"
+            fi
+
+            jq -nc --argjson pr "$pr" --arg state "$state" '{pr: $pr, state: $state}' >> "$status_ndjson"
+          done < <(
+            find _previews/preview -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null \
+              | sed -n 's/^pr-\([0-9]\+\)$/\1/p' \
+              | sed 's/^/pr-/'
+          )
+
+          jq -s 'map({(.pr | tostring): .state}) | add // {}' "$status_ndjson" > "$status_file"
+          echo "status_file=$status_file" >> "$GITHUB_OUTPUT"
+          echo "已采集 PR 状态：$(cat "$status_file")"
+
       - name: 运行清理脚本
         id: cleanup
         run: |
           set -euo pipefail
           dry_run="${DRY_RUN:-false}"
-          max_age="${MAX_AGE_DAYS:-7}"
-          args=(--root _previews --max-age-days "$max_age")
+          retention="${RETENTION_DAYS:-30}"
+          target_pr="${TARGET_PR:-}"
+          args=(--root _previews --max-age-days "$retention")
 
           if [ "$dry_run" = "true" ]; then
             args+=(--dry-run)
           fi
 
+          if [ -n "$target_pr" ]; then
+            args+=(--pr "$target_pr")
+          else
+            args+=(--status-file "${{ steps.statuses.outputs.status_file }}")
+          fi
+
+          cleanup_log="$RUNNER_TEMP/preview-cleanup.log"
           echo "执行：node scripts/preview-cleanup.mjs ${args[*]}"
-          node scripts/preview-cleanup.mjs "${args[@]}"
+          node scripts/preview-cleanup.mjs "${args[@]}" | tee "$cleanup_log"
 
           # 删除是工作区改动，用 git status 判断是否需要提交
           if [ -n "$(git -C _previews status --porcelain)" ]; then
@@ -118,13 +168,19 @@ jobs:
           echo "dry_run=$dry_run" >> "$GITHUB_OUTPUT"
 
           {
-            echo "### PR 预览清理（只靠 7 天定时）"
+            echo "### PR 预览清理"
             echo ""
             echo "- 触发：\`$GITHUB_EVENT_NAME\`"
-            echo "- 过期天数上限：\`$max_age\`"
+            echo "- 保留策略：开放 PR 不自动删；已合并 / 关闭 PR 保留 \`$retention\` 天"
+            echo "- 指定 PR：\`${target_pr:-未指定}\`"
             echo "- 模式：$([ "$dry_run" = "true" ] && echo 'dry-run（只列不删）' || echo '实际删除')"
             echo "- 结果：$([ -n "$(git -C _previews status --porcelain)" ] && echo '有目录被删除' || echo '没有需要删除的目录')"
-            echo "- 说明：PR 关闭 / 合并不立即删，预览保留到超过上限后由本定时任务回收。"
+            echo ""
+            echo "#### 判定清单与理由"
+            echo ""
+            echo '```text'
+            cat "$cleanup_log"
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 提交并推送清理结果（失败自动 rebase 重试 3 次）
@@ -140,7 +196,7 @@ jobs:
             echo "没有可提交的改动"
             exit 0
           fi
-          git commit -m "chore(preview): 清理过期 PR 预览（${MAX_AGE_DAYS} 天上限）"
+          git commit -m "chore(preview): 清理过期 PR 预览（保留 ${RETENTION_DAYS} 天）"
 
           for attempt in 1 2 3; do
             if git push origin "HEAD:gh-pages"; then

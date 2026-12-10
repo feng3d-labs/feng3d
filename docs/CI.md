@@ -1828,7 +1828,7 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 | 文件 | 职责 |
 |---|---|
 | `.github/workflows/pr-preview.yml` | 构建并推送 `preview/pr-<号>/`，在 PR 上贴 / 更新预览评论 |
-| `.github/workflows/pr-preview-cleanup.yml` | 只靠每天 03:00 UTC 定时清理超过 7 天的预览（PR 关闭 / 合并不立即删）；手动触发默认 dry-run |
+| `.github/workflows/pr-preview-cleanup.yml` | 每天 03:00 UTC 只清理超过保留期且 PR 已合并 / 关闭的预览；开放 PR 不自动删；手动触发默认 dry-run |
 | `scripts/preview-site.mjs` | 生成预览目录的 `meta.json` 与入口 `index.html`（只列真实存在的子站，转义 PR 标题） |
 | `scripts/preview-cleanup.mjs` | 清理判据（可本地干跑），单测 `scripts/test/previewCleanup.spec.ts` |
 
@@ -1848,20 +1848,40 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 本地干跑清理（对着任意 gh-pages 检出目录）：
 
 ```bash
-# 只列不删：列出 builtAt 超过 7 天的预览目录
-node scripts/preview-cleanup.mjs --root <gh-pages 检出目录> --max-age-days 7 --dry-run
+# 只列不删：status-file 由清理 workflow 用 gh api 采集
+node scripts/preview-cleanup.mjs --root <gh-pages 检出目录> --status-file <status.json> --dry-run
 
-# PR 关闭时的精确删除（按目录名，不看 builtAt）
+# 验收完成后的精确删除（按目录名，不看状态与 builtAt）
 node scripts/preview-cleanup.mjs --root <目录> --pr 42
 
 # 一次性复算：把「现在」固定住（测试用）
 node scripts/preview-cleanup.mjs --root <目录> --now 2026-02-01T00:00:00Z --dry-run
 ```
 
-定时模式只清理 `preview/` 下**带可解析 `meta.json`** 的目录；没有 meta 的人工目录、
-`preview/` 之外的文件一律不动（`preview/demo-*` 若带 meta.json 同样按过期规则回收，
-本地 demo 验证即用这一口径）。
+状态文件格式是 `{ "<PR 号>": "open" | "merged" | "closed" | "unknown" }`。定时模式只处理
+`preview/pr-<号>/`，并且要求 PR 状态明确、`meta.json.builtAt` 可解析；开放 PR、状态未知目录、
+非 `pr-<号>` 的人工目录（包括带 meta.json 的 `preview/demo-*`）以及 `preview/` 之外的文件一律不自动删。
 
-**清理策略（2026-12-10 更新）**：只靠每天 03:00 UTC 的定时清理，删除 `builtAt` 超过 7 天的预览目录；
-**PR 关闭 / 合并不立即删除**，预览在 PR 结束后仍保留到过期。`scripts/preview-cleanup.mjs` 保留
-`--pr <号>` 的精确删除能力（手动 / 备用），但工作流不挂 `pull_request: closed` 事件。
+### 预览生命周期与手动删除（2026-12-11 更新）
+
+| PR 状态 | 自动清理 |
+|---|---|
+| 开放 | **永不自动删**，无论预览构建多久，避免等待验收时被回收 |
+| 已合并 | 默认保留 30 天；超过后由每天 03:00 UTC 定时任务删除 |
+| 已关闭但未合并 | 默认保留 30 天；超过后由定时任务删除 |
+| 状态查询失败 / 人工 demo | 保留并告警，绝不按年龄猜测 |
+
+- 统一调整保留期：仓库 **Settings → Secrets and variables → Actions → Variables** 新增
+  `PR_PREVIEW_RETENTION_DAYS`（天）。
+- 单次调整：手动运行 cleanup workflow 时填写 `max_age_days`，默认 30。
+- 验收完成后立即删某个 PR：Actions 页面打开 **PR preview cleanup → Run workflow**，
+  填 `pr=<号>`、`dry_run=false`。指定 PR 模式忽略保留期与 PR 状态，只删除
+  `preview/pr-<号>/`；建议先用 `dry_run=true` 查看判定日志。
+- 日常 dry-run：不填 `pr`（或让号码留空）、保持 `dry_run=true`。job summary 会列出每个目录的
+  `[将删除]` / `[保留]` / `[跳过]` 与理由，但不会改动 gh-pages。
+- workflow **不挂** `pull_request: closed` 事件；PR 合并动作本身不会触发删除。
+
+**体积上限说明**：主站构建通过 `actions/upload-pages-artifact` 交给 Pages，单个 Actions artifact
+上限为 **10 GB**。2026-12-11 曾出现预览站体积超过旧 1 GB 上限导致构建失败，随后已改为 Actions
+artifact 部署；这与 PR 预览目录保留多少天是两件事。PR 预览仍按“验收后清理”维护，不回到固定的
+7 天硬删。

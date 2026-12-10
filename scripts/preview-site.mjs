@@ -154,7 +154,7 @@ export function buildIndexHtml({ pr, sha, title, builtAt, url, apps, repo })
     </ul>
     <p class="note">
         本页与产物由 CI 生成（${GENERATOR}）。只有改动命中的子站会重建，
-        其余子站沿用上一次构建；7 天未更新的 PR 预览会被定时清理。
+        其余子站沿用上一次构建；开放 PR 不自动清理，合并 / 关闭后默认保留 30 天。
     </p>
     <p class="note">预览入口：<a href="${escapeHtml(url)}">${escapeHtml(url)}</a></p>
 </body>
