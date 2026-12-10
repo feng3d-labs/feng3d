@@ -114,6 +114,10 @@ editor Web **不再做文件管理**，专注 3D 场景、属性配置、产物�
   `@feng3d/webgpu`，与运行形态 `src/run.ts` 同构（纯数据场景直接当 `view.root`，不 eval、不反序列化）。
   由 `check-editor-project-shape.mjs` 守。
   （2026-10-05 前是 `libs/feng3d.js` 2.2 MB 快照与 npm 依赖两套并存、版本会漂，现代化时合并为前者。）
+- **安装时机是“显式 npm install”**：新建项目 / `--new` 只写骨架，宿主不隐式联网安装；
+  CLI 与构建错误必须给出 `cd <项目> && npm install`。离线环境使用 npm 缓存或私有 registry。
+  模板的 Vite 配置要转换依赖源码中的实验性装饰器，并把缺失导出的 Rollup 告警升级为构建失败，
+  不允许再出现“构建绿、启动红”。
 - **静态资源**：resource/ 目录在构建时复制到 public/
 - **类名保持**：esbuild 配置 `keepNames`，避免类名被压缩修改
 

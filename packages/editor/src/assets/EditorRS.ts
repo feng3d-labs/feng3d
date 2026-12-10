@@ -15,18 +15,22 @@ import { HostFS } from './HostFS';
  * `scripts/check-editor-project-shape.mjs` 与单测共同守着。
  */
 export const templateurls: [string, string, boolean?][] = [
+    ['./resource/template/.gitignore', '.gitignore', true],
     ['./resource/template/.vscode/settings.json', '.vscode/settings.json'],
     ['./resource/template/app.js', 'app.js'],
     ['./resource/template/index.html', 'index.html'],
+    ['./resource/template/README.md', 'README.md', true],
+    ['./resource/template/resource.json', 'resource.json', true],
     ['./resource/template/tsconfig.json', 'tsconfig.json'],
     ['./resource/template/scenes/default.scene.json', 'scenes/default.scene.json'],
     // 【#274 新增·用户所有物】第三个元素 `true` = **只在新项目里写一次**：
     // 升级项目时**不覆盖**（用户会自己改依赖 / 入口场景 / 构建配置，理由见 `writeTemplateFiles`）。
     //
-    // 这三个文件是 §5.2「标准 npm 工程」的标志（D12）：`package.json` 让项目能自己
+    // `createOnly` 批次包含工程清单、锁文件、编辑器元数据与可替换配置。`package.json` 让项目能自己
     // `npm install && npm run build`（D10「脱离 editor 也能跑」），`feng3d.project.json`
     // 是**编辑器元数据**（决策 16：与 `package.json` 不合并），`vite.config.js` 是可替换的构建配置。
     ['./resource/template/package.json', 'package.json', true],
+    ['./resource/template/package-lock.json', 'package-lock.json', true],
     ['./resource/template/feng3d.project.json', 'feng3d.project.json', true],
     ['./resource/template/vite.config.js', 'vite.config.js', true],
 ];
@@ -67,9 +71,9 @@ export async function writeTemplateFilesTo(
 {
     await Promise.all(templateurls.map(async ([url, target, createOnly]) =>
     {
-        // `createOnly` 的是**用户所有物**（#274）：`package.json` / `feng3d.project.json` /
-        // `vite.config.js` —— 用户会自己改（依赖、入口场景、构建配置），而"升级项目"
-        // 会重写全部模板文件；把这三份也覆盖回去等于**抹掉用户的改动**。
+        // `createOnly` 的是**用户所有物**（#274）：依赖清单 / 锁文件 / 编辑器元数据 /
+        // 构建配置 / README / .gitignore / resource.json —— 用户会自己改，而"升级项目"
+        // 会重写全部模板文件；把这几份也覆盖回去等于**抹掉用户的改动**。
         if (createOnly && await fs.exists(target)) return;
 
         const content = await loadText(url);

@@ -151,14 +151,21 @@ export function useHostPanel()
 
         try
         {
-            const result = await callHost<{ code: number; ok: boolean; output: string[]; cancelled?: boolean }>('host.build.run', { script: 'build' });
+            const result = await callHost<{
+                code: number;
+                ok: boolean;
+                output: string[];
+                cancelled?: boolean;
+                installRequired?: boolean;
+            }>('host.build.run', { script: 'build' });
 
             output.value = result.output ?? [];
             // **失败如实**：非 0 退出码直接说清楚（不是"构建完成"了事）
             // 但"被用户取消"不是失败（#273 长任务）：宿主会把它标成 `cancelled`——
             // 少了这一支，取消看起来就只是又一个失败。
             note.value = result.cancelled ? '构建已取消'
-                : (result.ok ? '构建成功' : `构建失败（退出码 ${result.code}）`);
+                : (result.installRequired ? '依赖尚未安装：请先在项目根执行 npm install'
+                    : (result.ok ? '构建成功' : `构建失败（退出码 ${result.code}）`));
         }
         catch (error)
         {
@@ -207,7 +214,9 @@ export function useHostPanel()
         {
             const result = await callHost<{
                 ok: boolean; stage?: string; file: string | null; plugins: string[]; skipped: string[];
-                bytes: number; build: { code: number; ok: boolean; output: string[] } | null;
+                bytes: number; build: {
+                    code: number; ok: boolean; output: string[]; installRequired?: boolean;
+                } | null;
             }>('host.publish.run', {
                 // **把编辑器里的开关传下去**（#277「开关参与构建」）：发布读的是项目/静态根的
                 // 配置，而用户真实的开关在浏览器这边——不传下去，"关掉插件"对产物没有影响。
@@ -221,7 +230,9 @@ export function useHostPanel()
             {
                 // **失败如实**：说清是哪一步失败、退出码多少
                 note.value = result.stage === 'build'
-                    ? `发布中止：项目构建失败（退出码 ${result.build?.code}）`
+                    ? (result.build?.installRequired
+                        ? '发布中止：依赖尚未安装，请先在项目根执行 npm install'
+                        : `发布中止：项目构建失败（退出码 ${result.build?.code}）`)
                     : '发布失败';
                 return;
             }

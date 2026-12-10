@@ -57,9 +57,9 @@ B 存在的前提是"能力可降级"（决策 D7），而不是"两套架构"�
 > - **运行预览**：**已修**（#271）——`run.ts` 重写为"纯数据场景 → `logic(view)` → WebGPU 提交循环"，
 >   **不再 `eval(project.js)`**；`run.html` 补上渲染画布；端到端
 >   [`scripts/editor-run-preview.mjs`](../../../scripts/editor-run-preview.mjs)（有 GPU 7/7、无 GPU 6/6）。
->   **两处遗留**：① `resource/template/app.js` 仍是旧回调 API（下一阶段）；
->   ② 模板场景 `default.scene.json` 的相机在 `z = -10` 且 rotation 为 0（朝 -Z）——**背离原点**，
+>   **一处遗留（已修）**：模板场景 `default.scene.json` 的相机曾在 `z = -10` 且 rotation 为 0（朝 -Z）——**背离原点**，
 >   于是渲染得出背景色却看不到物体（截图确认）。这是**模板场景数据**的问题，不是运行形态的。
+>   `resource/template/app.js` 已在 #619 第一阶段改为当前纯数据 / ESM API，与 `run.ts` 同构。
 
 另有**类型检查根本不存在**：`ScriptCompiler.ts` 通读 199 行只有 `program.emit()`（`:167`），
 没有任何 `getPreEmitDiagnostics` / 语义诊断调用；类型提示只存在于 Monaco 窗口内（Monaco 自带语言服务）。
@@ -259,7 +259,7 @@ UI 操作、CLI 命令、AI（MCP）调用走同一套命令实现。现状 `Edi
 
 **需求方确定**：游戏项目带有 `package.json` 并依赖 `feng3d` 等库；**构建在编辑器中执行**。
 
-**项目形态的变化**（对照现状模板）：
+**项目形态的变化**（下表“现状”记录 #619 改造前的旧模板，第一阶段的落地状态见 §5.2）：
 
 | 维度 | 现状（`resource/template/`） | 目标 |
 |---|---|---|
@@ -354,26 +354,29 @@ R1（依赖方向只向下）不受影响：宿主是新的**最上层**。
 
 | 路径 | 依据 |
 |---|---|
-| `project.js` | `src/run.ts:34,43`——运行态加载的项目脚本入口。**模板 `tsconfig.json` 的 `outFile` 已去掉**（2026-10-05）：它不再是编译产物，只是模板里预置的一个静态文件 |
-| `default.scene.json` | `src/run.ts:61`、`Editor.ts:102`——运行态读取 / 退出时写回 |
-| `tsconfig.json` | `src/ScriptCompiler.ts:63`——脚本编译读它 |
+| 入口场景 | `feng3d.project.json` 的 `entryScene`（模板为 `scenes/default.scene.json`）；`run.ts` 的 `?scene=` 可覆盖。**不再加载 `project.js`** |
+| `tsconfig.json` | 编辑器 / VS Code 的类型检查配置；模板使用 `include` 通配，不再 `outFile` 合并 |
 | `resource.json` | `packages/assets/src/rs/ReadRS.ts:49`——资源树索引 |
 | `Assets/` | `packages/assets/src/rs/ReadRS.ts:29`——资源根目录（**硬编码**） |
 | 资源三通道 | `packages/assets/src/rs/FileAsset.ts:214-301`——主文件 / `${path}.meta` / `previews/{assetId}.png` |
 
-**新建项目的模板文件清单**（现状内置在 `EditorRS.ts:9-22`，源文件在 `resource/template/`）：
-`.vscode/settings.json`、`app.js`、`index.html`、`project.js`、`tsconfig.json`、
-`default.scene.json`、`libs/*`（含 `libs/feng3d.d.ts` 555KB）。
+**新建项目的模板文件清单**（`EditorRS.ts` 的 `templateurls`，源文件在 `resource/template/`）：
+`.gitignore`、`.vscode/settings.json`、`README.md`、`app.js`、`index.html`、`package.json`、
+`package-lock.json`、`feng3d.project.json`、`tsconfig.json`、`vite.config.js`、
+`resource.json`、`scenes/default.scene.json` 以及 `scripts/` / `Assets/` / `plugins/` 的占位目录。
 
-> **`resource/template/` 就是形态 C 的雏形**：它的 `index.html:18-24` + `app.js:11-32`
-> 已经实现了"独立运行"（加载并 `eval` `project.js`）——**这是发布功能的现成起点**，
-> 不要从零设计。
+> **`resource/template/` 是独立运行的起点**：`index.html` 只加载 ESM `app.js`，后者从 npm
+> 依赖导入引擎，读纯数据场景并交给 `logic(view)`；不再加载 `libs/` 全局脚本，也不 `eval`
+> `project.js`。
 
 ### 5.2 目标目录布局（标注 新增 / 已有约定 / D12 变化）
 
 ```
 my-project/                      # 标准 npm 工程（D12）：可脱离 editor 独立构建与运行
 ├── package.json            # 【D12 新增】dependencies: feng3d …；scripts: build / dev
+├── package-lock.json       # 【D12】npm 安装后锁定实际解析到的依赖
+├── .gitignore              # 【D12】忽略 node_modules/ 与 dist/
+├── README.md               # 【新增】安装时机、开发 / 构建 / WebGPU 环境边界
 ├── tsconfig.json           # 【已有约定】类型检查配置（不再是 outFile 合并）
 ├── vite.config.js          # 【新增·默认模板】构建配置（可替换，编辑器不硬编码工具）
 ├── feng3d.project.json     # 【新增】编辑器元数据：名称 / 入口场景 / 启用插件 / 构建覆盖
@@ -433,7 +436,18 @@ my-project/                      # 标准 npm 工程（D12）：可脱离 editor
   （**目录建了、指针没跟，等于没迁**）。
   这一步之所以值得先做：`tsconfig.json` 的 `include` 早就写着 `scripts/**/*.ts`，
   **而模板里根本没有 `scripts/` 目录** —— 那是句**空承诺**；现在它有着落了。
-  **仍待做**：`libs/`（引擎快照）还在，它由 D12 的"用 npm 依赖取代"处理（见本章「现状的 `libs/` 不再需要」）。
+  **D12 第一阶段（2026-12-11，#619）已落地**：模板不再有 `libs/` 引擎快照；`package.json`
+  依赖 npm 上的 `feng3d` / `@feng3d/webgpu`，`vite.config.js` 负责 TypeScript 源码依赖的
+  装饰器转换，并把 Rollup `MISSING_EXPORT` 警告升级为构建失败。`app.js` 使用当前纯数据
+  API 与 `window.__RUN_PREVIEW__` 诊断状态，旧 `transform` / `feng3d.rs.init` / math class /
+  `project.js` 均不回流。
+  **安装时机采用“只写骨架、用户显式安装”**：新建项目不会在宿主里隐式联网执行 `npm install`；
+  `--new` 和宿主构建都会打印可复制的安装命令，缺失依赖时构建明确指出“先 npm install”。
+  离线场景使用 npm 缓存或私有 registry。完整浏览器渲染仍要求 WebGPU，CI 无 GPU 时只验证
+  模块加载、场景对象数与非加载类错误。需要真实联网安装的可选验收器是
+  `scripts/editor-template-runtime-smoke.mjs`：调用者先执行模板的 `npm install && npm run build`，
+  再以严格 headless Chromium 打开 dist；它不进入每次 CI（网络与 GPU 不适合作为普通门禁），
+  但被本说明登记为手工验收路径。
 
 ---
 
@@ -598,19 +612,18 @@ frame 声明的所有座位全消失。要浮层请注册到 `shell.overlay`（`
 （`src/plugins/install.ts` 的 `registerLogic`）；导出的项目跑起来时缺了同样的注册，
 `logic()` 就返回 `null`、该组件没有行为。**所以只要插件引入了新类型，第三端就不是可选项。**
 
-**现状基线**：`packages/editor/resource/template/` 已经是项目端的完整形态：
+**现状基线**：`packages/editor/resource/template/` 是标准 npm 工程：
 
-| 文件 | 大小 | 说明 |
-|---|---|---|
-| `libs/feng3d.js` | 2.29 MB | **项目端自带一份完整引擎** |
-| `libs/feng3d.d.ts` | 555 KB | 项目脚本的类型支持 |
-| `libs/cannon.js` / `cannon-plugin.js` | 390 KB / 33 KB | 物理能力（运行时用） |
-| `app.js` | 1488 B | 运行入口：`View` + `rs.init` + 加载 `project.js` + 读 `default.scene.json` |
-| `project.js` | **0 B** | 用户脚本的编译产物（起始为空，由编译填充） |
-| `default.scene.json` / `default.scene.legacy.json` | 2407 B / 1563 B | **新旧两套场景格式并存** |
+| 文件 | 说明 |
+|---|---|
+| `package.json` / `package-lock.json` | `feng3d` + `@feng3d/webgpu` 依赖，以及 vite 的 dev / build script |
+| `vite.config.js` | 项目自己的 bundler 配置；处理依赖源码装饰器，缺失导出直接失败 |
+| `app.js` | ESM 入口：纯数据 `View` + `logic(view)` + WebGPU 提交循环 |
+| `scenes/default.scene.json` | 当前纯数据格式场景 |
+| `.gitignore` / `README.md` | 生成物边界、显式安装时机与运行环境说明 |
 
-**注意**：`app.js` 用的是**旧 API**（`feng3d.rs.init(cb)` 回调风格、`readString(path, (err, content) => …)`、
-`view.scene`），与当前 feng3d 范式不符——**它与 `run.ts` 的 `initProject()` 一样需要重写**（§1.3、§8 P0）。
+模板**不再包含** `libs/`、`project.js`、全局脚本或旧 math class。项目端仍必须遵守“只依赖
+`feng3d` 引擎 API、禁止依赖编辑器 API”的边界。
 
 **边界约束（硬性）**：runtime 端**只能依赖引擎 API（feng3d），禁止依赖编辑器 API**，
 否则游戏产物会拖进整个编辑器。这与 DSH 对 client 半"不能 import node 模块"是同类约束。
@@ -861,9 +874,9 @@ Web 端 ◀── WebSocket event（进度 / 完成）── Node 端
 | **P1 契约与骨架** | 定 cordis 线；宿主进程骨架 | `bin/serve.mjs` 长成宿主；宿主门禁 | 宿主能起停、报版本；门禁进 CI |
 | **P2 通信层** | WebSocket 双向（D9）、dev 与生产一致、可缺席（D7）、**安全校验** | 服务端 WebSocket 实现 + 命令层；迁移策略 A（HTTP 并存） | ① Web 端与 CLI 同时可用；② **现有 `editor-bridge-smoke.mjs` 与全部 e2e 脚本不改也能跑**；③ 跨源 `Origin` 被拒（负例测试） |
 | **P3 文件系统与项目** | 目录即项目；NodeFS；**接入 VS Code Web**（D11） | `FSType.node`、`NodeFS`、`feng3d.project.json`、`new`/`open`；VS Code 服务端与项目目录打通 | ① 项目读写往返测试；② `new` 出的骨架能被 `run.html` 加载；③ **VS Code Web 打开同一目录**能看到文件树、脚本有 `feng3d.d.ts` 类型提示 |
-| **P4 编译** | TS → `project.js` 搬到宿主 | 编译服务 + 类型检查 | 编译产物与预期**行为等价**；类型错误可报 |
+| **P4 编译** | 项目自己的构建搬到宿主 | 调用项目 `npm run build` + 类型检查 | 构建产物与预期**行为等价**；缺失依赖 / 类型错误可报 |
 | **P5 插件（三端）** | 三端形态：Node 端 + Web 端 + **游戏项目端**；运行时装 | cordis 插件树 + Web 端入口图与模块表 + runtime 端装载 | ① 装/卸纯服务插件（撤销后监听真不再触发）；② 运行时装面板插件**免重新构建**；③ 插件引入的新 `__type__` **在编辑器与运行产物两端都有行为**（同一场景两边表现一致） |
-| **P6 发布** | `build` / `publish` | 产物化 + 打包；**按项目启用状态把插件 runtime 端打入产物**（决策 A）；重写 `resource/template/app.js` 的旧 API；修 npm `files` 白名单 | ① 发布产物在**无编辑器**环境运行通过；② **tree-shake 校验**：未启用插件的 runtime 端不被打进产物；③ D1 往返等价门禁；④ `npm pack` 内容校验（见根 §16） |
+| **P6 发布** | `build` / `publish` | 产物化 + 打包；**按项目启用状态把插件 runtime 端打入产物**（决策 A）；修 npm `files` 白名单 | ① 发布产物在**无编辑器**环境运行通过；② **tree-shake 校验**：未启用插件的 runtime 端不被打进产物；③ D1 往返等价门禁；④ `npm pack` 内容校验（见根 §16）。模板 `app.js` 的旧 API 已在 #619 第一阶段重写 |
 | **P7 单例迁服务** | `EditorData` / `editorui` / `editorRS` / `editorcache` 迁服务 | 实测后**目标修正**（它们不是同一类东西）：`editorData` → **Pinia**（它已经是过渡层）、`editorui` → **删**（兼容空壳，**已完成**）、`editorcache` → 先消模块级 `new`、只有 `editorRS` 是真迁移 | 每步：该单例引用面**归零** + CI 全绿；台账用 `node scripts/editor-singleton-survey.mjs` 查（顺序与爆炸半径见 [MIGRATE_SINGLETONS.md](MIGRATE_SINGLETONS.md)） |
 | **P8 远程接入** | 公网中继（D13）：本地主动出站、设备配对、盲转发 | 公网服务端 + 本地 tunnel 客户端 + 身份/配对 | ① 从公网浏览器操作本机 editor 成功；② **服务端侧看不到项目内容**（E2E 断言）；③ **关掉服务端，本地直连照常可用**（D7 不退化） |
 

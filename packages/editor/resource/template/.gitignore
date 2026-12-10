@@ -1,0 +1,11 @@
+# npm dependencies and build output are generated locally (D12)
+node_modules/
+dist/
+
+# This lockfile is part of the project template and must be copied to new projects.
+!package-lock.json
+
+# local logs and OS noise
+*.log
+.DS_Store
+Thumbs.db

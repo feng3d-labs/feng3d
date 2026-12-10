@@ -253,6 +253,28 @@ check('**构建输出被推给页面**（长任务过程可见）',
     events.some((payload) => typeof payload?.line === 'string' && payload.line.includes('built-ok')),
     JSON.stringify(events.slice(0, 3)));
 
+// ---------- 判据 5：新建项目未安装依赖 → 可操作提示（#619 安装时机） ----------
+//
+// 新建项目只写骨架是正常态；这时不能让用户只看到 `'vite' is not recognized`。
+// 用同一宿主把 package.json 改成一个“声明了依赖但没有 node_modules”的项目，构建必须在 spawn 前
+// 返回 `installRequired` 与完整安装命令。
+writeFileSync(join(dir, 'project', 'package.json'), JSON.stringify({
+    name: 'needs-install-project',
+    version: '1.0.0',
+    private: true,
+    scripts: { build: 'vite build' },
+    dependencies: { feng3d: '^0.9.2' },
+}, null, 4), 'utf8');
+
+const needsInstall = await call('host.build.run', { script: 'build' });
+
+check('未安装依赖时构建**不 spawn**，直接指出先 npm install',
+    needsInstall.ok === true
+    && needsInstall.result?.code === 2
+    && needsInstall.result?.installRequired === true
+    && (needsInstall.result?.output ?? []).some((line) => line.includes('npm install')),
+    JSON.stringify(needsInstall.result ?? needsInstall.error));
+
 // ---------- 收尾 ----------
 socket.close();
 host.kill();
