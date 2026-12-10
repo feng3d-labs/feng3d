@@ -104,6 +104,13 @@ describe('errorLoggerPlugin（@feng3d/error-logger）', () =>
         expect(typeof plugin.configureServer).toBe('function');
     });
 
+    it('★ build 不注入日志脚本（apply = "serve"）', () =>
+    {
+        // 日志上报端点 /api/log 只由 dev server 的中间件提供，build 产物里也没有
+        // `/@error-logger-init` 对应的文件——静态部署下它必然 404（实测 41 个示例页共 224 处）。
+        expect(errorLoggerPlugin().apply).toBe('serve');
+    });
+
     it('★ configureServer 会用默认 endpoint "/api/log" 注册中间件', () =>
     {
         const { used, server } = makeServer(root);
