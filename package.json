@@ -52,7 +52,7 @@
         "@eslint/js": "10.0.1",
         "@typescript-eslint/eslint-plugin": "8.59.0",
         "@typescript-eslint/parser": "8.59.0",
-        "@vitest/coverage-v8": "5.0.2",
+        "@vitest/coverage-v8": "5.0.3",
         "@webgpu/types": "0.1.60",
         "cross-env": "10.1.0",
         "eslint": "10.2.1",
@@ -63,7 +63,7 @@
         "typedoc": "0.28.19",
         "typescript": "6.0.3",
         "vite": "6.4.5",
-        "vitest": "5.0.2"
+        "vitest": "5.0.3"
     },
     "repository": {
         "type": "git",
