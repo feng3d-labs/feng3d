@@ -1,4 +1,11 @@
-import { Quaternion, quatFromArray, quatLerp, Vector3, Vector3Like, vec3FromArray } from '@feng3d/math';
+import { Quaternion, quatFromArray, quatNormalize, quatSlerp, Vector3, Vector3Like, vec3FromArray } from '@feng3d/math';
+
+/**
+ * 关键帧插值方式。
+ *
+ * 保留既有小写 `linear` / `step`，同时接受 glTF sampler 的三种大写取值。
+ */
+export type PropertyClipInterpolation = 'linear' | 'step' | 'LINEAR' | 'STEP' | 'CUBICSPLINE';
 
 export class PropertyClip
 {
@@ -15,7 +22,7 @@ export class PropertyClip
      * `'linear'` 对数值、向量和四元数做线性插值；`'step'` 保持左关键帧值直到下一个关键帧。
      * 默认值保持历史行为（线性），供非 glTF 的既有动画数据继续使用。
      */
-    interpolation: 'linear' | 'step' = 'linear';
+    interpolation: PropertyClipInterpolation = 'linear';
 
     /**
      * 曲线类型。
@@ -28,6 +35,12 @@ export class PropertyClip
     times: number[];
 
     values: number[];
+
+    /** 每帧输入切线（CUBICSPLINE）；每帧分量数与 `type` 一致 */
+    inTangents?: number[];
+
+    /** 每帧输出切线（CUBICSPLINE）；每帧分量数与 `type` 一致 */
+    outTangents?: number[];
 
     getValue(cliptime: number)
     {
@@ -42,7 +55,7 @@ export class PropertyClip
         {
             propertyValue = this.getpropertyValue(times.length - 1)!;
         }
-        else if (this.interpolation === 'step')
+        else if (this.interpolation === 'step' || this.interpolation === 'STEP')
         {
             for (let j = 0; j < times.length - 1; j++)
             {
@@ -59,11 +72,10 @@ export class PropertyClip
             {
                 if (times[j] <= cliptime && cliptime < times[j + 1])
                 {
-                    propertyValue = this.interpolate(
-                        this.getpropertyValue(j)!,
-                        this.getpropertyValue(j + 1)!,
-                        (cliptime - times[j]) / (times[j + 1] - times[j])
-                    );
+                    const factor = (cliptime - times[j]) / (times[j + 1] - times[j]);
+                    propertyValue = this.interpolation === 'CUBICSPLINE'
+                        ? this.cubicInterpolation(j, factor)
+                        : this.interpolate(this.getpropertyValue(j)!, this.getpropertyValue(j + 1)!, factor);
                     break;
                 }
             }
@@ -85,7 +97,7 @@ export class PropertyClip
         // 语义等价——`Vector3` 没有 `w`，`number` 也不是对象。
         else if (typeof prevalue === 'object' && 'w' in prevalue)
         {
-            propertyValue = { __type__: 'Quaternion', ...quatLerp(prevalue, nextValue as Quaternion, factor) };
+            propertyValue = { __type__: 'Quaternion', ...quatSlerp(prevalue, nextValue as Quaternion, factor) };
         }
         else if (typeof prevalue === 'object' && 'x' in prevalue)
         {
@@ -102,6 +114,78 @@ export class PropertyClip
         }
 
         return propertyValue;
+    }
+
+    /**
+     * glTF CUBICSPLINE 的标准 Hermite 公式：
+     *
+     * `p(t) = h00*v0 + h10*td*out0 + h01*v1 + h11*td*in1`
+     *
+     * 四元数在 4D 分量上做 Hermite；端点 dot < 0 时同时翻转终点与输入切线，
+     * 保持最短弧后再归一化。
+     */
+    private cubicInterpolation(index: number, factor: number): ClipPropertyType | undefined
+    {
+        const components = this.componentCount();
+        const currentOffset = index * components;
+        const nextOffset = currentOffset + components;
+        const duration = this.times[index + 1] - this.times[index];
+        const factor2 = factor * factor;
+        const factor3 = factor2 * factor;
+        const h00 = 2 * factor3 - 3 * factor2 + 1;
+        const h10 = factor3 - 2 * factor2 + factor;
+        const h01 = -2 * factor3 + 3 * factor2;
+        const h11 = factor3 - factor2;
+        const inTangents = this.inTangents;
+        const outTangents = this.outTangents;
+        const values = new Array<number>(components);
+        let flip = false;
+
+        if (this.type === 'Quaternion' && inTangents && outTangents)
+        {
+            let dot = 0;
+            for (let c = 0; c < 4; c++) dot += this.values[currentOffset + c] * this.values[nextOffset + c];
+            flip = dot < 0;
+        }
+
+        for (let c = 0; c < components; c++)
+        {
+            const outTangent = outTangents?.[currentOffset + c] ?? 0;
+            let value1 = this.values[nextOffset + c];
+            let inTangent = inTangents?.[nextOffset + c] ?? 0;
+            if (flip)
+            {
+                value1 = -value1;
+                inTangent = -inTangent;
+            }
+            values[c] = h00 * this.values[currentOffset + c]
+                + h10 * duration * outTangent
+                + h01 * value1
+                + h11 * duration * inTangent;
+        }
+
+        if (this.type === 'Number') return values[0];
+        if (this.type === 'Vector3') return { __type__: 'Vector3', x: values[0], y: values[1], z: values[2] };
+        if (this.type === 'Numbers') return values;
+        if (this.type === 'Quaternion')
+        {
+            const quaternion = { x: values[0], y: values[1], z: values[2], w: values[3] };
+            const length = Math.hypot(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
+            if (length <= Number.EPSILON) return this.getpropertyValue(index);
+
+            return { __type__: 'Quaternion', ...quatNormalize(quaternion) };
+        }
+
+        return undefined;
+    }
+
+    private componentCount(): number
+    {
+        if (this.type === 'Quaternion') return 4;
+        if (this.type === 'Vector3') return 3;
+        if (this.type === 'Numbers') return this.values.length / this.times.length;
+
+        return 1;
     }
 
     private getpropertyValue(index: number): ClipPropertyType | undefined

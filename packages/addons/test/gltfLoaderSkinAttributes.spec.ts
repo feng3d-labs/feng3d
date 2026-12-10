@@ -73,6 +73,8 @@ interface SkinnedGltfOptions
     weightsNormalized?: boolean;
     /** 是否附加第二组 `JOINTS_1`/`WEIGHTS_1` */
     withSecondGroup?: boolean;
+    /** 第二组权重（默认全 0；可用非零值验证跨组归一化） */
+    secondGroupWeights?: readonly number[];
 }
 
 /** 依次把字节段写入一个 buffer，返回 buffer 与各段起始偏移 */
@@ -116,9 +118,10 @@ function makeSkinnedGltf(options: SkinnedGltfOptions = {}): string
         ? new Float32Array(SKIN_WEIGHTS)
         : toNormalizedUshort(SKIN_WEIGHTS);
     const joints1 = jointsComponentType === 5121 ? new Uint8Array(SKIN_INDICES_1) : new Uint16Array(SKIN_INDICES_1);
+    const secondGroupWeights = options.secondGroupWeights ?? SKIN_WEIGHTS_1;
     const weights1 = weightsComponentType === 5126
-        ? new Float32Array(SKIN_WEIGHTS_1)
-        : toNormalizedUshort(SKIN_WEIGHTS_1);
+        ? new Float32Array(secondGroupWeights)
+        : toNormalizedUshort([...secondGroupWeights]);
     const matrices = new Float32Array([...HIPS_INVERSE, ...SPINE_INVERSE, ...HEAD_INVERSE]);
 
     const toBytes = (view: ArrayBufferView) => new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
@@ -311,6 +314,47 @@ describe('GLTFLoader 第二组蒙皮属性（JOINTS_1/WEIGHTS_1）', () =>
             expect(index).toBeGreaterThanOrEqual(0);
             expect(index).toBeLessThan(boneCount);
         }
+    });
+});
+
+describe('GLTFLoader 多组蒙皮权重合成', () =>
+{
+    it('两组非零权重按顶点统一归一化到和为 1', () =>
+    {
+        const secondGroupWeights = [
+            0.5, 0.25, 0.25, 0,
+            0.75, 0.125, 0.125, 0,
+            0.5, 0.5, 0, 0,
+        ];
+        const geometry = firstGeometry(makeSkinnedGltf({
+            withSecondGroup: true,
+            secondGroupWeights,
+        }));
+        const weights0 = Array.from(geometry.a_skinWeights!);
+        const weights1 = Array.from(geometry.a_skinWeights1!);
+
+        for (let vertex = 0; vertex < VERTEX_COUNT; vertex++)
+        {
+            const offset = vertex * 4;
+            let combined = 0;
+            for (let component = 0; component < 4; component++)
+            {
+                combined += weights0[offset + component] + weights1[offset + component];
+                expect(weights0[offset + component]).toBeCloseTo(SKIN_WEIGHTS[offset + component] * 0.5, 6);
+                expect(weights1[offset + component]).toBeCloseTo(secondGroupWeights[offset + component] * 0.5, 6);
+            }
+            expect(combined).toBeCloseTo(1, 6);
+        }
+    });
+
+    it('JOINTS_2/WEIGHTS_2 超出当前最多两组的上限时显式报错', () =>
+    {
+        const gltf = JSON.parse(makeSkinnedGltf({ withSecondGroup: true }));
+        const attributes = gltf.meshes[0].primitives[0].attributes;
+        attributes.JOINTS_2 = 2;
+        attributes.WEIGHTS_2 = 3;
+
+        expect(() => parseGLTF(JSON.stringify(gltf))).toThrow(/最多支持 2 组/);
     });
 });
 

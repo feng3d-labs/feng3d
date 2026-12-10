@@ -8,6 +8,33 @@ import { matchType } from '../core/Entity';
 import type { Object3D } from '../core/Object3D';
 import { PropertyClip, PropertyClipPathItemType } from './PropertyClip';
 
+/**
+ * 把单位四元数转成 `Object3D.rotation` 使用的 XYZ 欧拉角。
+ *
+ * 动画每帧都会经过这里，直接展开 XYZ 分支可避免为欧拉/矩阵通用转换引入整条依赖。
+ */
+function quaternionToEulerXYZ(quaternion: { readonly x: number; readonly y: number; readonly z: number; readonly w: number })
+{
+    const { x, y, z, w } = quaternion;
+    const sinY = 2 * (w * y + x * z);
+    const eulerY = Math.asin(Math.max(-1, Math.min(1, sinY)));
+
+    if (Math.abs(sinY) < 0.9999999)
+    {
+        return {
+            x: Math.atan2(2 * (x * w - y * z), 1 - 2 * (x * x + y * y)),
+            y: eulerY,
+            z: Math.atan2(2 * (z * w - x * y), 1 - 2 * (x * x + z * z)),
+        };
+    }
+
+    return {
+        x: Math.atan2(2 * (y * z + x * w), 1 - 2 * (x * x + z * z)),
+        y: eulerY,
+        z: 0,
+    };
+}
+
 
 declare module '../component/Component'
 {
@@ -149,8 +176,20 @@ export function animationLogic(data: Animation): AnimationLogic
             if (propertyClip.times.length === 0) continue;
             const propertyHost = getPropertyHost(propertyClip);
             if (!propertyHost) continue;
+            let propertyValue = propertyClip.getValue(cliptime);
+            // Object3D.rotation 的数据形状是欧拉角；glTF rotation 曲线在插值阶段仍是
+            // 四元数（LINEAR 用 slerp），写入场景前在这里转换一次。
+            if (propertyClip.propertyName === 'rotation'
+                && propertyValue !== null
+                && typeof propertyValue === 'object'
+                && !Array.isArray(propertyValue)
+                && 'w' in propertyValue)
+            {
+                const euler = quaternionToEulerXYZ(propertyValue);
+                propertyValue = { __type__: 'Vector3', x: euler.x, y: euler.y, z: euler.z };
+            }
             // 经响应式代理写入（规范 8）：裸写不触发失效，变更驱动渲染下画面不会更新
-            reactive(propertyHost)[propertyClip.propertyName] = propertyClip.getValue(cliptime);
+            reactive(propertyHost)[propertyClip.propertyName] = propertyValue;
         }
     }
 
