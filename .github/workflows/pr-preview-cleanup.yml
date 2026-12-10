@@ -1,21 +1,22 @@
 # PR 预览清理（回收 feng3d-previews 仓库 gh-pages 上的 preview/pr-<号>/）
 #
-# ## 三种触发
+# ## 清理策略（主人 2026-12-10 更新口径：**只靠 7 天定时清理**）
 #
-#   * `pull_request` types: [closed] —— PR 关闭（合并或放弃）时**立即**删除该 PR 的预览目录；
-#   * `schedule`（每天 03:00 UTC）——兜底清理 `meta.json.builtAt` 超过 7 天的预览目录，
-#     防「关闭事件丢了 / 事件跑失败」的漏网；
+#   * **PR 关闭 / 合并时不立即删**：预览目录保留到超过 7 天，由每天 03:00 UTC 的定时任务回收；
+#   * `schedule`（每天 03:00 UTC）——删除 `meta.json.builtAt` 超过 7 天的预览目录；
 #   * `workflow_dispatch` —— 手动触发，输入 `dry_run`（**默认 true，只列不删**）与 `max_age_days`。
+#
+#   脚本 `scripts/preview-cleanup.mjs` 仍保留 `--pr <号>` 的精确删除能力（手动 / 备用），
+#   但**本工作流不挂 `pull_request: closed` 事件**——按主人要求，PR 关闭后预览继续可用 7 天。
 #
 # ## 安全
 #
 #   * 只处理 `preview/` 的直属子目录：`preview/` 之外（根 README / index.html / .nojekyll）一律不动；
-#   * 定时模式对 `meta.json` 缺失或 builtAt 不可解析的目录**保留**并告警（宁可漏删，不可错删），
-#     因此没有 meta.json 的人工目录不会被误删；
+#   * 只清理**带可解析 `meta.json.builtAt`** 的目录；没有 meta.json 的人工目录一律保留并告警
+#     （宁可漏删，不可错删）；
 #   * 推送用 deploy key（SSH）：secret `PREVIEWS_SSH_KEY` 由 `webfactory/ssh-agent` 加载，
 #     remote 是 `git@github.com:feng3d-labs/feng3d-previews.git`；不打印密钥、不写凭据文件。
-#   * PR 关闭触发的清理，脚本代码从 **master** 检出（不是 PR head）——已关闭的 PR 分支代码
-#     不应在持有预览站写权限的作业里执行。
+#   * 脚本代码固定从 **master** 检出（不在持有预览站写权限的作业里执行任意分支代码）。
 #
 # 清理判据本身在 `scripts/preview-cleanup.mjs`（可本地 `--dry-run` 干跑），
 # 单测见 `scripts/test/previewCleanup.spec.ts`。本工作流只负责「检出 gh-pages → 调脚本 → 提交推送」。
@@ -23,8 +24,6 @@
 name: PR preview cleanup
 
 on:
-  pull_request:
-    types: [closed]
   schedule:
     # 每天 03:00 UTC（北京时间 11:00）：与 preview 发布错开
     - cron: '0 3 * * *'
@@ -35,7 +34,7 @@ on:
         type: boolean
         default: true
       max_age_days:
-        description: '过期天数（仅定时 / 手动清理使用；需 ≥ 1）'
+        description: '过期天数（需 ≥ 1）'
         type: number
         default: 7
 
@@ -50,14 +49,10 @@ permissions:
 jobs:
   cleanup:
     name: 清理 PR 预览
-    # fork PR 从未发布预览（pr-preview 对 fork 直接 skip），关闭时无需清理
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      EVENT_NAME: ${{ github.event_name }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      # 手动触发默认 dry-run；关闭 / 定时触发一律真删
+      # 手动触发默认 dry-run；定时触发一律真删
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
       MAX_AGE_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_age_days || 7 }}
     steps:
@@ -79,7 +74,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          # 固定用 master 的清理脚本：PR 已关闭，不执行该 PR 分支上的代码
+          # 固定用 master 的清理脚本：不在持写权限的作业里执行任意分支代码
           ref: master
 
       - name: 加载预览站 deploy key（SSH）
@@ -105,16 +100,7 @@ jobs:
           set -euo pipefail
           dry_run="${DRY_RUN:-false}"
           max_age="${MAX_AGE_DAYS:-7}"
-          args=(--root _previews)
-
-          case "$EVENT_NAME" in
-            pull_request)
-              args+=(--pr "$PR_NUMBER")
-              ;;
-            *)
-              args+=(--max-age-days "$max_age")
-              ;;
-          esac
+          args=(--root _previews --max-age-days "$max_age")
 
           if [ "$dry_run" = "true" ]; then
             args+=(--dry-run)
@@ -132,11 +118,13 @@ jobs:
           echo "dry_run=$dry_run" >> "$GITHUB_OUTPUT"
 
           {
-            echo "### PR 预览清理"
+            echo "### PR 预览清理（只靠 7 天定时）"
             echo ""
-            echo "- 触发：\`$EVENT_NAME\`"
+            echo "- 触发：\`$GITHUB_EVENT_NAME\`"
+            echo "- 过期天数上限：\`$max_age\`"
             echo "- 模式：$([ "$dry_run" = "true" ] && echo 'dry-run（只列不删）' || echo '实际删除')"
             echo "- 结果：$([ -n "$(git -C _previews status --porcelain)" ] && echo '有目录被删除' || echo '没有需要删除的目录')"
+            echo "- 说明：PR 关闭 / 合并不立即删，预览保留到超过上限后由本定时任务回收。"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 提交并推送清理结果（失败自动 rebase 重试 3 次）
@@ -147,21 +135,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          case "$EVENT_NAME" in
-            pull_request)
-              message="chore(preview): 删除已关闭 PR #${PR_NUMBER} 的预览"
-              ;;
-            *)
-              message="chore(preview): 清理过期 PR 预览（${MAX_AGE_DAYS} 天上限）"
-              ;;
-          esac
-
           git add -A preview
           if git diff --cached --quiet; then
             echo "没有可提交的改动"
             exit 0
           fi
-          git commit -m "$message"
+          git commit -m "chore(preview): 清理过期 PR 预览（${MAX_AGE_DAYS} 天上限）"
 
           for attempt in 1 2 3; do
             if git push origin "HEAD:gh-pages"; then
