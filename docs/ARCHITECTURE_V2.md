@@ -157,8 +157,9 @@ Lite 领先的 CSM、VAT、Resource Pool、Floating Origin、High-Precision Matr
 > `packages/feng3d/src/core/eyeRelative.ts` 与它的单测（6 个用例）：f32 间隔表（1e6 → 6.25e-2、1e7 → 1）、
 > 眼相对后参与 f32 运算的平移量降到"物体到相机的距离"（实测 1e6 → 10，精度提升 >1e4 倍）、
 > `viewProjection′ × modelMatrix′ == viewProjection × modelMatrix` 的恒等性、相机在原点时的退化。
-> **接入渲染链与"抖动消失"的验收需要在有 GPU 的真机上做**（本仓 CI 无 GPU），
-> 故本轮只交付纯函数与证据；接入路径写在那个文件的头部注释里。
+> **已接入渲染链（issue #99 后续批次）**：`packages/feng3d/src/render/eyeRelativeRender.ts` 把变换、相机、阴影、点光的
+> 上传量改为相机相对坐标，由 `ForwardRenderer` 在 GPU 上传边界调用；默认启用，可用运行期开关关闭。
+> **"抖动消失"的像素级验收仍需有 GPU 的真机**（本仓 CI 无 GPU）；示例页与前后对比截图待后续补。
 
 > **进展（issue #98）**：Resource Pool 的**缓冲区池**已落地，分两层：
 > `packages/webgpu/src/utils/ResourcePool.ts`（按「规格键 → 闲置资源」分桶、单键 + 单 device 两级容量、

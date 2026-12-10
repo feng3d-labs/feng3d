@@ -17,7 +17,15 @@ declare module '@feng3d/webgpu'
 }
 import type { Scene } from '../../scene/Scene';
 import type { Renderable } from '../../core/Renderable';
+import type { Object3DLogic, TransformUniforms } from '../../core/Object3D';
 import { ShadowType } from '../../light/shadow/ShadowType';
+import {
+    getEyeRelativeOrigin,
+    makeEyeRelativeCameraUniforms,
+    makeEyeRelativeLights,
+    makeEyeRelativeShadowData,
+    makeEyeRelativeTransformUniforms,
+} from '../eyeRelativeRender';
 
 /** 点光源最大数量（与 WGSL array<PointLightData, 8> 一致） */
 const MAX_POINT_LIGHTS = 8;
@@ -207,6 +215,17 @@ export class ForwardRenderer
      * computed 自动失效，无泄漏。
      */
     private _renderObjectsCache = new WeakMap<Scene, WeakMap<Camera, Computed<readonly RenderObject[]>>>();
+
+    /**
+     * 眼相对模式下每个 renderable 的**独立** transform binding（issue #99）。
+     *
+     * 不能复用 `Object3DLogic.transformUniforms`：阴影 Pass 与主 Pass 共享同一个 wrapper，
+     * 阴影 Pass 上传的是世界矩阵（阴影贴图在世界空间生成），而主 Pass 要上传相对相机的位置。
+     * 两个 Pass 上传不同数值到同一 buffer 时，后写入者会覆盖先写入者（同一 command buffer），
+     * 于是阴影图与主 Pass 错位。这里给主 Pass 单开一个 wrapper（每对象额外一个 uniform buffer，
+     * 仅眼相对模式、仅主 Pass 使用）。
+     */
+    private _eyeRelativeTransformCache = new WeakMap<Renderable, BufferBinding<TransformUniforms>>();
     /**
      * 阴影深度占位纹理（1×1 depth24plus）。
      *
@@ -275,7 +294,14 @@ export class ForwardRenderer
             // cameraUniforms 是响应式 computed（CameraLogic.uniforms），其 .value 依赖
             // viewMatrix/lens 等，相机变换变化时自动失效。bindingResources 持有同一 computed 引用，
             // 上游 WGPUBufferBinding 会重新读取 .value 并上传到 GPU。
-            const cameraUniforms = logicOrThrow(camera).uniforms;
+            //
+            // 眼相对（Floating Origin，issue #99）：开关打开时以主相机世界位置为原点重新表达
+            // 上传数据。相机 / 阴影 / 光源 uniform 与模型矩阵必须**同时**相对化，缺一处画面就会错位。
+            const eyeRelativeOrigin = getEyeRelativeOrigin(camera);
+            const rawCameraUniforms = logicOrThrow(camera).uniforms;
+            const cameraUniforms = eyeRelativeOrigin
+                ? makeEyeRelativeCameraUniforms(rawCameraUniforms, eyeRelativeOrigin)
+                : rawCameraUniforms;
             const vp = viewport.value;
             const globalUniforms: GlobalUniforms = {
                 // scene.ambientColor 已放宽为 `Color4Like | Color4`（issue #134）：uniform 侧字段
@@ -292,6 +318,11 @@ export class ForwardRenderer
                 lightsUniform = createLightsUniformComputed(scene);
                 self._lightsUniformCache.set(scene, lightsUniform);
             }
+            // 眼相对：点光 / 聚光的位置是世界坐标，需减去原点（方向光只有方向，原样保留）。
+            // 相机移动时本 computed 会重算，这里产出的新对象随之上传。
+            const lightsValue: unknown = eyeRelativeOrigin
+                ? makeEyeRelativeLights(lightsUniform.value, eyeRelativeOrigin)
+                : lightsUniform;
 
             // 阴影数据（方向光）
             const dirLights = sLogic.activeDirectionalLights;
@@ -332,13 +363,19 @@ export class ForwardRenderer
                     u_shadowRadius: 1,
                 };
             }
+            // 眼相对：阴影投影矩阵也要右乘 T(origin)，否则主 Pass 用相对坐标算出的
+            // 光源空间坐标与世界空间阴影贴图对不上。占位（无阴影）分支保持单位阵不动。
+            if (shadowLight && eyeRelativeOrigin)
+            {
+                shadowDataValue = makeEyeRelativeShadowData(shadowDataValue, eyeRelativeOrigin);
+            }
 
             const renderObjects: RenderObject[] = [];
 
             // 更新共享绑定（每次重算各写一次，O(1)）
             reactive(_sharedCameraUniforms).value = cameraUniforms;
             reactive(_sharedGlobalUniforms).value = globalUniforms;
-            reactive(_sharedLights).value = lightsUniform;
+            reactive(_sharedLights).value = lightsValue;
             reactive(_sharedShadowData).value = shadowDataValue;
             reactive(_sharedShadowMap).texture = (shadowMapTexture || self.getPlaceholderShadowDepth()) as Texture;
 
@@ -378,6 +415,12 @@ export class ForwardRenderer
 
                 logicOrThrow(renderable).beforeRender(renderObject);
 
+                // 眼相对（issue #99）：模型矩阵是最关键的 float32 上传点（世界坐标 1e6 → 到相机
+                // 距离 10 后 f32 间隔从 6.25e-2 降到 9.5e-7）。放在 beforeRender **之后**，
+                // 这样 Billboard / HoldSize 等组件读到的仍是世界矩阵、写回的也是世界矩阵，
+                // 由这里统一减去相机位置，组件逻辑无需感知眼相对。
+                self.updateTransformBinding(renderObject, renderable, eyeRelativeOrigin);
+
                 renderObjects.push(renderObject);
             };
 
@@ -397,6 +440,62 @@ export class ForwardRenderer
         cameraMap.set(camera, computedRenderObjects);
 
         return computedRenderObjects;
+    }
+
+    /**
+     * 让 renderObject 的 transform binding 指向主 Pass 该用的那一份（眼相对 / 世界）。
+     *
+     * **眼相对开启**：写入 `T(-origin) × local2world` 到本 renderable 独占的 transform binding。
+     * 不能改共享的 `Object3DLogic.transformUniforms`——阴影 Pass 也在用同一 wrapper 上传世界矩阵，
+     * 两个 Pass 写同一 buffer 会互相覆盖（见 `_eyeRelativeTransformCache` 的注释）。
+     *
+     * **关闭**：恢复共享 wrapper，保证运行期切换开关不会留下上一帧的相对矩阵。
+     *
+     * @param renderObject 主 Pass 的渲染对象
+     * @param renderable 可渲染数据
+     * @param eyeRelativeOrigin 眼相对原点（`null` = 关闭）
+     */
+    private updateTransformBinding(renderObject: RenderObject, renderable: Renderable, eyeRelativeOrigin: Vector3Like | null): void
+    {
+        const bindingResources = renderObject.bindingResources;
+
+        if (!bindingResources) return;
+
+        const entity = logicOrThrow(renderable).entity;
+
+        if (!entity) return;
+
+        const entityLogic: Object3DLogic = logicOrThrow(entity);
+
+        if (!eyeRelativeOrigin)
+        {
+            if (bindingResources.transform !== entityLogic.transformUniforms)
+            {
+                reactive(bindingResources).transform = entityLogic.transformUniforms;
+            }
+
+            return;
+        }
+
+        let eyeRelativeTransform = this._eyeRelativeTransformCache.get(renderable);
+
+        if (!eyeRelativeTransform)
+        {
+            eyeRelativeTransform = { value: {} };
+            this._eyeRelativeTransformCache.set(renderable, eyeRelativeTransform);
+        }
+
+        // 相机移动时本层会重算，相对矩阵必须重新求值（原地替换 value，wrapper 身份保持稳定）
+        reactive(eyeRelativeTransform).value = makeEyeRelativeTransformUniforms(
+            entityLogic.local2world,
+            entityLogic.ITlocal2world,
+            eyeRelativeOrigin,
+        );
+
+        if (bindingResources.transform !== eyeRelativeTransform)
+        {
+            reactive(bindingResources).transform = eyeRelativeTransform;
+        }
     }
 
     /**
