@@ -26,6 +26,7 @@
 - [FRAMEWORK_DESIGN.md](../FRAMEWORK_DESIGN.md) — 目标架构（**注意它写的是目标态**，每章带现状标签）
 - [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) — 物理引擎选型的论据
 - [DATA_STRUCTURE_SELECTION.md](./DATA_STRUCTURE_SELECTION.md) — 数据结构库选型（原生优先、例外条件、可重跑基准）
+- [RESEARCH_VOXEL_PATHTRACING.md](./RESEARCH_VOXEL_PATHTRACING.md) — 体素 / 路径追踪预研与路线选择（issue #121）
 - [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) — 静态场景性能基线（三档规模）
 
 ### 我要读懂系统怎么运作
@@ -100,6 +101,7 @@
 | [TREE_GENERATOR.md](./TREE_GENERATOR.md) | 理解者/执行者 | 程序化树生成：参数、确定性、复杂度与阶段 2 边界 |
 | [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) | 决策者 | 物理引擎选型 |
 | [DATA_STRUCTURE_SELECTION.md](./DATA_STRUCTURE_SELECTION.md) | 决策者/执行者 | 数据结构库选型：各场景的硬需求、候选实测、不引入的默认立场与例外条件（issue #45） |
+| [RESEARCH_VOXEL_PATHTRACING.md](./RESEARCH_VOXEL_PATHTRACING.md) | 决策者/执行者 | 体素 / 路径追踪预研：现状盘点、两条路线评估、推荐顺序与 CPU DDA 验证 |
 | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |
