@@ -1,7 +1,7 @@
 import { effect, reactive } from '@feng3d/reactivity';
 import { BindingResources, Buffer, BufferBinding, CommandEncoder, RenderPassDescriptor, Submit } from '@feng3d/webgpu';
 import { ComputePass, ComputePipeline, TimestampQuery, WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import atomicToZero from './atomicToZero.wgsl';
 import { NaiveBitonicCompute } from './bitonicCompute';
@@ -714,7 +714,6 @@ async function init(
     stepTimeController.domElement.style.pointerEvents = 'none';
     sortTimeController.domElement.style.pointerEvents = 'none';
     averageSortTimeController.domElement.style.pointerEvents = 'none';
-    gui.width = 325;
 
     let highestBlockHeight = 2;
 
@@ -843,7 +842,8 @@ async function init(
 }
 
 const canvas = document.getElementById('webgpu') as HTMLCanvasElement;
-const gui = new GUI();
+// lil-gui 的宽度只能在构造时通过选项指定（没有 dat.gui 那样可后赋值的 `width` 属性）。
+const gui = new GUI({ width: 325 });
 
 init(gui, canvas);
 

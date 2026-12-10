@@ -1,4 +1,4 @@
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import Common from './common';
 import Radiosity from './radiosity';
@@ -33,7 +33,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     };
 
     gui.add(params, 'renderer', ['rasterizer', 'raytracer']);
-    gui.add(params, 'rotateCamera', true);
+    gui.add(params, 'rotateCamera');
 
     const devicePixelRatio = window.devicePixelRatio || 1;
 

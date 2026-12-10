@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { RenderObject, RenderPassDescriptor, RenderPipeline, Sampler, Submit, Texture, VertexAttributes } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { mat4 } from 'wgpu-matrix';
 
 import { getPointsDistanceSizedVertWGSL } from './distance-sized-points.vert.tsl';

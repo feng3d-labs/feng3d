@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { RenderObject, RenderPass, RenderPassDescriptor, RenderPipeline, Submit } from '@feng3d/webgpu';
 import { RenderBundle, WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import { getAnimometerWGSL } from './animometer.tsl';
 

@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { BindingResources, RenderPassDescriptor, RenderPipeline, Sampler, Submit, Texture } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { mat4, vec3 } from 'wgpu-matrix';
 import { createBoxMeshWithTangents } from '../../meshes/box';
 import normalMapWGSL from './normalMap.wgsl';

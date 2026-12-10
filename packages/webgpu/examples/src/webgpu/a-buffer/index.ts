@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { Buffer, BufferBinding, CanvasContext, PassEncoder, RenderPass, RenderPassDescriptor, RenderPipeline, Submit, Texture, TextureView, VertexAttributes } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { mat4, vec3 } from 'wgpu-matrix';
 
 import { mesh } from '../../meshes/teapot';

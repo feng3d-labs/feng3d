@@ -1,4 +1,4 @@
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import { mat4, vec3, vec4 } from 'wgpu-matrix';
 import { mesh } from '../../meshes/stanfordDragon';

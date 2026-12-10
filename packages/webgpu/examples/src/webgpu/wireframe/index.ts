@@ -2,7 +2,7 @@ import { reactive } from '@feng3d/reactivity';
 import { BindingResources, RenderObject, RenderPass, RenderPassDescriptor, RenderPipeline, Submit, VertexAttributes } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
 
-import { GUI } from 'dat.gui';
+import GUI, { type Controller } from 'lil-gui';
 import { mat4 } from 'wgpu-matrix';
 import { modelData } from './models';
 import { getSolidColorLitWGSL } from '../../shaders/solidColorLit.tsl';
@@ -247,7 +247,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     gui.add(settings, 'models').onChange(updateObjects);
     gui.add(settings, 'animate');
 
-    const guis = [];
+    const guis: Controller[] = [];
 
     const renderPass: RenderPass = {
         descriptor: renderPassDescriptor,
@@ -261,7 +261,8 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
 
     function addRemoveGUI()
     {
-        guis.forEach((g) => g.remove());
+        // lil-gui 的控制器没有 dat.gui 的 `remove()`，移除用 `destroy()`。
+        guis.forEach((g) => g.destroy());
         guis.length = 0;
         if (settings.barycentricCoordinatesBased)
         {

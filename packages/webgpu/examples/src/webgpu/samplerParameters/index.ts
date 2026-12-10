@@ -1,11 +1,12 @@
 import { reactive } from '@feng3d/reactivity';
 import { BindingResources, Buffer, RenderPassDescriptor, RenderPassObject, RenderPipeline, Sampler, Submit, Texture, TextureSource } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { mat4 } from 'wgpu-matrix';
 
 import showTextureWGSL from './showTexture.wgsl';
 import texturedSquareWGSL from './texturedSquare.wgsl';
+import { updateGUI } from '../gui';
 
 const kMatrices: Readonly<Float32Array> = new Float32Array([
     // Row 1: Scale by 2
@@ -81,7 +82,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
             {
                 Object.assign(config, kInitConfig);
                 Object.assign(r_samplerDescriptor, kInitSamplerDescriptor);
-                gui.updateDisplay();
+                updateGUI(gui);
             },
             checkerboard()
             {
@@ -90,7 +91,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
                     addressModeU: 'repeat',
                     addressModeV: 'repeat',
                 });
-                gui.updateDisplay();
+                updateGUI(gui);
             },
             smooth()
             {
@@ -99,7 +100,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
                     minFilter: 'linear',
                     mipmapFilter: 'linear',
                 });
-                gui.updateDisplay();
+                updateGUI(gui);
             },
             crunchy()
             {
@@ -108,7 +109,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
                     minFilter: 'nearest',
                     mipmapFilter: 'nearest',
                 });
-                gui.updateDisplay();
+                updateGUI(gui);
             },
         };
         const presets = gui.addFolder('Presets');
@@ -126,7 +127,6 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         flangeFold.add(config, 'highlightFlange');
         flangeFold.add(config, 'animation', 0, 0.5);
 
-        gui.width = 280;
         {
             const folder = gui.addFolder('GPUSamplerDescriptor');
 
@@ -375,7 +375,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     requestAnimationFrame(frame);
 };
 
-const panel = new GUI({ width: 310 });
+const panel = new GUI({ width: 280 });
 const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 
 init(webgpuCanvas, panel);

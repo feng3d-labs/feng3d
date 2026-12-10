@@ -1,7 +1,7 @@
 import { reactive } from '@feng3d/reactivity';
 import { BindingResources, Buffer, PassEncoder, RenderObject, RenderPass, RenderPassDescriptor, Submit, Texture } from '@feng3d/webgpu';
 import { WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 import { Mat4, mat4, quat, vec3 } from 'wgpu-matrix';
 
 import { convertGLBToJSONAndBinary, GLTFSkin } from './glbUtils';

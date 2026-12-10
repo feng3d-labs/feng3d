@@ -1,6 +1,6 @@
 import { RenderObject, RenderPassDescriptor, Submit } from '@feng3d/webgpu';
 import { ComputeObject, WebGPU } from '@feng3d/webgpu';
-import { GUI } from 'dat.gui';
+import GUI from 'lil-gui';
 
 import { getComputeBoidsSpriteWGSL } from './sprite.tsl';
 import { getUpdateSpritesWGSL } from './updateSprites.tsl';
