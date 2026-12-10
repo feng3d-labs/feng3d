@@ -17,6 +17,7 @@ export default {
         "StandardMaterialTest",
         "TextureMaterialTest",
         "ColorMaterialTest",
+        "ToonMaterialTest",
     ],
     "geometry": [
         "PrimitiveTest",
