@@ -1467,17 +1467,21 @@ Pages 不属于 npm 发布（不发包、不建 Release），但它决定「合�
 | `/dev/` | dev 预览站 | `dev` 分支的 `packages/feng3d.com` |
 | `/preview/engine/` | **引擎示例验收站** | `packages/feng3d/examples`（CI 中 `npx vite build`） |
 | `/preview/webgpu/` | **WebGPU 示例验收站** | `packages/webgpu/examples`（`npm run build --workspace webgpu-examples`） |
+| `/preview/editor/` | **编辑器只读预览** | `packages/editor`（`npm run build --workspace feng3d-editor`） |
 
 - **触发**：`push` 到 `main` / `master` / `dev` 一律重新组装并部署；PR 只在改动
-  `packages/feng3d.com/**`、两个 `examples` 目录或本工作流时触发，且**只构建、不部署**（验证组装脚本本身没坏）。
+  `packages/feng3d.com/**`、两个 `examples` 目录、`packages/editor/**` 或本工作流时触发，且**只构建、不部署**（验证组装脚本本身没坏）。
 - **合并即验收**：master 合并后打开 <https://feng3d-labs.github.io/feng3d/preview/>，
   页面显示本次构建的 commit SHA，两个入口分别对应引擎示例与 WebGPU 示例。
 - **不再有「版本号门禁」**：旧规则是 `packages/feng3d.com/package.json` 版本号不变则跳过部署；
   现在示例预览必须随每次合并更新，所以 master / dev 推送一律部署（该版本号仍决定站点页脚显示，
   见 [packages/feng3d.com/README.md](../packages/feng3d.com/README.md)）。
-- **安全阀**：正式分支或示例产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
+- **安全阀**：正式分支、示例或编辑器产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
 - **本地等价命令**：在 `packages/feng3d/examples` 下 `npx vite build --config vite.config.ts`；
-  `npm run build --workspace webgpu-examples`。
+  `npm run build --workspace webgpu-examples`；`npm run build --workspace feng3d-editor`。
+- **编辑器预览边界**：`/preview/editor/` 使用内置默认场景，可浏览场景、层级、属性、地形与 ObjectView
+  UI；没有 Node 宿主，因此项目读写、保存/导入/导出、宿主构建、本地 patch 与 AI 桥接不可用。该路径会主动
+  跳过宿主探测和桥接请求，不把正常降级显示成 4xx 错误；宿主启动的完整编辑器不受影响。
 
 ---
 

@@ -39,6 +39,7 @@ on:
       - 'packages/feng3d.com/**'
       - 'packages/feng3d/examples/**'
       - 'packages/webgpu/examples/**'
+      - 'packages/editor/**'
   workflow_dispatch:
 
 concurrency:
@@ -128,6 +129,9 @@ jobs:
       - name: 构建 WebGPU 示例（packages/webgpu/examples）
         run: npm run build --workspace webgpu-examples
 
+      - name: 构建编辑器只读预览（packages/editor）
+        run: npm run build --workspace feng3d-editor
+
       - name: 组装正式站与 dev 预览
         shell: bash
         run: |
@@ -165,8 +169,8 @@ jobs:
             echo "没有 dev 分支，跳过 dev 预览"
           fi
 
-          # 示例预览：/preview/ 子路径（验收入口）
-          # 两个示例站的 vite 配置都是 base: './'（相对路径），放任何子路径都能直接跑。
+          # 预览入口：/preview/ 子路径
+          # 示例站与编辑器的 vite 配置都使用相对 base，放任何子路径都能直接跑。
           if [ ! -f packages/feng3d/examples/public/index.html ]; then
             echo "::error::引擎示例构建产物缺少 index.html（packages/feng3d/examples/public/index.html）"
             exit 1
@@ -175,15 +179,20 @@ jobs:
             echo "::error::WebGPU 示例构建产物缺少 index.html（packages/webgpu/examples/public/index.html）"
             exit 1
           fi
-          mkdir -p _site/preview/engine _site/preview/webgpu
+          if [ ! -f packages/editor/public/index.html ]; then
+            echo "::error::编辑器构建产物缺少 index.html（packages/editor/public/index.html）"
+            exit 1
+          fi
+          mkdir -p _site/preview/engine _site/preview/webgpu _site/preview/editor
           cp -a packages/feng3d/examples/public/. _site/preview/engine/
           cp -a packages/webgpu/examples/public/. _site/preview/webgpu/
+          cp -a packages/editor/public/. _site/preview/editor/
 
           echo "origin/$OFFICIAL = $(git rev-parse "origin/$OFFICIAL")"
           echo "--- _site/index.html 前 12 行 ---"
           head -n 12 _site/index.html
           echo "--- 预览产物体量 ---"
-          du -sh _site/preview/engine _site/preview/webgpu
+          du -sh _site/preview/engine _site/preview/webgpu _site/preview/editor
           # 静态站点不要走 Jekyll（_images 等下划线目录会被忽略）
           touch _site/.nojekyll
 
@@ -214,6 +223,7 @@ jobs:
             <ul>
               <li><a href="./engine/">引擎示例</a> —— packages/feng3d/examples（WebGL / WebGPU 引擎功能验收）</li>
               <li><a href="./webgpu/">WebGPU 示例</a> —— packages/webgpu/examples（原生 WebGPU 后端验收，需要浏览器支持 WebGPU）</li>
+              <li><a href="./editor/">编辑器只读预览</a> —— packages/editor（内置默认场景，可浏览层级、属性与场景；不连接 Node 宿主，不保存项目）</li>
             </ul>
             <p class="meta">本页每次 master 合并都会重建；访问的站点内容与上方提交一一对应。</p>
           </body>

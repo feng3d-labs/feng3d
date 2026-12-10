@@ -33,16 +33,25 @@ function copyIconifyJsonFiles() {
 
             // 复制图标集 JSON 文件
             for (const iconSet of iconSets) {
-                const srcPath = resolve(__dirname, `node_modules/@iconify/json/json/${iconSet}.json`);
+                // npm workspaces 会把依赖提升到仓库根部；只查包内 node_modules 会漏掉它们，
+                // 页面启动后再请求 ./iconify/*.json 就是 404。两个位置都查，优先包内本地安装。
+                const relativeIconPath = `@iconify/json/json/${iconSet}.json`;
+                const candidates = [
+                    resolve(__dirname, 'node_modules', relativeIconPath),
+                    resolve(__dirname, '../..', 'node_modules', relativeIconPath),
+                ];
+                const srcPath = candidates.find((candidate) => existsSync(candidate));
                 const destPath = resolve(iconifyDir, `${iconSet}.json`);
 
-                if (existsSync(srcPath)) {
+                if (srcPath) {
                     try {
                         copyFileSync(srcPath, destPath);
                         console.log(`[Vite] 已复制图标集到构建目录: iconify/${iconSet}.json`);
                     } catch (error) {
                         console.warn(`[Vite] 复制图标集失败 ${iconSet}:`, error.message);
                     }
+                } else {
+                    console.warn(`[Vite] 找不到图标集 ${iconSet}，静态预览会缺少图标`);
                 }
             }
         }

@@ -8,6 +8,7 @@ import { Editorshortcut } from './shortcut/Editorshortcut';
 import type { EditorAsset } from './ui/assets/EditorAsset';
 import { startEditorBridge } from './bridge/EditorBridge';
 import { createDefaultSceneComponent } from './utils/createDefaultScene';
+import { isStaticPreview } from './preview/staticPreview';
 
 /**
  * editor的版本号
@@ -129,7 +130,14 @@ export class Editor
 
         // 启动只读 AI 桥接（P1）：让 DSH / CLI 能以语义化方式查询场景。
         // 仅读取数据、不提供任何写入方法，细节见 src/bridge/EditorBridge.ts。
-        startEditorBridge(this.rs, this.assetManager);
+        if (isStaticPreview())
+        {
+            console.info('[Editor] GitHub Pages 只读预览：AI 桥接不可用');
+        }
+        else
+        {
+            startEditorBridge(this.rs, this.assetManager);
+        }
          
         new Editorshortcut();
 
