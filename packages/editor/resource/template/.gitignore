@@ -5,6 +5,10 @@ dist/
 # This lockfile is part of the project template and must be copied to new projects.
 !package-lock.json
 
+# The template's Vite public assets are source files, not generated editor output.
+!public/
+!public/resource.json
+
 # local logs and OS noise
 *.log
 .DS_Store

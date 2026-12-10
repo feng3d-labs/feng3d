@@ -20,7 +20,7 @@ export const templateurls: [string, string, boolean?][] = [
     ['./resource/template/app.js', 'app.js'],
     ['./resource/template/index.html', 'index.html'],
     ['./resource/template/README.md', 'README.md', true],
-    ['./resource/template/resource.json', 'resource.json', true],
+    ['./resource/template/public/resource.json', 'public/resource.json', true],
     ['./resource/template/tsconfig.json', 'tsconfig.json'],
     ['./resource/template/scenes/default.scene.json', 'scenes/default.scene.json'],
     // 【#274 新增·用户所有物】第三个元素 `true` = **只在新项目里写一次**：

@@ -137,5 +137,7 @@ describe('新建项目模板拷贝（#619）', () =>
         expect(gitignore).toMatch(/^dist\/$/m);
         expect(readme).toContain('npm install');
         expect(readme).toContain('不会自动执行联网安装');
+        expect(existsSync(resolve(TEMPLATE_DIR, 'resource.json')), '项目根的 resource.json 是编辑器资源权威，不能被运行占位污染').toBe(false);
+        expect(existsSync(resolve(TEMPLATE_DIR, 'public/resource.json'))).toBe(true);
     });
 });
