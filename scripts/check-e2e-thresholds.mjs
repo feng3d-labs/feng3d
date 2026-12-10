@@ -2,10 +2,15 @@
 /**
  * R8 视觉回归阈值防漂移门禁（issue #72）。
  *
- * 判据：
- *  1. `e2e/examples.config.ts` 中「放宽项」（maxDiffPixelRatio > 0.01）总数 ≤ 5；
- *  2. 每个放宽项上方 5 行内必须有中文理由注释；
- *  3. `playwright.config.ts` 全局默认 maxDiffPixelRatio 必须存在且 ≤ 0.01。
+ * 覆盖仓库里**全部**视觉回归阈值来源，防止任何一处被悄悄放宽：
+ *
+ *  1. 主集 `e2e/examples.config.ts`：放宽项（maxDiffPixelRatio > 0.01）≤ 5，
+ *     且每项上方必须有中文理由注释；
+ *  2. webgpu 独立套件 `e2e/webgpuExamples.config.ts`：放宽项 ≤ 1（当前仅 `worker`：
+ *     OffscreenCanvas 由 Worker 驱动，页面级 freeze 补丁进不去），每项同样必须有中文理由；
+ *  3. 全局默认：`playwright.config.ts` 的 maxDiffPixelRatio 必须存在且 ≤ 0.01；
+ *     `e2e/playwright.webgpu-examples.config.ts` 的默认必须是严格 0（maxDiffPixels: 0）
+ *     或比例 ≤ 0.01。
  *
  * 失败即 exit 1；输出放宽项清单便于 review（golden / 阈值变更必须显式）。
  */
@@ -13,41 +18,65 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = process.cwd();
-const EXAMPLES = resolve(ROOT, 'e2e/examples.config.ts');
-const PLAYWRIGHT = resolve(ROOT, 'playwright.config.ts');
-const MAX_EXCEPTIONS = 5;
 const MAX_DEFAULT = 0.01;
+const MAX_MAIN_EXCEPTIONS = 5;
+const MAX_WEBGPU_EXCEPTIONS = 1;
+const REASON_LOOKBACK = 6;
 
-const exampleLines = readFileSync(EXAMPLES, 'utf8').split('\n');
-const playwrightText = readFileSync(PLAYWRIGHT, 'utf8');
+const MAIN_CONFIG = resolve(ROOT, 'e2e/examples.config.ts');
+const WEBGPU_CONFIG = resolve(ROOT, 'e2e/webgpuExamples.config.ts');
+const PLAYWRIGHT_CONFIG = resolve(ROOT, 'playwright.config.ts');
+const WEBGPU_PLAYWRIGHT_CONFIG = resolve(ROOT, 'e2e/playwright.webgpu-examples.config.ts');
 
-const exceptions = [];
-exampleLines.forEach((line, index) =>
+/** 从配置文件里收集 `maxDiffPixelRatio: <数字>` 形式的覆盖项。 */
+function collectOverrides(filePath)
 {
-    // 只认配置值；`maxDiffPixelRatio?: number`（类型声明）不匹配
-    const matched = /maxDiffPixelRatio:\s*([\d.]+)/.exec(line);
-    if (!matched) return;
-
-    const value = Number(matched[1]);
-    if (!(value > MAX_DEFAULT)) return;
-
-    const context = exampleLines.slice(Math.max(0, index - 5), index).join('\n');
-    exceptions.push({ line: index + 1, value, hasChineseReason: /[\u4e00-\u9fa5]/.test(context) });
-});
-
-const errors = [];
-if (exceptions.length > MAX_EXCEPTIONS)
-{
-    errors.push(`放宽项 ${exceptions.length} 项，超过上限 ${MAX_EXCEPTIONS}`);
-}
-for (const exception of exceptions)
-{
-    if (!exception.hasChineseReason)
+    const lines = readFileSync(filePath, 'utf8').split('\n');
+    const overrides = [];
+    lines.forEach((line, index) =>
     {
-        errors.push(`e2e/examples.config.ts:${exception.line} 放宽到 ${exception.value} 但没有中文理由注释`);
+        // 只认配置值；`maxDiffPixelRatio?: number` / `maxDiffPixelRatio: number` 类型声明不匹配
+        const matched = /maxDiffPixelRatio:\s*([\d.]+)/.exec(line);
+        if (!matched) return;
+
+        const value = Number(matched[1]);
+        if (!(value > MAX_DEFAULT)) return;
+
+        const context = lines.slice(Math.max(0, index - REASON_LOOKBACK), index).join('\n');
+        overrides.push({
+            line: index + 1,
+            value,
+            hasChineseReason: /[\u4e00-\u9fa5]/.test(context),
+        });
+    });
+    return overrides;
+}
+
+/** 校验一组放宽项：数量上限 + 中文理由。 */
+function checkOverrides(label, overrides, maxExceptions, errors)
+{
+    if (overrides.length > maxExceptions)
+    {
+        errors.push(`${label} 放宽项 ${overrides.length} 项，超过上限 ${maxExceptions}`);
+    }
+    for (const override of overrides)
+    {
+        if (!override.hasChineseReason)
+        {
+            errors.push(`${label} 第 ${override.line} 行放宽到 ${override.value} 但没有中文理由注释`);
+        }
     }
 }
 
+const errors = [];
+const mainOverrides = collectOverrides(MAIN_CONFIG);
+const webgpuOverrides = collectOverrides(WEBGPU_CONFIG);
+
+checkOverrides('e2e/examples.config.ts', mainOverrides, MAX_MAIN_EXCEPTIONS, errors);
+checkOverrides('e2e/webgpuExamples.config.ts', webgpuOverrides, MAX_WEBGPU_EXCEPTIONS, errors);
+
+// ---- 全局默认 ----
+const playwrightText = readFileSync(PLAYWRIGHT_CONFIG, 'utf8');
 const globalMatched = /maxDiffPixelRatio:\s*([\d.]+)/.exec(playwrightText);
 if (!globalMatched)
 {
@@ -55,13 +84,28 @@ if (!globalMatched)
 }
 else if (Number(globalMatched[1]) > MAX_DEFAULT)
 {
-    errors.push(`全局 maxDiffPixelRatio=${globalMatched[1]} 超过 ${MAX_DEFAULT}`);
+    errors.push(`playwright.config.ts 全局 maxDiffPixelRatio=${globalMatched[1]} 超过 ${MAX_DEFAULT}`);
 }
 
-console.log(`R8 视觉回归阈值：全局 ${globalMatched ? globalMatched[1] : '(缺失)'}；放宽项 ${exceptions.length}/${MAX_EXCEPTIONS}`);
-for (const exception of exceptions)
+const webgpuPlaywrightText = readFileSync(WEBGPU_PLAYWRIGHT_CONFIG, 'utf8');
+const webgpuStrict = /maxDiffPixels:\s*0\b/.test(webgpuPlaywrightText);
+const webgpuRatioMatched = /maxDiffPixelRatio:\s*([\d.]+)/.exec(webgpuPlaywrightText);
+if (!webgpuStrict && (!webgpuRatioMatched || Number(webgpuRatioMatched[1]) > MAX_DEFAULT))
 {
-    console.log(`  - e2e/examples.config.ts:${exception.line} = ${exception.value}${exception.hasChineseReason ? '（有理由）' : '（缺理由）'}`);
+    errors.push('e2e/playwright.webgpu-examples.config.ts 默认容差必须是 maxDiffPixels: 0 或 maxDiffPixelRatio ≤ 0.01');
+}
+
+// ---- 输出清单（供 review 直接核对） ----
+console.log(`R8 视觉回归阈值：全局 ${globalMatched ? globalMatched[1] : '(缺失)'}；`
+    + `主集放宽项 ${mainOverrides.length}/${MAX_MAIN_EXCEPTIONS}；`
+    + `webgpu 套件放宽项 ${webgpuOverrides.length}/${MAX_WEBGPU_EXCEPTIONS}`);
+for (const override of mainOverrides)
+{
+    console.log(`  - e2e/examples.config.ts:${override.line} = ${override.value}${override.hasChineseReason ? '（有理由）' : '（缺理由）'}`);
+}
+for (const override of webgpuOverrides)
+{
+    console.log(`  - e2e/webgpuExamples.config.ts:${override.line} = ${override.value}${override.hasChineseReason ? '（有理由）' : '（缺理由）'}`);
 }
 
 if (errors.length)
