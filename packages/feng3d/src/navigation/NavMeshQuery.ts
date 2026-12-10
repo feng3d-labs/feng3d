@@ -172,7 +172,7 @@ function resolvePolygon(navMesh: NavMesh, point: Vector3Like, maxSnapDistance: n
 }
 
 /**
- * 把点投影到多边形的平面上（保持 XZ，重新计算 Y）。
+ * 把点投影到多边形上：XZ 落在多边形外时先夹到最近边界点，再按多边形平面重算 Y。
  *
  * @param navMesh 导航网格
  * @param polygonIndex 多边形下标
@@ -183,11 +183,56 @@ function projectToPolygon(navMesh: NavMesh, polygonIndex: number, point: Vector3
     const polygon = navMesh.polygons[polygonIndex];
     const origin = navMesh.vertices[polygon.vertices[0]];
     const normal = polygon.normal;
-    if (Math.abs(normal.y) < 1e-9) return { x: point.x, y: origin.y, z: point.z };
+    let x = point.x;
+    let z = point.z;
+    if (!pointInPolygon(navMesh, polygon, x, z))
+    {
+        const closest = closestPointOnPolygon(navMesh, polygon, x, z);
+        x = closest.x;
+        z = closest.z;
+    }
+    if (Math.abs(normal.y) < 1e-9) return { x, y: origin.y, z };
 
-    const y = origin.y - (normal.x * (point.x - origin.x) + normal.z * (point.z - origin.z)) / normal.y;
+    const y = origin.y - (normal.x * (x - origin.x) + normal.z * (z - origin.z)) / normal.y;
 
-    return { x: point.x, y, z: point.z };
+    return { x, y, z };
+}
+
+/**
+ * 求多边形边界上距离给定 XZ 点最近的点。
+ *
+ * @param navMesh 导航网格
+ * @param polygon 多边形
+ * @param x 点 x
+ * @param z 点 z
+ */
+function closestPointOnPolygon(navMesh: NavMesh, polygon: NavMeshPolygon, x: number, z: number): { x: number; z: number }
+{
+    const loop = polygon.vertices;
+    let nearestX = x;
+    let nearestZ = z;
+    let nearestDistanceSquared = Infinity;
+    for (let i = 0; i < loop.length; i++)
+    {
+        const a = navMesh.vertices[loop[i]];
+        const b = navMesh.vertices[loop[(i + 1) % loop.length]];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const lengthSquared = dx * dx + dz * dz;
+        let t = lengthSquared > 0 ? ((x - a.x) * dx + (z - a.z) * dz) / lengthSquared : 0;
+        t = Math.max(0, Math.min(1, t));
+        const px = a.x + t * dx;
+        const pz = a.z + t * dz;
+        const distanceSquared = (x - px) * (x - px) + (z - pz) * (z - pz);
+        if (distanceSquared < nearestDistanceSquared)
+        {
+            nearestDistanceSquared = distanceSquared;
+            nearestX = px;
+            nearestZ = pz;
+        }
+    }
+
+    return { x: nearestX, z: nearestZ };
 }
 
 /**

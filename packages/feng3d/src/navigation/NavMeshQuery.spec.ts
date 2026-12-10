@@ -127,7 +127,9 @@ describe('navigation/NavMeshQuery', () =>
         expect(navMeshFindPath(navMesh, start, end)).toBeNull();
         const snapped = navMeshFindPath(navMesh, start, end, { maxSnapDistance: 1 });
         expect(snapped).not.toBeNull();
-        expect(snapped!.points[0].x).toBeCloseTo(1.5, 6);
+        // 吸附点被夹到网格边界上，且确实落在网格内
+        expect(snapped!.points[0].x).toBeCloseTo(1, 6);
+        expect(navMeshGetPolygonAt(navMesh, snapped!.points[0])).toBeGreaterThanOrEqual(0);
     });
 
     it('定位与最近多边形查询', () =>
