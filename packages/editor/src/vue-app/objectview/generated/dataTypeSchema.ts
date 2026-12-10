@@ -6,7 +6,7 @@
  * 校验是否为最新（CI 门禁）：`node scripts/gen-objectview-schema.mjs --check`
  *
  * 来源：packages/feng3d 里所有自带 `readonly __type__: '<字面量>'` 的导出 interface
- * （共 123 个类型 / 731 个字段）。判据是接口自己声明的 `__type__`——
+ * （共 124 个类型 / 734 个字段）。判据是接口自己声明的 `__type__`——
  * 新增组件按范式写接口，本表自动跟随，面板无需改代码。
  */
 import type { DataTypeFieldSchema } from '../dataTypeSchema';
@@ -369,7 +369,7 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
     ],
     'MeshRenderer': [
         { name: 'geometry', type: 'Geometrys', control: 'Object', optional: true, readonly: true, typeNames: ['CustomGeometry', 'PointGeometry', 'SegmentGeometry', 'CapsuleGeometry', 'CylinderGeometry', 'ConeGeometry', 'CubeGeometry', 'PlaneGeometry', 'QuadGeometry', 'SphereGeometry', 'TorusGeometry', 'TerrainGeometry'] },
-        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'TerrainMaterial'] },
+        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'WaterMaterial', 'TerrainMaterial'] },
         { name: 'castShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'receiveShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'renderWhenLoaded', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
@@ -404,7 +404,7 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
     ],
     'MorphMeshRenderer': [
         { name: 'geometry', type: 'Geometrys', control: 'Object', optional: true, readonly: true, typeNames: ['CustomGeometry', 'PointGeometry', 'SegmentGeometry', 'CapsuleGeometry', 'CylinderGeometry', 'ConeGeometry', 'CubeGeometry', 'PlaneGeometry', 'QuadGeometry', 'SphereGeometry', 'TorusGeometry', 'TerrainGeometry'] },
-        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'TerrainMaterial'] },
+        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'WaterMaterial', 'TerrainMaterial'] },
         { name: 'castShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'receiveShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'renderWhenLoaded', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
@@ -787,7 +787,7 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
     ],
     'Renderable': [
         { name: 'geometry', type: 'Geometrys', control: 'Object', optional: true, readonly: true, typeNames: ['CustomGeometry', 'PointGeometry', 'SegmentGeometry', 'CapsuleGeometry', 'CylinderGeometry', 'ConeGeometry', 'CubeGeometry', 'PlaneGeometry', 'QuadGeometry', 'SphereGeometry', 'TorusGeometry', 'TerrainGeometry'] },
-        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'TerrainMaterial'] },
+        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'WaterMaterial', 'TerrainMaterial'] },
         { name: 'castShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'receiveShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'renderWhenLoaded', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
@@ -824,7 +824,7 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
     ],
     'SkinnedMeshRenderer': [
         { name: 'geometry', type: 'Geometrys', control: 'Object', optional: true, readonly: true, typeNames: ['CustomGeometry', 'PointGeometry', 'SegmentGeometry', 'CapsuleGeometry', 'CylinderGeometry', 'ConeGeometry', 'CubeGeometry', 'PlaneGeometry', 'QuadGeometry', 'SphereGeometry', 'TorusGeometry', 'TerrainGeometry'] },
-        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'TerrainMaterial'] },
+        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'WaterMaterial', 'TerrainMaterial'] },
         { name: 'castShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'receiveShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'renderWhenLoaded', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
@@ -988,6 +988,11 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'root', type: 'Object3D', control: 'Object', readonly: true, typeNames: ['Object3D'] },
         { name: 'passes', type: 'string[]', control: 'Array', optional: true, readonly: true, itemControl: 'String' },
         { name: 'renderObjects', type: 'string[]', control: 'Array', optional: true, readonly: true, itemControl: 'String' },
+    ],
+    'WaterMaterial': [
+        { name: 'uniforms', type: 'WaterUniforms', control: 'Object', optional: true, readonly: true },
+        { name: 'depthWrite', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'name', type: 'string', control: 'String', optional: true, readonly: true },
     ],
     'Wireframe': [
         { name: 'color', type: 'Color4Like', control: 'Color4', readonly: true },
