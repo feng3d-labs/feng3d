@@ -37,6 +37,7 @@ import { particleTextureSheetAnimationModuleDefault, particleTextureSheetAnimati
 import { particleVelocityOverLifetimeModuleDefault, particleVelocityOverLifetimeModuleInitParticleState, particleVelocityOverLifetimeModuleUpdateParticleState, type ParticleVelocityOverLifetimeModule, type ParticleVelocityOverLifetimeModuleLike } from './modules/ParticleVelocityOverLifetimeModule';
 import { Particle } from './Particle';
 import { isParticleBillboard } from './isParticleBillboard';
+import type { GpuVertexPickPoint } from 'feng3d';
 
 declare module 'feng3d'
 {
@@ -183,6 +184,18 @@ export interface ParticleSystemLogic extends RenderableLogic
 
     /** 当前粒子数 */
     readonly particleCount: number;
+
+    /**
+     * 当前活跃粒子的拾取代理（世界空间中心 + 拾取半径）。
+     *
+     * 每次读取按当前粒子状态构建快照：`simulationSpace === World` 时粒子位置已是世界坐标，
+     * 否则乘宿主的 `local2world`。半径取粒子尺寸最大分量的**一半**（公告牌面片的半尺寸），
+     * 只作 CPU 侧近似——精度限制见 `docs/GPU_VERTEX_PICKING.md`。
+     *
+     * 尚未 `init`（没有宿主）时返回空数组：序列化 / `Ref` 解析会遍历 logic getter，
+     * 那里不能假设宿主已挂载。
+     */
+    readonly particlePickPoints: readonly GpuVertexPickPoint[];
 
     /** 单实例渲染（粒子由实例属性驱动，恒 true） */
     readonly single: boolean;
@@ -419,6 +432,47 @@ export function particleSystemLogic(data: ParticleSystem): ParticleSystemLogic
 
     /** 宿主 Object3D（与原 `_obj()` 一致：优先用 init 注入的值） */
     function object3D(): Object3D { return (owner ?? getLogicOrThrow(data).entity)!; }
+
+    /**
+     * 构建当前活跃粒子的拾取代理快照（issue #59 阶段 1）。
+     *
+     * 粒子模拟本来就在 CPU 侧，但**顶点**仍由着色器用实例属性（位置 / 尺寸）展开，
+     * 所以几何模板的包围盒对拾取没有意义。这里把每个粒子的 center 与半尺寸暴露成
+     * 拾取点，由 `pickGpuVertexObject` 按策略统一判定。
+     *
+     * @returns 世界空间中心 + 拾取半径；无活跃粒子时为空数组
+     */
+    function getParticlePickPoints(): GpuVertexPickPoint[]
+    {
+        // 未 init（`owner` 为空）/ 无活跃粒子时不提供拾取代理：
+        // 序列化与 `Ref` 解析会在对象挂载前遍历 logic getter，这里不能假设宿主存在。
+        if (!owner || activeParticles.length === 0) return [];
+
+        const worldSpace = main.simulationSpace === ParticleSystemSimulationSpace.World;
+        const local2world = worldSpace ? null : getLogicOrThrow(owner).local2world;
+
+        return activeParticles.map((particle) =>
+        {
+            const center = { x: 0, y: 0, z: 0 };
+            if (local2world)
+            {
+                mat4TransformPoint3(local2world, particle.position, center);
+            }
+            else
+            {
+                vec3Copy(particle.position, center);
+            }
+
+            // 公告牌面片是 size.x × size.y（mesh 模式为 size 包围盒），统一按最大半轴近似
+            const radius = Math.max(
+                Math.abs(particle.size.x),
+                Math.abs(particle.size.y),
+                Math.abs(particle.size.z),
+            ) * 0.5;
+
+            return { center, radius };
+        });
+    }
 
     /**
      * 停止
@@ -1322,6 +1376,7 @@ export function particleSystemLogic(data: ParticleSystem): ParticleSystemLogic
         get isStopped() { return isStopped(); },
         get isPaused() { return isPaused(); },
         get particleCount() { return activeParticles.length; },
+        get particlePickPoints() { return getParticlePickPoints(); },
         get single() { return true; },
         get main() { return main; },
         get object3D() { return object3D(); },

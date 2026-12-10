@@ -14,6 +14,7 @@ export * from './enums/ParticleSystemSubEmitterProperties';
 export * from './enums/ParticleSystemSubEmitterType';
 export * from './enums/SpriteMaskInteraction';
 export * from './enums/UVChannelFlags';
+export * from './GpuVertexPick';
 export * from './modules/ParticleColorBySpeedModule';
 export * from './modules/ParticleColorOverLifetimeModule';
 export * from './modules/ParticleEmissionModule';
