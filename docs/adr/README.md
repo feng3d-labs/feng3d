@@ -49,6 +49,7 @@
 | [`../../packages/editor/docs/ARCHITECTURE.md`](../../packages/editor/docs/ARCHITECTURE.md) §6 | 编辑器决策 D1–D16（三端包、VS Code Web、项目模板等） |
 | [`../ARCHITECTURE_V2.md`](../ARCHITECTURE_V2.md) §2.2 / §2.3 | 七项架构修正、五项新增能力 |
 | [`../PHYSICS_ENGINE_SELECTION.md`](../PHYSICS_ENGINE_SELECTION.md) | 物理引擎选型 |
+| [`../DATA_STRUCTURE_SELECTION.md`](../DATA_STRUCTURE_SELECTION.md) | 数据结构库选型（原生优先 + 例外条件，issue #45） |
 | issue 正文 | 大量决策的论据（但 issue 会关闭，论据会随之沉底） |
 
 **策略：只增不改。** 新决策按上面格式写进本目录；存量保持原位，除非某个决策正好在被重写。
