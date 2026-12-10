@@ -12,7 +12,6 @@
     "watch": "tsc -w"
   },
   "devDependencies": {
-    "@types/dat.gui": "^0.7.13",
     "@webgpu/types": "0.1.60",
     "fast-glob": "^3.3.3",
     "fs-extra": "^11.3.0",
