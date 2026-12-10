@@ -36,6 +36,8 @@ issue #652 第四批（门禁自身的退出码回归）新增 3 个测试文件
 `gateExitCodesRoster.spec.ts` 22 + `gateExitCodesStubs.spec.ts` 14），外加 `scanVolume.spec.ts` 的接线断言 +1，
 合计 **+61 条**；本行按 2026-12-10 本机全量实测更新。
 
+issue #652 第五批（活体验收类）新增 `scripts/test/gateExitCodesAcceptance.spec.ts` **19 条**（8 个脚本，见 §2.1.2「第五批」）。
+
 这批测试同时产出覆盖率并校验阈值（issue #74），见 §1.3。
 
 ### 1.1 shortcut 与 terrain 曾经被排除
@@ -1127,6 +1129,52 @@ math README 示例抽取（注释剥离、期望输出）、API_MIGRATION §9 �
 
 **破坏性验证（第一批实测）**：把 `isCacheCreation` 改成恒 `false`（一处改动）后，
 该组 3 条用例立刻变红——判据漏报会被退出码用例抓住，而不是静默全绿。
+
+**第五批（issue #652 剩余缺口：活体验收类）**：前四批覆盖的是「合成仓库 + 静态源码」判据；本批把
+**活体验收类**里能稳定在 CI 复现「改坏即红」的 **8 个**补上（其余 5 个见下），新增
+`scripts/test/gateExitCodesAcceptance.spec.ts` **19 条**，**判据逻辑零改动**（唯一的门禁脚本改动是等待方式，见下）：
+
+| 脚本 | 判据落点 | 用例 | 驱动方式（不改生产脚本） |
+|---|---|---|---|
+| `check-editor-host-config.mjs` | 三层叠加 / 深合并 / 坏层 | 2 | 复制真实 `hostConfig.mjs`，只把深合并改成浅合并 |
+| `check-editor-workspace.mjs` | 项目目录路径边界 | 2 | 复制真实 `projectWorkspace.mjs`，只放开 `..` 越界判据 |
+| `check-editor-plugin-tree.mjs` | 卸载后定时器 / 监听真的停 | 2 | 复制真实 `pluginTree.mjs`，让 `unload` 不 dispose fiber |
+| `check-runtime-artifact.mjs` | 未启用插件不进产物 | 2 | 假 esbuild 故意把两份标记都打进产物 |
+| `check-editor-types.mjs` | editor / 主仓 / 未知来源三分类 | 5 | 假 `npm.cmd` 回放不同形状的 tsc 输出（含「非 0 退出但没有 `error TS` 行」） |
+| `check-editor-host-options.mjs` | 命令行显式 > 配置文件 > 缺省 | 2 | 假宿主只回放启动日志（端口与层序都故意给错） |
+| `check-bridge-relay.mjs` | 派发即移除 / 定向投递 / 长轮询 | 2 | 假宿主复用真实协议端点，只给「派发即移除」留幽灵副本 |
+| `check-editor-host-batch.mjs` | 批量与逐个一致 / 越界逐条拒绝 | 2 | 假宿主回放 `readMany`，只放开越界边界 |
+
+- **输入 / 条数自证（防「扫到 0 个静默通过」）**：这类脚本结尾是 `if (failed > 0) exit 1`；若判据
+  被整段删掉，`total = 0, failed = 0` 照样打印 ✅ 并 exit 0。本批每条用例都用 `expectCheckCount()`
+  解析脚本结尾的「共 N 项」，断言条数不低于实测下限（19 / 25 / 14 / 11 / 5 / 14 / 10），
+  判据被删空或循环体变成 0 次都会红；`check-editor-types` 没有条数汇总，改用「非 0 退出但没有
+  `error TS` 行」这条负例证明它不会把空输入当通过。
+- **真仓库绿底**：8 个脚本各有一条「真仓库 → 退出码 0」用例（跑真实宿主 / 真实产物），
+  证明红不是假红；它们与 CI 的 `gates:host` 同源。
+- **唯一的门禁脚本改动：等待方式（不是判据）**：`check-editor-plugin-tree.mjs` 的三处固定窗口
+  （`sleep(120)` / `sleep(150)` / `sleep(80)`）改成 `waitFor(条件, 超时)` 轮询——CI 负载下 120ms
+  窗口会偶发只跑到 1~2 次 tick，导致「真仓库绿」用例随机红（issue #652 评审实测 8 次里 2 次）。
+  判据强度不降：定时器仍要求 `> 3` 次；卸载后仍在 **300ms 观察窗口**内真断言「一次增长都没有」；
+  dispose 前先等到 tick 真的跑起来（否则"停了"是空断言）。
+- **破坏性验证（本批逐条实测）**：逐个把 8 个脚本的一条判据改成恒 `true`（`check-editor-types` 改
+  `if (false && …)`），对应用例 **8/8 变红**，随后 `git checkout` 全部还原（`git status` 干净）。
+- **仍未覆盖的 5 个（有意不做，不是漏做）**：
+
+  | 脚本 | 不做的理由 |
+  |---|---|
+  | `check-editor-boot.mjs` | 判据全在「宿主按插件配置生成入口图并注入 HTML」，要红就得连入口图生成与静态服务一起伪造，等于写第二份实现 |
+  | `check-editor-host-methods.mjs` | 判据是 `host.workspace.*` 的真实 HTTP 行为（越界 / 批量 / 原样报错），伪宿主等于重写被测实现 |
+  | `check-editor-project-build.mjs` | 判据是真子进程构建 + 取消 + WS 事件推送，依赖真宿主与 `ws` 通道（部分覆盖：其构建/取消语义另有 `projectBuild` 相关单测） |
+  | `check-editor-project-publish.mjs` | 判据是真 `npm run build` + esbuild 产物 + 启用集过滤，依赖真宿主与项目构建 |
+  | `check-bridge-socket.mjs` | 判据是 WebSocket 推送 / 积压 / 版本协商，需真 WS 服务端（部分覆盖：协议纯函数层已有 `bridgeSecurity.spec.ts` 等） |
+
+  这 5 个的**真实行为**仍由 CI 的 `gates:host` 每次运行覆盖；本批只补「判据被删 / 被放宽时会红」
+  这一层，不把伪宿主做成第二份实现——伪实现一旦漂移，反而会制造「以为测了、其实测的是假货」。
+- **仍欠账**：全仓 `check-*.mjs` 现 **48 个**，有退出码回归的 **25 个**（第一至四批 17 + 本批 8），
+  仍 **0 覆盖 3 个**（`check-editor-boot` / `check-editor-host-methods` / `check-editor-project-publish`），
+  仍 **部分覆盖 2 个**（`check-bridge-socket` / `check-editor-project-build`）；其余 18 个靠判据单测 /
+  脚本内自检 / 扫描量自证保护。
 
 #### 第二批：入口守卫 + 判据函数导出（R1 / R13 / R11，issue #652）
 

@@ -96,6 +96,30 @@ async function sleep(ms)
     await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/**
+ * 轮询等待一个条件成立（**判据只关心"最终成立"**，不依赖固定窗口）。
+ *
+ * 负载高时定时器 / 事件循环会被饿住：固定 `sleep(120)` 可能只跑到 1~2 次 tick，
+ * 于是「装载期间定时器真的在跑」会偶发假红。这里在超时内持续轮询，
+ * 条件真成立才通过、超时才失败——判据强度不变（仍要求 > 3 次），只是不再赌窗口。
+ *
+ * @param {() => boolean} condition 条件
+ * @param {number} timeoutMs 超时时间（失败时最多等这么久）
+ * @returns {Promise<boolean>} 是否在超时前成立
+ */
+async function waitFor(condition, timeoutMs)
+{
+    const deadline = Date.now() + timeoutMs;
+
+    while (Date.now() < deadline)
+    {
+        if (condition()) return true;
+        await sleep(10);
+    }
+
+    return condition();
+}
+
 console.log('[宿主插件树] #272 P3：装得上、**卸得干净**、插件能用宿主能力');
 
 // ---------- 准备：真 cordis Context + 真宿主服务 ----------
@@ -114,17 +138,17 @@ tree.load('test-plugin', makeTestPlugin(record), { value: 42 });
 check('装载后出现在列表里', tree.ids.includes('test-plugin') && tree.has('test-plugin'), JSON.stringify(tree.ids));
 
 // `inject` 让插件等到依赖服务就绪才 apply，而 apply 是**异步**发生的——
-// 所以这几条要等它真的跑起来再断言（"装载返回了"不等于"已经 apply 了"）
-for (let i = 0; i < 50 && !record.pluginCtx; i++) await sleep(10);
+// 所以这几条要等它真的跑起来再断言（"装载返回了"不等于"已经 apply 了"）。
+// 用轮询 + 超时代替固定等待：负载高时 apply 晚到也不会把这条判成失败。
+const applied = await waitFor(() => record.pluginCtx !== undefined, 10000);
 
-check('插件拿到了宿主服务（`inject: [\'workspace\']` → `ctx.workspace`）', record.injected === true);
+check('插件拿到了宿主服务（`inject: [\'workspace\']` → `ctx.workspace`）', applied && record.injected === true);
 check('插件收到了配置', record.config?.value === 42);
 
-await sleep(120);
-
+const ticking = await waitFor(() => record.ticks > 3, 10000);
 const ticksWhileLoaded = record.ticks;
 
-check('装载期间定时器**真的在跑**', ticksWhileLoaded > 3, `${ticksWhileLoaded} 次`);
+check('装载期间定时器**真的在跑**', ticking && ticksWhileLoaded > 3, `${ticksWhileLoaded} 次（轮询上限 10s）`);
 
 // 事件：在插件自己的 ctx 上 emit（保证它一定收得到）
 record.pluginCtx?.emit('test/ping');
@@ -152,10 +176,13 @@ check('卸载后不在列表里', !tree.has('test-plugin'), JSON.stringify(tree.
 
 const ticksAtUnload = record.ticks;
 
-await sleep(150);
+// 负向判据：观察窗口内**一次增长**都算没停。窗口取 30 个 tick 周期（300ms），
+// 比原来的 150ms 更严格；用轮询等「增长」而不是固定 sleep 后的快照，
+// 负载高时也不会把「还没到下一次 tick」误当成通过/失败。
+const grewAfterUnload = await waitFor(() => record.ticks !== ticksAtUnload, 300);
 
-check('**卸载后定时器确实不再触发**（#272 验收①的原话）', record.ticks === ticksAtUnload,
-    `卸载时 ${ticksAtUnload}，150ms 后 ${record.ticks}`);
+check('**卸载后定时器确实不再触发**（#272 验收①的原话）', !grewAfterUnload,
+    `卸载时 ${ticksAtUnload}，300ms 观察窗口后 ${record.ticks}`);
 
 record.pluginCtx?.emit('test/ping');
 
@@ -198,16 +225,17 @@ const tree2 = new PluginTree(ctx2);
 
 tree2.load('second', makeTestPlugin(record2));
 
-await sleep(80);
+// 先确保 dispose 前定时器**真的跑起来**（否则"停了"是空断言）；再观察 dispose 后是否增长。
+const tickingBeforeDispose = await waitFor(() => record2.ticks > 3, 10000);
 
 const beforeDispose = record2.ticks;
 
 await ctx2.fiber.dispose();
 
-await sleep(100);
+const grewAfterDispose = await waitFor(() => record2.ticks !== beforeDispose, 300);
 
 check('**父 fiber dispose 之后插件全停**（级联：宿主停机不该留下跑着的定时器）',
-    record2.ticks === beforeDispose, `dispose 时 ${beforeDispose}，100ms 后 ${record2.ticks}`);
+    tickingBeforeDispose && !grewAfterDispose, `dispose 时 ${beforeDispose}，300ms 观察窗口后 ${record2.ticks}`);
 
 // ---------- 收尾 ----------
 await ctx.fiber.dispose();
