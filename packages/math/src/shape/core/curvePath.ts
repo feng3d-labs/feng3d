@@ -2,7 +2,7 @@ import type { VectorLike } from '../../geom/Vector';
 import type { Vector2Like } from '../../geom/vector2';
 import { LineCurve2 } from '../curves/LineCurve2';
 import type { Curve } from './curve';
-import { curveComputeFrenetFrames, curveGetLengths, curveGetPointAt, curveGetTangent, curveGetTangentAt, curveGetUtoTmapping, pointEquals } from './curve';
+import { curveBaseApi, pointEquals } from './curve';
 
 /**
  * 曲线路径的纯函数层（issue #603 批 D：原 `class CurvePath<T>` 已删除）。
@@ -259,73 +259,36 @@ export function curvePathGetPoints<T extends VectorLike>(path: CurvePath<T>, div
  */
 export function curvePathDefault<T extends VectorLike>(): CurvePath<T>
 {
-    const path: CurvePath<T> = {
+    const path = {
         curves: [],
         autoClose: false,
         cacheLengths: undefined,
         arcLengthDivisions: 200,
         needsUpdate: false,
         cacheArcLengths: undefined,
-        add(curve: Curve<T>)
-        {
-            curvePathAdd(path, curve);
-        },
-        closePath()
-        {
-            curvePathClosePath(path);
-        },
-        getCurveLengths()
-        {
-            return curvePathGetCurveLengths(path);
-        },
-        getResolution(divisions: number)
-        {
-            return divisions;
-        },
-        getPoint(t: number)
-        {
-            return curvePathGetPoint(path, t);
-        },
-        getPointAt(u: number, optionalTarget?: T)
-        {
-            return curveGetPointAt(path, u, optionalTarget);
-        },
-        getPoints(divisions?: number)
-        {
-            return curvePathGetPoints(path, divisions);
-        },
-        getSpacedPoints(divisions?: number)
-        {
-            return curvePathGetSpacedPoints(path, divisions);
-        },
-        getLength()
-        {
-            return curvePathGetLength(path);
-        },
-        getLengths(divisions?: number)
-        {
-            return curveGetLengths(path, divisions);
-        },
-        updateArcLengths()
-        {
-            curvePathUpdateArcLengths(path);
-        },
-        getUtoTmapping(u: number, distance?: number)
-        {
-            return curveGetUtoTmapping(path, u, distance);
-        },
-        getTangent(t: number, optionalTarget: T)
-        {
-            return curveGetTangent(path, t, optionalTarget);
-        },
-        getTangentAt(u: number, optionalTarget: T)
-        {
-            return curveGetTangentAt(path, u, optionalTarget);
-        },
-        computeFrenetFrames(segments: number, closed: boolean)
-        {
-            return curveComputeFrenetFrames(path, segments, closed);
-        },
+    } as unknown as CurvePath<T>;
+
+    // 通用算法（弧长 / 切线 / Frenet 框架）与 `Curve` 兼容对象共用同一份方法实现
+    Object.assign(path, curveBaseApi(path));
+
+    // 路径语义覆写：子曲线定位、累积长度与缺省分段数都不同于基类
+    path.getResolution = (divisions: number) => divisions;
+    path.add = (curve: Curve<T>) =>
+    {
+        curvePathAdd(path, curve);
+    };
+    path.closePath = () =>
+    {
+        curvePathClosePath(path);
+    };
+    path.getCurveLengths = () => curvePathGetCurveLengths(path);
+    path.getPoint = (t: number) => curvePathGetPoint(path, t);
+    path.getPoints = (divisions?: number) => curvePathGetPoints(path, divisions);
+    path.getSpacedPoints = (divisions?: number) => curvePathGetSpacedPoints(path, divisions);
+    path.getLength = () => curvePathGetLength(path);
+    path.updateArcLengths = () =>
+    {
+        curvePathUpdateArcLengths(path);
     };
 
     return path;
