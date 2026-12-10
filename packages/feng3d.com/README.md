@@ -27,22 +27,31 @@ http://feng3d.com 的**静态站点快照**，由 [gitee.com/feng3d/feng3d.com](
 - **唯一来源**：本目录 `package.json` 的 `version`。
 - `index.html` 里有 `<meta name="feng3d.com-version" content="0.1.0">`，页面页脚据此显示 `vX.Y.Z`；
   发布时 workflow 会用 `package.json` 的版本覆盖这个 meta，**不要在发版时手改 `index.html`**。
-- 升级版本号 = 修改 `package.json` 的 `version` 并提交；这是 Pages 发布的唯一触发条件。
+- 升级版本号 = 修改 `package.json` 的 `version` 并提交；它决定页脚显示的版本，
+  但**不再是** Pages 的部署触发条件（现在每次 master / dev 推送都会部署，见下）。
 
 ## Pages 发布（`.github/workflows/pages.yml`）
 
-| 分支 | 发布到 | 说明 |
-|---|---|---|
-| `main`（仓库尚无时回退 `master`） | 站点根 | 正式站 |
-| `dev` | 站点 `/dev/` 子路径 | dev 预览站；分支不存在时只发正式站 |
+同一个 Pages 站点（<https://feng3d-labs.github.io/feng3d/>）里组装三块内容：
 
-- **版本号门禁**：与推送前的 `package.json` 版本相同则**不部署**（该 push 只跑检查）；版本号变化才发布。
-  `workflow_dispatch` 手动触发时忽略该门禁、强制发布。
-- **整体部署**：任一侧版本变化都会重新组装「正式站（main/master 当前内容）+ `/dev/` 预览（dev 当前内容）」，
+| 路径 | 内容 | 来源 | 更新时机 |
+|---|---|---|---|
+| `/` | 官网静态站（docsify 文档） | `packages/feng3d.com` | 每次 `main` / `master` 推送 |
+| `/dev/` | dev 预览站 | `dev` 分支的 `packages/feng3d.com` | 每次 `dev` 推送 |
+| `/preview/` | **示例验收预览**：`/preview/engine/`（引擎示例）、`/preview/webgpu/`（WebGPU 示例） | 由 `packages/feng3d/examples` 与 `packages/webgpu/examples` 在 CI 中 `vite build` | 每次 `main` / `master` 推送 |
+
+- **触发**：push 到 `main` / `master` / `dev` 一律重新组装并部署（示例预览必须反映最新代码，
+  因此不再用 `feng3d.com/package.json` 的版本号是否变化来决定「跳过部署」——旧规则见 git 历史）。
+  PR 只有在改动本目录、两个 `examples` 目录或本工作流时才触发，且**只构建、不部署**（验证构建与组装脚本本身没坏）。
+  `workflow_dispatch` 手动触发时强制部署。
+- **整体部署**：每次都重新组装「正式站（main/master 当前内容）+ `/dev/` 预览（dev 当前内容）+ `/preview/` 示例」，
   所以一次 dev 发布不会把正式站覆盖成 dev 内容。
-- **安全阀**：正式分支缺少 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
+- **安全阀**：正式分支缺少 `index.html`、或示例构建产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
 - **前置条件**：仓库 Settings → Pages → Source 选「GitHub Actions」（本仓已配置 `build_type: workflow`）。
 - 部署历史在 Actions 的 `github-pages` environment 里；每次发布会在 job summary 里记录版本号与触发的分支。
+- **验收方式**：合并到 master 后打开 <https://feng3d-labs.github.io/feng3d/preview/>，
+  页面会显示本次构建对应的 commit SHA，按入口点进对应示例即可验收；主页 `/preview/` 本身也是
+  「这次部署的是哪个提交」的凭证。
 
 ## 本地预览
 
@@ -55,6 +64,18 @@ python -m http.server 8080 -d packages/feng3d.com
 ```
 
 本地看到的页脚版本号来自 `index.html` 的 meta（默认 `0.1.0`）；发布环境以 `package.json` 为准。
+
+两个示例站也可以本地构建后预览（CI 里走的就是这两条命令，产物分别是
+`packages/feng3d/examples/public` 与 `packages/webgpu/examples/public`）：
+
+```bash
+# 引擎示例（在 packages/feng3d/examples 下执行）
+npx vite build --config vite.config.ts
+# WebGPU 示例
+npm run build --workspace webgpu-examples
+```
+
+两个站点的 `vite` 配置都是 `base: './'`（相对路径），产物可以放在任意子路径下直接打开。
 
 ## 同步上游
 
