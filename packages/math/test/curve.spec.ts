@@ -1,6 +1,7 @@
 import type { Vector3Like, WritableVector3Like } from '../src/geom/vector3';
 import { vec3Dot, vec3Equals, vec3From, vec3Length, vec3Normalized } from '../src/geom/vector3';
-import { Curve } from '../src/shape/core/Curve';
+import type { Curve } from '../src/shape/core/curve';
+import { curveComputeFrenetFrames, curveDefault, curveGetLengths, curveGetPointAt, curveGetPoints, curveGetSpacedPoints, curveGetTangent, curveGetTangentAt, curveGetUtoTmapping } from '../src/shape/core/curve';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,34 +22,34 @@ import { describe, expect, it, vi } from 'vitest';
  * `vec3Xxx` 纯函数；「返回传入的 optionalTarget 本身」这条既有契约仍然保留（`out` 语义）。
  */
 
-/** 沿 x 轴从 0 到 1 的直线：弧长 = t */
-class LineCurve extends Curve<Vector3Like>
+/**
+ * 用 `curveDefault()` + 覆写 `getPoint` 造一条测试曲线。
+ *
+ * 批 D 之前这里是三个 `extends Curve` 的测试子类；基类去掉后改为「工厂 + 覆写取点函数」，
+ * 取点规则与旧测试子类逐位一致，因此下面所有算法断言不需要改数值。
+ */
+function testCurve(getPoint: (t: number, optionalTarget: WritableVector3Like) => WritableVector3Like): Curve<Vector3Like>
 {
-    getPoint(t = 0, optionalTarget: WritableVector3Like = { x: 0, y: 0, z: 0 }): WritableVector3Like
-    {
-        return vec3From(t, 0, 0, optionalTarget);
-    }
+    const curve = curveDefault<Vector3Like>();
+
+    curve.getPoint = (t: number, optionalTarget?: Vector3Like) => getPoint(t, optionalTarget as WritableVector3Like);
+
+    return curve;
 }
+
+/** 沿 x 轴从 0 到 1 的直线：弧长 = t */
+const lineCurve = () => testCurve((t, optionalTarget) => vec3From(t, 0, 0, optionalTarget));
 
 /** 抛物线 (t, t², 0)：导数是 (1, 2t) */
-class ParabolaCurve extends Curve<Vector3Like>
-{
-    getPoint(t = 0, optionalTarget: WritableVector3Like = { x: 0, y: 0, z: 0 }): WritableVector3Like
-    {
-        return vec3From(t, t * t, 0, optionalTarget);
-    }
-}
+const parabolaCurve = () => testCurve((t, optionalTarget) => vec3From(t, t * t, 0, optionalTarget));
 
 /** 螺旋线 (cos 2πt, sin 2πt, t)：|dP/dt| 是常数 ⇒ 弧长与 t 线性 */
-class HelixCurve extends Curve<Vector3Like>
+const helixCurve = () => testCurve((t, optionalTarget) =>
 {
-    getPoint(t = 0, optionalTarget: WritableVector3Like = { x: 0, y: 0, z: 0 }): WritableVector3Like
-    {
-        const angle = Math.PI * 2 * t;
+    const angle = Math.PI * 2 * t;
 
-        return vec3From(Math.cos(angle), Math.sin(angle), t, optionalTarget);
-    }
-}
+    return vec3From(Math.cos(angle), Math.sin(angle), t, optionalTarget);
+});
 
 /** 螺旋线在参数 t 处的解析切线（单位向量） */
 function helixTangent(t: number)
@@ -64,7 +65,7 @@ describe('Curve 基类（math/shape/core）', () =>
     {
         it('arcLengthDivisions = 200、needsUpdate = false、cacheArcLengths 未初始化', () =>
         {
-            const curve = new Curve<Vector3Like>();
+            const curve = curveDefault<Vector3Like>();
 
             expect(curve.arcLengthDivisions).toBe(200);
             expect(curve.needsUpdate).toBe(false);
@@ -76,7 +77,7 @@ describe('Curve 基类（math/shape/core）', () =>
     {
         it('getResolution 原样返回分段数（子类可覆写）', () =>
         {
-            const curve = new Curve<Vector3Like>();
+            const curve = curveDefault<Vector3Like>();
 
             expect(curve.getResolution(12)).toBe(12);
             expect(curve.getResolution(0)).toBe(0);
@@ -84,7 +85,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('基类 getPoint 告警一次并返回 null（表示「未实现」）', () =>
         {
-            const curve = new Curve<Vector3Like>();
+            const curve = curveDefault<Vector3Like>();
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => { });
 
             expect(curve.getPoint(0.5)).toBeNull();
@@ -98,7 +99,7 @@ describe('Curve 基类（math/shape/core）', () =>
     {
         it('getPoints(divisions) 返回 divisions + 1 个点，取 t = d / divisions', () =>
         {
-            const points = new LineCurve().getPoints(4);
+            const points = lineCurve().getPoints(4);
 
             expect(points.length).toBe(5);
             points.forEach((p, i) => expect(vec3Equals(p, { x: i / 4, y: 0, z: 0 }, 1e-12)).toBe(true));
@@ -110,12 +111,12 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('getPoints 的默认分段数是 5', () =>
         {
-            expect(new LineCurve().getPoints().length).toBe(6);
+            expect(lineCurve().getPoints().length).toBe(6);
         });
 
         it('getPointAt(u) 走弧长映射并返回传入的 optionalTarget 本身', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
             const target = { x: -9, y: -9, z: -9 };
 
             expect(curve.getPointAt(0.25, target)).toBe(target);
@@ -126,7 +127,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('直线曲线上 getSpacedPoints 与 getPoints 一致', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             curve.getSpacedPoints(4).forEach((p, i) =>
             {
@@ -137,7 +138,7 @@ describe('Curve 基类（math/shape/core）', () =>
         it('getSpacedPoints 不传分段数时按 5 段处理', () =>
         {
             // 签名上是必填参数，但实现里对 undefined 有兜底分支；这里有意不传，覆盖该分支
-            const points = (new LineCurve() as { getSpacedPoints(d?: number): Vector3Like[] }).getSpacedPoints();
+            const points = (lineCurve() as { getSpacedPoints(d?: number): Vector3Like[] }).getSpacedPoints();
 
             expect(points.length).toBe(6);
         });
@@ -147,21 +148,21 @@ describe('Curve 基类（math/shape/core）', () =>
     {
         it('直线曲线：指定分段数的累积长度是等差数列（精确）', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             expect(curve.getLengths(4)).toEqual([0, 0.25, 0.5, 0.75, 1]);
         });
 
         it('getLength 等于累积长度的最后一项', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             expect(curve.getLength()).toBeCloseTo(1, 10);
         });
 
         it('默认分段数是 arcLengthDivisions（200）⇒ 长度数组有 201 项', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             expect(curve.getLengths().length).toBe(201);
             expect(curve.getLengths(10).length).toBe(11);
@@ -169,7 +170,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('缓存命中时返回同一个数组；needsUpdate 之后重算', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             const first = curve.getLengths(4);
             const cached = curve.getLengths(4);
@@ -186,7 +187,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('updateArcLengths 刷新缓存并把 needsUpdate 复位', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             curve.getLengths(4);
             curve.updateArcLengths();
@@ -201,7 +202,7 @@ describe('Curve 基类（math/shape/core）', () =>
     {
         it('弧长与参数线性时 t === u', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             for (const u of [0.1, 0.25, 0.5, 0.75, 0.9])
             {
@@ -211,7 +212,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('两端命中缓存里的精确值（走 arcLengths[i] === targetArcLength 分支）', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             expect(curve.getUtoTmapping(0)).toBe(0);
             expect(curve.getUtoTmapping(1)).toBe(1);
@@ -219,7 +220,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('传入 distance 时按距离映射（覆盖 u 的乘法）', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
 
             // 直线曲线：距离 0.25 ⇒ 参数 0.25
             expect(curve.getUtoTmapping(0.9, 0.25)).toBeCloseTo(0.25, 10);
@@ -232,7 +233,7 @@ describe('Curve 基类（math/shape/core）', () =>
     {
         it('抛物线：中心差分恰好等于解析导数（1, 2t）', () =>
         {
-            const curve = new ParabolaCurve();
+            const curve = parabolaCurve();
 
             for (const t of [0.25, 0.5, 0.75])
             {
@@ -247,7 +248,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('边界 t = 0 / t = 1 会把取样区间夹回 [0, 1]，方向仍然正确', () =>
         {
-            const curve = new ParabolaCurve();
+            const curve = parabolaCurve();
 
             // t = 0：解析切线 (1, 0, 0)
             const atStart = curve.getTangent(0, { x: 0, y: 0, z: 0 });
@@ -265,7 +266,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('切线写入并返回传入的 optionalTarget（单位向量）', () =>
         {
-            const curve = new LineCurve();
+            const curve = lineCurve();
             const target = { x: 0, y: 0, z: 0 };
 
             expect(curve.getTangent(0.5, target)).toBe(target);
@@ -275,7 +276,7 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('getTangentAt(u) 等价于 getTangent(getUtoTmapping(u))', () =>
         {
-            const curve = new ParabolaCurve();
+            const curve = parabolaCurve();
             const byU = curve.getTangentAt(0.3, { x: 0, y: 0, z: 0 });
             const byT = curve.getTangent(curve.getUtoTmapping(0.3), { x: 0, y: 0, z: 0 });
 
@@ -314,7 +315,7 @@ describe('Curve 基类（math/shape/core）', () =>
         it('螺旋线：每个采样点都是正交单位框架，切线等于解析切线', () =>
         {
             const segments = 6;
-            const frames = new HelixCurve().computeFrenetFrames(segments, false);
+            const frames = helixCurve().computeFrenetFrames(segments, false);
 
             expectOrthonormalFrames(frames, segments);
 
@@ -333,18 +334,99 @@ describe('Curve 基类（math/shape/core）', () =>
 
         it('直线曲线：相邻切线平行（走「不旋转」分支）仍是正交单位框架', () =>
         {
-            expectOrthonormalFrames(new LineCurve().computeFrenetFrames(4, false), 4);
+            expectOrthonormalFrames(lineCurve().computeFrenetFrames(4, false), 4);
         });
 
         it('closed = true：同样是正交单位框架，且首尾法线经扭转后对齐', () =>
         {
             const segments = 8;
-            const frames = new HelixCurve().computeFrenetFrames(segments, true);
+            const frames = helixCurve().computeFrenetFrames(segments, true);
 
             expectOrthonormalFrames(frames, segments);
 
             // 闭合后首尾法线被扭转对齐（内积接近 1）
             expect(vec3Dot(frames.normals[0], frames.normals[segments])).toBeGreaterThan(0.99);
         });
+    });
+});
+
+/**
+ * 批 D 新增：**纯函数层**（`curve*`）与兼容对象方法必须等价。
+ *
+ * 去 class 化后算法都在模块级函数里、兼容对象只转调；这里逐项比对同一输入的结果
+ * （含 `out` 别名语义），并补一条零长度曲线边界。
+ */
+describe('Curve 纯函数层（issue #603 批 D）', () =>
+{
+    it('★★ getPoints / getLengths / getSpacedPoints 与对象方法等价', () =>
+    {
+        const curve = lineCurve();
+
+        expect(curveGetPoints(curve, 4)).toEqual(curve.getPoints(4));
+        expect(curveGetLengths(curve, 4)).toEqual(curve.getLengths(4));
+        expect(curveGetSpacedPoints(curve, 4)).toEqual(curve.getSpacedPoints(4));
+        expect(curveGetSpacedPoints(curve)).toEqual(curve.getSpacedPoints());
+    });
+
+    it('★★ getPointAt / getTangent / getTangentAt 与对象方法等价（含 out 别名语义）', () =>
+    {
+        const curve = parabolaCurve();
+        const methodTarget = { x: -9, y: -9, z: -9 };
+        const functionTarget = { x: -9, y: -9, z: -9 };
+
+        expect(curveGetPointAt(curve, 0.25, functionTarget)).toBe(functionTarget);
+        expect(curve.getPointAt(0.25, methodTarget)).toBe(methodTarget);
+        expect(functionTarget).toEqual(methodTarget);
+
+        const methodTangent = { x: 0, y: 0, z: 0 };
+        const functionTangent = { x: 0, y: 0, z: 0 };
+
+        expect(curveGetTangent(curve, 0.5, functionTangent)).toBe(functionTangent);
+        expect(curve.getTangent(0.5, methodTangent)).toBe(methodTangent);
+        expect(functionTangent).toEqual(methodTangent);
+
+        const methodTangentAt = { x: 0, y: 0, z: 0 };
+        const functionTangentAt = { x: 0, y: 0, z: 0 };
+
+        curveGetTangentAt(curve, 0.3, functionTangentAt);
+        curve.getTangentAt(0.3, methodTangentAt);
+        expect(functionTangentAt).toEqual(methodTangentAt);
+    });
+
+    it('★ getUtoTmapping 与对象方法等价（含 distance 分支）', () =>
+    {
+        const curve = lineCurve();
+
+        for (const u of [0, 0.1, 0.5, 1])
+        {
+            expect(curveGetUtoTmapping(curve, u)).toBeCloseTo(curve.getUtoTmapping(u), 12);
+        }
+        expect(curveGetUtoTmapping(curve, 0.9, 0.25)).toBeCloseTo(curve.getUtoTmapping(0.9, 0.25), 12);
+    });
+
+    it('★ computeFrenetFrames 与对象方法等价（closed = false / true）', () =>
+    {
+        const curve = helixCurve();
+
+        for (const closed of [false, true])
+        {
+            const byFunction = curveComputeFrenetFrames(curve, 6, closed);
+            const byMethod = curve.computeFrenetFrames(6, closed);
+
+            expect(byFunction.tangents).toEqual(byMethod.tangents);
+            expect(byFunction.normals).toEqual(byMethod.normals);
+            expect(byFunction.binormals).toEqual(byMethod.binormals);
+        }
+    });
+
+    it('★ 边界：零长度曲线 → 总长 0、u→t 映射按缓存中点走、切向量为零向量', () =>
+    {
+        const curve = testCurve(() => ({ x: 0, y: 0, z: 0 }));
+
+        expect(curve.getLengths(4)).toEqual([0, 0, 0, 0, 0]);
+        expect(curve.getLength()).toBe(0);
+        expect(curveGetLengths(curve, 4)).toEqual([0, 0, 0, 0, 0]);
+        expect(curveGetUtoTmapping(curve, 0.5)).toBe(0.5);
+        expect(curveGetTangent(curve, 0.5, { x: 1, y: 1, z: 1 })).toEqual({ x: 0, y: 0, z: 0 });
     });
 });

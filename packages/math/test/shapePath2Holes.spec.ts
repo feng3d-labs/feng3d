@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { Shape2 } from '../src/shape/core/Shape2';
-import { ShapePath2 } from '../src/shape/core/ShapePath2';
+import type { Shape2 } from '../src/shape/core/shape2';
+import type { ShapePath2 } from '../src/shape/core/shapePath2';
+import { shapePath2Default } from '../src/shape/core/shapePath2';
 
 /**
  * ShapePath2.toShapes 的**孔洞判定路径**（noHoles = false）。
@@ -56,7 +57,7 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
     {
         it('★★ 外框 + **反向**的内框 → 合并成一个带孔洞的 Shape2', () =>
         {
-            const path = new ShapePath2();
+            const path = shapePath2Default();
 
             drawRect(path, 0, 0, 10, 10);            // 外轮廓
             drawRectReversed(path, 3, 3, 4, 4);      // 绕向相反 → 孔洞
@@ -64,14 +65,15 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
             const shapes = path.toShapes(false, false);
 
             expect(shapes.length, '内框应被当作孔洞、与外框合并').toBe(1);
-            expect(shapes[0]).toBeInstanceOf(Shape2);
+            // 批 D：Shape2 已无 class，判据改为「具备形状的方法面」
+            expect(typeof shapes[0].extractPoints).toBe('function');
             expect(holeCount(shapes[0]), '应至少有一个孔洞').toBeGreaterThan(0);
             expect(outlineCount(shapes[0]), '外轮廓应当还在').toBeGreaterThan(0);
         });
 
         it('★★ 反例：同样的几何包含，但两个框**同向** → 不会被判成孔洞（两个独立形状）', () =>
         {
-            const path = new ShapePath2();
+            const path = shapePath2Default();
 
             drawRect(path, 0, 0, 10, 10);
             drawRect(path, 3, 3, 4, 4);              // 同向
@@ -84,12 +86,12 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
 
         it('★★ noHoles = true 会跳过孔洞判定：反向内框也各自成独立形状', () =>
         {
-            const withHoles = new ShapePath2();
+            const withHoles = shapePath2Default();
 
             drawRect(withHoles, 0, 0, 10, 10);
             drawRectReversed(withHoles, 3, 3, 4, 4);
 
-            const withoutHoles = new ShapePath2();
+            const withoutHoles = shapePath2Default();
 
             drawRect(withoutHoles, 0, 0, 10, 10);
             drawRectReversed(withoutHoles, 3, 3, 4, 4);
@@ -100,7 +102,7 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
 
         it('★★ 孔洞本身也有轮廓点（形状没被"吃掉"）', () =>
         {
-            const path = new ShapePath2();
+            const path = shapePath2Default();
 
             drawRect(path, 0, 0, 10, 10);
             drawRectReversed(path, 3, 3, 4, 4);
@@ -117,7 +119,7 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
     {
         it('★ 两个互不包含的矩形 → 两个形状，都没有孔洞', () =>
         {
-            const path = new ShapePath2();
+            const path = shapePath2Default();
 
             drawRect(path, 0, 0, 4, 4);
             drawRect(path, 100, 100, 4, 4);
@@ -130,7 +132,7 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
 
         it('★ 单个子路径 → 一个形状、没有孔洞', () =>
         {
-            const path = new ShapePath2();
+            const path = shapePath2Default();
 
             drawRect(path, 0, 0, 5, 5);
 
@@ -142,13 +144,13 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
 
         it('★ 空路径 → 空数组（两种 noHoles 都不发散）', () =>
         {
-            expect(new ShapePath2().toShapes(false, false)).toEqual([]);
-            expect(new ShapePath2().toShapes(false, true)).toEqual([]);
+            expect(shapePath2Default().toShapes(false, false)).toEqual([]);
+            expect(shapePath2Default().toShapes(false, true)).toEqual([]);
         });
 
         it('★ 反向内框在**外侧**时不会发生"反向包含"（形状数合理、不崩）', () =>
         {
-            const path = new ShapePath2();
+            const path = shapePath2Default();
 
             drawRectReversed(path, 3, 3, 4, 4);
             drawRect(path, 0, 0, 10, 10);
@@ -156,7 +158,7 @@ describe('ShapePath2 的孔洞判定（toShapes 的 noHoles = false 路径）', 
             const shapes = path.toShapes(false, false);
 
             expect(shapes.length).toBeGreaterThanOrEqual(1);
-            for (const s of shapes) expect(s).toBeInstanceOf(Shape2);
+            for (const s of shapes) expect(typeof s.triangulate).toBe('function');
         });
     });
 });
