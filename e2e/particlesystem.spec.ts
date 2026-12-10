@@ -108,9 +108,15 @@ for (const name of PARTICLESYSTEM_EXAMPLES)
         {
             // 统计 WebGPU 的队列提交次数：粒子系统的 update/beforeRender 每帧都会走 submit，
             // 只要它在跑，就说明这个示例真的把帧提交到了 GPU（而不是黑屏/停在初始化）。
+            //
+            // 同时记录「设备是否被回收」：CI runner 只有软件 WebGPU（SwiftShader），设备会在
+            // 几秒后被系统以 `destroyed` 回收。引擎在设备丢失后会**停止提交并等待重建**（issue
+            // #154：不再对已失效设备每帧提交、刷错误风暴），因此这种环境下「持续提交」不成立，
+            // 属于环境限制而非产物缺陷——本机真实 GPU 上不出现。
             await page.addInitScript(() =>
             {
                 (window as unknown as { __gpuSubmits: number }).__gpuSubmits = 0;
+                (window as unknown as { __gpuDeviceLost: boolean }).__gpuDeviceLost = false;
 
                 const queue = (globalThis as unknown as { GPUQueue?: { prototype: Record<string, unknown> } }).GPUQueue;
                 if (queue && queue.prototype && !queue.prototype.__dshPatched)
@@ -124,6 +130,28 @@ for (const name of PARTICLESYSTEM_EXAMPLES)
                     };
                     queue.prototype.__dshPatched = true;
                 }
+
+                // 在设备创建时监听 lost（不修改原有回调，只是多挂一个 then）
+                const adapter = (globalThis as unknown as {
+                    GPUAdapter?: { prototype: Record<string, unknown> };
+                }).GPUAdapter;
+                if (adapter && adapter.prototype && !adapter.prototype.__dshLostPatched)
+                {
+                    const originalRequestDevice = adapter.prototype.requestDevice as (...args: unknown[]) => Promise<{ lost: Promise<unknown> }>;
+                    adapter.prototype.requestDevice = function (this: unknown, ...args: unknown[])
+                    {
+                        return originalRequestDevice.apply(this, args).then((device) =>
+                        {
+                            device.lost.then(() =>
+                            {
+                                (window as unknown as { __gpuDeviceLost: boolean }).__gpuDeviceLost = true;
+                            });
+
+                            return device;
+                        });
+                    };
+                    adapter.prototype.__dshLostPatched = true;
+                }
             });
 
             await page.goto('/src/particlesystem/' + name + '.html', { waitUntil: 'load' });
@@ -133,7 +161,12 @@ for (const name of PARTICLESYSTEM_EXAMPLES)
 
             await page.waitForTimeout(3000);
 
-            const submits = await page.evaluate(() => (window as unknown as { __gpuSubmits: number }).__gpuSubmits || 0);
+            const { submits, deviceLost } = await page.evaluate(() => ({
+                submits: (window as unknown as { __gpuSubmits: number }).__gpuSubmits || 0,
+                deviceLost: Boolean((window as unknown as { __gpuDeviceLost: boolean }).__gpuDeviceLost),
+            }));
+            test.skip(deviceLost, '软件 WebGPU 设备被系统回收（Device was destroyed），跳过「渲染循环在提交帧」；本机真实 GPU 上不出现');
+
             expect(submits, '示例 ' + name + ' 三秒内没有提交任何帧（__gpuSubmits=' + submits + '）').toBeGreaterThan(10);
         });
     });
