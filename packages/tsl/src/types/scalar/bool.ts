@@ -8,9 +8,9 @@ export class Bool implements ShaderValue
 {
     readonly glslType = 'bool';
     readonly wgslType = 'bool';
-    dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    dependencies!: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     constructor();
     constructor(value: boolean);

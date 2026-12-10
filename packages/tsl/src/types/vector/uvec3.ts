@@ -11,9 +11,9 @@ export class Uvec3 implements ShaderValue
     readonly glslType = 'uvec3';
     readonly wgslType = 'vec3<u32>';
 
-    dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    dependencies!: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     constructor();
     constructor(x: number, y: number, z: number);

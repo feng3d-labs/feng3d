@@ -37,7 +37,7 @@ export class WGPURenderPipeline extends RefCountedReactiveObject
         return this._computedGpuRenderPipeline.value;
     }
 
-    private _computedGpuRenderPipeline: Computed<GPURenderPipeline>;
+    private _computedGpuRenderPipeline!: Computed<GPURenderPipeline>;
 
     /**
      * 构造函数

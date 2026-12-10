@@ -1,6 +1,6 @@
 import { reactive } from '@feng3d/reactivity';
 import { BindingResources, Buffer, RenderPass, RenderPassDescriptor, RenderPipeline, Sampler, Submit, Texture } from '@feng3d/webgpu';
-import { ComputePass, ComputePipeline, WebGPU } from '@feng3d/webgpu';
+import { ComputeObject, ComputePass, ComputePipeline, WebGPU } from '@feng3d/webgpu';
 import GUI from 'lil-gui';
 
 import { getFullscreenTexturedQuadWGSL } from '../../shaders/fullscreenTexturedQuad.tsl';
@@ -118,9 +118,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     const updateSettings = () =>
     {
         blockDim = tileDim - (settings.filterSize - 1);
-        if (Buffer.getBuffer(blurParamsBuffer.buffer).writeBuffers)
+        const writeBuffers = Buffer.getBuffer(blurParamsBuffer.buffer).writeBuffers;
+
+        if (writeBuffers)
         {
-            Buffer.getBuffer(blurParamsBuffer.buffer).writeBuffers.push({ data: new Uint32Array([settings.filterSize, blockDim]) });
+            writeBuffers.push({ data: new Uint32Array([settings.filterSize, blockDim]) });
         }
         else
         {
@@ -155,7 +157,8 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         }],
     };
 
-    const gpuComputePassEncoder: ComputePass = { __type__: 'ComputePass', computeObjects: [] };
+    const computeObjects: ComputeObject[] = [];
+    const gpuComputePassEncoder: ComputePass = { __type__: 'ComputePass', computeObjects };
     const submit: Submit = {
         commandEncoders: [
             {
@@ -184,7 +187,8 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     {
         if (!gpuComputePassEncoder) return;
 
-        gpuComputePassEncoder.computeObjects = [
+        computeObjects.length = 0;
+        computeObjects.push(
             {
                 pipeline: blurPipeline,
                 bindingResources: bindingResources0,
@@ -195,11 +199,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
                 bindingResources: bindingResources1,
                 workgroups: { workgroupCountX: Math.ceil(srcHeight / blockDim), workgroupCountY: Math.ceil(srcWidth / batch[1]) },
             },
-        ];
+        );
 
         for (let i = 0; i < settings.iterations - 1; ++i)
         {
-            gpuComputePassEncoder.computeObjects.push(
+            computeObjects.push(
                 {
                     pipeline: blurPipeline,
                     bindingResources: bindingResources2,
@@ -207,7 +211,7 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
                 },
             );
 
-            gpuComputePassEncoder.computeObjects.push(
+            computeObjects.push(
                 {
                     pipeline: blurPipeline,
                     bindingResources: bindingResources1,

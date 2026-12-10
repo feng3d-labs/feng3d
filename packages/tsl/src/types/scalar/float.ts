@@ -19,9 +19,9 @@ export class Float implements ShaderValue
     readonly glslType = 'float';
     readonly wgslType = 'f32';
 
-    toGLSL: () => string;
-    toWGSL: () => string;
-    dependencies: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
+    dependencies!: IElement[];
 
     constructor();
     constructor(value: number);

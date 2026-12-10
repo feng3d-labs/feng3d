@@ -10,9 +10,9 @@ export class IVec3 implements ShaderValue
     readonly glslType = 'ivec3';
     readonly wgslType = 'vec3<i32>';
 
-    dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    dependencies!: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     constructor();
     constructor(x: number, y: number, z: number);

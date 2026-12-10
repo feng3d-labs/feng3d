@@ -14,7 +14,7 @@ export class WGPUQuerySet extends ReactiveObject
     }
 
     // computed 在渲染通道内没有遮挡查询时返回 undefined，destroy() 后字段置为 null，故类型如实放宽
-    private _computedGpuQuerySet: Computed<GPUQuerySet | undefined> | null;
+    private _computedGpuQuerySet!: Computed<GPUQuerySet | undefined> | null;
 
     constructor(device: GPUDevice, renderPass: RenderPass)
     {

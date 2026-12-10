@@ -71,7 +71,7 @@ export class WGPURenderPassDepthStencilAttachment extends ReactiveObject
      * 渲染通道未配置深度模板附件时结果为 `null`（见下方 computed 的空值分支），
      * 调用方（WGPURenderPassDescriptor）用真值判断决定是否写入渲染通道描述符。
      */
-    private _computedGpuRenderPassDepthStencilAttachment: Computed<GPURenderPassDepthStencilAttachment | null>;
+    private _computedGpuRenderPassDepthStencilAttachment!: Computed<GPURenderPassDepthStencilAttachment | null>;
 
     /**
      * 构造函数

@@ -43,7 +43,8 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     let verticesBuffer0: VertexAttributes;
     let buffer1: Uint32Array;
     let verticesBuffer1: VertexAttributes;
-    let render: () => void;
+    let render = () =>
+    {};
 
     function resetGameData()
     {

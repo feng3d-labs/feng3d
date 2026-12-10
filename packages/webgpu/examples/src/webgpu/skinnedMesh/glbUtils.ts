@@ -247,7 +247,7 @@ export class GLTFBufferView
     byteStride: number;
     view: Uint8Array;
     needsUpload: boolean;
-    gpuBuffer: Buffer;
+    gpuBuffer: Buffer | null = null;
     constructor(buffer: GLTFBuffer, view: BufferView)
     {
         this.byteLength = view['byteLength'];
@@ -338,11 +338,11 @@ interface AttributeMapInterface
 export class GLTFPrimitive
 {
     topology: GLTFRenderMode;
-    renderPipeline: RenderPipeline;
+    renderPipeline: RenderPipeline | null = null;
     private attributeMap: AttributeMapInterface;
     private attributes: string[] = [];
     vertices: VertexAttributes;
-    indices: Uint16Array | Uint32Array;
+    indices!: Uint16Array | Uint32Array;
     constructor(
         topology: GLTFRenderMode,
         attributeMap: AttributeMapInterface,
@@ -374,8 +374,15 @@ export class GLTFPrimitive
         );
         {
             const INDICES = attributeMap['INDICES'];
+
+            if (!INDICES) throw new Error('Missing index accessor.');
             const view = INDICES.view.view;
-            const vertexFormat: GPUIndexFormat = INDICES.vertexType;
+            const vertexFormat = INDICES.vertexType as GPUIndexFormat;
+
+            if (vertexFormat !== 'uint16' && vertexFormat !== 'uint32')
+            {
+                throw new Error(`Unsupported index format ${vertexFormat}.`);
+            }
 
             if (vertexFormat === 'uint16')
             {
@@ -401,8 +408,8 @@ export class GLTFPrimitive
         this.attributes.forEach(
             (attr, idx) =>
             {
-                const vertexFormat: GPUVertexFormat
-                    = this.attributeMap[attr].vertexType;
+                // gltfVertexType 返回对应分量数量的 WebGPU 格式字符串。
+                const vertexFormat = this.attributeMap[attr].vertexType as GPUVertexFormat;
                 const attrString = attr.toLowerCase().replace(/_0$/, '');
 
                 VertexInputShaderString += `\t@location(${idx}) ${attrString}: ${convertGPUVertexFormatToWGSLFormat(
@@ -450,6 +457,8 @@ export class GLTFPrimitive
         {
             const vertexAttribute = this.vertices[Object.keys(this.vertices)[0]];
 
+            if (!vertexAttribute) throw new Error('Missing vertex attribute.');
+
             const vertexCount = vertexAttribute.data.byteLength / vertexFormatMap[vertexAttribute.format].byteSize;
 
             draw = { __type__: 'DrawVertex', vertexCount };
@@ -465,6 +474,7 @@ export class GLTFPrimitive
                 topology: 'triangle-strip',
             };
         }
+        if (!this.renderPipeline) throw new Error('Render pipeline has not been built.');
         reactive(this.renderPipeline).primitive = primitive;
 
         const renderObject: RenderObject = {
@@ -824,6 +834,18 @@ export const convertGLBToJSONAndBinary = async (
     const jsonChunk: GlTf = JSON.parse(
         new TextDecoder('utf-8').decode(new Uint8Array(buffer, 20, jsonChunkLength)),
     );
+    const gltfAccessors = jsonChunk.accessors;
+    const gltfBufferViews = jsonChunk.bufferViews;
+    const gltfMeshes = jsonChunk.meshes;
+
+    if (!gltfAccessors || !gltfBufferViews || !gltfMeshes)
+    {
+        throw new Error('GLB JSON is missing accessors, bufferViews, or meshes.');
+    }
+    const gltfSamplers = jsonChunk.samplers ?? [];
+    const gltfSkins = jsonChunk.skins ?? [];
+    const gltfNodes = jsonChunk.nodes ?? [];
+    const gltfScenes = jsonChunk.scenes ?? [];
 
     // Binary data located after jsonChunk
     const binaryHeader = new Uint32Array(buffer, 20 + jsonChunkLength, 2);
@@ -837,48 +859,52 @@ export const convertGLBToJSONAndBinary = async (
     );
 
     // Const populate missing properties of jsonChunk
-    for (const accessor of jsonChunk.accessors)
+    for (const accessor of gltfAccessors)
     {
         accessor.byteOffset = accessor.byteOffset ?? 0;
         accessor.normalized = accessor.normalized ?? false;
     }
 
-    for (const bufferView of jsonChunk.bufferViews)
+    for (const bufferView of gltfBufferViews)
     {
         bufferView.byteOffset = bufferView.byteOffset ?? 0;
     }
 
-    if (jsonChunk.samplers)
+    for (const sampler of gltfSamplers)
     {
-        for (const sampler of jsonChunk.samplers)
-        {
-            sampler.wrapS = sampler.wrapS ?? 10497; // GL.REPEAT
-            sampler.wrapT = sampler.wrapT ?? 10947; // GL.REPEAT
-        }
+        sampler.wrapS = sampler.wrapS ?? 10497; // GL.REPEAT
+        sampler.wrapT = sampler.wrapT ?? 10947; // GL.REPEAT
     }
 
     // Mark each accessor with its intended usage within the vertexShader.
     // Often necessary due to infrequencey with which the BufferView target field is populated.
-    for (const mesh of jsonChunk.meshes)
+    for (const mesh of gltfMeshes)
     {
         for (const primitive of mesh.primitives)
         {
-            if ('indices' in primitive)
+            if (primitive.indices !== undefined)
             {
-                const accessor = jsonChunk.accessors[primitive.indices];
+                const accessor = gltfAccessors[primitive.indices];
 
-                jsonChunk.accessors[primitive.indices].bufferViewUsage
-                    |= GPUBufferUsage.INDEX;
-                jsonChunk.bufferViews[accessor.bufferView].usage
-                    |= GPUBufferUsage.INDEX;
+                if (!accessor || accessor.bufferView === undefined) throw new Error('Invalid index accessor.');
+                const accessorBufferView = gltfBufferViews[accessor.bufferView];
+
+                if (!accessorBufferView) throw new Error('Invalid index buffer view.');
+
+                accessor.bufferViewUsage = (accessor.bufferViewUsage ?? 0) | GPUBufferUsage.INDEX;
+                accessorBufferView.usage = (accessorBufferView.usage ?? 0) | GPUBufferUsage.INDEX;
             }
             for (const attribute of Object.values(primitive.attributes))
             {
-                const accessor = jsonChunk.accessors[attribute];
+                const accessor = gltfAccessors[attribute];
 
-                jsonChunk.accessors[attribute].bufferViewUsage |= GPUBufferUsage.VERTEX;
-                jsonChunk.bufferViews[accessor.bufferView].usage
-                    |= GPUBufferUsage.VERTEX;
+                if (!accessor || accessor.bufferView === undefined) throw new Error('Invalid vertex accessor.');
+                const accessorBufferView = gltfBufferViews[accessor.bufferView];
+
+                if (!accessorBufferView) throw new Error('Invalid vertex buffer view.');
+
+                accessor.bufferViewUsage = (accessor.bufferViewUsage ?? 0) | GPUBufferUsage.VERTEX;
+                accessorBufferView.usage = (accessorBufferView.usage ?? 0) | GPUBufferUsage.VERTEX;
             }
         }
     }
@@ -886,38 +912,38 @@ export const convertGLBToJSONAndBinary = async (
     // Create GLTFBufferView objects for all the buffer views in the glTF file
     const bufferViews: GLTFBufferView[] = [];
 
-    for (let i = 0; i < jsonChunk.bufferViews.length; ++i)
+    for (let i = 0; i < gltfBufferViews.length; ++i)
     {
-        bufferViews.push(new GLTFBufferView(binaryChunk, jsonChunk.bufferViews[i]));
+        bufferViews.push(new GLTFBufferView(binaryChunk, gltfBufferViews[i]));
     }
 
     const accessors: GLTFAccessor[] = [];
 
-    for (let i = 0; i < jsonChunk.accessors.length; ++i)
+    for (let i = 0; i < gltfAccessors.length; ++i)
     {
-        const accessorInfo = jsonChunk.accessors[i];
-        const viewID = accessorInfo['bufferView'];
+        const accessorInfo = gltfAccessors[i];
+        const viewID = accessorInfo.bufferView;
 
-        accessors.push(new GLTFAccessor(bufferViews[viewID], accessorInfo));
+        if (viewID === undefined) throw new Error('Accessor is missing its buffer view.');
+        const bufferView = bufferViews[viewID];
+
+        if (!bufferView) throw new Error(`Invalid buffer view ${viewID}.`);
+
+        accessors.push(new GLTFAccessor(bufferView, accessorInfo));
     }
     // Load the first mesh
     const meshes: GLTFMesh[] = [];
 
-    for (let i = 0; i < jsonChunk.meshes.length; i++)
+    for (let i = 0; i < gltfMeshes.length; i++)
     {
-        const mesh = jsonChunk.meshes[i];
+        const mesh = gltfMeshes[i];
         const meshPrimitives: GLTFPrimitive[] = [];
 
         for (let j = 0; j < mesh.primitives.length; ++j)
         {
             const prim = mesh.primitives[j];
-            let topology = prim['mode'];
+            const topology = (prim.mode ?? GLTFRenderMode.TRIANGLES) as GLTFRenderMode;
 
-            // Default is triangles if mode specified
-            if (topology === undefined)
-            {
-                topology = GLTFRenderMode.TRIANGLES;
-            }
             if (
                 topology != GLTFRenderMode.TRIANGLES
                 && topology != GLTFRenderMode.TRIANGLE_STRIP
@@ -926,12 +952,14 @@ export const convertGLBToJSONAndBinary = async (
                 throw Error(`Unsupported primitive mode ${prim['mode']}`);
             }
 
-            const primitiveAttributeMap = {};
-            const attributes = [];
+            const primitiveAttributeMap: Record<string, GLTFAccessor> = {};
+            const attributes: string[] = [];
 
-            if (jsonChunk['accessors'][prim['indices']] !== undefined)
+            if (prim.indices !== undefined)
             {
-                const indices = accessors[prim['indices']];
+                const indices = accessors[prim.indices];
+
+                if (!indices) throw new Error(`Invalid index accessor ${prim.indices}.`);
 
                 primitiveAttributeMap['INDICES'] = indices;
             }
@@ -939,7 +967,9 @@ export const convertGLBToJSONAndBinary = async (
             // Loop through all the attributes and store within our attributeMap
             for (const attr in prim['attributes'])
             {
-                const accessor = accessors[prim['attributes'][attr]];
+                const accessor = accessors[prim.attributes[attr]];
+
+                if (!accessor) throw new Error(`Invalid attribute accessor ${prim.attributes[attr]}.`);
 
                 primitiveAttributeMap[attr] = accessor;
                 if (accessor.structureType > 3)
@@ -954,14 +984,18 @@ export const convertGLBToJSONAndBinary = async (
                 new GLTFPrimitive(topology, primitiveAttributeMap, attributes),
             );
         }
-        meshes.push(new GLTFMesh(mesh.name, meshPrimitives));
+        meshes.push(new GLTFMesh(mesh.name ?? '', meshPrimitives));
     }
 
     const skins: GLTFSkin[] = [];
 
-    for (const skin of jsonChunk.skins)
+    for (const skin of gltfSkins)
     {
-        const inverseBindMatrixAccessor = accessors[skin.inverseBindMatrices];
+        const inverseBindMatrixAccessor = skin.inverseBindMatrices === undefined
+            ? undefined
+            : accessors[skin.inverseBindMatrices];
+
+        if (!inverseBindMatrixAccessor) throw new Error('Skin is missing its inverse bind matrices.');
 
         inverseBindMatrixAccessor.view.needsUpload = true;
     }
@@ -975,9 +1009,13 @@ export const convertGLBToJSONAndBinary = async (
         }
     }
 
-    for (const skin of jsonChunk.skins)
+    for (const skin of gltfSkins)
     {
-        const inverseBindMatrixAccessor = accessors[skin.inverseBindMatrices];
+        const inverseBindMatrixAccessor = skin.inverseBindMatrices === undefined
+            ? undefined
+            : accessors[skin.inverseBindMatrices];
+
+        if (!inverseBindMatrixAccessor) throw new Error('Skin is missing its inverse bind matrices.');
         const joints = skin.joints;
 
         skins.push(new GLTFSkin(inverseBindMatrixAccessor, joints));
@@ -986,7 +1024,7 @@ export const convertGLBToJSONAndBinary = async (
     const nodes: GLTFNode[] = [];
 
     // Access each node. If node references a mesh, add mesh to that node
-    for (const currNode of jsonChunk.nodes)
+    for (const currNode of gltfNodes)
     {
         const baseTransformation = new BaseTransformation(
             currNode.translation,
@@ -996,9 +1034,9 @@ export const convertGLBToJSONAndBinary = async (
         const nodeToCreate = new GLTFNode(
             baseTransformation,
             currNode.name,
-            skins[currNode.skin],
+            currNode.skin === undefined ? undefined : skins[currNode.skin],
         );
-        const meshToAdd = meshes[currNode.mesh];
+        const meshToAdd = currNode.mesh === undefined ? undefined : meshes[currNode.mesh];
 
         if (meshToAdd)
         {
@@ -1010,13 +1048,15 @@ export const convertGLBToJSONAndBinary = async (
     // Assign each node its children
     nodes.forEach((node, idx) =>
     {
-        const children = jsonChunk.nodes[idx].children;
+        const children = gltfNodes[idx].children;
 
         if (children)
         {
             children.forEach((childIdx) =>
             {
                 const child = nodes[childIdx];
+
+                if (!child) throw new Error(`Invalid child node ${childIdx}.`);
 
                 child.setParent(node);
             });
@@ -1025,14 +1065,16 @@ export const convertGLBToJSONAndBinary = async (
 
     const scenes: GLTFScene[] = [];
 
-    for (const jsonScene of jsonChunk.scenes)
+    for (const jsonScene of gltfScenes)
     {
         const scene = new GLTFScene(jsonScene);
-        const sceneChildren = scene.nodes;
+        const sceneChildren = scene.nodes ?? [];
 
         sceneChildren.forEach((childIdx) =>
         {
             const child = nodes[childIdx];
+
+            if (!child) throw new Error(`Invalid scene child node ${childIdx}.`);
 
             child.setParent(scene.root);
         });

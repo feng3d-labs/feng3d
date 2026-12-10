@@ -7,7 +7,7 @@ export const create3DRenderPipeline = (
     depthTest = false,
 ) =>
 {
-    let depthStencil: DepthStencilState;
+    let depthStencil: DepthStencilState | undefined;
 
     if (depthTest)
     {

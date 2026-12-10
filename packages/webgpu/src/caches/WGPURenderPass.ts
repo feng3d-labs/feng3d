@@ -20,7 +20,7 @@ export class WGPURenderPass extends ReactiveObject
         return this._computedCommands.value;
     }
 
-    private _computedCommands: Computed<WGPURenderPassEncoder>;
+    private _computedCommands!: Computed<WGPURenderPassEncoder>;
 
     constructor(device: GPUDevice, renderPass: RenderPass, canvasContext?: CanvasContext)
     {

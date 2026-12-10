@@ -7,7 +7,7 @@ import { IElement, ShaderValue } from '../core/IElement';
  */
 export class Attribute implements IElement
 {
-    dependencies: IElement[];
+    dependencies!: IElement[];
     readonly name: string;
     value?: ShaderValue;
     readonly location?: number;

@@ -19,7 +19,7 @@ export class WGPUBufferBinding extends RefCountedReactiveObject
         return this._computedGpuBufferBinding.value;
     }
 
-    private _computedGpuBufferBinding: Computed<GPUBufferBinding>;
+    private _computedGpuBufferBinding!: Computed<GPUBufferBinding>;
 
     /** 关联 device（pull 上传时访问 queue） */
     private readonly _device: GPUDevice;

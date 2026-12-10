@@ -57,7 +57,7 @@ const init = async (canvas: HTMLCanvasElement) =>
     };
 
     const uniformBindGroup = {
-        uniforms: { value: { modelViewProjectionMatrix: undefined } },
+        uniforms: { value: { modelViewProjectionMatrix: undefined as Float32Array | undefined } },
     };
 
     const renderPassDescriptor: RenderPassDescriptor = {

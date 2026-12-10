@@ -41,7 +41,7 @@ export class WGPUTextureView extends RefCountedReactiveObject
         return this._computedTextureView.value;
     }
 
-    private _computedTextureView: Computed<GPUTextureView>;
+    private _computedTextureView!: Computed<GPUTextureView>;
 
     /**
      * 构造函数

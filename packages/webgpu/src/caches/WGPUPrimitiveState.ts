@@ -10,7 +10,7 @@ export class WGPUPrimitiveState extends ReactiveObject
         return this._computedGpuPrimitiveState.value;
     }
 
-    private _computedGpuPrimitiveState: Computed<GPUPrimitiveState>;
+    private _computedGpuPrimitiveState!: Computed<GPUPrimitiveState>;
 
     constructor(primitive: PrimitiveState, indexFormat: GPUIndexFormat)
     {

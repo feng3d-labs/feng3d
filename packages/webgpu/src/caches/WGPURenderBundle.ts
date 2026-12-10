@@ -19,7 +19,7 @@ export class WGPURenderBundle extends ReactiveObject
         return this._computedGpuRenderBundle.value;
     }
 
-    private _computedGpuRenderBundle: Computed<GPURenderBundle>;
+    private _computedGpuRenderBundle!: Computed<GPURenderBundle>;
 
     constructor(device: GPUDevice, renderBundle: RenderBundle, renderPassFormat: RenderPassFormat, attachmentSize: { readonly width: number, readonly height: number })
     {

@@ -26,7 +26,7 @@ function isAlignedMatrixType(wgslType: string): boolean
  */
 export class Uniform implements IElement
 {
-    dependencies: IElement[];
+    dependencies!: IElement[];
 
     readonly name: string;
     value?: ShaderValue;

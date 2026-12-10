@@ -20,9 +20,9 @@ export class Vec2 implements ShaderValue
     readonly glslType = 'vec2';
     readonly wgslType = 'vec2<f32>';
 
-    dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    dependencies!: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     /** @internal 存储 Builtin 引用，用于 gl_FragCoord 的 Y 坐标翻转 */
     _builtin?: Builtin;

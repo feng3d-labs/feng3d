@@ -178,9 +178,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         .step(1)
         .onChange(() =>
         {
-            if (Buffer.getBuffer(configUniformBuffer.buffer).writeBuffers)
+            const writeBuffers = Buffer.getBuffer(configUniformBuffer.buffer).writeBuffers;
+
+            if (writeBuffers)
             {
-                Buffer.getBuffer(configUniformBuffer.buffer).writeBuffers.push({ data: new Uint32Array([settings.numLights]) });
+                writeBuffers.push({ data: new Uint32Array([settings.numLights]) });
             }
             else
             {
@@ -292,9 +294,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
 
     const cameraMatrixData = viewProjMatrix as Float32Array;
 
-    if (Buffer.getBuffer(cameraUniformBuffer.buffer).writeBuffers)
+    const cameraWriteBuffers = Buffer.getBuffer(cameraUniformBuffer.buffer).writeBuffers;
+
+    if (cameraWriteBuffers)
     {
-        Buffer.getBuffer(cameraUniformBuffer.buffer).writeBuffers.push({ data: cameraMatrixData });
+        cameraWriteBuffers.push({ data: cameraMatrixData });
     }
     else
     {
@@ -302,9 +306,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     }
     const modelData = modelMatrix as Float32Array;
 
-    if (Buffer.getBuffer(modelUniformBuffer.buffer).writeBuffers)
+    const modelWriteBuffers = Buffer.getBuffer(modelUniformBuffer.buffer).writeBuffers;
+
+    if (modelWriteBuffers)
     {
-        Buffer.getBuffer(modelUniformBuffer.buffer).writeBuffers.push({ data: modelData });
+        modelWriteBuffers.push({ data: modelData });
     }
     else
     {
@@ -315,9 +321,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     mat4.transpose(invertTransposeModelMatrix, invertTransposeModelMatrix);
     const normalModelData = invertTransposeModelMatrix as Float32Array;
 
-    if (Buffer.getBuffer(modelUniformBuffer.buffer).writeBuffers)
+    const normalWriteBuffers = Buffer.getBuffer(modelUniformBuffer.buffer).writeBuffers;
+
+    if (normalWriteBuffers)
     {
-        Buffer.getBuffer(modelUniformBuffer.buffer).writeBuffers.push({ bufferOffset: 64, data: normalModelData });
+        normalWriteBuffers.push({ bufferOffset: 64, data: normalModelData });
     }
     else
     {
@@ -403,9 +411,11 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
     {
         const cameraViewProj = getCameraViewProjMatrix();
 
-        if (Buffer.getBuffer(cameraUniformBuffer.buffer).writeBuffers)
+        const writeBuffers = Buffer.getBuffer(cameraUniformBuffer.buffer).writeBuffers;
+
+        if (writeBuffers)
         {
-            Buffer.getBuffer(cameraUniformBuffer.buffer).writeBuffers.push({ data: cameraViewProj });
+            writeBuffers.push({ data: cameraViewProj });
         }
         else
         {

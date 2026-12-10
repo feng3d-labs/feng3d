@@ -50,7 +50,7 @@ export class WGPUTexture extends RefCountedReactiveObject
         return this._computedGpuTexture.value;
     }
 
-    private _computedGpuTexture: Computed<GPUTexture>;
+    private _computedGpuTexture!: Computed<GPUTexture>;
 
     /** 关联的 device（销毁时减统计用） */
     private _device: GPUDevice;

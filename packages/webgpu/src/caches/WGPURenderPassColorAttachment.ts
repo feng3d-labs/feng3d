@@ -50,7 +50,7 @@ export class WGPURenderPassColorAttachment extends ReactiveObject
         return this._computedGpuRenderPassColorAttachment.value;
     }
 
-    private _computedGpuRenderPassColorAttachment: Computed<GPURenderPassColorAttachment>;
+    private _computedGpuRenderPassColorAttachment!: Computed<GPURenderPassColorAttachment>;
 
     /**
      * 构造函数

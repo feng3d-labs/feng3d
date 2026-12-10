@@ -124,7 +124,7 @@ export class WGPUVertexBufferLayout extends ReactiveObject
         return this._computedGpuVertexBufferLayouts.value.vertexDatas;
     }
 
-    private _computedGpuVertexBufferLayouts: Computed<{ vertexBufferLayouts: GPUVertexBufferLayout[], vertexDatas: VertexData[] }>;
+    private _computedGpuVertexBufferLayouts!: Computed<{ vertexBufferLayouts: GPUVertexBufferLayout[], vertexDatas: VertexData[] }>;
 
     /**
      * 构造函数

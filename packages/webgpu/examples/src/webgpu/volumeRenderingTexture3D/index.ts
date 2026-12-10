@@ -69,9 +69,10 @@ const init = async (canvas: HTMLCanvasElement) =>
 
         // Decompress the data using DecompressionStream for gzip format
         const decompressionStream = new DecompressionStream('gzip');
-        const decompressedStream = new Response(
-            compressedArrayBuffer,
-        ).body.pipeThrough(decompressionStream);
+        const compressedResponse = new Response(compressedArrayBuffer);
+
+        if (!compressedResponse.body) throw new Error('Missing response body.');
+        const decompressedStream = compressedResponse.body.pipeThrough(decompressionStream);
         const decompressedArrayBuffer = await new Response(
             decompressedStream,
         ).arrayBuffer();

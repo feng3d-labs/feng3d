@@ -9,7 +9,7 @@ export class WGPUMultisampleState extends ReactiveObject
         return this._computedGpuMultisampleState.value;
     }
 
-    private _computedGpuMultisampleState: Computed<GPUMultisampleState>;
+    private _computedGpuMultisampleState!: Computed<GPUMultisampleState>;
 
     constructor(multisampleState: MultisampleState)
     {

@@ -21,9 +21,9 @@ export class Mat4x3 implements ShaderValue
     readonly glslType = 'mat4x3';
     readonly wgslType = 'mat4x3<f32>';
 
-    dependencies: IElement[];
-    toGLSL: () => string;
-    toWGSL: () => string;
+    dependencies!: IElement[];
+    toGLSL!: () => string;
+    toWGSL!: () => string;
 
     constructor()
     {

@@ -16,7 +16,11 @@ const init = async (canvas: HTMLCanvasElement) =>
         },
     };
 
-    const uni = {
+    const uni: {
+        color0?: number[];
+        color1?: number[];
+        size?: number;
+    } = {
         color0: undefined,
         color1: undefined,
         size: undefined,
@@ -73,6 +77,8 @@ const init = async (canvas: HTMLCanvasElement) =>
         const ctx = new OffscreenCanvas(1, 1).getContext('2d', {
             willReadFrequently: true,
         });
+
+        if (!ctx) throw new Error('Failed to create 2d canvas context.');
 
         return function (color: string)
         {

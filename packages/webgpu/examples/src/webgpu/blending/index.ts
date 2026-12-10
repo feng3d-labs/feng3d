@@ -517,7 +517,10 @@ const init = async (canvas: HTMLCanvasElement, gui: GUI) =>
         reactive(ro).bindingResources = dstBindGroup;
         reactive(ro1).bindingResources = srcBindGroup;
 
-        reactive(context.configuration).alphaMode = settings.alphaMode;
+        const configuration = context.configuration;
+
+        if (!configuration) throw new Error('Missing canvas configuration.');
+        reactive(configuration).alphaMode = settings.alphaMode;
 
         // Apply the clearValue, pre-multiplying or not it based on the settings.
         {

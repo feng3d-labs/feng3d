@@ -21,7 +21,7 @@ export class WGPUCanvasTexture extends ReactiveObject
         return this._computedGpuTexture.value;
     }
 
-    private _computedGpuTexture: Computed<GPUTexture>;
+    private _computedGpuTexture!: Computed<GPUTexture>;
 
     /**
      * 构造函数

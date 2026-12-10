@@ -47,7 +47,7 @@ export class WGPUComputePipeline extends ReactiveObject
         return this._computedGpuComputePipeline.value;
     }
 
-    private _computedGpuComputePipeline: Computed<GPUComputePipeline>;
+    private _computedGpuComputePipeline!: Computed<GPUComputePipeline>;
 
     /**
      * 构造函数

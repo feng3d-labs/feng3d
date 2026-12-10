@@ -18,7 +18,7 @@ export class WGPUBuffer extends RefCountedReactiveObject
         return this._computed!.value;
     }
 
-    private _computed: Computed<GPUBuffer> | null;
+    private _computed!: Computed<GPUBuffer> | null;
 
     /** 关联的 device（销毁时减统计用） */
     private _device: GPUDevice;

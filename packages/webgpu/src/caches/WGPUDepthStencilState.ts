@@ -11,7 +11,7 @@ export class WGPUDepthStencilState extends ReactiveObject
         return this._computedGpuDepthStencilState.value;
     }
 
-    private _computedGpuDepthStencilState: Computed<GPUDepthStencilState>;
+    private _computedGpuDepthStencilState!: Computed<GPUDepthStencilState>;
     private _key: [DepthStencilState | null, GPUTextureFormat];
 
     constructor(depthStencil: DepthStencilState, depthStencilFormat: GPUTextureFormat)
