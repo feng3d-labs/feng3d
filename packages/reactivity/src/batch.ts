@@ -107,9 +107,16 @@ export function batchRun<T>(fn: () => T): T
 
             Reactivity.activeReactivity = undefined;
 
-            dep.runIfDirty();
-
-            Reactivity.activeReactivity = pre;
+            try
+            {
+                dep.runIfDirty();
+            }
+            finally
+            {
+                // 依赖求值抛异常（如设备丢失）时也必须恢复活动节点（issue #154），
+                // 否则全局活动节点会残留错误值，后续依赖收集错位。
+                Reactivity.activeReactivity = pre;
+            }
         });
         _needEffectDeps.length = 0;
     }

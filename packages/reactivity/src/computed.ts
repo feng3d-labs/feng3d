@@ -233,14 +233,31 @@ export class ComputedReactivity<T = unknown> extends Reactivity<T>
             this._version++;
             const startedAt = profilingEnabled ? now() : 0;
 
-            this._value = this._func(this._value);
+            try
+            {
+                this._value = this._func(this._value);
+            }
+            catch (e)
+            {
+                // 求值失败必须**恢复脏标记**：否则这次失败会被缓存，之后一直返回
+                // 陈旧值 / undefined，下游拿到非法对象再抛别的错。下一帧允许重试，
+                // 异常本身原样抛出（调用方决定如何降级）。
+                this._isDirty = true;
+                throw e;
+            }
+            finally
+            {
+                // **必须在 finally 恢复父节点**（issue #154）：求值中抛异常时若不恢复，
+                // `Reactivity.activeReactivity` 会一直指向本节点，后续读到别的响应式
+                // 数据时都会把它错记成父节点；下一次读取本节点时 `track()` 就会把它
+                // 自己登记为自己的父节点，之后一次属性变更便在 `trigger()` 里沿
+                // `_parents` 自我递归，最终 `Maximum call stack size exceeded`。
+                Reactivity.activeReactivity = parentReactiveNode;
+            }
             if (profilingEnabled)
             {
                 this._lastDurationMs = now() - startedAt;
             }
-
-            // 执行完毕后恢复父节点
-            Reactivity.activeReactivity = parentReactiveNode;
         });
     }
 
@@ -314,21 +331,27 @@ export class ComputedReactivity<T = unknown> extends Reactivity<T>
 
         Reactivity.activeReactivity = undefined;
 
-        // 检查子节点是否发生变化
-        this._children.forEach((value, node) =>
+        try
         {
-            if (isChanged) return;
-            if (node.value !== value)
+            // 检查子节点是否发生变化
+            this._children.forEach((value, node) =>
             {
-                // 子节点变化，需要重新计算
-                isChanged = true;
+                if (isChanged) return;
+                if (node.value !== value)
+                {
+                    // 子节点变化，需要重新计算
+                    isChanged = true;
 
-                return;
-            }
-        });
-
-        // 恢复父节点
-        Reactivity.activeReactivity = preReactiveNode;
+                    return;
+                }
+            });
+        }
+        finally
+        {
+            // 子节点求值可能抛异常（如设备丢失后的 createBuffer 失败），
+            // 恢复父节点同样必须走 finally，否则全局活动节点会残留（issue #154）。
+            Reactivity.activeReactivity = preReactiveNode;
+        }
 
         if (!isChanged)
         {

@@ -192,11 +192,16 @@ export function forceTrack<T>(fn: () => T): T
     const preShouldTrack = _shouldTrack;
 
     _shouldTrack = true;
-    const result = fn();
-
-    _shouldTrack = preShouldTrack;
-
-    return result;
+    try
+    {
+        return fn();
+    }
+    finally
+    {
+        // 求值抛异常时也必须恢复（issue #154）：否则后续所有读取都停留在「强制跟踪」
+        // 状态，依赖图被污染，最终可能沿父链递归到 `Maximum call stack size exceeded`。
+        _shouldTrack = preShouldTrack;
+    }
 }
 
 /**
@@ -213,11 +218,15 @@ export function noTrack<T>(fn: () => T): T
     const preShouldTrack = _shouldTrack;
 
     _shouldTrack = false;
-    const result = fn();
-
-    _shouldTrack = preShouldTrack;
-
-    return result;
+    try
+    {
+        return fn();
+    }
+    finally
+    {
+        // 同上（issue #154）：异常路径也要恢复，不能让「禁止跟踪」泄漏到后续求值。
+        _shouldTrack = preShouldTrack;
+    }
 }
 
 /**
