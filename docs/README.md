@@ -90,6 +90,7 @@
 | [EDITOR_AI_BRIDGE.md](./EDITOR_AI_BRIDGE.md) | 执行者 | 桥接协议、方法表、§13 AI 工作流建议 |
 | [FENG3D_VIEWER.md](./FENG3D_VIEWER.md) | 执行者 | `<feng3d-viewer>` Web Component 用法、属性 / 事件表、`src` 来源与边界（issue #125） |
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |
+| [TOON_SHADING.md](./TOON_SHADING.md) | 理解者/执行者 | 卡通渲染用法、参数表、色阶算法与阶段 1 限制 |
 | [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) | 决策者 | 物理引擎选型 |
 | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
