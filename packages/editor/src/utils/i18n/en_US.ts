@@ -109,6 +109,21 @@ export const en_US: LanguageResources = {
         console: 'Console',
         animation: 'Animation',
         terrain: 'Terrain',
+        host: 'Host',
+        examples: 'Examples',
+    },
+
+    // Examples browser panel
+    examples: {
+        searchPlaceholder: 'Search examples (category / name / path)',
+        refresh: 'Refresh',
+        loading: 'Loading examples manifest…',
+        empty: 'Examples manifest is empty: make sure files.json exists under the examples base URL',
+        noMatch: 'No matching examples',
+        basePlaceholder: 'Examples base URL, e.g. /preview/engine/ or http://localhost:3001/',
+        apply: 'Apply',
+        total: '{count} examples',
+        openHint: 'Click an item to open the example page in a new tab',
     },
 
     // Context Menu

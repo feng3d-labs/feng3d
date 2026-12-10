@@ -201,6 +201,36 @@ export const HOST_PLUGIN: EditorPluginManifest = {
     },
 };
 
+/**
+ * 示例浏览面板（issue #42 阶段 1）：把引擎示例接进编辑器做成**可发现**的入口。
+ *
+ * 它只做「浏览 + 打开」：读取示例站构建产物里的 `files.json`（由
+ * `packages/feng3d/examples/vite.config.ts` 按源码目录生成），按分类列出条目，
+ * 点击在新标签打开示例页。**阶段 2** 才是把示例场景直接作为编辑器场景加载，
+ * 不再打开外链（见 `docs/EXAMPLES_BROWSER.md`）。
+ *
+ * 落位放在 `project`（资源管理器 / 控制台 / 宿主之后）：它属于「找东西」的一类，
+ * 与场景、检查器不是同一工作流。
+ */
+export const EXAMPLES_PLUGIN: EditorPluginManifest = {
+    id: '@feng3d/editor-plugin-examples',
+    name: '示例浏览',
+    description: '引擎示例浏览：按分类检索示例，点击在新标签打开示例页',
+    apiVersion: '^1.0.0',
+    contributes: {
+        panels: [
+            {
+                id: 'examples',
+                labelKey: 'panels.examples',
+                view: () => import('../vue-app/views/ExamplesView.vue'),
+                placement: 'project',
+                order: 3,
+                icon: 'mdi:book-open-variant',
+            },
+        ],
+    },
+};
+
 /** 全部面板插件（顺序即设置面板里的展示顺序，不影响布局——布局由 placement / order 决定） */
 export const PANEL_PLUGINS: readonly EditorPluginManifest[] = [
     HIERARCHY_PLUGIN,
@@ -211,4 +241,5 @@ export const PANEL_PLUGINS: readonly EditorPluginManifest[] = [
     ANIMATION_PLUGIN,
     TERRAIN_PLUGIN,
     HOST_PLUGIN,
+    EXAMPLES_PLUGIN,
 ];

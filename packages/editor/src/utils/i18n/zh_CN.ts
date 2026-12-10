@@ -109,6 +109,21 @@ export const zh_CN: LanguageResources = {
         console: '控制台',
         animation: '动画',
         terrain: '地形',
+        host: '宿主',
+        examples: '示例',
+    },
+
+    // 示例浏览面板
+    examples: {
+        searchPlaceholder: '搜索示例（分类 / 名称 / 路径）',
+        refresh: '刷新',
+        loading: '正在加载示例清单…',
+        empty: '示例清单为空：请确认示例地址下有 files.json',
+        noMatch: '没有匹配的示例',
+        basePlaceholder: '示例 base URL，如 /preview/engine/ 或 http://localhost:3001/',
+        apply: '应用',
+        total: '共 {count} 个示例',
+        openHint: '点击条目在新标签打开示例页',
     },
 
     // 右键菜单
