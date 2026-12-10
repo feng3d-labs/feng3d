@@ -392,6 +392,40 @@ describe('attachToBone / updateBoneAttachments（issue #6 阶段 1）', () =>
         expect(worldPositionOf(weapon)).toEqual([10, 2, 0]);
     });
 
+    it('attach 失败时保留已有挂点（不破坏原挂载）', () =>
+    {
+        const { mesh, hand } = makeScene();
+        const weapon = makeWeapon();
+        mustAttach(weapon, mesh, 'hand', positionMatrix(0, 2, 0));
+        updateBoneAttachments();
+        expect(worldPositionOf(weapon)).toEqual([10, 2, 0]);
+
+        // 目标骨骼不存在：返回 null，但原挂点仍在、仍继续同步
+        expect(attachToBone(weapon, mesh, 'no-such-bone')).toBeNull();
+        expect(getBoneAttachment(weapon)).not.toBeNull();
+
+        reactive(hand).position = { x: 20, y: 0, z: 0 };
+        expect(updateBoneAttachments()).toBe(1);
+        expect(worldPositionOf(weapon)).toEqual([20, 2, 0]);
+    });
+
+    it('名字不在 Skeleton.boneNames 但树里有同名节点：仍按名挂载，boneIndex 记为 -1', () =>
+    {
+        const { root, mesh } = makeScene();
+        // Skeleton 的 boneNames 只有 hand/foot；tail 只存在于对象树里
+        const tail = makeObject3D('tail', { position: { x: 0, y: 0, z: 7 } });
+        logicOrThrow(tail);
+        addChild(root, tail);
+
+        const weapon = makeWeapon();
+        const attachment = mustAttach(weapon, mesh, 'tail');
+
+        expect(attachment.boneName).toBe('tail');
+        expect(attachment.boneIndex).toBe(-1);
+        updateBoneAttachments();
+        expect(worldPositionOf(weapon)).toEqual([0, 0, 7]);
+    });
+
     it('无挂点时 updateBoneAttachments 返回 0（空表遍历安全）', () =>
     {
         expect(updateBoneAttachments()).toBe(0);
