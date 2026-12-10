@@ -75,7 +75,13 @@ export class ProjectPublish extends Service
         {
             const result = await this.build.run('build');
 
-            build = { script: result.script, code: result.code, ok: result.code === 0, output: result.output };
+            build = {
+                script: result.script,
+                code: result.code,
+                ok: result.code === 0,
+                output: result.output,
+                installRequired: result.installRequired === true,
+            };
 
             if (result.code !== 0)
             {

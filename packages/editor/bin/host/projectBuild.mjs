@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Service } from '@deepseek-ai/cordis';
+import { dependencyInstallLines, inspectProjectDependencies } from './projectDependencies.mjs';
 
 /**
  * 终止子进程**及其子进程树**。
@@ -206,7 +207,13 @@ export class ProjectBuild extends Service
      * 跑一次项目脚本。
      *
      * @param {string} [script] 脚本名（缺省 `build`）
-     * @returns {Promise<{ script: string, code: number, output: string[] }>} 退出码与输出尾巴
+     * @returns {Promise<{
+     *   script: string,
+     *   code: number,
+     *   output: string[],
+     *   cancelled?: boolean,
+     *   installRequired?: boolean
+     * }>} 退出码与输出尾巴
      */
     async run(script = 'build')
     {
@@ -217,6 +224,26 @@ export class ProjectBuild extends Service
         if (typeof script !== 'string' || script.length === 0) throw new Error('脚本名不能为空');
 
         const cwd = this.workspace.root;
+        const dependencies = inspectProjectDependencies(cwd);
+
+        if (dependencies.error)
+        {
+            return { script, code: 2, output: [`[project] ${dependencies.error}`], cancelled: false };
+        }
+
+        // 新建项目只写骨架（D12 / #619 安装时机选项 2）。这时 `npm run build` 的原始错误
+        // 通常只是“vite 不是内部或外部命令”，既不像模板问题也不告诉用户下一步。
+        if (dependencies.needsInstall)
+        {
+            return {
+                script,
+                code: 2,
+                output: dependencyInstallLines(cwd),
+                cancelled: false,
+                installRequired: true,
+            };
+        }
+
         const child = spawn('npm', ['run', script], {
             cwd,
             shell: process.platform === 'win32',
@@ -295,6 +322,6 @@ export class ProjectBuild extends Service
         this.running = null;
         this.cancelling = false;
 
-        return { script, code: cancelled ? -2 : code, output, cancelled };
+        return { script, code: cancelled ? -2 : code, output, cancelled, installRequired: false };
     }
 }

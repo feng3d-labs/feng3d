@@ -3,16 +3,20 @@
     "private": true,
     "version": "0.0.0",
     "type": "module",
+    "description": "feng3d npm project template",
+    "engines": {
+        "node": ">=20.19.0"
+    },
     "scripts": {
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview"
     },
     "dependencies": {
-        "@feng3d/webgpu": "^0.6.0",
-        "feng3d": "^0.6.0"
+        "@feng3d/webgpu": "^0.6.2",
+        "feng3d": "^0.9.2"
     },
     "devDependencies": {
-        "vite": "^7.3.1"
+        "vite": "^7.3.8"
     }
 }

@@ -1,17 +1,22 @@
 {
     "compilerOptions": {
         "target": "ES2020",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
         "lib": [
             "DOM",
             "ES2020",
         ],
+        "allowJs": true,
         "noImplicitAny": false,
         "sourceMap": true,
         "experimentalDecorators": true,
+        "resolveJsonModule": true,
         "noEmit": true,
         "skipLibCheck": true
     },
     "include": [
+        "app.js",
         "scripts/**/*.ts",
         ]
 }
