@@ -18,6 +18,10 @@
  * 根级页面早年漏扫，于是 `webvr_cubes.html` 指向不存在的 `out/vr/*.js` 长期无人报
  * （issue #591）——这就是「入口页」与「被扫描的入口页」两套清单的代价。
  *
+ * 判据落空的自证（issue #652 做法 3）：入口页扫到 0 个、或一个可解析的脚本入口都没有时
+ * exit 1——否则 `--dir` 传错 / 示例目录改了名，`problems` 与 `entries` 同时为空，
+ * 脚本会打印「检查通过」。
+ *
  * 用法：node scripts/check-examples-imports.mjs [--dir packages/feng3d/examples]
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,6 +29,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import fg from 'fast-glob';
+import { assertScanVolume } from './scan-volume.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dirArgIndex = process.argv.indexOf('--dir');
@@ -97,6 +102,30 @@ function collectHtmlEntries()
 }
 
 const { htmlCount, entries, problems } = collectHtmlEntries();
+
+// ---------- 扫描量自证（issue #652 做法 3） ----------
+//
+// 入口页扫到 0 个时 `problems` 必然为空、`entries` 也必然为空，于是脚本会一路走到
+// 「示例入口检查通过」——判据静默全绿。常见成因：`--dir` 传错、示例目录被改名 / 移走。
+assertScanVolume({
+    label: '示例入口页扫描（根级 *.html 与 src/**/*.html）',
+    count: htmlCount,
+    min: 1,
+    detail: `扫描根：${examplesDir}`,
+});
+
+// 「有页面但一个脚本入口都没解析出来」同样是判据空转；但入口缺失已经由 `problems` 报出时
+// 不要抢先——否则「引用的脚本不存在」会被扫描量自证盖住，读者看到的原因就不是真原因。
+if (problems.length === 0)
+{
+    assertScanVolume({
+        label: '示例脚本入口（html 里引用且真实存在的脚本）',
+        count: entries.length,
+        min: 1,
+        detail: `扫描根：${examplesDir}`,
+    });
+}
+
 const missingEntries = fg
     .sync(['src/**/*.ts'], { cwd: examplesDir, absolute: true })
     .filter((f) => !f.endsWith('.d.ts'))
