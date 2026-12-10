@@ -59,7 +59,8 @@ import type { AnimationClipData, Components, Skeleton, StandardMaterialSamplers,
  *
  * **动画可播放（本批）**：`animations` 除索引链外，另产出 {@link GLTFResult.animationClips}——
  * 已读好关键帧、换算成毫秒、`path` 为场景根起的名称链，可直接挂到 `Animation` 组件播放。
- * 只覆盖节点变换（translation/rotation/scale）；`STEP`/`CUBICSPLINE` 降级为线性插值。
+ * 支持节点变换（translation/rotation/scale）与 morph weights；`LINEAR`/`STEP` 精确采样，
+ * `CUBICSPLINE` 在解析期明确报暂不支持。
  *
  * **非三角形图元显式抛错**（不静默当三角形画）：`POINTS(0)` / `LINES(1)` / `LINE_LOOP(2)` /
  * `LINE_STRIP(3)` 以及未知 `mode` 一律 `throw`，错误信息带上 `mode` 值。转换它们需要点/线材质，
@@ -543,9 +544,9 @@ export interface GLTFAnimationSampler
      * 插值方式。
      *
      * glTF 规范只允许 `LINEAR` / `STEP` / `CUBICSPLINE`，缺省是 `LINEAR`；
-     * 遇到规范之外的值**原样保留**（不猜、不纠正）。
+     * 阶段 2 支持前两种，`CUBICSPLINE` 与未知值在解析期显式失败。
      */
-    readonly interpolation: string;
+    readonly interpolation: 'LINEAR' | 'STEP';
     /** 时间范围（取自 `input` accessor 的 `min`；规范要求提供，缺失时为 undefined） */
     readonly timeMin?: number;
     /** 时间范围（取自 `input` accessor 的 `max`） */
@@ -610,10 +611,9 @@ export interface GLTFResult
      * `PropertyClip`（时间单位换算成**毫秒**，`path` 是从 glTF 场景根到目标节点的**名称链**）。
      * 把 `Animation` 组件挂在 {@link GLTFResult.root} 上、`animation` 指向其中一项即可播放。
      *
-     * 只覆盖**节点变换**（`translation` / `rotation` / `scale`）；
-     * `weights`（形变目标）不产出。插值一律按 `PropertyClip` 的线性/四元数插值处理——
-     * glTF 的 `STEP` 与 `CUBICSPLINE` 会**降级为线性**（`CUBICSPLINE` 取每段的中间值，
-     * 丢弃切线），如需精确复现需另做。
+     * 覆盖节点变换（`translation` / `rotation` / `scale`）与 `weights`（形变目标）。
+     * `LINEAR` 使用 `PropertyClip` 的数值/向量/四元数采样；`STEP` 保持左关键帧值；
+     * `CUBICSPLINE` 在解析期明确报暂不支持。
      */
     readonly animationClips: AnimationClipData[];
     /**
@@ -947,13 +947,24 @@ function parseAnimations(json: GLTFJson): GLTFAnimation[]
         const samplers: GLTFAnimationSampler[] = (animationDef.samplers || []).map((samplerDef, samplerIndex) =>
         {
             const inputAccessor = json.accessors?.[samplerDef.input];
+            const interpolation = samplerDef.interpolation ?? 'LINEAR';
+
+            if (interpolation === 'CUBICSPLINE')
+            {
+                throw new Error(`glTF: animations[${animationIndex}].samplers[${samplerIndex}] 使用 CUBICSPLINE，暂不支持`);
+            }
+            if (interpolation !== 'LINEAR' && interpolation !== 'STEP')
+            {
+                throw new Error(`glTF: animations[${animationIndex}].samplers[${samplerIndex}] 的 interpolation`
+                    + ` "${interpolation}" 非法（仅支持 LINEAR / STEP）`);
+            }
 
             return {
                 samplerIndex,
                 inputAccessor: samplerDef.input,
                 outputAccessor: samplerDef.output,
-                // 规范缺省是 LINEAR；非规范值原样保留
-                interpolation: samplerDef.interpolation ?? 'LINEAR',
+                // 规范缺省是 LINEAR；CUBICSPLINE 与未知值在解析期显式失败
+                interpolation,
                 timeMin: inputAccessor?.min?.[0],
                 timeMax: inputAccessor?.max?.[0],
             };
@@ -1379,6 +1390,13 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         const components = TYPE_COMPONENTS[acc.type] || 1;
         const bytesPerElement = TypedArrayCtor.BYTES_PER_ELEMENT;
         const byteLength = acc.count * components * bytesPerElement;
+        const accessorByteOffset = acc.byteOffset || 0;
+
+        if (accessorByteOffset + byteLength > bv.byteLength)
+        {
+            throw new Error(`glTF: accessors[${index}] 越界（需要 ${accessorByteOffset + byteLength} 字节，`
+                + `bufferViews[${acc.bufferView}] 只有 ${bv.byteLength} 字节）`);
+        }
 
         if (byteOffset + byteLength > buffer.byteLength)
         {
@@ -1489,28 +1507,6 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
     }
 
     /**
-     * 读出关键帧值。
-     *
-     * `CUBICSPLINE` 的每组是 `[inTangent, value, outTangent]`，这里只取中间的 `value`
-     * （切线丢弃、降级为线性）——与 {@link GLTFResult.animationClips} 的说明一致。
-     */
-    function readAnimationValues(outputAccessor: number, components: number, interpolation: string): number[]
-    {
-        const raw = readAccessor(outputAccessor);
-        if (interpolation !== 'CUBICSPLINE') return raw;
-
-        const keyCount = Math.floor(raw.length / (components * 3));
-        const values = new Array<number>(keyCount * components);
-        for (let k = 0; k < keyCount; k++)
-        {
-            const base = (k * 3 + 1) * components;
-            for (let c = 0; c < components; c++) values[k * components + c] = raw[base + c];
-        }
-
-        return values;
-    }
-
-    /**
      * 把 glTF 的 animations 读成可播放的 `AnimationClipData`（见 {@link GLTFResult.animationClips}）。
      *
      * 时间单位要换算：glTF 的关键帧时间是**秒**，而 `Animation` 组件的 `time`/`length`/
@@ -1547,8 +1543,62 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
                 const namePath = namePaths.get(targetNode);
                 if (!namePath || namePath.length === 0) continue;
 
+                const inputAccessor = accessors[samplerDef.input];
+                if (!inputAccessor)
+                {
+                    throw new Error(`glTF: animations[${ai}].channels[${ci}] 的 input`
+                        + ` accessors[${samplerDef.input}] 不存在`);
+                }
+                if (inputAccessor.type !== 'SCALAR' || inputAccessor.componentType !== 5126)
+                {
+                    throw new Error(`glTF: animations[${ai}].channels[${ci}] 的 input`
+                        + ` accessors[${samplerDef.input}] 必须是 FLOAT SCALAR`);
+                }
+
                 const times = readAccessor(samplerDef.input).map((seconds) => seconds * 1000);
                 if (times.length === 0) continue;
+                for (let ti = 0; ti < times.length; ti++)
+                {
+                    if (!Number.isFinite(times[ti]) || (ti > 0 && times[ti] <= times[ti - 1]))
+                    {
+                        throw new Error(`glTF: animations[${ai}].channels[${ci}] 的关键帧时间必须严格递增`);
+                    }
+                }
+
+                const outputAccessor = accessors[samplerDef.output];
+                if (!outputAccessor)
+                {
+                    throw new Error(`glTF: animations[${ai}].channels[${ci}] 的 output`
+                        + ` accessors[${samplerDef.output}] 不存在`);
+                }
+                const expectedOutputType = target.component === undefined ? `VEC${target.components}` : 'SCALAR';
+                if (outputAccessor.type !== expectedOutputType || outputAccessor.componentType !== 5126)
+                {
+                    throw new Error(`glTF: animations[${ai}].channels[${ci}] 的 output`
+                        + ` accessors[${samplerDef.output}] 必须是 FLOAT ${expectedOutputType}`);
+                }
+
+                const values = readAccessor(samplerDef.output);
+                const expectedComponentCount = times.length * target.components;
+                if (target.component !== undefined)
+                {
+                    if (values.length === 0 || values.length % times.length !== 0)
+                    {
+                        throw new Error(`glTF: animations[${ai}].channels[${ci}] 的 output`
+                            + ` accessors[${samplerDef.output}] 分量数必须能被关键帧数 ${times.length} 整除`);
+                    }
+                }
+                else if (values.length !== expectedComponentCount)
+                {
+                    throw new Error(`glTF: animations[${ai}].channels[${ci}] 的 output`
+                        + ` accessors[${samplerDef.output}] 有 ${values.length} 个分量，`
+                        + `与 ${times.length} 个关键帧 × ${target.components} 分量不匹配`);
+                }
+                if (!values.every(Number.isFinite))
+                {
+                    throw new Error(`glTF: animations[${ai}].channels[${ci}] 的 output`
+                        + ` accessors[${samplerDef.output}] 含非有限数值`);
+                }
 
                 const propertyClip = new PropertyClip();
 
@@ -1563,7 +1613,8 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
                 propertyClip.propertyName = target.propertyName;
                 propertyClip.type = target.type;
                 propertyClip.times = times;
-                propertyClip.values = readAnimationValues(samplerDef.output, target.components, samplerDef.interpolation ?? 'LINEAR');
+                propertyClip.values = values;
+                propertyClip.interpolation = samplerDef.interpolation === 'STEP' ? 'step' : 'linear';
                 propertyClips.push(propertyClip);
 
                 length = Math.max(length, times[times.length - 1]);
@@ -1600,6 +1651,10 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         if (!skinDef) throw new Error(`glTF: skins[${skinIndex}] 不存在`);
 
         const joints = skinDef.joints || [];
+        if (joints.length === 0)
+        {
+            throw new Error(`glTF: skins[${skinIndex}].joints 不能为空`);
+        }
         const boneNames = joints.map(getNodeName);
 
         let boneInverses: Matrix4x4[];
@@ -1610,6 +1665,24 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         }
         else
         {
+            const inverseBindAccessor = accessors[skinDef.inverseBindMatrices];
+            if (!inverseBindAccessor)
+            {
+                throw new Error(`glTF: skins[${skinIndex}].inverseBindMatrices`
+                    + ` 的 accessors[${skinDef.inverseBindMatrices}] 不存在`);
+            }
+            if (inverseBindAccessor.type !== 'MAT4' || inverseBindAccessor.componentType !== 5126)
+            {
+                throw new Error(`glTF: skins[${skinIndex}].inverseBindMatrices`
+                    + ` 的 accessors[${skinDef.inverseBindMatrices}] 必须是 FLOAT MAT4`);
+            }
+            if (inverseBindAccessor.count !== joints.length)
+            {
+                throw new Error(`glTF: skins[${skinIndex}].inverseBindMatrices`
+                    + ` 的 accessors[${skinDef.inverseBindMatrices}] 有 ${inverseBindAccessor.count} 个矩阵，`
+                    + `与 ${joints.length} 根骨骼不匹配`);
+            }
+
             const values = readAccessor(skinDef.inverseBindMatrices);
             const expected = joints.length * 16;
             if (values.length < expected)
@@ -1664,6 +1737,25 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
             throw new Error(`glTF: primitive 的 ${indicesName} 与 ${weightsName} 必须成对出现`);
         }
 
+        const indicesDef = accessors[indicesAccessor];
+        const weightsDef = accessors[weightsAccessor];
+        if (!indicesDef)
+        {
+            throw new Error(`glTF: ${indicesName} 的 accessors[${indicesAccessor}] 不存在`);
+        }
+        if (!weightsDef)
+        {
+            throw new Error(`glTF: ${weightsName} 的 accessors[${weightsAccessor}] 不存在`);
+        }
+        if (indicesDef.type !== 'VEC4')
+        {
+            throw new Error(`glTF: ${indicesName} 的 accessors[${indicesAccessor}] 必须是 VEC4`);
+        }
+        if (weightsDef.type !== 'VEC4')
+        {
+            throw new Error(`glTF: ${weightsName} 的 accessors[${weightsAccessor}] 必须是 VEC4`);
+        }
+
         // 索引走 getAccessorData 而非 readAccessor：骨骼索引是整数，即使被误标 `normalized` 也不能反归一化
         // （除以 255/65535 会把索引全压到 0 号骨骼）
         const indicesData = getAccessorData(indicesAccessor);
@@ -1688,6 +1780,48 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         }
 
         return { indices, weights };
+    }
+
+    /**
+     * 校验顶点蒙皮权重。
+     *
+     * glTF 允许多组 `WEIGHTS_n`，规范约束的是**同一顶点所有组的权重和**为 1；
+     * 单个附加组全零是合法形态，不能逐组独立要求归一化。
+     */
+    function validateSkinWeights(
+        vertexCount: number,
+        groups: readonly ({ indices: number[]; weights: number[] } | undefined)[],
+    ): void
+    {
+        const presentGroups = groups.filter((group) => group !== undefined);
+        if (presentGroups.length === 0) return;
+
+        const names = groups
+            .map((group, index) => group === undefined ? null : `WEIGHTS_${index}`)
+            .filter((name): name is string => name !== null)
+            .join('/');
+        for (let vertex = 0; vertex < vertexCount; vertex++)
+        {
+            let sum = 0;
+            for (const group of presentGroups)
+            {
+                const offset = vertex * 4;
+                for (let component = 0; component < 4; component++)
+                {
+                    const weight = group.weights[offset + component];
+                    if (!Number.isFinite(weight) || weight < 0)
+                    {
+                        throw new Error(`glTF: ${names} 第 ${vertex} 个顶点含非法权重 ${weight}`);
+                    }
+                    sum += weight;
+                }
+            }
+            if (Math.abs(sum - 1) > 1e-3)
+            {
+                throw new Error(`glTF: ${names} 第 ${vertex} 个顶点的权重和为 ${sum}，`
+                    + `必须归一到 1（容差 1e-3）`);
+            }
+        }
     }
 
     /**
@@ -1805,6 +1939,16 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         // 无蒙皮属性的 glTF 两个分组都为 undefined，几何上不会多出任何字段。
         const skinGroup0 = readSkinAttributeGroup(prim.attributes, 'JOINTS_0', 'WEIGHTS_0', vertexCount);
         const skinGroup1 = readSkinAttributeGroup(prim.attributes, 'JOINTS_1', 'WEIGHTS_1', vertexCount);
+        validateSkinWeights(vertexCount, [skinGroup0, skinGroup1]);
+        for (const attributeName of Object.keys(prim.attributes))
+        {
+            const group = /^(?:JOINTS|WEIGHTS)_(\d+)$/.exec(attributeName);
+            if (group && Number(group[1]) > 1)
+            {
+                throw new Error(`glTF: primitive 的 ${attributeName} 暂不支持；`
+                    + `阶段 2 仅支持 JOINTS_0/WEIGHTS_0 与 JOINTS_1/WEIGHTS_1`);
+            }
+        }
 
         if (skinGroup0)
         {
@@ -2104,11 +2248,12 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
      * 蒙皮变体并按 `a_skinIndices`/`a_skinWeights` 加权（issue #337）；否则产出 `MeshRenderer`。
      */
     function buildMeshComponents(
-        meshIndex: number, nodeIndex: number, worldMatrix: Matrix4x4, skinned: boolean): Components[]
+        meshIndex: number, nodeIndex: number, worldMatrix: Matrix4x4, skinIndex: number | undefined): Components[]
     {
         const meshDef = meshesDef[meshIndex];
         if (!meshDef) throw new Error(`glTF: meshes[${meshIndex}] 不存在`);
 
+        const skinned = skinIndex !== undefined;
         const components: Components[] = [];
         const group: GLTFPrimitive[] = [];
 
@@ -2118,6 +2263,7 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
             // 几何构建期把索引展开成三角形列表，返回的 mode 已归一化（STRIP/FAN → 4）
             const built = buildPrimitiveGeometry(prim, worldMatrix);
             const geometry = built.geometry;
+            validateSkinBinding(geometry, skinIndex, nodeIndex);
             // 每个 primitive 按自身 material 下标解析材质（各持独立实例，不共享 defaultMat）
             const material = buildMaterial(prim.material);
             // 贴图索引链与因子映射是两条独立产物：图片不加载，只解出"该去哪加载"
@@ -2150,6 +2296,38 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         return components;
     }
 
+    /** 校验 primitive 的蒙皮属性确实由节点 `skin` 承载，且 joint 下标落在该 skin 的骨骼范围内。 */
+    function validateSkinBinding(geometry: CustomGeometry, skinIndex: number | undefined, nodeIndex: number): void
+    {
+        const indexGroups = [geometry.a_skinIndices, geometry.a_skinIndices1];
+        const hasSkinAttributes = indexGroups.some((indices) => indices !== undefined);
+        if (!hasSkinAttributes) return;
+
+        if (skinIndex === undefined)
+        {
+            throw new Error(`glTF: nodes[${nodeIndex}] 的 primitive 含 JOINTS/WEIGHTS，但节点没有 skin`);
+        }
+
+        const skinDef = skinsDef[skinIndex];
+        if (!skinDef)
+        {
+            throw new Error(`glTF: nodes[${nodeIndex}].skin 引用的 skins[${skinIndex}] 不存在`);
+        }
+        const boneCount = (skinDef.joints || []).length;
+        for (const indices of indexGroups)
+        {
+            if (!indices) continue;
+            for (const jointIndex of Array.from(indices))
+            {
+                if (!Number.isInteger(jointIndex) || jointIndex < 0 || jointIndex >= boneCount)
+                {
+                    throw new Error(`glTF: nodes[${nodeIndex}] 的蒙皮 joint 下标 ${jointIndex}`
+                        + ` 超出 skins[${skinIndex}] 的 ${boneCount} 根骨骼范围`);
+                }
+            }
+        }
+    }
+
     // 构建 node 树（transform 已在顶点上烘焙，节点自身保持单位变换）
     function buildNode(nodeIndex: number): Object3D
     {
@@ -2158,9 +2336,8 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
 
         const worldMatrix = worldMatrices.get(nodeIndex) || { __type__: 'Matrix4x4', ...mat4Identity() };
 
-        const skinned = nodeDef.skin !== undefined;
         const components: Components[] = nodeDef.mesh !== undefined
-            ? buildMeshComponents(nodeDef.mesh, nodeIndex, worldMatrix, skinned)
+            ? buildMeshComponents(nodeDef.mesh, nodeIndex, worldMatrix, nodeDef.skin)
             : [];
 
         // 引用 skin 的节点挂上 Skeleton 组件数据（joints → boneNames，inverseBindMatrices → boneInverses）

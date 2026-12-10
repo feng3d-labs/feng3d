@@ -10,6 +10,14 @@ export class PropertyClip
     propertyName: string;
 
     /**
+     * 关键帧之间的采样方式。
+     *
+     * `'linear'` 对数值、向量和四元数做线性插值；`'step'` 保持左关键帧值直到下一个关键帧。
+     * 默认值保持历史行为（线性），供非 glTF 的既有动画数据继续使用。
+     */
+    interpolation: 'linear' | 'step' = 'linear';
+
+    /**
      * 曲线类型。
      *
      * `'Numbers'` 是**数字数组**（每帧若干个数），用于 glTF 的 morph target 权重（`weights` 通道）——
@@ -34,13 +42,24 @@ export class PropertyClip
         {
             propertyValue = this.getpropertyValue(times.length - 1)!;
         }
+        else if (this.interpolation === 'step')
+        {
+            for (let j = 0; j < times.length - 1; j++)
+            {
+                if (times[j] <= cliptime && cliptime < times[j + 1])
+                {
+                    propertyValue = this.getpropertyValue(j)!;
+                    break;
+                }
+            }
+        }
         else
         {
             for (let j = 0; j < times.length - 1; j++)
             {
                 if (times[j] <= cliptime && cliptime < times[j + 1])
                 {
-                    propertyValue = this.interpolation(
+                    propertyValue = this.interpolate(
                         this.getpropertyValue(j)!,
                         this.getpropertyValue(j + 1)!,
                         (cliptime - times[j]) / (times[j + 1] - times[j])
@@ -53,7 +72,7 @@ export class PropertyClip
         return propertyValue;
     }
 
-    private interpolation(prevalue: ClipPropertyType, nextValue: ClipPropertyType, factor: number)
+    private interpolate(prevalue: ClipPropertyType, nextValue: ClipPropertyType, factor: number)
     {
         let propertyValue: ClipPropertyType;
         // 数字数组（morph weights）最先判别：`typeof [] === 'object'`，若放到后面会被下面两个分支漏掉

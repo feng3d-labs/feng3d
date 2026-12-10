@@ -12,26 +12,32 @@ import { parseGLTF } from '../src/loaders/GLTFLoader';
  * 就算实现里把 channel 下标当 sampler 下标用，测试也照样会过。
  */
 
-/** 造一个带 animations 的最小 .gltf（buffer 用内嵌 base64，只为让 accessors 有据可依） */
+/** 造一个带 animations 的最小 .gltf（buffer 用内嵌 base64，关键帧数据均合法） */
 function gltfWith(jsonExtras: Record<string, unknown>): string
 {
-    const base64 = Buffer.from(new Uint8Array(64)).toString('base64');
+    const data = new Float32Array([
+        0, 2,                         // accessors[0]：sampler 0 时间
+        0, 0, 0, 1, 0, 0, 0, 1,      // accessors[1]：旋转 VEC4
+        1, 5,                         // accessors[2]：sampler 1 时间
+        0, 0, 0, 1, 0, 0, 0, 1,      // accessors[3]：旋转 VEC4
+        0, 0, 0, 1, 1, 1,            // accessors[4]：平移/缩放 VEC3
+        1, 1, 1, 2, 2, 2,            // accessors[5]：平移/缩放 VEC3
+    ]);
+    const base64 = Buffer.from(data.buffer).toString('base64');
 
     return JSON.stringify({
         asset: { version: '2.0' },
         scene: 0,
         scenes: [{ nodes: [] }],
-        buffers: [{ byteLength: 64, uri: `data:application/octet-stream;base64,${base64}` }],
-        bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: 64 }],
+        buffers: [{ byteLength: data.byteLength, uri: `data:application/octet-stream;base64,${base64}` }],
+        bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: data.byteLength }],
         accessors: [
-            // 0：sampler 0 的时间（0 ~ 2 秒）
-            { bufferView: 0, componentType: 5126, count: 2, type: 'SCALAR', min: [0], max: [2] },
-            // 1：sampler 0 的值
-            { bufferView: 0, componentType: 5126, count: 2, type: 'VEC3' },
-            // 2：sampler 1 的时间（1 ~ 5 秒）
-            { bufferView: 0, componentType: 5126, count: 2, type: 'SCALAR', min: [1], max: [5] },
-            // 3：sampler 1 的值
-            { bufferView: 0, componentType: 5126, count: 2, type: 'VEC3' },
+            { bufferView: 0, byteOffset: 0, componentType: 5126, count: 2, type: 'SCALAR', min: [0], max: [2] },
+            { bufferView: 0, byteOffset: 8, componentType: 5126, count: 2, type: 'VEC4' },
+            { bufferView: 0, byteOffset: 40, componentType: 5126, count: 2, type: 'SCALAR', min: [1], max: [5] },
+            { bufferView: 0, byteOffset: 48, componentType: 5126, count: 2, type: 'VEC4' },
+            { bufferView: 0, byteOffset: 80, componentType: 5126, count: 2, type: 'VEC3' },
+            { bufferView: 0, byteOffset: 104, componentType: 5126, count: 2, type: 'VEC3' },
         ],
         nodes: [{ name: 'Root' }, { name: 'Child' }],
         ...jsonExtras,
@@ -58,7 +64,7 @@ describe('glTF 动画的解析（issue #378）', () =>
                     { sampler: 0, target: { node: 0, path: 'translation' } },
                 ],
                 samplers: [
-                    { input: 0, output: 1 },
+                    { input: 0, output: 4 },
                     { input: 2, output: 3, interpolation: 'STEP' },
                 ],
             }],
@@ -84,7 +90,7 @@ describe('glTF 动画的解析（issue #378）', () =>
 
         // sampler → accessor 的指向
         expect(animation.samplers[0].inputAccessor).toBe(0);
-        expect(animation.samplers[0].outputAccessor).toBe(1);
+        expect(animation.samplers[0].outputAccessor).toBe(4);
         expect(animation.samplers[1].inputAccessor).toBe(2);
         expect(animation.samplers[1].outputAccessor).toBe(3);
     });
@@ -94,7 +100,7 @@ describe('glTF 动画的解析（issue #378）', () =>
         const result = parseGLTF(gltfWith({
             animations: [{
                 channels: [{ sampler: 0, target: { node: 0, path: 'scale' } }],
-                samplers: [{ input: 0, output: 1 }],
+                samplers: [{ input: 0, output: 4 }],
             }],
         }));
 
@@ -111,7 +117,7 @@ describe('glTF 动画的解析（issue #378）', () =>
                     { sampler: 1, target: { node: 1, path: 'translation' } },
                 ],
                 // sampler 0: 0~2；sampler 1: 1~5 → 并集 0~5
-                samplers: [{ input: 0, output: 1 }, { input: 2, output: 3 }],
+                samplers: [{ input: 0, output: 4 }, { input: 2, output: 5 }],
             }],
         }));
 
@@ -119,23 +125,26 @@ describe('glTF 动画的解析（issue #378）', () =>
         expect(result.animations[0].timeMax).toBe(5);
     });
 
-    it('interpolation 缺省是 LINEAR，非缺省值原样保留', () =>
+    it('interpolation 缺省是 LINEAR，STEP 原样保留，CUBICSPLINE 明确报暂不支持', () =>
     {
         const result = parseGLTF(gltfWith({
             animations: [{
-                channels: [],
                 samplers: [
-                    { input: 0, output: 1 },                            // 缺省
-                    { input: 2, output: 3, interpolation: 'CUBICSPLINE' },
-                    { input: 0, output: 1, interpolation: 'STEP' },
+                    { input: 0, output: 4 },                            // 缺省
+                    { input: 0, output: 4, interpolation: 'STEP' },
                 ],
             }],
         }));
 
         const samplers = result.animations[0].samplers;
         expect(samplers[0].interpolation).toBe('LINEAR');
-        expect(samplers[1].interpolation).toBe('CUBICSPLINE');
-        expect(samplers[2].interpolation).toBe('STEP');
+        expect(samplers[1].interpolation).toBe('STEP');
+
+        expect(() => parseGLTF(gltfWith({
+            animations: [{
+                samplers: [{ input: 0, output: 4, interpolation: 'CUBICSPLINE' }],
+            }],
+        }))).toThrow(/CUBICSPLINE.*暂不支持/);
     });
 
     it('下标越界或字段缺省时不抛错，如实保留', () =>
@@ -171,8 +180,8 @@ describe('glTF 动画的解析（issue #378）', () =>
     {
         const result = parseGLTF(gltfWith({
             animations: [
-                { name: 'A', channels: [{ sampler: 0, target: { node: 0, path: 'translation' } }], samplers: [{ input: 0, output: 1 }] },
-                { channels: [{ sampler: 0, target: { node: 1, path: 'scale' } }], samplers: [{ input: 2, output: 3 }] },
+                { name: 'A', channels: [{ sampler: 0, target: { node: 0, path: 'translation' } }], samplers: [{ input: 0, output: 4 }] },
+                { channels: [{ sampler: 0, target: { node: 1, path: 'scale' } }], samplers: [{ input: 2, output: 5 }] },
             ],
         }));
 
