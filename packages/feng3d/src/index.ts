@@ -52,6 +52,8 @@ export * from './core/TransformLayout';
 export * from './core/Container';
 export * from './core/Entity';
 export * from './core/View';
+export * from './gameplay/ai/BehaviorTree';
+export * from './gameplay/ai/Blackboard';
 export * from './geometry/CustomGeometry';
 export * from './geometry/Geometry';
 export * from './geometry/GeometryUtils';
