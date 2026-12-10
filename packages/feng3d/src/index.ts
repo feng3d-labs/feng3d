@@ -84,6 +84,7 @@ export * from './materials/ToonMaterial';
 export * from './materials/ToonOutlineMaterial';
 export { getToonShaderWGSL } from './shaders/tsl/toonMaterial';
 export { getToonOutlineShaderWGSL } from './shaders/tsl/toonOutlineMaterial';
+export * from './materials/WaterMaterial';
 export * from './Menu';
 export * from './MixinsGlobalEvents';
 export * from './pick/Raycaster';
@@ -125,6 +126,7 @@ export * from './utils/Stats';
 export * from './utils/TaskScheduler';
 export * from './utils/Ticker';
 export * from './utils/Uuid';
+export * from './utils/waterWaves';
 
 // 其他 @feng3d/* 模块
 export * from '@feng3d/assets';
