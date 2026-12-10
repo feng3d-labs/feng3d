@@ -1,6 +1,6 @@
 import { Vector3Like } from '@feng3d/math';
 import { Component3D, Component3DLogic, createComponentLogicBase } from '../component/Component';
-import { registerLogic, logicOrThrow as getLogicOrThrow, batchRun, effect, reactive } from "@feng3d/reactivity";
+import { registerLogic, logicOrThrow as getLogicOrThrow, batchRun, effect, reactive, type Effect } from '@feng3d/reactivity';
 import { ticker } from '../utils/Ticker';
 import { Object3D } from './Object3D';
 
@@ -65,9 +65,15 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
     /** 布局数据（响应式代理，字段缺失时由访问器提供默认值） */
     const r_layout = reactive(data);
     /** 布局是否需要重算 */
-    let layoutInvalid = true;
+    let layoutInvalid = false;
+    /** 是否已安排下一帧重算（避免每次失效都注册一个新的包装闭包） */
+    let layoutScheduled = false;
     /** init 去重标志 */
     let inited = false;
+    /** 是否已释放；释放后不再注册帧回调或响应 effect */
+    let disposed = false;
+    /** 布局 effect，释放时统一停止 */
+    const layoutEffects: Effect[] = [];
 
     const logic: TransformLayoutLogic = {
         get component() { return members.component; },
@@ -75,8 +81,9 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
         /** 触发布局重算 */
         invalidateLayout()
         {
+            if (disposed) return;
             layoutInvalid = true;
-            ticker.onframe(() => updateLayout(), undefined);
+            scheduleLayout();
         },
         init(object3D)
         {
@@ -87,44 +94,60 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
 
             // @过渡 effect：布局结果可 computed 化（随 TransformLayout 重构迁移）
             // effect 监听 position/anchor 变化
-            effect(() =>
+            layoutEffects.push(effect(() =>
             {
                 const p = r_layout.position ?? { x: 0, y: 0, z: 0 }; p.x; p.y; p.z;
                 const am = r_layout.anchorMin ?? { x: 0.5, y: 0.5, z: 0.5 }; am.x; am.y; am.z;
                 const ax = r_layout.anchorMax ?? { x: 0.5, y: 0.5, z: 0.5 }; ax.x; ax.y; ax.z;
                 logic.invalidateLayout();
-            });
+            }));
 
             // @过渡 effect：布局结果可 computed 化（随 TransformLayout 重构迁移）
             // effect 监听 leftTop/rightBottom/size 变化
-            effect(() =>
+            layoutEffects.push(effect(() =>
             {
                 const lt = r_layout.leftTop ?? { x: 0, y: 0, z: 0 }; lt.x; lt.y; lt.z;
                 const rb = r_layout.rightBottom ?? { x: 0, y: 0, z: 0 }; rb.x; rb.y; rb.z;
                 const s = r_layout.size ?? { x: 1, y: 1, z: 1 }; s.x; s.y; s.z;
                 logic.invalidateLayout();
-            });
+            }));
 
             // @过渡 effect：布局结果可 computed 化（随 TransformLayout 重构迁移）
             // effect 监听 pivot 变化
-            effect(() =>
+            layoutEffects.push(effect(() =>
             {
                 const pv = r_layout.pivot ?? { x: 0.5, y: 0.5, z: 0.5 }; pv.x; pv.y; pv.z;
                 logic.invalidateLayout();
-            });
+            }));
         },
         beforeRender(_renderObject) { /* u_rect uniform 待通过 bindingResources 注入 */ },
         get isLoaded() { return members.isLoaded; },
         dispose()
         {
+            if (disposed) return;
+            disposed = true;
+            layoutInvalid = false;
+            layoutScheduled = false;
             ticker.offframe(updateLayout, undefined);
+            layoutEffects.forEach((layoutEffect) => layoutEffect.stop());
+            layoutEffects.length = 0;
+            members.dispose();
         },
     };
+
+    /** 安排下一帧重算；重复失效合并为一次，回调引用稳定以便 dispose 摘除 */
+    function scheduleLayout(): void
+    {
+        if (disposed || layoutScheduled) return;
+        layoutScheduled = true;
+        ticker.nextframe(updateLayout, undefined);
+    }
 
     /** updateLayout：依据 position/size/anchor/pivot/leftTop/rightBottom 计算并写入 object3D.position */
     function updateLayout(): void
     {
-        if (!layoutInvalid) return;
+        layoutScheduled = false;
+        if (disposed || !layoutInvalid) return;
 
         const position = () => r_layout.position ?? { x: 0, y: 0, z: 0 };
         const size = () => r_layout.size ?? { x: 1, y: 1, z: 1 };
@@ -135,9 +158,18 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
         const pivot = () => r_layout.pivot ?? { x: 0.5, y: 0.5, z: 0.5 };
 
         const parent = state.entity && getLogicOrThrow(state.entity as Object3D).parent as Object3D | null;
-        if (!parent) return;
+        if (!parent)
+        {
+            // 子对象可能稍后才挂到父级：保持失效状态，下一帧再试。
+            scheduleLayout();
+            return;
+        }
         const transformLayout = parent.components?.find(c => c.__type__ === 'TransformLayout') as TransformLayout;
-        if (!transformLayout) return;
+        if (!transformLayout)
+        {
+            scheduleLayout();
+            return;
+        }
 
         // 中心点基于anchorMin的坐标（accessor 读取，建立响应式依赖）
         // 阶段 C 收尾：`Vector3Like` 统一为只读后，这里改为**显式浅拷贝出可写副本**
@@ -214,7 +246,6 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
         });
         //
         layoutInvalid = false;
-        ticker.offframe(updateLayout, undefined);
     }
 
     return logic;
