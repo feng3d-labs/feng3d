@@ -1,0 +1,181 @@
+{
+    "note": "按包覆盖率地板（issue #594）：每个包四项指标的实测值；任一项低于「地板 − 隐含容差」即失败。不要手改——用 `node scripts/coverage-by-package-floors.mjs --update --reason \"...\"`（维护流程见 docs/CI.md §1.3）。",
+    "packages": {
+        "addons": {
+            "statements": 85.9,
+            "branches": 74.89,
+            "functions": 74.78,
+            "lines": 88.87
+        },
+        "assets": {
+            "statements": 63.75,
+            "branches": 44.51,
+            "functions": 48.39,
+            "lines": 63.47
+        },
+        "cannon-plugin": {
+            "statements": 79.65,
+            "branches": 70.78,
+            "functions": 54.1,
+            "lines": 81.93
+        },
+        "editor": {
+            "statements": 20.16,
+            "branches": 17.07,
+            "functions": 18.25,
+            "lines": 20.1
+        },
+        "editor-plugin-rotate": {
+            "statements": 95.83,
+            "branches": 100,
+            "functions": 90.91,
+            "lines": 95.65
+        },
+        "error-logger": {
+            "statements": 80.65,
+            "branches": 63.41,
+            "functions": 53.85,
+            "lines": 81.48
+        },
+        "eslint-plugin-feng3d": {
+            "statements": 92.77,
+            "branches": 74.52,
+            "functions": 100,
+            "lines": 95.24
+        },
+        "event": {
+            "statements": 86.97,
+            "branches": 80.35,
+            "functions": 86.05,
+            "lines": 86.64
+        },
+        "feng3d": {
+            "statements": 69.84,
+            "branches": 58.6,
+            "functions": 64.24,
+            "lines": 70.43
+        },
+        "filesystem": {
+            "statements": 71.16,
+            "branches": 78.87,
+            "functions": 66.22,
+            "lines": 68.37
+        },
+        "math": {
+            "statements": 83.86,
+            "branches": 77,
+            "functions": 90.58,
+            "lines": 83.98
+        },
+        "navigation": {
+            "statements": 94.34,
+            "branches": 83.96,
+            "functions": 100,
+            "lines": 97.76
+        },
+        "objectview": {
+            "statements": 75.19,
+            "branches": 70.2,
+            "functions": 66.67,
+            "lines": 75.21
+        },
+        "particlesystem": {
+            "statements": 79.27,
+            "branches": 62.05,
+            "functions": 82.66,
+            "lines": 79.8
+        },
+        "path": {
+            "statements": 90.21,
+            "branches": 86.28,
+            "functions": 78.79,
+            "lines": 90.16
+        },
+        "polyfill": {
+            "statements": 63.46,
+            "branches": 67.52,
+            "functions": 58.33,
+            "lines": 62.43
+        },
+        "reactivity": {
+            "statements": 95.15,
+            "branches": 89.65,
+            "functions": 93.62,
+            "lines": 95.19
+        },
+        "serialization": {
+            "statements": 84.68,
+            "branches": 77.17,
+            "functions": 90.77,
+            "lines": 85.87
+        },
+        "shortcut": {
+            "statements": 77.2,
+            "branches": 62.6,
+            "functions": 80,
+            "lines": 77.05
+        },
+        "terrain": {
+            "statements": 52.76,
+            "branches": 26.79,
+            "functions": 43.9,
+            "lines": 54.6
+        },
+        "tsl": {
+            "statements": 70.1,
+            "branches": 60.86,
+            "functions": 63.75,
+            "lines": 73.52
+        },
+        "ui": {
+            "statements": 78.86,
+            "branches": 65.32,
+            "functions": 79.89,
+            "lines": 79.92
+        },
+        "watcher": {
+            "statements": 96.7,
+            "branches": 83.33,
+            "functions": 100,
+            "lines": 97.63
+        },
+        "webgpu": {
+            "statements": 39.9,
+            "branches": 33.08,
+            "functions": 46.42,
+            "lines": 39.63
+        }
+    },
+    "history": [
+        {
+            "at": "2026-12-10T19:04:13.357Z",
+            "reason": "初始地板：master 5dc49df44 上本机同一 base 的三次 npm run test:coverage 实测，逐指标取最低值（跨环境容差见 docs/CI.md 1.3.1）",
+            "changes": [
+                "addons：新增（语句 85.9 / 分支 74.89 / 函数 74.78 / 行 88.87）",
+                "assets：新增（语句 63.75 / 分支 44.51 / 函数 48.39 / 行 63.47）",
+                "cannon-plugin：新增（语句 79.65 / 分支 70.78 / 函数 54.1 / 行 81.93）",
+                "editor：新增（语句 20.16 / 分支 17.07 / 函数 18.25 / 行 20.1）",
+                "editor-plugin-rotate：新增（语句 95.83 / 分支 100 / 函数 90.91 / 行 95.65）",
+                "error-logger：新增（语句 80.65 / 分支 63.41 / 函数 53.85 / 行 81.48）",
+                "eslint-plugin-feng3d：新增（语句 92.77 / 分支 74.52 / 函数 100 / 行 95.24）",
+                "event：新增（语句 86.97 / 分支 80.35 / 函数 86.05 / 行 86.64）",
+                "feng3d：新增（语句 69.84 / 分支 58.6 / 函数 64.24 / 行 70.43）",
+                "filesystem：新增（语句 71.16 / 分支 78.87 / 函数 66.22 / 行 68.37）",
+                "math：新增（语句 83.86 / 分支 77 / 函数 90.58 / 行 83.98）",
+                "navigation：新增（语句 94.34 / 分支 83.96 / 函数 100 / 行 97.76）",
+                "objectview：新增（语句 75.19 / 分支 70.2 / 函数 66.67 / 行 75.21）",
+                "particlesystem：新增（语句 79.27 / 分支 62.05 / 函数 82.66 / 行 79.8）",
+                "path：新增（语句 90.21 / 分支 86.28 / 函数 78.79 / 行 90.16）",
+                "polyfill：新增（语句 63.46 / 分支 67.52 / 函数 58.33 / 行 62.43）",
+                "reactivity：新增（语句 95.15 / 分支 89.65 / 函数 93.62 / 行 95.19）",
+                "serialization：新增（语句 84.68 / 分支 77.17 / 函数 90.77 / 行 85.87）",
+                "shortcut：新增（语句 77.2 / 分支 62.6 / 函数 80 / 行 77.05）",
+                "terrain：新增（语句 52.76 / 分支 26.79 / 函数 43.9 / 行 54.6）",
+                "tsl：新增（语句 70.1 / 分支 60.86 / 函数 63.75 / 行 73.52）",
+                "ui：新增（语句 78.86 / 分支 65.32 / 函数 79.89 / 行 79.92）",
+                "watcher：新增（语句 96.7 / 分支 83.33 / 函数 100 / 行 97.63）",
+                "webgpu：新增（语句 39.9 / 分支 33.08 / 函数 46.42 / 行 39.63）"
+            ]
+        }
+    ]
+}
