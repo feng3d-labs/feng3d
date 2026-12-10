@@ -252,6 +252,8 @@ interface DocRefsOptions
     outOfRangeRef?: number;
     /** 文档里声称的 `gates:host` 条数（实际是 3） */
     statedGatesHost?: number;
+    /** 文档正文里「N 条宿主门禁」的写法（实际是 3；issue #604 起也判） */
+    statedGatesHostPhrase?: number;
     /** AGENTS.md 里声称的 `prelint:ci` 条数（实际是 2） */
     statedPrelint?: number;
     /** §2.1 步骤表的行数（脚本要求 ≥ 15） */
@@ -305,6 +307,8 @@ function docRefsFixture(options: DocRefsOptions = {}): Record<string, string>
             '',
             `\`gates:host\` 共 **${options.statedGatesHost ?? 3} 条**命令。`,
             '',
+            `同一份命令链在正文里又写了一遍：${options.statedGatesHostPhrase ?? 3} 条宿主门禁。`,
+            '',
         ].join('\n'),
         'AGENTS.md': [
             '# AGENTS',
@@ -353,6 +357,14 @@ describe('check-doc-workflow-refs.mjs 的退出码（文档行号引用 / 条数
     it('★ 文档声称的 gates:host 条数与 package.json 不一致 → 退出码 1', () =>
     {
         const result = runGate('check-doc-workflow-refs.mjs', docRefsFixture({ statedGatesHost: 4 }));
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('说 gates:host 是 4 条，而 package.json 实际是 3 条');
+    }, 30000);
+
+    it('★ 文档正文里的「N 条宿主门禁」与 package.json 不一致 → 退出码 1', () =>
+    {
+        const result = runGate('check-doc-workflow-refs.mjs', docRefsFixture({ statedGatesHostPhrase: 4 }));
 
         expect(result.status).toBe(1);
         expect(result.stderr).toContain('说 gates:host 是 4 条，而 package.json 实际是 3 条');
@@ -435,7 +447,9 @@ function runExamplesGate(files: Record<string, string>)
     {
         // Windows 上子进程刚退出时目录句柄可能还挂着（EBUSY），重试几次再放弃：
         // 否则「用例断言全对、却死在清理上」，是纯粹的假红。
-        rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        // issue #604 实测：**全量并行**跑时 5×100ms 不够（esbuild 子进程句柄释放被拖慢），
+        // 单跑同一用例却一次就删掉——这是环境抖动，把窗口放宽到 50×200ms（最长 10 秒）。
+        rmSync(root, { recursive: true, force: true, maxRetries: 50, retryDelay: 200 });
     }
 }
 

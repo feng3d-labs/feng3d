@@ -125,8 +125,10 @@ notes.push(`§2.1 步骤表：${stepCount} 步，命令都在 ci.yml 或 prelint
 //
 // **只判两处**，理由：泛化地判"文档里所有数字"必然误报 —— 文档里绝大多数数字是**历史读数**
 // （"当时 249 个测试文件"、"第 22 个包"）或**语境相关的计数**（"发布 21 个公共包"），
-// 它们**不该**等于当前值。这两处则是明确的**现状断言**，且都真的漂过：
+// 它们**不该**等于当前值。这几处则是明确的**现状断言**，且都真的漂过：
 //   · `docs/CI.md` 说 `gates:host`「共 N 条」—— 第 69 轮加了一个脚本就让 N 差 1；
+//   · `docs/CI.md` §2.1 还写过「N 条宿主门禁」——同一份命令链在正文里第二次写死数字，
+//     原先的「共 **N** 条」正则管不到它（issue #604 实测 21 vs 22）；
 //   · `AGENTS.md` 说 `prelint:ci` 钩子跑 N 条 —— 实测 6 条，而原文只列了 2 条（漏列型腐化）。
 const gatesHostCount = (packageJson.scripts['gates:host'] ?? '').split(' && ').length;
 const prelintCount = prelint.split(' && ').length;
@@ -138,6 +140,7 @@ const ciMdText = ciMd.join('\n');
     const found = [
         ...ciMdText.matchAll(/共 \*\*(\d+) 条\*\*[^\n]*gates:host|gates:host[^\n]*共 \*\*(\d+) 条\*\*/g),
         ...ciMdText.matchAll(/(\d+) 条全绿/g),
+        ...ciMdText.matchAll(/(\d+) 条宿主门禁/g),
     ];
 
     if (found.length === 0)

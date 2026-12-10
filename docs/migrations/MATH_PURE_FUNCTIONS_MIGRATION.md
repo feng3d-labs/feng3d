@@ -54,7 +54,7 @@ position: { x: 0, y: 1, z: 10 },
 | 位置 | 状态 |
 |---|---|
 | `src/math`（**已删除**） | 59 个文件曾被 git 追踪，最后一次提交 `282fab91e`（2026-04-06）。**不在根 `workspaces` 里**，不被 `lint`（只覆盖 `packages/` + `scripts/` + `test/`）、类型检查、构建、CI 覆盖。它是 `d160dd221`（把 feng3d 搬到 `packages/feng3d`）遗留的孤儿副本，又被 `f4f28533e` 的 merge 原样带回（426 个文件全部以新增形式恢复），已于 `refactor/dedup-src-math` 整目录 `git rm` |
-| [../packages/math](../../packages/math) | 生效的 `@feng3d/math`：64 个源文件 / 14480 行 / 43 个测试文件，最后提交 `55f9a01cb`（2026-10-02） |
+| [../packages/math](../../packages/math) | 生效的 `@feng3d/math`：2026-10-02 盘点时为 64 个源文件 / 14480 行 / 43 个测试文件，最后提交 `55f9a01cb`；**这些规模数字随批次变化，本文不写死**——当前值以 `packages/math/src/**/*.ts` 与 `packages/math/test/**/*.spec.ts` 为准 |
 
 > **本方案的一切改动都落在 `packages/math`**。改 `src/math` 没有任何运行时效果，
 > 只会让这个死快照继续膨胀——该目录已按 §2.1 的判断整目录删除，不在本方案范围。
@@ -350,7 +350,7 @@ class 上的 `@serialize` 装饰器在纯数据形态下不存在。字段描述
 
 ### 5.8 测试是最大的调用点来源，先当等价网、后当迁移对象
 
-`packages/math/test` 有 **43 个 spec**，大量直接构造 class 实例。
+`packages/math/test` 在阶段 A 时有 **43 个 spec**（数量随批次增长，当前值以目录为准，本文不写死），大量直接构造 class 实例。
 
 - **阶段 A**：测试**一行不改**——它们正是「class 委托纯函数后行为逐字不变」的等价证据；
 - **阶段 B**：测试随调用点一起迁移到纯函数，并**新增**纯函数自身的用例（覆盖率门禁 R10 不能降）；
@@ -363,7 +363,7 @@ R3 门禁的纯数据类名单取自 [gen-objectview-schema.mjs](../../scripts/g
 - 扫描范围是 `SCAN_DIRS = ['/packages/feng3d/src/', '/packages/particlesystem/src/', '/packages/terrain/src/']`——**不含 math**；
 - 判据是接口自己声明 `readonly __type__: '<字面量>'`。
 
-实测那 **66 个类型**里只有 `Color3` / `Color4` 出现（因为 `feng3d` 里有同名纯数据 interface，见脚本头部「两类必须排除的合法 `new`」），
+实测生成器产物名单里只有 `Color3` / `Color4` 出现（名单数量随产物变化，以 `gen-objectview-schema.mjs --check` 输出为准，本文不写死；因为 `feng3d` 里有同名纯数据 interface，见脚本头部「两类必须排除的合法 `new`」），
 `Vector2` / `Vector3` / `Vector4` / `Quaternion` / `Matrix4x4` / `Box3` … **一个都不在名单里**。
 
 由此得到三条决定阶段 C 做法的结论：
@@ -378,8 +378,8 @@ R3 门禁的纯数据类名单取自 [gen-objectview-schema.mjs](../../scripts/g
 
 | 选项 | 后果 |
 |---|---|
-| 不声明 | 与 `Object3D.position` 现状一致（场景 JSON 里就是 `{ x, y, z }`，无类型标记，JSON 不膨胀）；编辑器控件靠**形状推导**照旧工作（生成器里已有「`x`+`y`+`z` 齐备 → `'Vector3'`」的映射）。代价：不进 66 类名单，门禁只能另立。**未采纳** |
-| **声明（已采纳）** | 自动进 66 类名单、R3 天然覆盖、面板有独立类型条目、数据可判别可挂载。代价：每个坐标多一个判别字段，且既有场景资源里 `position` / `rotation` / `scale` 都不带标记，需要一次资源迁移 |
+| 不声明 | 与 `Object3D.position` 现状一致（场景 JSON 里就是 `{ x, y, z }`，无类型标记，JSON 不膨胀）；编辑器控件靠**形状推导**照旧工作（生成器里已有「`x`+`y`+`z` 齐备 → `'Vector3'`」的映射）。代价：不进生成器的纯数据类名单，门禁只能另立。**未采纳** |
+| **声明（已采纳）** | 自动进生成器的纯数据类名单、R3 天然覆盖、面板有独立类型条目、数据可判别可挂载。代价：每个坐标多一个判别字段，且既有场景资源里 `position` / `rotation` / `scale` 都不带标记，需要一次资源迁移 |
 
 采纳「声明」带来三件连锁工作，都在阶段 C 一并做：
 
@@ -388,7 +388,7 @@ R3 门禁的纯数据类名单取自 [gen-objectview-schema.mjs](../../scripts/g
    删除 class 后由 `index.ts` 原位置导出（消费方的 `import { Vector3 }` 不变）。
    阶段 A/B 只用**无 `__type__`** 的 `Vector3Like`：class 实例在结构上满足它，这是「零调用点改动」的前提；
 2. **生成器扫描范围**：`gen-objectview-schema.mjs` 的 `SCAN_DIRS` 需纳入 `packages/math/src/`，
-   否则 `Vector3` 进不了那张 66 类名单、编辑器面板不会有独立条目，R3 也就覆盖不到它（M11）；
+   否则 `Vector3` 进不了那张纯数据类名单、编辑器面板不会有独立条目，R3 也就覆盖不到它（M11）；
 3. **资源迁移**：`Object3D.position/rotation/scale` 等字段的 JSON 要补 `__type__: 'Vector3'`，
    用 `migrate-scene-json.mjs` 同类的脚本一次性转换，并由 `scripts/test/resourceFormatGuard.spec.ts` 守住（M12）。
 
@@ -407,11 +407,11 @@ R3 门禁的纯数据类名单取自 [gen-objectview-schema.mjs](../../scripts/g
 | M4 | 全仓构造点未迁移（约 596 处 `new Vector3(` 等） | 8 个包 + `examples` |
 | M5 | 全仓方法调用点未迁移（Vector3 系列约 700 处） | 同上 |
 | M6 | `Vector3` 作为数据字段类型（MD5Anim/MD5Mesh/Box3/Segment3 等） | `feng3d` + `math` |
-| M7 | R3 名单**不含** `Vector3` 等 math 数值类型（实测 66 类里只有 `Color3`/`Color4`），「收回豁免」拦不住 `new Vector3()`，需另立 math class 门禁 | [check-imperative-construction.mjs](../../scripts/check-imperative-construction.mjs)（`SKIP_PACKAGES` / `CLASS_PROVIDERS`）+ 新增门禁 |
+| M7 | R3 名单**不含** `Vector3` 等 math 数值类型（实测名单里只有 `Color3`/`Color4`），「收回豁免」拦不住 `new Vector3()`，需另立 math class 门禁 | [check-imperative-construction.mjs](../../scripts/check-imperative-construction.mjs)（`SKIP_PACKAGES` / `CLASS_PROVIDERS`）+ 新增门禁 |
 | M8 | 既有文档把 math 定为永久例外（三处） | [SERIALIZATION_MIGRATION.md](./SERIALIZATION_MIGRATION.md) + [ARCHITECTURE_V2.md](../ARCHITECTURE_V2.md) |
 | M9 | `SmoothDamp` 隐式读 `Time.deltaTime`、隐式多输出 | `packages/math/src/geom` |
 | M10 | 冻结常量被当返回值共享（`Project` / `ProjectOnPlane`） | `packages/math/src/geom/Vector3.ts` |
-| M11 | 生成器的 `SCAN_DIRS` 不含 `packages/math/src/`，`Vector3` 等进不了 66 类名单（D1 选「声明」后必须扩） | [gen-objectview-schema.mjs](../../scripts/gen-objectview-schema.mjs) |
+| M11 | 生成器的 `SCAN_DIRS` 不含 `packages/math/src/`，`Vector3` 等进不了纯数据类名单（D1 选「声明」后必须扩） | [gen-objectview-schema.mjs](../../scripts/gen-objectview-schema.mjs) |
 | M12 | 既有场景资源的 `position`/`rotation`/`scale` 不带 `__type__`，D1 选「声明」后需一次性迁移 | `examples/resources` + 各包 `resource/`，守 `scripts/test/resourceFormatGuard.spec.ts` |
 
 ## 7. 分阶段计划
@@ -442,7 +442,7 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 **A2**：Quaternion / Matrix3x3 / Matrix4x4 / Color4 等重复 A1 的动作。
 **A3**：补齐跨类型函数，class 相应方法改为委托。
 
-**验收（每步）**：43 个既有 spec **一行不改**全绿；`npx vitest run --coverage` 不低于 `vitest.config.ts` 的阈值（R10）；
+**验收（每步）**：阶段 A 编写时既有 43 个 spec（数量以目录为准）**一行不改**全绿；`npx vitest run --coverage` 不低于 `vitest.config.ts` 的阈值（R10）；
 对每个新函数至少有 1 个直接调用的用例（阶段 A 就补，避免覆盖率掉）。
 
 ### B. 调用点迁移（分包分批提交）
@@ -600,11 +600,13 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
 1. `packages/math/src` 内不再有第一批类型的 class；每个类型只有「数据定义（含带 `__type__` 的接口）+ 纯函数」。
    `index.ts` 导出的 `Vector3` 等名字**从 class 变成纯数据接口**，消费方的 `import` 语句无需改动；
 2. 全仓 `new Vector3(` / `new Quaternion(` / `new Matrix4x4(` 等构造点归零；
-3. 43 个既有 spec 与新增纯函数用例全绿，覆盖率不低于门禁阈值；
+3. 既有 spec（阶段 A 编写时 43 个，现以目录为准）与新增纯函数用例全绿，覆盖率不低于门禁阈值；
 4. `Serialization` 对数值类型的往返测试覆盖（含 `{ __type__: 'Vector3', x, y, z }` 与 `{ __type__: 'Color4', … }` 两种形态）；
 5. 既有场景资源已迁移（`position` / `rotation` / `scale` 带上 `__type__: 'Vector3'`），
    `scripts/test/resourceFormatGuard.spec.ts` 通过，编辑器面板对 `Vector3` 字段的读写正常；
-6. `gen-objectview-schema.mjs` 的 `SCAN_DIRS` 已含 `packages/math/src/`，66 类名单包含第一批数值类型；
+6. 生成器已覆盖 math 的纯数据类型：**不加 `SCAN_DIRS`**（§7 C 第 4 条定案），改用「math 的每个带
+   `__type__` 的导出 interface 都必须在产物里」的断言（`node scripts/gen-objectview-schema.mjs --check`
+   通过；当前数量以该命令输出为准，本文不写死）；
 7. 「math 内禁止新增 class」门禁已进 CI（第 2 条的全仓归零由此守住）——**C1 交付的是「19 个目标类型」那一版**
    （`check-math-no-class.mjs`，走 `prelint:ci` 钩子随 `npm run lint:ci` 进 CI，见 §11.7.1；基线归零即这些类型全数去 class）；
    **收尾批把判据名单扩到「19 + 渐变 2 = 21 个」**（`Gradient` / `MinMaxGradient`，见 §11.17）；
@@ -617,11 +619,23 @@ junction，包名导入会被解析到主工作区源码，而 `coverage.include
    `Color3`/`Color4` 的 R3 豁免已删且 `npm run ci` 全绿；
 8. 三处既有文档（M8）已同步，`node scripts/check-docs-links.mjs` 通过。
 
+> **当前口径（机器校验，`scripts/check-doc-stale-assertions.mjs`）**
+>
+> <!-- stale-doc-assertions:begin -->
+> - `math-target-types`：**38**
+> - `math-export-class`：**12**
+> - `math-target-hits`：**0**
+> <!-- stale-doc-assertions:end -->
+>
+> 三行依次对应 `node scripts/check-math-no-class.mjs --stats` 的「判据名单」「math 全树 export class」
+> 「目标类型命中」。每删掉一批 class、或每扩一次判据名单，跑该命令并按实测同步这三行——漏改会让
+> issue #604 的门禁直接变红。§9 第 7 条里「当前全树剩 12 个」「38 个」以本块为准。
+
 ## 10. 风险与回退
 
 | 风险 | 缓解 |
 |---|---|
-| 纯函数误用「返回新对象」语义，静默改变就地写行为（§5.1） | 阶段 A 保留 class 委托，等价性靠 43 个既有 spec 锁住；阶段 B 每批 review 检查 `out` 实参 |
+| 纯函数误用「返回新对象」语义，静默改变就地写行为（§5.1） | 阶段 A 保留 class 委托，等价性靠既有 spec（编写时 43 个，数量以目录为准）锁住；阶段 B 每批 review 检查 `out` 实参 |
 | 分配上升拖慢渲染热路径（§5.4） | `out` 为契约；用 `BENCHMARK_BASELINE.md` 的口径做前后对比，异常则回退该批 |
 | 跨类型函数悬空（§5.5） | 同批交付，不留半成品 |
 | 冻结常量被共享后抛错（§5.3） | 迁移前逐处核查，把「返回新建」的行为变更写进提交信息 |
