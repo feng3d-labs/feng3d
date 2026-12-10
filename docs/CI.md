@@ -244,7 +244,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | `particlesystem` | 80.0 | 45/45 | 79.4 | 62.5 | 82.7 |
 | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
-| `webgpu` | 37.4 | 64/137 | 37.7 | 30.6 | 43.4 |
+| `webgpu` | 38.8 | 65/137 | 39.1 | 32.0 | 45.4 |
 | `editor` | 19.4 | 94/194 | 19.5 | 16.0 | 17.8 |
 
 > **2026-12-10（issue #120 ObjectView 设置模式批，PR #988）CI 实测**：`editor` 行
@@ -261,6 +261,15 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > （7 条：两次丢失都重建 / 监听不重复 / destroyed 不重建 / destroy 后不复活 /
 > 重建期间被打断 / 重建失败 / 超限停止），首次执行 `WebGPU` 的自动重建与防风暴分支。
 > 本批只改 `webgpu` 包，全局读数由同一 CI run 复测，与上方全局阈值表在容差内一致。
+
+> **2026-12-10（issue #154 栈溢出 + 错误风暴批，PR #1002）本机实测**：`webgpu` 行
+> **37.4 → 38.8**（文件 **64/137 → 65/137**，语句 37.7 → 39.1、分支 30.6 → 32.0、
+> 函数 43.4 → 45.4）。新增 `packages/webgpu/test/quitIfWebGPUNotAvailable.spec.ts`
+> 并给 `WebGPUDeviceLost.spec.ts` 补 2 条（重建期不提交 / 提交失败只报一次），
+> 覆盖了设备不可用闸门与监听移除分支；`reactivity` 的同批新增用例使该包读数
+> 95.1 → 95.1（分支 89.6 → 89.8、函数 93.6 → 93.7，在容差内）。
+> 全局读数由同一轮 `npm run test:coverage` 复测：语句 60.58 / 分支 50.11 /
+> 函数 55.55 / 行 61.27，阈值 `52/42/45/52` 未变。
 
 > **2026-10-05（#709 收编 `@feng3d/tsl` 批）本机实测**：`packages/tsl` 作为第 **22** 个包进入分母
 > ——82 个 `src/.ts`、320 个用例（`packages/tsl/test`，随根 `vitest run` 一起跑），
@@ -1243,7 +1252,7 @@ CI 会以 `ERR_MODULE_NOT_FOUND: Cannot find module .../node_modules/eslint-plug
 | 步骤 | 命令 | 判据 |
 |---|---|---|
 | AI 桥接端到端验收（#150） | `node scripts/editor-e2e-scene.mjs --open` | 从零搭场景 + 导出→导入**往返等价**（结构自洽、画面有内容；无 GPU 时像素判据跳过，`EDITOR_HEADLESS=0` 有头时真跑——本机实测 10/10） |
-| 粒子示例端到端（R8 行为层） | `npx playwright test e2e/particlesystem.spec.ts` | 9 个粒子示例逐个校验「运行期无错误」（页面抛错 / WebGPU 校验失败 / 着色器编译失败都会落日志），有 GPU 时再加「渲染循环在提交帧」；**不比对像素**，因此不受 runner 显卡差异影响 |
+| 粒子示例端到端（R8 行为层） | `npx playwright test e2e/particlesystem.spec.ts` | 9 个粒子示例逐个校验「运行期无错误」（页面抛错 / WebGPU 校验失败 / 着色器编译失败都会落日志），有可用设备时再加「渲染循环在提交帧」；**不比对像素**，因此不受 runner 显卡差异影响。CI 的软件 WebGPU（SwiftShader）会在几秒后以 `destroyed` 回收设备——该用例监听 `device.lost` 并在此情况下跳过提交计数（issue #154：引擎此时停止向已失效设备提交），本机真实 GPU 上仍真跑 |
 | 插件贡献表自洽（#168） | `node scripts/editor-plugins.mjs --open --check` | 真浏览器里取到的贡献表：贡献点都有来源、来源都在插件列表里、id 唯一、落位已知 |
 | 插槽驱动的界面（#276 S2b） | `node scripts/editor-slots.mjs --open` | 关掉一个面板插件后**界面标签真的少一个**、恢复后回来；面板标签数与贡献表面板数一致；pageerror 0（本机实测 11/11） |
 | 选中同步（#173） | `node scripts/editor-selection-sync-check.mjs --open` | 关闭再打开面板后，检查器/层级树**自己恢复**到当前选中（一次性事件 + 异步组件的经典坑） |
