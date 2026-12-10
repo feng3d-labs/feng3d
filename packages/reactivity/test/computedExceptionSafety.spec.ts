@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { computed, forceTrack, noTrack, reactive } from '../src';
+import { computed, effect, forceTrack, noTrack, reactive } from '../src';
 import { Reactivity } from '../src/Reactivity';
 
 /**
@@ -122,5 +122,47 @@ describe('reactivity/computed 异常安全（issue #154）', () =>
         expect(p.value).toBe(1);
         state.x = 2;
         expect(p.value).toBe(2);
+    });
+
+    it('批次执行中某个 effect 抛异常后队列被清空，不会滞留/重跑残留', () =>
+    {
+        const state = reactive({ x: 1 });
+        const runs: string[] = [];
+        let shouldThrow = false;
+
+        effect(() =>
+        {
+            state.x;
+            runs.push('bad');
+            if (shouldThrow) throw new Error('effect boom');
+        });
+        effect(() =>
+        {
+            state.x;
+            runs.push('good');
+        });
+
+        runs.length = 0;
+        shouldThrow = true;
+
+        // 批次 flush 时 bad 先抛异常。修复前：异常直接中断 forEach，good 本批不执行，
+        // 而 `_needEffectDeps` 也没有清空——good 与 bad 一起滞留，batch() 去重又认为
+        // 它们「已在队列中」永不重新入队，good 从此不再触发（设备丢失后画面冻结的
+        // 另一种形态）。修复后：先摘队列再执行，单个依赖的异常不拖垮同批其它依赖，
+        // 跑完再原样抛出第一个错误。
+        expect(() =>
+        {
+            state.x = 2;
+        }).toThrow('effect boom');
+
+        // 本批 good 仍被执行（错误只是延后到整批结束后抛出）
+        expect(runs).toEqual(['bad', 'good']);
+
+        shouldThrow = false;
+
+        // 下一批所有 effect 都能重新排队执行：没有滞留条目导致的重跑或漏跑
+        state.x = 3;
+
+        expect(runs).toEqual(['bad', 'good', 'bad', 'good']);
     });
 });
