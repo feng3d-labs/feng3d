@@ -11,6 +11,9 @@ export default {
         "PrefabTest",
         "RefTest",
     ],
+    "gameplay": [
+        "FogOfWarTest",
+    ],
     "material": [
         "PointMaterialTest",
         "SegmentMaterialTest",

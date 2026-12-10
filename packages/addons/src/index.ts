@@ -31,6 +31,9 @@ export * from './geometries/ParametricGeometry';
 // 参数化曲面函数库（无类，仅函数）
 export * from './geometries/ParametricFunctions';
 
+// 玩法逻辑（纯 CPU，无渲染依赖）
+export * from './gameplay/FogOfWar';
+
 // 数学工具
 export * from './math/ImprovedNoise';
 
