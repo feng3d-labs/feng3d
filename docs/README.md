@@ -91,6 +91,7 @@
 | [EDITOR_AI_BRIDGE.md](./EDITOR_AI_BRIDGE.md) | 执行者 | 桥接协议、方法表、§13 AI 工作流建议 |
 | [FENG3D_VIEWER.md](./FENG3D_VIEWER.md) | 执行者 | `<feng3d-viewer>` Web Component 用法、属性 / 事件表、`src` 来源与边界（issue #125） |
 | [UNMIGRATED_FROM_SRC.md](./UNMIGRATED_FROM_SRC.md) | 执行者 | 已删除的根 `src/` 中「新架构无等价物」的能力：逐项现状、替代 / 追踪 issue、核对命令、重实现起点（issue #595） |
+| [TASK_SCHEDULER.md](./TASK_SCHEDULER.md) | 执行者 | 分帧多任务调度：两种任务形态、预算语义、与 `View` 每帧更新对接、限制（issue #57 阶段 1） |
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |
 | [TOON_SHADING.md](./TOON_SHADING.md) | 理解者/执行者 | 卡通渲染用法、参数表、色阶算法与阶段 1 限制 |
 | [PHYSICS_ENGINE_SELECTION.md](./PHYSICS_ENGINE_SELECTION.md) | 决策者 | 物理引擎选型 |
