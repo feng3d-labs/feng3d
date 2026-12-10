@@ -1,6 +1,6 @@
 # 蒙皮（Skinning）现状与边界
 
-> issue #337。本文件记录 WGSL 蒙皮的**已落地链路**、**关键约束**与**明确的边界 / 欠账**，
+> issue #337 与 issue #96 阶段 2。本文件记录 WGSL 蒙皮的**已落地链路**、**关键约束**与**明确的边界 / 欠账**，
 > 避免读者按"看起来该支持"去推断完成度。
 
 ## 数据链（已落地）
@@ -16,6 +16,39 @@
    写入 `@group(3) @binding(0)`，并把标准材质顶点着色器换装成蒙皮变体
    （`packages/feng3d/src/shaders/tsl/skeleton.ts`——原 `modules/skeleton.wgsl.ts` 已迁为 TSL、
    `packages/feng3d/src/materials/standardVertexShader.ts`）。
+
+## glTF 阶段 2：骨骼蒙皮与动画（issue #96）
+
+### 支持范围
+
+- `skins`：逐个读取 `joints` 的节点引用并映射为节点名；`inverseBindMatrices` 必须是
+  `FLOAT MAT4`，矩阵数量必须与 `joints` 数量一致，元素按 glTF 列主序直接写入
+  `Matrix4x4.elements`。省略 `inverseBindMatrices` 时按单位矩阵填充。
+- 顶点属性：支持 `JOINTS_0`/`WEIGHTS_0` 与第二组 `JOINTS_1`/`WEIGHTS_1`。
+  Joints 只接受 `UNSIGNED_BYTE` / `UNSIGNED_SHORT` 的 `VEC4`；joint 下标必须落在该 skin
+  的骨骼范围内。所有已出现的权重组一起校验：每个顶点的总和必须在 `1 ± 1e-3`，且不能含负值。
+- `animations`：支持 `translation` / `rotation` / `scale`（并保留既有 `weights` 形变通道），
+  sampler 的 `input` 必须是 `FLOAT SCALAR`，`output` 必须与目标分量数匹配，关键帧时间严格递增。
+- 插值：`LINEAR` 走既有数值 / 向量 / 四元数线性采样；`STEP` 保持左关键帧值。
+  `CUBICSPLINE` 会在解析期明确报“暂不支持”，不再静默降级。
+
+### 与引擎的接入点
+
+1. 带 `node.skin` 的节点同时得到 `SkinnedMeshRenderer` 与 `Skeleton` 组件；几何上的
+   `a_skinIndices`/`a_skinWeights`（及第二组）供蒙皮顶点着色器读取。
+2. `Skeleton.boneNames` 用于沿场景树查找骨骼节点，`Skeleton.boneInverses` 提供逆绑定姿态；
+   `SkeletonLogic.globalMatrices` 产出当前 `jointWorld × inverseBind` 矩阵，交给
+   `SkinnedMeshRenderer` 上传。
+3. 每个 glTF animation 产出一项 `GLTFResult.animationClips`。把 `Animation` 组件挂到
+   `GLTFResult.root`（或具有相同名称路径的祖先/目标节点），`animation` 指向该 clip，即可由
+   现有 `AnimationLogic` 驱动节点属性；示例见
+   `packages/feng3d/examples/src/animator/GltfSkinningAnimationTest.ts`。
+
+### 阶段 3 欠账
+
+- `CUBICSPLINE` 的三元组切线、Hermite 采样与四元数球面插值。
+- 第三组及以上的 `JOINTS_n`/`WEIGHTS_n`（当前最多 8 个影响）；解析器会对 `n >= 2` 明确报错。
+- 动画混合、遮罩、多 clip 同层播放与状态机；当前一个 `Animation` 组件一次播放一个 clip。
 
 ## 顶点缓冲布局（关键约束）
 
@@ -49,6 +82,8 @@ WebGPU 默认 `maxVertexBuffers = 8`，而顶点缓冲按"属性数据对象"（
 - 单测：`packages/feng3d/src/animators/skeleton/SkinnedMeshRenderer.spec.ts`（WGSL 结构、
   location 5–8、管线换装缓存）、`skinningVertexLayout.spec.ts`（交错后 6 个缓冲 ≤ 8、location 0–8）、
   `packages/feng3d/src/geometry/Geometry.spec.ts`（交错布局与缺失组补零）、
-  `packages/addons/test/gltfLoaderSkinAttributes.spec.ts`（JOINTS_0/1 解析）。
-- 可视：`packages/feng3d/examples/src/animator/SkinningTest.ts` 与 e2e 基线
-  `.verify/examples.spec.ts/SkinningTest.png`。
+  `packages/addons/test/gltfLoaderSkinAttributes.spec.ts`（JOINTS_0/1 解析）、
+  `packages/addons/test/gltfStage2SkinAnimation.spec.ts`（STEP / CUBICSPLINE / 权重与 accessor 错误路径）。
+- 可视：`packages/feng3d/examples/src/animator/SkinningTest.ts` 与既有 e2e 基线；
+  issue #96 阶段 2 的内联 glTF 页面为
+  `packages/feng3d/examples/src/animator/GltfSkinningAnimationTest.html`。
