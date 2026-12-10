@@ -182,7 +182,7 @@ function collectMathCounts(problems)
             source,
         },
         'math-export-class': {
-            value: matchNumber(text, /math 全树 export class（目标为 0，分批收敛中）：(\d+) 个/, 'math 全树 export class 数', problems),
+            value: matchNumber(text, /math 全树 export class（目标为 0(?:，分批收敛中)?）：(\d+) 个/, 'math 全树 export class 数', problems),
             source,
         },
         'math-target-hits': {
