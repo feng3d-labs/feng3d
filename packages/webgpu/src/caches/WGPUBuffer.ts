@@ -3,7 +3,12 @@ import { Buffer } from '../data/Buffer';
 import { ChainMap } from '../utils/ChainMap';
 import { RefCountedReactiveObject } from '../utils/GpuResourceRef';
 import { trackCreate, trackFree, addMemory } from '../utils/GPUDeviceStats';
-import { createResourcePool, ResourcePool, ResourcePoolStats } from '../utils/ResourcePool';
+import {
+    createGpuBufferPoolKey,
+    createResourcePool,
+    ResourcePool,
+    ResourcePoolStats,
+} from '../utils/ResourcePool';
 
 /**
  * WebGPU缓冲区管理器。
@@ -72,7 +77,7 @@ export class WGPUBuffer extends RefCountedReactiveObject
             console.assert(!!size && size % 4 === 0, `初始化缓冲区时必须设置缓冲区尺寸且必须为4的倍数！`);
 
             const usage = WGPUBuffer.defaultGPUBufferUsage;
-            const poolKey = `${size}|${usage}`;
+            const poolKey = createGpuBufferPoolKey({ size, usage });
 
             // 归还旧的GPU缓冲区：池化开启时入池复用，否则按原行为销毁并扣减显存
             if (gpuBuffer)
@@ -86,7 +91,7 @@ export class WGPUBuffer extends RefCountedReactiveObject
             // 的 offset/size 都要求 4 字节对齐，无法单独清理这几个字节，故这类数据不复用。
             const pool = WGPUBuffer._pool;
             const reusable = pool && data !== undefined && data.byteLength === size
-                ? pool.take(device, poolKey)
+                ? pool.tryAcquire(device, poolKey)
                 : undefined;
 
             if (reusable)
@@ -110,6 +115,7 @@ export class WGPUBuffer extends RefCountedReactiveObject
                     mappedAtCreation,
                 });
                 gpuBufferKey = poolKey;
+                pool?.recordCreate(device);
 
                 // 统计显存：只有真正新建才计一次（复用不重复计，池中驻留的早已计入）
                 addMemory(device, 'bufferMemory', size);
@@ -180,7 +186,7 @@ export class WGPUBuffer extends RefCountedReactiveObject
     {
         if (WGPUBuffer._pool && key)
         {
-            WGPUBuffer._pool.put(device, key, gpuBuffer);
+            WGPUBuffer._pool.release(device, key, gpuBuffer);
 
             return;
         }
@@ -294,8 +300,10 @@ export class WGPUBuffer extends RefCountedReactiveObject
  *
  * @param enabled 是否开启
  * @param maxIdleTotal 每个 device 允许闲置的缓冲区条数上限（默认 32；置 0 等价于关闭）
+ * @param releaseDelayFrames 归还后保留多少帧供复用（默认 2；置 0 时归还即销毁）
+ * @param maxIdlePerKey 单个规格键最多保留多少条闲置缓冲区（默认 4）
  */
-export function setGpuBufferPoolEnabled(enabled: boolean, maxIdleTotal = 32): void
+export function setGpuBufferPoolEnabled(enabled: boolean, maxIdleTotal = 32, releaseDelayFrames = 2, maxIdlePerKey = 4): void
 {
     if (!enabled || maxIdleTotal <= 0)
     {
@@ -305,7 +313,9 @@ export function setGpuBufferPoolEnabled(enabled: boolean, maxIdleTotal = 32): vo
     }
 
     WGPUBuffer._pool = createResourcePool<GPUBuffer>({
+        maxIdlePerKey,
         maxIdleTotal,
+        releaseDelayFrames,
         onDestroy: (device, gpuBuffer) =>
         {
             gpuBuffer.destroy();
@@ -324,7 +334,15 @@ export function isGpuBufferPoolEnabled(): boolean
 /** 取 GPU 缓冲区池读数（未开启时返回全 0） */
 export function getGpuBufferPoolStats(device: GPUDevice): ResourcePoolStats
 {
-    return WGPUBuffer._pool ? WGPUBuffer._pool.getStats(device) : { reused: 0, released: 0, destroyed: 0, idle: 0 };
+    return WGPUBuffer._pool
+        ? WGPUBuffer._pool.getStats(device)
+        : { hits: 0, misses: 0, creates: 0, reused: 0, released: 0, expired: 0, destroyed: 0, idle: 0 };
+}
+
+/** 推进 GPU 缓冲区池的帧时钟；应在帧提交完成后调用，超时资源会在此时真正销毁 */
+export function advanceGpuBufferPoolFrame(device: GPUDevice): void
+{
+    WGPUBuffer._pool?.advanceFrame(device);
 }
 
 /** 清空 GPU 缓冲区池（销毁全部闲置缓冲区；测试与设备丢失时用） */

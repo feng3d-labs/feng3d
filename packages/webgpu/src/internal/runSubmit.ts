@@ -1,4 +1,6 @@
 import { noMutationCount, reactive } from '@feng3d/reactivity';
+import { advanceGpuBufferPoolFrame } from '../caches/WGPUBuffer';
+import { advanceGpuTexturePoolFrame } from '../caches/WGPUTexture';
 import { CanvasContext } from '../data/CanvasContext';
 import { Submit } from '../data/Submit';
 import { flushDeferredReleases } from '../utils/GpuResourceRef';
@@ -31,6 +33,11 @@ export function runSubmit(device: GPUDevice, submit: Submit, canvasContext?: Can
         // destroyDeferredBuffers）。销毁写入的统计变化属于"数据变化的结果"，
         // 因此仍留在 noMutationCount 内，不推高按需呈现的脏标记。
         flushDeferredReleases(device);
+
+        // 资源池按提交帧推进一次：归还后先驻留 N 帧供复用，超时才真正销毁。
+        // 放在 submit / flush 之后，确保本帧命令已经不再需要这些闲置资源。
+        advanceGpuBufferPoolFrame(device);
+        advanceGpuTexturePoolFrame(device);
 
         reactive(device.queue).afterSubmit = ~~device.queue.afterSubmit + 1;
     });

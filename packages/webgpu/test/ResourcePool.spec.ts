@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { createResourcePool } from '../src/utils/ResourcePool';
+import {
+    createGpuBufferPoolKey,
+    createGpuTexturePoolKey,
+    createResourcePool,
+} from '../src/utils/ResourcePool';
 import type { PoolableResource } from '../src/utils/ResourcePool';
 
 /**
@@ -30,6 +34,149 @@ describe('GPU 资源池（issue #98）', () =>
 {
     const mkDevice = () => ({}) as GPUDevice;
 
+    it('acquire 未命中时调用注入工厂，release 后同 key acquire 复用并更新统计', () =>
+    {
+        const device = mkDevice();
+        let createdIndex = 0;
+        const pool = createResourcePool<FakeResource>({
+            create: () =>
+            {
+                createdIndex++;
+
+                return makeResource(`created-${createdIndex}`);
+            },
+        });
+
+        const first = pool.acquire(device, 'buffer|16|32');
+
+        expect(first.name).toBe('created-1');
+        expect(pool.getStats(device)).toMatchObject({
+            hits: 0,
+            misses: 1,
+            creates: 1,
+            reused: 0,
+            released: 0,
+            idle: 0,
+        });
+
+        pool.release(device, 'buffer|16|32', first);
+
+        const second = pool.acquire(device, 'buffer|16|32');
+
+        expect(second).toBe(first);
+        expect(createdIndex).toBe(1);
+        expect(pool.getStats(device)).toMatchObject({
+            hits: 1,
+            misses: 1,
+            creates: 1,
+            reused: 1,
+            released: 1,
+            idle: 0,
+        });
+    });
+
+    it('不同用途或规格 key 不复用', () =>
+    {
+        const device = mkDevice();
+        let created = 0;
+        const pool = createResourcePool<FakeResource>({
+            create: (_device, key) =>
+            {
+                created++;
+
+                return makeResource(key);
+            },
+        });
+        const first = pool.acquire(device, createGpuBufferPoolKey({ size: 16, usage: 0x20 }));
+
+        pool.release(device, createGpuBufferPoolKey({ size: 16, usage: 0x20 }), first);
+
+        const second = pool.acquire(device, createGpuBufferPoolKey({ size: 32, usage: 0x20 }));
+
+        expect(second).not.toBe(first);
+        expect(created).toBe(2);
+        expect(pool.getStats(device).reused).toBe(0);
+    });
+
+    it('release 后延迟 N 帧才销毁，延迟窗口内仍可复用', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<FakeResource>({
+            create: () => makeResource('created'),
+            releaseDelayFrames: 2,
+        });
+        const resource = pool.acquire(device, 'k');
+
+        pool.release(device, 'k', resource);
+        pool.advanceFrame(device);
+
+        expect(resource.destroyed).toBe(0);
+        expect(pool.acquire(device, 'k')).toBe(resource);
+
+        pool.release(device, 'k', resource);
+        pool.advanceFrame(device);
+
+        expect(resource.destroyed).toBe(0);
+        expect(pool.getStats(device).idle).toBe(1);
+
+        pool.advanceFrame(device);
+
+        expect(resource.destroyed).toBe(1);
+        expect(pool.getStats(device)).toMatchObject({ destroyed: 1, expired: 1, idle: 0 });
+    });
+
+    it('池满时立即按最旧优先淘汰，超时统计与销毁统计分开', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<FakeResource>({
+            create: () => makeResource('created'),
+            maxIdlePerKey: 1,
+            releaseDelayFrames: 3,
+        });
+        const first = pool.acquire(device, 'k');
+        const second = pool.acquire(device, 'k');
+
+        pool.release(device, 'k', first);
+        pool.release(device, 'k', second);
+
+        expect(first.destroyed).toBe(1);
+        expect(second.destroyed).toBe(0);
+        expect(pool.getStats(device)).toMatchObject({ idle: 1, destroyed: 1, expired: 0 });
+    });
+
+    it('Buffer/Texture key 包含用途、尺寸、格式与 usage，且 viewFormats 顺序无关', () =>
+    {
+        expect(createGpuBufferPoolKey({ size: 16, usage: 0x20 }))
+            .toBe('buffer|16|32');
+
+        const textureA = createGpuTexturePoolKey({
+            size: [4, 8, 2],
+            format: 'rgba8unorm',
+            usage: 0x11,
+            dimension: '2d',
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormats: ['rgba8unorm-srgb', 'rgba8unorm'],
+        });
+        const textureB = createGpuTexturePoolKey({
+            size: [4, 8, 2],
+            format: 'rgba8unorm',
+            usage: 0x11,
+            dimension: '2d',
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormats: ['rgba8unorm', 'rgba8unorm-srgb'],
+        });
+
+        expect(textureA).toContain('texture|4x8x2|rgba8unorm|17');
+        expect(textureA).toBe(textureB);
+        expect(textureA).not.toBe(createGpuTexturePoolKey({
+            size: [4, 8, 2],
+            format: 'bgra8unorm',
+            usage: 0x11,
+        }));
+    });
+
     it('空池 take 返回 undefined', () =>
     {
         const pool = createResourcePool<PoolableResource>();
@@ -45,10 +192,10 @@ describe('GPU 资源池（issue #98）', () =>
         const resource = makeResource('a');
 
         pool.put(device, 'k', resource);
-        expect(pool.getStats(device)).toEqual({ reused: 0, released: 1, destroyed: 0, idle: 1 });
+        expect(pool.getStats(device)).toMatchObject({ reused: 0, released: 1, destroyed: 0, idle: 1 });
 
         expect(pool.take(device, 'k')).toBe(resource);
-        expect(pool.getStats(device)).toEqual({ reused: 1, released: 1, destroyed: 0, idle: 0 });
+        expect(pool.getStats(device)).toMatchObject({ reused: 1, released: 1, destroyed: 0, idle: 0 });
         expect(resource.destroyed).toBe(0);
     });
 
@@ -160,7 +307,7 @@ describe('GPU 资源池（issue #98）', () =>
         const deviceB = mkDevice();
         const pool = createResourcePool<PoolableResource>();
 
-        expect(pool.getStats(deviceA)).toEqual({ reused: 0, released: 0, destroyed: 0, idle: 0 });
+        expect(pool.getStats(deviceA)).toMatchObject({ reused: 0, released: 0, destroyed: 0, idle: 0 });
 
         pool.put(deviceA, 'k', makeResource('a'));
 
