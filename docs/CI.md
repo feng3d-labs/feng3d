@@ -204,7 +204,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
 | `tsl` | 73.7 | 93/112 | 70.3 | 61.4 | 64.0 |
-| `feng3d` | 74.0 | 125/140 | 73.3 | 62.6 | 68.1 |
+| `feng3d` | 74.4 | 128/143 | 73.7 | 63.1 | 68.5 |
 | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
 | `polyfill` | 62.1 | 7/9 | 63.2 | 66.9 | 58.3 |
@@ -221,6 +221,11 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 > 按 §1.3.1 的维护流程用本轮实测 `--update` 同步按包地板（feng3d 四项随实测抬升）。
 > 取证：本机 `npm run test:coverage`（392 个测试文件 / 4400 用例通过 +1 skip）后跑
 > `node scripts/coverage-by-package.mjs` 生成本表读数。
+
+> **2026-12-11（issue #47 水面材质阶段 1，rebase 到最新 master 后本机实测）**：新增
+> `WaterMaterial` / TSL 水面着色器 / `waterWaves.ts` 纯函数与 23 条单测，`feng3d` 行 **74.0 → 74.4**
+> （文件 **125/140 → 128/143**，语句 73.3 → 73.7 / 分支 62.6 → 63.1 / 函数 68.1 → 68.5）；
+> 全局 **63.42 / 53.36 / 58.49 / 64.15**（语句/分支/函数/行），阈值 `52/42/45/52` 未变。
 
 > **2026-12-11（issue #42 示例浏览阶段 1 批，rebase 到 `ed3103c24` 后本机实测）**：`editor` 行 **19.4 → 20.1**
 > （文件 **94/194 → 96/197**，新增 `src/examples/examplesManifest.ts`、`src/vue-app/views/ExamplesView.ts`
