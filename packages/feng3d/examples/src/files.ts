@@ -14,6 +14,7 @@ export default {
     ],
     "gameplay": [
         "FogOfWarTest",
+        "BehaviorTreeTest",
     ],
     "material": [
         "PointMaterialTest",
