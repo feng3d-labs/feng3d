@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { navMeshBuild } from './NavMesh';
-import type { NavMesh, NavMeshGeometry } from './NavMesh';
-import { navMeshFindNearestPolygon, navMeshFindPath, navMeshGetPolygonAt } from './NavMeshQuery';
+import { navMeshBuild, navMeshFindNearestPolygon, navMeshFindPath, navMeshGetPolygonAt } from '../src';
+import type { NavMesh, NavMeshGeometry, NavMeshPolygon } from '../src';
 
 /**
  * 由单位格子拼出水平网格（相邻格子共享完全相同的边）。
@@ -27,6 +26,29 @@ function cellMesh(cells: readonly (readonly [number, number])[]): NavMeshGeometr
 }
 
 /**
+ * 构造一块沿 +Z 方向升高的斜坡（法线朝上）。
+ *
+ * @param originX 斜坡起始 X
+ * @param angleDeg 与水平面的夹角（度）
+ */
+function rampMesh(originX: number, angleDeg: number): NavMeshGeometry
+{
+    const radians = angleDeg * Math.PI / 180;
+    const sin = Math.sin(radians);
+    const cos = Math.cos(radians);
+
+    return {
+        positions: [
+            originX, 0, 0,
+            originX + 1, 0, 0,
+            originX + 1, sin, cos,
+            originX, sin, cos,
+        ],
+        indices: [0, 2, 1, 0, 3, 2],
+    };
+}
+
+/**
  * 断言路径的每一段都落在导航网格内。
  *
  * @param navMesh 导航网格
@@ -49,6 +71,43 @@ function expectPathInside(navMesh: NavMesh, path: readonly { readonly x: number,
             expect(navMeshGetPolygonAt(navMesh, point)).toBeGreaterThanOrEqual(0);
         }
     }
+}
+
+/**
+ * 构造一个「邻接表谎称相连、顶点却不共享边」的损坏导航网格，用于验证查询的防御分支。
+ */
+function corruptedNavMesh(): NavMesh
+{
+    const vertices = [
+        { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 },
+        { x: 2, y: 0, z: 0 }, { x: 3, y: 0, z: 0 }, { x: 2, y: 0, z: 1 },
+    ];
+    const polygons: NavMeshPolygon[] = [
+        {
+            index: 0,
+            vertices: [0, 2, 1],
+            neighbors: [1, -1, -1],
+            center: { x: 1 / 3, y: 0, z: 1 / 3 },
+            normal: { x: 0, y: 1, z: 0 },
+            area: 0.5,
+        },
+        {
+            index: 1,
+            vertices: [3, 5, 4],
+            neighbors: [0, -1, -1],
+            center: { x: 8 / 3, y: 0, z: 1 / 3 },
+            normal: { x: 0, y: 1, z: 0 },
+            area: 0.5,
+        },
+    ];
+
+    return {
+        vertices,
+        polygons,
+        bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 3, y: 0, z: 1 } },
+        settings: { maxSlope: 45, minArea: 1e-4, weldTolerance: 1e-4, flipNormals: false },
+        stats: { inputTriangleCount: 2, walkableTriangleCount: 2, skippedMergePlaneCount: 0 },
+    };
 }
 
 describe('navigation/NavMeshQuery', () =>
@@ -110,6 +169,22 @@ describe('navigation/NavMeshQuery', () =>
         expectPathInside(navMesh, path!.points);
     });
 
+    it('斜坡上的路径沿坡面上升（3D 长度与 Y 投影）', () =>
+    {
+        const angle = 30;
+        const tan = Math.tan(angle * Math.PI / 180);
+        const navMesh = navMeshBuild(rampMesh(0, angle))!;
+        const path = navMeshFindPath(navMesh, { x: 0.2, y: 0, z: 0.2 }, { x: 0.8, y: 0, z: 0.8 });
+
+        expect(path).not.toBeNull();
+        // 两点都在同一坡面上，3D 直线距离 = sqrt(dx² + dz² + (dz·tanθ)²)
+        expect(path!.length).toBeCloseTo(Math.hypot(0.6, 0.6, 0.6 * tan), 6);
+        for (const point of path!.points)
+        {
+            expect(point.y).toBeCloseTo(point.z * tan, 6);
+        }
+    });
+
     it('不连通的两块网格返回 null', () =>
     {
         const navMesh = navMeshBuild(cellMesh([[0, 0], [5, 0]]))!;
@@ -130,6 +205,14 @@ describe('navigation/NavMeshQuery', () =>
         // 吸附点被夹到网格边界上，且确实落在网格内
         expect(snapped!.points[0].x).toBeCloseTo(1, 6);
         expect(navMeshGetPolygonAt(navMesh, snapped!.points[0])).toBeGreaterThanOrEqual(0);
+    });
+
+    it('邻接表与实际顶点不一致时返回 null（不退化成穿墙直线）', () =>
+    {
+        const navMesh = corruptedNavMesh();
+        const path = navMeshFindPath(navMesh, { x: 0.2, y: 0, z: 0.2 }, { x: 2.2, y: 0, z: 0.2 });
+
+        expect(path).toBeNull();
     });
 
     it('定位与最近多边形查询', () =>

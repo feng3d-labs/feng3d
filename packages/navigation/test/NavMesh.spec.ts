@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { navMeshBuild } from './NavMesh';
-import type { NavMeshGeometry } from './NavMesh';
+import { describe, expect, it, vi } from 'vitest';
+import { navMeshBuild } from '../src';
+import type { NavMeshGeometry } from '../src';
 
 /**
  * 由单位格子拼出水平网格：相邻格子共享完全相同的边，用于验证焊接与邻接。
@@ -28,7 +28,7 @@ function cellMesh(cells: readonly (readonly [number, number])[], size = 1): NavM
 }
 
 /**
- * 构造一块沿 +Z 方向升高的斜坡（法线朝上），用于验证坡度筛选。
+ * 构造一块沿 +Z 方向升高的斜坡（法线朝上），用于验证坡度筛选与坡面投影。
  *
  * @param originX 斜坡起始 X
  * @param angleDeg 与水平面的夹角（度）
@@ -50,6 +50,28 @@ function rampMesh(originX: number, angleDeg: number): NavMeshGeometry
     };
 }
 
+/**
+ * 构造同一平面上互不共享顶点的三角形，用于验证合并上限的降级行为。
+ *
+ * @param triangleCount 三角形数量
+ */
+function manyTrianglesMesh(triangleCount: number): NavMeshGeometry
+{
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i < triangleCount; i++)
+    {
+        const base = positions.length / 3;
+        const x = (i % 100) * 2;
+        const z = Math.floor(i / 100) * 2;
+        // 法线 +Y：顶点顺序为 v0、v2、v1
+        positions.push(x, 0, z, x + 1, 0, z, x, 0, z + 1);
+        indices.push(base, base + 2, base + 1);
+    }
+
+    return { positions, indices };
+}
+
 describe('navigation/NavMeshBuild', () =>
 {
     it('把两个三角形合并成一个凸多边形', () =>
@@ -66,6 +88,11 @@ describe('navigation/NavMeshBuild', () =>
         expect(navMesh!.polygons[0].neighbors).toEqual([-1, -1, -1, -1]);
         expect(navMesh!.bounds.min).toEqual({ x: 0, y: 0, z: 0 });
         expect(navMesh!.bounds.max).toEqual({ x: 1, y: 0, z: 1 });
+        expect(navMesh!.stats).toEqual({
+            inputTriangleCount: 2,
+            walkableTriangleCount: 2,
+            skippedMergePlaneCount: 0,
+        });
     });
 
     it('把同平面的格子合并为尽量少的多边形（面积守恒）', () =>
@@ -110,7 +137,7 @@ describe('navigation/NavMeshBuild', () =>
         expect(navMeshBuild(rampMesh(0, 30), { maxSlope: 20 })).toBeNull();
     });
 
-    it('忽略背面朝下的三角形', () =>
+    it('反向环绕的面默认剔除，flipNormals 时翻转后可用', () =>
     {
         const geometry = cellMesh([[0, 0]]);
         // 反转环绕方向 → 法线朝 -Y
@@ -119,7 +146,13 @@ describe('navigation/NavMeshBuild', () =>
             indices: [0, 1, 2, 0, 2, 3],
         };
 
+        // 默认只接受朝上的面；反向环绕的模型需要显式开启 flipNormals
         expect(navMeshBuild(reversed)).toBeNull();
+        const flipped = navMeshBuild(reversed, { flipNormals: true });
+        expect(flipped).not.toBeNull();
+        expect(flipped!.polygons.length).toBe(1);
+        expect(flipped!.polygons[0].normal.y).toBeCloseTo(1, 6);
+        expect(flipped!.polygons[0].area).toBeCloseTo(1, 6);
     });
 
     it('面积小于 minArea 的多边形被丢弃', () =>
@@ -152,5 +185,26 @@ describe('navigation/NavMeshBuild', () =>
         expect(navMesh).not.toBeNull();
         expect(navMesh!.polygons.length).toBe(1);
         expect(navMesh!.polygons[0].vertices.length).toBe(4);
+    });
+
+    it('同一平面超过合并上限时告警降级，但仍返回合法网格', () =>
+    {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        try
+        {
+            const navMesh = navMeshBuild(manyTrianglesMesh(4001));
+            expect(navMesh).not.toBeNull();
+            expect(navMesh!.stats.inputTriangleCount).toBe(4001);
+            expect(navMesh!.stats.walkableTriangleCount).toBe(4001);
+            expect(navMesh!.stats.skippedMergePlaneCount).toBe(1);
+            // 跳过合并后每个三角形就是一个多边形
+            expect(navMesh!.polygons.length).toBe(4001);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0][0])).toContain('超过合并上限');
+        }
+        finally
+        {
+            warn.mockRestore();
+        }
     });
 });

@@ -23,6 +23,14 @@ export interface NavMeshBuildSettings
     readonly minArea?: number;
     /** 顶点焊接容差（世界单位），默认 1e-4；设为 0 时按精确坐标焊接。 */
     readonly weldTolerance?: number;
+    /**
+     * 是否把法线朝下的三角形翻转为朝上的可行走面。
+     *
+     * 默认 `false`：只接受朝上的面（背面 / 天花板被剔除）。
+     * 设为 `true` 可兼容反向环绕的导入模型——此时会同时翻转三角形顶点顺序，保证多边形
+     * 仍按法线方向逆时针环绕。坡度判定本身始终用 `|normal.y|`，与环绕方向无关。
+     */
+    readonly flipNormals?: boolean;
 }
 
 /** 实际生效的构建参数（默认值已填充）。 */
@@ -31,7 +39,8 @@ export type ResolvedNavMeshBuildSettings = Required<NavMeshBuildSettings>;
 /**
  * 输入网格（与 `Geometry` 的顶点 / 索引数据同形）。
  *
- * 三角形顶点需按「法线朝上」的方向环绕（右手定则）；反向环绕的三角形会被视为背面而剔除。
+ * 默认按「法线朝上」的环绕方向解释三角形；反向环绕的模型可设置
+ * {@link NavMeshBuildSettings.flipNormals} 为 `true` 来自动翻转。
  */
 export interface NavMeshGeometry
 {
@@ -70,6 +79,17 @@ export interface NavMeshPolygon
     readonly area: number;
 }
 
+/** 生成统计（用于诊断，不参与寻路）。 */
+export interface NavMeshStats
+{
+    /** 输入三角形总数（`indices.length / 3`，含无效三角形）。 */
+    readonly inputTriangleCount: number;
+    /** 通过坡度与朝向筛选的三角形数量。 */
+    readonly walkableTriangleCount: number;
+    /** 因超过合并上限而被跳过合并的平面分组数量。 */
+    readonly skippedMergePlaneCount: number;
+}
+
 /** 导航网格（纯数据，可作为运行时只读结果保存或序列化）。 */
 export interface NavMesh
 {
@@ -81,6 +101,8 @@ export interface NavMesh
     readonly bounds: NavMeshBounds;
     /** 实际生效的构建参数。 */
     readonly settings: ResolvedNavMeshBuildSettings;
+    /** 生成统计。 */
+    readonly stats: NavMeshStats;
 }
 
 /**
@@ -133,6 +155,7 @@ export function navMeshBuild(geometry: NavMeshGeometry, settings: NavMeshBuildSe
     const vertices = welded.vertices;
     const indexMap = welded.indexMap;
     const minCosSlope = Math.cos(resolved.maxSlope * MATHF_DEG2RAD);
+    let walkableTriangleCount = 0;
 
     // 按平面分组：只有同平面的相邻三角形才允许合并（合并结果必须保持平面）。
     const groups = new Map<string, WorkingPolygon[]>();
@@ -154,13 +177,24 @@ export function navMeshBuild(geometry: NavMeshGeometry, settings: NavMeshBuildSe
         if (crossLength < 1e-12) continue;
 
         const normal = vec3ScaleNumber(cross, 1 / crossLength);
-        // 背面（法线朝下）与过陡的斜面都不参与寻路
-        if (normal.y < minCosSlope) continue;
+        // 坡度始终用 |normal.y| 判定，与三角形环绕方向无关
+        if (Math.abs(normal.y) < minCosSlope) continue;
 
-        const key = planeKey(normal, vec3Dot(normal, pa));
+        // 朝向由 normal.y 符号判定：向下的面默认视为背面；flipNormals 时翻转为朝上
+        let loop: number[] = [a, b, c];
+        let upNormal = normal;
+        if (normal.y < 0)
+        {
+            if (!resolved.flipNormals) continue;
+            upNormal = { x: -normal.x, y: -normal.y, z: -normal.z };
+            loop = [a, c, b];
+        }
+        walkableTriangleCount++;
+
+        const key = planeKey(upNormal, vec3Dot(upNormal, pa));
         const polygon: WorkingPolygon = {
-            vertices: [a, b, c],
-            normal,
+            vertices: loop,
+            normal: upNormal,
             area: 0.5 * crossLength,
         };
         const group = groups.get(key);
@@ -168,11 +202,18 @@ export function navMeshBuild(geometry: NavMeshGeometry, settings: NavMeshBuildSe
         else groups.set(key, [polygon]);
     }
 
+    let skippedMergePlaneCount = 0;
     const workingPolygons: WorkingPolygon[] = [];
     groups.forEach((group) =>
     {
         if (group.length > MAX_MERGE_TRIANGLES)
         {
+            skippedMergePlaneCount++;
+            // 不静默降级：保留三角形级多边形仍是合法导航网格，但调用方需要知道这次没有简化
+            console.warn(
+                `[navigation] 同一平面有 ${group.length} 个三角形，超过合并上限 ${MAX_MERGE_TRIANGLES}；`
+                + '本次保留三角形级多边形（仍可寻路，但未做简化）。可减少单个平面的三角形数，或等待阶段 2 的 tile 化。',
+            );
             group.forEach((polygon) => workingPolygons.push(polygon));
             return;
         }
@@ -182,7 +223,11 @@ export function navMeshBuild(geometry: NavMeshGeometry, settings: NavMeshBuildSe
     const keptPolygons = workingPolygons.filter((polygon) => polygon.area >= resolved.minArea);
     if (keptPolygons.length === 0) return null;
 
-    return createNavMesh(keptPolygons, vertices, resolved);
+    return createNavMesh(keptPolygons, vertices, resolved, {
+        inputTriangleCount: indices.length / 3,
+        walkableTriangleCount,
+        skippedMergePlaneCount,
+    });
 }
 
 /** 默认构建参数。 */
@@ -190,6 +235,7 @@ export const DEFAULT_NAV_MESH_BUILD_SETTINGS: ResolvedNavMeshBuildSettings = {
     maxSlope: 45,
     minArea: 1e-4,
     weldTolerance: 1e-4,
+    flipNormals: false,
 };
 
 /**
@@ -204,6 +250,7 @@ function resolveSettings(settings: NavMeshBuildSettings): ResolvedNavMeshBuildSe
         maxSlope: settings.maxSlope ?? DEFAULT_NAV_MESH_BUILD_SETTINGS.maxSlope,
         minArea: settings.minArea ?? DEFAULT_NAV_MESH_BUILD_SETTINGS.minArea,
         weldTolerance: settings.weldTolerance ?? DEFAULT_NAV_MESH_BUILD_SETTINGS.weldTolerance,
+        flipNormals: settings.flipNormals ?? DEFAULT_NAV_MESH_BUILD_SETTINGS.flipNormals,
     };
     if (!Number.isFinite(resolved.maxSlope) || resolved.maxSlope < 0 || resolved.maxSlope > 90) return null;
     if (!Number.isFinite(resolved.minArea) || resolved.minArea < 0) return null;
@@ -485,11 +532,13 @@ function polygonArea(loop: readonly number[], vertices: readonly Vector3Like[]):
  * @param polygons 最终保留的多边形
  * @param vertices 焊接后的顶点表
  * @param settings 生效参数
+ * @param stats 生成统计
  */
 function createNavMesh(
     polygons: readonly WorkingPolygon[],
     vertices: readonly Vector3Like[],
     settings: ResolvedNavMeshBuildSettings,
+    stats: NavMeshStats,
 ): NavMesh
 {
     const vertexRemap = new Map<number, number>();
@@ -532,6 +581,7 @@ function createNavMesh(
         polygons: meshPolygons,
         bounds: boundsOf(meshVertices),
         settings,
+        stats,
     };
 }
 
