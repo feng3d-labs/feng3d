@@ -11,29 +11,29 @@
  * 所以本判据的**终极目标是 math 全树 `export class` 为 0**——但仍是**分批收敛**：
  * 每批扩一次名单、`--update` 收紧一次基线，**不是**一次改成「所有 `export class`」（理由见下）。
  *
- * 判据名单分三组（**27 个**）：
+ * 判据名单分四组（**33 个**）：
  *
  * - **阶段 C1**：第一批「数值 / 几何类型」**19 个**；
  * - **渐变族**：`Gradient` / `MinMaxGradient` **2 个**（issue #134 收尾批落地）；
  * - **批 A「纯 static 工具容器」**：`Mathf` / `Time` / `ShapeUtils` / `Interpolations` /
  *   `HighFunction` / `EquationSolving` **6 个**（本批新增，见同文 §11.18）——
- *   它们无继承、无多态分发，转换方式就是「`static` 方法 → 模块级纯函数」，所以先做。
+ *   它们无继承、无多态分发，转换方式就是「`static` 方法 → 模块级纯函数」，所以先做；
+ * - **批 B「曲线族」**：`AnimationCurve` / `AnimationCurveVector3` / `MinMaxCurve` /
+ *   `MinMaxCurveVector3` / `BezierCurve` **5 个**（同文 §11.19）；
+ * - **批 C「Bezier 合并」**：`Bezier` **1 个**（本批新增，见同文 §11.20）——
+ *   它和 `bezierCurve*` 曾是**逐方法重复的两份实现**，合并成一份 `bezier/bezier.ts` 后
+ *   class 删除，只剩纯函数 `bezier*` + 兼容对象 `bezier` + 类型别名 `Bezier`。
  *
- * ## 为什么判据是「显式写死的 27 个名字」而不是「所有 export class」
+ * ## 为什么判据是「显式写死的 33 个名字」而不是「所有 export class」
  *
- * 实测（批 A 收尾）`packages/math/src` 里剩 **23 个 `export class`**：
+ * 实测（批 C 收尾）`packages/math/src` 里剩 **17 个 `export class`**：
  *
- * - **16 个**是 `shape/` 的继承树与曲线族（`shape/core` 的 `Curve<T>` 基类 / `CurvePath` / `Font` /
+ * - **16 个**是 `shape/` 的继承树（`shape/core` 的 `Curve<T>` 基类 / `CurvePath` / `Font` /
  *   `Path2` / `Shape2` / `ShapePath2` + `shape/curves` 的 10 个 `extends Curve<T>` 的子类）——
  *   纯函数形态需要「tagged union + 分发」或保留继承，**改造性质与前面几批不同**（同文 §8 划界）；
- * - **4 个**是 `curve/` 的 `AnimationCurve` / `AnimationCurveVector3` / `MinMaxCurve` /
- *   `MinMaxCurveVector3`（依赖链要先理清）；
- * - **2 个**是 `bezier/Bezier` 与 `curve/BezierCurve`——**逐方法重复的两份实现**
- *   （`packages/feng3d/test/bezierConsistency.spec.ts` 专门钉住它们行为一致），
- *   去 class 化是**把它们合并成一份的唯一窗口**，要单列一批；
  * - **1 个**是 `src/Noise`（有实例状态，形态要先定）。
  *
- * 所以「所有 `export class`」当判据会**一次误伤这 23 个**、门禁第一天就是红的。
+ * 所以「所有 `export class`」当判据会**一次误伤这 17 个**、门禁第一天就是红的。
  * 名单显式写在这里是**有意的**：每删掉一批就 `--update` 收紧一次基线，
  * **`entries` 归零即「math 全树再无 `export class`」——那是本方案的终点**。
  *
@@ -114,7 +114,9 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', 'lib', '.git', 'tmp']);
  *   转换方式都是「`static` / 无状态实例方法 → 模块级纯函数」（同文 §11.18）；
  * - 批 B「曲线族」（5 个）：`AnimationCurve` / `AnimationCurveVector3` / `MinMaxCurve` /
  *   `MinMaxCurveVector3` / `BezierCurve`——数据容器 + 取值函数（`BezierCurve` 是无状态实例方法），
- *   已按「接口 + 纯函数 + 默认工厂」转换，粒子模块与编辑器曲线编辑器的调用点同步迁移。
+ *   已按「接口 + 纯函数 + 默认工厂」转换，粒子模块与编辑器曲线编辑器的调用点同步迁移；
+ * - 批 C「Bezier 合并」（1 个）：`Bezier`——与 `BezierCurve` 逐方法重复的那一份，
+ *   合并进 `bezier/bezier.ts` 后 class 删除，调用点改用 `bezier*` 函数 / `bezier` 兼容对象。
  */
 const TARGET_TYPES = [
     // 向量 / 旋转 / 矩阵
@@ -130,6 +132,8 @@ const TARGET_TYPES = [
     'Mathf', 'Time', 'ShapeUtils', 'Interpolations', 'HighFunction', 'EquationSolving',
     // 批 B：曲线族（数据容器 + 取值函数；脚本内注释见上）
     'AnimationCurve', 'AnimationCurveVector3', 'MinMaxCurve', 'MinMaxCurveVector3', 'BezierCurve',
+    // 批 C：Bezier 合并（与 BezierCurve 逐方法重复的那一份）
+    'Bezier',
 ];
 
 const args = process.argv.slice(2);
@@ -280,7 +284,7 @@ if (list)
 if (update)
 {
     const baseline = {
-        note: `math 全树去 class 的存量基线（C1 建立、每批删完就收紧一次）：packages/math/src 里「目标类型」的 export class 位置与个数。判据名单写死在 scripts/check-math-no-class.mjs 的 TARGET_TYPES（${TARGET_TYPES.length} 个名字 = 阶段 C1 的 19 个 + 渐变族 2 个 + 批 A 的 6 个纯 static 工具容器）——刻意不用「所有 export class」当判据，因为 math 全树还剩 ${allTotal} 个 export class，其中 ${outside.length} 个（曲线 / 形状继承树、Noise、curve/ 家族、Bezier 重复对）要按批推进。**终极目标是 entries 归零（math 全树无 export class）**，分批收敛。键是「相对路径::类型名」，值是出现次数：不含行号（行号会随无关改动漂移导致误报），但保留次数（否则同文件同类型新增第二处会被漏掉）。新增即失败；每删掉一批就重跑 --update 收紧基线。`,
+        note: `math 全树去 class 的存量基线（C1 建立、每批删完就收紧一次）：packages/math/src 里「目标类型」的 export class 位置与个数。判据名单写死在 scripts/check-math-no-class.mjs 的 TARGET_TYPES（${TARGET_TYPES.length} 个名字 = 阶段 C1 的 19 个 + 渐变族 2 个 + 批 A 的 6 个纯 static 工具容器 + 批 B 的 5 个曲线族 + 批 C 的 1 个 Bezier）——刻意不用「所有 export class」当判据，因为 math 全树还剩 ${allTotal} 个 export class，其中 ${outside.length} 个（形状继承树、Noise）要按批推进。**终极目标是 entries 归零（math 全树无 export class）**，分批收敛。键是「相对路径::类型名」，值是出现次数：不含行号（行号会随无关改动漂移导致误报），但保留次数（否则同文件同类型新增第二处会被漏掉）。新增即失败；每删掉一批就重跑 --update 收紧基线。`,
         entries: Object.fromEntries([...counts].sort((a, b) => a[0].localeCompare(b[0]))),
     };
 
