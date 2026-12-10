@@ -10,6 +10,7 @@ export default {
         "ScriptTest",
         "PrefabTest",
         "RefTest",
+        "TaskSchedulerTest",
     ],
     "gameplay": [
         "FogOfWarTest",
