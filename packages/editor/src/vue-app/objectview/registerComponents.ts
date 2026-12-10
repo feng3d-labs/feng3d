@@ -3,6 +3,13 @@ import type { AttributeViewInfo } from 'feng3d';
 import { createOAVComponent } from './utils/createOAVComponent';
 import { createOBVComponent } from './utils/createOBVComponent';
 import { createOVComponent } from './utils/createOVComponent';
+import {
+    getUserTransformStep,
+    isObject3DTransformField,
+    loadObjectViewSettings,
+    resolveStepParams,
+    type TransformField,
+} from '../../configs/objectViewSettings';
 
 // 导入 OV 组件
 import OVDefaultVue from './ov/OVDefault.vue';
@@ -84,6 +91,34 @@ function getComponentParam<T>(info: AttributeViewInfo): T | undefined
 }
 
 /**
+ * 计算数字类控件的最终步长。
+ *
+ * 只有 `Object3D` 的变换字段会被用户设置覆盖（issue #120）：
+ *
+ * ```
+ * 用户设置  >  schema 配置值（objectViewSchema.ts）  >  控件默认值（0.001）
+ * ```
+ *
+ * 合并规则集中在 `configs/objectViewSettings.ts` 的 `resolveStepParams`，这里只负责
+ * "这块控件是不是变换字段"的判断与读取设置。
+ *
+ * @param info 属性视图信息
+ * @param param schema 配置里的控件参数
+ */
+function getStepParams(info: AttributeViewInfo, param: OAVNumberComponentParam | undefined): { step: number; stepDownup: number }
+{
+    if (!isObject3DTransformField(info.owner, info.name))
+    {
+        return { step: param?.step || 0.001, stepDownup: param?.stepDownup || 0.001 };
+    }
+
+    const settings = loadObjectViewSettings();
+    const userStep = getUserTransformStep(settings, info.name as TransformField);
+
+    return resolveStepParams(param, userStep);
+}
+
+/**
  * 注册所有 Vue 版本的 objectview 组件
  */
 export function registerObjectViewComponents()
@@ -124,14 +159,15 @@ export function registerObjectViewComponents()
     /** 数字属性视图 - 数字输入 */
     createOAVComponent('OAVNumber', OAVNumberVue, (info) => {
         const param = getComponentParam<OAVNumberComponentParam>(info);
+        const stepParams = getStepParams(info, param);
 
         return {
             name: info.name,
             owner: info.owner,
             editable: info.editable,
             attributeViewInfo: info,
-            step: param?.step || 0.001,
-            stepDownup: param?.stepDownup || 0.001,
+            step: stepParams.step,
+            stepDownup: stepParams.stepDownup,
             minValue: param?.minValue,
             maxValue: param?.maxValue,
         };
@@ -173,14 +209,15 @@ export function registerObjectViewComponents()
     /** Vector3 属性视图 - 三维向量输入 */
     createOAVComponent('OAVVector3', OAVVector3Vue, (info) => {
         const param = getComponentParam<OAVNumberComponentParam>(info);
+        const stepParams = getStepParams(info, param);
 
         return {
             name: info.name,
             owner: info.owner,
             editable: info.editable,
             attributeViewInfo: info,
-            step: param?.step || 0.001,
-            stepDownup: param?.stepDownup || 0.001,
+            step: stepParams.step,
+            stepDownup: stepParams.stepDownup,
             minValue: param?.minValue,
             maxValue: param?.maxValue,
         };
@@ -189,14 +226,15 @@ export function registerObjectViewComponents()
     /** Vector4 属性视图 - 四维向量输入 */
     createOAVComponent('OAVVector4', OAVVector4Vue, (info) => {
         const param = getComponentParam<OAVNumberComponentParam>(info);
+        const stepParams = getStepParams(info, param);
 
         return {
             name: info.name,
             owner: info.owner,
             editable: info.editable,
             attributeViewInfo: info,
-            step: param?.step || 0.001,
-            stepDownup: param?.stepDownup || 0.001,
+            step: stepParams.step,
+            stepDownup: stepParams.stepDownup,
             minValue: param?.minValue,
             maxValue: param?.maxValue,
         };

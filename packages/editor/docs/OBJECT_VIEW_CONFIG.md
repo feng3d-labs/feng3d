@@ -174,6 +174,43 @@ Element Plus 的浮层（枚举下拉、取色器面板）另在 `styles/element
 
 ---
 
+## 设置模式：用户可调的变换控件幅度（issue #120）
+
+问题现场：变换控件的默认步长是 `0.001`，旋转单位又是**弧度**——拖一次只动 `0.057°`，
+调旋转非常费劲。schema 配置已经把默认值调大（位置 `0.1`、旋转 `0.01`、缩放 `0.1`），
+但不同项目、不同操作习惯需要自己调，所以再增加一层**用户设置**。
+
+**入口**：标题栏齿轮 → 设置 → **ObjectView 设置 → 变换控件幅度**。三个输入分别对应
+`position` / `rotation` / `scale` 的步长；右侧「恢复默认」清掉用户覆盖。
+
+### 覆盖优先级（`extends` 合并）
+
+每一项的有效步长按顺序取第一个**合法**值：
+
+```
+用户设置  >  schema 配置值（objectViewSchema.ts）  >  控件默认值（0.001）
+```
+
+实现是对象展开 `{ ...默认, ...schema, ...用户 }`——后写覆盖先写，用户设置相当于
+"extends" 掉下层默认值（`configs/objectViewSettings.ts` 的 `resolveStepParams`）。
+
+### 持久化与校验
+
+| 项 | 值 |
+|---|---|
+| 存储 | `localStorage['feng3d-editor.object-view-settings']`（与主题 / 语言同一套机制） |
+| 结构 | `{ "transformStep": { "position"?: number, "rotation"?: number, "scale"?: number } }` |
+| 合法范围 | 有限数值且 `0.0001 <= step <= 100` |
+| 非法值 | 保存和读取时都丢弃，回退到下一优先级（schema → 默认），不会把 `NaN` 写进控件 |
+
+设置只在创建控件时读取（`registerComponents.ts` 的 `getStepParams`），因此保存后面板需要重建——
+设置面板统一发既有的 `inspector.update` 事件让检查器重绘，不新增机制。
+
+用户设置只对 **`Object3D` 的 `position` / `rotation` / `scale`** 生效：其它类型也可能有叫
+`position` 的字段，不能按名字一刀切。
+
+---
+
 ## 相关文件
 
 | 文件 | 作用 |
@@ -182,6 +219,8 @@ Element Plus 的浮层（枚举下拉、取色器面板）另在 `styles/element
 | `src/vue-app/objectview/generated/dataTypeSchema.ts` | 生成的描述表（56 个类型 / 328 个字段） |
 | `src/vue-app/objectview/dataTypeSchema.ts` | 描述表的类型定义与注册入口 |
 | `src/configs/objectViewSchema.ts` | **人工配置**（分组 / 显示名 / 范围 / 视图） |
+| `src/configs/objectViewSettings.ts` | **用户设置**（变换控件幅度）：localStorage、校验回退、与 schema 的合并（issue #120） |
+| `src/vue-app/components/SettingsDialog.vue` | 设置面板入口（主题 / 语言 / ObjectView 幅度 / AI 桥接 / 插件） |
 | `src/plugins/builtinObjectView.ts` | 属性面板插件的**清单**：默认视图、类型→控件、描述表、人工配置（issue #170 前是 `src/configs/ObjectViewConfig.ts` 的模块顶层调用） |
 | `src/plugins/install.ts` | 把清单落到 `objectview` 单例的唯一一处（`applyPluginContributions`） |
 | `src/vue-app/objectview/utils/createWriteBridge.ts` | 面板写入 → 引擎响应式的桥（§11.3） |
@@ -190,4 +229,5 @@ Element Plus 的浮层（枚举下拉、取色器面板）另在 `styles/element
 单元测试：`packages/objectview/test/fieldDiscovery.spec.ts`（发现与合并）、
 `packages/editor/test/objectViewSchema.spec.ts`（配置体检）、
 `packages/editor/test/dataTypeSchemaGenerated.spec.ts`（产物不变量）、
-`packages/editor/test/objectviewWriteBridge.spec.ts`（写入契约）。
+`packages/editor/test/objectviewWriteBridge.spec.ts`（写入契约）、
+`packages/editor/test/objectViewSettings.spec.ts`（设置读写 / 非法值回退 / 覆盖优先级 / step 生效）。
