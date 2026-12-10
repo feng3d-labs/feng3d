@@ -5,7 +5,7 @@
 >
 > **统计口径**：`packages/**` 下的 `.ts` 源码；排除 `*.spec.ts`、`test/`、`dist/`、`node_modules/`、`.d.ts`，
 > 并排除注释与 `function effect(...)` / 方法声明行。
-> **统计时点**：2026-10-05，全仓库 66 处 `effect()` 调用（36 个文件）。
+> **统计时点**：2026-12-11，全仓库 69 处 `effect()` 调用（38 个文件）。
 >
 > **机器校验**：`node scripts/check-effect-inventory.mjs`（已进 CI 门禁）。下表与代码不一致即失败——
 > 这样清单不会再悄悄腐化（issue #79：旧清单停在 30 处，实际早已增长且个别条目写错）。
@@ -21,6 +21,8 @@
 | `packages/feng3d/src/materials/ParticleMaterial.ts` | 2 | 过渡 | blend / depthWrite → pipeline 派生字段可 computed 化（与 TextureMaterial 同款过渡 effect） |
 | `packages/feng3d/src/materials/StandardMaterial.ts` | 2 | 边界 | onLoadCompleted 一次性回调通知（触发后立即 pause） |
 | `packages/feng3d/src/materials/TextureMaterial.ts` | 2 | 边界 | 同上 |
+| `packages/feng3d/src/materials/ToonMaterial.ts` | 2 | 过渡 | cullFace / depthWrite → pipeline 派生字段可 computed 化（与 StandardMaterial 同款过渡 effect） |
+| `packages/feng3d/src/materials/ToonOutlineMaterial.ts` | 1 | 过渡 | depthWrite → pipeline 派生字段可 computed 化 |
 | `packages/feng3d/src/core/Mouse3DManager.ts` | 1 | 边界 | DOM 指针状态同步（若可纯数据派生应改 computed） |
 | `packages/feng3d/src/core/Entity.ts` | 1 | 过渡 | 组件自动初始化（数据 → 数据的同步写） |
 | `packages/feng3d/src/core/Container.ts` | 1 | 过渡 | children → parent 同步 |
@@ -51,7 +53,7 @@
 | `packages/ui/src/core/Transform2D.ts` | 6 | 过渡 | Transform2D ↔ TransformLayout / Object3D 变换的字段镜像（数据 → 数据同步，复刻原 `watcher.bind`） |
 | `packages/ui/src/Text.ts` | 2 | 过渡 | 文本/样式变化 → 重绘失效标志（复刻原两处 `watcher.watch`；样式内部字段仍由 `TextStyle` 的 `changed` 事件通知） |
 | `packages/ui/src/Button.ts` | 1 | 过渡 | 按钮状态变化 → 状态重建标志（复刻原 `watcher.watch(this, 'state', …)`） |
-| **合计** | **64** | | 35 个文件 |
+| **合计** | **69** | | 38 个文件 |
 <!-- EFFECT_INVENTORY:END -->
 
 ## 引擎核心渲染路径
