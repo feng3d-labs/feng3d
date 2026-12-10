@@ -198,7 +198,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
-| `feng3d` | 70.3 | 118/133 | 69.7 | 58.4 | 63.7 |
+| `feng3d` | 70.4 | 118/133 | 69.8 | 58.6 | 64.2 |
 | `polyfill` | 62.4 | 7/9 | 63.5 | 67.5 | 58.3 |
 | `tsl` | 73.4 | 92/112 | 70.0 | 60.9 | 63.4 |
 | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
@@ -207,6 +207,15 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
 | `webgpu` | 39.6 | 65/137 | 39.9 | 33.1 | 46.4 |
 | `editor` | 19.4 | 94/194 | 19.5 | 16.0 | 17.8 |
+
+> **2026-12-11（issue #99 Floating Origin 阶段 1 验收批，PR #1009，rebase 到最新 master 后本机实测）**：
+> 本批新增 `packages/feng3d/src/core/eyeRelative.spec.ts` 的 2 个 f32 上传统计量化用例与
+> `packages/feng3d/src/render/eyeRelativeRender.spec.ts` 的 6 个接入层映射契约用例，
+> `feng3d` 行 **70.3 → 70.4**（文件 **118/133** 不变；语句 69.7 → 69.8、分支 58.4 → 58.6、
+> 函数 63.7 → 64.2）。基线取 master 上 #128 渲染批处理批的读数（70.3 / 118/133）；
+> 本批只改 `packages/feng3d` 的测试与文档，其它包读数由同一轮 `npm run test:coverage` 复测、
+> 在容差内一致；阈值 `52/42/45/52` 未变。取证：本机 `npm run test:coverage`
+> （378 个测试文件 / 4168 用例通过）后跑 `node scripts/coverage-by-package.mjs` 生成本表读数。
 
 > **2026-12-11（issue #128 渲染批处理阶段 1，rebase 到 `5cc95a916` 后本机实测）**：新增
 > `packages/feng3d/src/render/batch/RenderBatch.ts` 与 9 条纯逻辑用例；
