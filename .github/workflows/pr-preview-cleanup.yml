@@ -1,0 +1,181 @@
+# PR 预览清理（回收 feng3d-previews 仓库 gh-pages 上的 preview/pr-<号>/）
+#
+# ## 三种触发
+#
+#   * `pull_request` types: [closed] —— PR 关闭（合并或放弃）时**立即**删除该 PR 的预览目录；
+#   * `schedule`（每天 03:00 UTC）——兜底清理 `meta.json.builtAt` 超过 7 天的预览目录，
+#     防「关闭事件丢了 / 事件跑失败」的漏网；
+#   * `workflow_dispatch` —— 手动触发，输入 `dry_run`（**默认 true，只列不删**）与 `max_age_days`。
+#
+# ## 安全
+#
+#   * 只处理 `preview/` 的直属子目录：`preview/` 之外（根 README / index.html / .nojekyll）一律不动；
+#   * 定时模式对 `meta.json` 缺失或 builtAt 不可解析的目录**保留**并告警（宁可漏删，不可错删），
+#     因此没有 meta.json 的人工目录不会被误删；
+#   * 推送用 deploy key（SSH）：secret `PREVIEWS_SSH_KEY` 由 `webfactory/ssh-agent` 加载，
+#     remote 是 `git@github.com:feng3d-labs/feng3d-previews.git`；不打印密钥、不写凭据文件。
+#   * PR 关闭触发的清理，脚本代码从 **master** 检出（不是 PR head）——已关闭的 PR 分支代码
+#     不应在持有预览站写权限的作业里执行。
+#
+# 清理判据本身在 `scripts/preview-cleanup.mjs`（可本地 `--dry-run` 干跑），
+# 单测见 `scripts/test/previewCleanup.spec.ts`。本工作流只负责「检出 gh-pages → 调脚本 → 提交推送」。
+
+name: PR preview cleanup
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    # 每天 03:00 UTC（北京时间 11:00）：与 preview 发布错开
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只列出将删除的目录，不实际删除'
+        type: boolean
+        default: true
+      max_age_days:
+        description: '过期天数（仅定时 / 手动清理使用；需 ≥ 1）'
+        type: number
+        default: 7
+
+# 清理作业之间不并发：都写同一个 gh-pages 分支
+concurrency:
+  group: pr-preview-cleanup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    name: 清理 PR 预览
+    # fork PR 从未发布预览（pr-preview 对 fork 直接 skip），关闭时无需清理
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      # 手动触发默认 dry-run；关闭 / 定时触发一律真删
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      MAX_AGE_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.max_age_days || 7 }}
+    steps:
+      - name: 校验 PREVIEWS_SSH_KEY
+        env:
+          SSH_KEY: ${{ secrets.PREVIEWS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SSH_KEY:-}" ]; then
+            echo "::error title=缺少 PREVIEWS_SSH_KEY::清理 PR 预览需要 secrets.PREVIEWS_SSH_KEY（与 feng3d-labs/feng3d-previews 的 deploy key 配对的 SSH 私钥）。"
+            {
+              echo "### ❌ 无法清理 PR 预览：缺少 \`PREVIEWS_SSH_KEY\`"
+              echo ""
+              echo "需要在仓库 **Settings → Secrets and variables → Actions** 配置 \`PREVIEWS_SSH_KEY\`"
+              echo "（与 \`feng3d-labs/feng3d-previews\` 仓库里勾选 Allow write access 的 deploy key 配对）。"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          # 固定用 master 的清理脚本：PR 已关闭，不执行该 PR 分支上的代码
+          ref: master
+
+      - name: 加载预览站 deploy key（SSH）
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PREVIEWS_SSH_KEY }}
+
+      - name: 信任 github.com 主机指纹
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+      - name: 检出预览站最新 gh-pages
+        run: |
+          set -euo pipefail
+          rm -rf _previews
+          git clone --branch gh-pages --single-branch git@github.com:feng3d-labs/feng3d-previews.git _previews
+
+      - name: 运行清理脚本
+        id: cleanup
+        run: |
+          set -euo pipefail
+          dry_run="${DRY_RUN:-false}"
+          max_age="${MAX_AGE_DAYS:-7}"
+          args=(--root _previews)
+
+          case "$EVENT_NAME" in
+            pull_request)
+              args+=(--pr "$PR_NUMBER")
+              ;;
+            *)
+              args+=(--max-age-days "$max_age")
+              ;;
+          esac
+
+          if [ "$dry_run" = "true" ]; then
+            args+=(--dry-run)
+          fi
+
+          echo "执行：node scripts/preview-cleanup.mjs ${args[*]}"
+          node scripts/preview-cleanup.mjs "${args[@]}"
+
+          # 删除是工作区改动，用 git status 判断是否需要提交
+          if [ -n "$(git -C _previews status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "dry_run=$dry_run" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### PR 预览清理"
+            echo ""
+            echo "- 触发：\`$EVENT_NAME\`"
+            echo "- 模式：$([ "$dry_run" = "true" ] && echo 'dry-run（只列不删）' || echo '实际删除')"
+            echo "- 结果：$([ -n "$(git -C _previews status --porcelain)" ] && echo '有目录被删除' || echo '没有需要删除的目录')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 提交并推送清理结果（失败自动 rebase 重试 3 次）
+        if: ${{ steps.cleanup.outputs.changed == 'true' && steps.cleanup.outputs.dry_run != 'true' }}
+        working-directory: _previews
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          case "$EVENT_NAME" in
+            pull_request)
+              message="chore(preview): 删除已关闭 PR #${PR_NUMBER} 的预览"
+              ;;
+            *)
+              message="chore(preview): 清理过期 PR 预览（${MAX_AGE_DAYS} 天上限）"
+              ;;
+          esac
+
+          git add -A preview
+          if git diff --cached --quiet; then
+            echo "没有可提交的改动"
+            exit 0
+          fi
+          git commit -m "$message"
+
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:gh-pages"; then
+              echo "清理结果已推送（第 ${attempt} 次尝试成功）"
+              exit 0
+            fi
+
+            echo "::warning::推送被拒（第 ${attempt} 次尝试），同步最新 gh-pages 后重试"
+            if ! git pull --rebase origin gh-pages; then
+              git rebase --abort 2>/dev/null || true
+              echo "::error::同步预览站最新提交时发生冲突，请手动检查"
+              exit 1
+            fi
+          done
+
+          echo "::error::连续 3 次推送失败，清理结果未推送"
+          exit 1
