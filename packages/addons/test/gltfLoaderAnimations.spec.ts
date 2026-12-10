@@ -125,13 +125,14 @@ describe('glTF 动画的解析（issue #378）', () =>
         expect(result.animations[0].timeMax).toBe(5);
     });
 
-    it('interpolation 缺省是 LINEAR，STEP 原样保留，CUBICSPLINE 明确报暂不支持', () =>
+    it('interpolation 缺省是 LINEAR，STEP / CUBICSPLINE 原样保留', () =>
     {
         const result = parseGLTF(gltfWith({
             animations: [{
                 samplers: [
                     { input: 0, output: 4 },                            // 缺省
                     { input: 0, output: 4, interpolation: 'STEP' },
+                    { input: 0, output: 4, interpolation: 'CUBICSPLINE' },
                 ],
             }],
         }));
@@ -139,12 +140,7 @@ describe('glTF 动画的解析（issue #378）', () =>
         const samplers = result.animations[0].samplers;
         expect(samplers[0].interpolation).toBe('LINEAR');
         expect(samplers[1].interpolation).toBe('STEP');
-
-        expect(() => parseGLTF(gltfWith({
-            animations: [{
-                samplers: [{ input: 0, output: 4, interpolation: 'CUBICSPLINE' }],
-            }],
-        }))).toThrow(/CUBICSPLINE.*暂不支持/);
+        expect(samplers[2].interpolation).toBe('CUBICSPLINE');
     });
 
     it('下标越界或字段缺省时不抛错，如实保留', () =>

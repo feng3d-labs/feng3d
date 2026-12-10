@@ -1,6 +1,6 @@
 # 蒙皮（Skinning）现状与边界
 
-> issue #337 与 issue #96 阶段 2。本文件记录 WGSL 蒙皮的**已落地链路**、**关键约束**与**明确的边界 / 欠账**，
+> issue #337 与 issue #96 阶段 3。本文件记录 WGSL 蒙皮的**已落地链路**、**关键约束**与**明确的边界 / 欠账**，
 > 避免读者按"看起来该支持"去推断完成度。
 
 ## 数据链（已落地）
@@ -9,7 +9,8 @@
    `a_skinIndices1` / `a_skinWeights1` 经 computed 桥接到顶点属性表
    （`packages/feng3d/src/geometry/CustomGeometry.ts`）。
 2. **glTF 加载**：`JOINTS_0`/`WEIGHTS_0` 与 `JOINTS_1`/`WEIGHTS_1` 解析到上述字段
-   （`packages/addons/src/loaders/GLTFLoader.ts`），每顶点最多 8 根骨骼。
+   （`packages/addons/src/loaders/GLTFLoader.ts`），每顶点最多 8 根骨骼。两组的权重会按顶点
+   统一归一化到和为 1；发现 `JOINTS_2` 及以上编号时显式报错，不静默丢权重。
 3. **骨骼矩阵**：`Skeleton` 提供 `boneNames`/`boneInverses`，
    `SkeletonLogic.globalMatrices` 算出每根骨骼的蒙皮矩阵。
 4. **渲染**：`SkinnedMeshRenderer` 的 `beforeRender` 把骨骼矩阵补齐到 `SKIN_MATRIX_COUNT`（150）
@@ -17,7 +18,7 @@
    （`packages/feng3d/src/shaders/tsl/skeleton.ts`——原 `modules/skeleton.wgsl.ts` 已迁为 TSL、
    `packages/feng3d/src/materials/standardVertexShader.ts`）。
 
-## glTF 阶段 2：骨骼蒙皮与动画（issue #96）
+## glTF 骨骼蒙皮与动画（issue #96）
 
 ### 支持范围
 
@@ -26,11 +27,16 @@
   `Matrix4x4.elements`。省略 `inverseBindMatrices` 时按单位矩阵填充。
 - 顶点属性：支持 `JOINTS_0`/`WEIGHTS_0` 与第二组 `JOINTS_1`/`WEIGHTS_1`。
   Joints 只接受 `UNSIGNED_BYTE` / `UNSIGNED_SHORT` 的 `VEC4`；joint 下标必须落在该 skin
-  的骨骼范围内。所有已出现的权重组一起校验：每个顶点的总和必须在 `1 ± 1e-3`，且不能含负值。
+  的骨骼范围内。所有已出现的权重组一起校验：不能含负值；总和为正时按顶点统一归一化到 1，
+  全零组保持全零并由着色器的零权重分支兜底。
 - `animations`：支持 `translation` / `rotation` / `scale`（并保留既有 `weights` 形变通道），
   sampler 的 `input` 必须是 `FLOAT SCALAR`，`output` 必须与目标分量数匹配，关键帧时间严格递增。
-- 插值：`LINEAR` 走既有数值 / 向量 / 四元数线性采样；`STEP` 保持左关键帧值。
-  `CUBICSPLINE` 会在解析期明确报“暂不支持”，不再静默降级。
+- 插值：`LINEAR` / `STEP` / `CUBICSPLINE` 三种方式均保留到运行时 `PropertyClip`。
+  CUBICSPLINE 读取 `(inTangent, value, outTangent)` 三元组，切线时间单位随关键帧从秒换算为毫秒，
+  再用 Hermite 公式采样。
+- 四元数：LINEAR 使用 slerp，`dot < 0` 时翻转终点取最短弧；采样后转换为
+  `Object3D.rotation` 所需的欧拉角。CUBICSPLINE 四元数在 4D 分量上做 Hermite，
+  端点符号对齐后归一化。
 
 ### 与引擎的接入点
 
@@ -44,11 +50,14 @@
    现有 `AnimationLogic` 驱动节点属性；示例见
    `packages/feng3d/examples/src/animator/GltfSkinningAnimationTest.ts`。
 
-### 阶段 3 欠账
+### 阶段 3 已完成与剩余欠账
 
-- `CUBICSPLINE` 的三元组切线、Hermite 采样与四元数球面插值。
-- 第三组及以上的 `JOINTS_n`/`WEIGHTS_n`（当前最多 8 个影响）；解析器会对 `n >= 2` 明确报错。
-- 动画混合、遮罩、多 clip 同层播放与状态机；当前一个 `Animation` 组件一次播放一个 clip。
+- CUBICSPLINE 切线、Hermite 采样与四元数 slerp 已完成。
+- 当前最多支持两组 `JOINTS_n`/`WEIGHTS_n`（每顶点最多 8 根骨骼），第三组及以上显式报错。
+  扩展到 4 组需要同步扩展顶点交错布局、TSL 输入与 GPU 缓冲预算。
+- 动画混合、遮罩、多 clip 同层播放与状态机仍留后续；当前一个 `Animation` 组件一次播放一个 clip。
+- 可视验收：`packages/feng3d/examples/src/animator/SkinningTest.html?stage3=1`
+  同时展示 LINEAR+slerp、CUBICSPLINE 和两组关节权重。
 
 ## 顶点缓冲布局（关键约束）
 
@@ -73,17 +82,26 @@ WebGPU 默认 `maxVertexBuffers = 8`，而顶点缓冲按"属性数据对象"（
   蒙皮顶点着色器与顶点输入声明，属后续工作。
 - **骨骼数上限**：`SKIN_MATRIX_COUNT = 150`，骨骼矩阵数组长度是 WGSL 编译期常量，
   超出上限的骨骼被截断（glTF 实际模型通常远小于它）。
-- **两组关系**：第一组与第二组的权重和分别累加；两组权重和为 0 时 `skinPosition` 原样返回位置
+- **最多两组蒙皮权重**：当前顶点布局与 TSL 着色器固定为 `JOINTS_0/1` + `WEIGHTS_0/1`
+  （每顶点最多 8 根骨骼）；加载器对 `JOINTS_2/WEIGHTS_2` 以上编号显式报错。扩展为 4 组需要同步
+  扩顶点交错布局、TSL 输入与 GPU 缓冲预算，留作后续。
+- **两组关系**：第一组与第二组的权重跨组累加；两组权重和为 0 时 `skinPosition` 原样返回位置
   （顶点属性缺失时引擎零填充为 0 的兜底）。这与 GLSL 旧源略有差异——旧源在权重全 0 时返回
   `(0, 0, 0, position.w)`，即把位置归零；WGSL 侧改为原样返回是有意的健壮性改进。
+- **动画混合 / 遮罩 / 状态机**：仍未实现，属于 issue #96 的后续阶段；当前每个 `Animation`
+  组件直接采样并写入属性，不做多 clip 混合、骨骼遮罩或状态迁移。
 
 ## 验收
 
 - 单测：`packages/feng3d/src/animators/skeleton/SkinnedMeshRenderer.spec.ts`（WGSL 结构、
   location 5–8、管线换装缓存）、`skinningVertexLayout.spec.ts`（交错后 6 个缓冲 ≤ 8、location 0–8）、
   `packages/feng3d/src/geometry/Geometry.spec.ts`（交错布局与缺失组补零）、
-  `packages/addons/test/gltfLoaderSkinAttributes.spec.ts`（JOINTS_0/1 解析）、
-  `packages/addons/test/gltfStage2SkinAnimation.spec.ts`（STEP / CUBICSPLINE / 权重与 accessor 错误路径）。
-- 可视：`packages/feng3d/examples/src/animator/SkinningTest.ts` 与既有 e2e 基线；
-  issue #96 阶段 2 的内联 glTF 页面为
+  `packages/addons/test/gltfLoaderSkinAttributes.spec.ts`（JOINTS_0/1 解析、两组权重归一化与超限拒绝）、
+  `packages/addons/test/gltfStage2SkinAnimation.spec.ts`（LINEAR / STEP / CUBICSPLINE /
+  权重与 accessor 错误路径）、
+  `packages/addons/test/gltfAnimationInterpolation.spec.ts`（CUBICSPLINE Hermite、
+  四元数 slerp / 符号、非法输入）。
+- 可视：`packages/feng3d/examples/src/animator/SkinningTest.ts` 与 e2e 基线
+  `.verify/examples.spec.ts/SkinningTest.png`；阶段 3 预览加 `?stage3=1`。
+  issue #96 阶段 2 的内联 glTF 页面仍为
   `packages/feng3d/examples/src/animator/GltfSkinningAnimationTest.html`。

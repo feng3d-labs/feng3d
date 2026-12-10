@@ -49,6 +49,38 @@ describe('animation/imperative', () =>
         return obj;
     };
 
+    const makeRotationAnimatedObject = (end = [0, 0, 1, 0]) =>
+    {
+        const rotationClip = new PropertyClip();
+        rotationClip.path = [];
+        rotationClip.propertyName = 'rotation';
+        rotationClip.type = 'Quaternion';
+        rotationClip.interpolation = 'LINEAR';
+        rotationClip.times = [0, 1000];
+        rotationClip.values = [0, 0, 0, 1, ...end];
+
+        const clip = new AnimationClip();
+        clip.name = 'rotation';
+        clip.length = 1000;
+        clip.propertyClips = [rotationClip];
+
+        const obj = {
+            __type__: 'Object3D',
+            name: 'AnimatedRotation',
+            components: [{
+                __type__: 'Animation',
+                animation: clip,
+                time: 0,
+                isplaying: true,
+                playspeed: 1,
+            }],
+        } as unknown as Object3D;
+
+        logicOrThrow(obj);
+
+        return obj;
+    };
+
     it('update 推进 time 并经响应式写入数据字段', () =>
     {
         const obj = makeAnimatedObject();
@@ -86,5 +118,33 @@ describe('animation/imperative', () =>
         animationLogic.update(1250);   // 1250ms → 回绕 250ms → x=2.5
 
         expect(logicOrThrow(obj).position.x).toBe(2.5);
+    });
+
+    it('四元数旋转曲线经 slerp 后转换为 Object3D 的欧拉 rotation', () =>
+    {
+        const obj = makeRotationAnimatedObject();
+        const animationComponent = obj.components![0] as unknown as { __type__: 'Animation' };
+        const animationLogic = logicOrThrow(animationComponent) as unknown as { update: (interval: number) => void };
+
+        animationLogic.update(500);
+
+        const rotation = logicOrThrow(obj).rotation;
+        expect(rotation.x).toBeCloseTo(0, 6);
+        expect(rotation.y).toBeCloseTo(0, 6);
+        expect(rotation.z).toBeCloseTo(Math.PI / 2, 6);
+    });
+
+    it.each([
+        ['x', [1, 0, 0, 0], 'x'],
+        ['y', [0, 1, 0, 0], 'y'],
+    ] as const)('四元数绕 %s 轴 90° 后写入对应欧拉分量', (_, end, axis) =>
+    {
+        const obj = makeRotationAnimatedObject([...end]);
+        const animationComponent = obj.components![0] as unknown as { __type__: 'Animation' };
+        const animationLogic = logicOrThrow(animationComponent) as unknown as { update: (interval: number) => void };
+
+        animationLogic.update(500);
+
+        expect(logicOrThrow(obj).rotation[axis]).toBeCloseTo(Math.PI / 2, 6);
     });
 });

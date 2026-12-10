@@ -27,7 +27,7 @@ interface Stage2GltfOptions
  * 构造最小蒙皮 + 动画 glTF：三角形三个顶点都绑定到唯一骨骼。
  *
  * 动画 0→1 秒把骨骼 x 从 0 平移到 10；这样 LINEAR 在 0.5 秒应为 5，
- * STEP 应保持 0，CUBICSPLINE 必须报“暂不支持”。
+ * STEP 应保持 0，CUBICSPLINE 在切线为 0 时中点同样为 5。
  */
 function makeStage2Gltf(options: Stage2GltfOptions = {}): string
 {
@@ -161,7 +161,7 @@ function packSegments(segments: readonly Uint8Array[]): { bytes: Uint8Array; off
     return { bytes, offsets };
 }
 
-describe('glTF 阶段 2：蒙皮与动画边界', () =>
+describe('glTF 阶段 2/3：蒙皮与动画边界', () =>
 {
     it('LINEAR 在关键帧之间线性插值', () =>
     {
@@ -179,21 +179,33 @@ describe('glTF 阶段 2：蒙皮与动画边界', () =>
         expect(value.x).toBe(0);
     });
 
-    it('CUBICSPLINE 明确报暂不支持，不静默降级为线性', () =>
+    it('CUBICSPLINE 保留切线并执行 Hermite 采样', () =>
     {
-        expect(() => parseGLTF(makeStage2Gltf({ interpolation: 'CUBICSPLINE' })))
-            .toThrow(/CUBICSPLINE.*暂不支持/);
+        const clip = parseGLTF(makeStage2Gltf({ interpolation: 'CUBICSPLINE' })).animationClips[0];
+        const value = clip.propertyClips[0].getValue(500) as { x: number };
+
+        expect(clip.propertyClips[0].interpolation).toBe('CUBICSPLINE');
+        expect(value.x).toBe(5);
     });
 
-    it('逐顶点蒙皮权重和必须归一化', () =>
+    it('逐顶点蒙皮权重和自动归一化', () =>
     {
-        expect(() => parseGLTF(makeStage2Gltf({
+        const geometry = parseGLTF(makeStage2Gltf({
             weights: [
                 0.75, 0, 0, 0,
                 1, 0, 0, 0,
                 0.5, 0.25, 0.25, 0,
             ],
-        }))).toThrow(/WEIGHTS_0.*权重和.*1/);
+        })).primitives[0].geometry;
+        const weights = Array.from(geometry.a_skinWeights!);
+
+        expect(weights.slice(0, 4)).toEqual([1, 0, 0, 0]);
+        for (let vertex = 0; vertex < 3; vertex++)
+        {
+            const offset = vertex * 4;
+            const sum = weights[offset] + weights[offset + 1] + weights[offset + 2] + weights[offset + 3];
+            expect(sum).toBeCloseTo(1, 6);
+        }
     });
 
     it('JOINTS_0 的分量数与顶点数不匹配时报错', () =>
@@ -246,12 +258,12 @@ describe('glTF 阶段 2：蒙皮与动画边界', () =>
         }))).toThrow(/joint 下标 1.*skins\[0\].*1 根骨骼/);
     });
 
-    it('第三组及以上蒙皮权重明确留给阶段 3，不静默忽略', () =>
+    it('第三组及以上蒙皮权重显式拒绝，不静默忽略', () =>
     {
         const gltf = JSON.parse(makeStage2Gltf());
         gltf.meshes[0].primitives[0].attributes.JOINTS_2 = 1;
 
         expect(() => parseGLTF(JSON.stringify(gltf)))
-            .toThrow(/JOINTS_2.*暂不支持.*阶段 2/);
+            .toThrow(/JOINTS_2.*最多支持 2 组/);
     });
 });
