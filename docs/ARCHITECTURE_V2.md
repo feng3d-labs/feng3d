@@ -308,10 +308,10 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 > **纯数据类名单的现状口径（机器校验，`scripts/check-doc-stale-assertions.mjs`）**
 >
 > <!-- stale-doc-assertions:begin -->
-> - `schema-types`：**111**
-> - `schema-fields`：**687**
-> - `effect-points`：**66**
-> - `effect-files`：**36**
+> - `schema-types`：**113**
+> - `schema-fields`：**696**
+> - `effect-points`：**69**
+> - `effect-files`：**38**
 > <!-- stale-doc-assertions:end -->
 >
 > 取数口径：`packages/editor/src/vue-app/objectview/generated/dataTypeSchema.ts` 的顶层 `__type__` 键数 /
