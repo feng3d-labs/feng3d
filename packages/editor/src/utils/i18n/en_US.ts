@@ -122,6 +122,7 @@ export const en_US: LanguageResources = {
         basePlaceholder: 'Examples base URL, e.g. /preview/engine/ or http://localhost:3001/',
         apply: 'Apply',
         total: '{count} examples',
+        filtered: 'Showing {visible} of {total} examples',
         openHint: 'Click an item to open the example page in a new tab',
     },
 

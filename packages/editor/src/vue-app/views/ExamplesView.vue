@@ -26,14 +26,17 @@
       <el-alert type="error" :title="error" :closable="false" show-icon />
     </div>
 
-    <div v-else-if="loading && total === 0" class="examples-note">{{ t('examples.loading') }}</div>
+    <div v-else-if="loading && counts.total === 0" class="examples-note">{{ t('examples.loading') }}</div>
 
-    <div v-else-if="total === 0" class="examples-note">{{ t('examples.empty') }}</div>
+    <div v-else-if="counts.total === 0" class="examples-note">{{ t('examples.empty') }}</div>
 
     <div v-else-if="!hasItems" class="examples-note">{{ t('examples.noMatch') }}</div>
 
     <div v-else class="examples-list">
-      <div class="examples-summary">{{ t('examples.total', { count: total }) }}
+      <div class="examples-summary">
+        {{ counts.filtering
+          ? t('examples.filtered', { visible: counts.visible, total: counts.total })
+          : t('examples.total', { count: counts.total }) }}
         <span class="examples-hint">{{ t('examples.openHint') }}</span>
       </div>
 
@@ -59,7 +62,7 @@
 import Icon from '../components/Icon.vue';
 import { useExamplesBrowser } from './ExamplesView';
 
-const { t, query, loading, error, filtered, total, hasItems, baseDraft, urlOf, load, applyBase } = useExamplesBrowser();
+const { t, query, loading, error, filtered, counts, hasItems, baseDraft, urlOf, load, applyBase } = useExamplesBrowser();
 
 // 挂载即加载：面板由插槽驱动，卸载/重挂都会走到这里（与其它面板一致）
 void load();

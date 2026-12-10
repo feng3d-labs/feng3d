@@ -122,6 +122,7 @@ export const zh_CN: LanguageResources = {
         basePlaceholder: '示例 base URL，如 /preview/engine/ 或 http://localhost:3001/',
         apply: '应用',
         total: '共 {count} 个示例',
+        filtered: '筛选后 {visible} 个 / 共 {total} 个',
         openHint: '点击条目在新标签打开示例页',
     },
 

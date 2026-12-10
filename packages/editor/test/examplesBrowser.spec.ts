@@ -4,6 +4,7 @@ import {
     DEFAULT_EXAMPLES_BASE,
     EXAMPLES_MANIFEST_FILE,
     buildExampleUrl,
+    countExamples,
     deriveExamplesBase,
     emptyExamplesManifest,
     filterExamplesManifest,
@@ -11,6 +12,7 @@ import {
     parseExamplesManifest,
     readExamplesBaseFromSearch,
     resolveExamplesBase,
+    summarizeExamples,
 } from '../src/examples/examplesManifest';
 import type { ExamplesManifest, ManifestFetch } from '../src/examples/examplesManifest';
 import {
@@ -166,6 +168,57 @@ describe('示例清单过滤', () =>
         const filtered = filterExamplesManifest(sampleManifest(), 'no-such-example');
 
         expect(filtered.categories).toEqual([]);
+    });
+});
+
+/**
+ * 计数摘要（issue #42 评审修正）。
+ *
+ * 面板标题必须跟着搜索走：无筛选显示「共 N 个」，筛选时显示「筛选后 M 个 / 共 N 个」，
+ * 清空关键字后回到「共 N 个」。这里守的是计数规则本身，i18n 只负责套文案。
+ */
+describe('示例计数摘要（过滤后计数）', () =>
+{
+    it('countExamples 统计各分类条目数之和', () =>
+    {
+        expect(countExamples(sampleManifest())).toBe(3);
+        expect(countExamples(emptyExamplesManifest())).toBe(0);
+    });
+
+    it('无筛选：可见数等于总数，不进入筛选状态', () =>
+    {
+        expect(summarizeExamples(sampleManifest(), '')).toEqual({ total: 3, visible: 3, filtering: false });
+        expect(summarizeExamples(sampleManifest(), '   ')).toEqual({ total: 3, visible: 3, filtering: false });
+    });
+
+    it('有筛选：可见数是命中数，总数保持不变', () =>
+    {
+        expect(summarizeExamples(sampleManifest(), 'skybox')).toEqual({ total: 3, visible: 1, filtering: true });
+        expect(summarizeExamples(sampleManifest(), 'MATERIAL')).toEqual({ total: 3, visible: 1, filtering: true });
+    });
+
+    it('0 结果：可见数为 0 但仍处于筛选状态（界面显示「没有匹配」）', () =>
+    {
+        expect(summarizeExamples(sampleManifest(), 'no-such-example')).toEqual({ total: 3, visible: 0, filtering: true });
+    });
+
+    it('清空搜索恢复：重新等于总数且退出筛选状态', () =>
+    {
+        const filtering = summarizeExamples(sampleManifest(), 'skybox');
+        expect(filtering.visible).toBeLessThan(filtering.total);
+
+        expect(summarizeExamples(sampleManifest(), '')).toEqual({ total: 3, visible: 3, filtering: false });
+    });
+
+    it('中英文都有「筛选后」文案，且占位符与计数摘要字段一致', () =>
+    {
+        const zh = (zh_CN.examples as LanguageResources).filtered as string;
+        const en = (en_US.examples as LanguageResources).filtered as string;
+
+        expect(zh).toContain('{visible}');
+        expect(zh).toContain('{total}');
+        expect(en).toContain('{visible}');
+        expect(en).toContain('{total}');
     });
 });
 
