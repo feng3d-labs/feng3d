@@ -26,6 +26,7 @@
         "packages/feng3d/src/light/LightType.ts": "单文件：光源类型枚举，零 import",
         "packages/feng3d/src/light/shadow/ShadowType.ts": "单文件：阴影类型枚举，零 import",
         "packages/feng3d/src/render/data/enums.ts": "单文件：渲染数据枚举（CullFace / BlendFactor 等），零 import",
-        "packages/feng3d/src/utils/ObjectViewDefinitions.ts": "单文件：对象视图字段参数（OAVVector3Param 等）纯数据接口，零 import"
+        "packages/feng3d/src/utils/ObjectViewDefinitions.ts": "单文件：对象视图字段参数（OAVVector3Param 等）纯数据接口，零 import",
+        "packages/addons/src/trail/trail.ts": "单文件：拖尾纯逻辑（历史环形缓冲 / 点 → 条带几何 / 宽度与颜色采样，issue #7 阶段 1），零 import、零响应式依赖"
     }
 }
