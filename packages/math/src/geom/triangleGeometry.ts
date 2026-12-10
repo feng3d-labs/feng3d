@@ -4,7 +4,7 @@ import { tri3IntersectionWithLine } from './intersection';
 import type { Line3Like } from './line3';
 import { line3FromPoints } from './line3';
 import type { Segment3Like, WritableSegment3Like } from './segment3';
-import { seg3ClampPoint, seg3Equals, seg3FromPoints, seg3OnWithPoint } from './segment3';
+import { seg3ClampPoint, seg3Equals, seg3FromPoints, seg3GetPoint, seg3GetPositionByPoint, seg3OnWithPoint } from './segment3';
 import type { Triangle3Like, WritableTriangle3Like } from './triangle3';
 import { tri3ClosestPointWithPoint, tri3Copy, tri3GetNormal, tri3GetPoints, tri3GetSegments, tri3OnWithPoint } from './triangle3';
 import type { Vector3Like, WritableVector3Like } from './vector3';
@@ -46,8 +46,10 @@ import { vec3Copy, vec3DistanceSquared, vec3Dot, vec3Equals, vec3Sub } from './v
  *
  * ## 逐字保留的三处既有行为（不做"顺手纠正"）
  *
- * 1. `triGeomClassifySegment` 的最后一个分支 `throw \`未实现\``（抛的是**字符串**，方案 §10.1 的 P8e
- *    登记过同类可疑点）；`classifyTriangle` / `decomposeTriangle` 同样原样抛 `未实现`。
+ * 1. `triGeomClassifyTriangle` / `triGeomDecomposeTriangle` 仍是占位实现，调用即抛字符串 `未实现`
+ *    （方案 §10.1 的 P8e 登记过同类可疑点）。issue #589 只修了 `triGeomClassifySegment` 的
+ *    「相交于点」分支；这两个成员仍建议后续单独决策（继续保留就写清「有意保留、调用会抛」）。
+ *    `triGeomClassifySegment` 现在给所有可达输入都返回分类结果（见该函数的 JSDoc）。
  * 2. `triGeomClassifyPoint` 里 `cts` 为空时的 `v` 是 `undefined`，`undefined > 0` 为 `false` → 返回 `1`。
  * 3. `triGeomClosestPointWithPoint` 在 `triangles` 为空时对 `r[0].p` 取属性会抛 `TypeError`（原样保留）。
  */
@@ -211,16 +213,48 @@ export function triGeomContainsPoint(a: TriangleGeometryLike, p: Vector3Like): b
 }
 
 /**
+ * 线段分类时判定「两个表面交越点是否重合」的线段参数容差。
+ *
+ * 只用于去重（同一个交点会被多个三角形、或被重叠线段的端点重复给出）；取得比
+ * `MATHUTIL_PRECISION`（1e-6）小得多，避免把两个真实相邻的交点并成一个。
+ */
+const SEGMENT_CLASSIFY_EPSILON = 1e-9;
+
+/** 把线段参数夹到 `[0, 1]`：交点按 `MATHUTIL_PRECISION` 判定在线上，投影参数可能溢出极小量。 */
+function clampSegmentPosition(position: number): number
+{
+    if (position < 0) return 0;
+    if (position > 1) return 1;
+
+    return position;
+}
+
+/**
  * `TriangleGeometry.classifySegment` 的纯函数版：给指定线段分类。
  *
  * @returns 线段相对于几何体位置；0:在几何体表面上，1：在几何体外，-1：在几何体内，2：横跨几何体
  *
- * 各分支逐字照抄原实现，**包括末尾分支为「相交于点」时的 `throw \`未实现\``**（抛的是字符串）。
- * 注意该分支**实测可达**：任何真正与几何体相交的线段都走它（见实现里的注释）——这是既有缺陷，本批不动。
+ * 分类口径（issue #589 按原 `@returns` 的语义明确）：
+ *
+ * - `0`（边界 / 表面上）：线段的**每一点**都落在几何体表面上（落在三角形面上，含沿棱、沿顶点）；
+ * - `1`（外部）：线段**没有任何一点**严格落在几何体内部；允许孤立地擦过表面（切点 / 顶点 / 棱）；
+ * - `-1`（内部）：线段**没有任何一点**严格落在几何体外部；允许端点落在表面上；
+ * - `2`（相交 / 横跨）：线段**既有严格内部的点，又有严格外部的点**（穿过几何体，或从内部穿出表面）。
+ *
+ * 「相交于点」只是 `triGeomIntersectionWithSegment` 的一种返回形态（交于孤立点、没有落在表面上的部分），
+ * 它本身**不是**一个分类：擦过顶点 / 棱的线段仍在几何体外，从内部穿出一个面的线段则横跨几何体。
+ * 因此这里不按返回形态分支，而是把线段在「与表面相遇的位置」切成若干段，逐段取中点用
+ * `triGeomClassifyPoint` 判定归属（相邻两处表面交越之间，整段必然落在同一侧）。
+ * `triGeomIntersectionWithSegment` 已同时给出「相交线段」与「交点」两类信息，分类不需要另改返回形态。
+ * 非闭合几何体沿用 `triGeomClassifyPoint` 的既有约定（一律视为外部，返回 `1`），因此这种情况不会给出 `0`。
  */
 export function triGeomClassifySegment(a: TriangleGeometryLike, segment: Segment3Like): number
 {
-    // 线段与几何体不相交时
+    // 退化线段（两端点重合）等价于「给这个点分类」，也避免下面求线段参数时除以 0
+    if (vec3DistanceSquared(segment.p0, segment.p1) === 0)
+    { return triGeomClassifyPoint(a, segment.p0); }
+
+    // 线段与几何体不相交时：整条线段都在同一侧（原实现的两个 ±1 分支，语义不变）
     const r = triGeomIntersectionWithSegment(a, segment);
 
     if (!r)
@@ -230,26 +264,50 @@ export function triGeomClassifySegment(a: TriangleGeometryLike, segment: Segment
 
         return -1;
     }
-    // 相交多条线段时 横跨
-    if (r.segments.length > 1)
-    { return 2; }
-    if (r.segments.length === 1)
+
+    // 把线段在「与表面相遇的位置」切开：0 / 1 是两个端点，其余是交点与表面重叠段的端点
+    const positions = [0, 1];
+
+    for (const p of r.points)
+    { positions.push(clampSegmentPosition(seg3GetPositionByPoint(segment, p))); }
+
+    for (const s of r.segments)
     {
-        // 相交线段相对 几何体的位置
-        const pc = [r.segments[0].p0, r.segments[0].p1].map((p) => triGeomClassifyPoint(a, p));
-
-        if (pc[0] * pc[1] < 0) return 2;
-        if (pc[0] + pc[1] === 0) return 0;
-        if (pc[0] + pc[1] < 0) return -1;
-
-        return 1;
+        positions.push(clampSegmentPosition(seg3GetPositionByPoint(segment, s.p0)));
+        positions.push(clampSegmentPosition(seg3GetPositionByPoint(segment, s.p1)));
     }
-    // 相交于点
-    // 实测（`test/geom/TriangleGeometry.spec.ts`）：只要线段真的与几何体相交，`triGeomIntersectionWithSegment`
-    // 给出的就是「交点」形态，于是**任何真正相交的线段都会走到这里**（从盒子中心向外穿出一个面、贯穿盒子
-    // 都是如此）——上面的 `-1` / `1` 只在**不相交**时给出。原实现这一分支就是 `throw \`未实现\``（抛字符串），
-    // 本批逐字保留（修它属于行为变更，要单独一批 + 文档）。
-    throw `未实现`;
+    positions.sort((a0, b0) => a0 - b0);
+
+    // 相邻两处表面交越之间，线段整体落在表面的同一侧：逐段取中点分类即可
+    let hasInside = false;
+    let hasOutside = false;
+
+    for (let i = 1; i < positions.length; i++)
+    {
+        const begin = positions[i - 1];
+        const end = positions[i];
+
+        if (end - begin < SEGMENT_CLASSIFY_EPSILON)
+        { continue; }
+
+        const c = triGeomClassifyPoint(a, seg3GetPoint(segment, (begin + end) / 2));
+
+        if (c === 0)
+        { continue; }
+        if (c < 0)
+        { hasInside = true; }
+        else
+        { hasOutside = true; }
+        if (hasInside && hasOutside)
+        { return 2; }
+    }
+    if (hasInside)
+    { return -1; }
+    if (hasOutside)
+    { return 1; }
+
+    // 每一段的中点都在表面上 → 整条线段落在表面上
+    return 0;
 }
 
 /**
