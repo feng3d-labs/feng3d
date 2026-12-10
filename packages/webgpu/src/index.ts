@@ -88,6 +88,7 @@ export {
     setGpuBufferPoolEnabled,
     isGpuBufferPoolEnabled,
     getGpuBufferPoolStats,
+    advanceGpuBufferPoolFrame,
     clearGpuBufferPool,
 } from './caches/WGPUBuffer';
 
@@ -96,5 +97,6 @@ export {
     setGpuTexturePoolEnabled,
     isGpuTexturePoolEnabled,
     getGpuTexturePoolStats,
+    advanceGpuTexturePoolFrame,
     clearGpuTexturePool,
 } from './caches/WGPUTexture';

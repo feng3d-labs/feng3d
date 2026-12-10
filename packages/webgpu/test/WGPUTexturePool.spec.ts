@@ -4,6 +4,7 @@ import {
     WGPUTexture,
     setGpuTexturePoolEnabled,
     getGpuTexturePoolStats,
+    advanceGpuTexturePoolFrame,
     clearGpuTexturePool,
 } from '../src/caches/WGPUTexture';
 import { getGPUDeviceStats } from '../src/utils/GPUDeviceStats';
@@ -126,9 +127,35 @@ describe('WGPUTexture 池化（issue #98 阶段 2）', () =>
         expect(created.length).toBe(1);
         // 复用时重新上传整张纹理（内容不留旧数据）
         expect(written.length).toBe(2);
-        expect(getGpuTexturePoolStats(device).reused).toBe(1);
+        expect(getGpuTexturePoolStats(device)).toMatchObject({
+            hits: 1,
+            misses: 1,
+            creates: 1,
+            reused: 1,
+        });
 
         second.destroy();
+    });
+
+    it('开启池化：归还后延迟两帧销毁，超时后显存读数归零', () =>
+    {
+        const { device } = createMockDevice();
+
+        setGpuTexturePoolEnabled(true);
+
+        const texture = WGPUTexture.getInstance(device, makeTextureConfig(1));
+        const gpuTexture = texture.gpuTexture as unknown as MockGPUTexture;
+
+        texture.destroy();
+        expect(gpuTexture.destroyed).toBe(0);
+
+        advanceGpuTexturePoolFrame(device);
+        expect(gpuTexture.destroyed).toBe(0);
+
+        advanceGpuTexturePoolFrame(device);
+        expect(gpuTexture.destroyed).toBe(1);
+        expect(getGpuTexturePoolStats(device)).toMatchObject({ expired: 1, destroyed: 1, idle: 0 });
+        expect(getGPUDeviceStats(device).textureMemory).toBe(0);
     });
 
     it('开启池化：无 sources（render target）不复用，避免残留', () =>

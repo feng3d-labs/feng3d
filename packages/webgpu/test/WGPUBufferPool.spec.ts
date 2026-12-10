@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { WGPUBuffer, setGpuBufferPoolEnabled, getGpuBufferPoolStats, clearGpuBufferPool } from '../src/caches/WGPUBuffer';
+import {
+    WGPUBuffer,
+    setGpuBufferPoolEnabled,
+    getGpuBufferPoolStats,
+    advanceGpuBufferPoolFrame,
+    clearGpuBufferPool,
+} from '../src/caches/WGPUBuffer';
 import { getGPUDeviceStats } from '../src/utils/GPUDeviceStats';
 
 /** 记录销毁与写入的 mock GPUBuffer */
@@ -109,10 +115,43 @@ describe('WGPUBuffer 池化（issue #98）', () =>
         expect(second.gpuBuffer).toBe(firstGpuBuffer as unknown as GPUBuffer);
         expect(created.length).toBe(1);
         expect(written.length).toBe(1);
-        expect(getGpuBufferPoolStats(device).reused).toBe(1);
+        expect(getGpuBufferPoolStats(device)).toMatchObject({
+            hits: 1,
+            misses: 1,
+            creates: 1,
+            reused: 1,
+        });
 
         second.destroy();
         expect(getGpuBufferPoolStats(device).idle).toBe(1);
+    });
+
+    it('开启池化：归还后延迟两帧销毁，延迟窗口内仍可复用', () =>
+    {
+        const { device, created } = createMockDevice();
+
+        setGpuBufferPoolEnabled(true);
+
+        const first = WGPUBuffer.getInstance(device, makeBufferConfig(1));
+        const firstGpuBuffer = first.gpuBuffer as unknown as MockGPUBuffer;
+
+        first.destroy();
+        expect(firstGpuBuffer.destroyed).toBe(0);
+
+        advanceGpuBufferPoolFrame(device);
+        expect(firstGpuBuffer.destroyed).toBe(0);
+
+        const reused = WGPUBuffer.getInstance(device, makeBufferConfig(2));
+
+        expect(reused.gpuBuffer).toBe(firstGpuBuffer as unknown as GPUBuffer);
+        expect(created.length).toBe(1);
+
+        reused.destroy();
+        advanceGpuBufferPoolFrame(device);
+        advanceGpuBufferPoolFrame(device);
+
+        expect(firstGpuBuffer.destroyed).toBe(1);
+        expect(getGpuBufferPoolStats(device)).toMatchObject({ expired: 1, destroyed: 1, idle: 0 });
     });
 
     it('开启池化：数据未完整覆盖缓冲区（byteLength !== size）时不复用', () =>

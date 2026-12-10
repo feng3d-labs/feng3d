@@ -8,7 +8,12 @@ import { isCopyExternalImageSupported, writeImageWithFallback } from '../utils/c
 import { generateMipmap } from '../utils/generate-mipmap';
 import { trackCreate, trackFree, addMemory } from '../utils/GPUDeviceStats';
 import { trackGpuResource } from '../utils/GpuResourceReleaser';
-import { createResourcePool, ResourcePool, ResourcePoolStats } from '../utils/ResourcePool';
+import {
+    createGpuTexturePoolKey,
+    createResourcePool,
+    ResourcePool,
+    ResourcePoolStats,
+} from '../utils/ResourcePool';
 
 /**
  * WebGPU纹理缓存管理器
@@ -204,12 +209,12 @@ export class WGPUTexture extends RefCountedReactiveObject
             }
             gpuTextureKey = null;
 
-            const poolKey = WGPUTexture._texturePoolKey(gpuTextureDescriptor);
+            const poolKey = createGpuTexturePoolKey(gpuTextureDescriptor);
             const pool = WGPUTexture._pool;
             // 池化复用前提（见 _canReuseGpuTexture）：mip 链只有一层、生成 mipmap 关闭、
             // 且 sources 完整覆盖整个纹理——复用后 _writeTextures 会把内容整体重写，不留旧数据
             const reusable = pool && WGPUTexture._canReuseGpuTexture(texture, mipLevelCount)
-                ? pool.take(device, poolKey)
+                ? pool.tryAcquire(device, poolKey)
                 : undefined;
 
             if (reusable)
@@ -223,6 +228,7 @@ export class WGPUTexture extends RefCountedReactiveObject
                 // 创建GPU纹理
                 gpuTexture = device.createTexture(gpuTextureDescriptor);
                 gpuTextureKey = poolKey;
+                pool?.recordCreate(device);
 
                 // 统计显存：width × height × depthOrArrayLayers × sampleCount × bytesPerPixel × mipFactor
                 // - mipFactor：无 mipmap 为 1；有 mipmap 时各级面积几何级数和 ≈ 4/3
@@ -330,7 +336,7 @@ export class WGPUTexture extends RefCountedReactiveObject
     {
         if (WGPUTexture._pool && key)
         {
-            WGPUTexture._pool.put(device, key, gpuTexture);
+            WGPUTexture._pool.release(device, key, gpuTexture);
 
             return;
         }
@@ -353,24 +359,6 @@ export class WGPUTexture extends RefCountedReactiveObject
 
         return gpuTexture.width * gpuTexture.height * gpuTexture.depthOrArrayLayers
             * gpuTexture.sampleCount * bytesPerPixel * mipFactor;
-    }
-
-    /** 池化键：描述符里影响 GPU 纹理规格的全部字段 */
-    private static _texturePoolKey(descriptor: GPUTextureDescriptor): string
-    {
-        const size = descriptor.size;
-        const sizeText = Array.isArray(size) ? size.join('x') : String(size);
-        const viewFormats = descriptor.viewFormats ? [...descriptor.viewFormats].join(',') : '';
-
-        return [
-            sizeText,
-            descriptor.format,
-            descriptor.dimension,
-            descriptor.mipLevelCount,
-            descriptor.sampleCount,
-            descriptor.usage,
-            viewFormats,
-        ].join('|');
     }
 
     /**
@@ -643,8 +631,10 @@ export class WGPUTexture extends RefCountedReactiveObject
  *
  * @param enabled 是否开启
  * @param maxIdleTotal 每个 device 允许闲置的纹理条数上限（默认 16；置 0 等价于关闭）
+ * @param releaseDelayFrames 归还后保留多少帧供复用（默认 2；置 0 时归还即销毁）
+ * @param maxIdlePerKey 单个规格键最多保留多少条闲置纹理（默认 4）
  */
-export function setGpuTexturePoolEnabled(enabled: boolean, maxIdleTotal = 16): void
+export function setGpuTexturePoolEnabled(enabled: boolean, maxIdleTotal = 16, releaseDelayFrames = 2, maxIdlePerKey = 4): void
 {
     if (!enabled || maxIdleTotal <= 0)
     {
@@ -654,7 +644,9 @@ export function setGpuTexturePoolEnabled(enabled: boolean, maxIdleTotal = 16): v
     }
 
     WGPUTexture._pool = createResourcePool<GPUTexture>({
+        maxIdlePerKey,
         maxIdleTotal,
+        releaseDelayFrames,
         onDestroy: (device, gpuTexture) =>
         {
             gpuTexture.destroy();
@@ -673,7 +665,15 @@ export function isGpuTexturePoolEnabled(): boolean
 /** 取 GPU 纹理池读数（未开启时返回全 0） */
 export function getGpuTexturePoolStats(device: GPUDevice): ResourcePoolStats
 {
-    return WGPUTexture._pool ? WGPUTexture._pool.getStats(device) : { reused: 0, released: 0, destroyed: 0, idle: 0 };
+    return WGPUTexture._pool
+        ? WGPUTexture._pool.getStats(device)
+        : { hits: 0, misses: 0, creates: 0, reused: 0, released: 0, expired: 0, destroyed: 0, idle: 0 };
+}
+
+/** 推进 GPU 纹理池的帧时钟；应在帧提交完成后调用，超时资源会在此时真正销毁 */
+export function advanceGpuTexturePoolFrame(device: GPUDevice): void
+{
+    WGPUTexture._pool?.advanceFrame(device);
 }
 
 /** 清空 GPU 纹理池（销毁全部闲置纹理；测试与设备丢失时用） */
