@@ -1,6 +1,7 @@
 import type { Vector3Like, WritableVector3Like } from '../../geom/vector3';
 import { vec3Add, vec3DistanceSquared, vec3From, vec3Sub } from '../../geom/vector3';
-import { Curve } from '../core/Curve';
+import type { Curve } from '../core/curve';
+import { curveInitBase } from '../core/curve';
 
 /**
  * Centripetal CatmullRom Curve - which is useful for avoiding
@@ -10,7 +11,10 @@ import { Curve } from '../core/Curve';
  * curve.type accepts centripetal(default), chordal and catmullrom
  * curve.tension is used for catmullrom which defaults to 0.5
  */
-export class CatmullRomCurve3 extends Curve<Vector3Like>
+/** 批 D 过渡：把基类方法面并进类类型（运行时由构造函数里的 `curveInitBase` 补齐）。 */
+export interface CatmullRomCurve3 extends Curve<Vector3Like> { }
+
+export class CatmullRomCurve3
 {
     isCatmullRomCurve3 = true;
 
@@ -21,7 +25,7 @@ export class CatmullRomCurve3 extends Curve<Vector3Like>
 
     constructor(points: Vector3Like[] = [], closed = false, curveType = 'centripetal', tension = 0.5)
     {
-        super();
+        curveInitBase(this);
 
         this.points = points;
         this.closed = closed;
