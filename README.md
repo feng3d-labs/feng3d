@@ -65,7 +65,7 @@ Feng3D 是一个基于 WebGPU 的 Web 3D 引擎 monorepo，统一管理所有 @f
 |------|------|
 | [@feng3d/particlesystem](packages/particlesystem/) | 粒子系统 |
 | [@feng3d/terrain](packages/terrain/) | 地形系统 |
-| [@feng3d/addons](packages/addons/) | 非核心扩展（移植自 three.js 的几何体/函数库等），按需显式 import |
+| [@feng3d/addons](packages/addons/) | 非核心扩展（移植自 three.js 的几何体/函数库、模型加载器与 `<feng3d-viewer>` 网页嵌入查看器），按需显式 import；用法见 [查看器文档](docs/FENG3D_VIEWER.md) |
 
 ### 工程工具
 
