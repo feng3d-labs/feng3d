@@ -34,6 +34,9 @@ export * from './geometries/ParametricFunctions';
 // 玩法逻辑（纯 CPU，无渲染依赖）
 export * from './gameplay/FogOfWar';
 
+// 网格形变（无类，纯函数：基于曲线的弯曲 / 扭转）
+export * from './deform/CurveDeform';
+
 // 数学工具
 export * from './math/ImprovedNoise';
 
