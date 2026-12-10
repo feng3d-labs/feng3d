@@ -13,6 +13,7 @@
     "modules": {
         "packages/math": "整包：Layer 0 的纯数值 / 几何运算层。去 class 化已收口（`export class` 为 0），改为「纯数据接口 + 纯函数」；导出函数数量随批次变化、不写死，详见 docs/migrations/MATH_PURE_FUNCTIONS_MIGRATION.md",
         "packages/feng3d/src/core/eyeRelative.ts": "单文件：眼相对（eye-relative）变换纯函数（issue #99），只依赖 @feng3d/math 的矩阵 / 向量纯函数，零响应式依赖",
+        "packages/feng3d/src/pick/gpuVertexPicking.ts": "单文件：GPU 顶点处理对象的拾取纯几何层（CPU 蒙皮 / 包围体 / 粒子中心，issue #59 阶段 1），只依赖 @feng3d/math，零响应式与 GPU 依赖",
         "packages/feng3d/src/shaders/tsl": "整目录：引擎内置 TSL 着色器构建纯函数（19 个 .ts，issue #711 / #712）。只 import @feng3d/tsl（Layer 2 着色器 DSL，自身零依赖）与目录内相对模块；构建结果懒加载缓存、模块顶层不执行构建（R2），入参只有 uniform / attribute 描述，零响应式类型",
         "packages/feng3d/src/shaders/particleMaterial.ts": "单文件：粒子材质 TSL 着色器构建纯函数，只依赖 @feng3d/tsl 与 ./tsl/uniforms（已登记的纯目录）",
         "packages/feng3d/src/gameplay/ai": "整目录：行为树运行时与键值黑板（issue #49）。零外部 import（仅目录内 Blackboard / BehaviorTree 互相引用），不依赖响应式、渲染层或引擎每帧对象，可在 Node 里手动 tick",
