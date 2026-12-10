@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>ViewerTest - feng3d</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+        body {
+            background-color: #101318;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        feng3d-viewer { border: 1px solid #2a2f38; }
+        #hint {
+            position: fixed;
+            left: 12px;
+            bottom: 10px;
+            color: #8a919c;
+            font: 12px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+    <feng3d-viewer id="viewer" src="/Horse.glb" width="800" height="600" auto-rotate></feng3d-viewer>
+    <div id="hint">&lt;feng3d-viewer&gt;：src 为仓库内已有的 Horse.glb，auto-rotate 开启。</div>
+    <script type="module" src="./ViewerTest.ts"></script>
+</body>
+
+</html>
