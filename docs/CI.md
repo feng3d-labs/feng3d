@@ -22,7 +22,7 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `packages/*/test/**/*.spec.ts` | 其余 19 个子包的测试 |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
-**当前基线：359 个测试文件 / 3948 个测试用例通过（另有 1 条 skip）**（vitest 5.0.3；补测试后请同步本行与 §2.1）。
+**当前基线：372 个测试文件 / 4090 个测试用例通过（另有 1 条 skip）**（vitest 5.0.3；补测试后请同步本行与 §2.1）。
 基线 347 / 3817+1 skip 取自 master `c3deba318` 的 CI 实测；#652 第二批新增 1 个测试文件
 （`gateCriteriaUnits.spec.ts` 27 条）+ `gateExitCodes.spec.ts` 14 条，按 1:1 计数得 348 / 3858+1 skip。
 本批 rebase 到 master `17f70ae61` 时基线为 354 / 3904；issue #125 新增
@@ -32,6 +32,9 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 本行原先记的是「234 / 2709」、§2.1 第 13 步记的是「252 / 2843」——**两处长期互不一致**（每次都只同步一处），
 issue #652 落地时（新增 `scripts/test/r2ModuleScope.spec.ts` 的 46 条用例）按实测把两处一起对齐；
 issue #679 补了 6 条全局槽位判据用例（46 → **52**），`check-verifier-wiring.mjs` 的条数断言同步。
+issue #652 第四批（门禁自身的退出码回归）新增 3 个测试文件 **60 条**（`gateExitCodesCriteria.spec.ts` 24 +
+`gateExitCodesRoster.spec.ts` 22 + `gateExitCodesStubs.spec.ts` 14），外加 `scanVolume.spec.ts` 的接线断言 +1，
+合计 **+61 条**；本行按 2026-12-10 本机全量实测更新。
 
 这批测试同时产出覆盖率并校验阈值（issue #74），见 §1.3。
 
@@ -490,7 +493,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
 | 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **359 个测试文件 / 3948 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** | `npm run test:coverage` | R10 | 全量 **372 个测试文件 / 4090 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 15 | 类型检查 | `npm run types:packages` | R6 | **23 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 23 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
@@ -962,6 +965,7 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 | `check-docs-links.mjs`（第二批） | `walk(ROOT)` 扫到的 `.md` 文件数（§14） | ≥ 1（0 个时 broken 为空 → exit 0） |
 | `check-strict-packages.mjs`（第二批） | `packages/*` 下带 `tsconfig.json` 的包数（R6） | ≥ 1 |
 | `check-register-logic-factory.mjs`（第二批） | 各包 `src`/`test` + `examples/src` + `test` 下 TS 文件数（#653） | ≥ 1 |
+| `check-examples-imports.mjs`（第四批） | html 入口页数（根级 `*.html` + `src/**/*.html`）；html 引用到的**可解析**脚本入口数 | 两者都 ≥ 1（0 个时 `problems` / `entries` 同时为空 → 打印「检查通过」） |
 
 - 公共判据 `scripts/scan-volume.mjs`：`describeScanVolume`（纯函数）+ `assertScanVolume`（不达标即 exit 1）。
   阈值优先表达「**应为正数**」（`min` 默认 1），**不写死具体数字**——具体数字会随仓库变大而过期；
@@ -979,7 +983,10 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
   `check-effect-inventory.mjs`（R5）、`check-editor-module-effects.mjs`（R2 编辑器侧）、
   `check-docs-links.mjs`（§14 文档链接）、`check-strict-packages.mjs`（R6）、
   `check-register-logic-factory.mjs`（#653 的工厂形态，已有判据自检、无扫描量自证）；
-- **仍欠账**：其余 `check-*.mjs`（现约 37 个）尚未逐条核实是否存在同类空集合分支（全量清单见 issue #652）。
+- **第四批（本批）补上 1 个**：`check-examples-imports.mjs`（示例入口扫描）。它的「入口数」断言刻意排在
+  `problems` 为空时才跑——否则「html 引用的脚本不存在」会被扫描量自证抢先盖住，读者看到的就不是真原因；
+- **仍欠账**：全仓现 **48 个** `check-*.mjs`，已接扫描量自证的 **12 个**；其余约 36 个尚未逐条核实
+  是否存在同类空集合分支（全量清单见 issue #652）。
 
 #### 做法 4：退出码回归（临时仓库 + `spawnSync`）
 
@@ -1004,6 +1011,33 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
 该脚本的 `ROOT` 取自 `import.meta.dirname` 的上一级、`cwd` 驱动不了，所以用例把它**原样复制**进
 `mkdtempSync` 临时仓库再跑真实子进程；覆盖三条判据（未声明导出 / 重复导出 / 声明了却漏出桶）、
 两条白名单反向校验、空桶自证与 `export * as ns` 形态。
+
+**第四批（issue #652 剩余缺口）**：按「R 族优先 + 易漂移的名单 / 统计类」再补 9 个脚本、**60 条**用例
+（另有 `scripts/test/scanVolume.spec.ts` 的接线断言 +1），全部走「合成仓库 + 真实子进程」，
+**不改任何判据逻辑**（唯一的生产改动是给 `check-examples-imports.mjs` 接上扫描量自证）：
+
+| 脚本 | 规范 / 主题 | 用例 | 断言 |
+|---|---|---|---|
+| `check-readonly-array-fields.mjs` | R2 / §11.6 | 7 | 属性维度、数组维度、`__type__` 接口、`Writable*` 豁免、基线冻结、基线缺失 |
+| `check-register-logic-factory.mjs` | R3 / #674 | 6 | class Logic、`as` 断言、`xxxLogicProto`、`createLogicProto`、`--self-check` 接线 |
+| `check-global-slot-writes.mjs` | R2 / #679 | 5 | 模块顶层槽位赋值、函数体内放行、名单外容器、基线冻结、基线缺失 |
+| `check-strict-packages.mjs` | R6 | 6 | 登记却关着、开了没登记、清单项不存在、豁免项已开、JSONC `tsconfig` |
+| `check-strict-dirs.mjs` | R6 | 6 | 白名单内计数、`packages/<pkg>/src` 前缀、跨包同名目录不计入、混合输出、无错误行 |
+| `check-e2e-thresholds.mjs` | R8 | 9 | 中文理由、主集 5 / webgpu 1 的上限、全局默认、0.01 边界、全局缺失 |
+| `check-bundle-size.mjs` | R9 | 8 | 2% 容忍边界（±1 字节）、gzip 维度、缺档、基线缺失、`--report` / `--update` |
+| `check-doc-workflow-refs.mjs` | 文档 / 统计 | 8 | 越界 / 空行引用、`gates:host` 与 `prelint:ci` 条数断言、§2.1 命令空转、两条空转自证 |
+| `check-examples-imports.mjs` | 示例入口 | 5 | 入口页缺失、入口不存在、导出不存在、扫描根为 0、入口数为 0 的扫描量自证 |
+
+- 三个新文件按**驱动方式**分组：`gateExitCodesCriteria.spec.ts`（AST 判据族）、`gateExitCodesRoster.spec.ts`
+  （名单 / 统计类）、`gateExitCodesStubs.spec.ts`（外部工具桩）；
+- `check-strict-dirs.mjs`（tsc）与 `check-bundle-size.mjs`（esbuild）的外部工具用**桩**替换：用例把脚本
+  复制进临时仓库，`node_modules/typescript/bin/tsc` / `node_modules/esbuild` 由用例提供（分别回放
+  `FAKE_TSC_OUTPUT` / 按 `FAKE_ESBUILD_SIZES` 生成字节数）。**被测的仍是脚本自己的分类、计数、天花板
+  与基线读取**；外部工具的真实行为由 CI 的 `gates:host` / `prelint:examples` 覆盖；
+- 临时仓库清理带 `maxRetries`：Windows 上子进程（含 esbuild 服务）刚退出时目录句柄可能还挂着（`EBUSY`），
+  不重试会「断言全对、却死在清理上」——那是纯粹的假红；
+- **破坏性验证（本批逐条实测）**：逐个把判据改坏一处（`if (false && …)` / 恒 `true` / 天花板 `+100000`），
+  9 个脚本对应的用例**全部变红**（变红 1–6 条不等，逐条结果见 PR 正文）；`git status` 确认全部还原。
 
 临时仓库里要铺的**启动前置**（与判据无关）：`ENTRY_FILES` 的 3 个应用入口
 （R2 两条脚本的 `missingEntryFiles` 反向校验）、空基线，以及 `check-module-side-effects.mjs`
@@ -1040,10 +1074,11 @@ R2 的四层判据此前**既无判据单测、也无任何自检**。#652 的�
   （8 条真实子进程用例），本批只核对覆盖、不重复补；
 - **破坏性验证（第二批实测）**：分别把 `if (toLevel > fromLevel)` 与 `if (forbidden[specifier])`
   改成恒 `false`（各一处改动），对应判据单测与退出码用例**各红 2 条**（`31 通过 / 2 失败`），恢复后回到 `33 通过 / 0 失败`。
-- **仍欠账**：全仓 `check-*.mjs` 现 **46 个**，有退出码回归的只有 **8 个**（第一批 3 + 第二批 4 +
-  `check-imperative-construction`）；其余 **38 个**仍是「顶层执行」结构，判据写错依旧可能静默全绿。
-  建议按 R 族优先级继续：R5（effect 清单）、R6（strict 包清单）、R9（包体天花板），
-  然后再补结构 / 文档类门禁。
+- **仍欠账**：全仓 `check-*.mjs` 现 **48 个**，有退出码回归的 **17 个**（第一批 3 + 第二批 4 +
+  `check-imperative-construction` + 第四批 9）；其余 **31 个**仍是「顶层执行」结构，判据写错依旧可能
+  静默全绿。第四批之后剩下的大头是**活体验收类**（`check-editor-host*` / `check-bridge-*` /
+  `check-editor-boot` / `check-runtime-artifact` 等）：它们跑真宿主、真产物，「改坏即红」只能靠临时
+  改坏生产代码，需要另定做法（目前只有 `gates:host` 在 CI 上跑真实行为）。
 
 
 #### 扫描量自证的**读数基准**（2026-10-05 补：三次同类的教训）
