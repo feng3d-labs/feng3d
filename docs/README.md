@@ -36,6 +36,7 @@
 - [../packages/editor/docs/PLUGINS.md](../packages/editor/docs/PLUGINS.md) — 插件清单与插槽
 - [../packages/editor/docs/PLUGIN_TRIPLE_HALF.md](../packages/editor/docs/PLUGIN_TRIPLE_HALF.md) — 插件的三端形态与 cordis 硬约束
 - [SKINNING.md](./SKINNING.md) — 蒙皮
+- [FLOATING_ORIGIN.md](./FLOATING_ORIGIN.md) — 大坐标场景的精度方案（eye-relative / floating origin / F64 取舍与已知限制）
 
 ### 我要改代码 / 跑门禁
 
