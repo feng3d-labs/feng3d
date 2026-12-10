@@ -18,7 +18,6 @@ export {
     INSPECTOR_PLUGIN,
     ANIMATION_PLUGIN,
     TERRAIN_PLUGIN,
-    HOST_PLUGIN,
     EXAMPLES_PLUGIN,
 } from './builtinPanels';
 export { LOGIC_PLUGINS } from './builtinLogics';
