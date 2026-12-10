@@ -138,6 +138,8 @@ export function navMeshFindPath(
     if (!corridor) return null;
 
     const points = buildStraightPath(navMesh, corridor, startPoint, endPoint);
+    // 走廊数据不一致时宁可返回 null，也不返回可能穿墙的直线
+    if (!points) return null;
 
     return createPath(points, corridor);
 }
@@ -376,16 +378,18 @@ function heapPop(heap: OpenNode[]): OpenNode
  * @param corridor 多边形走廊
  * @param startPoint 吸附后的起点
  * @param endPoint 吸附后的终点
+ * @returns 拉直后的路径点；走廊的相邻多边形找不到共享边时返回 `null`
  */
 function buildStraightPath(
     navMesh: NavMesh,
     corridor: readonly number[],
     startPoint: Vector3Like,
     endPoint: Vector3Like,
-): Vector3Like[]
+): Vector3Like[] | null
 {
     const portals = buildPortals(navMesh, corridor);
-    if (!portals) return [startPoint, endPoint];
+    // 数据不一致时不退化到「起点直连终点」——那可能直接穿墙
+    if (!portals) return null;
 
     const start2: Point2 = { x: startPoint.x, y: -startPoint.z, vertex: -1 };
     const end2: Point2 = { x: endPoint.x, y: -endPoint.z, vertex: -1 };
@@ -416,6 +420,9 @@ function buildStraightPath(
  * 端点约定与 Detour 的 `getPortalPoints` 一致：取前一个多边形有向边 `a → b` 的
  * `a` 为左、`b` 为右。
  *
+ * 共享边是**按顶点索引实际匹配**的，而不是只信 `neighbors`。这样即使导航网格被外部
+ * 篡改成「邻接表说相连、顶点却不共享边」，查询也会返回 `null` 而不是一条穿墙直线。
+ *
  * @param navMesh 导航网格
  * @param corridor 多边形走廊
  * @returns 门户顶点下标；数据不一致时返回 `null`
@@ -425,18 +432,39 @@ function buildPortals(navMesh: NavMesh, corridor: readonly number[]): { left: nu
     const portals: { left: number; right: number }[] = [];
     for (let i = 0; i + 1 < corridor.length; i++)
     {
-        const polygon = navMesh.polygons[corridor[i]];
-        const next = corridor[i + 1];
-        const edge = polygon.neighbors.indexOf(next);
-        if (edge < 0) return null;
-        const loop = polygon.vertices;
-        portals.push({
-            left: loop[edge],
-            right: loop[(edge + 1) % loop.length],
-        });
+        const portal = findSharedEdge(navMesh.polygons[corridor[i]], navMesh.polygons[corridor[i + 1]]);
+        if (!portal) return null;
+        portals.push(portal);
     }
 
     return portals;
+}
+
+/**
+ * 查找两个多边形的共享有向边（前一个多边形的 `a → b`，后一个多边形的 `b → a`）。
+ *
+ * @param from 前一个多边形
+ * @param to 后一个多边形
+ * @returns 门户左右端点；没有共享边时返回 `null`
+ */
+function findSharedEdge(from: NavMeshPolygon, to: NavMeshPolygon): { left: number; right: number } | null
+{
+    const fromLoop = from.vertices;
+    const toLoop = to.vertices;
+    for (let i = 0; i < fromLoop.length; i++)
+    {
+        const a = fromLoop[i];
+        const b = fromLoop[(i + 1) % fromLoop.length];
+        for (let j = 0; j < toLoop.length; j++)
+        {
+            if (toLoop[j] === b && toLoop[(j + 1) % toLoop.length] === a)
+            {
+                return { left: a, right: b };
+            }
+        }
+    }
+
+    return null;
 }
 
 /**

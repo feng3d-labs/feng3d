@@ -44,7 +44,7 @@ export const LAYERS = [
     {
         level: 4,
         name: 'Layer 4 领域模块',
-        packages: ['@feng3d/particlesystem', '@feng3d/terrain', '@feng3d/addons', '@feng3d/assets', '@feng3d/cannon-plugin'],
+        packages: ['@feng3d/particlesystem', '@feng3d/terrain', '@feng3d/addons', '@feng3d/assets', '@feng3d/cannon-plugin', '@feng3d/navigation'],
     },
     {
         level: 5,
