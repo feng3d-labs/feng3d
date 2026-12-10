@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>FogOfWarTest - feng3d</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0c12; }
+        #fog { display: block; width: 100%; height: 100%; }
+        #hud {
+            position: fixed;
+            left: 16px;
+            top: 16px;
+            min-width: 210px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: rgba(12, 16, 26, 0.82);
+            color: #d7deec;
+            font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            user-select: none;
+        }
+        #hud .title { font-size: 15px; font-weight: 600; color: #ffffff; margin-bottom: 8px; }
+        #hud .row { display: flex; align-items: center; gap: 8px; }
+        #hud .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.25); }
+        #hud .swatch.unexplored { background: #03060d; }
+        #hud .swatch.explored { background: #4b4436; }
+        #hud .swatch.visible { background: #d8c9a3; }
+        #hud .swatch.team0 { background: #4aa3ff; }
+        #hud .swatch.team1 { background: #ff5a5a; }
+        #hud .meta { margin-top: 8px; color: #9fb0c9; }
+        #hud .hint { margin-top: 8px; color: #6f7f97; }
+    </style>
+</head>
+<body>
+    <canvas id="fog"></canvas>
+    <div id="hud">
+        <div class="title">战争迷雾 Fog of War</div>
+        <div class="row"><span class="swatch unexplored"></span>未探索（黑）</div>
+        <div class="row"><span class="swatch explored"></span>已探索但不可见（灰）</div>
+        <div class="row"><span class="swatch visible"></span>当前可见（亮）</div>
+        <div class="row"><span class="swatch team0"></span>阵营 0 观察者</div>
+        <div class="row"><span class="swatch team1"></span>阵营 1 观察者</div>
+        <div class="meta" id="meta"></div>
+        <div class="hint">按 1 / 2 切换显示阵营 · 空格暂停</div>
+    </div>
+    <script type="module" src="./FogOfWarTest.ts"></script>
+</body>
+</html>
