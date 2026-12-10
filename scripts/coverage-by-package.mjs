@@ -56,8 +56,10 @@ const TOLERANCE = 0.5;
  *
  * 默认容差（{@link TOLERANCE} = 0.5）挡不住**同一份被测代码在 CI 上 run-to-run 的摆动**时，
  * 才在这里按包登记实测幅度，并在注释中给出同一个 commit 的多次读数。
- * `feng3d` 曾因 0.7 摆动临时登记为 0.8；issue #642 已修复 `TransformLayout` 的帧回调泄漏，
- * 并确认同一 commit 的两次 CI artifact 均为 68.756、逐语句 0 差异，故收回默认 0.5。
+ * `feng3d` 曾因 0.7 摆动临时登记为 0.8；issue #642 修复了一个确定性放大器
+ * （`TransformLayout` 的帧回调泄漏），但 0.7 摆动在旧代码重跑中未复现。
+ * 当前同 commit 两次 artifact 均为 69.070、逐语句 0 差异，因此基于当前观测收回默认 0.5。
+ * 若摆动回来，恢复 `feng3d: 0.8` 并登记两次 run 与行级 diff 证据。
  */
 const PACKAGE_TOLERANCES = new Map();
 

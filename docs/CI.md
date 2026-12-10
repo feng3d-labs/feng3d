@@ -235,7 +235,7 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
-| `feng3d` | 68.9 | 115/130 | 68.4 | 56.3 | 62.4 |
+| `feng3d` | 69.1 | 116/131 | 68.6 | 56.4 | 62.6 |
 | `polyfill` | 62.4 | 7/9 | 63.5 | 67.5 | 58.3 |
 | `tsl` | 73.4 | 92/112 | 70.0 | 60.9 | 63.4 |
 | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
@@ -406,8 +406,8 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > （#731 实测：一轮里 rebase 了 4 次、改了 5 轮读数，没有一处差异来自该 PR 的改动）。
 > 判据仍在：脚本只把漂移打到 stdout 提醒，`problems`（行覆盖率 / 阈值 / 结构）为空才算通过。
 >
-> **`feng3d` 的 run-to-run 摆动已定位并修复（issue #642）**：历史上同一个 commit 的两次 CI run
-> 曾给出 **66.4 / 67.1（摆动 0.7）**，因此该包临时把比对容差放宽到 **0.8**。CI 现已把
+> **`feng3d` 定位并修复了一个确定性放大器，但 0.7 摆动本身尚未证实被消除（issue #642）**：
+> 历史上同一个 commit 的两次 CI run 曾给出 **66.4 / 67.1（摆动 0.7）**，因此该包临时把比对容差放宽到 **0.8**。CI 现已把
 > `coverage/` 整份上传为 `coverage-<run_id>-attempt<n>` artifact（quality job 最后一步、
 > `if: always()`，见 §2.1 第 21 步），可直接用
 > `node scripts/coverage-diff.mjs a/coverage-final.json b/coverage-final.json --package feng3d`
@@ -416,17 +416,23 @@ node scripts/coverage-by-package.mjs --check                    # 与本节比�
 > 2026-12-10 对旧 PR #972 的同一 commit（`c43f30e56bebbbaf1c81b0b83df0e145dfc13453`）
 > 重跑并下载 `coverage-48391647978-attempt1` / `coverage-48391647978-attempt2`：
 > 两次均为 **68.756%（4628/6731 行、129 个文件）**，`coverage-diff` 报告**全仓逐语句 0 差异**。
+> 这说明旧代码在当前 CI 环境也没有复现 0.7，不能把后续 0 差异归因成修复后的因果消除。
 > 早先本机降并发复测翻转的行落在 `TransformLayout` 的布局重算体与 `Ticker` 的摘除分支，
-> 与帧回调的时序归属一致。
+> 与帧回调的时序归属方向一致，但仍是关联证据而非根因证明。
 >
 > 根因放大器是 `TransformLayout.invalidateLayout()` 每次注册新的
 > `ticker.onframe(() => updateLayout())` 包装闭包，而 `dispose()` 用 `updateLayout` 的引用摘除，
 > 按函数身份比对永远摘不掉这些闭包；回调会活到测试进程结束并跨测试文件执行。
 > 现改为可合并的 `ticker.nextframe(updateLayout)` 稳定引用：重复失效只排一帧、`dispose()` 能真正摘除，
-> 同时停止布局 effect 并拒绝释放后的再次失效。回归测试在旧代码上红（dispose 后位置仍从 50/25
-> 被迟到回调改成 52.5/27.5），修复后绿。
+> 同时停止布局 effect 并拒绝释放后的再次失效；父级暂缺时只补排有限帧，避免永久逐帧调度。
+> 回归测试在旧代码上红（dispose 后位置仍从 50/25 被迟到回调改成 52.5/27.5），修复后绿。
 >
-> 因此 `PACKAGE_TOLERANCES` 中的 `feng3d: 0.8` 已收回默认 **0.5**。
+> PR #999 上一修订（`d55ac74bd`）的同一 commit 两次 CI artifact 均为
+> **69.070%（4714/6825、116/131 文件）**，`feng3d` 逐语句 0 差异；这证明的是
+> “当前环境稳定”，不是 0.7 摆动已被因果消除。
+> 因此 `PACKAGE_TOLERANCES` 中的 `feng3d: 0.8` 基于当前观测收回默认 **0.5**。
+> **回滚路径**：若后续再次出现超过 0.5 的 `feng3d` run-to-run 摆动，恢复 `feng3d: 0.8`，
+> 并直接把两次 run 的 artifact、`coverage-diff` 行级结果和新证据登记到本节，不以当前“未复现”覆盖新反例。
 
 往 80% 走的路径（对应已开的 issue）：补 serialization（#103，已完成）、替换占位测试（#104：objectview / terrain / particlesystem / webgpu）、渲染核心补单测（#105：render / materials / shaders / cameras / light）。**上调阈值时同步改本表与本文件 §1 的基线行**——阈值与现状脱节会让门禁变成噪声。
 

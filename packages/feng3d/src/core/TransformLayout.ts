@@ -4,6 +4,9 @@ import { registerLogic, logicOrThrow as getLogicOrThrow, batchRun, effect, react
 import { ticker } from '../utils/Ticker';
 import { Object3D } from './Object3D';
 
+/** 父级暂缺时最多补排的帧数；超过后等待下一次显式失效，避免永久逐帧调度。 */
+const MAX_LAYOUT_RETRIES = 3;
+
 declare module '../component/Component'
 {
     export interface ComponentMap
@@ -64,10 +67,17 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
 
     /** 布局数据（响应式代理，字段缺失时由访问器提供默认值） */
     const r_layout = reactive(data);
-    /** 布局是否需要重算 */
+    /**
+     * 布局是否需要重算。
+     *
+     * 初始为 false；`init()` 会显式调用一次 `invalidateLayout()`，三个布局 effect 的首跑
+     * 也会把失效合并到同一帧。初始化路径不能依赖 effect 首跑来启动布局。
+     */
     let layoutInvalid = false;
     /** 是否已安排下一帧重算（避免每次失效都注册一个新的包装闭包） */
     let layoutScheduled = false;
+    /** 父级暂缺时的已重试帧数 */
+    let layoutRetries = 0;
     /** init 去重标志 */
     let inited = false;
     /** 是否已释放；释放后不再注册帧回调或响应 effect */
@@ -82,6 +92,7 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
         invalidateLayout()
         {
             if (disposed) return;
+            layoutRetries = 0;
             layoutInvalid = true;
             scheduleLayout();
         },
@@ -131,6 +142,7 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
             ticker.offframe(updateLayout, undefined);
             layoutEffects.forEach((layoutEffect) => layoutEffect.stop());
             layoutEffects.length = 0;
+            // 基座当前为空实现，仍按组合约定调用，保持与其它组件工厂一致的释放链。
             members.dispose();
         },
     };
@@ -160,16 +172,16 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
         const parent = state.entity && getLogicOrThrow(state.entity as Object3D).parent as Object3D | null;
         if (!parent)
         {
-            // 子对象可能稍后才挂到父级：保持失效状态，下一帧再试。
-            scheduleLayout();
+            retryMissingParent();
             return;
         }
         const transformLayout = parent.components?.find(c => c.__type__ === 'TransformLayout') as TransformLayout;
         if (!transformLayout)
         {
-            scheduleLayout();
+            retryMissingParent();
             return;
         }
+        layoutRetries = 0;
 
         // 中心点基于anchorMin的坐标（accessor 读取，建立响应式依赖）
         // 阶段 C 收尾：`Vector3Like` 统一为只读后，这里改为**显式浅拷贝出可写副本**
@@ -246,6 +258,23 @@ export function transformLayoutLogic(data: TransformLayout): TransformLayoutLogi
         });
         //
         layoutInvalid = false;
+    }
+
+    /**
+     * 父级暂缺时有限重试，覆盖“先初始化、后挂到父级”的常见时序。
+     *
+     * 对象始终不挂父级时不能永久逐帧调度；达到上限后保留失效状态，等待下一次
+     * `invalidateLayout()`。长期不用的布局对象仍必须正常 `dispose()`。
+     */
+    function retryMissingParent(): void
+    {
+        if (layoutRetries >= MAX_LAYOUT_RETRIES)
+        {
+            layoutInvalid = false;
+            return;
+        }
+        layoutRetries++;
+        scheduleLayout();
     }
 
     return logic;
