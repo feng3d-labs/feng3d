@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGrad, getBits, Noise, noise } from '../src/Noise';
+import { createGrad, getBits, noise, noiseDefault, noisePerlin1, noisePerlin2, noisePerlin3, noisePerlinN } from '../src/Noise';
 
 /**
  * Noise（packages/math/src/Noise.ts，163 行，此前行覆盖率 37.42%）。
@@ -22,7 +22,7 @@ describe('Noise（math）', () =>
     {
         it('perlin1 对同一输入给出同一值', () =>
         {
-            const n = new Noise(42);
+            const n = noiseDefault(42);
 
             for (const x of [-10, -1, 0, 0.5, 1, 3.25, 100])
             {
@@ -32,7 +32,7 @@ describe('Noise（math）', () =>
 
         it('perlin2 / perlin3 对同一输入给出同一值', () =>
         {
-            const n = new Noise(7);
+            const n = noiseDefault(7);
 
             for (const [x, y] of [[0, 0], [1, 2], [-3.5, 0.25], [10, -10]] as [number, number][])
             {
@@ -43,8 +43,8 @@ describe('Noise（math）', () =>
 
         it('两个相同 seed 的实例给出一致的序列', () =>
         {
-            const a = new Noise(123);
-            const b = new Noise(123);
+            const a = noiseDefault(123);
+            const b = noiseDefault(123);
 
             for (let i = 0; i < 20; i++)
             {
@@ -57,7 +57,7 @@ describe('Noise（math）', () =>
 
         it('同一实例反复调用不漂移', () =>
         {
-            const n = new Noise(5);
+            const n = noiseDefault(5);
 
             for (const x of [0.1, 0.2, 0.3, 0.4, 0.5])
             {
@@ -70,7 +70,7 @@ describe('Noise（math）', () =>
     {
         it('perlin1 / perlin2 / perlin3 在一段输入上都是有限数', () =>
         {
-            const n = new Noise(1);
+            const n = noiseDefault(1);
 
             for (let i = -50; i <= 50; i++)
             {
@@ -84,7 +84,7 @@ describe('Noise（math）', () =>
 
         it('整数输入（网格点）也是有限数', () =>
         {
-            const n = new Noise(9);
+            const n = noiseDefault(9);
 
             for (const x of [-3, -2, -1, 0, 1, 2, 3])
             {
@@ -98,7 +98,7 @@ describe('Noise（math）', () =>
     {
         it('perlin1 在一段输入上至少取到多个不同值', () =>
         {
-            const n = new Noise(3);
+            const n = noiseDefault(3);
             const values = new Set<number>();
 
             for (let i = 0; i < 50; i++) values.add(n.perlin1(i / 10));
@@ -108,7 +108,7 @@ describe('Noise（math）', () =>
 
         it('perlin2 在两个方向上都会变化', () =>
         {
-            const n = new Noise(3);
+            const n = noiseDefault(3);
             const alongX = new Set<number>();
             const alongY = new Set<number>();
 
@@ -127,7 +127,7 @@ describe('Noise（math）', () =>
     {
         it('get / set 往返一致', () =>
         {
-            const n = new Noise(11);
+            const n = noiseDefault(11);
 
             expect(n.seed).toBe(11);
 
@@ -137,8 +137,8 @@ describe('Noise（math）', () =>
 
         it('换 seed 会改变序列（至少有一处不同）', () =>
         {
-            const a = new Noise(1);
-            const b = new Noise(2);
+            const a = noiseDefault(1);
+            const b = noiseDefault(2);
             let diff = 0;
 
             for (let i = 0; i < 30; i++)
@@ -151,7 +151,7 @@ describe('Noise（math）', () =>
 
         it('改回原来的 seed 后，序列与之前一致（seed 是唯一状态）', () =>
         {
-            const n = new Noise(8);
+            const n = noiseDefault(8);
             const sample = () => [0, 1, 2, 3, 4].map((i) => n.perlin1(i / 5));
             const before = sample();
 
@@ -166,11 +166,21 @@ describe('Noise（math）', () =>
     {
         it('perlinN 在 1 / 2 / 3 个参数下都返回有限数', () =>
         {
-            const n = new Noise(21);
+            const n = noiseDefault(21);
 
             expect(Number.isFinite(n.perlinN(0.5))).toBe(true);
             expect(Number.isFinite(n.perlinN(0.5, 0.25))).toBe(true);
             expect(Number.isFinite(n.perlinN(0.5, 0.25, 0.125))).toBe(true);
+            expect(noisePerlinN(n, 0.5, 0.25, 0.125)).toBe(n.perlinN(0.5, 0.25, 0.125));
+        });
+
+        it('各维纯函数结果等于兼容方法', () =>
+        {
+            const n = noiseDefault(13);
+
+            expect(noisePerlin1(n, 0.37)).toBe(n.perlin1(0.37));
+            expect(noisePerlin2(n, 0.37, -0.21)).toBe(n.perlin2(0.37, -0.21));
+            expect(noisePerlin3(n, 0.37, -0.21, 0.83)).toBe(n.perlin3(0.37, -0.21, 0.83));
         });
 
         it('createGrad(n) 返回至少 n 组梯度向量（每组是数组）', () =>
@@ -200,15 +210,14 @@ describe('Noise（math）', () =>
             }
         });
 
-        it('导出的 noise 单例可用，且行为与 new Noise(0) 一致', () =>
+        it('导出的 noise 单例可用，且行为与 noiseDefault(0) 一致', () =>
         {
-            expect(noise).toBeInstanceOf(Noise);
-
-            const own = new Noise(0);
+            const own = noiseDefault(0);
 
             for (const x of [0, 0.5, 1, 2])
             {
                 expect(noise.perlin1(x), `x=${x}`).toBe(own.perlin1(x));
+                expect(noisePerlin1(own, x), `纯函数 x=${x}`).toBe(own.perlin1(x));
             }
         });
     });

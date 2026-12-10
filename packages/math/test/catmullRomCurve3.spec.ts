@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CatmullRomCurve3 } from '../src/shape/curves/CatmullRomCurve3';
+import { catmullRomCurve3, catmullRomCurve3GetPoint } from '../src/shape/curves/CatmullRomCurve3';
 
 
 /**
@@ -33,11 +33,18 @@ const collinearPoints = () => [v(0, 0, 0), v(1, 0, 0), v(2, 0, 0), v(3, 0, 0)];
 
 describe('CatmullRomCurve3（math/shape/curves）', () =>
 {
+    it('★ 纯函数结果与兼容方法一致', () =>
+    {
+        const curve = catmullRomCurve3(collinearPoints(), false, 'chordal');
+
+        expect(catmullRomCurve3GetPoint(curve, 0.37)).toEqual(curve.getPoint(0.37));
+    });
+
     describe('★★ 共线控制点 ⇒ 插值点仍在同一条直线上', () =>
     {
         it('★★ 沿 x 轴的直线点：所有插值点 y = z = 0', () =>
         {
-            const curve = new CatmullRomCurve3(collinearPoints());
+            const curve = catmullRomCurve3(collinearPoints());
 
             for (let i = 0; i <= 20; i++)
             {
@@ -53,7 +60,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
         {
             // 沿 (0,0,0) → (3,3,3) 的对角线
             const pts = [v(0, 0, 0), v(1, 1, 1), v(2, 2, 2), v(3, 3, 3)];
-            const curve = new CatmullRomCurve3(pts);
+            const curve = catmullRomCurve3(pts);
 
             for (let i = 0; i <= 20; i++)
             {
@@ -69,7 +76,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
         {
             for (const curveType of ['centripetal', 'chordal', 'catmullrom'])
             {
-                const curve = new CatmullRomCurve3(collinearPoints(), false, curveType);
+                const curve = catmullRomCurve3(collinearPoints(), false, curveType);
 
                 for (let i = 0; i <= 10; i++)
                 {
@@ -87,7 +94,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
         it('★ 二维折线上的曲线：所有点都是有限数', () =>
         {
             const pts = [v(0, 0, 0), v(1, 2, 0), v(2, -1, 0), v(4, 1, 0)];
-            const curve = new CatmullRomCurve3(pts);
+            const curve = catmullRomCurve3(pts);
 
             for (let i = 0; i <= 30; i++)
             {
@@ -102,7 +109,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
         it('★ 三维空间曲线的点都落在控制点的包围盒附近（允许过冲）', () =>
         {
             const pts = [v(-1, -1, -1), v(0, 1, 0), v(1, -1, 1), v(2, 0, -1)];
-            const curve = new CatmullRomCurve3(pts);
+            const curve = catmullRomCurve3(pts);
 
             for (let i = 0; i <= 20; i++)
             {
@@ -123,7 +130,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
             //   ② 越界 → 读 points[...] 得到 undefined → 抛
             //   `TypeError: Cannot read properties of undefined (reading 'x')`。
             // 第一版我按"越界一律返回 NaN"断言，失败后才查出来 —— 调用方必须自己保证 t ∈ [0,1]。
-            const curve = new CatmullRomCurve3(collinearPoints());
+            const curve = catmullRomCurve3(collinearPoints());
             let computed = 0;
             let threw = 0;
 
@@ -151,7 +158,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
 
         it('★ t ∈ [0,1] 内不抛（含边界 0 与 1）', () =>
         {
-            const curve = new CatmullRomCurve3(collinearPoints());
+            const curve = catmullRomCurve3(collinearPoints());
 
             for (const t of [0, 0.25, 0.5, 0.75, 1])
             {
@@ -164,7 +171,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
     {
         it('★ getPoint(t, target) 返回的就是传入的 target', () =>
         {
-            const curve = new CatmullRomCurve3(collinearPoints());
+            const curve = catmullRomCurve3(collinearPoints());
             const target = { x: 0, y: 0, z: 0 };
 
             expect(curve.getPoint(0.5, target)).toBe(target);
@@ -172,7 +179,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
 
         it('★ 不传 target 时每次返回新对象', () =>
         {
-            const curve = new CatmullRomCurve3(collinearPoints());
+            const curve = catmullRomCurve3(collinearPoints());
 
             expect(curve.getPoint(0.5)).not.toBe(curve.getPoint(0.5));
         });
@@ -183,7 +190,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
         it('★ getPoint(0) / getPoint(1) 落在控制点的范围内（宽松断言）', () =>
         {
             const pts = collinearPoints();
-            const curve = new CatmullRomCurve3(pts);
+            const curve = catmullRomCurve3(pts);
             const start = curve.getPoint(0);
             const end = curve.getPoint(1);
 
@@ -197,7 +204,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
 
         it('★ closed = true 时也能求值且不产生 NaN', () =>
         {
-            const curve = new CatmullRomCurve3(collinearPoints(), true);
+            const curve = catmullRomCurve3(collinearPoints(), true);
 
             for (let i = 0; i <= 10; i++)
             {
@@ -216,7 +223,7 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
         {
             for (const tension of [0, 0.5, 1])
             {
-                const curve = new CatmullRomCurve3(collinearPoints(), false, 'catmullrom', tension);
+                const curve = catmullRomCurve3(collinearPoints(), false, 'catmullrom', tension);
                 const p = curve.getPoint(0.5);
 
                 expect(Number.isFinite(p.x), `tension=${tension}`).toBe(true);
@@ -225,12 +232,19 @@ describe('CatmullRomCurve3（math/shape/curves）', () =>
 
         it('★★ 单个控制点会抛错（少于 2 个点求不了值）—— 如实钉住', () =>
         {
-            expect(() => new CatmullRomCurve3([v(1, 2, 3)]).getPoint(0.5)).toThrow();
+            expect(() => catmullRomCurve3([v(1, 2, 3)]).getPoint(0.5)).toThrow();
         });
 
         it('★ 空点集构造不抛异常', () =>
         {
-            expect(() => new CatmullRomCurve3([])).not.toThrow();
+            expect(() => catmullRomCurve3([])).not.toThrow();
+        });
+
+        it('★ 未知 curveType 在求值时明确报错', () =>
+        {
+            const curve = catmullRomCurve3(collinearPoints(), false, 'unsupported');
+
+            expect(() => curve.getPoint(0.5)).toThrow('unsupported curveType');
         });
     });
 });

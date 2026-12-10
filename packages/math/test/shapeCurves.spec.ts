@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { CubicBezierCurve2, CubicBezierCurve3, EllipseCurve2, QuadraticBezierCurve2, QuadraticBezierCurve3, SplineCurve2 } from '@feng3d/math';
+import {
+    arcCurve2,
+    cubicBezierCurve2,
+    cubicBezierCurve2GetPoint,
+    cubicBezierCurve3,
+    ellipseCurve2,
+    ellipseCurve2GetPoint,
+    lineCurve2,
+    lineCurve2GetPoint,
+    quadraticBezierCurve2,
+    quadraticBezierCurve2GetPoint,
+    quadraticBezierCurve3,
+    splineCurve2,
+    splineCurve2GetPoint,
+} from '@feng3d/math';
 
 /**
  * `packages/math/src/shape/curves/` 下的曲线族（此前**行覆盖率 0%**）。
@@ -12,11 +26,57 @@ import { CubicBezierCurve2, CubicBezierCurve3, EllipseCurve2, QuadraticBezierCur
  * - 椭圆：所有点到中心距离落在 `[min(rx,ry), max(rx,ry)]`，全周时首尾闭合。
  */
 
+describe('直线与圆弧（math/shape/curves）', () =>
+{
+    it('二维直线的中点、终点与切向量', () =>
+    {
+        const curve = lineCurve2({ x: 0, y: 0 }, { x: 4, y: 2 });
+
+        expect(curve.getPoint(0.5)).toEqual({ x: 2, y: 1 });
+        expect(curve.getPoint(1)).toEqual({ x: 4, y: 2 });
+
+        const tangent = curve.getTangent(0.5);
+
+        expect(tangent.x).toBeCloseTo(2 / Math.sqrt(5), 10);
+        expect(tangent.y).toBeCloseTo(1 / Math.sqrt(5), 10);
+    });
+
+    it('圆弧保留 ArcCurve2 判别，且 X/Y 半径相同', () =>
+    {
+        const curve = arcCurve2(2, 3, 4, 0, Math.PI * 2);
+        const start = curve.getPoint(0);
+        const quarter = curve.getPoint(0.25);
+
+        expect(curve.__type__).toBe('ArcCurve2');
+        expect(start).toEqual({ x: 6, y: 3 });
+        expect(quarter.x).toBeCloseTo(2, 10);
+        expect(quarter.y).toBeCloseTo(7, 10);
+    });
+});
+
+describe('曲线数据接口与模块函数的等价性', () =>
+{
+    it('二维直线、二次/三次贝塞尔、椭圆与样条的纯函数结果等于兼容方法', () =>
+    {
+        const line = lineCurve2({ x: 0, y: 0 }, { x: 2, y: 4 });
+        const quadratic = quadraticBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 2 }, { x: 2, y: 0 });
+        const cubic = cubicBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 2 }, { x: 2, y: 2 }, { x: 3, y: 0 });
+        const ellipse = ellipseCurve2(1, 2, 3, 4, 0, Math.PI * 2, false, 0.25);
+        const spline = splineCurve2([{ x: 0, y: 0 }, { x: 1, y: 2 }, { x: 3, y: 0 }]);
+
+        expect(lineCurve2GetPoint(line, 0.3)).toEqual(line.getPoint(0.3));
+        expect(quadraticBezierCurve2GetPoint(quadratic, 0.3)).toEqual(quadratic.getPoint(0.3));
+        expect(cubicBezierCurve2GetPoint(cubic, 0.3)).toEqual(cubic.getPoint(0.3));
+        expect(ellipseCurve2GetPoint(ellipse, 0.3)).toEqual(ellipse.getPoint(0.3));
+        expect(splineCurve2GetPoint(spline, 0.3)).toEqual(spline.getPoint(0.3));
+    });
+});
+
 describe('二次贝塞尔曲线（math/shape/curves）', () =>
 {
     it('2D：★ 两端落在 v0 / v2', () =>
     {
-        const curve = new QuadraticBezierCurve2({ x: 0, y: 0 }, { x: 5, y: 10 }, { x: 10, y: 0 });
+        const curve = quadraticBezierCurve2({ x: 0, y: 0 }, { x: 5, y: 10 }, { x: 10, y: 0 });
 
         expect(curve.getPoint(0).x).toBeCloseTo(0, 8);
         expect(curve.getPoint(0).y).toBeCloseTo(0, 8);
@@ -29,7 +89,7 @@ describe('二次贝塞尔曲线（math/shape/curves）', () =>
         const v0 = { x: 0, y: 0 };
         const v1 = { x: 4, y: 8 };
         const v2 = { x: 8, y: 0 };
-        const curve = new QuadraticBezierCurve2(v0, v1, v2);
+        const curve = quadraticBezierCurve2(v0, v1, v2);
 
         const mid = curve.getPoint(0.5);
 
@@ -42,7 +102,7 @@ describe('二次贝塞尔曲线（math/shape/curves）', () =>
 
     it('3D：★ 两端落在 v0 / v2，且 z 参与插值', () =>
     {
-        const curve = new QuadraticBezierCurve3({ x: 0, y: 0, z: 0 }, { x: 0, y: 10, z: 5 }, { x: 10, y: 0, z: 0 });
+        const curve = quadraticBezierCurve3({ x: 0, y: 0, z: 0 }, { x: 0, y: 10, z: 5 }, { x: 10, y: 0, z: 0 });
 
         expect(curve.getPoint(0).z).toBeCloseTo(0, 8);
         expect(curve.getPoint(1).z).toBeCloseTo(0, 8);
@@ -55,7 +115,7 @@ describe('三次贝塞尔曲线（math/shape/curves）', () =>
 {
     it('2D：★ 两端落在 v0 / v3', () =>
     {
-        const curve = new CubicBezierCurve2(
+        const curve = cubicBezierCurve2(
             { x: 0, y: 0 }, { x: 1, y: 2 }, { x: 3, y: 2 }, { x: 4, y: 0 },
         );
 
@@ -70,7 +130,7 @@ describe('三次贝塞尔曲线（math/shape/curves）', () =>
         const v1 = { x: 2, y: 6 };
         const v2 = { x: 6, y: 6 };
         const v3 = { x: 8, y: 0 };
-        const curve = new CubicBezierCurve2(v0, v1, v2, v3);
+        const curve = cubicBezierCurve2(v0, v1, v2, v3);
 
         const mid = curve.getPoint(0.5);
         const ex = (v0.x + 3 * v1.x + 3 * v2.x + v3.x) / 8;
@@ -86,7 +146,7 @@ describe('三次贝塞尔曲线（math/shape/curves）', () =>
         const v1 = { x: 1, y: 3, z: 0 };
         const v2 = { x: 2, y: 3, z: 6 };
         const v3 = { x: 3, y: 0, z: 6 };
-        const curve = new CubicBezierCurve3(v0, v1, v2, v3);
+        const curve = cubicBezierCurve3(v0, v1, v2, v3);
 
         const mid = curve.getPoint(0.5);
 
@@ -101,7 +161,7 @@ describe('椭圆曲线（math/shape/curves）', () =>
     it('★ 起点由起始角决定', () =>
     {
         // 中心 (1,1)、半径 (2,3)、从 0 开始 → 起点 (1+2, 1) = (3, 1)
-        const curve = new EllipseCurve2(1, 1, 2, 3, 0, Math.PI * 2, false, 0);
+        const curve = ellipseCurve2(1, 1, 2, 3, 0, Math.PI * 2, false, 0);
 
         const p = curve.getPoint(0);
 
@@ -111,7 +171,7 @@ describe('椭圆曲线（math/shape/curves）', () =>
 
     it('★ 全周时首尾闭合（起点 ≈ 终点）', () =>
     {
-        const curve = new EllipseCurve2(0, 0, 5, 2, 0, Math.PI * 2, false, 0);
+        const curve = ellipseCurve2(0, 0, 5, 2, 0, Math.PI * 2, false, 0);
 
         const start = curve.getPoint(0);
         const end = curve.getPoint(1);
@@ -126,7 +186,7 @@ describe('椭圆曲线（math/shape/curves）', () =>
         const aY = -2;
         const xRadius = 5;
         const yRadius = 2;
-        const curve = new EllipseCurve2(aX, aY, xRadius, yRadius, 0, Math.PI * 2, false, 0);
+        const curve = ellipseCurve2(aX, aY, xRadius, yRadius, 0, Math.PI * 2, false, 0);
 
         for (let i = 0; i <= 36; i++)
         {
@@ -140,7 +200,7 @@ describe('椭圆曲线（math/shape/curves）', () =>
 
     it('半周时终点落在对面（相差 π）', () =>
     {
-        const curve = new EllipseCurve2(0, 0, 4, 4, 0, Math.PI, false, 0);
+        const curve = ellipseCurve2(0, 0, 4, 4, 0, Math.PI, false, 0);
 
         const end = curve.getPoint(1);
 
@@ -150,8 +210,8 @@ describe('椭圆曲线（math/shape/curves）', () =>
 
     it('旋转参数会改变起点位置（参数确实生效）', () =>
     {
-        const noRotation = new EllipseCurve2(0, 0, 2, 1, 0, Math.PI * 2, false, 0);
-        const rotated = new EllipseCurve2(0, 0, 2, 1, 0, Math.PI * 2, false, Math.PI / 2);
+        const noRotation = ellipseCurve2(0, 0, 2, 1, 0, Math.PI * 2, false, 0);
+        const rotated = ellipseCurve2(0, 0, 2, 1, 0, Math.PI * 2, false, Math.PI / 2);
 
         const a = noRotation.getPoint(0);
         const b = rotated.getPoint(0);
@@ -165,7 +225,7 @@ describe('样条曲线（math/shape/curves）', () =>
     it('★ 两端落在首末控制点', () =>
     {
         const pts = [{ x: 0, y: 0 }, { x: 5, y: 10 }, { x: 10, y: 0 }];
-        const curve = new SplineCurve2(pts);
+        const curve = splineCurve2(pts);
 
         const start = curve.getPoint(0);
         const end = curve.getPoint(1);
@@ -178,7 +238,7 @@ describe('样条曲线（math/shape/curves）', () =>
 
     it('沿 t 扫一遍不产生 NaN', () =>
     {
-        const curve = new SplineCurve2([{ x: 0, y: 0 }, { x: 1, y: 3 }, { x: 4, y: -1 }, { x: 7, y: 2 }]);
+        const curve = splineCurve2([{ x: 0, y: 0 }, { x: 1, y: 3 }, { x: 4, y: -1 }, { x: 7, y: 2 }]);
 
         for (let i = 0; i <= 20; i++)
         {
@@ -190,7 +250,7 @@ describe('样条曲线（math/shape/curves）', () =>
 
     it('控制点退化（全部相同）时不产生 NaN', () =>
     {
-        const curve = new SplineCurve2([{ x: 2, y: 2 }, { x: 2, y: 2 }, { x: 2, y: 2 }]);
+        const curve = splineCurve2([{ x: 2, y: 2 }, { x: 2, y: 2 }, { x: 2, y: 2 }]);
 
         for (const t of [0, 0.25, 0.5, 0.75, 1])
         {
@@ -206,10 +266,10 @@ describe('曲线族的通用契约', () =>
     it('★ getPoint 的 target 参数被复用（返回同一个对象）', () =>
     {
         const curves: [string, { getPoint(t: number, target?: unknown): unknown }][] = [
-            ['QuadraticBezierCurve2', new QuadraticBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 })],
-            ['CubicBezierCurve2', new CubicBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 0 })],
-            ['EllipseCurve2', new EllipseCurve2(0, 0, 1, 1, 0, Math.PI * 2, false, 0)],
-            ['SplineCurve2', new SplineCurve2([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }])],
+            ['QuadraticBezierCurve2', quadraticBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 })],
+            ['CubicBezierCurve2', cubicBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 0 })],
+            ['EllipseCurve2', ellipseCurve2(0, 0, 1, 1, 0, Math.PI * 2, false, 0)],
+            ['SplineCurve2', splineCurve2([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }])],
         ];
 
         for (const [name, curve] of curves)
@@ -223,13 +283,13 @@ describe('曲线族的通用契约', () =>
 
     it('★ 3D 曲线返回三维形状、2D 返回二维形状（纯数据、无原型方法）', () =>
     {
-        const c3 = new CubicBezierCurve3({ x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }, { x: 2, y: 1, z: 1 }, { x: 3, y: 0, z: 0 });
+        const c3 = cubicBezierCurve3({ x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 }, { x: 2, y: 1, z: 1 }, { x: 3, y: 0, z: 0 });
         const p3 = { x: 0, y: 0, z: 0 };
         c3.getPoint(0.5, p3);
         expect(typeof (p3 as unknown as { z?: number }).z).toBe('number');
         expect(Object.getPrototypeOf(p3)).toBe(Object.prototype);
 
-        const c2 = new QuadraticBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 });
+        const c2 = quadraticBezierCurve2({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 });
         const p2 = c2.getPoint(0.5);
 
         expect(Object.getPrototypeOf(p2)).toBe(Object.prototype);
