@@ -1,0 +1,77 @@
+{
+  "name": "@feng3d/vscode-3dviewer",
+  "displayName": "feng3d 3D Viewer",
+  "description": "在 VS Code 中预览本地 glTF / GLB 模型的 3D 扩展。",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "feng3d",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "keywords": [
+    "feng3d",
+    "3d",
+    "gltf",
+    "glb",
+    "webgpu"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "feng3d.openIn3DPreview",
+        "title": "在 3D 预览中打开",
+        "category": "feng3d"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "feng3d.openIn3DPreview",
+          "when": "resourceScheme == file && (resourceExtname == .gltf || resourceExtname == .glb)",
+          "group": "navigation@10"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "feng3d.openIn3DPreview",
+          "when": "resourceScheme == file && (resourceExtname == .gltf || resourceExtname == .glb)",
+          "group": "navigation@10"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "feng3d.openIn3DPreview",
+          "when": "resourceScheme == file && (resourceExtname == .gltf || resourceExtname == .glb)"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "clean": "rimraf dist",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run --root ../.. --config vitest.config.ts packages/vscode-3dviewer/test",
+    "types": "tsc --noEmit",
+    "lint": "eslint src test scripts --max-warnings 0"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "dependencies": {
+    "@feng3d/addons": "*",
+    "@feng3d/math": "*",
+    "@feng3d/webgpu": "*",
+    "feng3d": "*"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/vscode": "1.90.0",
+    "esbuild": "0.28.2"
+  }
+}

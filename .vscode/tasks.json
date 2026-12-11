@@ -1,0 +1,14 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "feng3d 3D Viewer: build",
+            "type": "shell",
+            "command": "npm run build --workspace @feng3d/vscode-3dviewer",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        }
+    ]
+}

@@ -49,7 +49,7 @@ export const LAYERS = [
     {
         level: 5,
         name: 'Layer 5 工具与生态',
-        packages: ['@feng3d/objectview', '@feng3d/ui', 'feng3d-editor', 'eslint-plugin-feng3d'],
+        packages: ['@feng3d/objectview', '@feng3d/ui', '@feng3d/vscode-3dviewer', 'feng3d-editor', 'eslint-plugin-feng3d'],
     },
     {
         level: 6,

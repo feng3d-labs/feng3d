@@ -133,6 +133,12 @@
             "functions": 79.89,
             "lines": 79.92
         },
+        "vscode-3dviewer": {
+            "statements": 81.61,
+            "branches": 58,
+            "functions": 75,
+            "lines": 85.71
+        },
         "watcher": {
             "statements": 96.7,
             "branches": 83.33,
@@ -147,6 +153,13 @@
         }
     },
     "history": [
+        {
+            "at": "2026-12-11T01:30:40.331Z",
+            "reason": "issue #33 新增 VS Code 3D Viewer 包：纳入纯逻辑与扩展命令测试的实测覆盖率地板",
+            "changes": [
+                "vscode-3dviewer：新增（语句 81.61 / 分支 58 / 函数 75 / 行 85.71）"
+            ]
+        },
         {
             "at": "2026-12-10T21:23:59.849Z",
             "reason": "addons 近期新增 Trail/Tree/CurveDeform 等导出函数，全量实测函数覆盖 76.29，与基线 76.60 相差 0.31；两次实测一致，属新增函数摊薄，按实测下调并记录",
