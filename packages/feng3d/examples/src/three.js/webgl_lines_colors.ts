@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { Vector3 } from '@feng3d/math';
+import { Vector3Like } from '@feng3d/math';
 import { logic, reactive, SegmentGeometry, SegmentMaterial, View } from 'feng3d';
 
 /**
@@ -18,7 +18,7 @@ const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 // ---- hilbert3D（移植自 three.js GeometryUtils.hilbert3D） ----
-function hilbert3D(center: Vector3, size: number, iterations: number, v0: number, v1: number, v2: number, v3: number, v4: number, v5: number, v6: number, v7: number): Vector3[]
+function hilbert3D(center: Vector3Like, size: number, iterations: number, v0: number, v1: number, v2: number, v3: number, v4: number, v5: number, v6: number, v7: number): Vector3Like[]
 {
     const half = size / 2;
     const vec_s = [
@@ -69,7 +69,7 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number]
 // ---- 生成 Hilbert 曲线点 + CatmullRom 平滑 ----
 const hilbertPoints = hilbert3D({ x: 0, y: 0, z: 0 }, 200.0, 1, 0, 1, 2, 3, 4, 5, 6, 7);
 const SUBDIV = 6;
-const smoothPoints: Vector3[] = [];
+const smoothPoints: Vector3Like[] = [];
 // 简化 CatmullRom：直接在 hilbert 点间线性插值（避免引入完整 CatmullRom 依赖）
 for (let i = 0; i < hilbertPoints.length; i++)
 {
@@ -89,9 +89,9 @@ for (let i = 0; i < hilbertPoints.length; i++)
 }
 
 // ---- 构建 3 条彩色折线的 SegmentGeometry ----
-function buildLineSegments(points: Vector3[], colorFn: (p: Vector3, i: number) => [number, number, number]): SegmentGeometry['segments']
+function buildLineSegments(points: Vector3Like[], colorFn: (p: Vector3Like, i: number) => [number, number, number]): SegmentGeometry['segments']
 {
-    const segs: SegmentGeometry['segments'] = [];
+    const segs: (SegmentGeometry['segments'][number])[] = [];
     for (let i = 0; i < points.length - 1; i++)
     {
         const a = points[i], b = points[i + 1];

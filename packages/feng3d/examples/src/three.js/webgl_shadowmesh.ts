@@ -13,7 +13,7 @@ import {
     ticker,
     View,
 } from 'feng3d';
-import type { CustomGeometry, Matrix4x4, Object3D, ProjectedShadowMaterial, Vector3Like } from 'feng3d';
+import type { CustomGeometry, Matrix4x4, Object3D, ProjectedShadowMaterial, Scene, Vector3Like } from 'feng3d';
 
 /**
  * 移植自 three.js examples/webgl_shadowmesh.html（逐行复刻）。
@@ -607,10 +607,12 @@ const lightButton = document.getElementById('lightButton') as HTMLInputElement;
 function lightButtonHandler(): void
 {
     useDirectionalLight = !useDirectionalLight;
+    // View 的上下文类型不会保留 root components 的字面量收窄；首项由本文件固定构造为 Scene。
+    const sceneComponent = view.root!.components![0]! as Scene;
 
     if (useDirectionalLight)
     {
-        reactive(view.root!.components![0]!).background = { __type__: 'Color4', r: 0, g: 0.588, b: 1, a: 1 };
+        reactive(sceneComponent).background = { __type__: 'Color4', r: 0, g: 0.588, b: 1, a: 1 };
         reactive(groundMaterial).uniforms = {
             u_diffuse: { __type__: 'Color4', r: 0, g: 130 / 255, b: 0, a: 1 },
             u_glossiness: 0, u_reflectivity: 0,
@@ -626,7 +628,7 @@ function lightButtonHandler(): void
     }
     else
     {
-        reactive(view.root!.components![0]!).background = { __type__: 'Color4', r: 0, g: 0, b: 0, a: 1 };
+        reactive(sceneComponent).background = { __type__: 'Color4', r: 0, g: 0, b: 0, a: 1 };
         reactive(groundMaterial).uniforms = {
             u_diffuse: { __type__: 'Color4', r: 150 / 255, g: 150 / 255, b: 150 / 255, a: 1 },
             u_glossiness: 0, u_reflectivity: 0,

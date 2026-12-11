@@ -27,7 +27,7 @@ const webgpu = await new WebGPU().init();
 // ---- 生成粒子点（对应原示例，数量降到 50000） ----
 const PARTICLES = 50000;
 const N = 1000, N2 = N / 2; // 立方体分布边长
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 for (let i = 0; i < PARTICLES; i++)
 {
     const x = Math.random() * N - N2;

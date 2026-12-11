@@ -13,7 +13,7 @@ const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 const POINTS = 2000;
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 for (let i = 0; i < POINTS; i++)
 {
     const theta = Math.acos(1 - 2 * (i + 0.5) / POINTS);

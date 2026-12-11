@@ -7,7 +7,7 @@ const webgpu = await new WebGPU().init();
 
 const SEGS = 80;
 const SPACING = 50;
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 const basePos: { x: number; z: number }[] = [];
 for (let z = 0; z < SEGS; z++)
     for (let x = 0; x < SEGS; x++)

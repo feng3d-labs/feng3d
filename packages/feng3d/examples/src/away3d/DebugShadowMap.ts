@@ -1,6 +1,5 @@
-import { logic, Object3D, reactive, ticker, View, DirectionalLight } from 'feng3d';
+import { DebugShadowMapMaterial, DirectionalLight, logic, Object3D, reactive, ticker, View } from 'feng3d';
 import { WebGPU } from '@feng3d/webgpu';
-import type { DebugShadowMapMaterial } from '../../../packages/feng3d/src/materials/DebugShadowMapMaterial';
 
 let camera: Object3D;
 let lightComponent: DirectionalLight;
@@ -106,7 +105,7 @@ ticker.onframe(() =>
     const sLogic = logic(lightComponent);
     const size = sLogic.shadowMapSize;
     reactive(debugMat).uniforms = { u_texSize: { x: size.x, y: size.y } };
-    reactive(debugMat).s_texture = sLogic.shadowDepthTexture as any;
+    reactive(debugMat).s_texture = sLogic.shadowDepthTexture;
 });
 
 ticker.onframe(() => { webgpu.submit(viewLogic.submit); });

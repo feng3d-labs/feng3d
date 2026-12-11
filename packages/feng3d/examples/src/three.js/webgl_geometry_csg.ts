@@ -1,6 +1,6 @@
 import { WebGPU } from '@feng3d/webgpu';
 import { logic, reactive, View, ticker } from 'feng3d';
-import { Vector3 } from '@feng3d/math';
+import type { Vector3Like } from '@feng3d/math';
 import '@feng3d/addons';
 import type { ConvexGeometry } from '@feng3d/addons';
 
@@ -16,9 +16,9 @@ const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 // 生成两组点 → ConvexGeometry（确保非退化：用立方体顶点 + 随机扰动）
-function randomPoints(cx: number, spread: number): Vector3[]
+function randomPoints(cx: number, spread: number): Vector3Like[]
 {
-    const pts: Vector3[] = [];
+    const pts: Vector3Like[] = [];
     // 立方体 8 角 + 边中点 + 随机扰动
     for (let i = 0; i < 20; i++)
     {

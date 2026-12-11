@@ -26,7 +26,7 @@ const FRUSTUM = 600;
 
 // 生成 10000 个随机粒子点
 const PARTICLES = 10000;
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 for (let i = 0; i < PARTICLES; i++)
 {
     points.push({

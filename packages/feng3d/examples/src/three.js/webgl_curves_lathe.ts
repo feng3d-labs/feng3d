@@ -1,6 +1,6 @@
 import { WebGPU } from '@feng3d/webgpu';
 import { logic, View, ticker } from 'feng3d';
-import { Vector2 } from '@feng3d/math';
+import type { Vector2Like } from '@feng3d/math';
 import type { LatheGeometry } from '@feng3d/addons';
 import '@feng3d/addons';
 
@@ -8,8 +8,8 @@ import '@feng3d/addons';
 const wc = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
-// 轮廓点（花瓶形）— 用 Vector2 实例（LatheGeometry 需要向量方法）
-const pts2d: Vector2[] = [];
+// 轮廓点（花瓶形）— LatheGeometry 只读取 x/y 分量
+const pts2d: Vector2Like[] = [];
 for (let i = 0; i <= 20; i++)
 {
     const t = i / 20;

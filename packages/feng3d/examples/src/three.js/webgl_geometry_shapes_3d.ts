@@ -1,5 +1,6 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { shape2Default, Vector2 } from '@feng3d/math';
+import { shape2Default } from '@feng3d/math';
+import type { Vector2Like } from '@feng3d/math';
 import { logic, View, ticker } from 'feng3d';
 import type { ShapeGeometry } from '@feng3d/addons';
 import '@feng3d/addons';
@@ -11,7 +12,7 @@ const circleShape = shape2Default();
 circleShape.absarc(0, 0, 2, 0, Math.PI * 2, false);
 
 // 五角星轮廓：10 个顶点在内外半径间交替
-const starPoints: Vector2[] = [];
+const starPoints: Vector2Like[] = [];
 for (let i = 0; i < 10; i++)
 {
     const r = i % 2 === 0 ? 2 : 0.8;

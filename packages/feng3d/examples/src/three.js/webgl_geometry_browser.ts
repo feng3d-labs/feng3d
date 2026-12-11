@@ -1,5 +1,6 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { catmullRomCurve3, Vector3, shape2Default } from '@feng3d/math';
+import { catmullRomCurve3, shape2Default } from '@feng3d/math';
+import type { Vector3Like } from '@feng3d/math';
 import { StandardMaterial, View, logic, ticker } from 'feng3d';
 import '@feng3d/addons';
 import type { TubeGeometry, ExtrudeGeometry, ConvexGeometry } from '@feng3d/addons';
@@ -13,7 +14,7 @@ const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 // 凸包输入点
-const hullPts: Vector3[] = [];
+const hullPts: Vector3Like[] = [];
 for (let i = 0; i < 20; i++) hullPts.push({ x: Math.random()*2-1, y: Math.random()*2-1, z: Math.random()*2-1 });
 // 管道路径
 const tubePath = catmullRomCurve3([{ x: -1, y: 0, z: 0 },{ x: 0, y: 1, z: 0 },{ x: 1, y: 0, z: 0 },{ x: 0, y: -1, z: 0 },{ x: -1, y: 0, z: 0 }]);

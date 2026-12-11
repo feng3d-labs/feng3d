@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { Vector3 } from '@feng3d/math';
+import type { Vector3Like } from '@feng3d/math';
 import { logic, reactive, SegmentGeometry, SegmentMaterial, View } from 'feng3d';
 
 /**
@@ -27,9 +27,9 @@ const webgpu = await new WebGPU().init();
 
 // ---- 希尔伯特 3D 曲线（移植自 three.js GeometryUtils.hilbert3D） ----
 // 生成递归三维希尔伯特曲线顶点序列，返回 [Vector3, ...]
-function hilbert3D(center: Vector3, width: number, recursion: number,
+function hilbert3D(center: Vector3Like, width: number, recursion: number,
     v0: number, v1: number, v2: number, v3: number, v4: number,
-    v5: number, v6: number, v7: number): Vector3[]
+    v5: number, v6: number, v7: number): Vector3Like[]
 {
     const half = width / 2;
     const vec_s = [
@@ -48,7 +48,7 @@ function hilbert3D(center: Vector3, width: number, recursion: number,
     // 递归：对每个子立方体再生成希尔伯特曲线
     if (--recursion >= 0)
     {
-        const tmp: Vector3[] = [];
+        const tmp: Vector3Like[] = [];
         const center0 = vec[0];
         const center1 = vec[3];
         const center2 = vec[4];
@@ -67,10 +67,10 @@ function hilbert3D(center: Vector3, width: number, recursion: number,
 
 // ---- Catmull-Rom 样条均匀采样（移植自 three.js CatmullRomCurve3.getPoints） ----
 // 对控制点做三次 Catmull-Rom 插值，每段细分为 divisions 段，返回平滑曲线采样点
-function catmullRomGetPoints(points: Vector3[], divisions: number): Vector3[]
+function catmullRomGetPoints(points: Vector3Like[], divisions: number): Vector3Like[]
 {
     if (points.length < 2) return points.slice();
-    const result: Vector3[] = [];
+    const result: Vector3Like[] = [];
     const n = points.length;
     // 首尾各补一个镜像点（非闭合样条边界处理）
     const p0 = points[0];
@@ -104,9 +104,9 @@ const SUBDIVISIONS = 6;
 const splineSamples = catmullRomGetPoints(hilbertPoints, SUBDIVISIONS);
 
 // 把连续折线（N 点）转成 line-list 连续 segment（N-1 段）
-function polylineToSegments(pts: Vector3[], color: { __type__: 'Color4'; r: number; g: number; b: number; a: number }): SegmentGeometry['segments']
+function polylineToSegments(pts: Vector3Like[], color: { __type__: 'Color4'; r: number; g: number; b: number; a: number }): SegmentGeometry['segments']
 {
-    const segments: SegmentGeometry['segments'] = [];
+    const segments: (SegmentGeometry['segments'][number])[] = [];
     for (let i = 0; i < pts.length - 1; i++)
     {
         segments.push({
@@ -136,7 +136,7 @@ function boxEdgeSegments(size: number, color: { __type__: 'Color4'; r: number; g
     ];
     // 12 条边的顶点索引对
     const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
-    const segments: SegmentGeometry['segments'] = [];
+    const segments: (SegmentGeometry['segments'][number])[] = [];
     for (const [a, b] of edges)
     {
         segments.push({ start: v[a], end: v[b], startColor: color, endColor: color });

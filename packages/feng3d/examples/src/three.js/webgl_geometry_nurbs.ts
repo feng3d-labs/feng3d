@@ -1,7 +1,7 @@
 import { WebGPU } from '@feng3d/webgpu';
 import {
     logic, PointGeometry, PointMaterial, reactive,
-    Segment, SegmentGeometry, SegmentMaterial, View, Vector4, ticker,
+    Segment, SegmentGeometry, SegmentMaterial, View, Vector4Like, ticker,
 } from 'feng3d';
 import { NURBSCurve } from '@feng3d/addons';
 
@@ -24,7 +24,7 @@ const webgpu = await new WebGPU().init();
 
 // ---- 定义 NURBS 曲线（对应原示例的 nsCurve 参数） ----
 // 控制点（x, y, z, w）
-const controlPoints: Vector4[] = [
+const controlPoints: Vector4Like[] = [
     { x: -100, y: -40, z: -100, w: 1 },
     { x: -100, y: 100, z: -100, w: 1 },
     { x: -100, y: 40, z: 100, w: 1 },
@@ -71,7 +71,7 @@ for (let i = 0; i < controlPoints.length - 1; i++)
 }
 
 // ---- 控制点（PointGeometry） ----
-const controlPointInfos: PointGeometry['points'] = controlPoints.map(p => ({
+const controlPointInfos: (PointGeometry['points'][number])[] = controlPoints.map(p => ({
     position: { x: p.x, y: p.y, z: p.z },
     color: { __type__: 'Color4', r: 1, g: 0.5, b: 0, a: 1 },
 }));

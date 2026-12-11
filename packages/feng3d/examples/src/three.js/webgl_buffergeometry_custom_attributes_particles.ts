@@ -22,7 +22,7 @@ const webgpu = await new WebGPU().init();
 // ---- 生成球面粒子 ----
 const PARTICLES = 5000;
 const RADIUS = 200;
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 // 存储原始球面坐标（单位向量 + 半径），用于脉动计算
 const baseDirs: { x: number; y: number; z: number; phase: number }[] = [];
 

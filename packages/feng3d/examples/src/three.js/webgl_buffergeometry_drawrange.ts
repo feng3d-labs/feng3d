@@ -46,7 +46,7 @@ for (let i = 0; i < MAX_PARTICLES; i++)
 }
 
 // ---- 粒子点云（PointGeometry，声明式） ----
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 for (let i = 0; i < PARTICLE_COUNT; i++)
 {
     points.push({

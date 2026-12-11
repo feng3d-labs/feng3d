@@ -1,5 +1,6 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { catmullRomCurve3, type CatmullRomCurve3, Vector3 } from '@feng3d/math';
+import { catmullRomCurve3, type CatmullRomCurve3 } from '@feng3d/math';
+import type { Vector3Like } from '@feng3d/math';
 import { logic, StandardMaterial, View, ticker } from 'feng3d';
 import '@feng3d/addons';
 import type { TubeGeometry } from '@feng3d/addons';
@@ -17,19 +18,19 @@ const webgpu = await new WebGPU().init();
 // 3 条不同曲线
 function makeSpiral(): CatmullRomCurve3
 {
-    const pts: Vector3[] = [];
+    const pts: Vector3Like[] = [];
     for (let i = 0; i < 20; i++) { pts.push({ x: Math.cos(i*0.5)*5, y: i*0.5-5, z: Math.sin(i*0.5)*5 }); }
     return catmullRomCurve3(pts);
 }
 function makeWave(): CatmullRomCurve3
 {
-    const pts: Vector3[] = [];
+    const pts: Vector3Like[] = [];
     for (let i = 0; i < 15; i++) { pts.push({ x: i*0.8-6, y: Math.sin(i*0.8)*3, z: Math.cos(i*0.4)*2 }); }
     return catmullRomCurve3(pts);
 }
 function makeKnot(): CatmullRomCurve3
 {
-    const pts: Vector3[] = [];
+    const pts: Vector3Like[] = [];
     for (let i = 0; i < 30; i++) { const t=i/30*Math.PI*2; pts.push({ x: Math.cos(t)*4, y: Math.sin(t*2)*2, z: Math.sin(t)*4 }); }
     return catmullRomCurve3(pts);
 }
