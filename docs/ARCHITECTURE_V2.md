@@ -168,8 +168,9 @@ Lite 领先的 CSM、VAT、Resource Pool、Floating Origin、High-Precision Matr
 > 数字孪生 / GIS 场测。
 
 > **进展（issue #98）**：Resource Pool 的**缓冲区池**已落地，分两层：
-> `packages/webgpu/src/utils/ResourcePool.ts`（按「规格键 → 闲置资源」分桶、单键 + 单 device 两级容量、
-> 最旧优先淘汰、N 帧延迟回收、`hits/misses/creates/reused/released/expired/destroyed/idle` 读数）与 `WGPUBuffer` 的可选接入
+> `packages/webgpu/src/utils/ResourcePool.ts`（按「规格键 → 闲置资源」分桶、单键条数 + 单 device 条数 +
+> 单 device 估算字节预算三重容量、最旧优先淘汰、N 帧延迟回收、`hits/misses/creates/reused/released/expired/destroyed/idle`
+> 与字节读数）与 `WGPUBuffer` 的可选接入
 > （归还点入池、按 `size|usage` 规格复用，新数据走 `queue.writeBuffer`），以及 **`WGPUTexture` 的纹理池**
 > （按描述符规格复用，但前提更严：mip 链只有一层、不生成 mipmap、sources 完整覆盖整张纹理——
 > 复用后必须把内容整体重写，否则会把上一份内容泄漏进新纹理）。两个开关 `setGpuBufferPoolEnabled()` /
@@ -180,6 +181,11 @@ Lite 领先的 CSM、VAT、Resource Pool、Floating Origin、High-Precision Matr
 > 每轮耗时 **约 0.73 → 0.62 ms（−14.6%）**、结束时显存仅 +160 KiB；`PoolVerify` 页在真实立方体 +
 > 纹理材质场景以 `?pool=1` 接入开关，e2e 断言静止画面开 / 关逐像素一致且换装 churn 命中复用。
 > 结论：该 churn 负载下建议默认开启，但**引擎库级仍保持 opt-in**，由应用决定。
+> **阶段 3 已补字节预算**：`maxIdleBytes` + `estimateSize` 让容量从「只按条数」扩到
+> 「条数 + 估算字节」双维度（同时生效、取先到者，仍最旧优先），Buffer 用 `GPUBuffer.size`
+> 精确记账、Texture 用 `estimateGpuTexturePoolBytes()` 估算；统计补 `idleBytes` /
+> `releasedBytes` / `reusedBytes` / `destroyedBytes` / `peakIdleBytes`。纹理字节是逻辑下界
+> （压缩格式按 0、行对齐未计），精度与误差范围见文档。
 > API、基准、默认建议、接入点与限制见 [RESOURCE_POOL.md](./RESOURCE_POOL.md)。
 
 **② Coded Errors 是"静默失效"的正解**

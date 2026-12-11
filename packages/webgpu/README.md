@@ -32,7 +32,7 @@ src/
 2. **按需呈现**：`View` 把全局变更计数写入 `Submit.version`；`WebGPU.submit` 比对上次已提交版本，相同则**直接返回**（不编码、不提交），画布保持最后呈现帧（`WebGPU.ts:114`）。
 3. **pull 式上传**：uniform/顶点的差异上传不在写入时 push，而在 `runSubmit` 编码完成后统一拉取（版本号判定，无变化不上传），保证 `writeBuffer` 排队先于本次命令缓冲执行。
 4. **命令编码缓存**：`WGPURenderPass` 按「renderPassObjects 元素身份序列」把连续段录成 RenderBundle，序列不变则重放；带 blend（透明排序敏感）的对象不进 bundle。
-5. **可选资源池**（issue #98）：`ResourcePool` 按「用途 + 规格」分桶复用，提供 `acquire/release`、单键 + 单 device 两级容量、N 帧延迟回收与命中/创建/复用/释放统计；`WGPUBuffer` / `WGPUTexture` 分别由 `setGpuBufferPoolEnabled()` / `setGpuTexturePoolEnabled()` 控制，**默认关闭**（池化改变显存驻留与销毁时机，需真机画面验证后再默认开启）。纹理的复用前提更严：mip 链只有一层、不生成 mipmap、且 sources 完整覆盖整张纹理——复用后必须把内容整体重写。完整 API、key 设计与接入方式见 [GPU Resource Pool](../../docs/RESOURCE_POOL.md)。
+5. **可选资源池**（issue #98）：`ResourcePool` 按「用途 + 规格」分桶复用，提供 `acquire/release`、单键条数 + 单 device 条数 + 单 device **估算字节预算**三重容量（同时生效、取先到者）、N 帧延迟回收与命中/创建/复用/释放/字节统计；`WGPUBuffer` / `WGPUTexture` 分别由 `setGpuBufferPoolEnabled()` / `setGpuTexturePoolEnabled()` 控制，**默认关闭**（池化改变显存驻留与销毁时机，需真机画面验证后再默认开启）。纹理的复用前提更严：mip 链只有一层、不生成 mipmap、且 sources 完整覆盖整张纹理——复用后必须把内容整体重写。完整 API、key 设计、字节估算精度与接入方式见 [GPU Resource Pool](../../docs/RESOURCE_POOL.md)。
 
 ### 公开 API
 
