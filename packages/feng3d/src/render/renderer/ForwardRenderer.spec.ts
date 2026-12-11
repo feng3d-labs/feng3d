@@ -305,6 +305,40 @@ describe('ForwardRenderer.renderObjects 组装', () =>
         });
     });
 
+    it('材质参数差异在容差内跨材质对象合批，收紧容差后回退', () =>
+    {
+        const firstMaterial = {
+            __type__: 'ColorMaterial',
+            uniforms: { u_diffuseInput: { __type__: 'Color4', r: 1, g: 0, b: 0, a: 1 } },
+        } as const;
+        const secondMaterial = {
+            __type__: 'ColorMaterial',
+            uniforms: { u_diffuseInput: { __type__: 'Color4', r: 0.995, g: 0, b: 0, a: 1 } },
+        } as const;
+        const { scene, camera } = buildBatchScene(firstMaterial, secondMaterial);
+        const renderer = new ForwardRenderer();
+        renderer.materialParameterTolerance = 0.01;
+        const renderObjects = renderer.draw(scene, camera, computed(() => [800, 600] as const));
+
+        expect(renderObjects.value).toHaveLength(1);
+        expect(renderObjects.value[0].draw).toMatchObject({ instanceCount: 2 });
+        expect(renderer.getBatchStats(scene, camera)).toMatchObject({
+            drawCalls: 1,
+            instances: 2,
+            batchCount: 1,
+            fallbackObjects: 0,
+        });
+
+        renderer.materialParameterTolerance = 0;
+        expect(renderObjects.value).toHaveLength(2);
+        expect(renderer.getBatchStats(scene, camera)).toMatchObject({
+            drawCalls: 2,
+            instances: 2,
+            batchCount: 0,
+            fallbackObjects: 2,
+        });
+    });
+
     it('同材质但几何身份不同时不跨对象合批', () =>
     {
         const material = { __type__: 'ColorMaterial' } as const;

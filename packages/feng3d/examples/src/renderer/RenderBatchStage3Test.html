@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Render Batch Stage 3 - feng3d</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+        body { background-color: #07101c; color: #f0f6fc; font-family: system-ui, sans-serif; }
+        #webgpu { width: 100%; height: 100%; display: block; }
+        #hud {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            width: min(520px, calc(100vw - 64px));
+            padding: 14px 16px;
+            border: 1px solid rgba(125, 211, 252, 0.24);
+            border-radius: 10px;
+            background: rgba(7, 16, 28, 0.88);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        h1 { margin: 0 0 8px; font-size: 16px; font-weight: 650; }
+        #stats { color: #bae6fd; font-variant-numeric: tabular-nums; }
+        #detail { margin-top: 2px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+        #controls {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 8px 12px;
+            align-items: center;
+            margin-top: 12px;
+        }
+        #controls label { color: #cbd5e1; }
+        select, button {
+            border: 1px solid #38bdf8;
+            border-radius: 6px;
+            background: #0c4a6e;
+            color: white;
+            font: inherit;
+        }
+        select { padding: 5px 8px; }
+        button { grid-column: 1 / -1; padding: 7px 12px; cursor: pointer; }
+        button:hover { background: #075985; }
+        input[type="range"] { width: 100%; accent-color: #38bdf8; }
+        .hint { margin-top: 9px; color: #64748b; font-size: 12px; overflow-wrap: anywhere; }
+        code { color: #7dd3fc; }
+    </style>
+</head>
+<body>
+    <canvas id="webgpu"></canvas>
+    <div id="hud">
+        <h1>阶段 3 · 材质容差与合批候选集</h1>
+        <div id="stats">正在生成合批计划…</div>
+        <div id="detail">等待首帧统计</div>
+        <div id="controls">
+            <label for="strategy">稳定排序</label>
+            <select id="strategy">
+                <option value="batch">候选集：状态→几何→材质类型</option>
+                <option value="material">材质优先：状态→材质→几何</option>
+                <option value="geometry">几何优先：状态→几何→材质</option>
+            </select>
+            <label for="tolerance">参数容差 <span id="tolerance-value">0.020</span></label>
+            <input id="tolerance" type="range" min="0" max="0.03" step="0.005" value="0.02">
+            <button id="toggle" type="button">关闭合批计划</button>
+        </div>
+        <div class="hint">
+            12 个同几何立方体的颜色 / 粗糙度差异在容差内，4 个球体因几何不同回退。
+            HUD 第一行是真实 GPU 提交统计，第二行是候选集规划统计。
+            URL 可用 <code>?batch=0&amp;strategy=material&amp;tolerance=0</code> 对比。
+        </div>
+    </div>
+    <script type="module" src="./RenderBatchStage3Test.ts"></script>
+</body>
+</html>

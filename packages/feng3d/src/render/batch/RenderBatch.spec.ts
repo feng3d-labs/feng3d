@@ -114,6 +114,12 @@ describe('RenderBatch 合并（issue #128 阶段 1）', () =>
         expect(result.stats).toEqual({
             inputCount: 3,
             outputCount: 1,
+            drawCallBefore: 3,
+            drawCallAfter: 1,
+            instanceCountBefore: 3,
+            instanceCountAfter: 3,
+            batchCount: 1,
+            fallbackCount: 0,
             mergeCount: 2,
             byPlugin: [{ plugin: 'same-material-geometry-instance', mergeCount: 2 }],
         });
@@ -145,6 +151,12 @@ describe('RenderBatch 合并（issue #128 阶段 1）', () =>
         expect(result.stats).toEqual({
             inputCount: 0,
             outputCount: 0,
+            drawCallBefore: 0,
+            drawCallAfter: 0,
+            instanceCountBefore: 0,
+            instanceCountAfter: 0,
+            batchCount: 0,
+            fallbackCount: 0,
             mergeCount: 0,
             byPlugin: [],
         });
@@ -159,6 +171,12 @@ describe('RenderBatch 合并（issue #128 阶段 1）', () =>
         expect(result.stats).toEqual({
             inputCount: 1,
             outputCount: 1,
+            drawCallBefore: 1,
+            drawCallAfter: 1,
+            instanceCountBefore: 1,
+            instanceCountAfter: 1,
+            batchCount: 0,
+            fallbackCount: 1,
             mergeCount: 0,
             byPlugin: [],
         });

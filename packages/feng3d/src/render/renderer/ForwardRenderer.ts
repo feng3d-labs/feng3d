@@ -17,10 +17,18 @@ import type { Color4 } from '../../core/Color4';
 import {
     batchRenderData,
     collectRenderData,
+    createSameMaterialGeometryInstanceMergePlugin,
     flattenRenderBatchNode,
+    isRenderMaterialParameterCompatible,
     isRenderData,
+    renderBatchGroupSortPlugin,
 } from '../batch/RenderBatch';
-import type { RenderBatchNode, RenderDataKey, RenderDataSource } from '../batch/RenderBatch';
+import type {
+    RenderBatchNode,
+    RenderDataKey,
+    RenderDataSource,
+    RenderMaterialParameters,
+} from '../batch/RenderBatch';
 import {
     createForwardBatchPipeline,
     findForwardBatchBindingSlot,
@@ -92,6 +100,8 @@ interface PreparedRenderable
     readonly renderable: Renderable;
     readonly renderObject: RenderObject;
     readonly materialKey: RenderDataKey;
+    readonly materialTypeKey: RenderDataKey;
+    readonly materialParameters?: RenderMaterialParameters;
     readonly geometryKey: RenderDataKey;
     readonly transform: ForwardBatchTransform | null;
 }
@@ -288,7 +298,7 @@ function buildLightsUniform(scene: Scene): LightsUniform
 export class ForwardRenderer
 {
     /** 合批开关；写入口通过 reactive 触发已缓存的渲染 computed 失效。 */
-    private _batchSettings = { enabled: true };
+    private _batchSettings = { enabled: true, materialParameterTolerance: 0 };
 
     /** 材质对象身份编号（仅用于让同一对象在每帧获得相同键）。 */
     private _materialIdentity = new WeakMap<object, number>();
@@ -345,6 +355,24 @@ export class ForwardRenderer
         if (this._batchSettings.enabled === value) return;
 
         (reactive(this._batchSettings) as { enabled: boolean }).enabled = value;
+    }
+
+    /** 材质数值参数的最大绝对差；默认 0，表示参数必须完全一致。 */
+    get materialParameterTolerance()
+    {
+        return this._batchSettings.materialParameterTolerance;
+    }
+
+    set materialParameterTolerance(value: number)
+    {
+        if (!Number.isFinite(value) || value < 0)
+        {
+            throw new RangeError('[ForwardRenderer] materialParameterTolerance 必须是非负有限数');
+        }
+
+        if (this._batchSettings.materialParameterTolerance === value) return;
+
+        (reactive(this._batchSettings) as { materialParameterTolerance: number }).materialParameterTolerance = value;
     }
 
     /**
@@ -563,11 +591,19 @@ export class ForwardRenderer
                 // 这样 Billboard / HoldSize 等组件读到的仍是世界矩阵、写回的也是世界矩阵，
                 // 由这里统一减去相机位置，组件逻辑无需感知眼相对。
                 const transform = self.updateTransformBinding(renderObject, renderable, eyeRelativeOrigin);
+                const material = (renderable as Renderable).material;
+                const materialKey = self.getRenderableObjectKey(
+                    'material',
+                    material,
+                    'StandardMaterial',
+                );
 
                 return {
                     renderable,
                     renderObject,
-                    materialKey: self.getRenderableObjectKey('material', (renderable as Renderable).material, 'StandardMaterial'),
+                    materialKey,
+                    materialTypeKey: getMaterialTypeKey(material, materialKey),
+                    materialParameters: collectRenderMaterialParameters(renderObject),
                     geometryKey: self.getRenderableObjectKey('geometry', (renderable as Renderable).geometry, 'CubeGeometry'),
                     transform,
                 };
@@ -579,9 +615,11 @@ export class ForwardRenderer
                 opaque.push(prepareRenderable(unblenditems[i]));
             }
 
-            const batchingEnabled = reactive(self._batchSettings).enabled;
+            const r_batchSettings = reactive(self._batchSettings);
+            const batchingEnabled = r_batchSettings.enabled;
+            const materialParameterTolerance = r_batchSettings.materialParameterTolerance;
             const batchResult = batchingEnabled
-                ? self.buildBatchedRenderObjects(scene, camera, opaque)
+                ? self.buildBatchedRenderObjects(scene, camera, opaque, materialParameterTolerance)
                 : self.buildUnbatchedRenderObjects(scene, camera, opaque);
             renderObjects.push(...batchResult.renderObjects);
 
@@ -736,6 +774,7 @@ export class ForwardRenderer
         scene: Scene,
         camera: Camera,
         prepared: readonly PreparedRenderable[],
+        materialParameterTolerance: number,
     ): ForwardBatchBuildResult
     {
         const preparedByRenderObject = new Map<RenderObject, PreparedRenderable>();
@@ -750,11 +789,18 @@ export class ForwardRenderer
                 renderObject: item.renderObject,
                 materialKey: item.materialKey,
                 geometryKey: item.geometryKey,
+                materialTypeKey: item.materialTypeKey,
+                materialParameters: item.materialParameters,
                 stateKey: 'opaque',
             });
         }
 
-        const plan = batchRenderData(collectRenderData(sources));
+        const plan = batchRenderData(collectRenderData(sources), {
+            sortPlugins: [renderBatchGroupSortPlugin],
+            mergePlugins: [createSameMaterialGeometryInstanceMergePlugin({
+                parameterTolerance: materialParameterTolerance,
+            })],
+        });
         const resources = this.getBatchResourceMap(scene, camera);
         const activeKeys = new Set<string>();
         const occurrences = new Map<string, number>();
@@ -782,7 +828,7 @@ export class ForwardRenderer
 
             if (batchItems.length === leaves.length
                 && batchItems.length > 1
-                && this.canMaterializeBatch(batchItems))
+                && this.canMaterializeBatch(batchItems, materialParameterTolerance))
             {
                 const baseKey = getBatchNodeKey(node);
                 const occurrence = occurrences.get(baseKey) ?? 0;
@@ -822,7 +868,10 @@ export class ForwardRenderer
     }
 
     /** 判断一组相邻叶节点是否具备安全实例化的完整条件。 */
-    private canMaterializeBatch(prepared: readonly PreparedRenderable[]): boolean
+    private canMaterializeBatch(
+        prepared: readonly PreparedRenderable[],
+        materialParameterTolerance: number,
+    ): boolean
     {
         const first = prepared[0];
         const firstRenderObject = first.renderObject;
@@ -838,12 +887,16 @@ export class ForwardRenderer
             const draw = renderObject.draw ?? RenderObject.getDraw(renderObject);
 
             if (!item.transform
-                || renderObject.pipeline !== firstRenderObject.pipeline
+                || !haveCompatiblePipeline(firstRenderObject.pipeline, renderObject.pipeline)
                 || renderObject.vertices !== firstRenderObject.vertices
                 || renderObject.indices !== firstRenderObject.indices
                 || getBatchDrawKey(draw) !== firstDrawKey
                 || hasInstanceAttributes(renderObject)
-                || !haveCompatibleBindingResources(firstRenderObject.bindingResources, renderObject.bindingResources))
+                || !haveCompatibleBindingResources(
+                    firstRenderObject.bindingResources,
+                    renderObject.bindingResources,
+                    materialParameterTolerance,
+                ))
             {
                 return false;
             }
@@ -1121,6 +1174,99 @@ export class ForwardRenderer
     }
 }
 
+/** 材质类型键；未声明 `__type__` 时退回材质实例键。 */
+function getMaterialTypeKey(material: Renderable['material'], materialKey: RenderDataKey): RenderDataKey
+{
+    const type = (material as { readonly __type__?: unknown } | undefined)?.__type__;
+
+    return typeof type === 'string' ? `material-type:${type}` : materialKey;
+}
+
+/** 从材质 uniform 中收集可参与容差比较的数值参数。 */
+function collectRenderMaterialParameters(renderObject: RenderObject): RenderMaterialParameters | undefined
+{
+    const binding = renderObject.bindingResources?.material_uniforms;
+    if (!binding) return undefined;
+
+    const rawBinding = toRawValue(binding) as BufferBinding | undefined;
+    const value = rawBinding?.value ?? rawBinding?.bufferView;
+    if (value === undefined) return undefined;
+
+    return collectNumericMaterialParameters(value) ?? undefined;
+}
+
+/**
+ * 把材质 uniform 值展开成稳定的数值参数快照。
+ *
+ * 不支持的值返回 `null`，调用方会按严格 binding 兼容性回退，避免静默忽略纹理引用或布尔开关。
+ */
+function collectNumericMaterialParameters(value: unknown): RenderMaterialParameters | null
+{
+    const parameters: Record<string, number> = {};
+
+    if (!collectNumericMaterialParameter(value, '', parameters)) return null;
+
+    return parameters;
+}
+
+function collectNumericMaterialParameter(
+    value: unknown,
+    path: string,
+    parameters: Record<string, number>,
+): boolean
+{
+    const rawValue = toRawValue(value);
+
+    if (typeof rawValue === 'number')
+    {
+        if (!Number.isFinite(rawValue)) return false;
+        parameters[path || 'value'] = rawValue;
+
+        return true;
+    }
+
+    if (ArrayBuffer.isView(rawValue))
+    {
+        if (!Array.isArray(rawValue) && !('length' in rawValue)) return false;
+        const values = rawValue as unknown as ArrayLike<unknown>;
+        for (let i = 0; i < values.length; i++)
+        {
+            if (!collectNumericMaterialParameter(values[i], `${path}[${i}]`, parameters)) return false;
+        }
+
+        return true;
+    }
+
+    if (Array.isArray(rawValue))
+    {
+        for (let i = 0; i < rawValue.length; i++)
+        {
+            if (!collectNumericMaterialParameter(rawValue[i], `${path}[${i}]`, parameters)) return false;
+        }
+
+        return true;
+    }
+
+    if (rawValue === null || typeof rawValue !== 'object') return false;
+
+    const record = rawValue as Record<string, unknown>;
+    for (const key in record)
+    {
+        if (key === '__type__') continue;
+
+        const childPath = path ? (key.startsWith('[') ? `${path}${key}` : `${path}.${key}`) : key;
+        if (!collectNumericMaterialParameter(record[key], childPath, parameters)) return false;
+    }
+
+    return true;
+}
+
+/** 不同材质实例可以拥有结构相同的独立 pipeline。 */
+function haveCompatiblePipeline(left: RenderPipeline, right: RenderPipeline): boolean
+{
+    return left === right || haveCompatibleBufferValue(left, right);
+}
+
 /** 批次缓存键：同键的相邻批次才复用同一份实例缓冲区。 */
 function getBatchNodeKey(node: RenderBatchNode): string
 {
@@ -1179,7 +1325,11 @@ function hasInstanceAttributes(renderObject: RenderObject): boolean
  *
  * 这能拦住组件写入的逐对象颜色、Billboard uniform 等差异；只要有一个不同，就回退原路径。
  */
-function haveCompatibleBindingResources(left: BindingResources | undefined, right: BindingResources | undefined): boolean
+function haveCompatibleBindingResources(
+    left: BindingResources | undefined,
+    right: BindingResources | undefined,
+    materialParameterTolerance: number,
+): boolean
 {
     if (left === right) return true;
     if (!left || !right) return false;
@@ -1189,10 +1339,41 @@ function haveCompatibleBindingResources(left: BindingResources | undefined, righ
     {
         if (key === 'transform') continue;
 
+        if (key === 'material_uniforms'
+            && haveCompatibleMaterialUniforms(left[key], right[key], materialParameterTolerance))
+        {
+            continue;
+        }
+
         if (!haveCompatibleBindingValue(left[key], right[key])) return false;
     }
 
     return true;
+}
+
+function haveCompatibleMaterialUniforms(
+    left: unknown,
+    right: unknown,
+    materialParameterTolerance: number,
+): boolean
+{
+    const leftBinding = asBufferBinding(toRawValue(left));
+    const rightBinding = asBufferBinding(toRawValue(right));
+    if (!leftBinding || !rightBinding) return false;
+
+    const leftValue = leftBinding.value ?? leftBinding.bufferView;
+    const rightValue = rightBinding.value ?? rightBinding.bufferView;
+    if (leftValue === undefined || rightValue === undefined) return false;
+
+    const leftParameters = collectNumericMaterialParameters(leftValue);
+    const rightParameters = collectNumericMaterialParameters(rightValue);
+    if (!leftParameters || !rightParameters) return false;
+
+    return isRenderMaterialParameterCompatible(
+        leftParameters,
+        rightParameters,
+        materialParameterTolerance,
+    );
 }
 
 /** 比较 binding 包装；BufferBinding 包装可不同，但实际上传值必须兼容。 */

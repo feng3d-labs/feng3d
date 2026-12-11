@@ -40,6 +40,7 @@
 - [SKINNING.md](./SKINNING.md) — 蒙皮
 - [ANIMATION_BLENDING.md](./ANIMATION_BLENDING.md) — 动画混合（多 clip 加权 / 遮罩 / nlerp 近似与欠账，issue #96 阶段 4）
 - [FLOATING_ORIGIN.md](./FLOATING_ORIGIN.md) — 大坐标场景的精度方案（eye-relative / floating origin / F64 取舍与已知限制）
+- [render-batching.md](./render-batching.md) — 渲染合批阶段 3：材质参数容差、候选集排序、统计与阶段 4 欠账（issue #128）
 - [FOG_OF_WAR.md](./FOG_OF_WAR.md) — 战争迷雾核心（网格三态 / 射线可见性 / 阵营隔离，issue #119）
 - [BEHAVIOR_TREE.md](./BEHAVIOR_TREE.md) — 行为树核心（节点类型 / 三态语义 / 断点续跑 / JSON 构建与编辑器预留，issue #49）
 - [WATER_EFFECT.md](./WATER_EFFECT.md) — 水面效果（issue #47）：参数、波浪公式、阶段 1 限制与阶段 2 规划
