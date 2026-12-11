@@ -77,6 +77,7 @@ export default {
     "renderer": [
         "Basic",
         "DashedLine",
+        "RenderBatchTest",
     ],
     "trail": [
         "TrailRendererTest",

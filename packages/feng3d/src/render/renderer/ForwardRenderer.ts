@@ -1,9 +1,35 @@
 import { registerViewObjectContributor } from './ViewSequence';
 import { mat4Identity, Matrix4x4, Vector3, Vector3Like } from '@feng3d/math';
-import { computed, Computed, logicOrThrow, reactive, ref } from '@feng3d/reactivity';
-import { BufferBinding, RenderObject, Sampler, Texture } from '@feng3d/webgpu';
+import { computed, Computed, logicOrThrow, reactive, ref, toRaw, UnReadonly } from '@feng3d/reactivity';
+import {
+    BindingResources,
+    Buffer,
+    BufferBinding,
+    destroyGpuResourcesOf,
+    IDraw,
+    RenderObject,
+    RenderPipeline,
+    Sampler,
+    Texture,
+} from '@feng3d/webgpu';
 import type { Camera } from '../../cameras/Camera';
 import type { Color4 } from '../../core/Color4';
+import {
+    batchRenderData,
+    collectRenderData,
+    flattenRenderBatchNode,
+    isRenderData,
+} from '../batch/RenderBatch';
+import type { RenderBatchNode, RenderDataKey, RenderDataSource } from '../batch/RenderBatch';
+import {
+    createForwardBatchPipeline,
+    findForwardBatchBindingSlot,
+    FORWARD_BATCH_TRANSFORM_BINDING,
+    FORWARD_BATCH_TRANSFORM_STRIDE,
+    getForwardBatchBufferCapacity,
+    writeForwardBatchTransforms,
+} from '../batch/ForwardBatch';
+import type { ForwardBatchTransform } from '../batch/ForwardBatch';
 
 // ---- BindingResources 类型扩展（ForwardRenderer 写入的 uniform bindings） ----
 
@@ -32,6 +58,62 @@ const MAX_POINT_LIGHTS = 8;
 
 /** 阴影比较采样器（compare='less'，全场景共享，配置无状态） */
 const SHADOW_MAP_COMPARISON_SAMPLER: Sampler = { compare: 'less' };
+
+/**
+ * ForwardRenderer 最近一帧的批处理统计。
+ */
+export interface ForwardRenderBatchStats
+{
+    /** 是否启用合批。 */
+    readonly batchingEnabled: boolean;
+
+    /** 本帧实际提交的 draw call 数量。 */
+    readonly drawCalls: number;
+
+    /** 本帧所有 draw 覆盖的实例数量（未合批对象按 1 计）。 */
+    readonly instances: number;
+
+    /** 成功物化的实例批数量。 */
+    readonly batchCount: number;
+
+    /** 参与实例批的对象数量。 */
+    readonly instancedObjectCount: number;
+
+    /** 进入绘制列表的对象总数（含透明对象）。 */
+    readonly inputObjects: number;
+
+    /** 未进入实例批、按原路径绘制的对象数量。 */
+    readonly fallbackObjects: number;
+}
+
+/** 当前帧已完成材质 / 几何 / 变换准备的对象。 */
+interface PreparedRenderable
+{
+    readonly renderable: Renderable;
+    readonly renderObject: RenderObject;
+    readonly materialKey: RenderDataKey;
+    readonly geometryKey: RenderDataKey;
+    readonly transform: ForwardBatchTransform | null;
+}
+
+/** 可复用的实例批 GPU 数据。 */
+interface ForwardBatchCache
+{
+    readonly bindingResources: BindingResources;
+    readonly renderObject: RenderObject;
+    transformBinding: BufferBinding<Float32Array> | null;
+    instanceData: Float32Array;
+    capacity: number;
+    sourcePipeline: RenderPipeline | null;
+}
+
+/** 不透明对象合批后的绘制结果。 */
+interface ForwardBatchBuildResult
+{
+    readonly renderObjects: readonly RenderObject[];
+    readonly batchCount: number;
+    readonly instancedObjectCount: number;
+}
 
 /**
  * 方向光 uniform 数据（WGSL DirectionalLightData 布局）。
@@ -205,6 +287,24 @@ function buildLightsUniform(scene: Scene): LightsUniform
  */
 export class ForwardRenderer
 {
+    /** 合批开关；写入口通过 reactive 触发已缓存的渲染 computed 失效。 */
+    private _batchSettings = { enabled: true };
+
+    /** 材质对象身份编号（仅用于让同一对象在每帧获得相同键）。 */
+    private _materialIdentity = new WeakMap<object, number>();
+
+    /** 几何对象身份编号。 */
+    private _geometryIdentity = new WeakMap<object, number>();
+
+    /** 下一个对象身份编号。 */
+    private _nextIdentity = 1;
+
+    /** 按 scene → camera 缓存实例批资源，避免多个相机共享同一份逐帧实例矩阵。 */
+    private _batchResources = new WeakMap<Scene, Map<Camera, Map<string, ForwardBatchCache>>>();
+
+    /** 最近一帧批处理统计（按 scene → camera 缓存）。 */
+    private _batchStats = new WeakMap<Scene, WeakMap<Camera, ForwardRenderBatchStats>>();
+
     /** 光源 uniform computed 缓存（按 scene 缓存，避免每帧重建） */
     private _lightsUniformCache = new WeakMap<Scene, Computed<LightsUniform>>();
 
@@ -233,6 +333,45 @@ export class ForwardRenderer
      * 非 depth 格式纹理（如 defaultTexture）导致 sample type 校验失败。
      */
     private _placeholderShadowDepth: Texture | null = null;
+
+    /** 是否启用 ForwardRenderer 实例合批。 */
+    get batchingEnabled()
+    {
+        return this._batchSettings.enabled;
+    }
+
+    set batchingEnabled(value: boolean)
+    {
+        if (this._batchSettings.enabled === value) return;
+
+        (reactive(this._batchSettings) as { enabled: boolean }).enabled = value;
+    }
+
+    /**
+     * 获取某一帧的批处理统计。
+     *
+     * @param scene 场景
+     * @param camera 相机
+     * @returns 最近一次 `draw(scene, camera, viewport)` 的统计；尚未绘制时返回 `null`
+     */
+    getBatchStats(scene: Scene, camera: Camera): ForwardRenderBatchStats | null
+    {
+        return this._batchStats.get(toRaw(scene))?.get(toRaw(camera)) ?? null;
+    }
+
+    /**
+     * 显式释放某个场景缓存的实例缓冲区与 bind group。
+     *
+     * 场景对象被回收时，WeakMap 也允许 GC 兜底；本方法用于确定性释放或测试。
+     *
+     * @param scene 要释放缓存的场景
+     */
+    clearBatchResources(scene: Scene): void
+    {
+        const rawScene = toRaw(scene);
+        this.releaseSceneBatchResources(rawScene);
+        this._batchStats.delete(rawScene);
+    }
 
     /** 获取阴影深度占位纹理（懒创建） */
     private getPlaceholderShadowDepth(): Texture
@@ -384,11 +523,10 @@ export class ForwardRenderer
             reactive(_sharedShadowData).value = shadowDataValue;
             reactive(_sharedShadowMap).texture = (shadowMapTexture || self.getPlaceholderShadowDepth()) as Texture;
 
-            // 两次遍历代替「先把两个数组拼接起来再遍历」：每次重算少分配一个临时数组（issue #100）。
-            // 顺序语义不变——不透明先画、半透明后画（半透明已在 ScenePickCache 里按深度排序）。
-            const drawRenderable = (renderable: Renderable) =>
+            // 两次遍历保持原绘制语义：不透明先画、半透明后画（半透明已在 ScenePickCache
+            // 里按深度排序）。同一次循环同时完成共享 uniform 注入、材质/几何键收集和变换准备。
+            const prepareRenderable = (renderable: Renderable): PreparedRenderable =>
             {
-                // 绘制
                 const renderObject = logicOrThrow(renderable).renderObject.value;
 
                 const bindingResources = renderObject.bindingResources;
@@ -424,20 +562,43 @@ export class ForwardRenderer
                 // 距离 10 后 f32 间隔从 6.25e-2 降到 9.5e-7）。放在 beforeRender **之后**，
                 // 这样 Billboard / HoldSize 等组件读到的仍是世界矩阵、写回的也是世界矩阵，
                 // 由这里统一减去相机位置，组件逻辑无需感知眼相对。
-                self.updateTransformBinding(renderObject, renderable, eyeRelativeOrigin);
+                const transform = self.updateTransformBinding(renderObject, renderable, eyeRelativeOrigin);
 
-                renderObjects.push(renderObject);
+                return {
+                    renderable,
+                    renderObject,
+                    materialKey: self.getRenderableObjectKey('material', (renderable as Renderable).material, 'StandardMaterial'),
+                    geometryKey: self.getRenderableObjectKey('geometry', (renderable as Renderable).geometry, 'CubeGeometry'),
+                    transform,
+                };
             };
 
+            const opaque = [] as PreparedRenderable[];
             for (let i = 0; i < unblenditems.length; i++)
             {
-                drawRenderable(unblenditems[i]);
+                opaque.push(prepareRenderable(unblenditems[i]));
             }
+
+            const batchingEnabled = reactive(self._batchSettings).enabled;
+            const batchResult = batchingEnabled
+                ? self.buildBatchedRenderObjects(scene, camera, opaque)
+                : self.buildUnbatchedRenderObjects(scene, camera, opaque);
+            renderObjects.push(...batchResult.renderObjects);
 
             for (let i = 0; i < blenditems.length; i++)
             {
-                drawRenderable(blenditems[i]);
+                renderObjects.push(prepareRenderable(blenditems[i]).renderObject);
             }
+
+            self.storeBatchStats(scene, camera, {
+                batchingEnabled,
+                drawCalls: renderObjects.length,
+                instances: countRenderObjectInstances(renderObjects),
+                batchCount: batchResult.batchCount,
+                instancedObjectCount: batchResult.instancedObjectCount,
+                inputObjects: unblenditems.length + blenditems.length,
+                fallbackObjects: unblenditems.length + blenditems.length - batchResult.instancedObjectCount,
+            });
 
             return renderObjects;
         });
@@ -460,15 +621,19 @@ export class ForwardRenderer
      * @param renderable 可渲染数据
      * @param eyeRelativeOrigin 眼相对原点（`null` = 关闭）
      */
-    private updateTransformBinding(renderObject: RenderObject, renderable: Renderable, eyeRelativeOrigin: Vector3Like | null): void
+    private updateTransformBinding(
+        renderObject: RenderObject,
+        renderable: Renderable,
+        eyeRelativeOrigin: Vector3Like | null,
+    ): ForwardBatchTransform | null
     {
         const bindingResources = renderObject.bindingResources;
 
-        if (!bindingResources) return;
+        if (!bindingResources) return null;
 
         const entity = logicOrThrow(renderable).entity;
 
-        if (!entity) return;
+        if (!entity) return null;
 
         const entityLogic: Object3DLogic = logicOrThrow(entity);
 
@@ -479,7 +644,10 @@ export class ForwardRenderer
                 reactive(bindingResources).transform = entityLogic.transformUniforms;
             }
 
-            return;
+            return {
+                modelMatrix: entityLogic.local2world,
+                inverseTransposeModelMatrix: entityLogic.ITlocal2world,
+            };
         }
 
         let eyeRelativeTransform = this._eyeRelativeTransformCache.get(renderable);
@@ -501,6 +669,403 @@ export class ForwardRenderer
         {
             reactive(bindingResources).transform = eyeRelativeTransform;
         }
+
+        const transformUniforms = eyeRelativeTransform.value;
+        if (!transformUniforms) return null;
+
+        const modelMatrix = transformUniforms.u_modelMatrix;
+        const inverseTransposeModelMatrix = transformUniforms.u_ITModelMatrix;
+        if (!modelMatrix || !inverseTransposeModelMatrix) return null;
+
+        return {
+            modelMatrix,
+            inverseTransposeModelMatrix,
+        };
+    }
+
+    /**
+     * 生成渲染对象身份键。
+     *
+     * 材质 / 几何仍用对象引用区分；默认回退对象没有稳定引用，因此用类型名作为键。
+     */
+    private getRenderableObjectKey(
+        kind: 'material' | 'geometry',
+        value: object | undefined,
+        fallbackType: string,
+    ): RenderDataKey
+    {
+        if (value === undefined || value === null) return `${kind}:default:${fallbackType}`;
+
+        const identities = kind === 'material' ? this._materialIdentity : this._geometryIdentity;
+        const rawValue = toRaw(value);
+        let identity = identities.get(rawValue);
+
+        if (!identity)
+        {
+            identity = this._nextIdentity++;
+            identities.set(rawValue, identity);
+        }
+
+        return `${kind}:object:${identity}`;
+    }
+
+    /** 不合批时按原顺序返回不透明对象，并释放场景的实例批缓存。 */
+    private buildUnbatchedRenderObjects(
+        scene: Scene,
+        camera: Camera,
+        prepared: readonly PreparedRenderable[],
+    ): ForwardBatchBuildResult
+    {
+        this.releaseCameraBatchResources(scene, camera);
+
+        return {
+            renderObjects: prepared.map((item) => item.renderObject),
+            batchCount: 0,
+            instancedObjectCount: 0,
+        };
+    }
+
+    /**
+     * 收集不透明对象键，调用阶段 1 的稳定合并计划，并把可兼容的批次物化为实例化 draw。
+     *
+     * 批次必须同时满足：相同材质/几何/状态、相同 pipeline、相同顶点/索引、除 transform
+     * 外 bindingResources 身份一致。任一条件不满足就回退到原 `RenderObject`，避免损失
+     * 组件写入的逐对象 uniform。
+     */
+    private buildBatchedRenderObjects(
+        scene: Scene,
+        camera: Camera,
+        prepared: readonly PreparedRenderable[],
+    ): ForwardBatchBuildResult
+    {
+        const preparedByRenderObject = new Map<RenderObject, PreparedRenderable>();
+        const sources: RenderDataSource[] = [];
+
+        for (let i = 0; i < prepared.length; i++)
+        {
+            const item = prepared[i];
+            preparedByRenderObject.set(item.renderObject, item);
+            sources.push({
+                id: `forward-opaque:${i}`,
+                renderObject: item.renderObject,
+                materialKey: item.materialKey,
+                geometryKey: item.geometryKey,
+                stateKey: 'opaque',
+            });
+        }
+
+        const plan = batchRenderData(collectRenderData(sources));
+        const resources = this.getBatchResourceMap(scene, camera);
+        const activeKeys = new Set<string>();
+        const occurrences = new Map<string, number>();
+        const renderObjects: RenderObject[] = [];
+        let batchCount = 0;
+        let instancedObjectCount = 0;
+
+        for (let i = 0; i < plan.nodes.length; i++)
+        {
+            const node = plan.nodes[i];
+
+            if (isRenderData(node))
+            {
+                renderObjects.push(node.renderObject);
+                continue;
+            }
+
+            const leaves = flattenRenderBatchNode(node);
+            const batchItems: PreparedRenderable[] = [];
+            for (let leafIndex = 0; leafIndex < leaves.length; leafIndex++)
+            {
+                const item = preparedByRenderObject.get(leaves[leafIndex].renderObject);
+                if (item) batchItems.push(item);
+            }
+
+            if (batchItems.length === leaves.length
+                && batchItems.length > 1
+                && this.canMaterializeBatch(batchItems))
+            {
+                const baseKey = getBatchNodeKey(node);
+                const occurrence = occurrences.get(baseKey) ?? 0;
+                occurrences.set(baseKey, occurrence + 1);
+                const cacheKey = `${baseKey}|${occurrence}`;
+                const renderObject = this.materializeBatch(cacheKey, batchItems, resources);
+
+                if (renderObject)
+                {
+                    activeKeys.add(cacheKey);
+                    renderObjects.push(renderObject);
+                    batchCount++;
+                    instancedObjectCount += batchItems.length;
+                    continue;
+                }
+            }
+
+            for (let leafIndex = 0; leafIndex < leaves.length; leafIndex++)
+            {
+                renderObjects.push(leaves[leafIndex].renderObject);
+            }
+        }
+
+        for (const [key, cache] of resources)
+        {
+            if (activeKeys.has(key)) continue;
+
+            destroyGpuResourcesOf(cache.bindingResources);
+            resources.delete(key);
+        }
+
+        return {
+            renderObjects,
+            batchCount,
+            instancedObjectCount,
+        };
+    }
+
+    /** 判断一组相邻叶节点是否具备安全实例化的完整条件。 */
+    private canMaterializeBatch(prepared: readonly PreparedRenderable[]): boolean
+    {
+        const first = prepared[0];
+        const firstRenderObject = first.renderObject;
+        const firstDraw = firstRenderObject.draw ?? RenderObject.getDraw(firstRenderObject);
+        const firstDrawKey = getBatchDrawKey(firstDraw);
+
+        if (!first.transform || !firstDrawKey || hasInstanceAttributes(firstRenderObject)) return false;
+
+        for (let i = 1; i < prepared.length; i++)
+        {
+            const item = prepared[i];
+            const renderObject = item.renderObject;
+            const draw = renderObject.draw ?? RenderObject.getDraw(renderObject);
+
+            if (!item.transform
+                || renderObject.pipeline !== firstRenderObject.pipeline
+                || renderObject.vertices !== firstRenderObject.vertices
+                || renderObject.indices !== firstRenderObject.indices
+                || getBatchDrawKey(draw) !== firstDrawKey
+                || hasInstanceAttributes(renderObject)
+                || !haveCompatibleBindingResources(firstRenderObject.bindingResources, renderObject.bindingResources))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** 获取或创建一批的稳定 RenderObject / storage binding。 */
+    private materializeBatch(
+        key: string,
+        prepared: readonly PreparedRenderable[],
+        resources: Map<string, ForwardBatchCache>,
+    ): RenderObject | null
+    {
+        const first = prepared[0];
+        const sourceRenderObject = first.renderObject;
+        const sourcePipeline = sourceRenderObject.pipeline;
+        let cache = resources.get(key);
+
+        if (!cache)
+        {
+            const batchPipeline = this.createBatchPipeline(sourcePipeline);
+            if (!batchPipeline) return null;
+
+            const capacity = getForwardBatchBufferCapacity(prepared.length);
+            const instanceData = new Float32Array(capacity * FORWARD_BATCH_TRANSFORM_STRIDE);
+            const transformBinding: BufferBinding<Float32Array> = { bufferView: instanceData };
+            const bindingResources: BindingResources = {
+                ...(sourceRenderObject.bindingResources ?? {}),
+                [FORWARD_BATCH_TRANSFORM_BINDING]: transformBinding,
+            };
+            const draw = createBatchDraw(
+                sourceRenderObject.draw ?? RenderObject.getDraw(sourceRenderObject),
+                prepared.length,
+            );
+            if (!draw) return null;
+
+            const renderObject: RenderObject = {
+                ...sourceRenderObject,
+                pipeline: batchPipeline,
+                draw,
+                bindingResources,
+                revision: 1,
+            };
+            cache = {
+                bindingResources,
+                renderObject,
+                transformBinding,
+                instanceData,
+                capacity,
+                sourcePipeline,
+            };
+            resources.set(key, cache);
+        }
+        else if (cache.sourcePipeline !== sourcePipeline)
+        {
+            const batchPipeline = this.createBatchPipeline(sourcePipeline);
+            if (!batchPipeline) return null;
+
+            cache.sourcePipeline = sourcePipeline;
+            (reactive(cache.renderObject) as UnReadonly<RenderObject>).pipeline = batchPipeline;
+        }
+
+        const sourceBindings = sourceRenderObject.bindingResources;
+        if (!sourceBindings || !this.updateBatchBindingResources(cache, sourceBindings)) return null;
+
+        const capacity = getForwardBatchBufferCapacity(prepared.length, cache.capacity);
+        if (capacity !== cache.capacity)
+        {
+            cache.capacity = capacity;
+            cache.instanceData = new Float32Array(capacity * FORWARD_BATCH_TRANSFORM_STRIDE);
+            cache.transformBinding = { bufferView: cache.instanceData };
+            (reactive(cache.bindingResources) as { [key: string]: unknown })[FORWARD_BATCH_TRANSFORM_BINDING] = cache.transformBinding;
+        }
+
+        const transforms = prepared.map((item) => item.transform!);
+        writeForwardBatchTransforms(cache.instanceData, transforms);
+
+        const usedData = cache.instanceData.subarray(0, prepared.length * FORWARD_BATCH_TRANSFORM_STRIDE);
+        (reactive(Buffer.getBuffer(usedData.buffer)) as UnReadonly<Buffer>).writeBuffers = [{ data: usedData }];
+
+        const draw = createBatchDraw(
+            sourceRenderObject.draw ?? RenderObject.getDraw(sourceRenderObject),
+            prepared.length,
+        );
+        if (!draw) return null;
+
+        const writableRenderObject = reactive(cache.renderObject) as UnReadonly<RenderObject>;
+        writableRenderObject.draw = draw;
+        writableRenderObject.vertices = sourceRenderObject.vertices;
+        writableRenderObject.indices = sourceRenderObject.indices;
+        writableRenderObject.viewport = sourceRenderObject.viewport;
+        writableRenderObject.scissorRect = sourceRenderObject.scissorRect;
+        writableRenderObject.revision = (cache.renderObject.revision ?? 0) + 1;
+
+        return cache.renderObject;
+    }
+
+    /** 把代表对象的 binding 引用同步到稳定的批次 bindingResources 对象。 */
+    private updateBatchBindingResources(cache: ForwardBatchCache, source: BindingResources): boolean
+    {
+        const target = reactive(cache.bindingResources) as { [key: string]: unknown };
+
+        for (const key in source)
+        {
+            if (key === FORWARD_BATCH_TRANSFORM_BINDING) continue;
+
+            if (cache.bindingResources[key] !== source[key])
+            {
+                target[key] = source[key];
+            }
+        }
+
+        for (const key in cache.bindingResources)
+        {
+            if (key !== FORWARD_BATCH_TRANSFORM_BINDING && !(key in source))
+            {
+                delete target[key];
+            }
+        }
+
+        return true;
+    }
+
+    /** 基于原材质管线派生实例化管线。 */
+    private createBatchPipeline(source: RenderPipeline): RenderPipeline | null
+    {
+        const vertexWGSL = source.vertex.wgsl ?? source.vertex.code;
+        if (!vertexWGSL) return null;
+
+        const fragmentWGSL = source.fragment?.wgsl ?? source.fragment?.code;
+        const bindingSlot = findForwardBatchBindingSlot(vertexWGSL, fragmentWGSL);
+
+        return createForwardBatchPipeline(source, bindingSlot);
+    }
+
+    /** 获取场景的实例批资源表。 */
+    private getBatchResourceMap(scene: Scene, camera: Camera): Map<string, ForwardBatchCache>
+    {
+        const rawScene = toRaw(scene);
+        const rawCamera = toRaw(camera);
+        let cameras = this._batchResources.get(rawScene);
+        if (!cameras)
+        {
+            cameras = new Map();
+            this._batchResources.set(rawScene, cameras);
+        }
+
+        let resources = cameras.get(rawCamera);
+        if (!resources)
+        {
+            resources = new Map();
+            cameras.set(rawCamera, resources);
+        }
+
+        return resources;
+    }
+
+    /** 确定性释放单个相机在当前场景下缓存的实例批资源。 */
+    private releaseCameraBatchResources(scene: Scene, camera: Camera): void
+    {
+        const rawScene = toRaw(scene);
+        const rawCamera = toRaw(camera);
+        const cameras = this._batchResources.get(rawScene);
+        if (!cameras) return;
+
+        const resources = cameras.get(rawCamera);
+        if (!resources) return;
+
+        for (const cache of resources.values())
+        {
+            destroyGpuResourcesOf(cache.bindingResources);
+        }
+        resources.clear();
+        cameras.delete(rawCamera);
+
+        if (cameras.size === 0)
+        {
+            this._batchResources.delete(rawScene);
+        }
+    }
+
+    /** 获取场景的实例批资源表。 */
+    private getSceneBatchResources(scene: Scene): Map<Camera, Map<string, ForwardBatchCache>> | undefined
+    {
+        const rawScene = toRaw(scene);
+
+        return this._batchResources.get(rawScene);
+    }
+
+    /** 确定性释放场景缓存的全部实例批资源。 */
+    private releaseSceneBatchResources(scene: Scene): void
+    {
+        const rawScene = toRaw(scene);
+        const cameras = this.getSceneBatchResources(rawScene);
+        if (!cameras) return;
+
+        for (const resources of cameras.values())
+        {
+            for (const cache of resources.values())
+            {
+                destroyGpuResourcesOf(cache.bindingResources);
+            }
+            resources.clear();
+        }
+
+        this._batchResources.delete(rawScene);
+    }
+
+    /** 保存统计快照。 */
+    private storeBatchStats(scene: Scene, camera: Camera, stats: ForwardRenderBatchStats): void
+    {
+        const rawScene = toRaw(scene);
+        const rawCamera = toRaw(camera);
+        let cameraStats = this._batchStats.get(rawScene);
+        if (!cameraStats)
+        {
+            cameraStats = new WeakMap();
+            this._batchStats.set(rawScene, cameraStats);
+        }
+        cameraStats.set(rawCamera, stats);
     }
 
     /**
@@ -554,6 +1119,200 @@ export class ForwardRenderer
 
         return renderObjects;
     }
+}
+
+/** 批次缓存键：同键的相邻批次才复用同一份实例缓冲区。 */
+function getBatchNodeKey(node: RenderBatchNode): string
+{
+    return `${String(node.materialKey)}|${String(node.geometryKey)}|${String(node.stateKey)}`;
+}
+
+/** 返回 draw 的兼容性键；间接绘制不进入实例合批。 */
+function getBatchDrawKey(draw: IDraw): string | null
+{
+    if (draw.__type__ === 'DrawIndexed')
+    {
+        return `indexed:${draw.indexCount}:${draw.firstIndex ?? 0}:${draw.baseVertex ?? 0}:${draw.firstInstance ?? 0}`;
+    }
+
+    if (draw.__type__ === 'DrawVertex')
+    {
+        return `vertex:${draw.vertexCount}:${draw.firstVertex ?? 0}:${draw.firstInstance ?? 0}`;
+    }
+
+    return null;
+}
+
+/** 复制 draw 并替换实例数量；不修改代表对象的 draw。 */
+function createBatchDraw(draw: IDraw, instanceCount: number): IDraw | null
+{
+    if (draw.__type__ === 'DrawIndexed')
+    {
+        return { ...draw, instanceCount };
+    }
+
+    if (draw.__type__ === 'DrawVertex')
+    {
+        return { ...draw, instanceCount };
+    }
+
+    return null;
+}
+
+/** 已有实例顶点属性的对象应走自身原路径，不能再次套批。 */
+function hasInstanceAttributes(renderObject: RenderObject): boolean
+{
+    const vertices = renderObject.vertices;
+    if (!vertices) return false;
+
+    for (const key in vertices)
+    {
+        const attribute = vertices[key];
+        if (attribute?.stepMode === 'instance' && attribute.data.byteLength > 0) return true;
+    }
+
+    return false;
+}
+
+/**
+ * 除 transform 外，每个 binding 必须是同一数据侧对象。
+ *
+ * 这能拦住组件写入的逐对象颜色、Billboard uniform 等差异；只要有一个不同，就回退原路径。
+ */
+function haveCompatibleBindingResources(left: BindingResources | undefined, right: BindingResources | undefined): boolean
+{
+    if (left === right) return true;
+    if (!left || !right) return false;
+
+    const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+    for (const key of keys)
+    {
+        if (key === 'transform') continue;
+
+        if (!haveCompatibleBindingValue(left[key], right[key])) return false;
+    }
+
+    return true;
+}
+
+/** 比较 binding 包装；BufferBinding 包装可不同，但实际上传值必须兼容。 */
+function haveCompatibleBindingValue(left: unknown, right: unknown): boolean
+{
+    const rawLeft = toRawValue(left);
+    const rawRight = toRawValue(right);
+    if (rawLeft === rawRight) return true;
+
+    const leftBuffer = asBufferBinding(rawLeft);
+    const rightBuffer = asBufferBinding(rawRight);
+    if (leftBuffer || rightBuffer)
+    {
+        if (!leftBuffer || !rightBuffer) return false;
+        if (!haveCompatibleBufferValue(leftBuffer.value, rightBuffer.value)) return false;
+
+        return haveCompatibleBufferValue(leftBuffer.bufferView, rightBuffer.bufferView);
+    }
+
+    return false;
+}
+
+function asBufferBinding(value: unknown): BufferBinding | null
+{
+    if (value === null || typeof value !== 'object') return null;
+
+    return 'value' in value || 'bufferView' in value
+        ? value as BufferBinding
+        : null;
+}
+
+/** 比较 BufferBinding 的 value / bufferView；普通对象做只读结构比较。 */
+function haveCompatibleBufferValue(left: unknown, right: unknown, seen = new WeakMap<object, object>()): boolean
+{
+    const rawLeft = toRawValue(left);
+    const rawRight = toRawValue(right);
+    if (rawLeft === rawRight) return true;
+
+    if (rawLeft === null || rawRight === null
+        || typeof rawLeft !== 'object'
+        || typeof rawRight !== 'object'
+        || ArrayBuffer.isView(rawLeft)
+        || ArrayBuffer.isView(rawRight))
+    {
+        return haveCompatibleTypedValue(rawLeft, rawRight);
+    }
+
+    const previous = seen.get(rawLeft);
+    if (previous) return previous === rawRight;
+    seen.set(rawLeft, rawRight);
+
+    if (Array.isArray(rawLeft) || Array.isArray(rawRight))
+    {
+        if (!Array.isArray(rawLeft) || !Array.isArray(rawRight) || rawLeft.length !== rawRight.length) return false;
+
+        for (let i = 0; i < rawLeft.length; i++)
+        {
+            if (!haveCompatibleBufferValue(rawLeft[i], rawRight[i], seen)) return false;
+        }
+
+        return true;
+    }
+
+    const leftRecord = rawLeft as Record<string, unknown>;
+    const rightRecord = rawRight as Record<string, unknown>;
+    const leftKeys = Object.keys(leftRecord);
+    const rightKeys = Object.keys(rightRecord);
+    if (leftKeys.length !== rightKeys.length) return false;
+
+    for (let i = 0; i < leftKeys.length; i++)
+    {
+        const key = leftKeys[i];
+        if (!(key in rightRecord) || !haveCompatibleBufferValue(leftRecord[key], rightRecord[key], seen)) return false;
+    }
+
+    return true;
+}
+
+function haveCompatibleTypedValue(left: unknown, right: unknown): boolean
+{
+    if (left === right) return true;
+    if (!ArrayBuffer.isView(left) || !ArrayBuffer.isView(right)) return false;
+    if (left.byteLength !== right.byteLength) return false;
+
+    const leftBytes = new Uint8Array(left.buffer, left.byteOffset, left.byteLength);
+    const rightBytes = new Uint8Array(right.buffer, right.byteOffset, right.byteLength);
+    for (let i = 0; i < leftBytes.length; i++)
+    {
+        if (leftBytes[i] !== rightBytes[i]) return false;
+    }
+
+    return true;
+}
+
+function toRawValue(value: unknown): unknown
+{
+    return value !== null && typeof value === 'object' ? toRaw(value) : value;
+}
+
+/** 统计绘制列表覆盖的实例数。 */
+function countRenderObjectInstances(renderObjects: readonly RenderObject[]): number
+{
+    let count = 0;
+
+    for (let i = 0; i < renderObjects.length; i++)
+    {
+        const renderObject = renderObjects[i];
+        const draw = renderObject.draw ?? RenderObject.getDraw(renderObject);
+
+        if (draw.__type__ === 'DrawIndexed' || draw.__type__ === 'DrawVertex')
+        {
+            count += draw.instanceCount ?? 1;
+        }
+        else
+        {
+            count++;
+        }
+    }
+
+    return count;
 }
 
 /**
