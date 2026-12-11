@@ -37,15 +37,17 @@ describe('眼相对变换（issue #99）', () =>
         }
     }
 
-    it('f32 间隔随量级翻倍：1e3 ≈ 6e-5、1e6 ≈ 6e-2、1e7 = 1', () =>
+    it('f32 间隔随量级翻倍：1e3 ≈ 6e-5、1e6 ≈ 6e-2、1e7 = 1、1e9 = 64', () =>
     {
         expect(float32Spacing(1e3)).toBeCloseTo(6.1035e-5, 8);
         expect(float32Spacing(1e6)).toBeCloseTo(6.25e-2, 6);
         // 1e7 落在 [2^23, 2^24) 区间，间隔正好是 2^0 = 1（比"半米"还大）
         expect(float32Spacing(1e7)).toBeCloseTo(1, 6);
+        // 1e9 落在 [2^29, 2^30) 区间，间隔是 2^(29-23) = 64（公里级世界坐标下已不可直接用）
+        expect(float32Spacing(1e9)).toBe(64);
 
         // 间隔的定义性质：加一个间隔必定跳到下一个 f32，加四分之一间隔则不会
-        for (const value of [1e3, 1e6, 1e7])
+        for (const value of [1e3, 1e6, 1e7, 1e9])
         {
             const spacing = float32Spacing(value);
 
@@ -176,7 +178,9 @@ describe('眼相对上传的 f32 量化模拟（无 GPU，issue #99）', () =>
         return { offset, model, viewProjection, vertex };
     }
 
-    for (const scale of [1e6, 1e7])
+    // 1e9 是「眼睛看到的坐标量级是否还影响精度」的关键读数：f32 间隔已到 64 米，
+    // 但眼相对把上传平移量降到「相机到物体的距离」（~10 米），误差仍应保持在亚像素级。
+    for (const scale of [1e6, 1e7, 1e9])
     {
         it(`世界坐标 ${scale.toExponential()} 处：眼相对后屏幕误差 < 1e-5，直接上传则明显抖动`, () =>
         {
@@ -185,7 +189,7 @@ describe('眼相对上传的 f32 量化模拟（无 GPU，issue #99）', () =>
 
             const exactNdc = toNdc(project(viewProjection, model, vertex));
 
-            // 直接上传世界矩阵：平移量是世界坐标量级，f32 量化后误差可达 0.06（1e6）/ 1（1e7）个世界单位
+            // 直接上传世界矩阵：平移量是世界坐标量级，f32 量化后误差可达 0.06（1e6）/ 1（1e7）/ 64（1e9）个世界单位
             const absoluteNdc = toNdc(project(
                 uploadAsFloat32(viewProjection),
                 uploadAsFloat32(model),
@@ -213,4 +217,35 @@ describe('眼相对上传的 f32 量化模拟（无 GPU，issue #99）', () =>
             expect(absoluteError).toBeGreaterThan(eyeRelativeError * 1e4);
         });
     }
+
+    it('1e9 量级下的残余误差只取决于「相机到物体距离」，世界坐标量级不再参与', () =>
+    {
+        const cameraWorld = { x: 1e9, y: -5e8, z: 3e8 };
+
+        // 同一世界量级、不同相机距离：眼相对后的 f32 间隔 = float32Spacing(距离)。
+        // 这正是 §5「已知限制」里那条边界的量化表达：世界坐标多大已不重要，
+        // 相机到物体本身多远才决定残余精度（>1e5 米后间隔进入厘米~米级）。
+        const near = eyeRelativeTranslationError(
+            { x: cameraWorld.x + 10, y: cameraWorld.y, z: cameraWorld.z },
+            cameraWorld,
+        );
+        const far = eyeRelativeTranslationError(
+            { x: cameraWorld.x + 1e5, y: cameraWorld.y, z: cameraWorld.z },
+            cameraWorld,
+        );
+        const veryFar = eyeRelativeTranslationError(
+            { x: cameraWorld.x + 1e6, y: cameraWorld.y, z: cameraWorld.z },
+            cameraWorld,
+        );
+
+        // 世界坐标 1e9 处直接上传的 f32 间隔恒为 64 米，与物体在哪无关
+        expect(near.absoluteSpacing).toBe(64);
+        expect(far.absoluteSpacing).toBe(64);
+        expect(veryFar.absoluteSpacing).toBe(64);
+
+        // 眼相对：距离 10 米时 9.5e-7 米，10 万米时 7.8e-3 米，100 万米时 6.25e-2 米
+        expect(near.relativeSpacing).toBeCloseTo(9.5367e-7, 10);
+        expect(far.relativeSpacing).toBeCloseTo(7.8125e-3, 8);
+        expect(veryFar.relativeSpacing).toBeCloseTo(6.25e-2, 6);
+    });
 });
