@@ -1,4 +1,4 @@
-import { createTextureFromUrl, findByName, logic, reactive, ticker } from 'feng3d';
+import { createTextureFromCanvas, findByName, logic, reactive, ticker } from 'feng3d';
 import type { View } from 'feng3d';
 import {
     destroyGpuResourcesOf,
@@ -31,15 +31,23 @@ const staticMode = params.get('static') === '1';
 
 if (poolEnabled)
 {
-    setGpuBufferPoolEnabled(true);
-    setGpuTexturePoolEnabled(true);
+    // 换装间隔 30 帧，而默认只保留 2 帧——闲置纹理会在切回来之前就被随帧回收，
+    // 那样验证页只能证明「归还」，证明不了「复用」。这里把延迟放宽到 64 帧，
+    // 让切走的纹理活到下一次切回来，从而真实命中池。
+    setGpuBufferPoolEnabled(true, 32, 64, 8);
+    setGpuTexturePoolEnabled(true, 16, 64, 8);
 }
 
 const canvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
-/** 生成一张纯色 canvas 纹理的 data URL（同尺寸、不同颜色） */
-function makeColorDataUrl(color: string): string
+/**
+ * 生成一张纯色 canvas（同尺寸、不同颜色）。
+ *
+ * 用 canvas 而不是「URL 图片 + 自动 mipmap」：纹理池的复用前提是单 mip 且不生成
+ * mipmap，带 mip 链的纹理永远走新建路径，验证页就观察不到复用。
+ */
+function makeColorCanvas(color: string): HTMLCanvasElement
 {
     const source = document.createElement('canvas');
 
@@ -50,13 +58,13 @@ function makeColorDataUrl(color: string): string
     context.fillStyle = color;
     context.fillRect(0, 0, 64, 64);
 
-    return source.toDataURL('image/png');
+    return source;
 }
 
 const COLOR_A = '#e03030';
 const COLOR_B = '#30c060';
-const textureA = await createTextureFromUrl(makeColorDataUrl(COLOR_A));
-const textureB = await createTextureFromUrl(makeColorDataUrl(COLOR_B));
+const textureA = createTextureFromCanvas(makeColorCanvas(COLOR_A));
+const textureB = createTextureFromCanvas(makeColorCanvas(COLOR_B));
 let current = textureA;
 let currentColor = COLOR_A;
 
