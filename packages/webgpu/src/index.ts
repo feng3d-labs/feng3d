@@ -72,9 +72,14 @@ export * from './utils/GPUDeviceStats';
 export * from './utils/GpuResourceReleaser';
 export * from './utils/GpuResourceRef';
 export * from './utils/ResourcePool';
+export * from './utils/benchmarkStats';
 
 // 缓存类（benchmark 统计等）
 export { WGPURenderBundle } from './caches/WGPURenderBundle';
+
+// GPU 缓冲区 / 纹理缓存类（issue #98 阶段 2 基准页直接驱动 churn，复用引擎创建路径）
+export { WGPUBuffer } from './caches/WGPUBuffer';
+export { WGPUTexture } from './caches/WGPUTexture';
 
 // 顶点缓冲布局缓存管理器（issue #337）：导出后可用于离线验证"顶点缓冲按属性数据对象分组"的
 // 归并结果（4 个蒙皮属性交错共享 data → 1 个缓冲），从而在无 GPU 环境断言 maxVertexBuffers 约束。
