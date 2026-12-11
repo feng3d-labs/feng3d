@@ -46,6 +46,16 @@ export interface ResourcePoolStats
     readonly destroyed: number;
     /** 当前闲置（池中）资源数 */
     readonly idle: number;
+    /** 当前闲置（池中）资源的估算字节数合计（未提供 estimateSize 时为 0） */
+    readonly idleBytes: number;
+    /** 累计归还的估算字节数（含因容量为 0 而立即销毁的部分） */
+    readonly releasedBytes: number;
+    /** 累计命中复用（出池）的估算字节数 */
+    readonly reusedBytes: number;
+    /** 累计真正销毁的估算字节数（容量淘汰 + 超时回收 + clear，含入池前即被销毁的部分） */
+    readonly destroyedBytes: number;
+    /** 池内估算字节数的历史峰值（用于观察淘汰前是否越界） */
+    readonly peakIdleBytes: number;
 }
 
 /** 池配置 */
@@ -57,6 +67,20 @@ export interface ResourcePoolOptions<T extends PoolableResource>
     readonly maxIdlePerKey?: number;
     /** 单个 device 最多保留的闲置资源数（默认 32）；置 0 等价于关闭池化 */
     readonly maxIdleTotal?: number;
+    /**
+     * 单个 device 闲置资源的估算字节预算（默认 Infinity，即只按条数限制）。
+     *
+     * 与 `maxIdlePerKey` / `maxIdleTotal` **同时生效**：任一上限先达到即按「最旧优先」淘汰。
+     * 置 0 等价于关闭池化。启用有限字节预算时必须提供 `estimateSize`。
+     */
+    readonly maxIdleBytes?: number;
+    /**
+     * 估算单个资源占用的字节数（用于字节预算与字节统计）。
+     *
+     * 返回值应为有限非负数，小数向下取整；`NaN` / `Infinity` / 负数一律按 0 处理。
+     * 不提供时所有字节读数恒为 0、字节预算不生效（预算有限且大于 0 时会在创建池时抛错）。
+     */
+    readonly estimateSize?: (resource: T) => number;
     /** 归还后保留多少帧供复用（默认 2）；达到该帧数后下一次 advanceFrame 真正销毁 */
     readonly releaseDelayFrames?: number;
     /** 真正销毁资源时的回调（缺省调用 `resource.destroy()`）；用于同步显存统计等副作用 */
@@ -94,6 +118,8 @@ interface IdleResource<T extends PoolableResource>
 {
     readonly resource: T;
     readonly releasedAtFrame: number;
+    /** 归还时按 estimateSize 估算的字节数（入池后不再重算，保证记账一致） */
+    readonly bytes: number;
 }
 
 /** 每个 device 的池状态 */
@@ -111,18 +137,36 @@ interface DevicePoolState<T extends PoolableResource>
     expired: number;
     destroyed: number;
     idle: number;
+    idleBytes: number;
+    releasedBytes: number;
+    reusedBytes: number;
+    destroyedBytes: number;
+    peakIdleBytes: number;
 }
 
-const EMPTY_RESOURCE_POOL_STATS: ResourcePoolStats = {
-    hits: 0,
-    misses: 0,
-    creates: 0,
-    reused: 0,
-    released: 0,
-    expired: 0,
-    destroyed: 0,
-    idle: 0,
-};
+/**
+ * 全 0 读数快照（未使用过的 device，或池化未开启时）。
+ *
+ * 每次调用返回新对象，调用方可安全持有或修改，不会串到其他调用方。
+ */
+export function createEmptyResourcePoolStats(): ResourcePoolStats
+{
+    return {
+        hits: 0,
+        misses: 0,
+        creates: 0,
+        reused: 0,
+        released: 0,
+        expired: 0,
+        destroyed: 0,
+        idle: 0,
+        idleBytes: 0,
+        releasedBytes: 0,
+        reusedBytes: 0,
+        destroyedBytes: 0,
+        peakIdleBytes: 0,
+    };
+}
 
 /** GPU 缓冲区池键描述（用途固定为 buffer） */
 export interface GpuBufferPoolKey
@@ -178,12 +222,51 @@ export function createGpuTexturePoolKey(descriptor: GpuTexturePoolKey): string
     ].join('|');
 }
 
+/** 纹理字节估算输入（与纹理池 key 同源，不含数据源） */
+export interface GpuTexturePoolSize
+{
+    readonly width: number;
+    readonly height: number;
+    /** 数组层数 / 3D 深度，默认 1 */
+    readonly depthOrArrayLayers?: number;
+    /** 采样数（MSAA），默认 1 */
+    readonly sampleCount?: number;
+    /** mip 级数，默认 1 */
+    readonly mipLevelCount?: number;
+    /** 每像素（压缩格式为每块展开后）字节数；格式表取不到时为 0 */
+    readonly bytesPerPixel: number;
+}
+
+/**
+ * 估算一张纹理占用的字节数（池字节预算与显存统计共用）。
+ *
+ * 口径：`width × height × depthOrArrayLayers × sampleCount × bytesPerPixel × mipFactor`。
+ * - `mipFactor`：单 mip 为 1；多 mip 时按各级面积几何级数和的近似值 4/3，即 2 级时相对精确值
+ *   1.25 高估 6.7%，3 级时高估 1.6%，级数越多越接近。
+ * - **不含行 / 块对齐、tiling 与驱动开销**，是逻辑下界；WebGPU 的 `bytesPerRow` 要求 256 字节
+ *   对齐，窄纹理（如 3px 宽 rgba8，逻辑 12 B/行）实际可能按 256 B/行分配，偏差可达一个数量级以上。
+ * - 压缩格式（bc / etc2 / eac / astc）在引擎格式表里没有 `bytesPerPixel`，调用方传 0，结果为 0
+ *   （完全低估）；池仍按条数管理这类纹理。
+ *
+ * 返回值保留小数（多 mip 的 4/3 系数），由池在记账时向下取整。
+ */
+export function estimateGpuTexturePoolBytes(size: GpuTexturePoolSize): number
+{
+    const depthOrArrayLayers = Math.max(1, size.depthOrArrayLayers ?? 1);
+    const sampleCount = Math.max(1, size.sampleCount ?? 1);
+    const mipLevelCount = Math.max(1, size.mipLevelCount ?? 1);
+    const mipFactor = mipLevelCount > 1 ? 4 / 3 : 1;
+
+    return size.width * size.height * depthOrArrayLayers * sampleCount * size.bytesPerPixel * mipFactor;
+}
+
 /**
  * 创建 GPU 资源池。
  *
  * 每个 device 一份状态（WeakMap：device 回收后池状态随之释放，不延长 device 生命周期）。
- * 容量按「单键 + 单 device」两级控制，淘汰顺序为最旧优先（近似 LRU——只有入池时间，
- * 没有命中时间；命中即出池，所以闲置项的存在时长就是它的年龄）。
+ * 容量按「单键条数 + 单 device 条数 + 单 device 字节预算」控制，淘汰顺序为最旧优先
+ * （近似 LRU——只有入池时间，没有命中时间；命中即出池，所以闲置项的存在时长就是它的年龄）。
+ * 三类上限同时生效，任一先达到即开始淘汰。
  *
  * @param options 池配置
  */
@@ -192,6 +275,19 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
     const maxIdlePerKey = Math.max(0, options?.maxIdlePerKey ?? 4);
     const maxIdleTotal = Math.max(0, options?.maxIdleTotal ?? 32);
     const releaseDelayFrames = Math.max(0, options?.releaseDelayFrames ?? 2);
+    // 未显式给出或显式给 Infinity = 不限制字节；NaN / -Infinity 等非有限值按 0（关闭驻留）处理，
+    // 避免 NaN 让所有比较恒假、预算形同虚设
+    const rawMaxIdleBytes = options?.maxIdleBytes;
+    const maxIdleBytes = rawMaxIdleBytes === undefined || rawMaxIdleBytes === Number.POSITIVE_INFINITY
+        ? Number.POSITIVE_INFINITY
+        : Number.isFinite(rawMaxIdleBytes) ? Math.max(0, rawMaxIdleBytes) : 0;
+    const hasByteBudget = maxIdleBytes !== Number.POSITIVE_INFINITY;
+    const estimateSize = options?.estimateSize;
+
+    if (hasByteBudget && maxIdleBytes > 0 && !estimateSize)
+    {
+        throw new Error('资源池启用 maxIdleBytes 字节预算时必须同时提供 estimateSize');
+    }
 
     let states: WeakMap<GPUDevice, DevicePoolState<T>> | null = null;
 
@@ -220,11 +316,26 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
                 expired: 0,
                 destroyed: 0,
                 idle: 0,
+                idleBytes: 0,
+                releasedBytes: 0,
+                reusedBytes: 0,
+                destroyedBytes: 0,
+                peakIdleBytes: 0,
             };
             getStates().set(device, state);
         }
 
         return state;
+    }
+
+    /** 估算资源字节数；估算器缺失或返回非法值时按 0 记账（不让 NaN / 负数污染预算） */
+    function estimateBytes(resource: T): number
+    {
+        if (!estimateSize) return 0;
+
+        const bytes = estimateSize(resource);
+
+        return Number.isFinite(bytes) ? Math.max(0, Math.floor(bytes)) : 0;
     }
 
     function destroyResource(device: GPUDevice, resource: T): void
@@ -239,6 +350,16 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
         }
     }
 
+    /** 销毁一个闲置项并同步条数 / 字节记账 */
+    function destroyIdle(device: GPUDevice, state: DevicePoolState<T>, item: IdleResource<T>): void
+    {
+        destroyResource(device, item.resource);
+        state.idle--;
+        state.destroyed++;
+        state.idleBytes -= item.bytes;
+        state.destroyedBytes += item.bytes;
+    }
+
     /** 从最旧的桶头淘汰一个闲置资源；没有可淘汰项时返回 false */
     function evictOldest(device: GPUDevice, state: DevicePoolState<T>): boolean
     {
@@ -246,11 +367,7 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
         {
             if (items.length === 0) continue;
 
-            const oldest = items.shift()!;
-
-            destroyResource(device, oldest.resource);
-            state.idle--;
-            state.destroyed++;
+            destroyIdle(device, state, items.shift()!);
             if (items.length === 0) state.buckets.delete(key);
 
             return true;
@@ -270,25 +387,42 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
             return undefined;
         }
 
-        const resource = items.pop()!.resource;
+        const item = items.pop()!;
 
         if (items.length === 0) state.buckets.delete(key);
         state.idle--;
+        state.idleBytes -= item.bytes;
         state.hits++;
         state.reused++;
+        state.reusedBytes += item.bytes;
 
-        return resource;
+        return item.resource;
     }
 
     function releaseResource(device: GPUDevice, key: string, resource: T, state: DevicePoolState<T>): void
     {
+        const bytes = estimateBytes(resource);
+
         state.released++;
+        state.releasedBytes += bytes;
 
         // 容量为 0 或零帧延迟 = 关闭驻留：立即真正释放，行为等同于「不池化」
-        if (maxIdlePerKey === 0 || maxIdleTotal === 0 || releaseDelayFrames === 0)
+        if (maxIdlePerKey === 0 || maxIdleTotal === 0 || releaseDelayFrames === 0 || maxIdleBytes === 0)
         {
             destroyResource(device, resource);
             state.destroyed++;
+            state.destroyedBytes += bytes;
+
+            return;
+        }
+
+        // 单个资源就超过整池预算时不驻留（否则入池即永久越界）。这一步必须在任何淘汰之前——
+        // 它注定进不了池，若先按条数淘汰只会白白丢掉本来可以复用的闲置资源。
+        if (hasByteBudget && bytes > maxIdleBytes)
+        {
+            destroyResource(device, resource);
+            state.destroyed++;
+            state.destroyedBytes += bytes;
 
             return;
         }
@@ -304,11 +438,7 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
         // 单键容量：先淘汰最旧，再入池
         while (items.length >= maxIdlePerKey)
         {
-            const oldest = items.shift()!;
-
-            destroyResource(device, oldest.resource);
-            state.idle--;
-            state.destroyed++;
+            destroyIdle(device, state, items.shift()!);
         }
 
         // 单 device 总容量：跨键淘汰最旧
@@ -317,8 +447,28 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
             // 淘汰到有空位为止
         }
 
-        items.push({ resource, releasedAtFrame: state.frame });
+        // 字节预算：与条数上限取先到者——字节先到就按最旧优先淘汰，直到放得下
+        if (hasByteBudget)
+        {
+            while (state.idleBytes + bytes > maxIdleBytes && evictOldest(device, state))
+            {
+                // 淘汰到放得下为止
+            }
+        }
+
+        // 跨键淘汰可能把本键的桶也清空并从 Map 删除，入池前必须重新取一次桶
+        let target = state.buckets.get(key);
+
+        if (!target)
+        {
+            target = [];
+            state.buckets.set(key, target);
+        }
+
+        target.push({ resource, releasedAtFrame: state.frame, bytes });
         state.idle++;
+        state.idleBytes += bytes;
+        if (state.idleBytes > state.peakIdleBytes) state.peakIdleBytes = state.idleBytes;
     }
 
     return {
@@ -378,10 +528,8 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
 
                     if (state.frame - item.releasedAtFrame >= releaseDelayFrames)
                     {
-                        destroyResource(device, item.resource);
-                        state.idle--;
+                        destroyIdle(device, state, item);
                         state.expired++;
-                        state.destroyed++;
                     }
                     else
                     {
@@ -401,18 +549,18 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
             {
                 for (const item of items)
                 {
-                    destroyResource(device, item.resource);
-                    state.destroyed++;
+                    destroyIdle(device, state, item);
                 }
                 state.buckets.delete(key);
             }
             state.idle = 0;
+            state.idleBytes = 0;
         },
         getStats(device)
         {
             const state = getStates().get(device);
 
-            if (!state) return EMPTY_RESOURCE_POOL_STATS;
+            if (!state) return createEmptyResourcePoolStats();
 
             return {
                 hits: state.hits,
@@ -423,6 +571,11 @@ export function createResourcePool<T extends PoolableResource>(options?: Resourc
                 expired: state.expired,
                 destroyed: state.destroyed,
                 idle: state.idle,
+                idleBytes: state.idleBytes,
+                releasedBytes: state.releasedBytes,
+                reusedBytes: state.reusedBytes,
+                destroyedBytes: state.destroyedBytes,
+                peakIdleBytes: state.peakIdleBytes,
             };
         },
     };

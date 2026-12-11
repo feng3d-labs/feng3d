@@ -279,4 +279,32 @@ describe('WGPUTexture 池化（issue #98 阶段 2）', () =>
         released.destroy();
         expect(getGPUDeviceStats(device).textureMemory).toBe(0);
     });
+
+    it('字节预算：Texture 按尺寸 × 格式字节数估算，单个超预算时不驻留（issue #98 阶段 3）', () =>
+    {
+        const { device } = createMockDevice();
+
+        // 2×2 rgba8unorm = 16 B > 预算 8 B：归还即销毁，显存同步归零
+        setGpuTexturePoolEnabled(true, 8, 2, 4, 8);
+
+        const texture = WGPUTexture.getInstance(device, makeTextureConfig(1));
+
+        texture.gpuTexture;
+        expect(getGPUDeviceStats(device).textureMemory).toBe(SIZE * SIZE * 4);
+
+        texture.destroy();
+
+        expect(getGPUDeviceStats(device).textureMemory).toBe(0);
+        expect(getGpuTexturePoolStats(device)).toMatchObject({
+            idle: 0,
+            idleBytes: 0,
+            releasedBytes: SIZE * SIZE * 4,
+            destroyedBytes: SIZE * SIZE * 4,
+            peakIdleBytes: 0,
+        });
+
+        // 关闭池化时字节读数回到全 0（不残留上一轮计数）
+        setGpuTexturePoolEnabled(false);
+        expect(getGpuTexturePoolStats(device)).toMatchObject({ idleBytes: 0, releasedBytes: 0, destroyedBytes: 0 });
+    });
 });

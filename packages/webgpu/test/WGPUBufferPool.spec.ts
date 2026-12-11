@@ -224,4 +224,32 @@ describe('WGPUBuffer 池化（issue #98）', () =>
         released.destroy();
         expect(getGPUDeviceStats(device).bufferMemory).toBe(0);
     });
+
+    it('字节预算：Buffer 按实际 size 记账，单个超预算时不驻留（issue #98 阶段 3）', () =>
+    {
+        const { device } = createMockDevice();
+
+        // 预算 8 B < 单条 16 B：归还即销毁，显存同步归零
+        setGpuBufferPoolEnabled(true, 8, 2, 4, 8);
+
+        const buffer = WGPUBuffer.getInstance(device, makeBufferConfig(1));
+
+        buffer.gpuBuffer;
+        expect(getGPUDeviceStats(device).bufferMemory).toBe(SIZE);
+
+        buffer.destroy();
+
+        expect(getGPUDeviceStats(device).bufferMemory).toBe(0);
+        expect(getGpuBufferPoolStats(device)).toMatchObject({
+            idle: 0,
+            idleBytes: 0,
+            releasedBytes: SIZE,
+            destroyedBytes: SIZE,
+            peakIdleBytes: 0,
+        });
+
+        // 关闭池化时字节读数回到全 0（不残留上一轮计数）
+        setGpuBufferPoolEnabled(false);
+        expect(getGpuBufferPoolStats(device)).toMatchObject({ idleBytes: 0, releasedBytes: 0, destroyedBytes: 0 });
+    });
 });
