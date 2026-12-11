@@ -209,7 +209,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
 | `polyfill` | 62.1 | 7/9 | 63.2 | 66.9 | 58.3 |
 | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
-| `webgpu` | 39.6 | 65/137 | 39.9 | 33.1 | 46.4 |
+| `webgpu` | 40.5 | 66/138 | 40.8 | 34.2 | 47.1 |
 | `editor` | 20.1 | 96/197 | 20.2 | 17.1 | 18.4 |
 
 > **2026-12-11（issue #59 阶段 1 GPU 顶点拾取批，rebase 到最新 master 后本机实测）**：新增
@@ -227,6 +227,13 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 > 全局 **63.00 / 52.81 / 57.98 / 63.74**（语句/分支/函数/行），阈值 `52/42/45/52` 未变。
 > 按 §1.3.1 的维护流程用本轮实测 `--update` 同步按包地板（feng3d 四项随实测抬升）。
 > 取证：本机 `npm run test:coverage`（392 个测试文件 / 4400 用例通过 +1 skip）后跑
+> `node scripts/coverage-by-package.mjs` 生成本表读数。
+
+> **2026-12-11（issue #98 GPU 资源池阶段 2 批，本机实测）**：新增基准纯函数
+> `packages/webgpu/src/utils/benchmarkStats.ts` 与 13 条用例，`webgpu` 行 **39.6 → 40.5**
+> （文件 **65/137 → 66/138**，语句 39.9 → 40.8 / 分支 33.1 → 34.2 / 函数 46.4 → 47.1）；
+> 全局 **63.72 / 53.61 / 58.72 / 64.46**（语句/分支/函数/行），阈值 `52/42/45/52` 未变。
+> 取证：本机 `npm run test:coverage`（402 个测试文件 / 4544 用例通过 +1 skip）后跑
 > `node scripts/coverage-by-package.mjs` 生成本表读数。
 
 > **2026-12-11（issue #47 水面材质阶段 1，rebase 到最新 master 后本机实测）**：新增
