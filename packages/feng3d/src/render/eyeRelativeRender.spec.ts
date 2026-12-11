@@ -1,4 +1,5 @@
 import { mat4Equals, mat4FromPosition, mat4FromTRS, mat4Invert, mat4SetPerspectiveFromFOV, Matrix4x4, Matrix4x4Like, Vector3Like } from '@feng3d/math';
+import { computed, reactive, ref } from '@feng3d/reactivity';
 import { describe, expect, it } from 'vitest';
 import type { CameraUniforms } from '../cameras/Camera';
 import { makeCameraAtOrigin, makeEyeRelative } from '../core/eyeRelative';
@@ -169,5 +170,37 @@ describe('眼相对渲染接入层（issue #99）', () =>
         {
             setEyeRelativeEnabled(false);
         }
+    });
+
+    it('共享光源 wrapper 从 computed 切到眼相对对象时不得写回只读 computed（运行期开关回归）', () =>
+    {
+        // ForwardRenderer 在关闭时把 lightsUniform（computed）直接存进共享 wrapper；
+        // 开启时产出的却是普通对象。响应式 set 对「旧值是 ref、新值不是 ref」会走
+        // `oldValue.value = value`，写到只读的 Computed 上抛 TypeError——这正是示例页
+        // 运行期由「关闭」切到「开启」时崩溃的根因。这里固定住修复所依赖的两种写法差异。
+        const lights: LightsUniform = {
+            u_directionalLight: { direction: [0, -1, 0], intensity: 1, color: [1, 1, 1], _pad0: 0 },
+            u_pointLightCount: 0,
+            _pad0: 0,
+            _pad1: 0,
+            _pad2: 0,
+            u_pointLights: [],
+            u_spotLight: {
+                position: [0, 0, 0], range: 0, color: [0, 0, 0], intensity: 0,
+                direction: [0, 0, 0], coneCos: 0, penumbraCos: 0, _pad1: 0,
+            },
+        };
+        const lightsUniform = computed(() => lights);
+        const wrapper = reactive<{ value: unknown }>({ value: lightsUniform as unknown });
+        const relativeLights = makeEyeRelativeLights(lights, { x: 1, y: 0, z: 0 });
+
+        // 直接存普通对象：会写回 computed.value，抛错
+        expect(() => { wrapper.value = relativeLights; }).toThrow();
+        // 修复后的写法：用 ref 包裹，两侧都是 ref，set 直接替换 wrapper 的值
+        expect(() => { wrapper.value = ref(relativeLights); }).not.toThrow();
+        expect(wrapper.value).toEqual(relativeLights);
+        // 再切回关闭模式（ref → computed）也不应抛错，且读回的是原始数据
+        expect(() => { wrapper.value = lightsUniform; }).not.toThrow();
+        expect(wrapper.value).toBe(lights);
     });
 });
