@@ -1,0 +1,17 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "运行 feng3d 3D Viewer 扩展",
+            "type": "extensionHost",
+            "request": "launch",
+            "args": [
+                "--extensionDevelopmentPath=${workspaceFolder}/packages/vscode-3dviewer"
+            ],
+            "outFiles": [
+                "${workspaceFolder}/packages/vscode-3dviewer/dist/**/*.js"
+            ],
+            "preLaunchTask": "feng3d 3D Viewer: build"
+        }
+    ]
+}

@@ -188,22 +188,22 @@ export const EXEMPTIONS = [
     },
     {
         file: 'AGENTS.md',
-        pattern: /全部 24 个包/,
+        pattern: /全部 25 个包/,
         reason: 'R6 口径：开了 `strictNullChecks` 的包数（由 `check-strict-packages.mjs` 守），不是 `packages/` 目录数',
     },
     {
         file: 'AGENTS.md',
-        pattern: /24\/24 个包已清零/,
+        pattern: /25\/25 个包已清零/,
         reason: 'R6 口径：strict 覆盖数（同上）',
     },
     {
         file: 'AGENTS.md',
-        pattern: /其余 22 个包直接开各自/,
+        pattern: /其余 23 个包直接开各自/,
         reason: 'R6 口径：除 `feng3d` / `editor` 外直接开 tsconfig 的包数（同上）',
     },
     {
         file: 'docs/ARCHITECTURE_V2.md',
-        pattern: /24\/24 个包已开/,
+        pattern: /25\/25 个包已开/,
         reason: 'R6 口径：strict 覆盖数（由 `check-strict-packages.mjs` 守）',
     },
     {
