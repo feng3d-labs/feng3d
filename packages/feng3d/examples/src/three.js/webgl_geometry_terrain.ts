@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { CustomGeometry, FogMode, logic, reactive, TextureMaterial, View } from 'feng3d';
+import { CustomGeometry, FogMode, logic, reactive, TextureMaterial, vec3Dot, vec3Normalized, View } from 'feng3d';
 
 /**
  * 移植自 three.js examples/webgl_geometry_terrain.html。
@@ -95,7 +95,7 @@ function generateHeight(width: number, height: number): Uint8Array
 // ---- 生成地形纹理（对应原示例 generateTexture：法线光照 + 高度着色 + 噪点） ----
 function generateTexture(data: Uint8Array, width: number, height: number): HTMLCanvasElement
 {
-    const sun = { x: 1, y: 1, z: 1 }.normalize();
+    const sun = vec3Normalized({ x: 1, y: 1, z: 1 });
     const canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height;
     const ctx = canvas.getContext('2d')!;
@@ -109,8 +109,8 @@ function generateTexture(data: Uint8Array, width: number, height: number): HTMLC
         v.x = data[j - 2] - data[j + 2];
         v.y = 2;
         v.z = data[j - width * 2] - data[j + width * 2];
-        v.normalize();
-        const shade = v.dot(sun);
+        vec3Normalized(v, v);
+        const shade = vec3Dot(v, sun);
         id[i] = (96 + shade * 128) * (0.5 + data[j] * 0.007);
         id[i + 1] = (32 + shade * 96) * (0.5 + data[j] * 0.007);
         id[i + 2] = (shade * 96) * (0.5 + data[j] * 0.007);

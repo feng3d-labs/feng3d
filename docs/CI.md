@@ -63,13 +63,13 @@ issue #652 第五批（活体验收类）新增 `scripts/test/gateExitCodesAccep
 
 ### 1.2 WebGPU 示例类型门禁
 
-根 `package.json` 的 `workspaces` 是 `packages/*` + `packages/*/examples`。`types:packages` 仍先用 `scripts/run-in-packages.mjs types` 遍历各包，随后执行 `npm run types:webgpu-examples`；后者直接运行 TypeScript 6 的包内入口：
+根 `package.json` 的 `workspaces` 是 `packages/*` + `packages/*/examples`。`types:packages` 先用 `scripts/run-in-packages.mjs types` 遍历各包，随后执行 `npm run types:webgpu-examples` 与 `npm run types --workspace feng3d-examples`；WebGPU 示例直接运行 TypeScript 6 的包内入口：
 
 ```bash
 node ./node_modules/typescript/bin/tsc -p packages/webgpu/examples/tsconfig.json --noEmit
 ```
 
-该命令已挂在 `types:packages` 上，因此 `.github/workflows/ci.yml` 现有的 `npm run types:packages` 步骤会同时检查包源码和 WebGPU 示例；以后再增加任何类型错误都会直接失败。
+该命令已挂在 `types:packages` 上，因此 `.github/workflows/ci.yml` 现有的 `npm run types:packages` 步骤会同时检查包源码、WebGPU 示例与引擎示例；以后再增加任何类型错误都会直接失败。
 
 #### 1.2.1 修前与修后读数（`typescript@6.0.3`）
 
@@ -85,6 +85,8 @@ issue #587 立案时记录 167 条。`@feng3d/tsl` 收编后，`webgpu/src/utils
 
 最终验收命令 exit 0、`error TS` 计数为 0，且 `packages/webgpu/examples/tsconfig.json` 仍保留 `noEmit: true`。
 
+同一 `types:packages` 也覆盖 `packages/feng3d/examples`：修前 101 条（`TS2339` 46 / `TS2345` 30 / `TS2741` 15 / `TS2540` 6 / `TS2322` 2 / `TS2307` 1 / `TS2304` 1），修后 0 条。
+
 #### 1.2.2 修复口径
 
 1. **94 条 `TS2564`**：在 `webgpu/src/caches/*` 与 `tsl/src/*` 对由构造期 `computed(...)` 或初始化函数必定赋值的字段使用 definite assignment 断言；没有关闭 `strictPropertyInitialization`。
@@ -94,7 +96,7 @@ issue #587 立案时记录 167 条。`@feng3d/tsl` 收编后，`webgpu/src/utils
 
 #### 1.2.3 其余示例工作区
 
-本次门禁只覆盖 issue #587 的 `packages/webgpu/examples`。`packages/feng3d/examples` 仍有 101 条存量错误，`packages/filesystem/examples` 仍有 1 条 `TS5107` 配置弃用，留作独立事项；不再用 `types:workspaces` 把它们混入全仓类型链。
+issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/examples` 均已进入 `types:packages`。`packages/filesystem/examples` 仍有 1 条 `TS5107` 配置弃用，留作独立事项；不再用 `types:workspaces` 把它混入全仓类型链。
 
 > 相关：issue #587；CI 步骤见 §2.1，已知缺口见 §6。
 
@@ -612,7 +614,7 @@ node scripts/coverage-by-package-floors.mjs --list   # 打印「实测 vs 门槛
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
 | 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **406 个测试文件 / 4597 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
-| 15 | 类型检查 | `npm run types:packages` | R6 | **24 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
+| 15 | 类型检查 | `npm run types:packages` | R6 | **24 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）；同一命令还检查 `webgpu-examples` 与 `feng3d-examples`——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 24 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
 | 17 | 模块级 `new` 存量门禁 | `node scripts/check-toplevel-new.mjs` | R2 | **AST 判据**（issue #614，与第 4 步共用同一份判据实现）下 import 时执行的**全部**模块级 `new`（`export const x = new X()` 声明形式、`new Set([...])` 只读常量集合、库代码单例、类 `static` 字段、顶层 IIFE 里的构造）按「文件::构造器」冻结在 `scripts/toplevel-new-baseline.json`（现 **94** 个组合；#614 的空参缓存欠账已清 7 个键、#624 批次清掉 terrain 的 1 个键、ChainMap 批再清掉 29 个键，见下），**新增即失败**、减少只提示。应用入口按 `ENTRY_FILES` 清单豁免、**不计入基线**，见下 |
 | 18 | 纯数据声明式 | `node scripts/check-imperative-construction.mjs` | R3 | 对「纯数据类」名单（`gen-objectview-schema.mjs` 的产物）使用 `new`，且**按导入来源区分**（只有来自 `@feng3d/*` / 裸 `feng3d` / 仓库内 `packages/<包>/src/` 才算引擎侧，issue #586）；基线已归零、新增即失败 |
@@ -1828,7 +1830,7 @@ npx feng3d-editor --port 8080 --open
 
 | 缺口 | 现状 | 影响 |
 |---|---|---|
-| 其余示例工作区类型错误 | `webgpu/examples` 已清零并通过 `types:packages` 进入 CI（见 §1.2）；`feng3d/examples` 仍有 101 条，`filesystem/examples` 仍有 1 条 `TS5107` 配置弃用，`objectview` 与 `reactivity` 为 0 | 根上的 `npm run types:workspaces` 仍不能整体通过；这两个工作区暂未纳入类型门禁 |
+| 其余示例工作区类型错误 | `webgpu/examples` 与 `feng3d/examples` 均已清零并通过 `types:packages` 进入 CI（见 §1.2）；`filesystem/examples` 仍有 1 条 `TS5107` 配置弃用，`objectview` 与 `reactivity` 为 0 | 根上的 `npm run types:workspaces` 仍不能整体通过；`filesystem/examples` 暂未纳入类型门禁 |
 | 库源码类型错误（被 editor 深检暴露） | **15 条已进精确白名单**（issue #360）：`check-editor-types.mjs` 按「路径 → 允许条数」白名单，**白名单之外的主仓错误一律失败**；其中 `polyfill/ClassUtils.ts` 的 2 条是**两套 tsconfig 严格度差异造成的固有假阳性**（那两行 `@ts-expect-error` 在 polyfill 自己的 tsconfig 下必需，不能删），其余 13 条是真待办 | 白名单**过松或已无对应错误时会告警**（防止它被当垃圾桶越写越宽）|
 | 源码发布策略的下游要求 | 发布包入口指向 `./src/index.ts`，`exports` 只有 `import` / `types`，无 `require` | 下游必须是能编译 `node_modules` 里 TS 源码的打包器（如 Vite）；纯 Node / 老 webpack 用不了 |
 | 编辑器包体积 | tarball 781 个文件（含 `src`、`projects`、`resource`） | 安装体积偏大；如需精简可收窄 `files` |
@@ -1869,7 +1871,7 @@ node scripts/coverage-by-package-floors.mjs    # §1.3.1 按包地板（已含�
 # 两次覆盖率产物的逐行差异（issue #642）：产物在 coverage/ 下，CI 上从 run 的 artifact 下载
 node scripts/coverage-diff.mjs <A>/coverage-final.json <B>/coverage-final.json --package feng3d
 npm run test:run         # 只要测试结果、不要覆盖率门禁时用这个
-npm run types:packages   # 24 个包类型检查（第 15 步；editor 无 types 脚本，它走 vue-tsc）
+npm run types:packages   # 24 个包类型检查（第 15 步；另检查 webgpu-examples 与 feng3d-examples；editor 无 types 脚本，它走 vue-tsc）
 npm run build:packages   # 25 个包构建（本地超集；CI 第 16 步只构建 editor，见 §2.1）
 node scripts/check-toplevel-new.mjs       # R2 其余模块级 new（第 17 步）
 node scripts/check-imperative-construction.mjs   # R3（第 18 步）

@@ -24,7 +24,7 @@ const webgpu = await new WebGPU().init();
 // ---- 生成随机折线（对应原示例 10000 点） ----
 const SEGMENTS = 10000;
 const R = 800;
-const segments: SegmentGeometry['segments'] = [];
+const segments: (SegmentGeometry['segments'][number])[] = [];
 // 先生成所有点 + 颜色，再两两配对成连续 segment（折线 → line-list）
 const pts: { x: number; y: number; z: number; c: { __type__: 'Color4'; r: number; g: number; b: number; a: number } }[] = [];
 for (let i = 0; i < SEGMENTS; i++)

@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { Vector3 } from '@feng3d/math';
+import { vec3Add, vec3ScaleNumber, vec3Sub, Vector3Like } from '@feng3d/math';
 import { logic, reactive, SegmentGeometry, SegmentMaterial, View } from 'feng3d';
 
 /**
@@ -18,7 +18,7 @@ const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 // ---- Koch 雪花曲线生成 ----
-const segments: SegmentGeometry['segments'] = [];
+const segments: (SegmentGeometry['segments'][number])[] = [];
 const RANGLE = 60 * Math.PI / 180.0;
 const ITER = 4;
 
@@ -27,7 +27,7 @@ function randomColor(): { __type__: 'Color4'; r: number; g: number; b: number; a
     return { __type__: 'Color4', r: Math.random() * 0.5 + 0.5, g: Math.random() * 0.5 + 0.5, b: 1, a: 1 };
 }
 
-function addLine(p0: Vector3, p4: Vector3): void
+function addLine(p0: Vector3Like, p4: Vector3Like): void
 {
     segments.push({
         start: { x: p0.x, y: p0.y, z: p0.z },
@@ -37,13 +37,13 @@ function addLine(p0: Vector3, p4: Vector3): void
     });
 }
 
-function snowflake(p0: Vector3, p4: Vector3, depth: number): void
+function snowflake(p0: Vector3Like, p4: Vector3Like, depth: number): void
 {
     if (--depth < 0) { addLine(p0, p4); return; }
-    const v = p4.sub(p0);
-    const vt = v.scaleNumber(1 / 3);
-    const p1 = p0.add(vt);
-    const p3 = p0.add(vt.scaleNumber(2));
+    const v = vec3Sub(p4, p0);
+    const vt = vec3ScaleNumber(v, 1 / 3);
+    const p1 = vec3Add(p0, vt);
+    const p3 = vec3Add(p0, vec3ScaleNumber(vt, 2));
     // p2 = p1 旋转 RANGLE
     const p2 = { x: p1.x + vt.x * Math.cos(RANGLE) - vt.y * Math.sin(RANGLE), y: p1.y + vt.x * Math.sin(RANGLE) + vt.y * Math.cos(RANGLE), z: p1.z };
     snowflake(p0, p1, depth);

@@ -6,7 +6,7 @@ const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 const COUNT = 5000;
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 const baseY: number[] = [];
 for (let i = 0; i < COUNT; i++)
 {

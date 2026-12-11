@@ -13,7 +13,7 @@ const webgpuCanvas = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 const PARTICLES = 8000;
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 
 for (let i = 0; i < PARTICLES; i++)
 {

@@ -1,8 +1,8 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { createTextureFromUrl, Object3D, PerspectiveCamera, reactive, raycaster, Ray3, Scene, SegmentGeometry, SegmentMaterial, StandardMaterial, View, createSegment, logic } from 'feng3d';
-import type { Color4 } from 'feng3d';
+import { createTextureFromUrl, mat4TransformPoint3, mat4TransformVector3, Object3D, PerspectiveCamera, reactive, raycaster, Ray3, Scene, SegmentGeometry, SegmentMaterial, StandardMaterial, View, logic } from 'feng3d';
+import type { Segment, Vector3Like } from 'feng3d';
 import { windowEventProxy } from '@feng3d/shortcut';
-import { Matrix4x4, Vector3 } from '@feng3d/math';
+import { Matrix4x4 } from '@feng3d/math';
 
 /**
  * 移植自 three.js examples/webgl_interactive_voxelpainter.html。
@@ -57,18 +57,17 @@ const voxelMaterial: StandardMaterial = {
 function buildGrid(): SegmentGeometry
 {
     const half = GRID_SIZE / 2;
-    const segments = [];
-    const lineColor = { r: 0.5, g: 0.5, b: 0.5, a: 1 };
+    const segments: Segment[] = [];
+    const lineColor = { __type__: 'Color4' as const, r: 0.5, g: 0.5, b: 0.5, a: 1 };
 
     const mkSeg = (x1: number, z1: number, x2: number, z2: number) =>
     {
-        const s = createSegment();
-        s.start.x = x1; s.start.y = 0; s.start.z = z1;
-        s.end.x = x2; s.end.y = 0; s.end.z = z2;
-        (s as { startColor: Color4 }).startColor = { __type__: 'Color4', r: lineColor.r, g: lineColor.g, b: lineColor.b, a: lineColor.a };
-        (s as { endColor: Color4 }).endColor = { __type__: 'Color4', r: lineColor.r, g: lineColor.g, b: lineColor.b, a: lineColor.a };
-
-        return s;
+        return {
+            start: { x: x1, y: 0, z: z1 },
+            end: { x: x2, y: 0, z: z2 },
+            startColor: lineColor,
+            endColor: lineColor,
+        };
     };
 
     for (let i = 0; i <= GRID_DIVISIONS; i++)
@@ -239,7 +238,7 @@ function getPickObjects(): Object3D[]
  * 这里通过物体的 worldMatrix（local2world）变换到世界空间，
  * 模拟原版 `intersect.point` + `intersect.face.normal`（Mesh 世界法线）。
  */
-function getWorldHit(): { hitObject: Object3D; worldPos: Vector3; worldNormal: Vector3 } | null
+function getWorldHit(): { hitObject: Object3D; worldPos: Vector3Like; worldNormal: Vector3Like } | null
 {
     const ray = getMouseRay();
     if (!ray) return null;
@@ -252,9 +251,9 @@ function getWorldHit(): { hitObject: Object3D; worldPos: Vector3; worldNormal: V
 
     // 局部坐标 → 世界坐标
     const l2w: Matrix4x4 = logic(hit.object3D).local2world;
-    l2w.transformPoint3(hit.localPosition, _worldPos);
+    mat4TransformPoint3(l2w, hit.localPosition, _worldPos);
     // 局部方向 → 世界方向（法线，用旋转部分即可，物体无非均匀缩放）
-    l2w.transformVector3(hit.localNormal, _worldNormal);
+    mat4TransformVector3(l2w, hit.localNormal, _worldNormal);
 
     return { hitObject: hit.object3D, worldPos: _worldPos, worldNormal: _worldNormal };
 }
@@ -266,7 +265,7 @@ function getWorldHit(): { hitObject: Object3D; worldPos: Vector3; worldNormal: V
  *
  * 即：命中点 + 法线，再按 50 对齐到网格中心（25 偏移）。
  */
-function snapPosition(worldPos: Vector3, worldNormal: Vector3, out: { x: number; y: number; z: number })
+function snapPosition(worldPos: Vector3Like, worldNormal: Vector3Like, out: { x: number; y: number; z: number })
 {
     const x = worldPos.x + worldNormal.x;
     const y = worldPos.y + worldNormal.y;

@@ -34,7 +34,7 @@
         "golden:update": "node scripts/check-e2e-golden.mjs --update",
         "types": "npm run types --workspace feng3d",
         "types:workspaces": "npm run types --workspaces --if-present",
-        "types:packages": "node scripts/run-in-packages.mjs types && npm run types:webgpu-examples",
+        "types:packages": "node scripts/run-in-packages.mjs types && npm run types:webgpu-examples && npm run types --workspace feng3d-examples",
         "types:webgpu-examples": "node ./node_modules/typescript/bin/tsc -p packages/webgpu/examples/tsconfig.json --noEmit",
         "build:packages": "node scripts/run-in-packages.mjs build",
         "prelint": "npm run build --workspace eslint-plugin-feng3d",

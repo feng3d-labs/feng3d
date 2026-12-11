@@ -6,7 +6,7 @@ const wc = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 const N = 500;
-const pts: PointGeometry['points'] = [];
+const pts: (PointGeometry['points'][number])[] = [];
 const vel: { x: number; y: number; z: number }[] = [];
 const life: number[] = [];
 for (let i = 0; i < N; i++)

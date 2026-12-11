@@ -1,5 +1,5 @@
 import { createTextureFromCanvas, findByName, logic, reactive, ticker } from 'feng3d';
-import type { View } from 'feng3d';
+import type { MeshRenderer, View } from 'feng3d';
 import {
     destroyGpuResourcesOf,
     getGpuBufferPoolStats,
@@ -97,7 +97,8 @@ const view: View = {
 const viewLogic = logic(view);
 
 const cube = findByName(view.root, 'Cube')!;
-const material = cube.components![0].material as { s_texture?: unknown };
+const meshRenderer = cube.components!.find((component): component is MeshRenderer => component.__type__ === 'MeshRenderer')!;
+const material = meshRenderer.material as { s_texture?: unknown };
 
 let frame = 0;
 let renders = 0;

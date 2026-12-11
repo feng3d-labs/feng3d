@@ -1,5 +1,5 @@
 import { WebGPU } from '@feng3d/webgpu';
-import { Vector3 } from '@feng3d/math';
+import type { Vector3Like } from '@feng3d/math';
 import { logic, reactive, StandardMaterial, View, PointGeometry, PointMaterial, geometryUtils } from 'feng3d';
 import '@feng3d/addons';
 import type { ConvexGeometry } from '@feng3d/addons';
@@ -24,14 +24,14 @@ const webgpu = await new WebGPU().init();
 // ---- 从 IcosahedronGeometry 提取顶点作为凸包输入点集 ----
 const ico = logic({ __type__: 'IcosahedronGeometry', radius: 10, detail: 2 } as never);
 const positions = ico.vertices.a_position.data as unknown as number[];
-const hullPoints: Vector3[] = [];
+const hullPoints: Vector3Like[] = [];
 for (let i = 0; i < positions.length; i += 3)
 {
     hullPoints.push({ x: positions[i], y: positions[i + 1], z: positions[i + 2] });
 }
 
 // ---- PointGeometry（蓝色点显示输入点集） ----
-const pointData: PointGeometry['points'] = hullPoints.map(p => ({
+const pointData: (PointGeometry['points'][number])[] = hullPoints.map(p => ({
     position: { x: p.x, y: p.y, z: p.z },
     color: { __type__: 'Color4', r: 0, g: 0.5, b: 1, a: 1 },
 }));

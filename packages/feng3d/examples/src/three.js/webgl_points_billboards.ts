@@ -13,7 +13,7 @@ g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,255,255,
 tctx.fillStyle = g; tctx.fillRect(0, 0, 64, 64);
 
 const COUNT = 5000;
-const points: PointGeometry['points'] = [];
+const points: (PointGeometry['points'][number])[] = [];
 for (let i = 0; i < COUNT; i++)
 {
     const r = Math.random() * 800 + 200;

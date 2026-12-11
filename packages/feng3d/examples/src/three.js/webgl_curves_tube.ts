@@ -1,7 +1,7 @@
 import { WebGPU } from '@feng3d/webgpu';
 import { logic, View, ticker } from 'feng3d';
-import { Vector3 } from '@feng3d/math';
 import { catmullRomCurve3 } from '@feng3d/math';
+import type { Vector3Like } from '@feng3d/math';
 import type { TubeGeometry } from '@feng3d/addons';
 import '@feng3d/addons';
 
@@ -10,7 +10,7 @@ const wc = document.getElementById('webgpu') as HTMLCanvasElement;
 const webgpu = await new WebGPU().init();
 
 // 创建 CatmullRomCurve3 曲线（正弦螺旋线）
-const curvePoints: Vector3[] = [];
+const curvePoints: Vector3Like[] = [];
 for (let i = 0; i <= 20; i++)
 {
     const t = i / 20;

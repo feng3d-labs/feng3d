@@ -1,5 +1,6 @@
 import { WebGPU } from '@feng3d/webgpu';
 import { createTextureFromUrl, logic, reactive, View } from 'feng3d';
+import type { Vector2Like } from '@feng3d/math';
 // 显式 import @feng3d/addons：触发 ParametricGeometry 等 registerLogic 副作用，
 // 同时复用已移植的 klein/mobius 参数曲面函数库（替代文件底部内联实现）。
 import { klein, mobius } from '@feng3d/addons';
@@ -55,7 +56,7 @@ function makeMesh(geometry: Record<string, unknown>, x: number, y: number, z: nu
 }
 
 // Lathe 轮廓点（对应 three.js 示例的 points）
-const lathePoints: Vector2[] = [];
+const lathePoints: Vector2Like[] = [];
 for (let i = 0; i < 50; i++)
 {
     lathePoints.push({ x: Math.sin(i * 0.2) * Math.sin(i * 0.1) * 15 + 50, y: (i - 5) * 2 });

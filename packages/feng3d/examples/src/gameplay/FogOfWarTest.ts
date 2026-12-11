@@ -265,7 +265,9 @@ function render()
 
     if (fogEnabled)
     {
-        const imageData = new ImageData(fog.getColorData(displayTeam), MAP_WIDTH, MAP_HEIGHT);
+        // DOM ImageData 要求 ArrayBuffer，而公共 API 的默认 TypedArray 泛型是 ArrayBufferLike；在边界复制到确定缓冲区。
+        const colorData: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(fog.getColorData(displayTeam));
+        const imageData = new ImageData(colorData, MAP_WIDTH, MAP_HEIGHT);
         fogCtx.putImageData(imageData, 0, 0);
         ctx.drawImage(fogCanvas, originX, originY, MAP_WIDTH * cellSize, MAP_HEIGHT * cellSize);
     }
