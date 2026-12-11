@@ -43,10 +43,14 @@ import type {
  * URL 参数（都可选）：
  *   `buffers`（默认 8）、`textures`（默认 8）、`bufferSize`（默认 4096，字节，4 的倍数）、
  *   `textureSize`（默认 64，正方形 rgba8unorm）、`cycles`（默认 90）、`warmup`（默认 10）。
+ * 阶段 3 混合字节预算场景另有：`mixBuffers`（默认 32）、`mixBufferSize`（默认 4096）、
+ *   `mixTextures`（默认 4）、`mixTextureSize`（默认 512）、`mixBufferBytes`（默认一半总量）、
+ *   `mixTextureBytes`（默认一半总量）、`mixCycles`（默认 12）、`mixWarmup`（默认 2）。
  *
  * 完成后暴露：
  * - `window.__benchReady = true`
  * - `window.__benchResult = { off, on, comparison, recommendation, report }`
+ * - `window.__mixedResult`（阶段 3 混合字节预算场景的结构化结果）
  * - `window.__benchError`（失败时的错误文本，便于 e2e 定位）
  */
 
@@ -65,6 +69,18 @@ const bufferSize = Math.max(4, Math.ceil(readInt('bufferSize', 4096, 4) / 4) * 4
 const textureSize = readInt('textureSize', 64, 1);
 const cycles = readInt('cycles', 90, 1);
 const warmupCycles = readInt('warmup', 10, 0);
+
+// 阶段 3：大纹理 + 小 buffer 混合场景的参数与字节预算
+const mixBuffers = readInt('mixBuffers', 32, 1);
+const mixBufferSize = Math.max(4, Math.ceil(readInt('mixBufferSize', 4096, 4) / 4) * 4);
+const mixTextures = readInt('mixTextures', 4, 1);
+const mixTextureSize = readInt('mixTextureSize', 512, 1);
+const mixCycles = readInt('mixCycles', 12, 1);
+const mixWarmupCycles = readInt('mixWarmup', 2, 0);
+const mixBufferBytesTotal = mixBuffers * mixBufferSize;
+const mixTextureBytesTotal = mixTextures * mixTextureSize * mixTextureSize * 4;
+const mixBufferBytes = readInt('mixBufferBytes', Math.floor(mixBufferBytesTotal / 2), 1);
+const mixTextureBytes = readInt('mixTextureBytes', Math.floor(mixTextureBytesTotal / 2), 1);
 
 const hud = document.getElementById('hud') as HTMLDivElement;
 
@@ -92,33 +108,45 @@ function yieldToBrowser(): Promise<void>
 }
 
 /** 初始数据完整覆盖整个缓冲区（池化复用前提） */
-function makeBufferConfig(seed: number): { size: number; data: ArrayBuffer }
+function makeBufferConfigWithSize(seed: number, size: number): { size: number; data: ArrayBuffer }
 {
-    const data = new Uint8Array(bufferSize);
+    const data = new Uint8Array(size);
 
     for (let i = 0; i < data.length; i++) data[i] = (seed + i) & 0xff;
 
-    return { size: bufferSize, data: data.buffer };
+    return { size, data: data.buffer };
 }
 
 /** 单 mip、sources 完整覆盖的 rgba8unorm 纹理（池化复用前提） */
-function makeTextureConfig(seed: number)
+function makeTextureConfigWithSize(seed: number, size: number)
 {
-    const data = new Uint8Array(textureSize * textureSize * 4);
+    const data = new Uint8Array(size * size * 4);
 
     data.fill(seed & 0xff);
 
     return {
         descriptor: {
-            size: [textureSize, textureSize] as [number, number],
+            size: [size, size] as [number, number],
             format: 'rgba8unorm' as const,
         },
         sources: [{
             __type__: 'TextureDataSource' as const,
             data,
-            size: [textureSize, textureSize] as [number, number],
+            size: [size, size] as [number, number],
         }],
     };
+}
+
+/** 基准主场景的 buffer 配置（沿用 `bufferSize` 参数） */
+function makeBufferConfig(seed: number)
+{
+    return makeBufferConfigWithSize(seed, bufferSize);
+}
+
+/** 基准主场景的纹理配置（沿用 `textureSize` 参数） */
+function makeTextureConfig(seed: number)
+{
+    return makeTextureConfigWithSize(seed, textureSize);
 }
 
 /** 把池读数转成基准数据结构（结构完全一致，仅做类型收窄） */
@@ -134,6 +162,63 @@ function toPoolCounters(stats: ReturnType<typeof getGpuBufferPoolStats>): Benchm
         destroyed: stats.destroyed,
         idle: stats.idle,
     };
+}
+
+/** 阶段 3 混合场景的池读数快照（含字节维度） */
+interface MixedPoolSnapshot
+{
+    idle: number;
+    idleBytes: number;
+    releasedBytes: number;
+    reused: number;
+    reusedBytes: number;
+    destroyed: number;
+    destroyedBytes: number;
+    peakIdleBytes: number;
+}
+
+/** 阶段 3 每个周期的采样 */
+interface MixedCycleSample
+{
+    cycle: number;
+    bufferCreated: number;
+    textureCreated: number;
+    bufferIdleBytes: number;
+    textureIdleBytes: number;
+}
+
+/** 阶段 3 混合字节预算场景结果（window.__mixedResult） */
+interface MixedByteResult
+{
+    budgets: { bufferBytes: number; textureBytes: number };
+    params: { buffers: number; bufferSize: number; textures: number; textureSize: number; cycles: number; warmup: number };
+    cycles: MixedCycleSample[];
+    final: { buffer: MixedPoolSnapshot; texture: MixedPoolSnapshot };
+}
+
+/** 只保留字节场景关心的读数 */
+function toMixedSnapshot(stats: ReturnType<typeof getGpuBufferPoolStats>): MixedPoolSnapshot
+{
+    return {
+        idle: stats.idle,
+        idleBytes: stats.idleBytes,
+        releasedBytes: stats.releasedBytes,
+        reused: stats.reused,
+        reusedBytes: stats.reusedBytes,
+        destroyed: stats.destroyed,
+        destroyedBytes: stats.destroyedBytes,
+        peakIdleBytes: stats.peakIdleBytes,
+    };
+}
+
+/** 人类可读的字节数 */
+function formatBytes(bytes: number): string
+{
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
+
+    if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+
+    return `${bytes} B`;
 }
 
 const benchmarkParams: BenchmarkParams = {
@@ -306,6 +391,92 @@ async function main(): Promise<void>
         };
     }
 
+    /**
+     * 阶段 3：大纹理 + 小 buffer 混合场景，验证**字节预算**淘汰。
+     *
+     * 条数上限故意放大到不会触发（1024），只让 `maxIdleBytes` 生效：每轮创建
+     * `mixBuffers` 条 4 KiB buffer 与 `mixTextures` 张 512² rgba8 纹理（各 1 MiB），
+     * 全部归还后由字节预算决定能留下多少。稳态下每轮真实分配应约为
+     * 「总量 − 预算能容纳的量」，池内字节数不超过预算。
+     */
+    async function runMixedByteScenario(): Promise<MixedByteResult>
+    {
+        clearGpuBufferPool(device);
+        clearGpuTexturePool(device);
+        // 预算分别取总量的一半，确保既有淘汰也有复用
+        setGpuBufferPoolEnabled(true, 1024, 2, 1024, mixBufferBytes);
+        setGpuTexturePoolEnabled(true, 1024, 2, 1024, mixTextureBytes);
+
+        const cycles: MixedCycleSample[] = [];
+
+        for (let cycle = -mixWarmupCycles; cycle < mixCycles; cycle++)
+        {
+            const bufferCreatesBefore = bufferCreates;
+            const textureCreatesBefore = textureCreates;
+            const created: { destroy(): void }[] = [];
+
+            for (let i = 0; i < mixBuffers; i++)
+            {
+                const wgpuBuffer = WGPUBuffer.getInstance(device, makeBufferConfigWithSize(cycle * 1000 + i, mixBufferSize));
+
+                void wgpuBuffer.gpuBuffer;
+                created.push(wgpuBuffer);
+            }
+
+            for (let i = 0; i < mixTextures; i++)
+            {
+                const wgpuTexture = WGPUTexture.getInstance(device, makeTextureConfigWithSize(cycle * 1000 + i, mixTextureSize));
+
+                void wgpuTexture.gpuTexture;
+                created.push(wgpuTexture);
+            }
+
+            for (let i = created.length - 1; i >= 0; i--) created[i].destroy();
+            advanceGpuBufferPoolFrame(device);
+            advanceGpuTexturePoolFrame(device);
+
+            if (cycle >= 0)
+            {
+                const bufferStats = getGpuBufferPoolStats(device);
+                const textureStats = getGpuTexturePoolStats(device);
+
+                cycles.push({
+                    cycle,
+                    bufferCreated: bufferCreates - bufferCreatesBefore,
+                    textureCreated: textureCreates - textureCreatesBefore,
+                    bufferIdleBytes: bufferStats.idleBytes,
+                    textureIdleBytes: textureStats.idleBytes,
+                });
+            }
+
+            await yieldToBrowser();
+        }
+
+        const result: MixedByteResult = {
+            budgets: { bufferBytes: mixBufferBytes, textureBytes: mixTextureBytes },
+            params: {
+                buffers: mixBuffers,
+                bufferSize: mixBufferSize,
+                textures: mixTextures,
+                textureSize: mixTextureSize,
+                cycles: mixCycles,
+                warmup: mixWarmupCycles,
+            },
+            cycles,
+            final: {
+                buffer: toMixedSnapshot(getGpuBufferPoolStats(device)),
+                texture: toMixedSnapshot(getGpuTexturePoolStats(device)),
+            },
+        };
+
+        clearGpuBufferPool(device);
+        clearGpuTexturePool(device);
+        setGpuBufferPoolEnabled(false);
+        setGpuTexturePoolEnabled(false);
+
+        return result;
+    }
+
     renderHud([
         'GPU 资源池基准（issue #98 阶段 2）',
         `适配器：${adapterInfo.vendor} / ${adapterInfo.architecture}${adapterInfo.fallback ? '（软件回退）' : '（硬件）'}`,
@@ -330,6 +501,19 @@ async function main(): Promise<void>
 
     const on = await runScenario('pool-on');
 
+    // 阶段 3：大纹理 + 小 buffer 混合场景（字节预算）
+    renderHud([
+        'GPU 资源池基准（issue #98 阶段 2）',
+        `适配器：${adapterInfo.vendor} / ${adapterInfo.architecture}`,
+        '',
+        '正在运行阶段 3「大纹理 + 小 buffer 混合字节预算」场景…',
+    ]);
+
+    const mixed = await runMixedByteScenario();
+    const steady = mixed.cycles.slice(-3);
+    const steadyBufferCreated = Math.round(steady.reduce((sum, sample) => sum + sample.bufferCreated, 0) / steady.length);
+    const steadyTextureCreated = Math.round(steady.reduce((sum, sample) => sum + sample.textureCreated, 0) / steady.length);
+
     // 释放池中闲置资源，避免页面后续操作继续占用显存（结果已采集）
     clearGpuBufferPool(device);
     clearGpuTexturePool(device);
@@ -353,15 +537,28 @@ async function main(): Promise<void>
         `显存：关闭 ${(off.device.totalMemory / 1024).toFixed(1)} KiB → `
         + `开启 ${(on.device.totalMemory / 1024).toFixed(1)} KiB`,
         '',
-        '状态：完成（window.__benchResult 可读取结构化结果）',
+        '阶段 3 混合字节预算（大纹理 + 小 buffer，条数上限不设限）：',
+        `  参数：${mixBuffers} buffer × ${formatBytes(mixBufferSize)}，`
+        + `${mixTextures} texture × ${mixTextureSize}²（${formatBytes(mixTextureSize * mixTextureSize * 4)}），`
+        + `${mixCycles} 轮（+${mixWarmupCycles} 预热）`,
+        `  buffer：预算 ${formatBytes(mixed.budgets.bufferBytes)}，池内 ${formatBytes(mixed.final.buffer.idleBytes)}，`
+        + `稳态每轮新建 ${steadyBufferCreated} 条`,
+        `  texture：预算 ${formatBytes(mixed.budgets.textureBytes)}，池内 ${formatBytes(mixed.final.texture.idleBytes)}，`
+        + `稳态每轮新建 ${steadyTextureCreated} 张`,
+        `  淘汰字节：buffer ${formatBytes(mixed.final.buffer.destroyedBytes)}，`
+        + `texture ${formatBytes(mixed.final.texture.destroyedBytes)}`,
+        '',
+        '状态：完成（window.__benchResult / window.__mixedResult 可读取结构化结果）',
     ]);
 
     const host = window as unknown as {
         __benchReady: boolean;
         __benchResult: { off: BenchmarkRun; on: BenchmarkRun; comparison: unknown; recommendation: unknown; report: string };
+        __mixedResult: MixedByteResult;
     };
 
     host.__benchResult = { off, on, comparison, recommendation, report };
+    host.__mixedResult = mixed;
     host.__benchReady = true;
 }
 
