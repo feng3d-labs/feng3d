@@ -4,6 +4,7 @@ import { ChainMap } from '../utils/ChainMap';
 import { RefCountedReactiveObject } from '../utils/GpuResourceRef';
 import { trackCreate, trackFree, addMemory } from '../utils/GPUDeviceStats';
 import {
+    createEmptyResourcePoolStats,
     createGpuBufferPoolKey,
     createResourcePool,
     ResourcePool,
@@ -302,10 +303,18 @@ export class WGPUBuffer extends RefCountedReactiveObject
  * @param maxIdleTotal 每个 device 允许闲置的缓冲区条数上限（默认 32；置 0 等价于关闭）
  * @param releaseDelayFrames 归还后保留多少帧供复用（默认 2；置 0 时归还即销毁）
  * @param maxIdlePerKey 单个规格键最多保留多少条闲置缓冲区（默认 4）
+ * @param maxIdleBytes 每个 device 允许闲置的缓冲区估算字节预算（默认 Infinity，即只按条数限制；
+ * 置 0 等价于关闭）。Buffer 的字节数取 `GPUBuffer.size`，是精确值。
  */
-export function setGpuBufferPoolEnabled(enabled: boolean, maxIdleTotal = 32, releaseDelayFrames = 2, maxIdlePerKey = 4): void
+export function setGpuBufferPoolEnabled(
+    enabled: boolean,
+    maxIdleTotal = 32,
+    releaseDelayFrames = 2,
+    maxIdlePerKey = 4,
+    maxIdleBytes = Number.POSITIVE_INFINITY,
+): void
 {
-    if (!enabled || maxIdleTotal <= 0)
+    if (!enabled || maxIdleTotal <= 0 || maxIdleBytes <= 0)
     {
         WGPUBuffer._pool = null;
 
@@ -316,6 +325,9 @@ export function setGpuBufferPoolEnabled(enabled: boolean, maxIdleTotal = 32, rel
         maxIdlePerKey,
         maxIdleTotal,
         releaseDelayFrames,
+        maxIdleBytes,
+        // GPUBuffer.size 是实际分配字节数（已按 WebGPU 规则 4 字节对齐），无估算误差
+        estimateSize: (gpuBuffer) => gpuBuffer.size,
         onDestroy: (device, gpuBuffer) =>
         {
             gpuBuffer.destroy();
@@ -336,7 +348,7 @@ export function getGpuBufferPoolStats(device: GPUDevice): ResourcePoolStats
 {
     return WGPUBuffer._pool
         ? WGPUBuffer._pool.getStats(device)
-        : { hits: 0, misses: 0, creates: 0, reused: 0, released: 0, expired: 0, destroyed: 0, idle: 0 };
+        : createEmptyResourcePoolStats();
 }
 
 /** 推进 GPU 缓冲区池的帧时钟；应在帧提交完成后调用，超时资源会在此时真正销毁 */

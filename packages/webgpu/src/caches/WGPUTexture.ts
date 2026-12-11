@@ -9,8 +9,10 @@ import { generateMipmap } from '../utils/generate-mipmap';
 import { trackCreate, trackFree, addMemory } from '../utils/GPUDeviceStats';
 import { trackGpuResource } from '../utils/GpuResourceReleaser';
 import {
+    createEmptyResourcePoolStats,
     createGpuTexturePoolKey,
     createResourcePool,
+    estimateGpuTexturePoolBytes,
     ResourcePool,
     ResourcePoolStats,
 } from '../utils/ResourcePool';
@@ -351,14 +353,20 @@ export class WGPUTexture extends RefCountedReactiveObject
      * width × height × depthOrArrayLayers × sampleCount × bytesPerPixel × mipFactor；
      * mipFactor：无 mipmap 为 1、有 mipmap 时各级面积几何级数和 ≈ 4/3；
      * 压缩格式（bc/etc/eac）bytesPerPixel 取不到，按 0 记录（数量仍统计）。
+     * 估算精度与已知偏差见 `estimateGpuTexturePoolBytes`。
      */
     static _gpuTextureBytes(gpuTexture: GPUTexture): number
     {
         const bytesPerPixel = Texture.getTextureBytesPerPixel(gpuTexture.format as TextureFormat) || 0;
-        const mipFactor = gpuTexture.mipLevelCount > 1 ? 4 / 3 : 1;
 
-        return gpuTexture.width * gpuTexture.height * gpuTexture.depthOrArrayLayers
-            * gpuTexture.sampleCount * bytesPerPixel * mipFactor;
+        return estimateGpuTexturePoolBytes({
+            width: gpuTexture.width,
+            height: gpuTexture.height,
+            depthOrArrayLayers: gpuTexture.depthOrArrayLayers,
+            sampleCount: gpuTexture.sampleCount,
+            mipLevelCount: gpuTexture.mipLevelCount,
+            bytesPerPixel,
+        });
     }
 
     /**
@@ -633,10 +641,18 @@ export class WGPUTexture extends RefCountedReactiveObject
  * @param maxIdleTotal 每个 device 允许闲置的纹理条数上限（默认 16；置 0 等价于关闭）
  * @param releaseDelayFrames 归还后保留多少帧供复用（默认 2；置 0 时归还即销毁）
  * @param maxIdlePerKey 单个规格键最多保留多少条闲置纹理（默认 4）
+ * @param maxIdleBytes 每个 device 允许闲置的纹理估算字节预算（默认 Infinity，即只按条数限制；
+ * 置 0 等价于关闭）。纹理字节数按 `_gpuTextureBytes()` 估算，精度见 docs/RESOURCE_POOL.md。
  */
-export function setGpuTexturePoolEnabled(enabled: boolean, maxIdleTotal = 16, releaseDelayFrames = 2, maxIdlePerKey = 4): void
+export function setGpuTexturePoolEnabled(
+    enabled: boolean,
+    maxIdleTotal = 16,
+    releaseDelayFrames = 2,
+    maxIdlePerKey = 4,
+    maxIdleBytes = Number.POSITIVE_INFINITY,
+): void
 {
-    if (!enabled || maxIdleTotal <= 0)
+    if (!enabled || maxIdleTotal <= 0 || maxIdleBytes <= 0)
     {
         WGPUTexture._pool = null;
 
@@ -647,6 +663,9 @@ export function setGpuTexturePoolEnabled(enabled: boolean, maxIdleTotal = 16, re
         maxIdlePerKey,
         maxIdleTotal,
         releaseDelayFrames,
+        maxIdleBytes,
+        // 与显存统计口径一致：尺寸 × 格式字节数 × mip 系数；压缩格式按 0（低估）
+        estimateSize: (gpuTexture) => WGPUTexture._gpuTextureBytes(gpuTexture),
         onDestroy: (device, gpuTexture) =>
         {
             gpuTexture.destroy();
@@ -667,7 +686,7 @@ export function getGpuTexturePoolStats(device: GPUDevice): ResourcePoolStats
 {
     return WGPUTexture._pool
         ? WGPUTexture._pool.getStats(device)
-        : { hits: 0, misses: 0, creates: 0, reused: 0, released: 0, expired: 0, destroyed: 0, idle: 0 };
+        : createEmptyResourcePoolStats();
 }
 
 /** 推进 GPU 纹理池的帧时钟；应在帧提交完成后调用，超时资源会在此时真正销毁 */

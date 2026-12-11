@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    createEmptyResourcePoolStats,
     createGpuBufferPoolKey,
     createGpuTexturePoolKey,
     createResourcePool,
+    estimateGpuTexturePoolBytes,
 } from '../src/utils/ResourcePool';
 import type { PoolableResource } from '../src/utils/ResourcePool';
 
@@ -314,5 +316,316 @@ describe('GPU 资源池（issue #98）', () =>
         expect(pool.getStats(deviceB).idle).toBe(0);
         expect(pool.take(deviceB, 'k')).toBeUndefined();
         expect(pool.take(deviceA, 'k')).toBeDefined();
+    });
+});
+
+/**
+ * 字节预算（issue #98 阶段 3）。
+ *
+ * 池只认调用方给的 `estimateSize`，因此这里用带字节数的假资源验证淘汰与记账；
+ * 纹理估算本身的精度边界单独测 `estimateGpuTexturePoolBytes`。
+ */
+interface SizedResource extends PoolableResource
+{
+    readonly name: string;
+    /** estimateSize 读取的估算字节数；允许写入非法值以验证池的兜底 */
+    bytes: number;
+    destroyed: number;
+}
+
+function makeSizedResource(name: string, bytes: number): SizedResource
+{
+    return {
+        name,
+        bytes,
+        destroyed: 0,
+        destroy()
+        {
+            this.destroyed++;
+        },
+    };
+}
+
+describe('GPU 资源池字节预算（issue #98 阶段 3）', () =>
+{
+    const mkDevice = () => ({}) as GPUDevice;
+    const sizeOf = (resource: SizedResource) => resource.bytes;
+
+    it('超过字节预算时跨键按最旧优先淘汰，负数不出现', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<SizedResource>({
+            maxIdlePerKey: 8,
+            maxIdleTotal: 16,
+            maxIdleBytes: 100,
+            releaseDelayFrames: 4,
+            estimateSize: sizeOf,
+        });
+        const a1 = makeSizedResource('a1', 40);
+        const b1 = makeSizedResource('b1', 40);
+        const a2 = makeSizedResource('a2', 40);
+
+        pool.release(device, 'a', a1);
+        pool.release(device, 'b', b1);
+        pool.release(device, 'a', a2);
+
+        // 80 + 40 > 100：淘汰 Map 里最旧桶的桶头（a1）
+        expect(a1.destroyed).toBe(1);
+        expect(b1.destroyed).toBe(0);
+        expect(a2.destroyed).toBe(0);
+        expect(pool.getStats(device)).toEqual({
+            hits: 0,
+            misses: 0,
+            creates: 0,
+            reused: 0,
+            released: 3,
+            expired: 0,
+            destroyed: 1,
+            idle: 2,
+            idleBytes: 80,
+            releasedBytes: 120,
+            reusedBytes: 0,
+            destroyedBytes: 40,
+            peakIdleBytes: 80,
+        });
+
+        // 命中带走最新项（a2）后字节数同步扣减
+        expect(pool.take(device, 'a')).toBe(a2);
+        expect(pool.getStats(device)).toMatchObject({ idle: 1, idleBytes: 40, reused: 1, reusedBytes: 40 });
+        expect(pool.getStats(device).idleBytes).toBeLessThan(100);
+    });
+
+    it('条数上限与字节预算同时生效，取先到者', () =>
+    {
+        const device = mkDevice();
+        const countFirst = createResourcePool<SizedResource>({
+            maxIdlePerKey: 2,
+            maxIdleTotal: 8,
+            maxIdleBytes: 10_000,
+            releaseDelayFrames: 4,
+            estimateSize: sizeOf,
+        });
+        const r1 = makeSizedResource('r1', 10);
+        const r2 = makeSizedResource('r2', 10);
+        const r3 = makeSizedResource('r3', 10);
+
+        countFirst.release(device, 'k', r1);
+        countFirst.release(device, 'k', r2);
+        countFirst.release(device, 'k', r3);
+
+        // 单键 2 条先到：淘汰 r1，字节只有 20
+        expect(r1.destroyed).toBe(1);
+        expect(countFirst.getStats(device)).toMatchObject({ idle: 2, idleBytes: 20, destroyedBytes: 10 });
+
+        const byteFirst = createResourcePool<SizedResource>({
+            maxIdlePerKey: 8,
+            maxIdleTotal: 8,
+            maxIdleBytes: 50,
+            releaseDelayFrames: 4,
+            estimateSize: sizeOf,
+        });
+        const big1 = makeSizedResource('big1', 30);
+        const big2 = makeSizedResource('big2', 30);
+
+        byteFirst.release(device, 'a', big1);
+        byteFirst.release(device, 'b', big2);
+
+        // 条数远未到上限，30 + 30 > 50 由字节预算先触发
+        expect(big1.destroyed).toBe(1);
+        expect(byteFirst.getStats(device)).toMatchObject({ idle: 1, idleBytes: 30, destroyedBytes: 30 });
+    });
+
+    it('单个资源就超过整池预算时不驻留（避免入池即永久越界）', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<SizedResource>({
+            maxIdleBytes: 64,
+            releaseDelayFrames: 4,
+            estimateSize: sizeOf,
+        });
+        const huge = makeSizedResource('huge', 100);
+
+        pool.release(device, 'k', huge);
+
+        expect(huge.destroyed).toBe(1);
+        expect(pool.getStats(device)).toEqual({
+            hits: 0,
+            misses: 0,
+            creates: 0,
+            reused: 0,
+            released: 1,
+            expired: 0,
+            destroyed: 1,
+            idle: 0,
+            idleBytes: 0,
+            releasedBytes: 100,
+            reusedBytes: 0,
+            destroyedBytes: 100,
+            peakIdleBytes: 0,
+        });
+        expect(pool.take(device, 'k')).toBeUndefined();
+        expect(pool.getStats(device).misses).toBe(1);
+    });
+
+    it('超预算的归还不得先淘汰已有驻留项（它注定进不了池）', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<SizedResource>({
+            // 单键只留 1 条：若先按条数淘汰，会把 kept 白扔
+            maxIdlePerKey: 1,
+            maxIdleTotal: 4,
+            maxIdleBytes: 100,
+            releaseDelayFrames: 4,
+            estimateSize: sizeOf,
+        });
+        const kept = makeSizedResource('kept', 20);
+        const huge = makeSizedResource('huge', 200);
+
+        pool.release(device, 'k', kept);
+        pool.release(device, 'k', huge);
+
+        expect(kept.destroyed).toBe(0);
+        expect(huge.destroyed).toBe(1);
+        expect(pool.getStats(device)).toMatchObject({ idle: 1, idleBytes: 20, destroyedBytes: 200 });
+        expect(pool.take(device, 'k')).toBe(kept);
+    });
+
+    it('估算值非法（NaN / 负数 / Infinity）按 0 处理，小数向下取整', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<SizedResource>({
+            maxIdleBytes: 1000,
+            releaseDelayFrames: 4,
+            estimateSize: sizeOf,
+        });
+
+        pool.release(device, 'a', makeSizedResource('nan', Number.NaN));
+        pool.release(device, 'b', makeSizedResource('negative', -5));
+        pool.release(device, 'c', makeSizedResource('fraction', 10.9));
+        pool.release(device, 'd', makeSizedResource('infinite', Number.POSITIVE_INFINITY));
+
+        // 只有 10.9 被记为 10；其余三项记 0，且预算不会被 NaN 卡死
+        expect(pool.getStats(device)).toMatchObject({
+            idle: 4,
+            idleBytes: 10,
+            releasedBytes: 10,
+            peakIdleBytes: 10,
+        });
+        expect(pool.getStats(device).idleBytes).toBeLessThanOrEqual(1000);
+    });
+
+    it('字节预算为 0 等价于关闭池化：归还即销毁', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<SizedResource>({
+            maxIdleBytes: 0,
+            releaseDelayFrames: 4,
+            estimateSize: sizeOf,
+        });
+        const resource = makeSizedResource('r', 40);
+
+        pool.release(device, 'k', resource);
+
+        expect(resource.destroyed).toBe(1);
+        expect(pool.take(device, 'k')).toBeUndefined();
+        expect(pool.getStats(device)).toMatchObject({ idle: 0, idleBytes: 0, destroyedBytes: 40 });
+    });
+
+    it('有限字节预算但缺少 estimateSize 时创建即抛错', () =>
+    {
+        expect(() => createResourcePool<PoolableResource>({ maxIdleBytes: 64 })).toThrow(/estimateSize/);
+        // 预算为 0 不需要估算器（行为等于关闭池化）
+        expect(() => createResourcePool<PoolableResource>({ maxIdleBytes: 0 })).not.toThrow();
+    });
+
+    it('超时回收与 clear 同步扣减池内字节，且满足 released = reused + destroyed + idle 不变式', () =>
+    {
+        const device = mkDevice();
+        const pool = createResourcePool<SizedResource>({
+            maxIdleBytes: 10_000,
+            releaseDelayFrames: 1,
+            estimateSize: sizeOf,
+        });
+        const expired = makeSizedResource('expired', 40);
+
+        pool.release(device, 'k', expired);
+        expect(pool.getStats(device).idleBytes).toBe(40);
+
+        pool.advanceFrame(device);
+
+        expect(expired.destroyed).toBe(1);
+        expect(pool.getStats(device)).toMatchObject({
+            idle: 0,
+            idleBytes: 0,
+            expired: 1,
+            destroyedBytes: 40,
+            peakIdleBytes: 40,
+        });
+
+        const kept = makeSizedResource('kept', 24);
+        const reused = makeSizedResource('reused', 8);
+
+        pool.release(device, 'a', kept);
+        pool.release(device, 'b', reused);
+        expect(pool.take(device, 'b')).toBe(reused);
+        pool.clear(device);
+
+        const stats = pool.getStats(device);
+
+        expect(stats).toMatchObject({ idle: 0, idleBytes: 0, reusedBytes: 8, destroyedBytes: 64 });
+        expect(stats.releasedBytes).toBe(stats.reusedBytes + stats.destroyedBytes + stats.idleBytes);
+        expect(pool.take(device, 'a')).toBeUndefined();
+        // 从未进过池的 device 返回全 0（每次都是独立对象）
+        expect(createEmptyResourcePoolStats()).toEqual(pool.getStats(mkDevice()));
+    });
+});
+
+describe('纹理字节估算精度（issue #98 阶段 3）', () =>
+{
+    it('未压缩格式按 尺寸 × 格式字节数 计算', () =>
+    {
+        // 4×4 rgba8unorm：16 像素 × 4 B
+        expect(estimateGpuTexturePoolBytes({ width: 4, height: 4, bytesPerPixel: 4 })).toBe(64);
+        // 512×512 rgba8unorm = 1 MiB
+        expect(estimateGpuTexturePoolBytes({ width: 512, height: 512, bytesPerPixel: 4 })).toBe(1024 * 1024);
+        // 深度/数组层与 MSAA 采样数参与计算
+        expect(estimateGpuTexturePoolBytes({
+            width: 4, height: 4, bytesPerPixel: 4, depthOrArrayLayers: 3, sampleCount: 4,
+        })).toBe(64 * 3 * 4);
+    });
+
+    it('多 mip 用 4/3 近似：2 级比精确值高估约 6.7%，级数越多越接近', () =>
+    {
+        // 2 级精确值 = 4×4 + 2×2 = 20 像素 × 4 B = 80 B；近似值 = 64 × 4/3
+        const twoLevels = estimateGpuTexturePoolBytes({ width: 4, height: 4, bytesPerPixel: 4, mipLevelCount: 2 });
+
+        expect(twoLevels).toBeCloseTo(85.333, 2);
+        expect((twoLevels - 80) / 80).toBeCloseTo(0.0667, 3);
+
+        // 3 级精确值 = 16 + 4 + 1 = 21 像素；近似值 64 × 4/3，高估约 1.6%
+        const threeLevels = estimateGpuTexturePoolBytes({ width: 4, height: 4, bytesPerPixel: 4, mipLevelCount: 3 });
+
+        expect((threeLevels - 84) / 84).toBeCloseTo(0.0159, 3);
+    });
+
+    it('压缩格式 bytesPerPixel 为 0 时结果 0（完全低估，池仍按条数管理）', () =>
+    {
+        expect(estimateGpuTexturePoolBytes({ width: 1024, height: 1024, bytesPerPixel: 0 })).toBe(0);
+    });
+
+    it('不含 256 字节行对齐：窄纹理按逻辑字节计，实际分配可能远大于估算', () =>
+    {
+        const logical = estimateGpuTexturePoolBytes({ width: 3, height: 1, bytesPerPixel: 4 });
+
+        // 逻辑 12 B；WebGPU 的 bytesPerRow 对齐到 256 B 时为 256 B（约 21.3 倍）
+        expect(logical).toBe(12);
+        expect(Math.ceil(256 / (3 * 4))).toBe(22);
+    });
+
+    it('mipLevelCount / sampleCount / depthOrArrayLayers 缺省或 0 时按 1 处理', () =>
+    {
+        expect(estimateGpuTexturePoolBytes({ width: 4, height: 4, bytesPerPixel: 4, mipLevelCount: 0 })).toBe(64);
+        expect(estimateGpuTexturePoolBytes({ width: 4, height: 4, bytesPerPixel: 4, sampleCount: 0 })).toBe(64);
+        expect(estimateGpuTexturePoolBytes({ width: 4, height: 4, bytesPerPixel: 4, depthOrArrayLayers: 0 })).toBe(64);
     });
 });
