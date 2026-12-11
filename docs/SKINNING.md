@@ -50,12 +50,14 @@
    现有 `AnimationLogic` 驱动节点属性；示例见
    `packages/feng3d/examples/src/animator/GltfSkinningAnimationTest.ts`。
 
-### 阶段 3 已完成与剩余欠账
+### 阶段 3 已完成、阶段 4 已落地与剩余欠账
 
-- CUBICSPLINE 切线、Hermite 采样与四元数 slerp 已完成。
+- CUBICSPLINE 切线、Hermite 采样与四元数 slerp 已完成（阶段 3）。
 - 当前最多支持两组 `JOINTS_n`/`WEIGHTS_n`（每顶点最多 8 根骨骼），第三组及以上显式报错。
   扩展到 4 组需要同步扩展顶点交错布局、TSL 输入与 GPU 缓冲预算。
-- 动画混合、遮罩、多 clip 同层播放与状态机仍留后续；当前一个 `Animation` 组件一次播放一个 clip。
+- 动画混合、遮罩已由 issue #96 阶段 4 落地**纯逻辑混合层**（`AnimationMixer`：多 clip 加权、
+  按通道 / 骨骼遮罩、每 clip 独立时间与 `timeScale`），见 [ANIMATION_BLENDING.md](./ANIMATION_BLENDING.md)。
+  仍欠：**状态机 / 过渡**（阶段 5）、以及把混合层接成组件（当前 `Animation` 组件一次只播一个 clip）。
 - 可视验收：`packages/feng3d/examples/src/animator/SkinningTest.html?stage3=1`
   同时展示 LINEAR+slerp、CUBICSPLINE 和两组关节权重。
 

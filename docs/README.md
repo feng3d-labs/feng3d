@@ -38,6 +38,7 @@
 - [../packages/editor/docs/PLUGINS.md](../packages/editor/docs/PLUGINS.md) — 插件清单与插槽
 - [../packages/editor/docs/PLUGIN_TRIPLE_HALF.md](../packages/editor/docs/PLUGIN_TRIPLE_HALF.md) — 插件的三端形态与 cordis 硬约束
 - [SKINNING.md](./SKINNING.md) — 蒙皮
+- [ANIMATION_BLENDING.md](./ANIMATION_BLENDING.md) — 动画混合（多 clip 加权 / 遮罩 / nlerp 近似与欠账，issue #96 阶段 4）
 - [FLOATING_ORIGIN.md](./FLOATING_ORIGIN.md) — 大坐标场景的精度方案（eye-relative / floating origin / F64 取舍与已知限制）
 - [FOG_OF_WAR.md](./FOG_OF_WAR.md) — 战争迷雾核心（网格三态 / 射线可见性 / 阵营隔离，issue #119）
 - [BEHAVIOR_TREE.md](./BEHAVIOR_TREE.md) — 行为树核心（节点类型 / 三态语义 / 断点续跑 / JSON 构建与编辑器预留，issue #49）
@@ -98,6 +99,7 @@
 | [UNMIGRATED_FROM_SRC.md](./UNMIGRATED_FROM_SRC.md) | 执行者 | 已删除的根 `src/` 中「新架构无等价物」的能力：逐项现状、替代 / 追踪 issue、核对命令、重实现起点（issue #595） |
 | [TASK_SCHEDULER.md](./TASK_SCHEDULER.md) | 执行者 | 分帧多任务调度：两种任务形态、预算语义、与 `View` 每帧更新对接、限制（issue #57 阶段 1） |
 | [SKINNING.md](./SKINNING.md) | 理解者 | 蒙皮 |
+| [ANIMATION_BLENDING.md](./ANIMATION_BLENDING.md) | 理解者/执行者 | 动画混合：API、可测语义、遮罩、nlerp 近似与阶段 5 欠账（issue #96 阶段 4） |
 | [TOON_SHADING.md](./TOON_SHADING.md) | 理解者/执行者 | 卡通渲染用法、参数表、色阶算法与阶段 1 限制 |
 | [TREE_GENERATOR.md](./TREE_GENERATOR.md) | 理解者/执行者 | 程序化树生成：参数、确定性、复杂度与阶段 2 边界 |
 | [GPU_VERTEX_PICKING.md](./GPU_VERTEX_PICKING.md) | 理解者/执行者 | GPU 顶点处理对象（蒙皮 / 粒子）的拾取：API、方案比较、精度限制与阶段 2 |
