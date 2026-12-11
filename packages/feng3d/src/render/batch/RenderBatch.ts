@@ -9,6 +9,34 @@ import type { RenderObject } from '@feng3d/webgpu';
 export type RenderDataKey = string | number;
 
 /**
+ * 材质参数快照支持的数值。
+ *
+ * 标量对应单个 uniform，数组对应向量 / 矩阵参数。纹理、采样器等无法按数值
+ * 插值的资源必须编码进材质实例键，不能依赖容差比较。
+ */
+export type RenderMaterialParameterValue = number | readonly number[];
+
+/** 材质参数名到数值快照的只读映射。 */
+export type RenderMaterialParameters = Readonly<Record<string, RenderMaterialParameterValue>>;
+
+/**
+ * 材质参数容差。
+ *
+ * `defaultTolerance` 是未单独配置参数的默认最大绝对误差；`byParameter`
+ * 可为颜色、粗糙度等不同参数设置独立窗口。所有容差必须是非负有限数。
+ */
+export interface RenderMaterialParameterTolerance
+{
+    /** 未在 `byParameter` 中声明的参数使用的容差。 */
+    readonly defaultTolerance: number;
+    /** 按材质参数名覆盖的容差。 */
+    readonly byParameter?: Readonly<Record<string, number>>;
+}
+
+/** 单一数值，或按参数名展开的容差配置。 */
+export type RenderMaterialParameterToleranceValue = number | RenderMaterialParameterTolerance;
+
+/**
  * 收集渲染数据时由渲染路径提供的最小描述。
  *
  * `renderObject` 保留现有渲染数据，排序键则把材质、几何与渲染状态的身份显式带入
@@ -24,6 +52,10 @@ export interface RenderDataSource
     readonly materialKey: RenderDataKey;
     /** 几何身份键；相同键表示可以复用同一份几何数据。 */
     readonly geometryKey: RenderDataKey;
+    /** 材质类型键；参数快照相同时，不同材质实例可进入同一批。 */
+    readonly materialTypeKey?: RenderDataKey;
+    /** 参与合批判定的材质参数快照。 */
+    readonly materialParameters?: RenderMaterialParameters;
     /** 可选渲染状态键，例如混合、深度或剔除状态组合。 */
     readonly stateKey?: RenderDataKey;
 }
@@ -48,6 +80,10 @@ export interface RenderData
     readonly materialKey: RenderDataKey;
     /** 几何身份键。 */
     readonly geometryKey: RenderDataKey;
+    /** 材质类型键。 */
+    readonly materialTypeKey?: RenderDataKey;
+    /** 用于容差判定的材质参数快照。 */
+    readonly materialParameters?: RenderMaterialParameters;
     /** 可选渲染状态键。 */
     readonly stateKey?: RenderDataKey;
     /** 收集时的原始下标，用于稳定排序与诊断。 */
@@ -69,6 +105,10 @@ export interface RenderDataBatch
     readonly materialKey: RenderDataKey;
     /** 合并结果共同使用的几何身份键。 */
     readonly geometryKey: RenderDataKey;
+    /** 合并结果共同使用的材质类型键。 */
+    readonly materialTypeKey?: RenderDataKey;
+    /** 合并结果采用的代表性材质参数快照。 */
+    readonly materialParameters?: RenderMaterialParameters;
     /** 合并结果共同使用的可选渲染状态键。 */
     readonly stateKey?: RenderDataKey;
     /** 按原顺序保存的两侧节点；允许节点本身仍是批处理节点。 */
@@ -87,7 +127,7 @@ export type RenderBatchNode = RenderData | RenderDataBatch;
 /**
  * 排序键类别。
  */
-export type RenderSortKeyKind = 'material' | 'geometry' | 'state';
+export type RenderSortKeyKind = 'material' | 'materialType' | 'geometry' | 'state';
 
 /**
  * 一次稳定排序期间共享的键次序。
@@ -203,6 +243,18 @@ export interface RenderBatchStats
     readonly inputCount: number;
     /** 输出节点数。 */
     readonly outputCount: number;
+    /** 合批前的计划 draw call 数。 */
+    readonly drawCallBefore: number;
+    /** 合批后的计划 draw call 数。 */
+    readonly drawCallAfter: number;
+    /** 合批前的计划实例数。 */
+    readonly instanceCountBefore: number;
+    /** 合批后的计划实例数。 */
+    readonly instanceCountAfter: number;
+    /** 顶层实例批数量。 */
+    readonly batchCount: number;
+    /** 无法合批、保留独立绘制的叶节点数量。 */
+    readonly fallbackCount: number;
     /** 合并操作总次数。 */
     readonly mergeCount: number;
     /** 按插件拆分的合并次数。 */
@@ -243,6 +295,8 @@ export function collectRenderData(sources: readonly RenderDataSource[]): readonl
             renderObject: source.renderObject,
             materialKey: source.materialKey,
             geometryKey: source.geometryKey,
+            materialTypeKey: source.materialTypeKey,
+            materialParameters: source.materialParameters,
             stateKey: source.stateKey,
             sourceIndex: i,
         });
@@ -286,6 +340,24 @@ export const renderGeometrySortPlugin: RenderSortPlugin = {
 };
 
 /**
+ * 按材质类型首次出现顺序排序。
+ *
+ * 未提供 `materialTypeKey` 时退回材质实例键，保持阶段 1 调用方现有语义。
+ */
+export const renderMaterialTypeSortPlugin: RenderSortPlugin = {
+    name: 'material-type',
+    compare(left, right, context)
+    {
+        return compareSortKey(
+            'materialType',
+            left.materialTypeKey ?? left.materialKey,
+            right.materialTypeKey ?? right.materialKey,
+            context,
+        );
+    },
+};
+
+/**
  * 按渲染状态首次出现顺序排序；缺失状态排在已声明状态之后。
  */
 export const renderStateSortPlugin: RenderSortPlugin = {
@@ -293,6 +365,34 @@ export const renderStateSortPlugin: RenderSortPlugin = {
     compare(left, right, context)
     {
         return compareSortKey('state', left.stateKey, right.stateKey, context);
+    },
+};
+
+/**
+ * 合批候选集策略：状态 → 几何 → 材质类型 → 材质实例。
+ *
+ * 先保证不可跨越的渲染状态，再把相同几何与材质类型相邻排列，使参数在容差内的
+ * 材质实例更容易成为相邻节点。所有键相同时仍由 `sourceIndex` 保持稳定。
+ */
+export const renderBatchGroupSortPlugin: RenderSortPlugin = {
+    name: 'batch-group',
+    compare(left, right, context)
+    {
+        const byState = compareSortKey('state', left.stateKey, right.stateKey, context);
+        if (byState !== 0) return byState;
+
+        const byGeometry = compareSortKey('geometry', left.geometryKey, right.geometryKey, context);
+        if (byGeometry !== 0) return byGeometry;
+
+        const byMaterialType = compareSortKey(
+            'materialType',
+            left.materialTypeKey ?? left.materialKey,
+            right.materialTypeKey ?? right.materialKey,
+            context,
+        );
+        if (byMaterialType !== 0) return byMaterialType;
+
+        return compareSortKey('material', left.materialKey, right.materialKey, context);
     },
 };
 
@@ -312,6 +412,7 @@ export function getDefaultRenderSortPlugins(): readonly RenderSortPlugin[]
 function createRenderSortContext(data: readonly RenderData[]): RenderSortContext
 {
     const materialRanks = collectRanks(data, 'material');
+    const materialTypeRanks = collectMaterialTypeRanks(data);
     const geometryRanks = collectRanks(data, 'geometry');
     const stateRanks = collectRanks(data, 'state');
 
@@ -322,9 +423,11 @@ function createRenderSortContext(data: readonly RenderData[]): RenderSortContext
 
             const ranks = kind === 'material'
                 ? materialRanks
-                : kind === 'geometry'
-                    ? geometryRanks
-                    : stateRanks;
+                : kind === 'materialType'
+                    ? materialTypeRanks
+                    : kind === 'geometry'
+                        ? geometryRanks
+                        : stateRanks;
 
             return ranks.get(key) ?? Number.MAX_SAFE_INTEGER;
         },
@@ -344,6 +447,19 @@ function collectRanks(data: readonly RenderData[], kind: RenderSortKeyKind): Map
                 : data[i].stateKey;
 
         if (key !== undefined && !ranks.has(key)) ranks.set(key, ranks.size);
+    }
+
+    return ranks;
+}
+
+function collectMaterialTypeRanks(data: readonly RenderData[]): Map<RenderDataKey, number>
+{
+    const ranks = new Map<RenderDataKey, number>();
+
+    for (let i = 0; i < data.length; i++)
+    {
+        const key = data[i].materialTypeKey ?? data[i].materialKey;
+        if (!ranks.has(key)) ranks.set(key, ranks.size);
     }
 
     return ranks;
@@ -409,6 +525,8 @@ function createInstanceMergeBatch(
         plugin: pluginName,
         materialKey: left.materialKey,
         geometryKey: left.geometryKey,
+        materialTypeKey: left.materialTypeKey,
+        materialParameters: left.materialParameters,
         stateKey: left.stateKey,
         children: [left, right],
         depth: Math.max(isRenderData(left) ? 0 : left.depth, isRenderData(right) ? 0 : right.depth) + 1,
@@ -416,31 +534,170 @@ function createInstanceMergeBatch(
     };
 }
 
-function hasSameBatchKeys(left: RenderBatchNode, right: RenderBatchNode): boolean
+function getMaterialTypeKey(node: RenderBatchNode): RenderDataKey
 {
-    return left.materialKey === right.materialKey
-        && left.geometryKey === right.geometryKey
-        && left.stateKey === right.stateKey;
+    return node.materialTypeKey ?? node.materialKey;
+}
+
+function resolveParameterTolerance(
+    parameterName: string,
+    tolerance: RenderMaterialParameterToleranceValue,
+): number
+{
+    if (typeof tolerance === 'number') return tolerance;
+
+    return tolerance.byParameter?.[parameterName] ?? tolerance.defaultTolerance;
+}
+
+function isFiniteNonNegative(value: number): boolean
+{
+    return Number.isFinite(value) && value >= 0;
+}
+
+function isParameterWithinTolerance(
+    left: RenderMaterialParameterValue,
+    right: RenderMaterialParameterValue,
+    tolerance: number,
+): boolean
+{
+    const epsilon = 1e-12;
+
+    if (typeof left === 'number' && typeof right === 'number')
+    {
+        return Number.isFinite(left)
+            && Number.isFinite(right)
+            && Math.abs(left - right) <= tolerance + epsilon;
+    }
+
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+
+    for (let i = 0; i < left.length; i++)
+    {
+        if (!Number.isFinite(left[i]) || !Number.isFinite(right[i])) return false;
+        if (Math.abs(left[i] - right[i]) > tolerance + epsilon) return false;
+    }
+
+    return true;
 }
 
 /**
- * 同材质、同几何、同渲染状态的实例合批插件。
+ * 判断两份材质参数快照是否可共用一次绘制。
  *
- * 阶段 1 产出的是逻辑合批计划：同键相邻节点组成多层 `RenderDataBatch`，
- * `renderDataCount` 即下一阶段实例化的实例数量。它不会修改 `RenderObject`，
- * 也不会把每个对象的独立 uniform 自动改写成实例属性。
+ * 比较只接受数值标量和数值数组。参数集合必须完全相同；缺失参数不会被当作零。
+ * 任一数值非有限、数组长度不同或绝对差超过对应容差时返回 `false`。
+ *
+ * @param left 左侧参数快照
+ * @param right 右侧参数快照
+ * @param tolerance 统一容差或按参数名配置的容差
+ * @returns 所有参数均在容差内时返回 `true`
  */
-export const sameMaterialGeometryInstanceMergePlugin: RenderMergePlugin = {
-    name: 'same-material-geometry-instance',
-    canMerge(left, right)
+export function isRenderMaterialParameterCompatible(
+    left: RenderMaterialParameters,
+    right: RenderMaterialParameters,
+    tolerance: RenderMaterialParameterToleranceValue = 0,
+): boolean
+{
+    if (typeof tolerance === 'number')
     {
-        return hasSameBatchKeys(left, right);
-    },
-    merge(left, right, context)
+        if (!isFiniteNonNegative(tolerance)) return false;
+    }
+    else
     {
-        return createInstanceMergeBatch(sameMaterialGeometryInstanceMergePlugin.name, left, right, context);
-    },
-};
+        if (!isFiniteNonNegative(tolerance.defaultTolerance)) return false;
+
+        const byParameter = tolerance.byParameter;
+        if (byParameter)
+        {
+            const names = Object.keys(byParameter);
+            for (let i = 0; i < names.length; i++)
+            {
+                if (!isFiniteNonNegative(byParameter[names[i]])) return false;
+            }
+        }
+    }
+
+    const leftNames = Object.keys(left);
+    const rightNames = Object.keys(right);
+    if (leftNames.length !== rightNames.length) return false;
+
+    for (let i = 0; i < leftNames.length; i++)
+    {
+        const name = leftNames[i];
+        if (!Object.prototype.hasOwnProperty.call(right, name)) return false;
+
+        const parameterTolerance = resolveParameterTolerance(name, tolerance);
+        if (!isParameterWithinTolerance(left[name], right[name], parameterTolerance)) return false;
+    }
+
+    return true;
+}
+
+function hasSameBatchKeys(
+    left: RenderBatchNode,
+    right: RenderBatchNode,
+    tolerance: RenderMaterialParameterToleranceValue,
+): boolean
+{
+    if (left.geometryKey !== right.geometryKey) return false;
+    if (left.stateKey !== right.stateKey) return false;
+    if (getMaterialTypeKey(left) !== getMaterialTypeKey(right)) return false;
+
+    const leftParameters = left.materialParameters;
+    const rightParameters = right.materialParameters;
+    if (leftParameters === undefined || rightParameters === undefined)
+    {
+        return leftParameters === rightParameters && left.materialKey === right.materialKey;
+    }
+
+    return isRenderMaterialParameterCompatible(leftParameters, rightParameters, tolerance);
+}
+
+/** 同材质类型、同几何、同渲染状态实例合批插件的配置。 */
+export interface SameMaterialGeometryInstanceMergePluginOptions
+{
+    /** 插件名；省略时使用稳定的默认名。 */
+    readonly name?: string;
+    /** 材质参数容差；省略时为 0（参数必须完全相同）。 */
+    readonly parameterTolerance?: RenderMaterialParameterToleranceValue;
+}
+
+/**
+ * 创建同材质类型、同几何、同渲染状态的实例合批插件。
+ *
+ * 未提供材质参数快照时保持阶段 1 的严格 `materialKey` 判定；两侧都提供快照时，
+ * 才允许不同材质实例按容差合并。参数快照应由调用方包含所有 GPU 可见数值参数。
+ *
+ * @param options 插件名与参数容差
+ * @returns 新的合并插件
+ */
+export function createSameMaterialGeometryInstanceMergePlugin(
+    options: SameMaterialGeometryInstanceMergePluginOptions = {},
+): RenderMergePlugin
+{
+    const pluginName = options.name ?? 'same-material-geometry-instance';
+    const parameterTolerance = options.parameterTolerance ?? 0;
+
+    return {
+        name: pluginName,
+        canMerge(left, right)
+        {
+            return hasSameBatchKeys(left, right, parameterTolerance);
+        },
+        merge(left, right, context)
+        {
+            return createInstanceMergeBatch(pluginName, left, right, context);
+        },
+    };
+}
+
+/**
+ * 同材质类型、同几何、同渲染状态的实例合批插件。
+ *
+ * 兼容阶段 1 的严格材质实例键行为；需要跨材质实例按参数容差合批时，使用
+ * {@link createSameMaterialGeometryInstanceMergePlugin} 注入容差配置。
+ */
+export const sameMaterialGeometryInstanceMergePlugin: RenderMergePlugin =
+    createSameMaterialGeometryInstanceMergePlugin();
 
 /**
  * 获取默认合并插件链。
@@ -519,6 +776,17 @@ export function batchRenderData(
         mergeCount += count;
     });
 
+    let instanceCountAfter = 0;
+    let batchCount = 0;
+    let fallbackCount = 0;
+    for (let i = 0; i < nodes.length; i++)
+    {
+        const node = nodes[i];
+        instanceCountAfter += getRenderDataCount(node);
+        if (isRenderData(node)) fallbackCount++;
+        else batchCount++;
+    }
+
     return {
         input,
         ordered,
@@ -526,6 +794,12 @@ export function batchRenderData(
         stats: {
             inputCount: input.length,
             outputCount: nodes.length,
+            drawCallBefore: input.length,
+            drawCallAfter: nodes.length,
+            instanceCountBefore: input.length,
+            instanceCountAfter,
+            batchCount,
+            fallbackCount,
             mergeCount,
             byPlugin,
         },

@@ -78,6 +78,7 @@ export default {
         "Basic",
         "DashedLine",
         "RenderBatchTest",
+        "RenderBatchStage3Test",
     ],
     "trail": [
         "TrailRendererTest",
