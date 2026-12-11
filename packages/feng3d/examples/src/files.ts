@@ -96,6 +96,7 @@ export default {
     "animator": [
         "SceneLoadTest",
         "SkinningTest",
+        "AnimationBlendingTest",
     ],
     "viewer": [
         "ViewerTest",
