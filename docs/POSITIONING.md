@@ -65,7 +65,7 @@
 | 场景大（千~万对象） | 每帧 O(n) 遍历 + 排序 | computed 缓存，无变化零重算 |
 | 变化少 | 每帧仍全量提交（含 Lite 的 `frameGraph.execute()`） | **0 提交/秒**，画布保持最后呈现帧 |
 | 7×24 运行 / CPU 预算敏感 | 持续 CPU 空转 → 发热、耗电、多实例不可行 | 每帧仅版本号比对 |
-| 大坐标（GIS / 地球尺度） | — | **能力缺口**：需补 Floating Origin + F64 矩阵 |
+| 大坐标（GIS / 地球尺度） | — | **已具备**：eye-relative（相机相对上传）已接入并在 `1e7` 真机像素验收通过；`1e9` 主 Pass 近场仍成立，世界空间 pass 需叠加 floating origin，见 [FLOATING_ORIGIN.md](./FLOATING_ORIGIN.md) |
 
 **这是已实测能力，不是希望**：5000 对象静态场景 220ms/帧 → vsync 附近；
 computed 求值 16→0/帧；实际提交 4.5/s→0（见 [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md)）。
