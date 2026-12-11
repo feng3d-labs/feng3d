@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <title>FloatingOriginTest - feng3d</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+        body { background-color: #05070c; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+        #webgpu { width: 100%; height: 100%; display: block; }
+        #hud {
+            position: fixed; top: 12px; left: 12px; max-width: 420px;
+            padding: 12px 14px; border-radius: 10px;
+            background: rgba(8, 12, 20, 0.78); border: 1px solid rgba(120, 170, 255, 0.35);
+            color: #dbe6ff; font-size: 13px; line-height: 1.65;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); user-select: none;
+        }
+        #hud h1 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #9ec1ff; letter-spacing: 0.3px; }
+        #hud .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        #hud .row + .row { margin-top: 6px; }
+        #hud .label { color: #8fa3c8; }
+        #hud .value { color: #ffffff; font-variant-numeric: tabular-nums; }
+        #hud[data-enabled="true"] #state-enabled { color: #5dffa8; }
+        #hud[data-enabled="false"] #state-enabled { color: #ff8f6b; }
+        #hud button {
+            appearance: none; cursor: pointer; border-radius: 6px;
+            border: 1px solid rgba(120, 170, 255, 0.45); background: rgba(40, 70, 130, 0.55);
+            color: #e7efff; padding: 4px 10px; font-size: 12px;
+        }
+        #hud button:hover:not(:disabled) { background: rgba(60, 105, 190, 0.7); }
+        #hud button:disabled { opacity: 0.45; cursor: default; }
+        #hud .hint { margin-top: 8px; color: #8fa3c8; font-size: 12px; }
+        #hud code { color: #ffd479; }
+    </style>
+</head>
+<body>
+    <canvas id="webgpu"></canvas>
+    <div id="hud">
+        <h1>Floating Origin / 眼相对（大坐标精度）</h1>
+        <div class="row">
+            <span class="label">世界坐标量级：</span><span class="value" id="state-magnitude">1e+7 m</span>
+            <span class="label">相机横移：</span><span class="value" id="state-sweep">0.00 m</span>
+        </div>
+        <div class="row">
+            <span class="label">eye-relative：</span><span class="value" id="state-enabled">关闭</span>
+            <button id="toggleEyeRelative" type="button">开启 eye-relative</button>
+        </div>
+        <div class="row">
+            <span class="label">量级：</span>
+            <button id="scale-1000000" type="button">1e6</button>
+            <button id="scale-10000000" type="button">1e7</button>
+        </div>
+        <div class="hint">
+            关闭时上传的是世界坐标：1e7 处 f32 间隔为 <code>1 m</code>，相机小幅横移会被量化成整米跳跃；
+            开启后上传「物体到相机的距离」，栅栏横移恢复平滑。
+        </div>
+    </div>
+    <script type="module" src="./FloatingOriginTest.ts"></script>
+</body>
+</html>

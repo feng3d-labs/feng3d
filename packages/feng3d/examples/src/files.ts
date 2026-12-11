@@ -46,6 +46,7 @@ export default {
         "TerrainTest",
         "TerrainMergeTest",
         "TreeGeneratorTest",
+        "FloatingOriginTest",
     ],
     "physics": [
         "BoxFallTest",
