@@ -1,6 +1,6 @@
 import { registerViewObjectContributor } from './ViewSequence';
 import { mat4Identity, Matrix4x4, Vector3, Vector3Like } from '@feng3d/math';
-import { computed, Computed, logicOrThrow, reactive } from '@feng3d/reactivity';
+import { computed, Computed, logicOrThrow, reactive, ref } from '@feng3d/reactivity';
 import { BufferBinding, RenderObject, Sampler, Texture } from '@feng3d/webgpu';
 import type { Camera } from '../../cameras/Camera';
 import type { Color4 } from '../../core/Color4';
@@ -320,8 +320,13 @@ export class ForwardRenderer
             }
             // 眼相对：点光 / 聚光的位置是世界坐标，需减去原点（方向光只有方向，原样保留）。
             // 相机移动时本 computed 会重算，这里产出的新对象随之上传。
+            //
+            // 关闭时共享 wrapper 存的是 `lightsUniform`（一个 Ref）。开启时若直接存普通
+            // 对象，响应式 set 的「旧值是 ref、新值不是 ref」分支会走 `oldValue.value = value`，
+            // 写到只读的 Computed 上抛 TypeError（运行期由关闭切到开启时复现）。用 `ref`
+            // 包裹后两侧都是 ref，set 直接替换 wrapper 的 value，`WGPUBufferBinding` 解包照常工作。
             const lightsValue: unknown = eyeRelativeOrigin
-                ? makeEyeRelativeLights(lightsUniform.value, eyeRelativeOrigin)
+                ? ref(makeEyeRelativeLights(lightsUniform.value, eyeRelativeOrigin))
                 : lightsUniform;
 
             // 阴影数据（方向光）
