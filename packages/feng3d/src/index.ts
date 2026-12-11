@@ -1,5 +1,6 @@
 export * from './animation/Animation';
 export * from './animation/AnimationClip';
+export * from './animation/AnimationMixer';
 export * from './animation/PropertyClip';
 export * from './animators/morph/MorphMeshRenderer';
 export * from './animators/skeleton/BoneAttachment';
