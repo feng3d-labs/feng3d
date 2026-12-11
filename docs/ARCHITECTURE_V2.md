@@ -171,8 +171,13 @@ Lite 领先的 CSM、VAT、Resource Pool、Floating Origin、High-Precision Matr
 > （按描述符规格复用，但前提更严：mip 链只有一层、不生成 mipmap、sources 完整覆盖整张纹理——
 > 复用后必须把内容整体重写，否则会把上一份内容泄漏进新纹理）。两个开关 `setGpuBufferPoolEnabled()` /
 > `setGpuTexturePoolEnabled()` 都**默认关闭**——池化会改变「显存驻留」与「销毁时机」，
-> 未在有 GPU 的真机上验证画面前不应默认开启（与 #99 同一条理由）。**真机画面验收未做**。
-> API、池 key、接入点与限制见 [RESOURCE_POOL.md](./RESOURCE_POOL.md)。
+> 未在有 GPU 的真机上验证画面前不应默认开启（与 #99 同一条理由）。
+> **阶段 2 已补真机基准与画面验收**：`PoolBenchmark` 页在同一设备上对比开 / 关（NVIDIA Ampere，
+> 8 buffer + 8 texture、200 轮），开启后测量段**真实 GPU 分配 1600+1600 → 0+0**、复用 1600+1600、
+> 每轮耗时 **约 0.73 → 0.62 ms（−14.6%）**、结束时显存仅 +160 KiB；`PoolVerify` 页在真实立方体 +
+> 纹理材质场景以 `?pool=1` 接入开关，e2e 断言静止画面开 / 关逐像素一致且换装 churn 命中复用。
+> 结论：该 churn 负载下建议默认开启，但**引擎库级仍保持 opt-in**，由应用决定。
+> API、基准、默认建议、接入点与限制见 [RESOURCE_POOL.md](./RESOURCE_POOL.md)。
 
 **② Coded Errors 是"静默失效"的正解**
 Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDecoding`（常开）与 `decodeError`
