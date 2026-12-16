@@ -18,7 +18,7 @@
 - 指标采集：`scripts/bench-virtual-mesh.mjs`（Node 22 + Playwright + 本机 Chrome headless）驱动 `window.__vmMetrics` 采样并落盘 JSON/CSV；冷/热缓存加载分项；3 视角 × 预热 ≥60 帧 × 采样 ≥300 帧 × 3 次 rAF p50/p95 与 FPS；GPU timestamp p50/p95（仅 `timestamp-query` 可用时；否则 N/A 并说明）；主线程 CPU 帧时；显存分项；簇/LOD 统计；资产大小/sha256；同模型静态网格基线。
 - 运行时小改动（为指标服务，不重做渲染器）：`VirtualMeshLoadStats` 增加 `hashMs/sourceVertices/dagTriangles/pageSizeBytes`；`VirtualMeshMemoryStats` 增加页池容量/解码载荷/纹理/资产与 B/源三角形；`VirtualMeshScene.revision` 被 uniform computed 读取以支持「不改变相机/阈值」的基准连续渲染；`createVirtualMeshRuntime`/`loadVirtualMeshAsset` 增加可选 `fetchAsset` 注入以做 Cache Storage 冷/热缓存对照。
 - 文档/数据/PR：本基准记录、`THIRD_PARTY_NOTICES.md` 的 #1056「仅借鉴口径/未复制代码」说明、PR 正文按验收规范七要素与 AC 闭合表。
-- **采样提交溯源（单一口径）**：采样时仓库 `HEAD` = `gitHeadAtRun` `74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed`（工作树含本 PR 未提交改动，`workingTreeDirtyAtRun=true`）；**被测量代码等价提交** = `measuredCodeCommit` `ec2d00fe9f64033c9f03e5433f04e8d5ff6a9083`（采样工作树内容与该提交一致）；此后仅 **4 个文件**为文档/测试（`packages/virtual-mesh/test/runtimeLoad.spec.ts`、`packages/virtual-mesh/README.md`、`docs/virtual-mesh-benchmarks.md`、`docs/CI.md`），运行时/示例/采集脚本源码未变；2026-12-16 审核修复（B-1/B-2/B-3）仅更新文档/JSON 元数据/并排图标签，**采样数据未重跑**（`docs/benchmarks/1056-virtual-mesh-metrics.json` 的 `meta`/`environment`/`protocol` 同口径，原始采样 CSV 未变）。
+- **采样提交溯源（单一口径）**：采样时仓库 `HEAD` = `gitHeadAtRun` `74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed`（工作树含本 PR 未提交改动，`workingTreeDirtyAtRun=true`）；**被测量代码等价提交** = `measuredCodeCommit` `ec2d00fe9f64033c9f03e5433f04e8d5ff6a9083`（采样工作树内容与该提交一致）；`ec2d00fe9..1b58b37b0` 共 **6 个文件**：4 个文档/测试文件（`packages/virtual-mesh/test/runtimeLoad.spec.ts`、`packages/virtual-mesh/README.md`、`docs/virtual-mesh-benchmarks.md`、`docs/CI.md`）+ `docs/benchmarks/1056-virtual-mesh-metrics.json`（元数据）+ `scripts/bench-virtual-mesh.mjs`（仅新增元数据记录字段/CLI 参数/protocol 文案，**采样与测量逻辑未变**）；运行时/示例/采集测量逻辑未变；2026-12-16 审核修复（B-1/B-2/B-3 及本轮措辞/元数据修正）仅更新文档/JSON 元数据/并排图标签/脚本元数据字段，**采样数据未重跑**（`docs/benchmarks/1056-virtual-mesh-metrics.json` 的 `meta`/`environment`/`protocol` 同口径，原始采样 CSV 未变）。
 
 **非目标（留到 M2）**：跨 GPU/浏览器/平台性能矩阵与 CI 性能门禁（**#1063**）；Hi-Z 两阶段遮挡剔除、逐三角形剔除、Visibility Buffer/延迟材质、阴影/后处理统一（**#1061**）；流式 HTTP Range/Worker 解码池/GPU 页池淘汰与 feedback（**#1059**）；压缩编码/带宽优化（**#1060**）；编辑器集成（**#1062**）；示例站点/文档站发布（**#1064**）；完整单元测试与边缘情况覆盖（**#1065**，M1 不阻塞）。M1 只做整包 fetch 加载 + 单资产原型。
 
@@ -26,14 +26,14 @@
 
 | 项 | 值 |
 |---|---|
-| OS / CPU / 内存 | Windows 10 专业版 10.0.19045（Windows 10 Pro，build 19045）· Intel Core i7-10700F · 48 GB |
+| OS / CPU / 内存 | Windows 10 专业版 10.0.19045（Windows 10 Pro，build 19045）· Intel Core i7-10700F · 系统物理内存 48 GB（JSON `environment.deviceMemoryGb=32` 为 `navigator.deviceMemory` 浏览器上报上限口径，非系统物理内存） |
 | GPU / 驱动 / 后端 | NVIDIA GeForce RTX 3070（Ampere）· 驱动 560.94（系统 `nvidia-smi` 记录）· adapter.info = `nvidia / ampere /  / `（adapter.info 仅返回 vendor/architecture，GPU 型号/驱动由系统工具补充记录）· 22 个 adapter features（含 `timestamp-query`、`bgra8unorm-storage`、`indirect-first-instance`） |
 | device limits | `maxStorageBuffersPerShaderStage=16 · maxStorageBufferBindingSize=536870912（512 MiB）· maxBufferSize=536870912（512 MiB）`（adapter 上限为 2 GiB 档，示例按 512 MiB 请求） |
 | 浏览器 / 运行方式 | Chrome **159.0.8154.60** headless（Playwright 1.62.0 启动本机 Chrome，`--enable-unsafe-webgpu --enable-features=Vulkan,WebGPU --ignore-gpu-blocklist --no-sandbox --disable-dev-shm-usage`） |
 | 视口 / DPR | **1440×840** · DPR=1（全页截图 1440×840；并排对比图 2884×840 / 2884×918） |
 | 软件渲染 | **否**（`adapter.info` 为 `nvidia / ampere`，无 swiftshader/llvmpipe；脚本检测到软件渲染默认失败退出，SwiftShader 仅冒烟不用于性能数据） |
 | Node / 工具 | Node 22.24.0 · npm 10.9.9 · Playwright 1.62.0 · Vite 6.4.5 |
-| 分支 / 采样提交溯源 | 分支 `feat/virtual-mesh-demo-acceptance`；采样时 `gitHeadAtRun=74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed`（工作树含未提交改动 `workingTreeDirtyAtRun=true`）· 被测量代码等价提交 `measuredCodeCommit=ec2d00fe9f64033c9f03e5433f04e8d5ff6a9083`（其后仅 4 个文件为文档/测试，运行时/示例/采集脚本源码未变；PR head 见 PR 正文） |
+| 分支 / 采样提交溯源 | 分支 `feat/virtual-mesh-demo-acceptance`；采样时 `gitHeadAtRun=74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed`（工作树含未提交改动 `workingTreeDirtyAtRun=true`）· 被测量代码等价提交 `measuredCodeCommit=ec2d00fe9f64033c9f03e5433f04e8d5ff6a9083`（`ec2d00fe9..1b58b37b0` 共 6 个文件：4 个文档/测试文件 + `docs/benchmarks/1056-virtual-mesh-metrics.json`（元数据）+ `scripts/bench-virtual-mesh.mjs`（仅新增元数据记录字段/CLI 参数/protocol 文案，采样与测量逻辑未变）；运行时/示例/采集测量逻辑未变；PR head 见 PR 正文） |
 | 资产 | `citadel_1024.vgm`（`--preset citadel --res 1024` 程序化预设，无第三方素材）· 154,191,370 B（147.05 MiB）· sha256 `a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746` |
 | 资产规模 | 源三角形 **12,582,912** · 源顶点 6,291,458 · 簇 **226,443** · LOD 16（maxLodLevel=15）· 页 11,708（16 KiB/页）· 组 25,551 · DAG 顶点 17,871,347 · DAG 三角形 25,139,295 · 12.254 B/源三角形 |
 | 本地服务 | `npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000`（Vite dev，HTTP/1.1；`cache-control: no-cache`） |
@@ -176,7 +176,7 @@ node scripts/bench-virtual-mesh.mjs \
 
 ### 5.6 数据文件与截图清单
 
-落盘数据（随分支提交，`docs/benchmarks/`，均为小文本文件，无大资产/截图）：
+落盘数据（随分支提交，`docs/benchmarks/`，均为小文本文件，无大资产/截图；目录级元数据与易误读点说明见 [benchmarks/README.md](./benchmarks/README.md)）：
 
 | 文件 | 大小 | 内容 |
 |---|---:|---|
@@ -280,13 +280,14 @@ npx vitest run packages/virtual-mesh/test    # 可选：3 files / 15 tests；不
 （本 PR 提交前实测，命令均在仓库根运行；完整输出见 PR 正文。）
 
 ```text
-GitHub CI run 49831762249（提交 99ff33aaf）结果：质量门禁 pass（4m9s）/ 编辑器 lint+类型 pass / 编辑器 e2e pass / 版本号与部署门禁 pass / 组装站点 pass / PR 预览 skipped（Draft 无 preview 标签，符合 #1069）；全量测试 417 files / 4768 passed / 1 skipped；docs 链接 94 文件 / 652 相对链接 / 坏链 0；代码文档路径 2711 文件 / 210 引用；virtual-mesh 行覆盖 66.2（12/13 文件、语句 62.1 / 分支 38.9 / 函数 63.0）
-命令：npm run types:packages                     结果：通过（25 个包 types 全部成功 + webgpu-examples + feng3d-examples tsc 0 error；CI run 49831762249 同通过）
-命令：npm run lint:ci                            结果：本地 Windows 下 prelint:ci 的既有宿主门禁 check-editor-project-build.mjs 计时波动失败（15/16：npm run slow 启动 >600 ms 时 lines=0，与本次改动无关）；完整 eslint 命令直接运行 0 error / 0 warning；CI run 49831762249 质量门禁（含 lint/类型/全量测试覆盖率/文档引用/许可等）通过
+GitHub CI run 49839032698（提交 1b58b37b0，审核修复后）结果：质量门禁 pass（4m31s）/ 编辑器 lint+类型 pass（34s）/ 编辑器 e2e pass（8m43s）/ 版本号与部署门禁 pass（24s）/ 组装站点 pass（55s）/ PR 预览 skipped（Draft 无 preview 标签，符合 #1069）；全量测试 417 files / 4768 passed / 1 skipped；docs 链接 94 文件 / 652 相对链接 / 坏链 0；代码文档路径 2711 文件 / 212 引用；virtual-mesh 行覆盖 66.2（12/13 文件、语句 62.1 / 分支 38.9 / 函数 63.0）
+GitHub CI run 49831762249（提交 99ff33aaf，审核修复前）结果：质量门禁 pass（4m9s）/ 编辑器 lint+类型 pass / 编辑器 e2e pass / 版本号与部署门禁 pass / 组装站点 pass / PR 预览 skipped；全量测试 417 files / 4768 passed / 1 skipped；docs 链接 94/652/0；代码文档路径 2711 文件 / 210 引用；全局 coverage-summary 语句 64.72% / 分支 54.41% / 函数 59.71% / 行 65.76%（run 49839032698 复测分支 54.43%、行 65.77%，±0.1pp 摆动；汇总取一位小数均为 64.7 / 54.4 / 59.7 / 65.8）
+命令：npm run types:packages                     结果：通过（25 个包 types 全部成功 + webgpu-examples + feng3d-examples tsc 0 error；CI run 49839032698 同通过）
+命令：npm run lint:ci                            结果：本地 Windows 下 prelint:ci 的既有宿主门禁 check-editor-project-build.mjs 计时波动失败（15/16：npm run slow 启动 >600 ms 时 lines=0，与本次改动无关）；完整 eslint 命令直接运行 0 error / 0 warning；CI run 49839032698 质量门禁（含 lint/类型/全量测试覆盖率/文档引用/许可等）通过
 命令：npm run lint:examples                      结果：通过（prelint:examples 242 页面/242 入口通过；eslint --max-warnings 0 0 error）
-命令：node scripts/check-docs-links.mjs          结果：通过（CI run 49831762249：94 个文件、652 条相对链接、坏链 0）
-命令：node scripts/check-license-compliance.mjs  结果：通过（99 项判据失败 0；商标禁用词 0 命中；本地绝对路径 0 命中；无二进制/大资产；CI run 49831762249 同通过）
-命令：node scripts/check-doc-refs-in-code.mjs    结果：通过（CI run 49831762249：2711 个文件、210 处引用全部可解析；本地工作树因含临时目录计 2731，不混写）
+命令：node scripts/check-docs-links.mjs          结果：通过（CI run 49839032698 / 49831762249：94 个文件、652 条相对链接、坏链 0）
+命令：node scripts/check-license-compliance.mjs  结果：通过（99 项判据失败 0；商标禁用词 0 命中；本地绝对路径 0 命中；无二进制/大资产；CI run 49839032698 同通过）
+命令：node scripts/check-doc-refs-in-code.mjs    结果：通过（CI 权威口径：run 49831762249 为 2711 个文件 / 210 处引用、run 49839032698 为 2711 个文件 / 212 处引用，全部可解析；本地工作树含临时目录计数略高（本次复核 2734/218，随临时文件变动），非权威、不混写）
 命令：npx vitest run packages/virtual-mesh/test  结果：3 files / 15 tests passed（含 #1056 运行时加载统计/fetchAsset 注入 3 项；可选；不阻塞 M1；完整单测/边缘覆盖留 M2 #1065）
 命令：node scripts/bench-virtual-mesh.mjs …      结果：RESULT: PASS (38/38 checks)
 浏览器 Console / WebGPU validation errors：0 / 0（仅 powerPreference ignored warning ×6）
@@ -298,4 +299,4 @@ GitHub CI run 49831762249（提交 99ff33aaf）结果：质量门禁 pass（4m9s
 - **引用 VM 数字与截图**：§6 与图 5 均标注来源（VM 仓库 commit `563e2b04…` / 在线 demo URL / 截图日期 2026-12-16）与口径差异，不暗示上游为 feng3d 背书；未搬运 VM 的 5 个 world 素材/贴图（无 CC0 素材入库）。
 - **商标与二进制**：示例页/脚本/文档/截图标题统一「虚拟几何 / micro-LOD / cluster DAG」，无禁用商标字样（`node scripts/check-license-compliance.mjs` 0 命中）；大资产（154 MB `.vgm`）与截图不入库（资产放被 `.gitignore` 的资源目录、截图放 `pr-screenshots` 分支）；`docs/benchmarks/` 仅小文本 JSON/CSV/日志。
 - **M2 映射**：流式/HTTP Range/Worker/页淘汰/feedback → **#1059**；压缩与带宽 → **#1060**；Hi-Z/逐三角形剔除/Vis Buffer/延迟材质/阴影/后处理/移动端 → **#1061**；编辑器 → **#1062**；跨 GPU/浏览器/平台与 CI 性能/视觉基线/工程化 → **#1063**；发布与文档站 → **#1064**；完整单元测试与边缘情况覆盖 → **#1065**。
-- **2026-12-16 审核修复（B-1/B-2/B-3 + 非阻断建议）**：仅统一图 5 并排口径（同机同浏览器/后端/分辨率，不同场景/资产/口径，不可直接比较；并排图 v2 修正图内标签）、按「保留现有采样并修正元数据」更新指标 JSON `meta`/`environment`/`protocol`（`gitHeadAtRun=74bb1efa`、`workingTreeDirtyAtRun=true`、`measuredCodeCommit=ec2d00fe9`）、补全 GPU timestamp（VM Shade pass、有效样本 n=298–300/300、空值原因、静态 N/A 为未插桩非 timestamp-query 不可用）、环境 OS build/GPU 型号（adapter.info 限制）、Cache Storage 仅省 fetch 部分说明，并按 CI run 49831762249 修正文档引用数字（652 链接 / 2711 文件 / 417 files / 4768 passed / 1 skipped / 分支 54.4）；**未重跑采样、未改运行时/示例/采集测量逻辑**。
+- **2026-12-16 审核修复（B-1/B-2/B-3 + 第 2 轮措辞/元数据修正 + 非阻断建议）**：仅统一图 5 并排口径（同机同浏览器/后端/分辨率，不同场景/资产/口径，不可直接比较；并排图 v2 修正图内标签）、按「保留现有采样并修正元数据」更新指标 JSON `meta`/`environment`/`protocol`（`gitHeadAtRun=74bb1efa`、`workingTreeDirtyAtRun=true`、`measuredCodeCommit=ec2d00fe9`；如实记录 `ec2d00fe9..1b58b37b0` 共 6 个文件=4 文档/测试 + JSON 元数据 + bench 脚本仅元数据/CLI/protocol 文案，采样与测量逻辑未变；`deviceMemoryGb=32` 注明为 `navigator.deviceMemory` 浏览器上限口径，系统物理内存 48 GB）、补全 GPU timestamp（VM Shade pass、有效样本 n=298–300/300、空值原因、静态 N/A 为未插桩非 timestamp-query 不可用）、环境 OS build/GPU 型号（adapter.info 限制）、Cache Storage 仅省 fetch 部分说明，并按 CI run 49831762249 / 49839032698 修正文档引用数字（652 链接 / 2711 文件 / 210→212 引用 / 417 files / 4768 passed / 1 skipped；分支 54.41% 引用 run 49831762249，新 head 复测 54.43%、±0.1pp 摆动、汇总 54.4）；**未重跑采样、未改运行时/示例/采集测量逻辑**。

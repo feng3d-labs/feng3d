@@ -1,0 +1,25 @@
+# #1056 虚拟几何指标数据文件说明（元数据）
+
+本目录为 issue #1056 基准采集落盘数据（2026-12-16 实测，`citadel_1024.vgm` 12,582,912 源三角形，Chrome 159 headless / Windows 10 Pro 19045 / NVIDIA RTX 3070 / 1440×840 DPR=1）。完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)。
+
+## 文件
+
+- `1056-virtual-mesh-metrics.json`：摘要（meta / environment / protocol / asset / load / memory / views / comparisons / screenshots / checks / diagnostics）。
+- `1056-virtual-mesh-metrics.csv`：每视角 × 模式 × 每次运行 + `median` 汇总行。
+- `1056-virtual-mesh-metrics-samples.csv`：5,400 行逐帧原始采样（view,mode,run,frame,rafMs,cpuFrameMs,renderCpuMs,submitMs,gpuMs）。
+
+脚本运行会另外生成 `*-console.log` / `*-run.log`（被 `.gitignore` 忽略 `*.log`，证据副本随 `pr-screenshots` 分支 `1056/` 提交）。
+
+## 采样提交溯源（单一口径）
+
+- 采样时仓库 `HEAD` = `gitHeadAtRun` `74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed`（工作树含本 PR 未提交改动，`workingTreeDirtyAtRun=true`）。
+- 被测量代码等价提交 = `measuredCodeCommit` `ec2d00fe9f64033c9f03e5433f04e8d5ff6a9083`（采样工作树内容与该提交一致）。
+- `ec2d00fe9..1b58b37b0` 共 **6 个文件**：4 个文档/测试文件（`packages/virtual-mesh/test/runtimeLoad.spec.ts`、`packages/virtual-mesh/README.md`、`docs/virtual-mesh-benchmarks.md`、`docs/CI.md`）+ `docs/benchmarks/1056-virtual-mesh-metrics.json`（元数据）+ `scripts/bench-virtual-mesh.mjs`（仅新增元数据记录字段/CLI 参数/protocol 文案，**采样与测量逻辑未变**）；运行时/示例/采集测量逻辑未变。
+- 2026-12-16 审核修复（B-1/B-2/B-3 及第 2 轮措辞/元数据修正）仅更新文档/JSON 元数据/并排图标签/脚本元数据字段（并新增本说明文件），**采样数据未重跑**；`docs/benchmarks/1056-virtual-mesh-metrics.json` 中实测数值与 `1056-virtual-mesh-metrics-samples.csv` 未变。
+
+## 元数据易误读点说明
+
+- `environment.deviceMemoryGb=32` 为 `navigator.deviceMemory` 浏览器上报值/上限口径，**不是**系统物理内存（系统物理内存 48 GB 见环境记录）。
+- `GPU timestamp` 仅覆盖 `@feng3d/virtual-mesh` 的 `VirtualMeshShade` RenderPass（**VM Shade pass GPU timestamp**，非整帧 GPU 耗时）；统计基于有效样本（每 run n=298–300/300，9 次虚拟运行合计 2,695/2,700，空值来自 timestamp 结果异步回读/首尾在途帧，不计入统计）；静态基线走 ForwardRenderer 主 pass，本包未插桩 → N/A（**不是 timestamp-query 不可用**；本机可用并已启用）。
+- 热缓存用 `?assetCache=1` 的 Cache Storage 持久缓存（Chromium HTTP 缓存不保留 154 MB 条目、Vite dev `cache-control: no-cache`）；**Cache Storage 只省 fetch/读取部分**（371.9→122.4 ms，约 249.5 ms），decode/unpack 等仍约 7.0 s，合计仅 7,148.7→7,119.3 ms（约 −29.4 ms / 0.4%），不代表流式加载收益。
+- CI 引用数字：测试/覆盖/文档链接取 CI run 49831762249 / 49839032698 实测（417 files / 4768 passed / 1 skipped；94 文件 / 652 链接 / 坏链 0；代码文档路径 2711 文件，run 49831762249 为 210 引用、run 49839032698 为 212 引用；分支 54.41% 引用 run 49831762249，新 head run 49839032698 为 54.43%，±0.1pp 摆动，汇总 54.4）；本地工作树含临时目录，计数非权威（本次复核 2734/218，随临时文件变动），不混写。
