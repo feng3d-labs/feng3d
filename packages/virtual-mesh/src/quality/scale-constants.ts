@@ -1,0 +1,91 @@
+/**
+ * 尺度相关常量集中表（M2 #1061 Phase A，对应 VM issue #9「Five constants tuned for 100 m worlds」口径）。
+ *
+ * 背景：VM issue #9 记录了 5 个按 ~100 m 世界调参的常量（shadow lookup offset `N*0.14 + sunDir*0.10`、
+ * GTAO radius、normal guard、1024 px 贴图上限、1/2048 UV 网格），在 0.25 m 真实尺寸头模（≈1/400 尺度）下失效。
+ *
+ * 本仓虚拟几何运行时 Phase A 的尺度相关常量审计结论（详见 `docs/virtual-mesh-quality.md` §5）：
+ * - 投影误差公式：球心/半径/误差统一乘 `modelScale`；最小有效距离由**绝对值 1e-4** 改为
+ *   `VM_MIN_PROJECT_DISTANCE * max(modelScale, VM_SCALE_MIN_DIVISOR)`（**本 PR 的最小修复**），
+ *   使用于 `0.1× / 1× / 10×` 与极小尺度时投影误差保持尺度不变；
+ * - Hi-Z 深度偏置按 NDC 深度相对量（`HIZ_DEPTH_BIAS_BASE + HIZ_DEPTH_BIAS_REL * (1 - maxDepth)`），
+ *   屏幕保护带按像素（`HIZ_SCREEN_GUARD_PX`），均不依赖世界尺寸；
+ * - 移动端/阴影/后处理/贴图常量目前不在本包（Phase A 不做完整统一，见 docs 旁路边界）；
+ *   需要 feng3d 侧后续按模型包围盒尺度归一化的 5 个常量在文档中逐项给出建议。
+ */
+
+/** 投影误差最小有效距离（归一化模型空间单位；对应 scale=1 时为 1e-4） */
+export const VM_MIN_PROJECT_DISTANCE = 1e-4;
+
+/** 计算最小有效距离时 `modelScale` 的下限（避免 0/负尺度除零；保持原 NaN/0 退化语义） */
+export const VM_SCALE_MIN_DIVISOR = 1e-9;
+
+/** 0.25 m 真实尺寸参考物体建议使用的统一缩放（若模型以 100 m 世界预设构建） */
+export const VM_REFERENCE_SMALL_OBJECT_METERS = 0.25;
+
+/** feng3d 阴影/后处理常量审计（VM issue #9 列出的 5 个常量；Phase A 仅登记与建议，未改 feng3d 核心） */
+export interface VmScaleConstantAuditEntry
+{
+    /** 常量/位置 */
+    readonly constant: string;
+    /** VM 记录的原值（100 m 世界口径） */
+    readonly vmValue: string;
+    /** 尺度风险 */
+    readonly risk: string;
+    /** 建议归一化口径 / Phase A 状态 */
+    readonly recommendation: string;
+    readonly status: 'fixed-in-phase-a' | 'documented-phase-b';
+}
+
+/** 尺度常量审计表（与 docs/virtual-mesh-quality.md §5 同步） */
+export const VM_SCALE_CONSTANT_AUDIT: readonly VmScaleConstantAuditEntry[] = [
+    {
+        constant: 'virtual-mesh cull projectErrorPx 最小有效距离（`cull.ts` / `VirtualMeshCpuReference.ts`）',
+        vmValue: '0.02（VM cull_select.wgsl）；本仓 M1 原值 1e-4 绝对值',
+        risk: '极小模型（0.1× 或厘米级）近距观察时固定下限相对模型尺寸过大，投影误差被压小 → 选中过粗 LOD',
+        recommendation: '`VM_MIN_PROJECT_DISTANCE * max(modelScale, 1e-9)`（相对模型尺度；本 PR 已改 GPU/CPU 参考并加单测）',
+        status: 'fixed-in-phase-a',
+    },
+    {
+        constant: 'Hi-Z 深度偏置 / 屏幕保护带（本 PR 新增）',
+        vmValue: '0.00003 绝对 NDC 偏置（VM cull_select.wgsl）',
+        risk: '固定 NDC 偏置在近平面深度精度变化下可能过松（过绘）或过紧（漏画）',
+        recommendation: '`1e-5 + 5e-4 * (1 - maxDepth)` 相对偏置 + 0.5 px 屏幕保护带，NDC 深度空间与模型尺度无关（已实现+保守性单测）',
+        status: 'fixed-in-phase-a',
+    },
+    {
+        constant: 'feng3d 阴影 lookup offset（VM #9: `N*0.14 + sunDir*0.10`）',
+        vmValue: '世界单位偏移（100 m 世界设计）',
+        risk: '0.25 m 模型下 0.10 m 偏移远大于模型尺寸 → 阴影脱离/漏光',
+        recommendation: '按模型包围球半径 / 阴影贴图纹素尺寸归一化（Phase B 统一阴影管线时处理；Phase A 虚拟几何示例显式 `shadowType:0` 旁路）',
+        status: 'documented-phase-b',
+    },
+    {
+        constant: 'feng3d GTAO radius / normal guard（VM #9）',
+        vmValue: '世界空间半径/法线阈值',
+        risk: '小物体半径过大导致屏幕空间 AO 吃掉细节；normal guard 过强丢失轮廓',
+        recommendation: '按视空间深度/包围盒尺度推导；Phase A 无 GTAO（虚拟几何最小材质无后处理），Phase B 统一后处理时接入',
+        status: 'documented-phase-b',
+    },
+    {
+        constant: '贴图上限 1024 px / UV 网格 1/2048（VM #9）',
+        vmValue: '1024 px texture cap、1/2048 UV grid',
+        risk: '小物体近看贴图分辨率不足、UV 量化误差可见',
+        recommendation: '按屏幕投影面积自适应 mip/分辨率上限；Phase A 无贴图（UV 为切空间派生占位），随 #1060 Phase B 真实 PBR 贴图接入',
+        status: 'documented-phase-b',
+    },
+];
+
+/** 计算投影误差最小有效距离（相对 `modelScale`；保持 0.1×/1×/10× 投影误差尺度不变）。 */
+export function vmMinProjectDistance(modelScale: number): number
+{
+    return VM_MIN_PROJECT_DISTANCE * Math.max(modelScale, VM_SCALE_MIN_DIVISOR);
+}
+
+/** 给定真实尺寸（米）与“按 100 m 世界调参”的模型尺寸，给出建议 `modelScale`。 */
+export function suggestedModelScaleForRealSize(realSizeMeters: number, authoredSizeMeters = 100): number
+{
+    if (!(realSizeMeters > 0) || !(authoredSizeMeters > 0)) return 1;
+
+    return realSizeMeters / authoredSizeMeters;
+}
