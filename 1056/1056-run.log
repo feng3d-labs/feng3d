@@ -1,0 +1,80 @@
+browser 159.0.8154.60
+goto (cold cache): http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html
+asset {"file":"citadel_1024.vgm","MiB":147.05,"sha256":"a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746","sourceTriangles":12582912,"totalClusters":226443,"maxLodLevel":15}
+cold load {"fetchMs":371.9,"parseMs":24.4,"decodeMs":4492.1,"unpackMs":1249.2,"baselineMs":382.5,"hashMs":357.4,"uploadSubmitMs":271.2,"pipelineTotalMs":7148.7,"initToFirstFrameMs":7408.1,"resourceTiming":{"duration":305.3,"transferSize":154191670,"encodedBodySize":154191370,"decodedBodySize":154191370,"nextHopProtocol":"http/1.1","deliveryType":"","fetchStart":677.3,"responseEnd":982.6}}
+environment {"adapterInfo":"nvidia / ampere /  / ","hasTimestampQuery":true,"softwareRendering":false,"browserVersion":"159.0.8154.60"}
+CHECK env.not-software-rendering: PASS - 纭欢/鐪熷疄 GPU adapter锛歯vidia / ampere /  / 
+CHECK asset.10m-plus: PASS - sourceTriangles=12582912 bytes=154191370 sha256=a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746
+view A stats: {"selectedClusters":21106,"visibleTriangles":2209710,"cullRate":0.9068,"lodHistogram":[0,1237,12119,7747,3,0,0,0,0,0,0,0,0,0,0,0],"verifyPass":true,"parentChildConflicts":0}
+CHECK view.A.verify: PASS - gpu=21106 cpu=21106 missing=0 extra=0 conflicts=0
+run A virtual #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"gpuP50":1.424,"gpuP95":3.297,"gpuSamples":300,"gpuAvailable":true,"cpuFrameP50":0.8,"submitP50":0.6}
+CHECK run.A.virtual.1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.A.virtual.1.gpu-timestamp: PASS - samples=300 p50=1.424 p95=3.297 ms
+run A virtual #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"gpuP50":0.832,"gpuP95":3.407,"gpuSamples":299,"gpuAvailable":true,"cpuFrameP50":0.8,"submitP50":0.6}
+CHECK run.A.virtual.2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.A.virtual.2.gpu-timestamp: PASS - samples=299 p50=0.832 p95=3.407 ms
+run A virtual #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"gpuP50":0.82,"gpuP95":3.198,"gpuSamples":299,"gpuAvailable":true,"cpuFrameP50":0.8,"submitP50":0.6}
+CHECK run.A.virtual.3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.A.virtual.3.gpu-timestamp: PASS - samples=299 p50=0.82 p95=3.198 ms
+screenshot 1056-01-default-hud.png: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":274154,"nonBackgroundRatio":0.2266,"brightPixels":172836,"avgRgbSum":29.4}
+screenshot 1056-02-view-a-overview.png: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":274150,"nonBackgroundRatio":0.2266,"brightPixels":172832,"avgRgbSum":29.4}
+screenshot 1056-08-debug-lod.png: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":274249,"nonBackgroundRatio":0.2267,"brightPixels":251194,"avgRgbSum":37.33}
+screenshot 1056-08-debug-wireframe.png: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":223059,"nonBackgroundRatio":0.1844,"brightPixels":143174,"avgRgbSum":28.39}
+run A static #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"fpsP50":59.88,"cpuFrameP50":0.6,"submitP50":0.4,"gpuAvailable":false}
+CHECK run.A.static.1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+run A static #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"fpsP50":59.88,"cpuFrameP50":0.6,"submitP50":0.4,"gpuAvailable":false}
+CHECK run.A.static.2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+run A static #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"fpsP50":59.88,"cpuFrameP50":0.7,"submitP50":0.4,"gpuAvailable":false}
+CHECK run.A.static.3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+compare A: {"width":1440,"height":840,"diffPixels":26751,"diffRatio":0.0221,"strongDiff":1169,"meanAbsDiff":0.61,"aCovered":162613,"bCovered":162658,"bothCovered":162597,"coverageIou":0.9995}
+CHECK compare.A.static: PASS - iou=0.9995 meanAbsDiff=0.61 vmCovered=162613 baseCovered=162658
+view B stats: {"selectedClusters":14628,"visibleTriangles":1596747,"cullRate":0.9354,"lodHistogram":[1711,9219,3698,0,0,0,0,0,0,0,0,0,0,0,0,0],"verifyPass":true,"parentChildConflicts":0}
+CHECK view.B.verify: PASS - gpu=14628 cpu=14628 missing=0 extra=0 conflicts=0
+run B virtual #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"gpuP50":1.838,"gpuP95":3.14,"gpuSamples":299,"gpuAvailable":true,"cpuFrameP50":0.8,"submitP50":0.6}
+CHECK run.B.virtual.1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.B.virtual.1.gpu-timestamp: PASS - samples=299 p50=1.838 p95=3.14 ms
+run B virtual #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"fpsP50":59.88,"gpuP50":0.57,"gpuP95":2.946,"gpuSamples":300,"gpuAvailable":true,"cpuFrameP50":0.7,"submitP50":0.6}
+CHECK run.B.virtual.2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.B.virtual.2.gpu-timestamp: PASS - samples=300 p50=0.57 p95=2.946 ms
+run B virtual #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"fpsP50":59.88,"gpuP50":0.571,"gpuP95":2.905,"gpuSamples":298,"gpuAvailable":true,"cpuFrameP50":0.7,"submitP50":0.6}
+CHECK run.B.virtual.3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.B.virtual.3.gpu-timestamp: PASS - samples=298 p50=0.571 p95=2.905 ms
+screenshot 1056-03-view-b-closeup.png: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":1161870,"nonBackgroundRatio":0.9605,"brightPixels":311032,"avgRgbSum":49.88}
+run B static #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"fpsP50":59.88,"cpuFrameP50":0.5,"submitP50":0.3,"gpuAvailable":false}
+CHECK run.B.static.1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+run B static #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"fpsP50":59.88,"cpuFrameP50":0.5,"submitP50":0.3,"gpuAvailable":false}
+CHECK run.B.static.2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+run B static #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.1,"fpsP50":59.88,"cpuFrameP50":0.5,"submitP50":0.4,"gpuAvailable":false}
+CHECK run.B.static.3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+compare B: {"width":1440,"height":840,"diffPixels":23024,"diffRatio":0.019,"strongDiff":389,"meanAbsDiff":0.88,"aCovered":1209600,"bCovered":1209600,"bothCovered":1209600,"coverageIou":1}
+CHECK compare.B.static: PASS - iou=1 meanAbsDiff=0.88 vmCovered=1209600 baseCovered=1209600
+view C stats: {"selectedClusters":9392,"visibleTriangles":965639,"cullRate":0.9585,"lodHistogram":[0,0,168,5322,3211,691,0,0,0,0,0,0,0,0,0,0],"verifyPass":true,"parentChildConflicts":0}
+CHECK view.C.verify: PASS - gpu=9392 cpu=9392 missing=0 extra=0 conflicts=0
+run C virtual #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"gpuP50":2.14,"gpuP95":2.816,"gpuSamples":300,"gpuAvailable":true,"cpuFrameP50":0.8,"submitP50":0.6}
+CHECK run.C.virtual.1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.C.virtual.1.gpu-timestamp: PASS - samples=300 p50=2.14 p95=2.816 ms
+run C virtual #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"gpuP50":0.217,"gpuP95":1.622,"gpuSamples":300,"gpuAvailable":true,"cpuFrameP50":0.8,"submitP50":0.6}
+CHECK run.C.virtual.2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.C.virtual.2.gpu-timestamp: PASS - samples=300 p50=0.217 p95=1.622 ms
+run C virtual #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"gpuP50":0.217,"gpuP95":1.839,"gpuSamples":300,"gpuAvailable":true,"cpuFrameP50":0.8,"submitP50":0.6}
+CHECK run.C.virtual.3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK run.C.virtual.3.gpu-timestamp: PASS - samples=300 p50=0.217 p95=1.839 ms
+screenshot 1056-04-view-c-far.png: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":139764,"nonBackgroundRatio":0.1155,"brightPixels":105024,"avgRgbSum":23.03}
+run C static #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"cpuFrameP50":0.5,"submitP50":0.3,"gpuAvailable":false}
+CHECK run.C.static.1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+run C static #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"cpuFrameP50":0.6,"submitP50":0.4,"gpuAvailable":false}
+CHECK run.C.static.2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+run C static #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"fpsP50":59.88,"cpuFrameP50":0.5,"submitP50":0.3,"gpuAvailable":false}
+CHECK run.C.static.3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+compare C: {"width":1440,"height":840,"diffPixels":8291,"diffRatio":0.0069,"strongDiff":710,"meanAbsDiff":0.18,"aCovered":28388,"bCovered":28403,"bothCovered":28385,"coverageIou":0.9993}
+CHECK compare.C.static: PASS - iou=0.9993 meanAbsDiff=0.18 vmCovered=28388 baseCovered=28403
+screenshot 1056-06-console-adapter.png: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":274134,"nonBackgroundRatio":0.2266,"brightPixels":172827,"avgRgbSum":29.4}
+goto (cache fill): http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html?assetCache=1
+cache fill load: {"fetchMs":363.9,"pipelineTotalMs":7223.4,"initToFirstFrameMs":7877,"cacheHint":"full body transferred锛坣etwork锛?,"assetCache":{"enabled":true,"hit":false,"cacheName":"feng3d-virtual-mesh-assets-1056","cacheReadMs":0,"putMs":497.8,"error":""},"resourceTiming":{"duration":297.9,"transferSize":154191670,"encodedBodySize":154191370,"decodedBodySize":154191370,"nextHopProtocol":"http/1.1","deliveryType":"","fetchStart":527.3,"responseEnd":825.2}}
+goto (warm cache): http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html?assetCache=1
+warm cache load: {"fetchMs":122.4,"pipelineTotalMs":7119.3,"initToFirstFrameMs":7290.9,"cacheHint":"unknown","assetCache":{"enabled":true,"hit":true,"cacheName":"feng3d-virtual-mesh-assets-1056","cacheReadMs":122.4,"putMs":0,"error":""},"resourceTiming":null}
+CHECK load.cache-fill.put: PASS - enabled=true hit=false putMs=497.8 error=
+CHECK load.warm.cache-hit: PASS - hit=true cacheReadMs=122.4 warmFetchMs=122.4 coldFetchMs=371.9 error=
+CHECK console.zero-errors: PASS - page console=0 page=0 validation=0 playwrightConsoleErrors=0 playwrightPageErrors=0 warnings=6
+RESULT: PASS (38/38 checks)
+outputs: {"jsonFileName":"1056-virtual-mesh-metrics.json","csvFileName":"1056-virtual-mesh-metrics.csv","samplesCsvFileName":"1056-virtual-mesh-metrics-samples.csv","consoleLogFileName":"1056-virtual-mesh-metrics-console.log","rawSampleRows":5400}

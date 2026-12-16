@@ -1,0 +1,4579 @@
+{
+  "meta": {
+    "kind": "feng3d virtual-mesh metrics benchmark",
+    "issue": "#1056",
+    "tool": "scripts/bench-virtual-mesh.mjs",
+    "startedAt": "2026-12-16T14:55:34.384Z",
+    "finishedAt": "2026-12-16T14:57:57.570Z",
+    "commit": "74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed",
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html",
+    "viewport": {
+      "width": 1440,
+      "height": 840
+    },
+    "deviceScaleFactor": 1,
+    "headless": true,
+    "chromePathFound": true,
+    "browserVersion": "159.0.8154.60",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "protocol": {
+      "views": [
+        "A",
+        "B",
+        "C"
+      ],
+      "runsPerViewMode": 3,
+      "warmupFrames": 60,
+      "sampleFrames": 300,
+      "statistics": "每次运行对采样帧求 p50/p95（nearest-rank，与页面 runSampling 口径一致）；同一视角/模式重复 3 次，报告每次结果与 3 次中位数/最小/最大；不取最优一次",
+      "rAF": "相邻 ticker rAF 回调时间戳差（浏览器合成器 pacing，headless Chrome 默认 60 Hz 上限）",
+      "cpu": "主线程 CPU 帧时 = 整帧 ticker 回调耗时（相机/提交/统计/HUD 更新，不含 rAF 等待）；另分列 renderCpuMs（渲染+提交，不含 HUD）与 webgpu.submit 调用耗时",
+      "gpuTimestamp": "仅当 adapter/device 支持 timestamp-query 时采集；scope 为 @feng3d/virtual-mesh VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；静态基线无本包 timestamp → N/A",
+      "memory": "页池容量 = 总页数 × 页大小（16 KiB）；解码载荷 = VMZ8 页面解码后字节；GPUBuffer/纹理来自 @feng3d/webgpu getGPUDeviceStats 对当前 device 的存活资源统计；不使用浏览器不可得的进程显存",
+      "cache": "冷缓存：Playwright CDP Network.setCacheDisabled(true) 下首次整包网络 fetch；热缓存：页面可选 ?assetCache=1（Cache Storage 持久缓存）——首次导航写入缓存（putMs 单列、不计入 fetchMs），同 context 再次导航从 Cache Storage 读出（fetchMs=缓存读取耗时）；实测 Chromium HTTP 缓存不保留 154 MB 条目（二次普通导航仍全量传输），故用 Cache Storage 做冷/热对照；两页均记录 ResourceTiming/assetCache 状态",
+      "softwareRendering": "adapter.info 含 swiftshader/llvmpipe/basic render 视为软件渲染（仅冒烟，脚本默认失败退出；--allow-software 可放行但不用于性能结论）"
+    },
+    "warmUrl": "http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html?assetCache=1"
+  },
+  "environment": {
+    "adapterInfo": "nvidia / ampere /  / ",
+    "adapterFeatures": [
+      "depth32float-stencil8",
+      "rg11b10ufloat-renderable",
+      "texture-formats-tier1",
+      "bgra8unorm-storage",
+      "chromium-experimental-multi-draw-indirect",
+      "texture-compression-bc",
+      "dual-source-blending",
+      "core-features-and-limits",
+      "chromium-experimental-sampling-resource-table",
+      "chromium-experimental-timestamp-query-inside-passes",
+      "float32-filterable",
+      "indirect-first-instance",
+      "float32-blendable",
+      "depth-clip-control",
+      "texture-compression-bc-sliced-3d",
+      "clip-distances",
+      "shader-f16",
+      "timestamp-query",
+      "texture-formats-tier2",
+      "primitive-index",
+      "texture-component-swizzle",
+      "subgroups"
+    ],
+    "deviceFeatures": [
+      "core-features-and-limits",
+      "bgra8unorm-storage",
+      "timestamp-query"
+    ],
+    "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+    "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+    "hasTimestampQuery": true,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "hardwareConcurrency": 16,
+    "deviceMemoryGb": 32,
+    "viewport": {
+      "width": 1440,
+      "height": 840,
+      "dpr": 1
+    },
+    "canvas": {
+      "width": 1440,
+      "height": 840,
+      "clientWidth": 1440,
+      "clientHeight": 840,
+      "dpr": 1
+    },
+    "screen": {
+      "width": 1440,
+      "height": 840
+    },
+    "os": "win32",
+    "browserVersion": "159.0.8154.60",
+    "softwareRendering": false
+  },
+  "asset": {
+    "url": "/virtual-mesh/citadel_1024.vgm",
+    "file": "citadel_1024.vgm",
+    "bytes": 154191370,
+    "MiB": 147.05,
+    "sha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+    "sourceTriangles": 12582912,
+    "sourceVertices": 6291458,
+    "dagTriangles": 25139295,
+    "bytesPerSourceTriangle": 12.254,
+    "totalClusters": 226443,
+    "totalPages": 11708,
+    "pageSizeBytes": 16384,
+    "totalGroups": 25551,
+    "maxLodLevel": 15,
+    "totalVertices": 17871347,
+    "totalTriangles": 25139295,
+    "totalDecodedBytes": 158435580,
+    "baselineVertexCount": 8344663,
+    "baselineTriangleCount": 12582912
+  },
+  "load": {
+    "cold": {
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+        "assetBytes": 154191370,
+        "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "fetchMs": 371.90000000037253,
+        "parseMs": 24.40000000037253,
+        "decodeMs": 4492.100000000559,
+        "unpackMs": 1249.2000000001863,
+        "baselineMs": 382.5,
+        "hashMs": 357.40000000037253,
+        "sourceTriangles": 12582912,
+        "sourceVertices": 6291458,
+        "dagTriangles": 25139295,
+        "pageSizeBytes": 16384,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "totalIndexWords": 37735971,
+        "totalDecodedBytes": 158435580,
+        "aabbMin": [
+          -3.6041905879974365,
+          -2.0649869441986084,
+          -3.9354496002197266
+        ],
+        "aabbMax": [
+          3.767916202545166,
+          5.696436882019043,
+          3.9018146991729736
+        ],
+        "decodedAabbMin": [
+          -3.5965408406138004,
+          -2.0569332172194947,
+          -3.9297090662069274
+        ],
+        "decodedAabbMax": [
+          3.7629661275842343,
+          5.688383393458508,
+          3.900379327251194
+        ],
+        "bucketBases": [
+          0,
+          17704,
+          22732,
+          77924
+        ],
+        "bucketCaps": [
+          17704,
+          5028,
+          55192,
+          148519
+        ],
+        "baselineVertexCount": 8344663,
+        "baselineTriangleCount": 12582912
+      },
+      "uploadSubmitMs": 271.2,
+      "runtimeCreateMs": 6890,
+      "initToFirstFrameMs": 7408.1,
+      "pipelineTotalMs": 7148.7,
+      "cacheHint": "full body transferred（network）",
+      "assetCache": {
+        "enabled": false,
+        "hit": false,
+        "cacheName": "feng3d-virtual-mesh-assets-1056",
+        "cacheReadMs": 0,
+        "putMs": 0,
+        "error": ""
+      },
+      "resourceTiming": {
+        "duration": 305.3,
+        "transferSize": 154191670,
+        "encodedBodySize": 154191370,
+        "decodedBodySize": 154191370,
+        "nextHopProtocol": "http/1.1",
+        "deliveryType": "",
+        "fetchStart": 677.3,
+        "responseEnd": 982.6
+      },
+      "navigation": {
+        "domContentLoadedMs": 547.1,
+        "loadEventMs": 547.2,
+        "transferSize": 5717
+      }
+    },
+    "cacheFill": {
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+        "assetBytes": 154191370,
+        "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "fetchMs": 363.90000000037253,
+        "parseMs": 18.800000000745058,
+        "decodeMs": 4468.5,
+        "unpackMs": 1199,
+        "baselineMs": 461.5,
+        "hashMs": 365.29999999981374,
+        "sourceTriangles": 12582912,
+        "sourceVertices": 6291458,
+        "dagTriangles": 25139295,
+        "pageSizeBytes": 16384,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "totalIndexWords": 37735971,
+        "totalDecodedBytes": 158435580,
+        "aabbMin": [
+          -3.6041905879974365,
+          -2.0649869441986084,
+          -3.9354496002197266
+        ],
+        "aabbMax": [
+          3.767916202545166,
+          5.696436882019043,
+          3.9018146991729736
+        ],
+        "decodedAabbMin": [
+          -3.5965408406138004,
+          -2.0569332172194947,
+          -3.9297090662069274
+        ],
+        "decodedAabbMax": [
+          3.7629661275842343,
+          5.688383393458508,
+          3.900379327251194
+        ],
+        "bucketBases": [
+          0,
+          17704,
+          22732,
+          77924
+        ],
+        "bucketCaps": [
+          17704,
+          5028,
+          55192,
+          148519
+        ],
+        "baselineVertexCount": 8344663,
+        "baselineTriangleCount": 12582912
+      },
+      "uploadSubmitMs": 346.4,
+      "runtimeCreateMs": 7388.2,
+      "initToFirstFrameMs": 7877,
+      "pipelineTotalMs": 7223.4,
+      "cacheHint": "full body transferred（network）",
+      "assetCache": {
+        "enabled": true,
+        "hit": false,
+        "cacheName": "feng3d-virtual-mesh-assets-1056",
+        "cacheReadMs": 0,
+        "putMs": 497.8,
+        "error": ""
+      },
+      "resourceTiming": {
+        "duration": 297.9,
+        "transferSize": 154191670,
+        "encodedBodySize": 154191370,
+        "decodedBodySize": 154191370,
+        "nextHopProtocol": "http/1.1",
+        "deliveryType": "",
+        "fetchStart": 527.3,
+        "responseEnd": 825.2
+      },
+      "navigation": {
+        "domContentLoadedMs": 435.2,
+        "loadEventMs": 435.3,
+        "transferSize": 5717
+      }
+    },
+    "warm": {
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+        "assetBytes": 154191370,
+        "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "fetchMs": 122.3999999994412,
+        "parseMs": 22.59999999962747,
+        "decodeMs": 4547.700000000186,
+        "unpackMs": 1373,
+        "baselineMs": 393,
+        "hashMs": 376.70000000018626,
+        "sourceTriangles": 12582912,
+        "sourceVertices": 6291458,
+        "dagTriangles": 25139295,
+        "pageSizeBytes": 16384,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "totalIndexWords": 37735971,
+        "totalDecodedBytes": 158435580,
+        "aabbMin": [
+          -3.6041905879974365,
+          -2.0649869441986084,
+          -3.9354496002197266
+        ],
+        "aabbMax": [
+          3.767916202545166,
+          5.696436882019043,
+          3.9018146991729736
+        ],
+        "decodedAabbMin": [
+          -3.5965408406138004,
+          -2.0569332172194947,
+          -3.9297090662069274
+        ],
+        "decodedAabbMax": [
+          3.7629661275842343,
+          5.688383393458508,
+          3.900379327251194
+        ],
+        "bucketBases": [
+          0,
+          17704,
+          22732,
+          77924
+        ],
+        "bucketCaps": [
+          17704,
+          5028,
+          55192,
+          148519
+        ],
+        "baselineVertexCount": 8344663,
+        "baselineTriangleCount": 12582912
+      },
+      "uploadSubmitMs": 283.9,
+      "runtimeCreateMs": 6851.1,
+      "initToFirstFrameMs": 7290.9,
+      "pipelineTotalMs": 7119.3,
+      "cacheHint": "unknown",
+      "assetCache": {
+        "enabled": true,
+        "hit": true,
+        "cacheName": "feng3d-virtual-mesh-assets-1056",
+        "cacheReadMs": 122.4,
+        "putMs": 0,
+        "error": ""
+      },
+      "resourceTiming": null,
+      "navigation": {
+        "domContentLoadedMs": 498.7,
+        "loadEventMs": 498.9,
+        "transferSize": 300
+      }
+    }
+  },
+  "memory": {
+    "stats": {
+      "geometryBytes": {
+        "vertexPos": 285941552,
+        "vertexNormal": 71485388,
+        "indices": 150943884,
+        "clusters": 18115440,
+        "selectedClusters": 905772,
+        "countersIndirectStats": 464,
+        "total": 527392500
+      },
+      "baselineBytes": 484781464,
+      "pagePoolCapacityBytes": 191823872,
+      "pagePoolDecodedBytes": 158435580,
+      "assetBytes": 154191370,
+      "bytesPerSourceTriangle": 12.254029115041098,
+      "textureMemory": 9676800,
+      "textureCount": 2,
+      "deviceBufferMemory": 527393636,
+      "deviceTotalMemory": 537070436,
+      "bufferCount": 11
+    },
+    "pagePool": {
+      "pageCount": 11708,
+      "pageSizeBytes": 16384,
+      "capacityBytes": 191823872,
+      "capacityMiB": 182.94,
+      "decodedBytes": 158435580,
+      "decodedMiB": 151.1
+    },
+    "geometryBytes": {
+      "vertexPos": 285941552,
+      "vertexNormal": 71485388,
+      "indices": 150943884,
+      "clusters": 18115440,
+      "selectedClusters": 905772,
+      "countersIndirectStats": 464,
+      "total": 527392500
+    },
+    "geometryTotalMiB": 502.96,
+    "staticBaselineBytes": 484781464,
+    "asset": {
+      "bytes": 154191370,
+      "MiB": 147.05,
+      "bytesPerSourceTriangle": 12.254,
+      "sourceTriangles": 12582912,
+      "sourceVertices": 6291458,
+      "dagTriangles": 25139295,
+      "totalClusters": 226443,
+      "totalPages": 11708,
+      "totalGroups": 25551,
+      "maxLodLevel": 15
+    },
+    "gpubuffer": {
+      "bufferMemoryBytes": 527393636,
+      "bufferMemoryMiB": 502.96,
+      "bufferCount": 11,
+      "textureMemoryBytes": 9676800,
+      "textureMemoryMiB": 9.23,
+      "textureCount": 2,
+      "deviceTotalBytes": 537070436,
+      "deviceTotalMiB": 512.19
+    }
+  },
+  "views": {
+    "A": {
+      "view": "A",
+      "label": "overview",
+      "camera": {
+        "view": "A",
+        "bookmark": {
+          "id": "A",
+          "label": "A 全貌（默认）",
+          "description": "默认视角（模型全貌）",
+          "theta": 0.65,
+          "phi": 1.18,
+          "radiusRadii": 1
+        },
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ],
+        "position": {
+          "x": 7.9156886584698505,
+          "y": 7.148672510046564,
+          "z": 10.288076680743636
+        },
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "aspect": 1.7142857142857142,
+        "modelScale": 1,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "clientWidth": 1440,
+          "clientHeight": 840,
+          "dpr": 1
+        }
+      },
+      "gpuStats": {
+        "bucketCounts": [
+          1155,
+          844,
+          11879,
+          7228
+        ],
+        "selectedClusters": 21106,
+        "selectedClustersSum": 21106,
+        "visibleTriangles": 2209710,
+        "frustumCulled": 0,
+        "backfaceCulled": 1161,
+        "parentGateCulled": 181570,
+        "ownFinerCulled": 22606,
+        "lodHistogram": [
+          0,
+          1237,
+          12119,
+          7747,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          1155,
+          0,
+          0,
+          0,
+          252,
+          844,
+          0,
+          512,
+          0,
+          336,
+          11879,
+          0,
+          1024,
+          0,
+          384,
+          7228,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.9067933210565131
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 21106,
+        "cpuSelected": 21106,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 2530,
+        "cpu": {
+          "bucketCounts": [
+            1155,
+            844,
+            11879,
+            7228
+          ],
+          "selectedClusters": 21106,
+          "visibleTriangles": 2209710,
+          "frustumCulled": 0,
+          "backfaceCulled": 1161,
+          "parentGateCulled": 181570,
+          "ownFinerCulled": 22606,
+          "lodHistogram": [
+            0,
+            1237,
+            12119,
+            7747,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            1155,
+            844,
+            11879,
+            7228
+          ],
+          "selectedClusters": 21106,
+          "selectedClustersSum": 21106,
+          "visibleTriangles": 2209710,
+          "frustumCulled": 0,
+          "backfaceCulled": 1161,
+          "parentGateCulled": 181570,
+          "ownFinerCulled": 22606,
+          "lodHistogram": [
+            0,
+            1237,
+            12119,
+            7747,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1155,
+            0,
+            0,
+            0,
+            252,
+            844,
+            0,
+            512,
+            0,
+            336,
+            11879,
+            0,
+            1024,
+            0,
+            384,
+            7228,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9067933210565131
+        },
+        "gpuIndirectBucketCounts": [
+          1155,
+          844,
+          11879,
+          7228
+        ]
+      },
+      "runs": {
+        "virtual": [
+          {
+            "view": "A",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4996.5,
+            "startedAt": "2026-12-16T14:55:49.498Z",
+            "camera": {
+              "view": "A",
+              "bookmark": {
+                "id": "A",
+                "label": "A 全貌（默认）",
+                "description": "默认视角（模型全貌）",
+                "theta": 0.65,
+                "phi": 1.18,
+                "radiusRadii": 1
+              },
+              "theta": 0.65,
+              "phi": 1.18,
+              "radius": 14,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 7.9156886584698505,
+                "y": 7.148672510046564,
+                "z": 10.288076680743636
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.666,
+                "min": 16.5,
+                "max": 16.9,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.8,
+                "p95": 2,
+                "mean": 1.015,
+                "min": 0.7,
+                "max": 2.5,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.8,
+                "p95": 1.1,
+                "mean": 0.852,
+                "min": 0.6,
+                "max": 1.8,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.9,
+                "mean": 0.64,
+                "min": 0.4,
+                "max": 1.4,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 1.424,
+                "p95": 3.297,
+                "mean": 1.594,
+                "min": 0.521,
+                "max": 3.954,
+                "count": 300,
+                "available": true,
+                "gpuFpsP50": 702.25,
+                "gpuFpsP95": 303.31,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                1155,
+                844,
+                11879,
+                7228
+              ],
+              "selectedClusters": 21106,
+              "selectedClustersSum": 21106,
+              "visibleTriangles": 2209710,
+              "frustumCulled": 0,
+              "backfaceCulled": 1161,
+              "parentGateCulled": 181570,
+              "ownFinerCulled": 22606,
+              "lodHistogram": [
+                0,
+                1237,
+                12119,
+                7747,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                1155,
+                0,
+                0,
+                0,
+                252,
+                844,
+                0,
+                512,
+                0,
+                336,
+                11879,
+                0,
+                1024,
+                0,
+                384,
+                7228,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9067933210565131
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "A",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5045,
+            "startedAt": "2026-12-16T14:55:55.781Z",
+            "camera": {
+              "view": "A",
+              "bookmark": {
+                "id": "A",
+                "label": "A 全貌（默认）",
+                "description": "默认视角（模型全貌）",
+                "theta": 0.65,
+                "phi": 1.18,
+                "radiusRadii": 1
+              },
+              "theta": 0.65,
+              "phi": 1.18,
+              "radius": 14,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 7.9156886584698505,
+                "y": 7.148672510046564,
+                "z": 10.288076680743636
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.833,
+                "min": 15.1,
+                "max": 60.6,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.8,
+                "p95": 2.1,
+                "mean": 0.992,
+                "min": 0.6,
+                "max": 2.6,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.8,
+                "p95": 1,
+                "mean": 0.824,
+                "min": 0.6,
+                "max": 2.1,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.8,
+                "mean": 0.639,
+                "min": 0.5,
+                "max": 1.3,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0.832,
+                "p95": 3.407,
+                "mean": 1.433,
+                "min": 0.808,
+                "max": 4.538,
+                "count": 299,
+                "available": true,
+                "gpuFpsP50": 1201.92,
+                "gpuFpsP95": 293.51,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                1155,
+                844,
+                11879,
+                7228
+              ],
+              "selectedClusters": 21106,
+              "selectedClustersSum": 21106,
+              "visibleTriangles": 2209710,
+              "frustumCulled": 0,
+              "backfaceCulled": 1161,
+              "parentGateCulled": 181570,
+              "ownFinerCulled": 22606,
+              "lodHistogram": [
+                0,
+                1237,
+                12119,
+                7747,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                1155,
+                0,
+                0,
+                0,
+                252,
+                844,
+                0,
+                512,
+                0,
+                336,
+                11879,
+                0,
+                1024,
+                0,
+                384,
+                7228,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9067933210565131
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "A",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5030,
+            "startedAt": "2026-12-16T14:56:01.998Z",
+            "camera": {
+              "view": "A",
+              "bookmark": {
+                "id": "A",
+                "label": "A 全貌（默认）",
+                "description": "默认视角（模型全貌）",
+                "theta": 0.65,
+                "phi": 1.18,
+                "radiusRadii": 1
+              },
+              "theta": 0.65,
+              "phi": 1.18,
+              "radius": 14,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 7.9156886584698505,
+                "y": 7.148672510046564,
+                "z": 10.288076680743636
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.778,
+                "min": 15.9,
+                "max": 42.9,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.8,
+                "p95": 2.1,
+                "mean": 1.002,
+                "min": 0.6,
+                "max": 3.1,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.8,
+                "p95": 1.2,
+                "mean": 0.827,
+                "min": 0.6,
+                "max": 2.3,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.9,
+                "mean": 0.643,
+                "min": 0.4,
+                "max": 1.6,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0.82,
+                "p95": 3.198,
+                "mean": 1.318,
+                "min": 0.786,
+                "max": 3.879,
+                "count": 299,
+                "available": true,
+                "gpuFpsP50": 1219.51,
+                "gpuFpsP95": 312.7,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                1155,
+                844,
+                11879,
+                7228
+              ],
+              "selectedClusters": 21106,
+              "selectedClustersSum": 21106,
+              "visibleTriangles": 2209710,
+              "frustumCulled": 0,
+              "backfaceCulled": 1161,
+              "parentGateCulled": 181570,
+              "ownFinerCulled": 22606,
+              "lodHistogram": [
+                0,
+                1237,
+                12119,
+                7747,
+                3,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                1155,
+                0,
+                0,
+                0,
+                252,
+                844,
+                0,
+                512,
+                0,
+                336,
+                11879,
+                0,
+                1024,
+                0,
+                384,
+                7228,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9067933210565131
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          }
+        ],
+        "static": [
+          {
+            "view": "A",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5013.8,
+            "startedAt": "2026-12-16T14:56:09.783Z",
+            "camera": {
+              "view": "A",
+              "bookmark": {
+                "id": "A",
+                "label": "A 全貌（默认）",
+                "description": "默认视角（模型全貌）",
+                "theta": 0.65,
+                "phi": 1.18,
+                "radiusRadii": 1
+              },
+              "theta": 0.65,
+              "phi": 1.18,
+              "radius": 14,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 7.9156886584698505,
+                "y": 7.148672510046564,
+                "z": 10.288076680743636
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.9,
+                "mean": 16.722,
+                "min": 12.5,
+                "max": 37.5,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.17
+              },
+              "cpuFrameMs": {
+                "p50": 0.6,
+                "p95": 2,
+                "mean": 0.821,
+                "min": 0.4,
+                "max": 4,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.6,
+                "p95": 0.9,
+                "mean": 0.639,
+                "min": 0.4,
+                "max": 3.3,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.4,
+                "p95": 0.6,
+                "mean": 0.407,
+                "min": 0.2,
+                "max": 1.9,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "A",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4995.6,
+            "startedAt": "2026-12-16T14:56:15.965Z",
+            "camera": {
+              "view": "A",
+              "bookmark": {
+                "id": "A",
+                "label": "A 全貌（默认）",
+                "description": "默认视角（模型全貌）",
+                "theta": 0.65,
+                "phi": 1.18,
+                "radiusRadii": 1
+              },
+              "theta": 0.65,
+              "phi": 1.18,
+              "radius": 14,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 7.9156886584698505,
+                "y": 7.148672510046564,
+                "z": 10.288076680743636
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.9,
+                "mean": 16.666,
+                "min": 14.5,
+                "max": 19,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.17
+              },
+              "cpuFrameMs": {
+                "p50": 0.6,
+                "p95": 2,
+                "mean": 0.803,
+                "min": 0.4,
+                "max": 3,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.6,
+                "p95": 0.9,
+                "mean": 0.621,
+                "min": 0.4,
+                "max": 2.9,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.4,
+                "p95": 0.6,
+                "mean": 0.409,
+                "min": 0.2,
+                "max": 1.6,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "A",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4994,
+            "startedAt": "2026-12-16T14:56:22.147Z",
+            "camera": {
+              "view": "A",
+              "bookmark": {
+                "id": "A",
+                "label": "A 全貌（默认）",
+                "description": "默认视角（模型全貌）",
+                "theta": 0.65,
+                "phi": 1.18,
+                "radiusRadii": 1
+              },
+              "theta": 0.65,
+              "phi": 1.18,
+              "radius": 14,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 7.9156886584698505,
+                "y": 7.148672510046564,
+                "z": 10.288076680743636
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.9,
+                "mean": 16.666,
+                "min": 12.9,
+                "max": 20.5,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.17
+              },
+              "cpuFrameMs": {
+                "p50": 0.7,
+                "p95": 2,
+                "mean": 0.863,
+                "min": 0.4,
+                "max": 6.2,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.6,
+                "p95": 1,
+                "mean": 0.672,
+                "min": 0.4,
+                "max": 3.8,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.4,
+                "p95": 0.7,
+                "mean": 0.455,
+                "min": 0.2,
+                "max": 2.8,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          }
+        ]
+      },
+      "aggregate": {
+        "virtual": {
+          "rafP50": {
+            "values": [
+              16.7,
+              16.7,
+              16.7
+            ],
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.7
+          },
+          "rafP95": {
+            "values": [
+              16.8,
+              16.8,
+              16.8
+            ],
+            "median": 16.8,
+            "min": 16.8,
+            "max": 16.8
+          },
+          "fpsP50": {
+            "values": [
+              59.88,
+              59.88,
+              59.88
+            ],
+            "median": 59.88,
+            "min": 59.88,
+            "max": 59.88
+          },
+          "gpuP50": {
+            "values": [
+              1.424,
+              0.832,
+              0.82
+            ],
+            "median": 0.832,
+            "min": 0.82,
+            "max": 1.424
+          },
+          "gpuP95": {
+            "values": [
+              3.297,
+              3.407,
+              3.198
+            ],
+            "median": 3.297,
+            "min": 3.198,
+            "max": 3.407
+          },
+          "gpuFpsP50": {
+            "values": [
+              702.25,
+              1201.92,
+              1219.51
+            ],
+            "median": 1201.92,
+            "min": 702.25,
+            "max": 1219.51
+          },
+          "cpuFrameP50": {
+            "values": [
+              0.8,
+              0.8,
+              0.8
+            ],
+            "median": 0.8,
+            "min": 0.8,
+            "max": 0.8
+          },
+          "cpuFrameP95": {
+            "values": [
+              2,
+              2.1,
+              2.1
+            ],
+            "median": 2.1,
+            "min": 2,
+            "max": 2.1
+          },
+          "submitP50": {
+            "values": [
+              0.6,
+              0.6,
+              0.6
+            ],
+            "median": 0.6,
+            "min": 0.6,
+            "max": 0.6
+          }
+        },
+        "static": {
+          "rafP50": {
+            "values": [
+              16.7,
+              16.7,
+              16.7
+            ],
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.7
+          },
+          "rafP95": {
+            "values": [
+              16.9,
+              16.9,
+              16.9
+            ],
+            "median": 16.9,
+            "min": 16.9,
+            "max": 16.9
+          },
+          "fpsP50": {
+            "values": [
+              59.88,
+              59.88,
+              59.88
+            ],
+            "median": 59.88,
+            "min": 59.88,
+            "max": 59.88
+          },
+          "cpuFrameP50": {
+            "values": [
+              0.6,
+              0.6,
+              0.7
+            ],
+            "median": 0.6,
+            "min": 0.6,
+            "max": 0.7
+          },
+          "cpuFrameP95": {
+            "values": [
+              2,
+              2,
+              2
+            ],
+            "median": 2,
+            "min": 2,
+            "max": 2
+          },
+          "submitP50": {
+            "values": [
+              0.4,
+              0.4,
+              0.4
+            ],
+            "median": 0.4,
+            "min": 0.4,
+            "max": 0.4
+          }
+        }
+      }
+    },
+    "B": {
+      "view": "B",
+      "label": "closeup",
+      "camera": {
+        "view": "B",
+        "bookmark": {
+          "id": "B",
+          "label": "B 近景（细簇）",
+          "description": "近景（0.27× 半径，细簇/高 LOD）",
+          "theta": 0.65,
+          "phi": 1.24,
+          "radiusRadii": 0.27
+        },
+        "theta": 0.65,
+        "phi": 1.24,
+        "radius": 3.7800000000000002,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ],
+        "position": {
+          "x": 2.2454426479614615,
+          "y": 3.043454924088792,
+          "z": 2.8292326948759365
+        },
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "aspect": 1.7142857142857142,
+        "modelScale": 1,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "clientWidth": 1440,
+          "clientHeight": 840,
+          "dpr": 1
+        }
+      },
+      "gpuStats": {
+        "bucketCounts": [
+          748,
+          443,
+          6129,
+          7308
+        ],
+        "selectedClusters": 14628,
+        "selectedClustersSum": 14628,
+        "visibleTriangles": 1596747,
+        "frustumCulled": 34435,
+        "backfaceCulled": 3889,
+        "parentGateCulled": 118428,
+        "ownFinerCulled": 55063,
+        "lodHistogram": [
+          1711,
+          9219,
+          3698,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          748,
+          0,
+          0,
+          0,
+          252,
+          443,
+          0,
+          512,
+          0,
+          336,
+          6129,
+          0,
+          1024,
+          0,
+          384,
+          7308,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.9354009618314543
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 14628,
+        "cpuSelected": 14628,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 2212,
+        "cpu": {
+          "bucketCounts": [
+            748,
+            443,
+            6129,
+            7308
+          ],
+          "selectedClusters": 14628,
+          "visibleTriangles": 1596747,
+          "frustumCulled": 34435,
+          "backfaceCulled": 3889,
+          "parentGateCulled": 118428,
+          "ownFinerCulled": 55063,
+          "lodHistogram": [
+            1711,
+            9219,
+            3698,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            748,
+            443,
+            6129,
+            7308
+          ],
+          "selectedClusters": 14628,
+          "selectedClustersSum": 14628,
+          "visibleTriangles": 1596747,
+          "frustumCulled": 34435,
+          "backfaceCulled": 3889,
+          "parentGateCulled": 118428,
+          "ownFinerCulled": 55063,
+          "lodHistogram": [
+            1711,
+            9219,
+            3698,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            748,
+            0,
+            0,
+            0,
+            252,
+            443,
+            0,
+            512,
+            0,
+            336,
+            6129,
+            0,
+            1024,
+            0,
+            384,
+            7308,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9354009618314543
+        },
+        "gpuIndirectBucketCounts": [
+          748,
+          443,
+          6129,
+          7308
+        ]
+      },
+      "runs": {
+        "virtual": [
+          {
+            "view": "B",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5029.4,
+            "startedAt": "2026-12-16T14:56:29.000Z",
+            "camera": {
+              "view": "B",
+              "bookmark": {
+                "id": "B",
+                "label": "B 近景（细簇）",
+                "description": "近景（0.27× 半径，细簇/高 LOD）",
+                "theta": 0.65,
+                "phi": 1.24,
+                "radiusRadii": 0.27
+              },
+              "theta": 0.65,
+              "phi": 1.24,
+              "radius": 3.7800000000000002,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 2.2454426479614615,
+                "y": 3.043454924088792,
+                "z": 2.8292326948759365
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.778,
+                "min": 14.4,
+                "max": 44.2,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.8,
+                "p95": 2.1,
+                "mean": 0.988,
+                "min": 0.6,
+                "max": 4.6,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.8,
+                "p95": 1.1,
+                "mean": 0.819,
+                "min": 0.6,
+                "max": 3.2,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.8,
+                "mean": 0.636,
+                "min": 0.4,
+                "max": 2.4,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 1.838,
+                "p95": 3.14,
+                "mean": 1.581,
+                "min": 0.528,
+                "max": 4.687,
+                "count": 299,
+                "available": true,
+                "gpuFpsP50": 544.07,
+                "gpuFpsP95": 318.47,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                748,
+                443,
+                6129,
+                7308
+              ],
+              "selectedClusters": 14628,
+              "selectedClustersSum": 14628,
+              "visibleTriangles": 1596747,
+              "frustumCulled": 34435,
+              "backfaceCulled": 3889,
+              "parentGateCulled": 118428,
+              "ownFinerCulled": 55063,
+              "lodHistogram": [
+                1711,
+                9219,
+                3698,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                748,
+                0,
+                0,
+                0,
+                252,
+                443,
+                0,
+                512,
+                0,
+                336,
+                6129,
+                0,
+                1024,
+                0,
+                384,
+                7308,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9354009618314543
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "B",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4997.4,
+            "startedAt": "2026-12-16T14:56:35.180Z",
+            "camera": {
+              "view": "B",
+              "bookmark": {
+                "id": "B",
+                "label": "B 近景（细簇）",
+                "description": "近景（0.27× 半径，细簇/高 LOD）",
+                "theta": 0.65,
+                "phi": 1.24,
+                "radiusRadii": 0.27
+              },
+              "theta": 0.65,
+              "phi": 1.24,
+              "radius": 3.7800000000000002,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 2.2454426479614615,
+                "y": 3.043454924088792,
+                "z": 2.8292326948759365
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.9,
+                "mean": 16.667,
+                "min": 15.5,
+                "max": 17.7,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.17
+              },
+              "cpuFrameMs": {
+                "p50": 0.7,
+                "p95": 2,
+                "mean": 0.924,
+                "min": 0.6,
+                "max": 3,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.7,
+                "p95": 1,
+                "mean": 0.765,
+                "min": 0.6,
+                "max": 2.9,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.7,
+                "mean": 0.6,
+                "min": 0.4,
+                "max": 2.3,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0.57,
+                "p95": 2.946,
+                "mean": 1.107,
+                "min": 0.549,
+                "max": 3.636,
+                "count": 300,
+                "available": true,
+                "gpuFpsP50": 1754.39,
+                "gpuFpsP95": 339.44,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                748,
+                443,
+                6129,
+                7308
+              ],
+              "selectedClusters": 14628,
+              "selectedClustersSum": 14628,
+              "visibleTriangles": 1596747,
+              "frustumCulled": 34435,
+              "backfaceCulled": 3889,
+              "parentGateCulled": 118428,
+              "ownFinerCulled": 55063,
+              "lodHistogram": [
+                1711,
+                9219,
+                3698,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                748,
+                0,
+                0,
+                0,
+                252,
+                443,
+                0,
+                512,
+                0,
+                336,
+                6129,
+                0,
+                1024,
+                0,
+                384,
+                7308,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9354009618314543
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "B",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5075.6,
+            "startedAt": "2026-12-16T14:56:41.452Z",
+            "camera": {
+              "view": "B",
+              "bookmark": {
+                "id": "B",
+                "label": "B 近景（细簇）",
+                "description": "近景（0.27× 半径，细簇/高 LOD）",
+                "theta": 0.65,
+                "phi": 1.24,
+                "radiusRadii": 0.27
+              },
+              "theta": 0.65,
+              "phi": 1.24,
+              "radius": 3.7800000000000002,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 2.2454426479614615,
+                "y": 3.043454924088792,
+                "z": 2.8292326948759365
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.9,
+                "mean": 16.945,
+                "min": 15.9,
+                "max": 58.8,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.17
+              },
+              "cpuFrameMs": {
+                "p50": 0.7,
+                "p95": 2,
+                "mean": 0.957,
+                "min": 0.6,
+                "max": 3.7,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.7,
+                "p95": 0.9,
+                "mean": 0.794,
+                "min": 0.5,
+                "max": 3.7,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.7,
+                "mean": 0.625,
+                "min": 0.4,
+                "max": 3.6,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0.571,
+                "p95": 2.905,
+                "mean": 1.036,
+                "min": 0.563,
+                "max": 3.592,
+                "count": 298,
+                "available": true,
+                "gpuFpsP50": 1751.31,
+                "gpuFpsP95": 344.23,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                748,
+                443,
+                6129,
+                7308
+              ],
+              "selectedClusters": 14628,
+              "selectedClustersSum": 14628,
+              "visibleTriangles": 1596747,
+              "frustumCulled": 34435,
+              "backfaceCulled": 3889,
+              "parentGateCulled": 118428,
+              "ownFinerCulled": 55063,
+              "lodHistogram": [
+                1711,
+                9219,
+                3698,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                748,
+                0,
+                0,
+                0,
+                252,
+                443,
+                0,
+                512,
+                0,
+                336,
+                6129,
+                0,
+                1024,
+                0,
+                384,
+                7308,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9354009618314543
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          }
+        ],
+        "static": [
+          {
+            "view": "B",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4996.4,
+            "startedAt": "2026-12-16T14:56:48.245Z",
+            "camera": {
+              "view": "B",
+              "bookmark": {
+                "id": "B",
+                "label": "B 近景（细簇）",
+                "description": "近景（0.27× 半径，细簇/高 LOD）",
+                "theta": 0.65,
+                "phi": 1.24,
+                "radiusRadii": 0.27
+              },
+              "theta": 0.65,
+              "phi": 1.24,
+              "radius": 3.7800000000000002,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 2.2454426479614615,
+                "y": 3.043454924088792,
+                "z": 2.8292326948759365
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.9,
+                "mean": 16.667,
+                "min": 12.7,
+                "max": 21.9,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.17
+              },
+              "cpuFrameMs": {
+                "p50": 0.5,
+                "p95": 1.8,
+                "mean": 0.722,
+                "min": 0.4,
+                "max": 4.7,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.5,
+                "p95": 0.8,
+                "mean": 0.546,
+                "min": 0.4,
+                "max": 2.2,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.3,
+                "p95": 0.5,
+                "mean": 0.371,
+                "min": 0.2,
+                "max": 1.4,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "B",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5061.8,
+            "startedAt": "2026-12-16T14:56:54.479Z",
+            "camera": {
+              "view": "B",
+              "bookmark": {
+                "id": "B",
+                "label": "B 近景（细簇）",
+                "description": "近景（0.27× 半径，细簇/高 LOD）",
+                "theta": 0.65,
+                "phi": 1.24,
+                "radiusRadii": 0.27
+              },
+              "theta": 0.65,
+              "phi": 1.24,
+              "radius": 3.7800000000000002,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 2.2454426479614615,
+                "y": 3.043454924088792,
+                "z": 2.8292326948759365
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.9,
+                "mean": 16.889,
+                "min": 16.1,
+                "max": 58.2,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.17
+              },
+              "cpuFrameMs": {
+                "p50": 0.5,
+                "p95": 1.7,
+                "mean": 0.663,
+                "min": 0.3,
+                "max": 4.9,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.5,
+                "p95": 0.6,
+                "mean": 0.495,
+                "min": 0.3,
+                "max": 1.9,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.3,
+                "p95": 0.4,
+                "mean": 0.341,
+                "min": 0.2,
+                "max": 1.2,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "B",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5044.7,
+            "startedAt": "2026-12-16T14:57:00.696Z",
+            "camera": {
+              "view": "B",
+              "bookmark": {
+                "id": "B",
+                "label": "B 近景（细簇）",
+                "description": "近景（0.27× 半径，细簇/高 LOD）",
+                "theta": 0.65,
+                "phi": 1.24,
+                "radiusRadii": 0.27
+              },
+              "theta": 0.65,
+              "phi": 1.24,
+              "radius": 3.7800000000000002,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 2.2454426479614615,
+                "y": 3.043454924088792,
+                "z": 2.8292326948759365
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 17.1,
+                "mean": 16.833,
+                "min": 13.6,
+                "max": 49.8,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 58.48
+              },
+              "cpuFrameMs": {
+                "p50": 0.5,
+                "p95": 1.8,
+                "mean": 0.751,
+                "min": 0.3,
+                "max": 2.4,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.5,
+                "p95": 0.8,
+                "mean": 0.587,
+                "min": 0.3,
+                "max": 2.4,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.4,
+                "p95": 0.6,
+                "mean": 0.41,
+                "min": 0.2,
+                "max": 1.9,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          }
+        ]
+      },
+      "aggregate": {
+        "virtual": {
+          "rafP50": {
+            "values": [
+              16.7,
+              16.7,
+              16.7
+            ],
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.7
+          },
+          "rafP95": {
+            "values": [
+              16.8,
+              16.9,
+              16.9
+            ],
+            "median": 16.9,
+            "min": 16.8,
+            "max": 16.9
+          },
+          "fpsP50": {
+            "values": [
+              59.88,
+              59.88,
+              59.88
+            ],
+            "median": 59.88,
+            "min": 59.88,
+            "max": 59.88
+          },
+          "gpuP50": {
+            "values": [
+              1.838,
+              0.57,
+              0.571
+            ],
+            "median": 0.571,
+            "min": 0.57,
+            "max": 1.838
+          },
+          "gpuP95": {
+            "values": [
+              3.14,
+              2.946,
+              2.905
+            ],
+            "median": 2.946,
+            "min": 2.905,
+            "max": 3.14
+          },
+          "gpuFpsP50": {
+            "values": [
+              544.07,
+              1754.39,
+              1751.31
+            ],
+            "median": 1751.31,
+            "min": 544.07,
+            "max": 1754.39
+          },
+          "cpuFrameP50": {
+            "values": [
+              0.8,
+              0.7,
+              0.7
+            ],
+            "median": 0.7,
+            "min": 0.7,
+            "max": 0.8
+          },
+          "cpuFrameP95": {
+            "values": [
+              2.1,
+              2,
+              2
+            ],
+            "median": 2,
+            "min": 2,
+            "max": 2.1
+          },
+          "submitP50": {
+            "values": [
+              0.6,
+              0.6,
+              0.6
+            ],
+            "median": 0.6,
+            "min": 0.6,
+            "max": 0.6
+          }
+        },
+        "static": {
+          "rafP50": {
+            "values": [
+              16.7,
+              16.7,
+              16.7
+            ],
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.7
+          },
+          "rafP95": {
+            "values": [
+              16.9,
+              16.9,
+              17.1
+            ],
+            "median": 16.9,
+            "min": 16.9,
+            "max": 17.1
+          },
+          "fpsP50": {
+            "values": [
+              59.88,
+              59.88,
+              59.88
+            ],
+            "median": 59.88,
+            "min": 59.88,
+            "max": 59.88
+          },
+          "cpuFrameP50": {
+            "values": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "median": 0.5,
+            "min": 0.5,
+            "max": 0.5
+          },
+          "cpuFrameP95": {
+            "values": [
+              1.8,
+              1.7,
+              1.8
+            ],
+            "median": 1.8,
+            "min": 1.7,
+            "max": 1.8
+          },
+          "submitP50": {
+            "values": [
+              0.3,
+              0.3,
+              0.4
+            ],
+            "median": 0.3,
+            "min": 0.3,
+            "max": 0.4
+          }
+        }
+      }
+    },
+    "C": {
+      "view": "C",
+      "label": "far",
+      "camera": {
+        "view": "C",
+        "bookmark": {
+          "id": "C",
+          "label": "C 远景（粗簇）",
+          "description": "远景（2.35× 半径，粗簇/低 LOD）",
+          "theta": 0.65,
+          "phi": 1.08,
+          "radiusRadii": 2.35
+        },
+        "theta": 0.65,
+        "phi": 1.08,
+        "radius": 32.9,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ],
+        "position": {
+          "x": 17.642200800022778,
+          "y": 17.322428150226262,
+          "z": 23.082677912513926
+        },
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "aspect": 1.7142857142857142,
+        "modelScale": 1,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "clientWidth": 1440,
+          "clientHeight": 840,
+          "dpr": 1
+        }
+      },
+      "gpuStats": {
+        "bucketCounts": [
+          655,
+          463,
+          5203,
+          3071
+        ],
+        "selectedClusters": 9392,
+        "selectedClustersSum": 9392,
+        "visibleTriangles": 965639,
+        "frustumCulled": 0,
+        "backfaceCulled": 361,
+        "parentGateCulled": 206864,
+        "ownFinerCulled": 9826,
+        "lodHistogram": [
+          0,
+          0,
+          168,
+          5322,
+          3211,
+          691,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          655,
+          0,
+          0,
+          0,
+          252,
+          463,
+          0,
+          512,
+          0,
+          336,
+          5203,
+          0,
+          1024,
+          0,
+          384,
+          3071,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.9585237786109528
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 9392,
+        "cpuSelected": 9392,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 1193,
+        "cpu": {
+          "bucketCounts": [
+            655,
+            463,
+            5203,
+            3071
+          ],
+          "selectedClusters": 9392,
+          "visibleTriangles": 965639,
+          "frustumCulled": 0,
+          "backfaceCulled": 361,
+          "parentGateCulled": 206864,
+          "ownFinerCulled": 9826,
+          "lodHistogram": [
+            0,
+            0,
+            168,
+            5322,
+            3211,
+            691,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            655,
+            463,
+            5203,
+            3071
+          ],
+          "selectedClusters": 9392,
+          "selectedClustersSum": 9392,
+          "visibleTriangles": 965639,
+          "frustumCulled": 0,
+          "backfaceCulled": 361,
+          "parentGateCulled": 206864,
+          "ownFinerCulled": 9826,
+          "lodHistogram": [
+            0,
+            0,
+            168,
+            5322,
+            3211,
+            691,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            655,
+            0,
+            0,
+            0,
+            252,
+            463,
+            0,
+            512,
+            0,
+            336,
+            5203,
+            0,
+            1024,
+            0,
+            384,
+            3071,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9585237786109528
+        },
+        "gpuIndirectBucketCounts": [
+          655,
+          463,
+          5203,
+          3071
+        ]
+      },
+      "runs": {
+        "virtual": [
+          {
+            "view": "C",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4998.5,
+            "startedAt": "2026-12-16T14:57:07.868Z",
+            "camera": {
+              "view": "C",
+              "bookmark": {
+                "id": "C",
+                "label": "C 远景（粗簇）",
+                "description": "远景（2.35× 半径，粗簇/低 LOD）",
+                "theta": 0.65,
+                "phi": 1.08,
+                "radiusRadii": 2.35
+              },
+              "theta": 0.65,
+              "phi": 1.08,
+              "radius": 32.9,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 17.642200800022778,
+                "y": 17.322428150226262,
+                "z": 23.082677912513926
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.667,
+                "min": 16.1,
+                "max": 17.2,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.8,
+                "p95": 2.2,
+                "mean": 1.012,
+                "min": 0.5,
+                "max": 4.3,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.8,
+                "p95": 1.3,
+                "mean": 0.837,
+                "min": 0.5,
+                "max": 2.6,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 1,
+                "mean": 0.652,
+                "min": 0.4,
+                "max": 2.1,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 2.14,
+                "p95": 2.816,
+                "mean": 2.102,
+                "min": 0.814,
+                "max": 5.159,
+                "count": 300,
+                "available": true,
+                "gpuFpsP50": 467.29,
+                "gpuFpsP95": 355.11,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                655,
+                463,
+                5203,
+                3071
+              ],
+              "selectedClusters": 9392,
+              "selectedClustersSum": 9392,
+              "visibleTriangles": 965639,
+              "frustumCulled": 0,
+              "backfaceCulled": 361,
+              "parentGateCulled": 206864,
+              "ownFinerCulled": 9826,
+              "lodHistogram": [
+                0,
+                0,
+                168,
+                5322,
+                3211,
+                691,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                655,
+                0,
+                0,
+                0,
+                252,
+                463,
+                0,
+                512,
+                0,
+                336,
+                5203,
+                0,
+                1024,
+                0,
+                384,
+                3071,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9585237786109528
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "C",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4996.9,
+            "startedAt": "2026-12-16T14:57:14.051Z",
+            "camera": {
+              "view": "C",
+              "bookmark": {
+                "id": "C",
+                "label": "C 远景（粗簇）",
+                "description": "远景（2.35× 半径，粗簇/低 LOD）",
+                "theta": 0.65,
+                "phi": 1.08,
+                "radiusRadii": 2.35
+              },
+              "theta": 0.65,
+              "phi": 1.08,
+              "radius": 32.9,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 17.642200800022778,
+                "y": 17.322428150226262,
+                "z": 23.082677912513926
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.667,
+                "min": 16.4,
+                "max": 16.9,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.8,
+                "p95": 2,
+                "mean": 0.932,
+                "min": 0.6,
+                "max": 3.2,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.7,
+                "p95": 1,
+                "mean": 0.757,
+                "min": 0.6,
+                "max": 3.2,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.8,
+                "mean": 0.596,
+                "min": 0.4,
+                "max": 3,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0.217,
+                "p95": 1.622,
+                "mean": 0.444,
+                "min": 0.216,
+                "max": 2.73,
+                "count": 300,
+                "available": true,
+                "gpuFpsP50": 4608.29,
+                "gpuFpsP95": 616.52,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                655,
+                463,
+                5203,
+                3071
+              ],
+              "selectedClusters": 9392,
+              "selectedClustersSum": 9392,
+              "visibleTriangles": 965639,
+              "frustumCulled": 0,
+              "backfaceCulled": 361,
+              "parentGateCulled": 206864,
+              "ownFinerCulled": 9826,
+              "lodHistogram": [
+                0,
+                0,
+                168,
+                5322,
+                3211,
+                691,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                655,
+                0,
+                0,
+                0,
+                252,
+                463,
+                0,
+                512,
+                0,
+                336,
+                5203,
+                0,
+                1024,
+                0,
+                384,
+                3071,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9585237786109528
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "C",
+            "mode": "virtual",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5013.1,
+            "startedAt": "2026-12-16T14:57:20.247Z",
+            "camera": {
+              "view": "C",
+              "bookmark": {
+                "id": "C",
+                "label": "C 远景（粗簇）",
+                "description": "远景（2.35× 半径，粗簇/低 LOD）",
+                "theta": 0.65,
+                "phi": 1.08,
+                "radiusRadii": 2.35
+              },
+              "theta": 0.65,
+              "phi": 1.08,
+              "radius": 32.9,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 17.642200800022778,
+                "y": 17.322428150226262,
+                "z": 23.082677912513926
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.722,
+                "min": 16.4,
+                "max": 29.5,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.8,
+                "p95": 2,
+                "mean": 0.939,
+                "min": 0.5,
+                "max": 2.7,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.7,
+                "p95": 1,
+                "mean": 0.769,
+                "min": 0.5,
+                "max": 2.4,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.6,
+                "p95": 0.8,
+                "mean": 0.609,
+                "min": 0.4,
+                "max": 2.2,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0.217,
+                "p95": 1.839,
+                "mean": 0.751,
+                "min": 0.216,
+                "max": 2.64,
+                "count": 300,
+                "available": true,
+                "gpuFpsP50": 4608.29,
+                "gpuFpsP95": 543.77,
+                "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+              }
+            },
+            "gpuStats": {
+              "bucketCounts": [
+                655,
+                463,
+                5203,
+                3071
+              ],
+              "selectedClusters": 9392,
+              "selectedClustersSum": 9392,
+              "visibleTriangles": 965639,
+              "frustumCulled": 0,
+              "backfaceCulled": 361,
+              "parentGateCulled": 206864,
+              "ownFinerCulled": 9826,
+              "lodHistogram": [
+                0,
+                0,
+                168,
+                5322,
+                3211,
+                691,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "indirectArgs": [
+                144,
+                655,
+                0,
+                0,
+                0,
+                252,
+                463,
+                0,
+                512,
+                0,
+                336,
+                5203,
+                0,
+                1024,
+                0,
+                384,
+                3071,
+                0,
+                1536,
+                0
+              ],
+              "cullRate": 0.9585237786109528
+            },
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          }
+        ],
+        "static": [
+          {
+            "view": "C",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4995.2,
+            "startedAt": "2026-12-16T14:57:26.660Z",
+            "camera": {
+              "view": "C",
+              "bookmark": {
+                "id": "C",
+                "label": "C 远景（粗簇）",
+                "description": "远景（2.35× 半径，粗簇/低 LOD）",
+                "theta": 0.65,
+                "phi": 1.08,
+                "radiusRadii": 2.35
+              },
+              "theta": 0.65,
+              "phi": 1.08,
+              "radius": 32.9,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 17.642200800022778,
+                "y": 17.322428150226262,
+                "z": 23.082677912513926
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.666,
+                "min": 16.3,
+                "max": 17,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.5,
+                "p95": 1.7,
+                "mean": 0.651,
+                "min": 0.3,
+                "max": 2.5,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.5,
+                "p95": 0.6,
+                "mean": 0.492,
+                "min": 0.3,
+                "max": 0.8,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.3,
+                "p95": 0.4,
+                "mean": 0.331,
+                "min": 0.2,
+                "max": 0.6,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "C",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 5046.3,
+            "startedAt": "2026-12-16T14:57:32.876Z",
+            "camera": {
+              "view": "C",
+              "bookmark": {
+                "id": "C",
+                "label": "C 远景（粗簇）",
+                "description": "远景（2.35× 半径，粗簇/低 LOD）",
+                "theta": 0.65,
+                "phi": 1.08,
+                "radiusRadii": 2.35
+              },
+              "theta": 0.65,
+              "phi": 1.08,
+              "radius": 32.9,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 17.642200800022778,
+                "y": 17.322428150226262,
+                "z": 23.082677912513926
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.833,
+                "min": 11.5,
+                "max": 61.3,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.6,
+                "p95": 1.9,
+                "mean": 0.789,
+                "min": 0.4,
+                "max": 3.2,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.5,
+                "p95": 1.1,
+                "mean": 0.61,
+                "min": 0.4,
+                "max": 2.2,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.4,
+                "p95": 0.7,
+                "mean": 0.417,
+                "min": 0.2,
+                "max": 1.5,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          },
+          {
+            "view": "C",
+            "mode": "static",
+            "warmupFrames": 60,
+            "sampleFrames": 300,
+            "renderedDuringWarmup": 62,
+            "renderedDuringSample": 300,
+            "submitDelta": 300,
+            "durationMs": 4995.2,
+            "startedAt": "2026-12-16T14:57:39.046Z",
+            "camera": {
+              "view": "C",
+              "bookmark": {
+                "id": "C",
+                "label": "C 远景（粗簇）",
+                "description": "远景（2.35× 半径，粗簇/低 LOD）",
+                "theta": 0.65,
+                "phi": 1.08,
+                "radiusRadii": 2.35
+              },
+              "theta": 0.65,
+              "phi": 1.08,
+              "radius": 32.9,
+              "target": [
+                0.08186280727386475,
+                1.8157249689102173,
+                -0.016817450523376465
+              ],
+              "position": {
+                "x": 17.642200800022778,
+                "y": 17.322428150226262,
+                "z": 23.082677912513926
+              },
+              "fov": 50,
+              "near": 0.05,
+              "far": 2000,
+              "aspect": 1.7142857142857142,
+              "modelScale": 1,
+              "canvas": {
+                "width": 1440,
+                "height": 840,
+                "clientWidth": 1440,
+                "clientHeight": 840,
+                "dpr": 1
+              }
+            },
+            "summary": {
+              "rafMs": {
+                "p50": 16.7,
+                "p95": 16.8,
+                "mean": 16.666,
+                "min": 14.3,
+                "max": 19,
+                "count": 300,
+                "fpsP50": 59.88,
+                "fpsP95": 59.52
+              },
+              "cpuFrameMs": {
+                "p50": 0.5,
+                "p95": 1.7,
+                "mean": 0.66,
+                "min": 0.3,
+                "max": 2.3,
+                "count": 300
+              },
+              "renderCpuMs": {
+                "p50": 0.5,
+                "p95": 0.6,
+                "mean": 0.499,
+                "min": 0.3,
+                "max": 0.8,
+                "count": 300
+              },
+              "submitMs": {
+                "p50": 0.3,
+                "p95": 0.5,
+                "mean": 0.339,
+                "min": 0.2,
+                "max": 0.6,
+                "count": 300
+              },
+              "gpuMs": {
+                "p50": 0,
+                "p95": 0,
+                "mean": 0,
+                "min": 0,
+                "max": 0,
+                "count": 0,
+                "available": false,
+                "gpuFpsP50": 0,
+                "gpuFpsP95": 0,
+                "note": "N/A：采样窗口内无 timestamp 结果（samples=0）"
+              }
+            },
+            "gpuStats": null,
+            "statistics": {
+              "method": "rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）",
+              "warmupFrames": 60,
+              "sampleFrames": 300,
+              "percentile": "nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）",
+              "gpuTimestampScope": "runtime TimestampQuery 仅挂在 VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；timestamp-query 可用时才采集",
+              "continuousRender": "采样期间 continuousRender=true：每帧递增 scene.revision（运行时 uniform computed 依赖）并刷新相机对象以强制按需呈现逐帧提交；相机参数/画面保持不变"
+            }
+          }
+        ]
+      },
+      "aggregate": {
+        "virtual": {
+          "rafP50": {
+            "values": [
+              16.7,
+              16.7,
+              16.7
+            ],
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.7
+          },
+          "rafP95": {
+            "values": [
+              16.8,
+              16.8,
+              16.8
+            ],
+            "median": 16.8,
+            "min": 16.8,
+            "max": 16.8
+          },
+          "fpsP50": {
+            "values": [
+              59.88,
+              59.88,
+              59.88
+            ],
+            "median": 59.88,
+            "min": 59.88,
+            "max": 59.88
+          },
+          "gpuP50": {
+            "values": [
+              2.14,
+              0.217,
+              0.217
+            ],
+            "median": 0.217,
+            "min": 0.217,
+            "max": 2.14
+          },
+          "gpuP95": {
+            "values": [
+              2.816,
+              1.622,
+              1.839
+            ],
+            "median": 1.839,
+            "min": 1.622,
+            "max": 2.816
+          },
+          "gpuFpsP50": {
+            "values": [
+              467.29,
+              4608.29,
+              4608.29
+            ],
+            "median": 4608.29,
+            "min": 467.29,
+            "max": 4608.29
+          },
+          "cpuFrameP50": {
+            "values": [
+              0.8,
+              0.8,
+              0.8
+            ],
+            "median": 0.8,
+            "min": 0.8,
+            "max": 0.8
+          },
+          "cpuFrameP95": {
+            "values": [
+              2.2,
+              2,
+              2
+            ],
+            "median": 2,
+            "min": 2,
+            "max": 2.2
+          },
+          "submitP50": {
+            "values": [
+              0.6,
+              0.6,
+              0.6
+            ],
+            "median": 0.6,
+            "min": 0.6,
+            "max": 0.6
+          }
+        },
+        "static": {
+          "rafP50": {
+            "values": [
+              16.7,
+              16.7,
+              16.7
+            ],
+            "median": 16.7,
+            "min": 16.7,
+            "max": 16.7
+          },
+          "rafP95": {
+            "values": [
+              16.8,
+              16.8,
+              16.8
+            ],
+            "median": 16.8,
+            "min": 16.8,
+            "max": 16.8
+          },
+          "fpsP50": {
+            "values": [
+              59.88,
+              59.88,
+              59.88
+            ],
+            "median": 59.88,
+            "min": 59.88,
+            "max": 59.88
+          },
+          "cpuFrameP50": {
+            "values": [
+              0.5,
+              0.6,
+              0.5
+            ],
+            "median": 0.5,
+            "min": 0.5,
+            "max": 0.6
+          },
+          "cpuFrameP95": {
+            "values": [
+              1.7,
+              1.9,
+              1.7
+            ],
+            "median": 1.7,
+            "min": 1.7,
+            "max": 1.9
+          },
+          "submitP50": {
+            "values": [
+              0.3,
+              0.4,
+              0.3
+            ],
+            "median": 0.3,
+            "min": 0.3,
+            "max": 0.4
+          }
+        }
+      }
+    }
+  },
+  "comparisons": {
+    "vs-static-A": {
+      "file": "1056-07-vs-static-view-a.png",
+      "left": "feng3d 虚拟几何（cluster DAG + compute 选层）",
+      "right": "feng3d 静态网格基线（ForwardRenderer，LOD0）",
+      "sameCamera": {
+        "view": "A",
+        "bookmark": {
+          "id": "A",
+          "label": "A 全貌（默认）",
+          "description": "默认视角（模型全貌）",
+          "theta": 0.65,
+          "phi": 1.18,
+          "radiusRadii": 1
+        },
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ],
+        "position": {
+          "x": 7.9156886584698505,
+          "y": 7.148672510046564,
+          "z": 10.288076680743636
+        },
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "aspect": 1.7142857142857142,
+        "modelScale": 1,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "clientWidth": 1440,
+          "clientHeight": 840,
+          "dpr": 1
+        }
+      },
+      "compare": {
+        "width": 1440,
+        "height": 840,
+        "diffPixels": 26751,
+        "diffRatio": 0.0221,
+        "strongDiff": 1169,
+        "meanAbsDiff": 0.61,
+        "aCovered": 162613,
+        "bCovered": 162658,
+        "bothCovered": 162597,
+        "coverageIou": 0.9995
+      }
+    },
+    "vs-static-B": {
+      "file": "1056-07-vs-static-view-b.png",
+      "left": "feng3d 虚拟几何（cluster DAG + compute 选层）",
+      "right": "feng3d 静态网格基线（ForwardRenderer，LOD0）",
+      "sameCamera": {
+        "view": "B",
+        "bookmark": {
+          "id": "B",
+          "label": "B 近景（细簇）",
+          "description": "近景（0.27× 半径，细簇/高 LOD）",
+          "theta": 0.65,
+          "phi": 1.24,
+          "radiusRadii": 0.27
+        },
+        "theta": 0.65,
+        "phi": 1.24,
+        "radius": 3.7800000000000002,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ],
+        "position": {
+          "x": 2.2454426479614615,
+          "y": 3.043454924088792,
+          "z": 2.8292326948759365
+        },
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "aspect": 1.7142857142857142,
+        "modelScale": 1,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "clientWidth": 1440,
+          "clientHeight": 840,
+          "dpr": 1
+        }
+      },
+      "compare": {
+        "width": 1440,
+        "height": 840,
+        "diffPixels": 23024,
+        "diffRatio": 0.019,
+        "strongDiff": 389,
+        "meanAbsDiff": 0.88,
+        "aCovered": 1209600,
+        "bCovered": 1209600,
+        "bothCovered": 1209600,
+        "coverageIou": 1
+      }
+    },
+    "vs-static-C": {
+      "file": "1056-07-vs-static-view-c.png",
+      "left": "feng3d 虚拟几何（cluster DAG + compute 选层）",
+      "right": "feng3d 静态网格基线（ForwardRenderer，LOD0）",
+      "sameCamera": {
+        "view": "C",
+        "bookmark": {
+          "id": "C",
+          "label": "C 远景（粗簇）",
+          "description": "远景（2.35× 半径，粗簇/低 LOD）",
+          "theta": 0.65,
+          "phi": 1.08,
+          "radiusRadii": 2.35
+        },
+        "theta": 0.65,
+        "phi": 1.08,
+        "radius": 32.9,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ],
+        "position": {
+          "x": 17.642200800022778,
+          "y": 17.322428150226262,
+          "z": 23.082677912513926
+        },
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "aspect": 1.7142857142857142,
+        "modelScale": 1,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "clientWidth": 1440,
+          "clientHeight": 840,
+          "dpr": 1
+        }
+      },
+      "compare": {
+        "width": 1440,
+        "height": 840,
+        "diffPixels": 8291,
+        "diffRatio": 0.0069,
+        "strongDiff": 710,
+        "meanAbsDiff": 0.18,
+        "aCovered": 28388,
+        "bCovered": 28403,
+        "bothCovered": 28385,
+        "coverageIou": 0.9993
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "file": "1056-01-default-hud.png",
+      "meta": "默认 HUD（视角 A 全貌；帧时/显存/加载时间/簇与 LOD 统计/调试开关；1440×840 DPR=1）",
+      "stats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBackgroundPixels": 274154,
+        "nonBackgroundRatio": 0.2266,
+        "brightPixels": 172836,
+        "avgRgbSum": 29.4
+      }
+    },
+    {
+      "file": "1056-02-view-a-overview.png",
+      "meta": "固定视角 A overview（带 HUD；相机参数见 JSON camera：theta/phi/radius/target/fov）",
+      "stats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBackgroundPixels": 274150,
+        "nonBackgroundRatio": 0.2266,
+        "brightPixels": 172832,
+        "avgRgbSum": 29.4
+      }
+    },
+    {
+      "file": "1056-08-debug-lod.png",
+      "meta": "调试视图 lod（视角 A 全貌 + HUD；调试开关：着色/簇色/LOD 色/线框/法线/腔体）",
+      "stats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBackgroundPixels": 274249,
+        "nonBackgroundRatio": 0.2267,
+        "brightPixels": 251194,
+        "avgRgbSum": 37.33
+      }
+    },
+    {
+      "file": "1056-08-debug-wireframe.png",
+      "meta": "调试视图 wireframe（视角 A 全貌 + HUD；调试开关：着色/簇色/LOD 色/线框/法线/腔体）",
+      "stats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBackgroundPixels": 223059,
+        "nonBackgroundRatio": 0.1844,
+        "brightPixels": 143174,
+        "avgRgbSum": 28.39
+      }
+    },
+    {
+      "file": "1056-07-vs-static-view-a.png",
+      "meta": "同模型同视角并排（左：feng3d 虚拟几何 / 右：feng3d 静态网格基线 ForwardRenderer；视角 A；同相机/1440×840/DPR1）",
+      "stats": {
+        "width": 2884,
+        "height": 840,
+        "pixels": 2422560,
+        "nonBackgroundPixels": 328631,
+        "nonBackgroundRatio": 0.1357,
+        "brightPixels": 168845,
+        "avgRgbSum": 17.54
+      }
+    },
+    {
+      "file": "1056-03-view-b-closeup.png",
+      "meta": "固定视角 B closeup（带 HUD；相机参数见 JSON camera：theta/phi/radius/target/fov）",
+      "stats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBackgroundPixels": 1161870,
+        "nonBackgroundRatio": 0.9605,
+        "brightPixels": 311032,
+        "avgRgbSum": 49.88
+      }
+    },
+    {
+      "file": "1056-07-vs-static-view-b.png",
+      "meta": "同模型同视角并排（左：feng3d 虚拟几何 / 右：feng3d 静态网格基线 ForwardRenderer；视角 B；同相机/1440×840/DPR1）",
+      "stats": {
+        "width": 2884,
+        "height": 840,
+        "pixels": 2422560,
+        "nonBackgroundPixels": 2422560,
+        "nonBackgroundRatio": 1,
+        "brightPixels": 1115869,
+        "avgRgbSum": 63.68
+      }
+    },
+    {
+      "file": "1056-04-view-c-far.png",
+      "meta": "固定视角 C far（带 HUD；相机参数见 JSON camera：theta/phi/radius/target/fov）",
+      "stats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBackgroundPixels": 139764,
+        "nonBackgroundRatio": 0.1155,
+        "brightPixels": 105024,
+        "avgRgbSum": 23.03
+      }
+    },
+    {
+      "file": "1056-07-vs-static-view-c.png",
+      "meta": "同模型同视角并排（左：feng3d 虚拟几何 / 右：feng3d 静态网格基线 ForwardRenderer；视角 C；同相机/1440×840/DPR1）",
+      "stats": {
+        "width": 2884,
+        "height": 840,
+        "pixels": 2422560,
+        "nonBackgroundPixels": 60151,
+        "nonBackgroundRatio": 0.0248,
+        "brightPixels": 31522,
+        "avgRgbSum": 11.13
+      }
+    },
+    {
+      "file": "1056-06-console-adapter.png",
+      "meta": "Console 0 error + adapter/limits/诊断信息（HUD + 右下诊断面板：adapter/features/device limits/单设备单 submit/0 error）",
+      "stats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBackgroundPixels": 274134,
+        "nonBackgroundRatio": 0.2266,
+        "brightPixels": 172827,
+        "avgRgbSum": 29.4
+      }
+    }
+  ],
+  "diagnostics": {
+    "page": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "adapterInfo": "nvidia / ampere /  / ",
+      "adapterFeatures": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "chromium-experimental-multi-draw-indirect",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "chromium-experimental-sampling-resource-table",
+        "chromium-experimental-timestamp-query-inside-passes",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "clip-distances",
+        "shader-f16",
+        "timestamp-query",
+        "texture-formats-tier2",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "deviceFeatures": [
+        "core-features-and-limits",
+        "bgra8unorm-storage",
+        "timestamp-query"
+      ],
+      "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+      "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+      "singleDevice": true,
+      "submitEntry": "webgpu.submit(viewLogic.submit)"
+    },
+    "playwrightConsoleErrors": [],
+    "playwrightConsoleWarnings": [
+      {
+        "tag": "cold",
+        "type": "warning",
+        "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+      },
+      {
+        "tag": "cold",
+        "type": "warning",
+        "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+      },
+      {
+        "tag": "cache-fill",
+        "type": "warning",
+        "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+      },
+      {
+        "tag": "cache-fill",
+        "type": "warning",
+        "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+      },
+      {
+        "tag": "warm",
+        "type": "warning",
+        "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+      },
+      {
+        "tag": "warm",
+        "type": "warning",
+        "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+      }
+    ],
+    "playwrightPageErrors": [],
+    "requestFailures": [],
+    "consoleEventCount": 15,
+    "finalHud": {
+      "renderedFrames": 6677,
+      "submitCount": 6677,
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "texture-formats-tier1",
+          "bgra8unorm-storage",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "core-features-and-limits",
+          "chromium-experimental-sampling-resource-table",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "clip-distances",
+          "shader-f16",
+          "timestamp-query",
+          "texture-formats-tier2",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+        "singleDevice": true,
+        "submitEntry": "webgpu.submit(viewLogic.submit)"
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "env.not-software-rendering",
+      "pass": true,
+      "detail": "硬件/真实 GPU adapter：nvidia / ampere /  / "
+    },
+    {
+      "id": "asset.10m-plus",
+      "pass": true,
+      "detail": "sourceTriangles=12582912 bytes=154191370 sha256=a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746"
+    },
+    {
+      "id": "view.A.verify",
+      "pass": true,
+      "detail": "gpu=21106 cpu=21106 missing=0 extra=0 conflicts=0"
+    },
+    {
+      "id": "run.A.virtual.1.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.A.virtual.1.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=300 p50=1.424 p95=3.297 ms"
+    },
+    {
+      "id": "run.A.virtual.2.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.A.virtual.2.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=299 p50=0.832 p95=3.407 ms"
+    },
+    {
+      "id": "run.A.virtual.3.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.A.virtual.3.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=299 p50=0.82 p95=3.198 ms"
+    },
+    {
+      "id": "run.A.static.1.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.A.static.2.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.A.static.3.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "compare.A.static",
+      "pass": true,
+      "detail": "iou=0.9995 meanAbsDiff=0.61 vmCovered=162613 baseCovered=162658"
+    },
+    {
+      "id": "view.B.verify",
+      "pass": true,
+      "detail": "gpu=14628 cpu=14628 missing=0 extra=0 conflicts=0"
+    },
+    {
+      "id": "run.B.virtual.1.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.B.virtual.1.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=299 p50=1.838 p95=3.14 ms"
+    },
+    {
+      "id": "run.B.virtual.2.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.B.virtual.2.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=300 p50=0.57 p95=2.946 ms"
+    },
+    {
+      "id": "run.B.virtual.3.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.B.virtual.3.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=298 p50=0.571 p95=2.905 ms"
+    },
+    {
+      "id": "run.B.static.1.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.B.static.2.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.B.static.3.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "compare.B.static",
+      "pass": true,
+      "detail": "iou=1 meanAbsDiff=0.88 vmCovered=1209600 baseCovered=1209600"
+    },
+    {
+      "id": "view.C.verify",
+      "pass": true,
+      "detail": "gpu=9392 cpu=9392 missing=0 extra=0 conflicts=0"
+    },
+    {
+      "id": "run.C.virtual.1.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.C.virtual.1.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=300 p50=2.14 p95=2.816 ms"
+    },
+    {
+      "id": "run.C.virtual.2.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.C.virtual.2.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=300 p50=0.217 p95=1.622 ms"
+    },
+    {
+      "id": "run.C.virtual.3.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.C.virtual.3.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=300 p50=0.217 p95=1.839 ms"
+    },
+    {
+      "id": "run.C.static.1.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.C.static.2.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "run.C.static.3.rendered",
+      "pass": true,
+      "detail": "rendered=300/300 submitDelta=300 warmupRendered=62/60"
+    },
+    {
+      "id": "compare.C.static",
+      "pass": true,
+      "detail": "iou=0.9993 meanAbsDiff=0.18 vmCovered=28388 baseCovered=28403"
+    },
+    {
+      "id": "load.cache-fill.put",
+      "pass": true,
+      "detail": "enabled=true hit=false putMs=497.8 error="
+    },
+    {
+      "id": "load.warm.cache-hit",
+      "pass": true,
+      "detail": "hit=true cacheReadMs=122.4 warmFetchMs=122.4 coldFetchMs=371.9 error="
+    },
+    {
+      "id": "console.zero-errors",
+      "pass": true,
+      "detail": "page console=0 page=0 validation=0 playwrightConsoleErrors=0 playwrightPageErrors=0 warnings=6"
+    }
+  ],
+  "consoleEvents": [
+    {
+      "tag": "cold",
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "tag": "cold",
+      "type": "log",
+      "text": "=== 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}"
+    },
+    {
+      "tag": "cold",
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "tag": "cold",
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "tag": "cold",
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "tag": "cache-fill",
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "tag": "cache-fill",
+      "type": "log",
+      "text": "=== 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}"
+    },
+    {
+      "tag": "cache-fill",
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "tag": "cache-fill",
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "tag": "cache-fill",
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "tag": "warm",
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "tag": "warm",
+      "type": "log",
+      "text": "=== 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}"
+    },
+    {
+      "tag": "warm",
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "tag": "warm",
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "tag": "warm",
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    }
+  ],
+  "pageErrors": [],
+  "requestFailures": []
+}
