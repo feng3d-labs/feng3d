@@ -39,6 +39,14 @@ import { VGC1_MAGIC, parseVgc } from '../format/vgc-format';
 import { decodeAllVgcPages } from '../format/vgc-decode';
 import { buildGeometryBuffers, type VmGeometryBuffers } from '../GPU/page-pool';
 import { COUNTER, getVirtualMeshShaders } from '../shaders/tsl/index';
+import { openVgcStreamingAsset } from '../streaming/streaming-loader';
+import { createStreamingSetup, type StreamingSetupResult } from './VirtualMeshStreamingSetup';
+import type {
+    VirtualMeshStreamingMemoryBreakdown,
+    VirtualMeshStreamingOptions,
+    VirtualMeshStreamingRuntimeHandle,
+    VirtualMeshStreamingStats,
+} from '../data/VirtualMeshStreaming';
 import {
     debugModeToNumber,
     type VirtualMeshDebugMode,
@@ -160,6 +168,8 @@ export interface VirtualMeshMemoryStats
     readonly deviceBufferMemory: number;
     readonly deviceTotalMemory: number;
     readonly bufferCount: number;
+    /** 流式页池内存分项（仅流式模式；静态加载为 undefined） */
+    readonly streaming?: VirtualMeshStreamingMemoryBreakdown;
 }
 
 export interface VirtualMeshRuntime
@@ -167,6 +177,12 @@ export interface VirtualMeshRuntime
     readonly scene: VirtualMeshScene;
     readonly loadStats: VirtualMeshLoadStats;
     readonly baseline: VirtualMeshBaselineGeometry;
+    /** 流式加载运行时句柄（#1059；未启用流式或流式不可用回退静态时为 null） */
+    readonly streaming: VirtualMeshStreamingRuntimeHandle | null;
+    /** 流式加载/回退统计（始终可用；active=false 表示当前为静态路径） */
+    readonly getStreamingStats: () => VirtualMeshStreamingStats;
+    /** 释放流式 Worker/缓存资源（静态路径为无操作；运行时卸载/切换资产时调用） */
+    readonly dispose: () => void;
     /** 首次渲染提交耗时（含 GPU 缓冲首次上传/创建；由示例在首帧提交后写入） */
     uploadSubmitMs: number;
     readonly getGpuTimeMs: () => number | undefined;
@@ -193,6 +209,12 @@ export interface CreateVirtualMeshRuntimeOptions
      * 或由 M2 #1059 的流式/Worker 加载器注入；返回值需含原始 ArrayBuffer 与 fetch 分项耗时（ms）。
      */
     readonly fetchAsset?: VirtualMeshAssetFetcher;
+    /**
+     * #1059 流式加载配置：`true` 使用默认配置；对象为细粒度选项；未提供/false = 非流式静态加载。
+     * VGC1 资产自动启用 HTTP Range 分片 + Worker 解码 + GPU 页池/淘汰/反馈；非 VGC1 或服务端不支持
+     * Range/失败时默认回退到整包静态加载（`fallbackToStatic: false` 可禁用回退）。
+     */
+    readonly streaming?: boolean | VirtualMeshStreamingOptions;
 }
 
 /** 自定义资产获取结果：原始字节 + fetch/读取分项耗时（ms）。 */
@@ -412,15 +434,137 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 {
     const { webgpu, view, data, onProgress } = options;
     const enableTimestamp = options.enableTimestamp ?? false;
-    const withBaseline = options.buildBaseline ?? true;
+    const buildBaselineOption = options.buildBaseline ?? true;
     const device = webgpu.device;
 
     if (!device) throw new Error('WebGPU 设备未初始化');
 
     registerVirtualMeshBaselineGeometry();
 
-    const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress, options.fetchAsset);
-    const { parsed, geometry, baseline, stats: loadStats } = loaded;
+    const streamingRequested: VirtualMeshStreamingOptions | null = options.streaming === true
+        ? {}
+        : (options.streaming ? options.streaming : null);
+    const streamingStartedAt = performance.now();
+    let streamingSetup: StreamingSetupResult | null = null;
+    let streamingAttempted = false;
+    let streamingFallbackReason: string | null = null;
+    let streamingFallbackFullBody: Uint8Array | undefined;
+    let streamingFallbackFullBodyUsed = false;
+    let streamingStaticLoadMs = 0;
+    let streamingAssetKind: VirtualMeshStreamingStats['assetKind'] = 'none';
+    let parsed!: VgmParsed;
+    let geometry!: VmGeometryBuffers;
+    let baseline!: BaselineBuildResult;
+    let loadStats!: VirtualMeshLoadStats;
+
+    // 流式页面驻留/淘汰变化时递增响应式 tick，使 computed 失效 → 下一次 submit 重编码（静态收敛后不变 → 仍可跳过提交）
+    const streamingTickRaw = { tick: 0 };
+    const r_streamingTick = reactive(streamingTickRaw);
+    const bumpStreamingTick = (): void =>
+    {
+        r_streamingTick.tick = streamingTickRaw.tick + 1;
+    };
+    // cull uniform 快照引用（供水面 CPU 兜底需求回调读取；在 ensureUniforms 里更新）
+    const cullParamsRef: { current: VmCullParams | null } = { current: null };
+
+    if (streamingRequested)
+    {
+        streamingAttempted = true;
+        onProgress?.('streaming-probe');
+        try
+        {
+            const opened = await openVgcStreamingAsset({
+                url: data.assetUrl,
+                fetchImpl: streamingRequested.fetchImpl,
+                rangeMode: streamingRequested.rangeMode,
+                maxRetries: streamingRequested.maxRetries,
+                retryDelayMs: streamingRequested.retryDelayMs,
+                timeoutMs: streamingRequested.timeoutMs,
+                sliceCacheBytes: streamingRequested.sliceCacheBytes,
+                decodedCacheBytes: streamingRequested.decodedCacheBytes,
+                workerCount: streamingRequested.workerCount,
+                createWorker: streamingRequested.workerFactory,
+                allowMainThreadFallback: streamingRequested.allowMainThreadDecodeFallback,
+                onProgress,
+                onRequest: streamingRequested.onRangeRequest,
+            });
+
+            if (opened.kind === 'streaming')
+            {
+                streamingSetup = await createStreamingSetup({
+                    asset: opened.asset,
+                    device,
+                    webgpu,
+                    options: streamingRequested,
+                    onResidencyChange: bumpStreamingTick,
+                    getCullParams: () => cullParamsRef.current,
+                    onProgress,
+                    startedAt: streamingStartedAt,
+                });
+                parsed = streamingSetup.parsed;
+                geometry = streamingSetup.geometry;
+                baseline = streamingSetup.baseline;
+                loadStats = streamingSetup.loadStats;
+                streamingAssetKind = 'vgc-streaming';
+            }
+            else
+            {
+                streamingFallbackReason = opened.reason === 'asset-not-vgc'
+                    ? 'asset-not-vgc（非 VGC1 资产，回退整包静态加载）'
+                    : 'range-unsupported（服务端不支持 Range/返回 200 整包，回退整包静态加载）';
+                streamingFallbackFullBody = opened.fullBody;
+                streamingAssetKind = opened.reason === 'asset-not-vgc' ? 'static-vgm' : 'static-vgc';
+                if (streamingRequested.fallbackToStatic === false)
+                {
+                    throw new Error(`流式加载不可用：${streamingFallbackReason}`);
+                }
+            }
+        }
+        catch (err)
+        {
+            if (streamingRequested.fallbackToStatic === false)
+            {
+                streamingSetup?.dispose();
+                throw err;
+            }
+            streamingFallbackReason = `streaming-error: ${err instanceof Error ? err.message : String(err)}`;
+            streamingSetup = null;
+            onProgress?.('streaming-fallback');
+        }
+    }
+
+    if (!streamingSetup)
+    {
+        const staticStart = performance.now();
+        const fallbackBytes = streamingFallbackFullBody;
+        const fetchAsset: VirtualMeshAssetFetcher | undefined = fallbackBytes
+            ? async () =>
+            {
+                streamingFallbackFullBodyUsed = true;
+                const copy = new Uint8Array(fallbackBytes.byteLength);
+
+                copy.set(fallbackBytes);
+
+                return { arrayBuffer: copy.buffer as ArrayBuffer, fetchMs: 0 };
+            }
+            : options.fetchAsset;
+        const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress, fetchAsset);
+
+        parsed = loaded.parsed;
+        geometry = loaded.geometry;
+        baseline = loaded.baseline;
+        loadStats = loaded.stats;
+        streamingStaticLoadMs = performance.now() - staticStart;
+        if (streamingAssetKind === 'none' && streamingAttempted)
+        {
+            streamingAssetKind = data.assetUrl.toLowerCase().endsWith('.vgc') ? 'static-vgc' : 'static-vgm';
+        }
+        else if (streamingAssetKind === 'none')
+        {
+            streamingAssetKind = data.assetUrl.toLowerCase().endsWith('.vgc') ? 'static-vgc' : 'static-vgm';
+        }
+    }
+    const withBaseline = buildBaselineOption && streamingSetup === null;
 
     const canvasElement = typeof view.canvas === 'string'
         ? document.getElementById(view.canvas) as HTMLCanvasElement
@@ -526,6 +670,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             // 基准/调试可写 revision 强制按需呈现重新提交（不改变相机/阈值）；写入 params0.z（shader 不使用该分量）
             const revision = r_scene.revision;
 
+            // 流式页驻留/淘汰变化时 tick 递增 → 重新提交（静态收敛后 tick 不变，仍可跳过提交）
+            void r_streamingTick.tick;
+
             lastCullParams = {
                 viewProj: cam.viewProj.elements,
                 camPos: cam.camPos,
@@ -535,6 +682,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 frustumEnabled,
                 backfaceEnabled,
             };
+            cullParamsRef.current = lastCullParams;
 
             return {
                 viewProj: cam.viewProj,
@@ -556,6 +704,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             const modelScale = r_scene.modelScale;
             // 建立 revision 依赖（同上：变更 revision 可强制重渲染）
             void r_scene.revision;
+            // 流式页驻留/淘汰变化时重绘
+            void r_streamingTick.tick;
 
             return {
                 viewProj: cam.viewProj,
@@ -600,11 +750,49 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             workgroups: { workgroupCountX: 1 },
         };
 
-        const resetPass: ComputePass = { __type__: 'ComputePass', computeObjects: [resetObject] };
+        const resetObjects: ComputeObject[] = [resetObject];
         const cullPass: ComputePass = { __type__: 'ComputePass', computeObjects: [cullObject] };
         const finalizePass: ComputePass = { __type__: 'ComputePass', computeObjects: [finalizeObject] };
+        let feedbackPass: ComputePass | null = null;
 
-        cullPasses = [resetPass, cullPass, finalizePass];
+        // 流式模式：reset 阶段额外清零 feedback ring/计数；finalize 后追加 feedback compute pass
+        if (streamingSetup && streamingSetup.feedbackPassEnabled && streamingSetup.feedbackShaders)
+        {
+            const feedbackSetup = streamingSetup;
+            const feedbackUniformsComputed = computed(() => ({
+                bucketBase: feedbackSetup.bucketBaseU32,
+                params: new Uint32Array([totalClusters, feedbackSetup.ringSize, 0, 0]),
+            }));
+            const feedbackClearBindings = {
+                feedbackRing: { bufferView: feedbackSetup.feedbackRingU32 },
+                feedbackCount: { bufferView: feedbackSetup.feedbackCountU32 },
+            } as unknown as BindingResources;
+            const feedbackClearObject: ComputeObject = {
+                pipeline: { compute: { code: feedbackSetup.feedbackShaders!.clear } },
+                bindingResources: feedbackClearBindings,
+                workgroups: { workgroupCountX: Math.ceil((feedbackSetup.ringSize + 1) / 64) },
+            };
+
+            resetObjects.push(feedbackClearObject);
+            const feedbackBindings = {
+                feedbackSelected: { bufferView: selectedU32 },
+                feedbackClusterPage: { bufferView: feedbackSetup.clusterPageU32 },
+                feedbackCounters: { bufferView: countersU32 },
+                feedbackRing: { bufferView: feedbackSetup.feedbackRingU32 },
+                feedbackCount: { bufferView: feedbackSetup.feedbackCountU32 },
+                vmFeedbackUniforms: { value: feedbackUniformsComputed },
+            } as unknown as BindingResources;
+            const feedbackObject: ComputeObject = {
+                pipeline: { compute: { code: feedbackSetup.feedbackShaders!.feedback } },
+                bindingResources: feedbackBindings,
+                workgroups: { workgroupCountX: Math.ceil(totalClusters / 64) },
+            };
+
+            feedbackPass = { __type__: 'ComputePass', computeObjects: [feedbackObject] };
+        }
+        const resetPass: ComputePass = { __type__: 'ComputePass', computeObjects: resetObjects };
+
+        cullPasses = feedbackPass ? [resetPass, cullPass, finalizePass, feedbackPass] : [resetPass, cullPass, finalizePass];
 
         // ---- 渲染（VirtualMeshShade）：单 RenderPass 内 4 桶 drawIndexedIndirect ----
         const shadeBindings = {
@@ -674,6 +862,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         // 读取 computed 建立响应式依赖（相机/视口/阈值/缩放变化 → submit computed 失效 → 版本变化重提交）
         void cullUniformsComputed!.value;
         renderedFrames++;
+        // 流式模式：每提交帧推进 feedback 回读/页驻留闭环（异步，不阻塞帧）
+        streamingSetup?.controller.onFrameRendered();
 
         return cullPasses;
     }
@@ -795,11 +985,13 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 + selectedU32.byteLength + countersU32.byteLength + indirectU32.byteLength + statsU32.byteLength,
         };
 
+        const streamingPoolStats = streamingSetup ? streamingSetup.pool.stats() : null;
+
         return {
             geometryBytes,
             baselineBytes,
-            pagePoolCapacityBytes: loadStats.totalPages * loadStats.pageSizeBytes,
-            pagePoolDecodedBytes: loadStats.totalDecodedBytes,
+            pagePoolCapacityBytes: streamingSetup ? streamingSetup.pool.budgetBytes : loadStats.totalPages * loadStats.pageSizeBytes,
+            pagePoolDecodedBytes: streamingSetup ? (streamingPoolStats?.uploadBytes ?? 0) : loadStats.totalDecodedBytes,
             assetBytes: loadStats.assetBytes,
             bytesPerSourceTriangle: loadStats.sourceTriangles > 0 ? loadStats.assetBytes / loadStats.sourceTriangles : 0,
             textureMemory: gpuStats.textureMemory,
@@ -807,6 +999,68 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             deviceBufferMemory: gpuStats.bufferMemory,
             deviceTotalMemory: gpuStats.totalMemory,
             bufferCount: gpuStats.buffer.count,
+            ...(streamingSetup ? { streaming: streamingSetup.memory } : {}),
+        };
+    }
+
+    function getStreamingStats(): VirtualMeshStreamingStats
+    {
+        if (streamingSetup)
+        {
+            const activeStats = streamingSetup.getStats();
+
+            return {
+                ...activeStats,
+                fallback: {
+                    attempted: streamingAttempted,
+                    reason: streamingFallbackReason,
+                    fullBodyUsed: streamingFallbackFullBodyUsed,
+                    staticLoadMs: streamingStaticLoadMs,
+                },
+            };
+        }
+
+        return {
+            active: false,
+            fallback: {
+                attempted: streamingAttempted,
+                reason: streamingFallbackReason,
+                fullBodyUsed: streamingFallbackFullBodyUsed,
+                staticLoadMs: streamingStaticLoadMs,
+            },
+            assetUrl: loadStats.assetUrl,
+            assetKind: streamingAssetKind,
+            budgetMB: streamingRequested?.memoryBudgetMB ?? 0,
+            totalPages: loadStats.totalPages,
+            totalAssetBytes: loadStats.assetBytes,
+            workerMode: 'none',
+            workerCount: 0,
+            bootstrapMs: 0,
+            bootstrapBytes: 0,
+            bootstrapRangeRequests: 0,
+            rangeRequestsTotal: 0,
+            rangeBytesFetched: 0,
+            decodedPagesTotal: loadStats.totalPages,
+            feedbackRingSize: 0,
+            feedbackPassEnabled: false,
+            feedbackReadbackMs: 0,
+            feedbackReadbackCount: 0,
+            unpackMsTotal: loadStats.unpackMs,
+            unpackBytesTotal: 0,
+            arenaUploadBytes: 0,
+            clusterGeomUpdates: 0,
+            evictionsGeomUpdates: 0,
+            unpackMismatchCount: 0,
+            firstFeedbackMs: 0,
+            firstPageInstallMs: 0,
+            firstConvergedMs: 0,
+            startedAt: streamingStartedAt,
+            elapsedMs: performance.now() - streamingStartedAt,
+            pool: null,
+            controller: null,
+            asset: null,
+            integrity: null,
+            memory: null,
         };
     }
 
@@ -814,6 +1068,16 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         scene: data,
         loadStats,
         baseline: baselineGeometry,
+        streaming: streamingSetup ? streamingSetup.handle : null,
+        getStreamingStats,
+        dispose: () =>
+        {
+            if (streamingSetup)
+            {
+                streamingSetup.dispose();
+                streamingSetup = null;
+            }
+        },
         get uploadSubmitMs() { return uploadSubmitMs; },
         set uploadSubmitMs(value: number) { uploadSubmitMs = value; },
         getGpuTimeMs: () =>

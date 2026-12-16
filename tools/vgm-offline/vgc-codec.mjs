@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * VGC1（Virtual Geometry Compressed container v1）离线编码器（feng3d 原创，MIT）。
  *

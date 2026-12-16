@@ -1,8 +1,9 @@
-﻿/**
+/**
  * 虚拟几何运行时着色器入口：懒构建 + 缓存全部 TSL 生成的 WGSL（R2：模块 import 期零副作用）。
  */
 import { buildVmCullShaders, type VmCullShaderSet } from './cull';
 import { buildVmRenderShaders, type VmRenderShaderSet } from './material';
+import { buildVmFeedbackShaders, type VmFeedbackShaderSet } from './feedback';
 
 export interface VirtualMeshShaderSet
 {
@@ -32,9 +33,10 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
     return cachedShaders;
 }
 
-export { buildVmCullShaders, buildVmRenderShaders };
-export type { VmCullShaderSet, VmRenderShaderSet };
+export { buildVmCullShaders, buildVmRenderShaders, buildVmFeedbackShaders };
+export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet };
 export { COUNTER, INVALID_GROUP_ID, vmClusterStruct, vmCullUniformsStruct } from './cull';
 export { vmRenderUniformsStruct } from './material';
+export { vmFeedbackUniformsStruct } from './feedback';
 
 

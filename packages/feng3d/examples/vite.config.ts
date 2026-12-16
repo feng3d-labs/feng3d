@@ -1,8 +1,10 @@
 import { defineConfig, type Plugin } from 'vite';
 import fg from 'fast-glob';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { encodeVgc1 } from '../../../tools/vgm-offline/vgc-codec.mjs';
+import { createStaticRangeHandler } from '../../../tools/vgm-offline/range-server.mjs';
 // 直接从源码相对引入：error-logger 是在 vite 配置加载时（Node 环境）运行的插件，
 // 不能走 package.json 入口（其指向 .ts 源码，Node 无法直接执行）。
 // 相对引入会被 vite 的 esbuild 配置打包器内联转译，无需构建 lib/。
@@ -253,6 +255,105 @@ function virtualMeshAssetManifestPlugin(): Plugin
     };
 }
 
+/**
+ * #1059 流式虚拟几何演示支持：
+ * - dev/preview 中间件为 `/virtual-mesh/*` 提供 HTTP Range 206（`Range: bytes=...` 与 `?r=start-end`）；
+ * - dev 下按需把 `resources/virtual-mesh/<name>.vgm` 编码为 VGC1 分片 `<name>.vgc`（进程内缓存）；
+ * - build 时把小资产（<= 8 MiB，入库的 `citadel_128.vgm`）编码为 `.vgc` 产物（Pages/预览站可直接 Range 加载；
+ *   大资产不入库、不在普通构建中编码，本地演示可在 dev 下按需编码）。
+ */
+function virtualMeshStreamingPlugin(): Plugin
+{
+    const resourcesDir = resolve(__dirname, 'resources');
+    const assetsDir = resolve(resourcesDir, 'virtual-mesh');
+    const vgcCache = new Map<string, Uint8Array>();
+    const MAX_BUILD_VGC_SOURCE_BYTES = 8 * 1024 * 1024;
+    let outDir = resolve(__dirname, 'public');
+
+    const encodeVgmToVgc = (vgmName: string): Uint8Array | null =>
+    {
+        const cached = vgcCache.get(vgmName);
+
+        if (cached) return cached;
+        const vgmPath = resolve(assetsDir, vgmName);
+
+        if (!existsSync(vgmPath)) return null;
+        const bytes = readFileSync(vgmPath);
+        const { buffer } = encodeVgc1(bytes, { pagesPerSlice: 4 });
+        const out = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).slice();
+
+        vgcCache.set(vgmName, out);
+
+        return out;
+    };
+
+    const makeHandler = (rootDir: string, produceOnDemand: boolean) => createStaticRangeHandler({
+        root: rootDir,
+        enableRange: true,
+        queryRange: true,
+        produce: produceOnDemand
+            ? (pathname: string) =>
+            {
+                if (!pathname.startsWith('/virtual-mesh/') || !pathname.endsWith('.vgc')) return null;
+                const name = pathname.slice('/virtual-mesh/'.length);
+
+                if (name.includes('/') || name.includes('..')) return null;
+                const bytes = encodeVgmToVgc(`${name.slice(0, -4)}.vgm`);
+
+                return bytes ? { bytes, contentType: 'application/octet-stream' } : null;
+            }
+            : undefined,
+    });
+
+    const attach = (middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void }, handler: ReturnType<typeof createStaticRangeHandler>): void =>
+    {
+        middlewares.use((req, res, next) =>
+        {
+            const pathname = (req.url ?? '').split('?')[0];
+
+            if (!pathname.startsWith('/virtual-mesh/') || pathname === `/${VIRTUAL_MESH_MANIFEST_PATH}`)
+            {
+                next();
+
+                return;
+            }
+            handler(req, res, next);
+        });
+    };
+
+    return {
+        name: 'virtual-mesh-streaming-range',
+        configResolved(config)
+        {
+            outDir = resolve(config.root, config.build.outDir);
+        },
+        configureServer(server)
+        {
+            attach(server.middlewares, makeHandler(resourcesDir, true));
+        },
+        configurePreviewServer(server)
+        {
+            attach(server.middlewares, makeHandler(outDir, false));
+        },
+        generateBundle()
+        {
+            const names = existsSync(assetsDir) ? readdirSync(assetsDir).filter((n) => n.endsWith('.vgm')).sort() : [];
+
+            for (const vgmName of names)
+            {
+                const vgmPath = resolve(assetsDir, vgmName);
+                const size = statSync(vgmPath).size;
+
+                if (size > MAX_BUILD_VGC_SOURCE_BYTES) continue;
+                const bytes = encodeVgmToVgc(vgmName);
+
+                if (!bytes) continue;
+                this.emitFile({ type: 'asset', fileName: `virtual-mesh/${vgmName.slice(0, -4)}.vgc`, source: bytes });
+            }
+        },
+    };
+}
+
 /** 把着色器文件（*.glsl / *.wgsl / ...）转成 `export default \`...\`` 模块 */
 function shaderToString(): Plugin
 {
@@ -338,6 +439,7 @@ export default defineConfig({
         shaderToString(),
         examplesManifestPlugin(),
         virtualMeshAssetManifestPlugin(),
+        virtualMeshStreamingPlugin(),
         errorLoggerPlugin(),
     ],
     worker: {
