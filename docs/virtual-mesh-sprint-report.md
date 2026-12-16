@@ -480,7 +480,7 @@ console：0 error / 0 page error / 2 warning（powerPreference is ignored on Win
 | rANS/VGS1/WMT1/WTX1 运行时解码与压缩优化、页打包与带宽 | M1 运行时直接读 `.vgm` v3 的 VMZ8 页；`pack-static-min.mjs` 仅离线最小打包，运行时无 VGS1/WMT1/WTX1；贴图压缩仅合成夹具 | **#1060** |
 | 编辑器集成（VirtualMeshAsset/组件、导入导出、面板） | M1 无编辑器集成 | **#1062** |
 | 跨 GPU / 浏览器 / Windows D3D12 / Android 验证矩阵、CI 性能门禁、e2e 视觉基线、CI 资产构建/多模型批处理 | M1 仅单机（Win10/Chrome 159/RTX 3070）、单资产、手跑验证脚本与基准；无 CI 性能/视觉门禁 | **#1063** |
-| 发布与文档（npm 包/版本、示例站点、迁移/回退说明、发布许可自动化、全依赖许可审计、上游许可变更跟踪） | M1 原型无发布；PR 预览受 `feng3d-previews` Pages 故障影响（见 §7） | **#1064**（许可自动化同时关联 **#1063**） |
+| 发布与文档（npm 包/版本、示例站点、迁移/回退说明、发布许可自动化、全依赖许可审计、上游许可变更跟踪） | M1 原型无发布；`feng3d-previews` Pages 已正常（Actions artifact 部署；见 §7），但 PR 预览产物不含 10M+ 大资产 `citadel_1024.vgm`（404）导致示例回退；轻量预览资产 + `?asset=` 修复由 **#1076（PR #1078）** 承接（待合并/预览验证） | **#1064**（许可自动化同时关联 **#1063**；预览资产修复见 **#1076**） |
 | 完整单元测试与边缘情况覆盖 | M1 仅最小单测 15 条（+ 21/21 验证、38/38 基准）；异常资产/超大簇/非对齐页/多页边界/无 GPU 环境/示例 jsdom/引擎交互边缘未覆盖 | **#1065**（与 **#1063** 衔接） |
 | 同资源同相机 1:1 的完整场景级对比 | M1 通过 #1075 做 Studio 单资产 A1/A2 1:1；完整 5 世界同场景（多资产 + 贴图/PBR/Hi-Z/流式）需 M2 运行时能力 | **#1075**（衔接 **#1059/#1060/#1061/#1063**；#1075 结果回填本报告 §6.4.3） |
 
@@ -501,7 +501,8 @@ console：0 error / 0 page error / 2 warning（powerPreference is ignored on Win
    - `getGPUDevice` 默认请求全部 adapter features、不支持的 requiredFeatures 只 `console.error`；`webgpu.readBuffer` 内部额外一次 `queue.submit`（不计入 `submitCount`，feedback 应走独立异步 staging）；`bindingResources` 不能整体传 reactive 代理（`incompatible receiver`）→ M2 **#1059 / #1063 / #1065**。
    - 单 device/单 Submit/按需呈现与 VM 每帧自建 device/`queue.submit`/连续 rAF 的冲突已通过 View pass contributor + `Submit.version=getMutationCount()` 解决；timestamp 回写已包 `noMutationCount`；M2 feedback 异步回写同样需保持该不变量 → **#1059 / #1065**。
 6. **工具链依赖风险**：离线构建器需 WSL2/Linux g++ 13.3（C++20+OpenMP；Windows 原生无 g++），构建 10M+ 资产约 68 s、~1.4 GiB RSS、~154 MiB 磁盘；贴图子集需 Python 3.12 + Pillow + pillow-avif-plugin + numpy + `avifenc` 1.0.4（非必需，仅合成冒烟）；前端/基准需 Node 22 + Playwright + 本机 Chrome headless；大资产不入库需现场生成 → CI 资产构建/多模型批处理留 **#1063**。
-7. **基础设施已知限制（如实记录，非本任务代码问题）**：`feng3d-labs/feng3d-previews` 的 Pages `status=errored`（自 2026-12-10 两次 build failed），导致公开 PR 预览 URL 返回 404（#1074 转 Ready 后预览已成功发布到 `gh-pages` 并贴出 PR 评论，但页面不可访问）；证据截图走 `pr-screenshots` 分支 raw 链接不受影响。合并后的示例站 URL 形态为 `https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html`（Pages 流水线正常时生效）；本报告不依赖公开预览 URL 作为验收证据。
+7. **预览站现状与预览资产（2026-12-17 更正，非本任务代码问题）**：`feng3d-labs/feng3d-previews` 的 Pages **实际已正常**——已改用 **Actions artifact 部署**（`Deploy previews to Pages` workflow + `github-pages` deployment）；入口页、`preview/pr-1074/` 目标页、`meta.json` 及旧目录（pr-1070/1071/1051/1049/1068）实测均 HTTP 200（本报告 Range 探测为 206）。此前 Pages API 显示的 `status=errored` / latest build `Page build failed.` 是迁移到 Actions 之前的 **2026-12-10 旧 legacy 分支构建记录**，不代表当前发布状态（item 110 已关闭，未对 Pages 配置做写操作）。PR #1074 预览页回退的**真实原因**不是 Pages 故障，而是示例页默认加载的 `/virtual-mesh/citadel_1024.vgm` 10M+ 大资产按约定不入库、不在预览产物中（预览请求返回 404；且绝对根路径在 Pages 子路径部署下也必然 404），页面因此回退现有网格路径；正由 issue **#1076**（PR #1078）以**轻量预览资产 `citadel_128.vgm`（2.36 MiB，入库）+ 资产清单 + `?asset=` 候选链**修复（待合并/#1075 预览验证后复核实际 URL 与资产状态）。合并示例站 URL 形态为 `https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html`（当前页面可达，但 `virtual-mesh/citadel_1024.vgm`/`citadel_128.vgm`/`manifest.json` 在 #1078 合并部署前仍为 404）；本报告与证据均不依赖预览站作为性能验收依据，全部链接可达性核对见 §11.3。
+   - **链接可达性要求（负责人 2026-12-17 新要求）**：PR/文档/证据/预览中的所有链接必须实际可访问；本报告已核对既有相对链接与外部链接（§11.3），#1075 合并/预览验证后再按实际 URL/资产状态更新。
 8. **本地 Windows 门禁波动**：`npm run lint:ci` 的既有宿主门禁 `scripts/check-editor-project-build.mjs` 在本机 Windows 偶发计时波动（`npm run slow` 启动 >600 ms 时 `lines=0`，15/16），与本任务无关；完整 eslint 0 error/0 warning，GitHub CI 为权威结果（Linux 通过）→ 工程化稳定性留 **#1063**。
 9. **许可合规口径**：按负责人 2026-12-16（非商用）口径，本轮**不新增许可检查、不扩写许可文件、不因许可阻断**；引用 #1057 既有结果。注意既有合规门禁清单/审计文本仍为「10 个复用文件」口径，未把 #1055 新增的 `meshlet-decoder.ts` 加入 `REUSED_FILES`（该文件实际已带修改声明并在 `THIRD_PARTY_NOTICES.md` 登记，义务已履行）；列入遗留 L19（低优先级、非阻断，→ #1063/#1064）。
 10. **#1075 并行待补**：同资源同相机 1:1 结果未产出前，本报告仅以 #1056 跨场景并排作展示并明确不可直接比较；#1075 结果就绪后需回填 §6.4.3、§12 与本 PR 状态 → 见 §9 下一步与 §12 更新计划。
@@ -531,7 +532,7 @@ console：0 error / 0 page error / 2 warning（powerPreference is ignored on Win
 | L17 | 性能口径局限：单机单资产、headless 60 Hz vsync 上限、GPU timestamp 仅 Shade pass 且随频率波动（0.217–2.140 ms）、热缓存仅 Cache Storage 省 fetch（0.4%）、主线程同步 decode/unpack | **P2** | 性能结论不可外推到其他 GPU/浏览器/资产；需按 M2 基准重测 | **#1063**（跨机/基准）/ **#1059**（Worker/流式） |
 | L18 | 内存占用高（页池 502.96 MiB + 静态基线 462.32 MiB；并发时本机曾提交内存吃紧） | **P1** | 移动端/低显存设备不可用；影响多任务/并发稳定性 | **#1059 / #1060 / #1065** |
 | L19 | 合规门禁清单/审计文档口径同步：`scripts/check-license-compliance.mjs` 的 `REUSED_FILES` 与 `docs/virtual-mesh-compliance.md` §3.1 仍列 10 个复用文件，未纳入 #1055 新增复用 `packages/virtual-mesh/src/format/meshlet-decoder.ts`（该文件已登记于 `THIRD_PARTY_NOTICES.md` 且带修改声明，实际 Apache-2.0 义务已履行）；按负责人 2026-12-16 口径本任务不新增/不扩写许可检查、不阻断 | **P2** | 门禁对未来 `meshlet-decoder.ts` 文件头/登记漂移缺少逐文件校验（当前内容实际合规）；不影响 M1 验收 | **#1063 / #1064** |
-| L20 | 基础设施：`feng3d-labs/feng3d-previews` Pages `status=errored`（自 2026-12-10 build failed），公开 PR 预览 URL 404 | **P2** | PR 预览页不可公开访问（预览产物已在 `gh-pages`，raw 200）；示例验收仍可用本地 dev server + `pr-screenshots` 证据 | 运维修复；M2 发布验证时复核 **#1063 / #1064** |
+| L20 | 预览轻量资产与 URL 可达性：`feng3d-previews` Pages 已正常（Actions artifact 部署；旧 API `status=errored` 为 2026-12-10 legacy 记录，item 110 已关闭）；PR #1074 预览页回退真实原因是大资产 `/virtual-mesh/citadel_1024.vgm` 不在预览产物（404），修复由 **#1076（PR #1078）** 用轻量 `citadel_128.vgm` + 资产清单 + `?asset=` 承接；#1075 合并/预览验证后按实际 URL/资产状态复核全部链接可达性 | **P2** | 合并/预览部署前，预览页/示例站默认仍无法加载虚拟几何资产（回退静态网格）；#1078 合并并触发预览后需复核实际 URL 与资产状态；10M+ 本地指标不受影响 | **#1076（PR #1078）** / **#1064**（发布文档与示例站点验证）；#1075 合并/预览验证后回填本报告与链接可达性核对 |
 | L21 | 本地 Windows `npm run lint:ci` 的既有宿主门禁 `check-editor-project-build.mjs` 计时波动 | **P2** | 本机偶发失败需重跑/以 CI 为准；不影响 Linux CI | **#1063** |
 | L22 | #1075 同资源同相机 1:1 对比（并行实现中，结果未产出） | **P1** | 当前只有跨场景并排（不可直接比较）；同资源/同相机 Studio A1/A2 证据待补 | **#1075**（与 **#1063** 自动化基准衔接）；结果就绪后回填本报告 §6.4.3 与本 PR |
 
@@ -545,7 +546,7 @@ console：0 error / 0 page error / 2 warning（powerPreference is ignored on Win
 2. **能力边界清晰、差距已量化并全部映射 M2**：流式/编码/画质/编辑器/工程化/发布/测试逐项列入 §8（L1–L22，无口头遗留）；VM 对照口径、实测表、同视角并排与差距表齐备（§6），没有方向性阻断或需推翻路线的发现。
 3. **与负责人指示一致**：按负责人要求「完成 M1 后继续 M2」；#1057 按 2026-12-16 非商用口径「既有结果引用，暂不作为验收阻断项」；#1075 同资源同相机 1:1 作为 M1 补充并行推进，不阻塞 M1 结论。
 
-**不建议调整或暂停**：核心效果与架构可行性已实证，遗留项均属 M2 产品化范围且已有清晰 issue 映射；唯一外部基础设施限制为 `feng3d-previews` Pages 故障（L20，运维处理，不影响本地验收证据）。
+**不建议调整或暂停**：核心效果与架构可行性已实证，遗留项均属 M2 产品化范围且已有清晰 issue 映射；`feng3d-previews` Pages 发布链路已正常（旧 `status=errored` 为 legacy 历史记录，item 110 已关闭），PR #1074 预览页回退的真实原因为预览产物缺 10M+ 大资产（404），正由 #1076 / PR #1078 用轻量预览资产 + `?asset=` 修复（L20，待合并/预览验证后复核）；不影响本地验收证据与 M1 结论。
 
 ### 9.2 下一步建议（M2 路线）
 
@@ -594,22 +595,28 @@ console：0 error / 0 page error / 2 warning（powerPreference is ignored on Win
 Demo 复跑（VirtualMeshMetricsDemo）：HUD 数值与 #1056 一致；verify PASS（0/0/0）；console 0 error / page 0 error / 2 warning；见 §4.4
 ```
 
-- `node scripts/check-docs-links.mjs`：见下方结果（通过，0 坏链）
-- `npm run types:packages`：见下方结果（通过）
-- `npm run lint:ci`：见下方结果（通过 / 既有 Windows 宿主门禁波动说明）
-- `node scripts/check-license-compliance.mjs`：既有门禁通过（99 项 0 失败；仅引用既有结果，未新增检查）
-- `npx vitest run packages/virtual-mesh`：可选（不阻塞 M1；结果见下）
-- Demo 复跑：§4.4（verify PASS、0 error、HUD 数值与 #1056 一致）
-
-<!-- 1058:GATES-BEGIN -->
-（本地门禁结果待写入）
-<!-- 1058:GATES-END -->
+- `node scripts/check-docs-links.mjs`：通过（96 个文件、708 条相对链接，坏链 0 条）。
+- `npm run types:packages`：通过（25 个包的 types 全部成功 + webgpu-examples + feng3d-examples tsc 0 error）。
+- `npm run lint:ci`：通过（prelint:ci 全通过 + eslint 0 error / 0 warning；本机沙箱需将 TEMP/TMP 指向工作区临时目录）。
+- `node scripts/check-license-compliance.mjs`：既有门禁通过（99 项 0 失败；仅引用既有结果，未新增检查）。
+- `node scripts/check-doc-refs-in-code.mjs`：通过（本地 2714 个文件、212 处引用；本地含临时目录，非 CI 权威口径）。
+- `npx vitest run packages/virtual-mesh`：可选（不阻塞 M1），3 files / 15 tests passed。
+- Demo 复跑：§4.4（verify PASS、0 error、HUD 数值与 #1056 一致）。
 
 ### 11.2 GitHub CI（Draft PR #1077）
 
 - PR：[feng3d-labs/feng3d#1077](https://github.com/feng3d-labs/feng3d/pull/1077)（Draft，`Refs #1058`，不关闭 issue；`feat/virtual-mesh-sprint-report` → `master`；未合并 master、未 force push）。
-- CI run `49849518595`（head `18180f55989002bf67b60fc91f393e12da6ee2`，`pull_request` 事件）：**success**——质量门禁 pass（5m53s）、编辑器（lint + 类型检查）pass（40s）、编辑器（浏览器 e2e）pass（3m29s）；Draft 下 PR 预览按 #1069 规则跳过（无 `preview` 标签）；无其他部署 workflow 触发。
-- 本报告后续仅回填 CI 状态/证据链接的文档提交会使 head 前移并重新触发 CI（改后 CI 结果以 PR #1077 最新 run 为准）。
+- CI 结果（最新已核对 head `6deba982b0062498b9f3f497aae231ab903774c2`，run `49850905978`，`pull_request` 事件）：**success**——质量门禁 pass（6m13s）、编辑器（lint + 类型检查）pass（43s）、编辑器（浏览器 e2e）pass（3m17s）；Draft 下 PR 预览按 #1069 规则跳过（无 `preview` 标签）；无其他部署 workflow 触发。
+- 此前 head `18180f55989002bf67b60fc91f393e12da6ee2` 的 CI run `49849518595` 亦 **success**（质量门禁 5m53s / 编辑器 lint+类型 40s / 编辑器 e2e 3m29s）。
+- 本报告后续仅回填基础设施更正/链接核对/证据链接的文档提交会使 head 前移并重新触发 CI，改后 CI 结果以 PR #1077 最新 run 为准（最终以 PR checks 为准）。
+
+### 11.3 链接可达性核对（2026-12-17，负责人「所有链接必须实际可访问」要求）
+
+- **仓内相对链接**：`node scripts/check-docs-links.mjs` 通过（96 个文件、708 条相对链接、坏链 0）。
+- **报告与 PR 正文外部链接**：抽取报告 + PR 正文外部 URL 用 Node `fetch` 逐一实测——基础设施更正前基线 **44 个全部 HTTP 200/206**（Range 探测返回 206，0 失败）；更正后新增的 `1058/` v2 证据链接、#1076 / PR #1078、预览站入口/目标页/meta/旧目录链接同样实测 200/206（404 的大资产路径仅以代码文本记录、不作为超链接）；完整清单与时间见证据 [`1058-link-check.txt`](https://raw.githubusercontent.com/feng3d-labs/feng3d/200822060a585a57aedc95126122a49fb5e8adb7/1058/1058-link-check.txt)。
+- **`pr-screenshots/1058/` 证据链接**：10 张图 + `1058-demo-rerun.json` / `1058-demo-console.log` / `1058-gates.txt`（commit `6b136cc4…`）与本次新增 `1058-03a-vm-comparison-tables-v2.png` / `1058-link-check.txt`（commit `200822060a585a57aedc95126122a49fb5e8adb7`）均实测 HTTP 200/206。
+- **预览站核对（只读 HTTP 探测，2026-12-17）**：`https://feng3d-labs.github.io/feng3d-previews/`、`preview/pr-1074/`、`preview/pr-1074/engine/src/renderer/VirtualMeshMetricsDemo.html`、`preview/pr-1074/meta.json`、旧目录 `preview/pr-1070|1071|1051|1049|1068/meta.json` 均 HTTP 200/206（Pages 实际正常；旧 API `status=errored` 为 2026-12-10 legacy 记录，item 110 已关闭）；`preview/pr-1074/engine/virtual-mesh/citadel_1024.vgm` 与 `citadel_128.vgm` 为 **404**（#1076/PR #1078 修复前的真实回退原因）；主站示例页 `https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html` 200/206，但 `virtual-mesh/citadel_1024.vgm`/`citadel_128.vgm`/`manifest.json` 仍为 404（待 #1078 合并部署后复核）。
+- **待验证链接（不提前记为已可达）**：#1075 PR / 预览页 / 同资源并排截图（并行结果未产出）；#1078 合并部署后的预览轻量资产 URL；#1075 合并/预览验证后按实际 URL/资产状态复核并回填本报告与 PR 正文。
 
 ## 12. 截图与数据清单（#1058 必须附的证据）
 
@@ -630,7 +637,7 @@ Demo 复跑（VirtualMeshMetricsDemo）：HUD 数值与 #1056 一致；verify PA
 |---|---|---|---:|---:|---|
 | 图 1 | `1058-01-report-overview.png` | 阶段报告渲染截图：报告标题/状态/目录（报告链接 `docs/virtual-mesh-sprint-report.md`）+ §2 ①–⑥ 交付物汇总表 + §5.0–§5.3 量化结果表摘录（环境口径/加载/帧时/簇与 LOD）+ §6.1 口径说明表 / §6.2 实测帧时·显存·加载表；文档渲染无 GPU / Chrome 159.0.8154.60 / Windows 10 Pro 19045 / 1440 宽 / 分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） / 2026-12-17 | 1440×5107 | 28.07% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-01-report-overview.png` |
 | 图 2 | `1058-02-sprint-acceptance-table.png` | 冲刺验收总表与逐项自评（目标/AC | 达成/部分/未达成 | 证据链接/图号 | 原因/后续 issue）；含 AC-1..AC-6 闭合与「许可合规」独立行；同上文档渲染环境 / 分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 1440×1526 | 18.86% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-02-sprint-acceptance-table.png` |
-| 图 3a | `1058-03a-vm-comparison-tables.png` | 「与 webgpu-virtual-mesh 对照」章节摘录：6.1 口径说明表 + 6.2 实测帧时/显存/加载表 + 6.6 差距→M2 映射表；同上文档渲染环境 / 分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 1440×1967 | 28.26% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-03a-vm-comparison-tables.png` |
+| 图 3a（v2） | `1058-03a-vm-comparison-tables-v2.png` | 「与 webgpu-virtual-mesh 对照」章节摘录：6.1 口径说明表 + 6.2 实测帧时/显存/加载表 + 6.6 差距→M2 映射表（2026-12-17 更正基础设施说明后重生成：预览站 Pages 已正常、PR #1074 预览回退真实原因为大资产 404、#1076/PR #1078 轻量资产修复）；同上文档渲染环境 / 分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文）；v1 保留在同目录（`1058-03a-vm-comparison-tables.png`，commit `6b136cc4…`） | 1440×1968 | 28.60% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/200822060a585a57aedc95126122a49fb5e8adb7/1058/1058-03a-vm-comparison-tables-v2.png` |
 | 图 3b | `1058-03b-vm-side-by-side.png` | 同视角并排拼图：上=同模型同视角（虚拟几何 vs 静态网格基线，复用 `1056-07-vs-static-view-a.png`）；下=与 VM 在线 demo 最接近视角并排（复用 `1056-05-vs-vm-side-by-side-v2.png`，标注同机但不同场景/资产/口径、不可直接比较）；Chrome 159.0.8154.60 headless / Windows 10 Pro 19045 / NVIDIA RTX 3070 / 原始 1440×840 DPR=1 / 2026-12-16 采样，拼图 2026-12-17 / 分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 2924×1977 | 92.17% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-03b-vm-side-by-side.png` |
 | 图 4 | `1058-04-demo-overview-hud.png` | 最终 demo 复跑：`VirtualMeshMetricsDemo` 视角 A 全貌 + HUD + 诊断面板（0 error；源三角形 12,582,912 / 选中簇 21,106 / 绘制三角形 2,209,710 / 剔除率 90.68%）；Chrome 159.0.8154.60 headless / Windows 10 Pro 19045 / NVIDIA RTX 3070（nvidia/ampere）/ 1440×840 DPR=1 / `citadel_1024.vgm` / 2026-12-17 / 分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 1440×840 | 22.23% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-04-demo-overview-hud.png` |
 | 图 5 | `1058-05-demo-view-a.png` | 最终 demo 复跑：固定视角 A 全貌（带 HUD）；同上环境/分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 1440×840 | 22.24% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-05-demo-view-a.png` |
@@ -638,17 +645,17 @@ Demo 复跑（VirtualMeshMetricsDemo）：HUD 数值与 #1056 一致；verify PA
 | 图 7 | `1058-07-demo-view-c.png` | 最终 demo 复跑：固定视角 C 远景（粗簇，带 HUD）；同上环境/分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 1440×840 | 11.14% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-07-demo-view-c.png` |
 | 图 8 | `1058-08-demo-static-view-a.png` | 最终 demo 复跑：同模型同视角静态网格基线（ForwardRenderer）模式 + HUD；同上环境/分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 1440×840 | 22.24% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-08-demo-static-view-a.png` |
 | 图 9 | `1058-09-demo-fallback-nowebgpu.png` | 回退检查：`?no-webgpu=1` 明确提示面板（0 error）；同上环境/分支 feat/virtual-mesh-sprint-report（PR head 见 PR 正文） | 1440×840 | 1.03% | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-09-demo-fallback-nowebgpu.png` |
-| 附加 | `1058-demo-rerun.json` / `1058-demo-console.log` / `1058-gates.txt` | 本次 demo 复跑原始记录（环境/HUD/GPU 统计/CPU 参考校验/回退检查/console 事件/截图像素统计）、console 日志与本地门禁结果摘要 | — | — | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-demo-rerun.json`、`.../1058-demo-console.log`、`.../1058-gates.txt` |
+| 附加 | `1058-demo-rerun.json` / `1058-demo-console.log` / `1058-gates.txt` / `1058-link-check.txt` | 本次 demo 复跑原始记录（环境/HUD/GPU 统计/CPU 参考校验/回退检查/console 事件/截图像素统计）、console 日志、本地门禁结果摘要、链接可达性核对记录（报告/PR 44 个外部 URL + 预览站/资产 URL 实测状态） | — | — | `https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-demo-rerun.json`、`.../1058-demo-console.log`、`.../1058-gates.txt`；链接核对：`https://raw.githubusercontent.com/feng3d-labs/feng3d/200822060a585a57aedc95126122a49fb5e8adb7/1058/1058-link-check.txt` |
 | 引用 | `pr-screenshots/1056/`、`1055/`、`1054/`、`1057/`、`1052/` | ①–⑥ 既有截图证据（#1052 `c32ffc69…`、#1054 `849502fc…`、#1055 `9ec16a29…`、#1056 `a11ab7fa…` 及 #1057 目录；不重复计入 `1058/`） | — | — | `https://github.com/feng3d-labs/feng3d/tree/a11ab7fa8e2a553cadb5de9f74a0e2aae650ccd4`（1056/1055/1054/1057 同分支历史提交） |
 
-> 图 3b 复用 `pr-screenshots/1056/` 的 `1056-07-vs-static-view-a.png` 与 `1056-05-vs-vm-side-by-side-v2.png`（原始截图元数据见 [virtual-mesh-benchmarks.md](./virtual-mesh-benchmarks.md) §5.6）；图 3a 为报告 6.1/6.2/6.6 的渲染摘录。若 #1075 结果就绪，将在 `1058/` 追加同资源同相机并排图（`1058-10-1075-…`，并在 §6.4.3 与 PR 正文引用）。
+> 图 3b 复用 `pr-screenshots/1056/` 的 `1056-07-vs-static-view-a.png` 与 `1056-05-vs-vm-side-by-side-v2.png`（原始截图元数据见 [virtual-mesh-benchmarks.md](./virtual-mesh-benchmarks.md) §5.6）；图 3a（v2）为报告 6.1/6.2/6.6 的渲染摘录（2026-12-17 基础设施说明更正后重生成，v1 保留在同目录作历史证据）。若 #1075 结果就绪，将在 `1058/` 追加同资源同相机并排图（`1058-10-1075-…`，并在 §6.4.3 与 PR 正文引用），并按其实际 PR/预览 URL 复核链接可达性。
 
 ### 12.3 PR 正文与验收步骤映射
 
-PR 正文（Draft，`Refs #1058`）按验收规范七要素模板组织，包含：目标 / 范围与非目标 / 验收标准（AC-1..AC-6 闭合表）/ 验收步骤（环境、构建、复现、期望现象、截图与数据清单）/ 与 webgpu-virtual-mesh 对照 / 许可合规自检 / 风险与遗留（映射 M2）/ 审查清单。本报告 §3.2 即 PR 的 AC 闭合表来源，§4 即 PR 的 Demo 复现步骤，§12.2 为 PR 内嵌截图清单。
+PR 正文（Draft，`Refs #1058`）按验收规范七要素模板组织，包含：目标 / 范围与非目标 / 验收标准（AC-1..AC-6 闭合表）/ 验收步骤（环境、构建、复现、期望现象、截图与数据清单）/ 与 webgpu-virtual-mesh 对照 / 许可合规自检 / 风险与遗留（映射 M2）/ 审查清单。本报告 §3.2 即 PR 的 AC 闭合表来源，§4 即 PR 的 Demo 复现步骤，§12.2 为 PR 内嵌截图清单；§11.3 为链接可达性核对记录。
 
 <!-- 1075:UPDATE-PLAN -->
-> **#1075 更新计划（待协调者数据/链接）**：当 #1075 PR 产出后，在本报告 §6.4.3 回填同资产/同相机并排截图的 commit-pinned raw 链接、同口径指标对比表与结论/限制；在 §3.2 并行补充行把状态改为「✅ 达成（引用 #1075 PR）」；在 §12.2 追加 `1058/` 新证据图并更新 PR 正文；随后更新 ops 报告 `feng3d-vm-1058-sprint-report.md` 并重新执行 `check-docs-links` 与 PR CI。在此之前 PR 保持 Draft 待补，不宣称同资源 1:1 对比达成。
+> **#1075 更新计划（待协调者数据/链接；2026-12-17 更新）**：当 #1075 PR/合并/预览验证完成后：① 在本报告 §6.4.3 回填同资产/同相机并排截图的 commit-pinned raw 链接、同口径指标对比表与结论/限制；② 在 §3.2 并行补充行把状态改为「✅ 达成（引用 #1075 PR）」；③ 在 §12.2 追加 `1058/` 新证据图/`1075/` 链接并更新 PR 正文；④ 按实际 URL/资产状态复核 #1075 预览页、#1078 合并部署后的预览轻量资产（`citadel_128.vgm`/`manifest.json`/`?asset=`）与全部链接可达性（§11.3，负责人要求所有链接必须实际可访问）；⑤ 更新 ops 报告 `feng3d-vm-1058-sprint-report.md` 并重跑 `check-docs-links` 与 PR CI。在此之前 PR 保持 Draft 待补，不宣称同资源 1:1 对比达成。
 <!-- 1075:UPDATE-PLAN -->
 
 ---
