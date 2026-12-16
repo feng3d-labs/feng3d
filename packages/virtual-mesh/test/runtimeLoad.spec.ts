@@ -31,11 +31,18 @@ describe('@feng3d/virtual-mesh 资产加载统计与 fetchAsset 注入（#1056�
     it('默认 fetch 路径返回完整加载统计（hashMs/sourceVertices/dagTriangles/pageSizeBytes 等）', async () =>
     {
         const buffer = readFixtureBuffer();
+        let fetchCache: RequestCache | undefined;
 
-        globalThis.fetch = (async () => new Response(buffer.slice(0), { status: 200 })) as unknown as typeof globalThis.fetch;
+        globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) =>
+        {
+            fetchCache = init?.cache;
+
+            return new Response(buffer.slice(0), { status: 200 });
+        }) as unknown as typeof globalThis.fetch;
         const loaded = await loadVirtualMeshAsset('/virtual-mesh/cube.vgm');
         const stats = loaded.stats;
 
+        expect(fetchCache).toBe('no-store');
         expect(stats.assetBytes).toBe(buffer.byteLength);
         expect(stats.fetchMs).toBeGreaterThanOrEqual(0);
         expect(stats.hashMs).toBeGreaterThanOrEqual(0);
