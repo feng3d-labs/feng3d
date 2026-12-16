@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 修改自 webgpu-virtual-mesh（Apache-2.0，https://github.com/ericflo/webgpu-virtual-mesh，commit 563e2b04bdfeeb52ebbcc7da6d061f2a433a4167）；
-# 由 feng3d 贡献者于 2026-12-16 vendor 并适配跨文件系统临时目录（临时 PNG/AVIF 置于 cacheDir 内，避免 /tmp 与 /mnt/d 跨设备 os.replace）；详见 THIRD_PARTY_NOTICES.md。
+# 由 feng3d 贡献者于 2026-12-16 vendor 并适配跨文件系统临时目录（临时 PNG/AVIF 置于 cacheDir 内，避免系统临时目录与仓库目录位于不同挂载点时 os.replace 跨设备失败）；详见 THIRD_PARTY_NOTICES.md。
 """
 Artifact-minimized PBR Texture Compressor for `webgpu-virtual-mesh` (`dist-static/`):
 

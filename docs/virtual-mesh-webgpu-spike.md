@@ -174,8 +174,9 @@ VM 基线：`ericflo/webgpu-virtual-mesh`，commit `563e2b04bdfeeb52ebbcc7da6d06
 - **思路借鉴（未复制代码）**：spike 页面、TSL 着色器、`DispatchIndirect`/`runComputeObject` 修改、验证脚本均为独立编写；借鉴点已写在 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)。
 - **许可证副本**：仓库根 [`LICENSE-APACHE-2.0`](../LICENSE-APACHE-2.0) 与 VM 原 `LICENSE` 逐字节一致（11,357 B，SHA-256 `C71D239DF91726FC519C6EB72D318EC65820627232B2F796219E87DCF35D0AB4`）。
 - **修改声明**：两个 fixture 文件头均有「修改自 webgpu-virtual-mesh（Apache-2.0，…commit 563e2b04…）；由 feng3d 贡献者于 2026-12-16 修改」注释；`THIRD_PARTY_NOTICES.md` 记录来源 URL、commit、署名（ericflo/webgpu-virtual-mesh 贡献者）、无 NOTICE 事实、使用范围、修改日期。
-- **商标检查**：新增代码/文档/fixture 中受保护引擎/产品商标字样 0 命中（检查命令与输出见 PR 正文）；统一称「虚拟几何 / micro-LOD / cluster DAG」。
+- **商标检查**：新增代码/文档/fixture 中受保护引擎/产品商标字样 0 命中（可重复检查：`node scripts/check-license-compliance.mjs`，已挂 `prelint:ci`；输出见 PR 正文）；统一称「虚拟几何 / micro-LOD / cluster DAG」。
 - 未引入 CC0 模型/贴图素材（无素材 credits 需求）。
+- **#1057 审计与归属**：完整的许可合规结论、逐文件归属映射与复检步骤见 [`docs/virtual-mesh-compliance.md`](./virtual-mesh-compliance.md)。
 
 ## 9. 风险、已知限制与遗留（映射 M2）
 
