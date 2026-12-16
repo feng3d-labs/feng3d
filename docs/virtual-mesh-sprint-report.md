@@ -605,10 +605,11 @@ Demo 复跑（VirtualMeshMetricsDemo）：HUD 数值与 #1056 一致；verify PA
 （本地门禁结果待写入）
 <!-- 1058:GATES-END -->
 
-### 11.2 GitHub CI（Draft PR）
+### 11.2 GitHub CI（Draft PR #1077）
 
-- PR：见 PR 正文（`Refs #1058`，Draft，不关闭 issue；本分支 `feat/virtual-mesh-sprint-report` → `master`）。
-- CI 结果待 PR 推送后记录（质量门禁 / 编辑器 lint+类型 / 编辑器 e2e / 版本号与部署门禁 / 组装站点；Draft 下 PR 预览按 #1069 规则跳过）。
+- PR：[feng3d-labs/feng3d#1077](https://github.com/feng3d-labs/feng3d/pull/1077)（Draft，`Refs #1058`，不关闭 issue；`feat/virtual-mesh-sprint-report` → `master`；未合并 master、未 force push）。
+- CI run `49849518595`（head `18180f55989002bf67b60fc91f393e12da6ee2`，`pull_request` 事件）：**success**——质量门禁 pass（5m53s）、编辑器（lint + 类型检查）pass（40s）、编辑器（浏览器 e2e）pass（3m29s）；Draft 下 PR 预览按 #1069 规则跳过（无 `preview` 标签）；无其他部署 workflow 触发。
+- 本报告后续仅回填 CI 状态/证据链接的文档提交会使 head 前移并重新触发 CI（改后 CI 结果以 PR #1077 最新 run 为准）。
 
 ## 12. 截图与数据清单（#1058 必须附的证据）
 
