@@ -77,7 +77,7 @@ bash tools/vgm-offline/build-test-fixtures.sh
 - 源 OBJ 全部为本仓原创的极简合成几何（立方体/平面网格/退化三角形），不含第三方素材；总夹具体积约 52 KB。
 - 重新生成：`bash tools/vgm-offline/build-test-fixtures.sh`（未设置 `VGM_BUILDER` 时若仓内无 `tools/vgm-builder/vgm-builder` 则编译到临时目录，不在仓库内留下二进制产物；可用 `VGM_BUILDER=/path/to/vgm-builder` 复用已编译构建器）。脚本末尾调用 `verify-test-fixtures.mjs` 核对 manifest 与不变量；构建器算法变化导致 sha256 变化时测试会提示更新 manifest。
 - **本机实测确定性**：`build-test-fixtures.sh` 在 WSL2 Ubuntu 24.04 / g++ 13.3.0 下运行，10 个夹具全部双次构建逐字节一致；`sources/cube.obj` 重产出与 M1 既有 `cube.vgm` 逐字节一致（sha256 `76d8adbb…`）；`small_16.vgm` sha256 `6250cf18…`。
-- **更大资产本地抽查（不入库）**：对 M1 `citadel --res 128`（`C:\ProgramData\pr1078-citadel_128.vgm` 的本地副本，2,470,327 B，sha256 `7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646`）运行 `verify-vgm.mjs` 与 `verify-vgm-invariants.mjs` 均 `RESULT=OK`：3,520 簇 / 200 页 / 405 组 / 905 条父组依赖 / 10 LOD（maxLod=9）/ 196,608 源三角 / 叶簇 1,660、叶三角合计 196,608 / DAG 三角合计 392,182 / 最大簇 128 tri、127 vert / 最大页解码 16,380 B / LOD 分布 `[1660,922,464,241,121,60,30,14,7,1]`；与 `docs/virtual-mesh-offline-pipeline.md` §7.1 的 sha256 一致。
+- **更大资产本地抽查（不入库）**：对 M1 `citadel --res 128`（本地副本 `<本地路径>/citadel_128.vgm`，2,470,327 B，sha256 `7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646`；不随仓库分发）运行 `verify-vgm.mjs` 与 `verify-vgm-invariants.mjs` 均 `RESULT=OK`：3,520 簇 / 200 页 / 405 组 / 905 条父组依赖 / 10 LOD（maxLod=9）/ 196,608 源三角 / 叶簇 1,660、叶三角合计 196,608 / DAG 三角合计 392,182 / 最大簇 128 tri、127 vert / 最大页解码 16,380 B / LOD 分布 `[1660,922,464,241,121,60,30,14,7,1]`；与 `docs/virtual-mesh-offline-pipeline.md` §7.1 的 sha256 一致。
 
 ## 5. 离线 DAG 不变量校验器
 
