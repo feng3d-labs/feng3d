@@ -61,7 +61,7 @@
 | `packages/webgpu/src/utils/readPixels.ts` | 修复多字节格式（r32float/r32uint 等）回读时 `bufferData.set(Uint8Array)` 越界 bug（改为按目标 TypedArray 字节视图逐行拷贝）——Visibility Buffer/Hi-Z 回读必需 |
 | `packages/feng3d/examples/src/renderer/VirtualMeshDemo.*` | 示例页：默认开启遮挡 + vis buffer（URL `?occlusion=0` / `?vis=0` 可关）、新增 4 个调试按钮、2 个开关、`VisBuffer/Tile/解析校验` / `移动端兼容评估` 按钮、HUD 遮挡/vis/tile/overdraw 数据、`__vm` 新 API |
 | `packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs` | 自动验收脚本（headless、50 项检查、证据 JSON/截图/日志） |
-| `packages/virtual-mesh/test/quality.spec.ts` | 14 条新单测：Hi-Z 金字塔/保守遮挡（近平面/相机后方/偏置/尺度）、两阶段补洞/随机性质（30 组随机场景 0 漏画）/校验器负例、visId/tile 分类/软光栅+解析/空场景/法线、尺度常量不变量/移动端评估 |
+| `packages/virtual-mesh/test/quality.spec.ts` | 19 条新单测：Hi-Z 金字塔/保守遮挡（近平面/相机后方/偏置/尺度）/边界分支（非有限投影、侧向切线负 Z、离屏、远平面外）、两阶段补洞/随机性质（30 组随机场景 0 漏画）/基础剔除各分支（父门/自身细分/视锥/背面）/校验器正负例、visId/tile 分类/软光栅+解析/空场景/法线/退化与边界分支（材质槽 >1、越界三角、相机后方、共线、零 visId、深度越界、遮挡顺序）、尺度常量与 visId 非法输入/移动端评估 |
 | `packages/virtual-mesh/test/shaders.spec.ts` | 新增 Phase A 着色器生成断言 + 全部 17 个模块 WGSL 反射与 storage ≤8 约束（新增模块含 cull=7 / phase2=5 / hiz=1 / resolve=6 / debug.fragment=2） |
 | `packages/tsl/test/qualityShaderSupport.spec.ts` | 5 条 TSL 回归：fragment u32 输出、缺省 vec4 不回归、`for` 内 `if` / `if` 内 `for` 的 `let_` 作用域、`usampler2D textureOnly` |
 
@@ -261,12 +261,14 @@ reset(ComputePass: counters=0, visStats=0[, feedback clear])
   - 无 WebGPU（`?no-webgpu=1`）、缺资产（`?asset=/virtual-mesh/__missing__.vgm`）回退路径验收通过（0 console/page error）；
   - 回到基线：`occlusionCulling=false` 与 `visibilityBuffer=false` 可不运行新增 pass；`mode='static'` 切 ForwardRenderer 与 M1 一致；
   - 静止 60 rAF 按需提交保持（新增 pass 不写响应式数据；`renderedFrames` 仅在提交帧递增）。
-- **新增单测**（`quality.spec.ts` 14 条 + `shaders.spec.ts` +1 条断言 + `qualityShaderSupport.spec.ts` 5 条）：
+- **新增单测**（`quality.spec.ts` 19 条 + `shaders.spec.ts` +1 条断言 + `qualityShaderSupport.spec.ts` 5 条；`virtual-mesh` 共 18 文件 / 125 条 + 1 skip 基准 spec）：
   - Hi-Z 金字塔维度/非 2 次幂/NaN 空像素/逐级保守性；遮挡测试（近平面、相机后方、偏置保护带、0.1×/1×/10× 与 0.25 m 小物体尺度不变）；
   - 两阶段：阶段一命中→阶段二补洞 0 漏画、仍遮挡最终剔除、阶段一无效退化基线、**30 组随机场景性质（最终选中 = 基础可见 − 当前帧 Hi-Z 遮挡）**、校验器正例/缺失/计数不一致负例；
   - Visibility：visId 编解码往返/非法输入、8×8 tile 空/部分/全覆盖/边界 tile、CPU 软光栅 + 解析属性逐通道断言、空场景全 0、padding 清零、对比器正例/容差/清零差异、八面体法线往返；
   - 尺度常量不变量（含极小 1e-4 钳制）、5 常量审计表、移动端评估（桌面/移动/流式降级/每 stage storage 上限 fail）；
+  - 边界分支补充：Hi-Z 无效金字塔/非有限投影/侧向切线负 Z/离屏/远平面外；两阶段基础剔除（父门/自身细分/视锥/背面）与阶段二 hiz 无效全补洞、lod 越界直方图；`verify` 缺失/多余/桶错位/阶段计数/父子冲突/冲突样本上限；Visibility 负 Z 八面体法线、材质槽 >1/0/undefined、越界 triIndex、相机后方、共线退化、零 visId、NDC 深度越界、遮挡顺序与极端退化基兜底；
   - TSL：fragment u32 输出/缺省 vec4、块栈嵌套（for→if、if→for 声明位置与缩进）、usampler2D textureOnly。
+- **覆盖率**：`virtual-mesh` 实测 行 78.73 / 语句 75.78 / 分支 67.14 / 函数 84.06（文件 36/40），通过既有按包地板门槛（78.68 / 74.93 / 66.85 / 81.91），未下调地板基线；`tsl` 文件 96/113、行 75.0；`check-coverage-inflation` 通过（基线 5 个 function-count-only 不变）；`docs/CI.md` §1.3 表已按实测同步（本机排除 Windows 临时目录 EBUSY 的无关 `gateExitCodesRoster.spec.ts` 后采集，该 spec 23 条单跑通过；CI Linux 全量）。
 - **TSL 统一块栈修复**：原 `if_` 优先 forStack、`let_`/`assign` 优先 ifStack，导致 `for { if { let_ ... } }` 声明被挂到外层 if/循环外（引用未声明变量/顺序错误）；新 `core/blockStack.ts` 以单一嵌套栈按词法顺序挂载，`for/if/while/switch/let/var/assign/return/statement/atomic/barrier/textureStore` 全部迁移；既有 TSL 测试 394 条全通过（含 parity 基线不受影响）。
 - **自动验收**：`virtualMeshQualityVerify.mjs` **50/50 PASS**（见 §11）；全程 0 console/page/validation error。
 
