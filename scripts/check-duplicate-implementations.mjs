@@ -73,6 +73,7 @@ const GATE_VERSION = 1;
 const ALLOWED_ROOT_DIRS = new Map([
     ['packages', 'npm workspace 根；源码按约定放在 packages/<包>/src，由判据 3 覆盖'],
     ['scripts', '仓库级门禁、生成器与工具脚本（含 scripts/test）'],
+    ['tools', '仓库级离线工具链目录（#1053：tools/vgm-builder C++ 虚拟几何构建器 + tools/vgm-offline 打包/校验脚本；非 npm 包、不参与运行时构建，说明见 docs/virtual-mesh-offline-pipeline.md）'],
     ['docs', '文档、归档样本与迁移记录'],
     ['e2e', 'Playwright 端到端用例与视觉基线配置'],
     ['.github', 'GitHub workflow 与 issue 模板'],
