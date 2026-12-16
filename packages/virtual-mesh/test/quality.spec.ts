@@ -11,6 +11,7 @@ import {
 } from '../src/quality/hiz';
 import {
     cullReferenceTwoPhase,
+    isRescuedClusterEntry,
     maskClusterId,
     RESCUED_CLUSTER_FLAG,
     verifyTwoPhaseSelection,
@@ -22,6 +23,7 @@ import {
     decodeOctNormal,
     decodeVisId,
     encodeVisId,
+    isValidVisId,
     packTileWord,
     rasterizeVisibilityReference,
     resolveVisibilityReference,
@@ -44,8 +46,13 @@ import {
     vmMinProjectDistance,
 } from '../src/quality/scale-constants';
 import { assessMobileCompatibility } from '../src/quality/mobile-compat';
-import { cullReference } from '../src/logic/VirtualMeshCpuReference';
-import { makeCameraMatrices, makeCameraParams, makeChainTable, makeClusterTable } from './helpers/cpuFixtures';
+import {
+    cullReference,
+    extractFrustumPlanes,
+    isBackfaceCulled,
+    verifySelection,
+} from '../src/logic/VirtualMeshCpuReference';
+import { makeCameraMatrices, makeCameraParams, makeChainTable, makeClusterTable, packCone } from './helpers/cpuFixtures';
 
 function fillDepth(width: number, height: number, value = 1): Float32Array
 {
@@ -127,8 +134,11 @@ function buildResolveGeometry(mesh: TestMesh, viewProj: ArrayLike<number>, model
     const clusterWords = new Uint32Array(clusterCount * 20);
     const vertexPos = new Float32Array(mesh.positions.length * 4);
     const vertexNormal = new Uint32Array(mesh.positions.length);
-    const totalIndexPairs = mesh.triangles.length * 3 / 2;
-    const indices = new Uint32Array(Math.ceil(totalIndexPairs));
+    // 每个簇的索引流按 ceil(triCount*3/2) 个 word 单独对齐（与运行时页内簇索引布局一致）
+    let totalIndexWords = 0;
+
+    for (const triCnt of mesh.clusterTriCounts) totalIndexWords += Math.ceil((triCnt * 3) / 2);
+    const indices = new Uint32Array(totalIndexWords);
     let vertBase = 0;
     let indexBase = 0;
     let cursor = 0;
@@ -1011,5 +1021,456 @@ describe('小物体尺度常量与移动端兼容评估（#1061 Phase A）', () 
         expect(defaults.fail).toBe(0);
         expect(defaults.warn).toBeGreaterThan(0);
         expect(defaults.overall).toBe('warn');
+
+        // 几何缓冲介于 maxBufferSize 与 maxStorageBufferBindingSize 之间：可绑定但超过单缓冲上限 → warn
+        const overBuffer = assessMobileCompatibility({
+            features: ['bgra8unorm-storage'],
+            limits: { maxStorageBuffersPerShaderStage: 8, maxStorageBufferBindingSize: 512 * 1024 * 1024, maxBufferSize: 256 * 1024 * 1024 },
+            geometryBytes: 300 * 1024 * 1024,
+        });
+
+        expect(overBuffer.checks.find((c) => c.id === 'storage-binding-size')!.status).toBe('warn');
+    });
+
+    it('尺度建议与 visId 非法/边界输入', () =>
+    {
+        expect(suggestedModelScaleForRealSize(0)).toBe(1);
+        expect(suggestedModelScaleForRealSize(-1)).toBe(1);
+        expect(suggestedModelScaleForRealSize(0.25, 0)).toBe(1);
+        expect(suggestedModelScaleForRealSize(0.25, 100)).toBeCloseTo(0.0025, 12);
+        // 非零但簇 id 位全 0（decode 后 -1）→ 非法
+        expect(decodeVisId(5)).toBeNull();
+        expect(isValidVisId(5)).toBe(false);
+        expect(isValidVisId(encodeVisId(0, 0))).toBe(true);
+    });
+});
+
+describe('边界分支补充（#1061 Phase A）', () =>
+{
+    it('Hi-Z 边界：非有限投影 / 无效金字塔 / 侧向切线负 Z / 离屏 / 远平面外 / 深度未超 Hi-Z', () =>
+    {
+        expect(nearPlaneFromProjection(new Float32Array(16))).toBe(1e-4);
+        const nanProj = new Float32Array(16);
+
+        nanProj[10] = Number.NaN;
+        nanProj[14] = 1;
+        expect(nearPlaneFromProjection(nanProj)).toBe(1e-4);
+
+        const cam = hizCamera(10, { near: 1e-4, far: 100 });
+        const none = { width: 0, height: 0, levels: [] } as unknown as HizPyramid;
+        const hiz = buildHizPyramid(fillDepth(8, 8, 1), 8, 8);
+
+        expect(testSphereOccludedByHiz([0, 0, 0, 0.2], cam, null).reason).toBe('invalid-hiz');
+        expect(testSphereOccludedByHiz([0, 0, 0, 0.2], cam, none).reason).toBe('invalid-hiz');
+
+        // 大球偏向一侧：切线方向 leftZ/rightZ <= 1e-4 分支（x 与 y 各两侧）
+        for (const sphere of [
+            [-100, 0, 0, 9.99],
+            [100, 0, 0, 9.99],
+            [0, -100, 0, 9.99],
+            [0, 100, 0, 9.99],
+        ] as const)
+        {
+            const res = testSphereOccludedByHiz(sphere, cam, hiz);
+
+            expect(res.occluded).toBe(false);
+        }
+
+        // 完全离屏（clamp 后矩形为空）
+        const off = testSphereOccludedByHiz([1000, 0, 0, 1], cam, hiz);
+
+        expect(off.reason).toBe('offscreen');
+
+        // 远平面之外（minDepth > 1）
+        const camFar = hizCamera(10, { near: 1e-4, far: 5 });
+        const tooFar = testSphereOccludedByHiz([0, 0, 0, 1], camFar, hiz);
+
+        expect(tooFar.reason).toBe('too-near');
+
+        // 空场景 Hi-Z（深度 1）：球体在近处但不被遮挡
+        const notOccluded = testSphereOccludedByHiz([0, 0, 0, 0.2], cam, hiz);
+
+        expect(notOccluded.occluded).toBe(false);
+        expect(notOccluded.reason).toBe('depth-before-hiz');
+    });
+
+    it('Visibility 边界：负 Z 八面体法线 / 材质槽 >1 / 越界三角 / 相机后方 / 退化三角 / 零 visId / 深度越界 / 遮挡顺序', () =>
+    {
+        // 负 Z 半球的八面体折叠路径（ox/oy 同负与异号）
+        for (const packed of [0, 0xffff, 0x00ff, 0xff00])
+        {
+            const n = decodeOctNormal(packed);
+
+            expect(Math.hypot(n[0], n[1], n[2])).toBeCloseTo(1, 5);
+            expect(n[2]).toBeLessThan(0);
+        }
+
+        const cam = makeCameraMatrices(4);
+        const quad: TestMesh = {
+            positions: [
+                [-1, -1, 0], [1, -1, 0], [1, 1, 0],
+                [-2, -2, -1], [2, -2, -1], [2, 2, -1],
+            ],
+            normals: [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]],
+            cavities: [0.2, 0.2, 0.2, 0.6, 0.6, 0.6],
+            triangles: [[0, 1, 2], [3, 4, 5]],
+            triangleClusters: [0, 1],
+            triangleTriIndices: [0, 0],
+            clusterTriCounts: [1, 1],
+            clusterVertCounts: [3, 3],
+            materialCount: 1,
+        };
+        const geo = buildResolveGeometry(quad, cam.viewProj, 1);
+        const scene = makeReferenceScene(quad);
+        const vis = rasterizeVisibilityReference(scene, 16, 16, cam.viewProj);
+        const cls = classifyVisibilityTiles(vis, 16, 16);
+        // materialCount=3：材质槽 = clusterId % 3（0/1）
+        const geo3 = { ...geo, materialCount: 3 };
+        const resolved3 = resolveVisibilityReference(vis, cls.tileWords, cls, geo3);
+        const seenMaterials = new Set<number>();
+        const seenClusters = new Set<number>();
+
+        for (let p = 0; p < 16 * 16; p++)
+        {
+            const off = p * VIS_RESOLVED_FLOATS_PER_PIXEL;
+
+            if (resolved3[off + VIS_ATTR.CLUSTER_ID] >= 0 && resolved3[off + VIS_ATTR.TRI_INDEX] >= 0)
+            {
+                const cid = resolved3[off + VIS_ATTR.CLUSTER_ID];
+
+                if (resolved3[off + VIS_ATTR.MATERIAL] !== 0 || resolved3[off + VIS_ATTR.DEPTH] > 0)
+                {
+                    seenClusters.add(cid);
+                    seenMaterials.add(resolved3[off + VIS_ATTR.MATERIAL]);
+                }
+            }
+        }
+        // 至少有一个 cluster=1 的像素材质为 1（1 % 3 = 1）
+        expect(seenMaterials.has(1)).toBe(true);
+        // materialCount=0 → 按 1 处理，材质恒 0
+        const zeroMat = resolveVisibilityReference(vis, cls.tileWords, cls, { ...geo, materialCount: 0 });
+
+        for (let p = 0; p < 16 * 16; p++)
+        {
+            expect(zeroMat[p * VIS_RESOLVED_FLOATS_PER_PIXEL + VIS_ATTR.MATERIAL]).toBe(0);
+        }
+
+        // 越界 triIndex（簇 triCount=1，visId tri=5）→ 解析跳过，像素保持全 0
+        const badTriVis = new Uint32Array(16 * 16);
+
+        badTriVis[0] = encodeVisId(0, 5);
+        const badTriCls = classifyVisibilityTiles(badTriVis, 16, 16);
+        const badTriRes = resolveVisibilityReference(badTriVis, badTriCls.tileWords, badTriCls, geo);
+
+        expect(badTriRes[VIS_ATTR.DEPTH]).toBe(0);
+
+        // 相机后方 / 共线退化三角形：解析与软光栅均跳过
+        const behind: TestMesh = {
+            positions: [[-1, -1, 5], [1, -1, 5], [1, 1, 5]],
+            normals: [[0, 0, 1], [0, 0, 1], [0, 0, 1]],
+            cavities: [0, 0, 0],
+            triangles: [[0, 1, 2]],
+            triangleClusters: [0],
+            triangleTriIndices: [0],
+            clusterTriCounts: [1],
+            clusterVertCounts: [3],
+        };
+        const behindVis = rasterizeVisibilityReference(makeReferenceScene(behind), 16, 16, cam.viewProj);
+
+        expect(behindVis.every((v) => v === 0)).toBe(true);
+        const behindVisId = new Uint32Array(16 * 16);
+
+        behindVisId[0] = encodeVisId(0, 0);
+        const behindCls = classifyVisibilityTiles(behindVisId, 16, 16);
+        const behindGeo = buildResolveGeometry(behind, cam.viewProj, 1);
+        const behindRes = resolveVisibilityReference(behindVisId, behindCls.tileWords, behindCls, behindGeo);
+
+        expect(behindRes[VIS_ATTR.DEPTH]).toBe(0);
+
+        const collinear: TestMesh = {
+            positions: [[-1, 0, 0], [0, 0, 0], [1, 0, 0]],
+            normals: [[0, 0, 1], [0, 0, 1], [0, 0, 1]],
+            cavities: [0, 0, 0],
+            triangles: [[0, 1, 2]],
+            triangleClusters: [0],
+            triangleTriIndices: [0],
+            clusterTriCounts: [1],
+            clusterVertCounts: [3],
+        };
+        expect(rasterizeVisibilityReference(makeReferenceScene(collinear), 16, 16, cam.viewProj).every((v) => v === 0)).toBe(true);
+        const collinearVis = new Uint32Array(16 * 16);
+
+        collinearVis[0] = encodeVisId(0, 0);
+        const collinearCls = classifyVisibilityTiles(collinearVis, 16, 16);
+        const collinearGeo = buildResolveGeometry(collinear, cam.viewProj, 1);
+        const collinearRes = resolveVisibilityReference(collinearVis, collinearCls.tileWords, collinearCls, collinearGeo);
+
+        expect(collinearRes[VIS_ATTR.DEPTH]).toBe(0);
+
+        // 极端退化基（e1/gN 长度 < 1e-12）走兜底基向量，不产生 NaN
+        const tinyEdge: TestMesh = {
+            positions: [[0, 0, 0.5], [1e-13, 0, 0.5], [0, 1, 0.5]],
+            normals: [[0, 0, 1], [0, 0, 1], [0, 0, 1]],
+            cavities: [0.1, 0.2, 0.3],
+            triangles: [[0, 1, 2]],
+            triangleClusters: [0],
+            triangleTriIndices: [0],
+            clusterTriCounts: [1],
+            clusterVertCounts: [3],
+        };
+        const tinyVis = new Uint32Array(16 * 16);
+
+        tinyVis[0] = encodeVisId(0, 0);
+        const tinyCls = classifyVisibilityTiles(tinyVis, 16, 16);
+        const tinyGeo = buildResolveGeometry(tinyEdge, new Float32Array([50, 0, 0, 0, 0, 50, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), 1);
+        const tinyRes = resolveVisibilityReference(tinyVis, tinyCls.tileWords, tinyCls, tinyGeo);
+
+        expect(Number.isFinite(tinyRes[VIS_ATTR.UV_X])).toBe(true);
+        expect(Number.isFinite(tinyRes[VIS_ATTR.UV_Y])).toBe(true);
+        expect(tinyRes[VIS_ATTR.DEPTH]).toBeCloseTo(0.5, 5);
+
+        // 未提供 materialCount（undefined）→ 按 1 处理，材质恒 0
+        const noMat = resolveVisibilityReference(vis, cls.tileWords, cls, { ...geo, materialCount: undefined });
+
+        for (let p = 0; p < 16 * 16; p++)
+        {
+            expect(noMat[p * VIS_RESOLVED_FLOATS_PER_PIXEL + VIS_ATTR.MATERIAL]).toBe(0);
+        }
+
+        // visId 编码回绕为 0（clusterId=0xFFFFF）→ 软光栅跳过该三角形
+        const zeroIdScene: VisReferenceScene = {
+            positions: new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0]),
+            normals: new Float32Array(9),
+            cavities: new Float32Array(3),
+            indices: new Uint32Array([0, 1, 2]),
+            triangleClusterIds: new Uint32Array([0xfffff]),
+            triangleTriIndices: new Uint32Array([0]),
+        };
+
+        expect(encodeVisId(0xfffff, 0)).toBe(0);
+        expect(rasterizeVisibilityReference(zeroIdScene, 16, 16, cam.viewProj).every((v) => v === 0)).toBe(true);
+
+        // 自定义 viewProj（w=1）使 NDC z=2 超出 [0,1] → 软光栅跳过
+        const outOfRangeScene: VisReferenceScene = {
+            positions: new Float32Array([-1, -1, 2, 1, -1, 2, 1, 1, 2]),
+            normals: new Float32Array(9),
+            cavities: new Float32Array(3),
+            indices: new Uint32Array([0, 1, 2]),
+            triangleClusterIds: new Uint32Array([0]),
+            triangleTriIndices: new Uint32Array([0]),
+        };
+        const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+
+        expect(rasterizeVisibilityReference(outOfRangeScene, 16, 16, identity).every((v) => v === 0)).toBe(true);
+
+        // 遮挡顺序：远三角形在后写入，不应覆盖近三角形
+        const overlap: TestMesh = {
+            positions: [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-2, -2, -1], [2, -2, -1], [2, 2, -1]],
+            normals: [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]],
+            cavities: [0, 0, 0, 0, 0, 0],
+            triangles: [[3, 4, 5], [0, 1, 2]],
+            triangleClusters: [1, 0],
+            triangleTriIndices: [0, 0],
+            clusterTriCounts: [1, 1],
+            clusterVertCounts: [3, 3],
+        };
+        const overlapVis = rasterizeVisibilityReference(makeReferenceScene(overlap), 16, 16, cam.viewProj);
+        const expectNear = encodeVisId(0, 0);
+        const expectFar = encodeVisId(1, 0);
+        let nearPixels = 0;
+        let farPixels = 0;
+
+        for (const v of overlapVis)
+        {
+            if (v === expectNear) nearPixels++;
+            else if (v === expectFar) farPixels++;
+        }
+        // 三角形顺序为远→近，近者最终覆盖（两个都至少命中像素）
+        expect(nearPixels).toBeGreaterThan(0);
+        expect(farPixels).toBeGreaterThan(0);
+    });
+
+    it('两阶段基础剔除各分支（父门/自身细分/视锥/背面）与阶段二 hiz 无效全补洞', () =>
+    {
+        const cam = makeCameraMatrices(4);
+        const hc: HizCamera = { view: cam.view, proj: cam.proj };
+        const table = makeClusterTable([
+            {
+                ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2],
+                ownError: -1, parentError: 0, triCount: 12, lod: 0, groupId: 0,
+            },
+            {
+                ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2],
+                ownError: 1e30, parentError: 1e30, triCount: 12, lod: 0, groupId: 1, childGroupId: 5,
+            },
+            {
+                cullSphere: [100, 0, 0, 0.2], ownSphere: [100, 0, 0, 0.2], parentSphere: [100, 0, 0, 0.2],
+                ownError: -1, parentError: 1e30, triCount: 12, lod: 0, groupId: 2,
+            },
+            {
+                ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2],
+                ownError: -1, parentError: 1e30, triCount: 12, lod: 0, groupId: 3,
+                conePacked: packCone([0, 0, -1], 0.9),
+            },
+            {
+                ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2],
+                ownError: -1, parentError: 1e30, triCount: 12, lod: 0, groupId: 4,
+            },
+            {
+                // lod=20 超出直方图 16 槽 → 不计入直方图但簇仍被选中
+                ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2],
+                ownError: -1, parentError: 1e30, triCount: 12, lod: 20, groupId: 5,
+            },
+        ]);
+        const res = cullReferenceTwoPhase(table, makeCameraParams(4, { frustumEnabled: true, backfaceEnabled: true }), {
+            phase1: { camera: hc, hiz: null, valid: false },
+            phase2: null,
+        });
+
+        expect(res.parentGateCulled).toBe(1);
+        expect(res.ownFinerCulled).toBe(1);
+        expect(res.frustumCulled).toBe(1);
+        expect(res.backfaceCulled).toBe(1);
+        expect(res.selectedClusters).toBe(2);
+        expect(Array.from(res.selected)).toEqual([4, 5]);
+        expect(res.lodHistogram.reduce((a, b) => a + b, 0)).toBe(1);
+
+        // 阶段一全遮挡 + 阶段二存在但 hiz 无效 → 全部补洞回选并带高 bit
+        const clusters = makeSingleClusters([[0, 0, 0, 0.2], [0.5, 0, 0, 0.2]]);
+        const solid = buildHizPyramid(fillDepth(16, 16, 0), 16, 16);
+        const rescuedAll = cullReferenceTwoPhase(clusters, makeCameraParams(4, { frustumEnabled: false }), {
+            phase1: { camera: hc, hiz: solid, valid: true },
+            phase2: { camera: hc, hiz: null, valid: true },
+        });
+
+        expect(rescuedAll.phase2Rescued).toBe(2);
+        expect(rescuedAll.phase2Occluded).toBe(0);
+        expect(rescuedAll.selectedClusters).toBe(2);
+        expect(isRescuedClusterEntry(rescuedAll.selected[0])).toBe(true);
+        expect(isRescuedClusterEntry(0)).toBe(false);
+        expect(maskClusterId(rescuedAll.selected[0])).toBe(0);
+    });
+
+    it('verify 边界：多余/父子冲突/阶段计数；verifySelection 冲突样本上限；背面/零矩阵兜底', () =>
+    {
+        // verifyTwoPhaseSelection：GPU 多选（extra）+ 阶段计数不一致
+        const clusters = makeSingleClusters([[0, 0, 0, 0.2], [0.5, 0, 0, 0.2]]);
+        const params = makeCameraParams(4, { frustumEnabled: false });
+        const res = cullReferenceTwoPhase(clusters, params, { phase1: null, phase2: null });
+        const gpuSelected = new Uint32Array(clusters.count + 1);
+        const bases = res.bucketBases;
+
+        gpuSelected[bases[0]] = 0;
+        gpuSelected[bases[0] + 1] = 1;
+        const counters = { phase1Occluded: 0, phase2Occluded: 0, phase2Rescued: 0 };
+        const extraRes = verifyTwoPhaseSelection([2, 0, 0, 0], gpuSelected, bases, clusters, res, counters);
+
+        expect(extraRes.pass).toBe(true);
+        expect(extraRes.extra).toBe(0); // 真实 id 均在 CPU 集合内
+        const extraBuf = gpuSelected.slice();
+
+        extraBuf[bases[0] + 1] = 7;
+        const extraRes2 = verifyTwoPhaseSelection([2, 0, 0, 0], extraBuf, bases, clusters, res, counters);
+
+        expect(extraRes2.extra).toBe(1);
+        expect(extraRes2.extraSamples.length).toBe(1);
+        const mismatchRes = verifyTwoPhaseSelection([2, 0, 0, 0], gpuSelected, bases, clusters, res, {
+            ...counters,
+            phase1Occluded: 3,
+        });
+
+        expect(mismatchRes.phase1OccludedMismatch).toBe(3);
+
+        // 父子冲突：c0(group 1)->childGroup 2，c1(group 2) 同时选中
+        const chain = makeClusterTable([
+            { ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2], ownError: -1, parentError: 1e30, triCount: 12, lod: 0, groupId: 1, childGroupId: 2 },
+            { ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2], ownError: -1, parentError: 1e30, triCount: 12, lod: 0, groupId: 2 },
+        ]);
+        const chainRes = cullReferenceTwoPhase(chain, params, { phase1: null, phase2: null });
+        const chainGpu = new Uint32Array(chain.count);
+
+        chainGpu[chainRes.bucketBases[0]] = 0;
+        chainGpu[chainRes.bucketBases[0] + 1] = 1;
+        const conflict = verifyTwoPhaseSelection([2, 0, 0, 0], chainGpu, chainRes.bucketBases, chain, chainRes, counters);
+
+        expect(conflict.parentChildConflicts).toBe(1);
+        expect(conflict.pass).toBe(false);
+
+        // verifySelection：7 簇环形父子冲突 → conflictSamples 上限 5
+        const many = makeClusterTable(Array.from({ length: 7 }, (_, i) => ({
+            ownSphere: [0, 0, 0, 0.2] as const,
+            parentSphere: [0, 0, 0, 0.2] as const,
+            ownError: -1,
+            parentError: 1e30,
+            triCount: 12,
+            lod: 0,
+            groupId: i + 1,
+            childGroupId: ((i + 1) % 7) + 1,
+        })));
+        const manyCpu = cullReference(many, params);
+        const manyGpu = new Uint32Array(many.count + 2);
+
+        for (let i = 0; i < manyCpu.selectedClusters; i++) manyGpu[manyCpu.bucketBases[0] + i] = manyCpu.selected[i];
+        const manyRes = verifySelection([manyCpu.selectedClusters, 0, 0, 0], manyGpu, manyCpu.bucketBases, many, manyCpu);
+
+        expect(manyRes.parentChildConflicts).toBe(7);
+        expect(manyRes.conflictSamples.length).toBe(5);
+        expect(manyRes.extra).toBe(0);
+
+        // 同组多簇（selectedGroups 已有 list 的 push 分支）+ 有效 childGroupId 但对应组未选中（不冲突）
+        const sameGroup = makeClusterTable([
+            { ownSphere: [0, 0, 0, 0.2], parentSphere: [0, 0, 0, 0.2], ownError: -1, parentError: 1e30, triCount: 12, lod: 0, groupId: 0, childGroupId: 5 },
+            { ownSphere: [0.5, 0, 0, 0.2], parentSphere: [0.5, 0, 0, 0.2], ownError: -1, parentError: 1e30, triCount: 12, lod: 0, groupId: 0 },
+        ]);
+        const sameCpu = cullReference(sameGroup, params);
+        const sameGpu = new Uint32Array(sameGroup.count);
+
+        sameGpu[sameCpu.bucketBases[0]] = 0;
+        sameGpu[sameCpu.bucketBases[0] + 1] = 1;
+        const sameRes = verifySelection([2, 0, 0, 0], sameGpu, sameCpu.bucketBases, sameGroup, sameCpu);
+
+        expect(sameRes.parentChildConflicts).toBe(0);
+        const sameTwoPhase = cullReferenceTwoPhase(sameGroup, params, { phase1: null, phase2: null });
+        const sameTwoRes = verifyTwoPhaseSelection([2, 0, 0, 0], sameGpu, sameTwoPhase.bucketBases, sameGroup, sameTwoPhase, counters);
+
+        expect(sameTwoRes.pass).toBe(true);
+        expect(sameTwoRes.parentChildConflicts).toBe(0);
+
+        // missing/extra 样本上限（>8 只保留前 8 个）
+        const dozens = makeSingleClusters(Array.from({ length: 12 }, (_, i) => [i * 0.05, 0, 0, 0.05] as const));
+        const dozensRes = cullReferenceTwoPhase(dozens, params, { phase1: null, phase2: null });
+        const emptyGpu = new Uint32Array(dozens.count);
+        const missingMany = verifyTwoPhaseSelection([0, 0, 0, 0], emptyGpu, dozensRes.bucketBases, dozens, dozensRes, {
+            ...counters,
+            phase1Occluded: dozensRes.phase1Occluded,
+        });
+
+        expect(missingMany.missing).toBe(12);
+        expect(missingMany.missingSamples.length).toBe(8);
+        expect(missingMany.pass).toBe(false);
+        const fakeGpu = new Uint32Array(dozens.count);
+
+        for (let i = 0; i < 12; i++) fakeGpu[dozensRes.bucketBases[0] + i] = 100 + i;
+        const extraManyRes = verifyTwoPhaseSelection([12, 0, 0, 0], fakeGpu, dozensRes.bucketBases, dozens, dozensRes, counters);
+
+        expect(extraManyRes.extra).toBe(12);
+        expect(extraManyRes.extraSamples.length).toBe(8);
+        expect(extraManyRes.missing).toBe(12);
+
+        // GPU 多选一个不存在的簇 id → extra 检出
+        const withExtra = manyGpu.slice();
+
+        withExtra[manyCpu.bucketBases[0] + manyCpu.selectedClusters] = 99;
+        const extraMany = verifySelection([manyCpu.selectedClusters + 1, 0, 0, 0], withExtra, manyCpu.bucketBases, many, manyCpu);
+
+        expect(extraMany.extra).toBe(1);
+
+        // 零矩阵兜底（平面长度 || 1）与背面剔除提前返回分支
+        const zeroPlanes = extractFrustumPlanes(new Float32Array(16));
+
+        expect(zeroPlanes.length).toBe(24);
+        expect(Number.isFinite(zeroPlanes[0])).toBe(true);
+        expect(isBackfaceCulled(0, 0, 0, 0.2, packCone([0, 0, -1], 1.0), [0, 0, 4])).toBe(false);
+        expect(isBackfaceCulled(0, 0, 0, 0.2, packCone([0, 0, 1], 0.5), [0, 0, 4])).toBe(false);
     });
 });
