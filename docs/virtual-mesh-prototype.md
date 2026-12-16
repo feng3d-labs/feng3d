@@ -105,7 +105,7 @@
 ## 5. 许可与合规计划
 
 - feng3d 为 MIT、VM 为 Apache-2.0（非 copyleft，可并入）：保留 Apache-2.0 许可证副本（VM 原 `LICENSE` 全文，11,357 B）；修改过的文件头加显著修改声明（含来源 URL、commit、修改日期与 `THIRD_PARTY_NOTICES.md` 指针）；保留署名与来源，记录 VM **无 NOTICE、源码无版权头**的事实。
-- 根仓库新增 `THIRD_PARTY_NOTICES.md`（或先放在新包并同步根目录），汇总第三方组件、版本/commit、许可证、修改说明；沿用 VM 的商标自检口径（禁用 `nanite`/`unreal engine`/`ue5` 字样）。
+- 根仓库新增 `THIRD_PARTY_NOTICES.md`（或先放在新包并同步根目录），汇总第三方组件、版本/commit、许可证、修改说明；沿用 VM 的商标自检口径（仓库内避免出现受商标保护的引擎名称或缩写，检查命令见 #1057）。
 - 如复用 Poly Haven（CC0 1.0）或 ThreeDScans（Public Domain/CC0）素材，保留 credits；M1 只用内置程序化预设或单个小型 CC0 模型并登记。
 - 只在 `feat/virtual-mesh-prototype` 分支提交，不改 master、不 force push；是否推进 PR 按后续评审决定。
 - 相关定位与优先级：[POSITIONING.md](./POSITIONING.md)、[ARCHITECTURE_V2.md](./ARCHITECTURE_V2.md)。
