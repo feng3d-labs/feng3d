@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8" />
+    <title>#1054 @feng3d/webgpu 能力适配 spike（虚拟几何原型）</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0b0f14;
+            --panel: #111821;
+            --panel2: #0e141c;
+            --border: #263241;
+            --text: #d8e2ec;
+            --muted: #8fa1b3;
+            --ok: #53d78a;
+            --bad: #ff6b6b;
+            --warn: #f5c451;
+            --accent: #6fb7ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Cascadia Mono", "Consolas", "SFMono-Regular", Menlo, monospace;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        #app {
+            display: grid;
+            grid-template-columns: 760px minmax(520px, 1fr);
+            gap: 12px;
+            padding: 12px;
+            min-height: 100vh;
+        }
+
+        #left {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        #title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #f2f7fd;
+            letter-spacing: 0.2px;
+        }
+
+        #subtitle {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        #canvas-wrap {
+            position: relative;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            background: #05080b;
+            width: 760px;
+            height: 450px;
+        }
+
+        #webgpu {
+            display: block;
+            width: 760px;
+            height: 450px;
+        }
+
+        #canvas-caption {
+            position: absolute;
+            left: 8px;
+            bottom: 6px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: rgba(5, 8, 11, 0.72);
+            color: #b9c9d8;
+            font-size: 11px;
+            pointer-events: none;
+        }
+
+        #controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        button {
+            background: #1a2634;
+            color: var(--text);
+            border: 1px solid #354559;
+            border-radius: 4px;
+            padding: 5px 9px;
+            font-family: inherit;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #223447;
+            border-color: var(--accent);
+        }
+
+        button.primary {
+            border-color: #2f6f9f;
+            background: #183349;
+        }
+
+        button.warn {
+            border-color: #6f5a2f;
+            background: #332a16;
+        }
+
+        #status-line {
+            color: var(--muted);
+            font-size: 11px;
+            min-height: 16px;
+        }
+
+        #hud {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            min-width: 0;
+        }
+
+        .hud-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+
+        .hud-head .name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #f2f7fd;
+        }
+
+        .tag {
+            color: var(--accent);
+            border: 1px solid #2c4a66;
+            border-radius: 999px;
+            padding: 1px 7px;
+            font-size: 10px;
+        }
+
+        .section {
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: var(--panel2);
+            padding: 6px 8px;
+            margin-bottom: 7px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-weight: 700;
+            color: #e8f1fa;
+            margin-bottom: 3px;
+        }
+
+        .badge {
+            font-size: 10px;
+            border-radius: 999px;
+            padding: 0 6px;
+            border: 1px solid #3b4a5d;
+            color: var(--muted);
+            font-weight: 600;
+            min-width: 44px;
+            text-align: center;
+        }
+
+        .badge.pass {
+            color: var(--ok);
+            border-color: #2b6b46;
+            background: #102a1c;
+        }
+
+        .badge.fail {
+            color: var(--bad);
+            border-color: #743333;
+            background: #2b1212;
+        }
+
+        .badge.info {
+            color: var(--accent);
+            border-color: #2c4a66;
+            background: #102233;
+        }
+
+        .kv {
+            display: grid;
+            grid-template-columns: 150px minmax(0, 1fr);
+            gap: 1px 8px;
+        }
+
+        .kv .k {
+            color: var(--muted);
+        }
+
+        .kv .v {
+            color: #e9f1f8;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+
+        .mono-list {
+            color: #cfe0ef;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 11px;
+        }
+
+        .ok {
+            color: var(--ok);
+        }
+
+        .bad {
+            color: var(--bad);
+        }
+
+        .warn {
+            color: var(--warn);
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        #console-list {
+            max-height: 78px;
+            overflow: auto;
+            color: var(--ok);
+        }
+
+        #footer {
+            color: var(--muted);
+            font-size: 10px;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <div id="left">
+            <div>
+                <div id="title">#1054 @feng3d/webgpu 能力适配 spike · 动态 storage / indirect draw / indirect compute / 生命周期 / 单 submit</div>
+                <div id="subtitle">SPIKE / 验证代码（非引擎集成） · 全部着色器由 @feng3d/tsl 生成 · 单 WebGPU device + 单 Submit 编码 + 按需提交</div>
+            </div>
+            <div id="canvas-wrap">
+                <canvas id="webgpu" width="760" height="450"></canvas>
+                <div id="canvas-caption">DrawIndexedIndirect · instanceCount 由 compute 写入 drawArgs[1] 驱动</div>
+            </div>
+            <div id="controls">
+                <button class="primary" id="btn-run-all">Run T1–T6（自动验证）</button>
+                <button id="btn-t1">T1 动态 storage + 扩容</button>
+                <button id="btn-t2">T2 indirect draw 12/4/0</button>
+                <button id="btn-t3">T3 indirect dispatch 12/4/0</button>
+                <button id="btn-t4">T4 连续 320 帧</button>
+                <button id="btn-t5">T5 静态按需呈现</button>
+                <button id="btn-t6">T6 limits / timestamp / mapAsync</button>
+                <button class="warn" id="btn-expand">扩容 dataA 16→64</button>
+                <button id="btn-static">切换 静止/动画</button>
+                <button id="btn-inst12">instances=12</button>
+                <button id="btn-inst4">instances=4</button>
+                <button id="btn-inst0">instances=0</button>
+            </div>
+            <div id="status-line">初始化中…</div>
+            <div id="footer">提示：打开 DevTools Console 可核对 0 validation error / 0 console error；页面右上 Diagnostics 同步显示捕获到的错误数与 adapter limits/features。</div>
+        </div>
+
+        <div id="hud">
+            <div class="hud-head">
+                <span class="name">Spike HUD · #1054</span>
+                <span class="tag" id="mode-tag">booting</span>
+            </div>
+
+            <div class="section" id="sec-adapter">
+                <div class="section-title"><span>T0 Adapter / Device（能力与限制）</span><span class="badge info" id="badge-adapter">info</span></div>
+                <div class="kv">
+                    <span class="k">adapter</span><span class="v" id="adapter-info">…</span>
+                    <span class="k">features</span><span class="v" id="features-info">…</span>
+                    <span class="k">limits (adapter)</span><span class="v" id="limits-info">…</span>
+                    <span class="k">requested (VM 同口径)</span><span class="v" id="requested-info">…</span>
+                    <span class="k">device.limits</span><span class="v" id="device-limits-info">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-live">
+                <div class="section-title"><span>Live（按需提交 / GPU timestamp）</span><span class="badge info" id="badge-live">live</span></div>
+                <div class="kv">
+                    <span class="k">frame / submits / skips</span><span class="v" id="live-frames">…</span>
+                    <span class="k">submit.version / mode</span><span class="v" id="live-version">…</span>
+                    <span class="k">GPU timestamp</span><span class="v" id="live-timestamp">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-t1">
+                <div class="section-title"><span>T1 动态 storage buffer（group0 8 storage + group1 1 storage）</span><span class="badge" id="badge-T1">pending</span></div>
+                <div class="kv">
+                    <span class="k">storage bindings</span><span class="v" id="t1-bindings">group0: 8 storage (bind 1..8) · group1: 1 storage (bind 0)</span>
+                    <span class="k">capacity / buffer</span><span class="v" id="t1-capacity">…</span>
+                    <span class="k">GPU readback dataA</span><span class="v" id="t1-readback">…</span>
+                    <span class="k">扩容前后对比</span><span class="v" id="t1-expansion">…</span>
+                    <span class="k">缓存/管线计数</span><span class="v" id="t1-cache">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-t2">
+                <div class="section-title"><span>T2 drawIndexedIndirect（compute 写 drawArgs）</span><span class="badge" id="badge-T2">pending</span></div>
+                <div class="kv">
+                    <span class="k">drawArgs (GPU)</span><span class="v" id="t2-drawargs">…</span>
+                    <span class="k">decoded</span><span class="v" id="t2-decoded">…</span>
+                    <span class="k">验证记录</span><span class="v" id="t2-checks">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-t3">
+                <div class="section-title"><span>T3 dispatchWorkgroupsIndirect（compute 写 dispatchArgs）</span><span class="badge" id="badge-T3">pending</span></div>
+                <div class="kv">
+                    <span class="k">dispatchArgs (GPU)</span><span class="v" id="t3-dispatchargs">…</span>
+                    <span class="k">probeB (GPU)</span><span class="v" id="t3-probe">…</span>
+                    <span class="k">验证记录</span><span class="v" id="t3-checks">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-t4">
+                <div class="section-title"><span>T4 动态 indirect buffer 生命周期（每帧 reset → cull → indirect → draw）</span><span class="badge" id="badge-T4">pending</span></div>
+                <div class="kv">
+                    <span class="k">连续帧 / 重置计数</span><span class="v" id="t4-frames">…</span>
+                    <span class="k">GPU counters</span><span class="v" id="t4-counters">…</span>
+                    <span class="k">残留 / 覆盖检查</span><span class="v" id="t4-residual">…</span>
+                    <span class="k">帧日志（尾部）</span><span class="v" id="t4-log">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-t5">
+                <div class="section-title"><span>T5 单 submit / 独占 device / 按需呈现</span><span class="badge" id="badge-T5">pending</span></div>
+                <div class="kv">
+                    <span class="k">静态帧跳过</span><span class="v" id="t5-static">…</span>
+                    <span class="k">indirect 不被 pull 覆盖</span><span class="v" id="t5-pull">…</span>
+                    <span class="k">单 device / 单一 submit 入口</span><span class="v" id="t5-device">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-t6">
+                <div class="section-title"><span>T6 可选能力与 limits 透传</span><span class="badge" id="badge-T6">pending</span></div>
+                <div class="kv">
+                    <span class="k">timestamp-query</span><span class="v" id="t6-timestamp">…</span>
+                    <span class="k">mapAsync 回读</span><span class="v" id="t6-mapasync">…</span>
+                    <span class="k">requiredLimits/Features</span><span class="v" id="t6-limits">…</span>
+                </div>
+            </div>
+
+            <div class="section" id="sec-diagnostics">
+                <div class="section-title"><span>Diagnostics（console / validation）</span><span class="badge info" id="badge-errors">0 error</span></div>
+                <div class="mono-list" id="console-list">console errors: 0 · page errors: 0 · validation errors: 0</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./index.ts"></script>
+</body>
+
+</html>

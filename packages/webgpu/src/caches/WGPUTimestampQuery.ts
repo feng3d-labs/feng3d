@@ -1,4 +1,4 @@
-import { Computed, computed, reactive } from '@feng3d/reactivity';
+import { Computed, computed, noMutationCount, reactive } from '@feng3d/reactivity';
 import { ChainMap } from '../utils/ChainMap';
 import { TimestampQuery } from '../data/TimestampQuery';
 import { ReactiveObject } from '../ReactiveObject';
@@ -163,8 +163,14 @@ export class WGPUTimestampQuery extends ReactiveObject
                 // elapsedNs可能为负数，表示无效（参见规范 https://gpuweb.github.io/gpuweb/#timestamp）
                 if (elapsedNs >= 0)
                 {
-                    // 将结果设置到时间戳查询对象中
-                    reactive(timestampQuery).result = { elapsedNs };
+                    // 将结果设置到时间戳查询对象中。
+                    // 时间戳结果是 GPU 侧遥测，不是场景/相机数据变化：必须包在 noMutationCount 内，
+                    // 否则每次回读都会推高全局变更计数（getMutationCount），导致按需呈现模型
+                    // （Submit.version 对比）在静止场景上「提交→回读→脏标记→再提交」无限循环。
+                    noMutationCount(() =>
+                    {
+                        reactive(timestampQuery).result = { elapsedNs };
+                    });
                 }
 
                 // 取消映射缓冲区
