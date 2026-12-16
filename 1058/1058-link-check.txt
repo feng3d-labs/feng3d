@@ -1,0 +1,80 @@
+#1058 链接可达性核对记录（2026-12-17，负责人「PR/文档/证据/预览所有链接必须实际可访问」要求）
+
+环境：Node 22.24.0 fetch（GET + Range: bytes=0-1023，跟随重定向；200/206 视为可达；超时 25s × 2 次重试）；沙箱内 PowerShell/curl 受 Schannel 限制，故用 Node fetch。
+
+## 1. 仓内相对链接
+命令：node scripts/check-docs-links.mjs
+结果：通过（96 个文件、708 条相对链接，坏链 0 条）。
+
+## 2. 报告 + PR 正文外部链接（基础设施更正前基线 44 个；2026-12-17）
+合计 44 个，可达 44 个，失败 0 个。
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1058
+OK  206 https://github.com/ericflo/webgpu-virtual-mesh
+OK  206 https://webgpu-virtual-mesh.neuralcolumn.com/
+OK  206 https://github.com/feng3d-labs/feng3d
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1052
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1066
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1053
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1067
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1054
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1068
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1055
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1073
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1056
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1074
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1057
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1071
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1069
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1070
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1075
+OK  200 https://polyhaven.com/a/coastal_cliff_01
+OK  206 https://registry.npmmirror.com
+OK  206 https://github.com/feng3d-labs/feng3d.git
+OK  200 http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html
+OK  200 http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html
+OK  200 http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html?no-webgpu=1
+OK  200 http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html?asset=/virtual-mesh/__missing__.vgm
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/a11ab7fa8e2a553cadb5de9f74a0e2aae650ccd4/1056/1056-07-vs-static-view-a.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/a11ab7fa8e2a553cadb5de9f74a0e2aae650ccd4/1056/1056-05-vs-vm-side-by-side-v2.png
+OK  206 https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1077
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-01-report-overview.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-02-sprint-acceptance-table.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-03a-vm-comparison-tables.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-03b-vm-side-by-side.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-04-demo-overview-hud.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-05-demo-view-a.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-06-demo-view-b.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-07-demo-view-c.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-08-demo-static-view-a.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-09-demo-fallback-nowebgpu.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-demo-rerun.json
+OK  206 https://github.com/feng3d-labs/feng3d/tree/a11ab7fa8e2a553cadb5de9f74a0e2aae650ccd4
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-demo-console.log
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-gates.txt
+
+说明：基础设施说明更正后，报告/PR 正文新增 issue #1076 / PR #1078 链接与本次追加的 1058/ 证据 raw 链接（v2 图 3a、本文件）；推送后已按同一 Node fetch 方法复核为 HTTP 200/206（见 PR #1077 最新评论/正文与本报告 §11.3）；#1075 PR/预览链接在其结果产出前不写入为已可达。
+
+## 3. 预览站与资产可达性（2026-12-17 只读探测）
+结论：feng3d-previews Pages 实际已正常（Actions artifact 部署）；入口页/PR #1074 目标页/meta.json/旧目录均 200/206；Pages API status=errored 为 2026-12-10 旧 legacy 构建记录（item 110 已关闭），非当前发布状态。
+PR #1074 预览页回退真实原因：示例页加载的 /virtual-mesh/citadel_1024.vgm 大资产不在预览产物中（404）；正由 issue #1076（PR #1078）用轻量预览资产 citadel_128.vgm（2.36 MiB）+ 清单 + ?asset= 修复（待合并/预览验证后复核）。
+
+206 https://feng3d-labs.github.io/feng3d-previews/
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/engine/src/renderer/VirtualMeshMetricsDemo.html
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/meta.json
+404 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/engine/virtual-mesh/citadel_1024.vgm
+404 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/engine/virtual-mesh/citadel_128.vgm
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1070/meta.json
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1071/meta.json
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1051/meta.json
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1049/meta.json
+206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1068/meta.json
+206 https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html
+404 https://feng3d-labs.github.io/feng3d/preview/engine/virtual-mesh/citadel_1024.vgm
+404 https://feng3d-labs.github.io/feng3d/preview/engine/virtual-mesh/citadel_128.vgm
+404 https://feng3d-labs.github.io/feng3d/preview/engine/virtual-mesh/manifest.json
+
+## 4. 待验证（不提前记为已可达）
+- #1075 PR / 预览页 / 同资源并排截图链接（并行结果未产出）。
+- #1078 合并部署后的预览轻量资产 URL（citadel_128.vgm / manifest.json / ?asset=）与示例站资产 URL；合并/预览验证后按实际 URL/资产状态更新报告与 PR 正文。
