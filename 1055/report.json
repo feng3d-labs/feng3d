@@ -1,0 +1,2127 @@
+{
+  "meta": {
+    "startedAt": "2026-12-16T12:55:49.309Z",
+    "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html",
+    "outDir": "D:\\orca\\workspaces\\feng3d-vm-1055\\evidence\\run2",
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "chromePath": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "browserVersion": "159.0.8154.60",
+    "finishedAt": "2026-12-16T12:56:13.258Z",
+    "screenshotsOnDisk": [
+      "1055-01-overview-hud.png",
+      "1055-02-compare-near.png",
+      "1055-02a-vm-near-hud.png",
+      "1055-02b-baseline-near-hud.png",
+      "1055-03-compare-far.png",
+      "1055-03a-vm-far-hud.png",
+      "1055-03b-baseline-far-hud.png",
+      "1055-04-cluster.png",
+      "1055-04-lod.png",
+      "1055-04-wireframe.png",
+      "1055-05-rotate-a.png",
+      "1055-05-rotate-b.png",
+      "1055-05-rotate-c.png",
+      "1055-06-scale-0_1.png",
+      "1055-06-scale-1.png",
+      "1055-06-scale-10.png",
+      "1055-07-diagnostics.png",
+      "1055-08-fallback-nowebgpu.png",
+      "1055-08b-fallback-mesh.png"
+    ]
+  },
+  "screenshots": [
+    {
+      "name": "1055-01-overview-hud.png",
+      "meta": "默认视角 + HUD（源三角形/总簇/选中簇/绘制三角形/桶/帧时/显存/加载耗时）"
+    },
+    {
+      "name": "1055-02a-vm-near-hud.png",
+      "meta": "虚拟几何 近景（细簇 LOD0/1） 全页 + HUD"
+    },
+    {
+      "name": "1055-02b-baseline-near-hud.png",
+      "meta": "静态网格基线（ForwardRenderer）近景（细簇 LOD0/1） 全页 + HUD"
+    },
+    {
+      "name": "1055-02-compare-near.png",
+      "meta": "左：feng3d 虚拟几何 / 右：feng3d 静态网格基线（ForwardRenderer），同一相机/分辨率 1440x840/DPR1"
+    },
+    {
+      "name": "1055-03a-vm-far-hud.png",
+      "meta": "虚拟几何 远景（粗簇 LOD） 全页 + HUD"
+    },
+    {
+      "name": "1055-03b-baseline-far-hud.png",
+      "meta": "静态网格基线（ForwardRenderer）远景（粗簇 LOD） 全页 + HUD"
+    },
+    {
+      "name": "1055-03-compare-far.png",
+      "meta": "左：feng3d 虚拟几何 / 右：feng3d 静态网格基线（ForwardRenderer），同一相机/分辨率 1440x840/DPR1"
+    },
+    {
+      "name": "1055-04-cluster.png",
+      "meta": "调试视图 cluster（中景 + HUD：选中簇/桶/LOD/CPU 校验入口）"
+    },
+    {
+      "name": "1055-04-lod.png",
+      "meta": "调试视图 lod（中景 + HUD：选中簇/桶/LOD/CPU 校验入口）"
+    },
+    {
+      "name": "1055-04-wireframe.png",
+      "meta": "调试视图 wireframe（中景 + HUD：选中簇/桶/LOD/CPU 校验入口）"
+    },
+    {
+      "name": "1055-05-rotate-a.png",
+      "meta": "自动旋转关键帧 A（连续提交，LOD 随视角变化）"
+    },
+    {
+      "name": "1055-05-rotate-b.png",
+      "meta": "自动旋转关键帧 B"
+    },
+    {
+      "name": "1055-05-rotate-c.png",
+      "meta": "自动旋转关键帧 C"
+    },
+    {
+      "name": "1055-06-scale-0_1.png",
+      "meta": "尺度 0.1×（归一化视角：相机距离/目标随尺度缩放；HUD 显示统计）"
+    },
+    {
+      "name": "1055-06-scale-1.png",
+      "meta": "尺度 1×（归一化视角：相机距离/目标随尺度缩放；HUD 显示统计）"
+    },
+    {
+      "name": "1055-06-scale-10.png",
+      "meta": "尺度 10×（归一化视角：相机距离/目标随尺度缩放；HUD 显示统计）"
+    },
+    {
+      "name": "1055-07-diagnostics.png",
+      "meta": "Console / WebGPU validation 0 error + adapter info + device limits + 静止提交测试 + CPU 校验"
+    },
+    {
+      "name": "1055-08-fallback-nowebgpu.png",
+      "meta": "WebGPU 不可用回退：明确提示（不白屏崩溃）"
+    },
+    {
+      "name": "1055-08b-fallback-mesh.png",
+      "meta": "资产缺失回退：现有网格渲染路径（CubeGeometry + ForwardRenderer）+ 明确提示"
+    }
+  ],
+  "consoleEvents": [
+    {
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "type": "log",
+      "text": "=== 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}"
+    },
+    {
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    }
+  ],
+  "pageErrors": [],
+  "requestFailures": [],
+  "checks": [
+    {
+      "id": "AC-1.asset-10m",
+      "pass": true,
+      "detail": "sourceTriangles=12582912 assetBytes=154191370 sha256=a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746"
+    },
+    {
+      "id": "AC-1.selected>0",
+      "pass": true,
+      "detail": "selectedClusters=21106 visibleTriangles=2209710"
+    },
+    {
+      "id": "AC-1.buckets-consistent",
+      "pass": true,
+      "detail": "indirectArgs=[144,1155,0,0,0,252,844,0,512,0,336,11879,0,1024,0,384,7228,0,1536,0] buckets=[1155,844,11879,7228]"
+    },
+    {
+      "id": "AC-3.cpu-reference-default",
+      "pass": true,
+      "detail": "gpu=21106 cpu=21106 missing=0 extra=0 bucketMismatch=0 parentChildConflicts=0"
+    },
+    {
+      "id": "AC-3.parent-child-exclusive-default",
+      "pass": true,
+      "detail": "conflicts=0 selectedGroups=2530 samples=[]"
+    },
+    {
+      "id": "AC-2.near.baseline-rendered",
+      "pass": true,
+      "detail": "vmCovered=1209600 baselineCovered=1209600 coverageIou=1 meanAbsDiff=0.88"
+    },
+    {
+      "id": "AC-2.near.vm-correct",
+      "pass": true,
+      "detail": "gpu=14628 cpu=14628 conflicts=0"
+    },
+    {
+      "id": "AC-3.near.lod-buckets",
+      "pass": true,
+      "detail": "selected=14628 tris=1596747 lod=[1711,9219,3698,0,0,0,0,0,0,0,0,0,0,0,0,0]"
+    },
+    {
+      "id": "AC-2.far.baseline-rendered",
+      "pass": true,
+      "detail": "vmCovered=28388 baselineCovered=28403 coverageIou=0.9993 meanAbsDiff=0.18"
+    },
+    {
+      "id": "AC-2.far.vm-correct",
+      "pass": true,
+      "detail": "gpu=9392 cpu=9392 conflicts=0"
+    },
+    {
+      "id": "AC-3.far.lod-buckets",
+      "pass": true,
+      "detail": "selected=9392 tris=965639 lod=[0,0,168,5322,3211,691,0,0,0,0,0,0,0,0,0,0]"
+    },
+    {
+      "id": "AC-3.debug-views",
+      "pass": true,
+      "detail": "mid: gpu=31977 cpu=31977 conflicts=0 buckets=[1756,1194,16506,12521]"
+    },
+    {
+      "id": "AC-3.rotate-verify",
+      "pass": true,
+      "detail": "rotate frames=169 verify=true conflicts=0 rafP50=16.69999998807907ms rafP95=16.80000001192093ms gpuMs=0.526336"
+    },
+    {
+      "id": "AC-5.scale-0.1",
+      "pass": true,
+      "detail": "selected=21327 tris=2226958 verify=true conflicts=0"
+    },
+    {
+      "id": "AC-5.scale-1",
+      "pass": true,
+      "detail": "selected=21327 tris=2226958 verify=true conflicts=0"
+    },
+    {
+      "id": "AC-5.scale-10",
+      "pass": true,
+      "detail": "selected=21327 tris=2226958 verify=true conflicts=0"
+    },
+    {
+      "id": "AC-4.static-no-resubmit",
+      "pass": true,
+      "detail": "submits 207→207, version 10892→10892, skipped +60 / 60 rAF"
+    },
+    {
+      "id": "AC-4.source-no-device-context-submit",
+      "pass": true,
+      "detail": "0 hits in 13 files"
+    },
+    {
+      "id": "AC-4.zero-errors",
+      "pass": true,
+      "detail": "console=0 page=0 validation=0 playwrightConsoleErrors=0"
+    },
+    {
+      "id": "AC-4.fallback-no-webgpu",
+      "pass": true,
+      "detail": "banner=\"URL 参数 no-webgpu=1（模拟 WebGPU 不可用）\n\n虚拟几何最小闭环需要支持 WebGPU 的桌面 C…\" pageErrors=0 consoleErrors=0"
+    },
+    {
+      "id": "AC-4.fallback-mesh-path",
+      "pass": true,
+      "detail": "banner=\"虚拟几何初始化失败：.vgm magic 不匹配：0x4f44213c（期望 VGM3=0x334d4756）\n\n回退场景：feng3d 现有 MeshRend…\" pageErrors=0 consoleErrors=0"
+    }
+  ],
+  "steps": {
+    "environment": {
+      "adapterInfo": "nvidia / ampere /  / ",
+      "adapterFeatures": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "chromium-experimental-multi-draw-indirect",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "chromium-experimental-sampling-resource-table",
+        "core-features-and-limits",
+        "chromium-experimental-timestamp-query-inside-passes",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "texture-formats-tier2",
+        "shader-f16",
+        "timestamp-query",
+        "clip-distances",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "deviceFeatures": [
+        "core-features-and-limits",
+        "bgra8unorm-storage",
+        "timestamp-query"
+      ],
+      "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+      "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+      "canvas": {
+        "width": 1440,
+        "height": 840,
+        "clientWidth": 1440,
+        "clientHeight": 840,
+        "dpr": 1
+      },
+      "hasTimestampQuery": true,
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+        "assetBytes": 154191370,
+        "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "fetchMs": 360.29999999701977,
+        "parseMs": 22.30000001192093,
+        "decodeMs": 4420.29999999702,
+        "unpackMs": 1227.4000000059605,
+        "baselineMs": 367.5,
+        "sourceTriangles": 12582912,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "totalIndexWords": 37735971,
+        "totalDecodedBytes": 158435580,
+        "aabbMin": [
+          -3.6041905879974365,
+          -2.0649869441986084,
+          -3.9354496002197266
+        ],
+        "aabbMax": [
+          3.767916202545166,
+          5.696436882019043,
+          3.9018146991729736
+        ],
+        "decodedAabbMin": [
+          -3.5965408406138004,
+          -2.0569332172194947,
+          -3.9297090662069274
+        ],
+        "decodedAabbMax": [
+          3.7629661275842343,
+          5.688383393458508,
+          3.900379327251194
+        ],
+        "bucketBases": [
+          0,
+          17704,
+          22732,
+          77924
+        ],
+        "bucketCaps": [
+          17704,
+          5028,
+          55192,
+          148519
+        ],
+        "baselineVertexCount": 8344663,
+        "baselineTriangleCount": 12582912
+      },
+      "memoryStats": {
+        "geometryBytes": {
+          "vertexPos": 285941552,
+          "vertexNormal": 71485388,
+          "indices": 150943884,
+          "clusters": 18115440,
+          "selectedClusters": 905772,
+          "countersIndirectStats": 464,
+          "total": 527392500
+        },
+        "baselineBytes": 484781464,
+        "deviceBufferMemory": 527393636,
+        "deviceTotalMemory": 537070436,
+        "bufferCount": 11
+      }
+    },
+    "default": {
+      "gpu": {
+        "bucketCounts": [
+          1155,
+          844,
+          11879,
+          7228
+        ],
+        "selectedClusters": 21106,
+        "selectedClustersSum": 21106,
+        "visibleTriangles": 2209710,
+        "frustumCulled": 0,
+        "backfaceCulled": 1161,
+        "parentGateCulled": 181570,
+        "ownFinerCulled": 22606,
+        "lodHistogram": [
+          0,
+          1237,
+          12119,
+          7747,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          1155,
+          0,
+          0,
+          0,
+          252,
+          844,
+          0,
+          512,
+          0,
+          336,
+          11879,
+          0,
+          1024,
+          0,
+          384,
+          7228,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.9067933210565131
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 21106,
+        "cpuSelected": 21106,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 2530,
+        "cpu": {
+          "bucketCounts": [
+            1155,
+            844,
+            11879,
+            7228
+          ],
+          "selectedClusters": 21106,
+          "visibleTriangles": 2209710,
+          "frustumCulled": 0,
+          "backfaceCulled": 1161,
+          "parentGateCulled": 181570,
+          "ownFinerCulled": 22606,
+          "lodHistogram": [
+            0,
+            1237,
+            12119,
+            7747,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            1155,
+            844,
+            11879,
+            7228
+          ],
+          "selectedClusters": 21106,
+          "selectedClustersSum": 21106,
+          "visibleTriangles": 2209710,
+          "frustumCulled": 0,
+          "backfaceCulled": 1161,
+          "parentGateCulled": 181570,
+          "ownFinerCulled": 22606,
+          "lodHistogram": [
+            0,
+            1237,
+            12119,
+            7747,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1155,
+            0,
+            0,
+            0,
+            252,
+            844,
+            0,
+            512,
+            0,
+            336,
+            11879,
+            0,
+            1024,
+            0,
+            384,
+            7228,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9067933210565131
+        },
+        "gpuIndirectBucketCounts": [
+          1155,
+          844,
+          11879,
+          7228
+        ]
+      },
+      "hud": {
+        "renderedFrames": 1,
+        "skippedStaticFrames": 58,
+        "rafFrames": 59,
+        "submitCount": 1,
+        "lastSubmitVersion": 3,
+        "lastGpuMs": 4.679679999999999,
+        "gpuTimeSamples": 1,
+        "frameDtP50": 0,
+        "frameDtP95": 0,
+        "submitP50": 0,
+        "submitP95": 0,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.08186280727386475,
+            1.8157249689102173,
+            -0.016817450523376465
+          ],
+          "scale": 1
+        },
+        "loadStats": {
+          "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+          "assetBytes": 154191370,
+          "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+          "fetchMs": 360.29999999701977,
+          "parseMs": 22.30000001192093,
+          "decodeMs": 4420.29999999702,
+          "unpackMs": 1227.4000000059605,
+          "baselineMs": 367.5,
+          "sourceTriangles": 12582912,
+          "totalClusters": 226443,
+          "totalPages": 11708,
+          "totalGroups": 25551,
+          "maxLodLevel": 15,
+          "totalVertices": 17871347,
+          "totalTriangles": 25139295,
+          "totalIndexWords": 37735971,
+          "totalDecodedBytes": 158435580,
+          "aabbMin": [
+            -3.6041905879974365,
+            -2.0649869441986084,
+            -3.9354496002197266
+          ],
+          "aabbMax": [
+            3.767916202545166,
+            5.696436882019043,
+            3.9018146991729736
+          ],
+          "decodedAabbMin": [
+            -3.5965408406138004,
+            -2.0569332172194947,
+            -3.9297090662069274
+          ],
+          "decodedAabbMax": [
+            3.7629661275842343,
+            5.688383393458508,
+            3.900379327251194
+          ],
+          "bucketBases": [
+            0,
+            17704,
+            22732,
+            77924
+          ],
+          "bucketCaps": [
+            17704,
+            5028,
+            55192,
+            148519
+          ],
+          "baselineVertexCount": 8344663,
+          "baselineTriangleCount": 12582912
+        },
+        "gpuStats": {
+          "bucketCounts": [
+            1155,
+            844,
+            11879,
+            7228
+          ],
+          "selectedClusters": 21106,
+          "selectedClustersSum": 21106,
+          "visibleTriangles": 2209710,
+          "frustumCulled": 0,
+          "backfaceCulled": 1161,
+          "parentGateCulled": 181570,
+          "ownFinerCulled": 22606,
+          "lodHistogram": [
+            0,
+            1237,
+            12119,
+            7747,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1155,
+            0,
+            0,
+            0,
+            252,
+            844,
+            0,
+            512,
+            0,
+            336,
+            11879,
+            0,
+            1024,
+            0,
+            384,
+            7228,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9067933210565131
+        },
+        "memoryStats": {
+          "geometryBytes": {
+            "vertexPos": 285941552,
+            "vertexNormal": 71485388,
+            "indices": 150943884,
+            "clusters": 18115440,
+            "selectedClusters": 905772,
+            "countersIndirectStats": 464,
+            "total": 527392500
+          },
+          "baselineBytes": 484781464,
+          "deviceBufferMemory": 527393636,
+          "deviceTotalMemory": 537070436,
+          "bufferCount": 11
+        },
+        "baseline": {
+          "vertexCount": 8344663,
+          "triangleCount": 12582912
+        },
+        "verification": {
+          "pass": true,
+          "gpuSelected": 21106,
+          "cpuSelected": 21106,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "conflictSamples": [],
+          "selectedGroupCount": 2530,
+          "cpu": {
+            "bucketCounts": [
+              1155,
+              844,
+              11879,
+              7228
+            ],
+            "selectedClusters": 21106,
+            "visibleTriangles": 2209710,
+            "frustumCulled": 0,
+            "backfaceCulled": 1161,
+            "parentGateCulled": 181570,
+            "ownFinerCulled": 22606,
+            "lodHistogram": [
+              0,
+              1237,
+              12119,
+              7747,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              1155,
+              844,
+              11879,
+              7228
+            ],
+            "selectedClusters": 21106,
+            "selectedClustersSum": 21106,
+            "visibleTriangles": 2209710,
+            "frustumCulled": 0,
+            "backfaceCulled": 1161,
+            "parentGateCulled": 181570,
+            "ownFinerCulled": 22606,
+            "lodHistogram": [
+              0,
+              1237,
+              12119,
+              7747,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              1155,
+              0,
+              0,
+              0,
+              252,
+              844,
+              0,
+              512,
+              0,
+              336,
+              11879,
+              0,
+              1024,
+              0,
+              384,
+              7228,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.9067933210565131
+          },
+          "gpuIndirectBucketCounts": [
+            1155,
+            844,
+            11879,
+            7228
+          ]
+        },
+        "staticTest": null,
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": [],
+          "adapterInfo": "nvidia / ampere /  / ",
+          "adapterFeatures": [
+            "depth32float-stencil8",
+            "rg11b10ufloat-renderable",
+            "texture-formats-tier1",
+            "bgra8unorm-storage",
+            "chromium-experimental-multi-draw-indirect",
+            "texture-compression-bc",
+            "dual-source-blending",
+            "chromium-experimental-sampling-resource-table",
+            "core-features-and-limits",
+            "chromium-experimental-timestamp-query-inside-passes",
+            "float32-filterable",
+            "indirect-first-instance",
+            "float32-blendable",
+            "depth-clip-control",
+            "texture-compression-bc-sliced-3d",
+            "texture-formats-tier2",
+            "shader-f16",
+            "timestamp-query",
+            "clip-distances",
+            "primitive-index",
+            "texture-component-swizzle",
+            "subgroups"
+          ],
+          "deviceFeatures": [
+            "core-features-and-limits",
+            "bgra8unorm-storage",
+            "timestamp-query"
+          ],
+          "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+          "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+        }
+      }
+    },
+    "views": {
+      "near": {
+        "gpu": {
+          "bucketCounts": [
+            748,
+            443,
+            6129,
+            7308
+          ],
+          "selectedClusters": 14628,
+          "selectedClustersSum": 14628,
+          "visibleTriangles": 1596747,
+          "frustumCulled": 34435,
+          "backfaceCulled": 3889,
+          "parentGateCulled": 118428,
+          "ownFinerCulled": 55063,
+          "lodHistogram": [
+            1711,
+            9219,
+            3698,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            748,
+            0,
+            0,
+            0,
+            252,
+            443,
+            0,
+            512,
+            0,
+            336,
+            6129,
+            0,
+            1024,
+            0,
+            384,
+            7308,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9354009618314543
+        },
+        "verify": {
+          "pass": true,
+          "gpuSelected": 14628,
+          "cpuSelected": 14628,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "conflictSamples": [],
+          "selectedGroupCount": 2212,
+          "cpu": {
+            "bucketCounts": [
+              748,
+              443,
+              6129,
+              7308
+            ],
+            "selectedClusters": 14628,
+            "visibleTriangles": 1596747,
+            "frustumCulled": 34435,
+            "backfaceCulled": 3889,
+            "parentGateCulled": 118428,
+            "ownFinerCulled": 55063,
+            "lodHistogram": [
+              1711,
+              9219,
+              3698,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              748,
+              443,
+              6129,
+              7308
+            ],
+            "selectedClusters": 14628,
+            "selectedClustersSum": 14628,
+            "visibleTriangles": 1596747,
+            "frustumCulled": 34435,
+            "backfaceCulled": 3889,
+            "parentGateCulled": 118428,
+            "ownFinerCulled": 55063,
+            "lodHistogram": [
+              1711,
+              9219,
+              3698,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              748,
+              0,
+              0,
+              0,
+              252,
+              443,
+              0,
+              512,
+              0,
+              336,
+              6129,
+              0,
+              1024,
+              0,
+              384,
+              7308,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.9354009618314543
+          },
+          "gpuIndirectBucketCounts": [
+            748,
+            443,
+            6129,
+            7308
+          ]
+        },
+        "compare": {
+          "width": 1440,
+          "height": 840,
+          "diffPixels": 23024,
+          "diffRatio": 0.019,
+          "strongDiff": 389,
+          "meanAbsDiff": 0.88,
+          "aCovered": 1209600,
+          "bCovered": 1209600,
+          "bothCovered": 1209600,
+          "coverageIou": 1
+        }
+      },
+      "far": {
+        "gpu": {
+          "bucketCounts": [
+            655,
+            463,
+            5203,
+            3071
+          ],
+          "selectedClusters": 9392,
+          "selectedClustersSum": 9392,
+          "visibleTriangles": 965639,
+          "frustumCulled": 0,
+          "backfaceCulled": 361,
+          "parentGateCulled": 206864,
+          "ownFinerCulled": 9826,
+          "lodHistogram": [
+            0,
+            0,
+            168,
+            5322,
+            3211,
+            691,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            655,
+            0,
+            0,
+            0,
+            252,
+            463,
+            0,
+            512,
+            0,
+            336,
+            5203,
+            0,
+            1024,
+            0,
+            384,
+            3071,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9585237786109528
+        },
+        "verify": {
+          "pass": true,
+          "gpuSelected": 9392,
+          "cpuSelected": 9392,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "conflictSamples": [],
+          "selectedGroupCount": 1193,
+          "cpu": {
+            "bucketCounts": [
+              655,
+              463,
+              5203,
+              3071
+            ],
+            "selectedClusters": 9392,
+            "visibleTriangles": 965639,
+            "frustumCulled": 0,
+            "backfaceCulled": 361,
+            "parentGateCulled": 206864,
+            "ownFinerCulled": 9826,
+            "lodHistogram": [
+              0,
+              0,
+              168,
+              5322,
+              3211,
+              691,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              655,
+              463,
+              5203,
+              3071
+            ],
+            "selectedClusters": 9392,
+            "selectedClustersSum": 9392,
+            "visibleTriangles": 965639,
+            "frustumCulled": 0,
+            "backfaceCulled": 361,
+            "parentGateCulled": 206864,
+            "ownFinerCulled": 9826,
+            "lodHistogram": [
+              0,
+              0,
+              168,
+              5322,
+              3211,
+              691,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              655,
+              0,
+              0,
+              0,
+              252,
+              463,
+              0,
+              512,
+              0,
+              336,
+              5203,
+              0,
+              1024,
+              0,
+              384,
+              3071,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.9585237786109528
+          },
+          "gpuIndirectBucketCounts": [
+            655,
+            463,
+            5203,
+            3071
+          ]
+        },
+        "compare": {
+          "width": 1440,
+          "height": 840,
+          "diffPixels": 8291,
+          "diffRatio": 0.0069,
+          "strongDiff": 710,
+          "meanAbsDiff": 0.18,
+          "aCovered": 28388,
+          "bCovered": 28403,
+          "bothCovered": 28385,
+          "coverageIou": 0.9993
+        }
+      }
+    },
+    "performance": {
+      "virtual": {
+        "frames": 169,
+        "rafP50": 16.69999998807907,
+        "rafP95": 16.80000001192093,
+        "submitP50": 0.6000000089406967,
+        "submitP95": 0.9000000059604645,
+        "gpuMs": 0.526336,
+        "gpuSamples": 24,
+        "submitCount": 169,
+        "gpuStats": {
+          "bucketCounts": [
+            1228,
+            873,
+            11994,
+            7258
+          ],
+          "selectedClusters": 21353,
+          "selectedClustersSum": 21353,
+          "visibleTriangles": 2229165,
+          "frustumCulled": 0,
+          "backfaceCulled": 1072,
+          "parentGateCulled": 181267,
+          "ownFinerCulled": 22751,
+          "lodHistogram": [
+            2,
+            1393,
+            12188,
+            7762,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1228,
+            0,
+            0,
+            0,
+            252,
+            873,
+            0,
+            512,
+            0,
+            336,
+            11994,
+            0,
+            1024,
+            0,
+            384,
+            7258,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9057025388287561
+        }
+      },
+      "baselineSpan": {
+        "frames": 202,
+        "rafP50": 16.69999998807907,
+        "rafP95": 16.80000001192093,
+        "submitP50": 0.4000000059604645,
+        "submitP95": 0.6000000089406967,
+        "gpuMs": null,
+        "note": "静态基线（ForwardRenderer 单 draw 12,582,912 tri）无本包 Shade pass timestamp；GPU timestamp N/A"
+      }
+    },
+    "scales": {
+      "1": {
+        "gpu": {
+          "bucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ],
+          "selectedClusters": 21327,
+          "selectedClustersSum": 21327,
+          "visibleTriangles": 2226958,
+          "frustumCulled": 0,
+          "backfaceCulled": 1047,
+          "parentGateCulled": 181354,
+          "ownFinerCulled": 22715,
+          "lodHistogram": [
+            2,
+            1453,
+            12059,
+            7804,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1223,
+            0,
+            0,
+            0,
+            252,
+            876,
+            0,
+            512,
+            0,
+            336,
+            11944,
+            0,
+            1024,
+            0,
+            384,
+            7284,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9058173580106252
+        },
+        "verify": {
+          "pass": true,
+          "gpuSelected": 21327,
+          "cpuSelected": 21327,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "conflictSamples": [],
+          "selectedGroupCount": 2584,
+          "cpu": {
+            "bucketCounts": [
+              1223,
+              876,
+              11944,
+              7284
+            ],
+            "selectedClusters": 21327,
+            "visibleTriangles": 2226958,
+            "frustumCulled": 0,
+            "backfaceCulled": 1047,
+            "parentGateCulled": 181354,
+            "ownFinerCulled": 22715,
+            "lodHistogram": [
+              2,
+              1453,
+              12059,
+              7804,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              1223,
+              876,
+              11944,
+              7284
+            ],
+            "selectedClusters": 21327,
+            "selectedClustersSum": 21327,
+            "visibleTriangles": 2226958,
+            "frustumCulled": 0,
+            "backfaceCulled": 1047,
+            "parentGateCulled": 181354,
+            "ownFinerCulled": 22715,
+            "lodHistogram": [
+              2,
+              1453,
+              12059,
+              7804,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              1223,
+              0,
+              0,
+              0,
+              252,
+              876,
+              0,
+              512,
+              0,
+              336,
+              11944,
+              0,
+              1024,
+              0,
+              384,
+              7284,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.9058173580106252
+          },
+          "gpuIndirectBucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ]
+        },
+        "orbit": {
+          "theta": 2.906000000000002,
+          "phi": 1.18,
+          "radius": 14.000000000000002,
+          "target": [
+            0.08186280727386475,
+            1.8157249689102173,
+            -0.016817450523376465
+          ],
+          "scale": 1
+        }
+      },
+      "10": {
+        "gpu": {
+          "bucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ],
+          "selectedClusters": 21327,
+          "selectedClustersSum": 21327,
+          "visibleTriangles": 2226958,
+          "frustumCulled": 0,
+          "backfaceCulled": 1047,
+          "parentGateCulled": 181354,
+          "ownFinerCulled": 22715,
+          "lodHistogram": [
+            2,
+            1453,
+            12059,
+            7804,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1223,
+            0,
+            0,
+            0,
+            252,
+            876,
+            0,
+            512,
+            0,
+            336,
+            11944,
+            0,
+            1024,
+            0,
+            384,
+            7284,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9058173580106252
+        },
+        "verify": {
+          "pass": true,
+          "gpuSelected": 21327,
+          "cpuSelected": 21327,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "conflictSamples": [],
+          "selectedGroupCount": 2584,
+          "cpu": {
+            "bucketCounts": [
+              1223,
+              876,
+              11944,
+              7284
+            ],
+            "selectedClusters": 21327,
+            "visibleTriangles": 2226958,
+            "frustumCulled": 0,
+            "backfaceCulled": 1047,
+            "parentGateCulled": 181354,
+            "ownFinerCulled": 22715,
+            "lodHistogram": [
+              2,
+              1453,
+              12059,
+              7804,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              1223,
+              876,
+              11944,
+              7284
+            ],
+            "selectedClusters": 21327,
+            "selectedClustersSum": 21327,
+            "visibleTriangles": 2226958,
+            "frustumCulled": 0,
+            "backfaceCulled": 1047,
+            "parentGateCulled": 181354,
+            "ownFinerCulled": 22715,
+            "lodHistogram": [
+              2,
+              1453,
+              12059,
+              7804,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              1223,
+              0,
+              0,
+              0,
+              252,
+              876,
+              0,
+              512,
+              0,
+              336,
+              11944,
+              0,
+              1024,
+              0,
+              384,
+              7284,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.9058173580106252
+          },
+          "gpuIndirectBucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ]
+        },
+        "orbit": {
+          "theta": 2.906000000000002,
+          "phi": 1.18,
+          "radius": 140.00000000000003,
+          "target": [
+            0.8186280727386475,
+            18.157249689102173,
+            -0.16817450523376465
+          ],
+          "scale": 10
+        }
+      },
+      "0.1": {
+        "gpu": {
+          "bucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ],
+          "selectedClusters": 21327,
+          "selectedClustersSum": 21327,
+          "visibleTriangles": 2226958,
+          "frustumCulled": 0,
+          "backfaceCulled": 1047,
+          "parentGateCulled": 181354,
+          "ownFinerCulled": 22715,
+          "lodHistogram": [
+            2,
+            1453,
+            12059,
+            7804,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1223,
+            0,
+            0,
+            0,
+            252,
+            876,
+            0,
+            512,
+            0,
+            336,
+            11944,
+            0,
+            1024,
+            0,
+            384,
+            7284,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9058173580106252
+        },
+        "verify": {
+          "pass": true,
+          "gpuSelected": 21327,
+          "cpuSelected": 21327,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "conflictSamples": [],
+          "selectedGroupCount": 2584,
+          "cpu": {
+            "bucketCounts": [
+              1223,
+              876,
+              11944,
+              7284
+            ],
+            "selectedClusters": 21327,
+            "visibleTriangles": 2226958,
+            "frustumCulled": 0,
+            "backfaceCulled": 1047,
+            "parentGateCulled": 181354,
+            "ownFinerCulled": 22715,
+            "lodHistogram": [
+              2,
+              1453,
+              12059,
+              7804,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              1223,
+              876,
+              11944,
+              7284
+            ],
+            "selectedClusters": 21327,
+            "selectedClustersSum": 21327,
+            "visibleTriangles": 2226958,
+            "frustumCulled": 0,
+            "backfaceCulled": 1047,
+            "parentGateCulled": 181354,
+            "ownFinerCulled": 22715,
+            "lodHistogram": [
+              2,
+              1453,
+              12059,
+              7804,
+              9,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              1223,
+              0,
+              0,
+              0,
+              252,
+              876,
+              0,
+              512,
+              0,
+              336,
+              11944,
+              0,
+              1024,
+              0,
+              384,
+              7284,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.9058173580106252
+          },
+          "gpuIndirectBucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ]
+        },
+        "orbit": {
+          "theta": 2.906000000000002,
+          "phi": 1.18,
+          "radius": 1.4000000000000001,
+          "target": [
+            0.008186280727386475,
+            0.18157249689102173,
+            -0.0016817450523376465
+          ],
+          "scale": 0.1
+        }
+      }
+    },
+    "staticSubmitTest": {
+      "frames": 60,
+      "submitBefore": 207,
+      "submitAfter": 207,
+      "versionBefore": 10892,
+      "versionAfter": 10892,
+      "skippedBefore": 451,
+      "skippedAfter": 511,
+      "pass": true
+    },
+    "forbiddenApiGrep": {
+      "files": 13,
+      "hits": []
+    },
+    "diagnostics": {
+      "pageDiagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "texture-formats-tier1",
+          "bgra8unorm-storage",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "texture-formats-tier2",
+          "shader-f16",
+          "timestamp-query",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "playwrightConsoleErrors": [],
+      "playwrightConsoleWarnings": [
+        {
+          "type": "warning",
+          "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+        },
+        {
+          "type": "warning",
+          "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+        }
+      ],
+      "playwrightPageErrors": [],
+      "requestFailures": []
+    },
+    "finalHud": {
+      "renderedFrames": 207,
+      "skippedStaticFrames": 511,
+      "rafFrames": 718,
+      "submitCount": 207,
+      "lastSubmitVersion": 10892,
+      "lastGpuMs": 3.47136,
+      "gpuTimeSamples": 29,
+      "frameDtP50": 16.69999998807907,
+      "frameDtP95": 16.80000001192093,
+      "submitP50": 0.4000000059604645,
+      "submitP95": 0.6000000089406967,
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ],
+        "scale": 1
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+        "assetBytes": 154191370,
+        "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "fetchMs": 360.29999999701977,
+        "parseMs": 22.30000001192093,
+        "decodeMs": 4420.29999999702,
+        "unpackMs": 1227.4000000059605,
+        "baselineMs": 367.5,
+        "sourceTriangles": 12582912,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "totalIndexWords": 37735971,
+        "totalDecodedBytes": 158435580,
+        "aabbMin": [
+          -3.6041905879974365,
+          -2.0649869441986084,
+          -3.9354496002197266
+        ],
+        "aabbMax": [
+          3.767916202545166,
+          5.696436882019043,
+          3.9018146991729736
+        ],
+        "decodedAabbMin": [
+          -3.5965408406138004,
+          -2.0569332172194947,
+          -3.9297090662069274
+        ],
+        "decodedAabbMax": [
+          3.7629661275842343,
+          5.688383393458508,
+          3.900379327251194
+        ],
+        "bucketBases": [
+          0,
+          17704,
+          22732,
+          77924
+        ],
+        "bucketCaps": [
+          17704,
+          5028,
+          55192,
+          148519
+        ],
+        "baselineVertexCount": 8344663,
+        "baselineTriangleCount": 12582912
+      },
+      "gpuStats": {
+        "bucketCounts": [
+          1155,
+          844,
+          11879,
+          7228
+        ],
+        "selectedClusters": 21106,
+        "selectedClustersSum": 21106,
+        "visibleTriangles": 2209710,
+        "frustumCulled": 0,
+        "backfaceCulled": 1161,
+        "parentGateCulled": 181570,
+        "ownFinerCulled": 22606,
+        "lodHistogram": [
+          0,
+          1237,
+          12119,
+          7747,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          1155,
+          0,
+          0,
+          0,
+          252,
+          844,
+          0,
+          512,
+          0,
+          336,
+          11879,
+          0,
+          1024,
+          0,
+          384,
+          7228,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.9067933210565131
+      },
+      "memoryStats": {
+        "geometryBytes": {
+          "vertexPos": 285941552,
+          "vertexNormal": 71485388,
+          "indices": 150943884,
+          "clusters": 18115440,
+          "selectedClusters": 905772,
+          "countersIndirectStats": 464,
+          "total": 527392500
+        },
+        "baselineBytes": 484781464,
+        "deviceBufferMemory": 912039576,
+        "deviceTotalMemory": 921716376,
+        "bufferCount": 17
+      },
+      "baseline": {
+        "vertexCount": 8344663,
+        "triangleCount": 12582912
+      },
+      "verification": {
+        "pass": true,
+        "gpuSelected": 21327,
+        "cpuSelected": 21327,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 2584,
+        "cpu": {
+          "bucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ],
+          "selectedClusters": 21327,
+          "visibleTriangles": 2226958,
+          "frustumCulled": 0,
+          "backfaceCulled": 1047,
+          "parentGateCulled": 181354,
+          "ownFinerCulled": 22715,
+          "lodHistogram": [
+            2,
+            1453,
+            12059,
+            7804,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            1223,
+            876,
+            11944,
+            7284
+          ],
+          "selectedClusters": 21327,
+          "selectedClustersSum": 21327,
+          "visibleTriangles": 2226958,
+          "frustumCulled": 0,
+          "backfaceCulled": 1047,
+          "parentGateCulled": 181354,
+          "ownFinerCulled": 22715,
+          "lodHistogram": [
+            2,
+            1453,
+            12059,
+            7804,
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            1223,
+            0,
+            0,
+            0,
+            252,
+            876,
+            0,
+            512,
+            0,
+            336,
+            11944,
+            0,
+            1024,
+            0,
+            384,
+            7284,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9058173580106252
+        },
+        "gpuIndirectBucketCounts": [
+          1223,
+          876,
+          11944,
+          7284
+        ]
+      },
+      "staticTest": null,
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "texture-formats-tier1",
+          "bgra8unorm-storage",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "texture-formats-tier2",
+          "shader-f16",
+          "timestamp-query",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      }
+    }
+  }
+}

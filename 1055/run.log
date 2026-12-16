@@ -1,0 +1,39 @@
+browser 159.0.8154.60
+goto main page: http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html
+loadStats {"assetBytes":154191370,"sha256":"a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746","sourceTriangles":12582912,"totalClusters":226443,"totalPages":11708,"maxLodLevel":15,"totalVertices":17871347,"totalTriangles":25139295,"decodeMs":4420,"unpackMs":1227,"baselineMs":368,"fetchMs":360}
+CHECK AC-1.asset-10m: PASS - sourceTriangles=12582912 assetBytes=154191370 sha256=a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746
+CHECK AC-1.selected>0: PASS - selectedClusters=21106 visibleTriangles=2209710
+CHECK AC-1.buckets-consistent: PASS - indirectArgs=[144,1155,0,0,0,252,844,0,512,0,336,11879,0,1024,0,384,7228,0,1536,0] buckets=[1155,844,11879,7228]
+CHECK AC-3.cpu-reference-default: PASS - gpu=21106 cpu=21106 missing=0 extra=0 bucketMismatch=0 parentChildConflicts=0
+CHECK AC-3.parent-child-exclusive-default: PASS - conflicts=0 selectedGroups=2530 samples=[]
+view near: {"buckets":[748,443,6129,7308],"tris":1596747,"lod":[1711,9219,3698,0,0,0,0,0,0,0,0,0,0,0,0,0],"verifyPass":true,"conflicts":0,"compare":{"width":1440,"height":840,"diffPixels":23024,"diffRatio":0.019,"strongDiff":389,"meanAbsDiff":0.88,"aCovered":1209600,"bCovered":1209600,"bothCovered":1209600,"coverageIou":1}}
+CHECK AC-2.near.baseline-rendered: PASS - vmCovered=1209600 baselineCovered=1209600 coverageIou=1 meanAbsDiff=0.88
+CHECK AC-2.near.vm-correct: PASS - gpu=14628 cpu=14628 conflicts=0
+CHECK AC-3.near.lod-buckets: PASS - selected=14628 tris=1596747 lod=[1711,9219,3698,0,0,0,0,0,0,0,0,0,0,0,0,0]
+view far: {"buckets":[655,463,5203,3071],"tris":965639,"lod":[0,0,168,5322,3211,691,0,0,0,0,0,0,0,0,0,0],"verifyPass":true,"conflicts":0,"compare":{"width":1440,"height":840,"diffPixels":8291,"diffRatio":0.0069,"strongDiff":710,"meanAbsDiff":0.18,"aCovered":28388,"bCovered":28403,"bothCovered":28385,"coverageIou":0.9993}}
+CHECK AC-2.far.baseline-rendered: PASS - vmCovered=28388 baselineCovered=28403 coverageIou=0.9993 meanAbsDiff=0.18
+CHECK AC-2.far.vm-correct: PASS - gpu=9392 cpu=9392 conflicts=0
+CHECK AC-3.far.lod-buckets: PASS - selected=9392 tris=965639 lod=[0,0,168,5322,3211,691,0,0,0,0,0,0,0,0,0,0]
+CHECK AC-3.debug-views: PASS - mid: gpu=31977 cpu=31977 conflicts=0 buckets=[1756,1194,16506,12521]
+virtual perf: {"frames":169,"rafP50":16.69999998807907,"rafP95":16.80000001192093,"submitP50":0.6000000089406967,"submitP95":0.9000000059604645,"gpuMs":0.526336,"gpuSamples":24,"submitCount":169,"gpuStats":{"bucketCounts":[1228,873,11994,7258],"selectedClusters":21353,"selectedClustersSum":21353,"visibleTriangles":2229165,"frustumCulled":0,"backfaceCulled":1072,"parentGateCulled":181267,"ownFinerCulled":22751,"lodHistogram":[2,1393,12188,7762,8,0,0,0,0,0,0,0,0,0,0,0],"indirectArgs":[144,1228,0,0,0,252,873,0,512,0,336,11994,0,1024,0,384,7258,0,1536,0],"cullRate":0.9057025388287561}}
+CHECK AC-3.rotate-verify: PASS - rotate frames=169 verify=true conflicts=0 rafP50=16.69999998807907ms rafP95=16.80000001192093ms gpuMs=0.526336
+baseline perf: {"frames":202,"rafP50":16.69999998807907,"rafP95":16.80000001192093,"submitP50":0.4000000059604645,"submitP95":0.6000000089406967,"gpuMs":null,"note":"静态基线（ForwardRenderer 单 draw 12,582,912 tri）无本包 Shade pass timestamp；GPU timestamp N/A"}
+scale 0.1×: {"buckets":[1223,876,11944,7284],"tris":2226958,"cullRate":0.9058173580106252,"verifyPass":true,"conflicts":0,"missing":0,"extra":0}
+CHECK AC-5.scale-0.1: PASS - selected=21327 tris=2226958 verify=true conflicts=0
+scale 1×: {"buckets":[1223,876,11944,7284],"tris":2226958,"cullRate":0.9058173580106252,"verifyPass":true,"conflicts":0,"missing":0,"extra":0}
+CHECK AC-5.scale-1: PASS - selected=21327 tris=2226958 verify=true conflicts=0
+scale 10×: {"buckets":[1223,876,11944,7284],"tris":2226958,"cullRate":0.9058173580106252,"verifyPass":true,"conflicts":0,"missing":0,"extra":0}
+CHECK AC-5.scale-10: PASS - selected=21327 tris=2226958 verify=true conflicts=0
+static submit test: {"frames":60,"submitBefore":207,"submitAfter":207,"versionBefore":10892,"versionAfter":10892,"skippedBefore":451,"skippedAfter":511,"pass":true}
+CHECK AC-4.static-no-resubmit: PASS - submits 207→207, version 10892→10892, skipped +60 / 60 rAF
+forbidden API grep: 0 hits in 13 files
+CHECK AC-4.source-no-device-context-submit: PASS - 0 hits in 13 files
+diagnostics: {"consoleErrors":0,"pageErrors":0,"validationErrors":0,"playwrightConsoleErrors":0,"playwrightPageErrors":0,"warnings":["The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/36921912","The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/36921912"]}
+CHECK AC-4.zero-errors: PASS - console=0 page=0 validation=0 playwrightConsoleErrors=0
+CHECK AC-4.fallback-no-webgpu: PASS - banner="URL 参数 no-webgpu=1（模拟 WebGPU 不可用）
+
+虚拟几何最小闭环需要支持 WebGPU 的桌面 C…" pageErrors=0 consoleErrors=0
+CHECK AC-4.fallback-mesh-path: PASS - banner="虚拟几何初始化失败：.vgm magic 不匹配：0x4f44213c（期望 VGM3=0x334d4756）
+
+回退场景：feng3d 现有 MeshRend…" pageErrors=0 consoleErrors=0
+RESULT: PASS (21/21 checks)
