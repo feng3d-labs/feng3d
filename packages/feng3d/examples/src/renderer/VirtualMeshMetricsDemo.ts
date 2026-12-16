@@ -291,7 +291,7 @@ function setFov(fov: number): void
 {
     const clamped = clampFov(fov);
 
-    if (cameraData) reactive(cameraData as { fov: number }).fov = clamped;
+    if (cameraData) reactive(cameraData as unknown as { fov: number }).fov = clamped;
     if (vmSceneData) reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
     applyCamera();
     updateHud(performance.now(), true);
@@ -1091,6 +1091,7 @@ interface SamplingResult
     gpuStats: VirtualMeshGpuStats | null;
     statistics: {
         method: string;
+        camera: string;
         warmupFrames: number;
         sampleFrames: number;
         percentile: string;
