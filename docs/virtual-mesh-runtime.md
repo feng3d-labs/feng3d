@@ -40,7 +40,7 @@
 | `packages/virtual-mesh/src/logic/VirtualMeshCpuReference.ts` | CPU 参考选层（与 cull 同公式）、视锥平面提取、`verifySelection`（逐簇集合一致 + 父子互斥冲突数） |
 | `packages/virtual-mesh/src/logic/StaticBaseline.ts` | LOD0 叶簇重建静态网格（positions/colors/indices）与 `VirtualMeshBaselineGeometry` geometry logic 注册（仅 a_position/a_color；光照烘焙进顶点色，与虚拟几何着色同公式） |
 | `packages/virtual-mesh/src/logic/VirtualMeshRuntime.ts` | 资产加载、GPU 数据对象/绑定、View pass 贡献者 `VirtualMeshCull`（beforeMain，3 ComputePass）与 `VirtualMeshShade`（afterMain，1 RenderPass + 4×DrawIndexedIndirect）、HUD 数据/校验 API |
-| `packages/virtual-mesh/test/*.spec.ts` + `test/fixtures/cube.vgm` | 最小单测：解析/解码/页池/基线/CPU 参考/父子冲突/着色器生成+反射（11 tests；完整覆盖留 #1065） |
+| `packages/virtual-mesh/test/*.spec.ts` + `test/fixtures/cube.vgm` | 最小单测：解析/解码/页池/基线/CPU 参考/父子冲突/着色器生成+反射（12 tests；完整覆盖留 #1065） |
 | `packages/feng3d/examples/src/renderer/VirtualMeshDemo.*` | 示例页（HTML + TS） |
 | `packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs` | 自动验证（截图/数据/断言） |
 
@@ -160,7 +160,7 @@
   - 0 WebGPU validation error / 0 console error / 0 page error（Playwright 事件与页面自捕获均为 0；仅 2 条 `powerPreference is ignored on Windows` warning）；
   - 回退：`1055-08-fallback-nowebgpu.png`（`?no-webgpu=1` 明确提示）、`1055-08b-fallback-mesh.png`（资产缺失 → 现有网格路径 CubeGeometry + ForwardRenderer + 明确提示），两者均 0 pageerror / 0 console error。
 - **AC-5**：0.1× / 1× / 10×（归一化视角，相机距离与 target 随尺度缩放）统计完全一致：选中 21,327 / 绘制三角形 2,226,958 / 剔除率 90.58% / 桶 `[1223,876,11944,7284]` / LOD `L0:2 L1:1453 L2:12059 L3:7804 L4:9`；三尺度 CPU 校验 PASS、父子冲突 0；截图 `1055-06-scale-0_1.png` / `1055-06-scale-1.png` / `1055-06-scale-10.png`。公式中无 100 m 常量（最小有效距离 1e-4，误差/球半径随 scale 缩放），对应 VM issue #9。
-- **AC-6**：`npm run types:packages` / `npm run lint:ci` / `node scripts/check-docs-links.mjs` 全通过（结果见 PR 正文与工作区日志）；既有示例/测试不回归（`npm run test:run` 见 PR 正文；新增包最小单测 11 passed）；`git status` 无构建产物；未修改 feng3d 核心渲染链、未修改 `@feng3d/webgpu`/`@feng3d/tsl`。
+- **AC-6**：`npm run types:packages` / `npm run lint:ci` / `node scripts/check-docs-links.mjs` 全通过（结果见 PR 正文与工作区日志）；既有示例/测试不回归（`npm run test:run` 见 PR 正文；新增包最小单测 12 passed）；`git status` 无构建产物；未修改 feng3d 核心渲染链、未修改 `@feng3d/webgpu`/`@feng3d/tsl`。
 
 ### 5.3 性能与显存（数据表 1 的性能部分；口径分列）
 
