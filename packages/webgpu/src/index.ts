@@ -19,6 +19,7 @@ export * from './data/CommandEncoder';
 export * from './data/CopyBufferToBuffer';
 export * from './data/CopyTextureToTexture';
 export * from './data/DepthStencilState';
+export * from './data/DispatchIndirect';
 export * from './data/DrawIndexed';
 export * from './data/DrawIndexedIndirect';
 export * from './data/DrawIndirect';
