@@ -9,6 +9,7 @@
 - 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`
 - 前置资产：#1053 离线管线（`docs/virtual-mesh-offline-pipeline.md`）生成 `.vgm` v3（10M+ 主资产 `citadel --res 1024`：12,582,912 源三角形 / 226,443 簇 / 16 LOD / 11,708 页 / 154,191,370 B / sha256 `a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746`）
 - 前置能力：#1054 `@feng3d/webgpu` spike（`docs/virtual-mesh-webgpu-spike.md`）：≤8 storage buffer、动态 storage、`drawIndexedIndirect`、单 Submit、timestamp-query 回写 `noMutationCount` 修复
+- **M2 流式扩展（#1059 Phase A，已落地）**：`createVirtualMeshRuntime` 新增可选 `streaming` 配置（VGC1 `.vgc` 自动走 HTTP Range 206 引导/分片 + Worker 解码池 + GPU 页池/LRU 淘汰 + feedback ring 反馈 + 页级 DAG 驻留；非 VGC1/Range 不支持/错误默认回退本文件静态整包路径）。缓冲/着色器/页面驻留与回退细节、可重复 demo 与量化数据见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md)；本文件 §2–§7 描述的静态整包路径与示例 `VirtualMeshDemo` 保持兼容不变。
 
 ## 1. 目标、范围与非目标
 

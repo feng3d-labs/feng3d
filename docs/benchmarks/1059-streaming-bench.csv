@@ -1,0 +1,43 @@
+section,metric,value,unit,note
+streaming-default,loadInitMs,230,ms,createVirtualMeshRuntime 返回（引导+Worker 初始化+根页）
+streaming-default,firstFeedbackMs,443,ms,首帧 GPU feedback ring 回读非空（自流式开始）
+streaming-default,firstPageInstallMs,468.4000000022352,ms,首个非根页驻留/上传
+streaming-default,firstConvergedMs,549.6999999992549,ms,画面驻留收敛（自流式开始）
+streaming-default,convergedAfterReadyMs,319.8999999985099,ms,收敛相对加载完成
+streaming-default,rangeRequests,28,count,HTTP 请求总数（含 206 分片）
+streaming-default,range206,28,count,206 Partial Content 数
+streaming-default,rangeBytesFetched,707129,B,"wire 字节（引导前缀 96,828 B + 26 个 slice）"
+streaming-default,assetBytes,1265377,B,VGC1 整包字节
+streaming-default,decodedPages,104,pages,Worker 实际解码页数（按 slice 解码出的页）
+streaming-default,workerJobs,27,tasks,Worker 解码任务数
+streaming-default,workerDecodeMsTotal,235.30000001192093,ms,Worker 内解码耗时合计
+streaming-default,workerDecodeMsAvg,8.71481481525633,ms/task,Worker 内解码平均
+streaming-default,workerRoundTripMsAvg,9.870370370646318,ms/task,派发→回传往返平均
+streaming-default,mainThreadDecodeMs,0,ms,主线程解码阻塞（Worker 模式为 0）
+streaming-default,mainThreadUnpackMs,23.400000013411045,ms,主线程单页解包合计
+streaming-default,poolCapacitySlots,129,slots,"8 MB 预算 / 64,528 B slot"
+streaming-default,poolResidentSlots,81,slots,收敛后驻留（含 1 根页）
+streaming-default,poolUsedBytes,5226768,B,驻留槽位预算占用
+streaming-default,poolHitRate,0.6666666666666666,ratio,feedback 命中率（hits=160 / misses=80）
+streaming-default,poolEvictions,0,pages,默认视角 8 MB 预算淘汰数
+streaming-default,gpuFeedbackFrames,3,frames,GPU feedback ring 非空回读帧
+streaming-default,feedbackReadbackMs,149.29999999701977,ms,feedback ring 回读总耗时（3 次）
+streaming-default,steadyFrameDtP50,17.5,ms,自动旋转连续 150 帧 rAF 间隔 p50
+streaming-default,steadyFrameDtP95,18.100000001490116,ms,自动旋转连续 150 帧 rAF 间隔 p95
+static-full,loadMs,180.60000000149012,ms,streaming=0 整包静态加载总耗时
+static-full,decodeMs,125.5,ms,主线程同步 VGS1+VMZ8 解码
+static-full,unpackMs,25,ms,主线程全量解包
+pixel,strongDiffRatio,0,ratio,流式收敛 vs 静态整包仅渲染画面（隐藏 HUD）强差异像素比
+pixel,meanAbsDiff,0,/255,平均绝对差
+view-switch,nearPages,50,pages,near 视角需求页
+view-switch,nearResident,92,slots,near 视角驻留
+view-switch,farPages,75,pages,far 视角需求页
+view-switch,farResident,97,slots,far 视角驻留（6 MB/97 槽）
+view-switch,evictionsAfterFar,28,pages,near→far 淘汰（budget/LRU）
+view-switch,cacheFastInstallsAfterBack,40,pages,回默认视角解码缓存直装
+budget-2mb,capacitySlots,32,slots,2 MB 预算
+budget-2mb,residentSlots,32,slots,驻留（<= 容量）
+budget-2mb,evictions,481,pages,需求 80 页 > 容量 32 槽触发淘汰
+budget-2mb,deferredRequests,303,pages,超预算延迟请求累计
+budget-2mb,unresolvedPages,49,pages,收敛时未解决页（预算不足不虚报收敛）
+budget-2mb,converged,false,bool,预算不足场景 converged=false

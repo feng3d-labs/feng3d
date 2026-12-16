@@ -1,6 +1,12 @@
 # 虚拟几何指标数据文件说明（元数据）
 
-本目录为 issue #1056、#1075 与 #1060 基准采集落盘数据（2026-12-16 / 2026-12-17 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)（#1056/#1075 浏览器环境为 Chrome 159 headless / Windows 10 Pro 19045 / NVIDIA RTX 3070 / 1440×840 DPR=1）。
+本目录为 issue #1056、#1075、#1060 与 #1059 基准采集落盘数据（2026-12-16 / 2026-12-17 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)；#1059 流式加载（Range/Worker/页池/淘汰/反馈）见 [../virtual-mesh-streaming.md](../virtual-mesh-streaming.md)（#1056/#1075/#1059 浏览器环境为 Chrome 159 headless / Windows / NVIDIA RTX 3070；#1059 视口 1280×720 DPR=1）。
+
+## #1059 虚拟几何流式加载基准（2026-12-17 实测，Chrome 159 headless）
+
+- `1059-streaming-bench.json`：环境（Node v22.24.0 / Windows / Chrome 159.0.8154.60 headless / 适配器 nvidia ampere / 1280×720 DPR=1 / 单次运行）、命令（`node scripts/virtual-mesh-streaming-demo.mjs --out tmp/vm-streaming-evidence --report-json docs/benchmarks/1059-streaming-bench.json`）、资产（`citadel_128.vgc` 1,265,377 B / 200 页 / 3,520 簇）、三类场景指标（默认 8 MB 逻辑闭环 / 6 MB 视角切换淘汰 / 2 MB 预算不足）、加载时延对照、像素对照、截图统计与 28 项检查结果。
+- `1059-streaming-bench.csv`：指标长表（section / metric / value / unit / note）。
+- 易误读点：单资产 `citadel_128`（2.36 MiB VGM → 1.21 MiB VGC）小资产在本机静态整包同步解码 125.5 ms **快于**流式首次收敛 550 ms（含引导/Worker 初始化/3–4 次 feedback 回读/26 个 slice 解码安装），本批流式收益是「主线程零解码阻塞 + 有界显存预算/淘汰 + 按需加载」而非小资产绝对时延；rAF 帧时 p50 17.5 ms 为自动旋转连续 150 帧渲染循环，不是 GPU timestamp；`converged=false` 的 2 MB 场景为预算不足的如实记录，不作为失败掩藏。
 
 ## #1060 VGC1 编解码基准（2026-12-17 实测，Node 22 / CPU）
 
