@@ -249,8 +249,13 @@ async function openScenario(browser, baseUrl, query, name)
         try
         {
             const pathname = new URL(rawUrl).pathname;
+            const index = pathname.lastIndexOf('/virtual-mesh/');
 
-            return pathname.startsWith('/virtual-mesh/');
+            if (index < 0) return false;
+            const prefix = pathname.slice(0, index);
+
+            // 排除 Vite 源码模块路径（/@fs/.../packages/virtual-mesh/src/...），只匹配资产目录
+            return !prefix.includes('/@fs/') && !prefix.includes('/packages/');
         }
         catch
         {
@@ -695,7 +700,7 @@ async function main()
         // ------------------------------------------------------------------
         // 场景 5：降级/回退与模式开关
         // ------------------------------------------------------------------
-        const s5 = await openScenario(browser, baseUrl, 'streaming=1&asset=/virtual-mesh/citadel_128.vgm', 'fallback-vgm');
+        const s5 = await openScenario(browser, baseUrl, 'streaming=1&asset=../../virtual-mesh/citadel_128.vgm', 'fallback-vgm');
         const fallbackRes = await s5.page.evaluate(async () =>
         {
             window.__vmStream.requestRender();
@@ -784,7 +789,7 @@ async function main()
             JSON.stringify(noGpuRes));
         await teardownScenario(s8);
 
-        const s9 = await openScenario(browser, baseUrl, 'streaming=1&asset=/virtual-mesh/__missing__.vgm', 'missing-asset');
+        const s9 = await openScenario(browser, baseUrl, 'streaming=1&asset=../../virtual-mesh/__missing__.vgm', 'missing-asset');
         const missingRes = await s9.page.evaluate(() => ({
             isFallback: window.__vmStream.isFallback(),
             banner: document.getElementById('banner').style.display,
