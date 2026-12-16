@@ -209,7 +209,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
 | `tsl` | 74.9 | 95/112 | 71.6 | 62.1 | 65.4 |
 | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
-| `virtual-mesh` | 64.6 | 10/13 | 60.8 | 38.3 | 61.3 |
+| `virtual-mesh` | 66.2 | 12/13 | 62.1 | 38.9 | 63.0 |
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
 | `polyfill` | 62.4 | 7/9 | 63.5 | 67.5 | 58.3 |
 | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
@@ -217,6 +217,8 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `editor` | 20.1 | 96/197 | 20.2 | 17.1 | 18.4 |
 
 > **2026-12-16（issue #1055 虚拟几何运行时最小闭环批，CI 实测）**：新增 `@feng3d/virtual-mesh` 原型包（13 个 src 文件，10/13 有覆盖；语句 60.82 / 分支 38.32 / 函数 61.34 / 行 64.59）与 12 条最小单测（`.vgm` 解析 / VMZ8 解码 / 页池 / 基线 / CPU 参考 / 父子冲突 / TSL 生成与反射），并同步 #1054 之后 master 的实测读数（`tsl` 行 73.7 → 74.9、`feng3d` 131/146 → 132/147 等）；全局 **64.65 / 54.42 / 59.69 / 65.69**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；按 CI 实测将 `virtual-mesh` 纳入 `scripts/coverage-floors-baseline.json`。取证：CI 质量门禁（416 个测试文件 / 4765 用例通过 +1 skip）的 coverage artifact。
+>
+> **2026-12-16（issue #1056 示例页与量化指标批，CI 实测）**：新增 `packages/virtual-mesh/test/runtimeLoad.spec.ts`（3 条：默认 fetch 加载统计、`fetchAsset` 注入、HTTP 404 分支），`virtual-mesh` 行覆盖 **64.59 → 66.2**（文件 10/13 → 12/13；语句 62.1 / 分支 38.9 / 函数 63.0；测试 15 条 = 12 + 3）；全局读数在该轮 CI 质量门禁中为语句 64.7 / 分支 54.5 / 函数 59.7 / 行 65.8（均在阈值表容差内），阈值 `52/42/45/52` 未变。
 
 > **2026-12-16（issue #1054 @feng3d/webgpu 能力适配 spike 批，本机实测）**：新增 13 条 spike 单测
 > （TSL 反射/布局、VM 原文 WGSL 反射、`workgroupsIndirect` 间接分发、`getGPUDevice` 透传、timestamp 回写 mutation 回归），
