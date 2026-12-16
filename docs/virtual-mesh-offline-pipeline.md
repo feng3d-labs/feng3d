@@ -6,7 +6,7 @@
 - 分支：`feat/virtual-mesh-offline-pipeline`（基于 `origin/master` `4ddb05a3c234f8c50ef550ad77d35d74f108a8ef`）
 - 参考项目：`webgpu-virtual-mesh`（Apache-2.0，锁定 commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`）
 - 第三方声明：[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)；许可证副本：[LICENSE-APACHE-2.0](../LICENSE-APACHE-2.0)
-- 对应验收规范：`D:\orca\projects\ops\reports\feng3d-vm-acceptance-standard.md`（外部工作区文档，不在本仓库）
+- 对应验收规范：《feng3d 虚拟几何原型（M1）任务验收规范与 PR 验收模板》（外部标准文档，不在本仓库；仓库内只引用其口径）
 
 ## 1. 目标
 
@@ -20,7 +20,7 @@
 - 新增可重复脚本：编译（`build-vgm-builder.sh`）、一条命令构建 + 计时 + 峰值内存 + sha256 + 校验（`build-asset.sh`）、WSL 依赖安装（`setup-wsl-deps.sh`）、`.vgm` 结构校验（`verify-vgm.mjs`）、打包产物校验（`verify-pack.mjs`）、合成贴图夹具（`make-test-textures.py`）。
 - 实测 10M+ 资产（`citadel --res 1024`：12,582,912 源三角形）两次重复构建、`.vgm` 结构校验、最小静态打包（VGS1/VMS1/WMT1）与贴图子集（WTX1/AVIF 4:4:4）冒烟、重复打包一致性校验。
 - 许可合规：`LICENSE-APACHE-2.0`（与上游 sha256 一致）、`THIRD_PARTY_NOTICES.md`、复用/修改文件头声明。
-- 生成资产/日志不入库：`.gitignore` 忽略 `tools/vgm-builder/vgm-builder`、`tools/vgm-builder/out/`、`tools/vgm-offline/out/`、`tools/vgm-offline/.cache/`；本轮大产物放在工作区 `D:\orca\workspaces\feng3d-vm-1053\out\`。
+- 生成资产/日志不入库：`.gitignore` 忽略 `tools/vgm-builder/vgm-builder`、`tools/vgm-builder/out/`、`tools/vgm-offline/out/`、`tools/vgm-offline/.cache/`；大资产/构建日志输出到已忽略的 `tools/vgm-offline/out/` 或仓库外的工作区/外部产物目录（例如 `out/citadel_1024.vgm`）即可，不随仓库提交。
 
 **非目标（留到 M2）**
 
@@ -50,12 +50,23 @@
 依赖安装（WSL2/Ubuntu，一次即可；PyPI 默认走阿里云镜像，可用 `PIP_INDEX_URL` 覆盖）：
 
 ```bash
-bash tools/vgm-offline/setup-wsl-deps.sh
+# 方式 A（推荐）：安装 apt 依赖（libavif-bin/avifenc、python3-venv、python3-pip）并创建默认 venv
+#   /opt/ci/vgm-py（root 安装，普通用户可读可执行）
+sudo bash tools/vgm-offline/setup-wsl-deps.sh
+
+# 方式 B：把 venv 放到当前用户目录（避免写 /opt；apt 依赖已装时普通用户可直接运行，
+#   否则先按方式 A 或执行 `sudo apt-get install libavif-bin python3-venv python3-pip`）
+VENV_DIR="$HOME/.venvs/vgm-py" bash tools/vgm-offline/setup-wsl-deps.sh
+# 对应第 5 步贴图打包命令把 `--python` 改成：
+#   --python "$HOME/.venvs/vgm-py/bin/python"
 ```
+
+> 提示：非 root 运行 `setup-wsl-deps.sh` 且缺少 apt 依赖时，脚本会提示改用 `sudo bash tools/vgm-offline/setup-wsl-deps.sh`（或 `sudo env VENV_DIR="$HOME/.venvs/vgm-py" ...`）并退出。
+> 离线脚本用系统 Node 直接运行、无需 `npm install`；仅仓库 CI 门禁（如 `npm run lint:ci`）需要 `npm ci`。
 
 ## 5. 复现命令
 
-以下命令在 WSL2 Ubuntu 24.04 中、仓库根目录执行（Windows 侧可通过 `wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/d/<path-to-feng3d> && ...'` 等价调用；`vgm-builder` 需在 Linux/WSL 编译）：
+以下命令在 WSL2 Ubuntu 24.04 中、仓库根目录执行（Windows 侧可通过 `wsl -d Ubuntu-24.04 -- bash -lc 'cd /mnt/<drive>/<path-to-feng3d> && ...'` 等价调用；`vgm-builder` 需在 Linux/WSL 编译）：
 
 ```bash
 # 1) 编译 vgm-builder（约 10 s，0 warning；产物 tools/vgm-builder/vgm-builder 不入库）
@@ -87,6 +98,8 @@ node tools/vgm-offline/pack-static-min.mjs \
   --texture-dir tools/vgm-offline/out/test-textures \
   --textures test_diff.jpg:diff,test_nor.jpg:nor_xy,test_arm.jpg:arm_xy \
   --python /opt/ci/vgm-py/bin/python
+# 若用方式 B 的 $HOME/.venvs/vgm-py，则把 --python 改为：
+#   --python "$HOME/.venvs/vgm-py/bin/python"
 node tools/vgm-offline/verify-pack.mjs tools/vgm-offline/out/pack-citadel_128-tex
 ```
 
@@ -105,6 +118,8 @@ node tools/vgm-offline/verify-pack.mjs tools/vgm-offline/out/pack-citadel_128-te
 | 对齐填充 + 页数据 | `pageDataOffset` 16B 对齐起 | 每页一个 VMZ8 blob，页目录按顺序连续存放，文件末尾即最后一页末尾 |
 
 `VMZ8` 页（`0x385a4d56`，92 B 头）：`magic`、`decodedByteSize`、`clusterCount`、`flags`（bit0 hasUVs、bit1 posBits==15、bit4 VMZ8）、`streamLens[19]`，随后 `clusterCount*2` 字节簇头与 19 条 SoA 流；`92 + clusterCount*2 + sum(streamLens) == byteSize`。页 0 为常驻根页（打包多个粗 LOD 层），其余页的 `lodLevel` 与该页簇的 LOD 一致。上游 builder 会为少量未使用的最高 LOD 组保留 `pageId=0xFFFF`、`parentGroupCount=0` 的占位项，校验脚本显式允许该形态且要求无簇引用它们。
+
+> 注：上游构建器日志仍显示 `VMZ3 pre-encoded wire` 旧称（历史命名残留），实际页格式/magic 为 `VMZ8`（0x385A4D56），已由 `verify-vgm.mjs` 逐页校验。
 
 最小静态打包容器（由 `pack-static-min.mjs` 产出，均 little-endian）：
 
@@ -130,6 +145,7 @@ VMZ8 页的运行时完整解码（Edgebreaker/seam zipper/预测解码）不在
 | `--vmesh2 coastal_cliff_01`（CC0） | 461,824 | 8,666 / 12 / 520 / 1,272 | 926,639 | 6,443,911 B（6.15 MiB） | 13.95 | 2.37 s / 2.55 s | 72,592 KB | `a4beef425c9a35f7c429fb96ee9e213b815df054b4ba8a8382db2ac3e94f4839` |
 | `--input cube.obj`（12 tri 冒烟） | 12 | 1 / 1 / 1 / 1 | 12 | 439 B | 36.58 | 0.01 s / 0.26 s | 4,444 KB | `76d8adbbc9005ddeffb5496dc70e037642e6c254223cd0615e7a3f91c5a06841` |
 
+- 主资产来源：生成器源码为本分支 `tools/vgm-builder`（源自 VM commit `563e2b04`，本 PR 未改算法），预设 `citadel --res 1024`（程序化生成 `12*N*N` 三角形，非外部源网格）；表中 sha256 为生成资产 `.vgm` 的校验和，不是外部源模型校验和。
 - 重复构建确定性：`citadel --res 1024` 两次运行（间隔约 60 s、同一命令、默认 OpenMP 8 线程）产物 sha256 完全一致且 `cmp` 逐字节相同（`REPEAT_BUILD=IDENTICAL`）。
 - 10M+ 日志关键行：`Source tris: 12582912`、`DAG clusters: 226443 across 16 LOD levels`、`DAG total tris: 25139295`、`Streaming pages: 11708 (root pinned: 1)`、`File size: 147.05 MB (12.25 B/source tri incl. full LOD DAG)`、`Done in 67.75 s`；`Per-group DAG: 25551 groups, avg 2.29 parent groups/group | Bit-packed GPU pool total: 151.10 MB across 11708 pages`。
 - LOD 分布（LOD0→15 簇数）：`[106941, 58683, 30186, 15245, 7652, 3855, 1928, 970, 486, 242, 128, 64, 30, 15, 10, 8]`；LOD0 簇三角形合计 = 12,582,912 = 源三角形；全 DAG 簇三角形合计 = 25,139,295 = `totalDagTriangles`；最大簇 128 tri / 144 vert；全部 `maxDecodedBytes=16384`。
@@ -174,6 +190,8 @@ RESULT=OK
 
 合计 52,891 B → 2,347 B（-95.6%，合成低熵图案，**不可**当作真实世界贴图压缩率）；`citadel_128` 带贴图打包两次（含 WTX1/manifest）逐字节一致。
 
+> 范围界定：WTX1 仅用 3 张合成夹具验证可选打包路径，不包含真实 PBR 贴图压缩/优化，完整贴图管线归 #1060。
+
 ## 8. 与 webgpu-virtual-mesh 对照
 
 **机制对照**：`.vgm` 构建器（微簇 ≤128 tri、`targetG=8` 边界锁定 + QEM 简化、FEM L2 法锥、16 KB VMZ8 页、组 DAG）与打包算法（3D-Hilbert 重排、VMT3/VMS1、rANS4 + Order-1 Edgebreaker `VGS1`、WMT1、AVIF 4:4:4 `WTX1`）均来自 VM `tools/`（Apache-2.0，commit `563e2b04`）；本 PR 只做最小子集适配（见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)）。**未复用** VM 运行时 `src/engine/**`、世界与 demo 素材。
@@ -207,7 +225,7 @@ RESULT=OK
 ## 10. 已知限制与遗留（映射 M2）
 
 1. 打包只覆盖最小子集：`pack-static-min.mjs` 按单资产打包，`WMT1` 只包 1 个资产；未跑 VM 整站 `dist/`/`_headers`/`report/` 与 5 个 demo 世界的全量贴图（需下载 ~275 MB 资产与 42.92 MB 贴图）→ M2 #1060/#1063。
-2. 贴图链仅用 3 张合成夹具验证 AVIF 4:4:4 / Cb-null / WTX1 封装，未验证真实世界 1K/2K PBR 贴图的质量与体积 → M2 #1060。
+2. 贴图链仅用 3 张合成夹具验证 AVIF 4:4:4 / Cb-null / WTX1 封装，未验证真实世界 1K/2K PBR 贴图的质量与体积；WTX1 仅用 3 张合成夹具验证可选打包路径，不包含真实 PBR 贴图压缩/优化，完整贴图管线归 #1060 → M2 #1060。
 3. VMZ8 页的完整运行时解码器（`meshlet-decoder.ts`）与 `VMT3/VGS1` 运行时解析尚未移植到 TS；本 PR 的校验为离线结构解析 + 打包器内置 rANS 逐页回环校验 → 运行时见 #1055，单元测试/边缘覆盖见 #1065。
 4. `vgm-builder` 需 Linux/WSL 的 g++ C++20 + OpenMP 编译（Windows 原生未编译）；`.vmesh2` 为上游私有中间格式，非目标资产格式；OBJ 仅读取几何（不支持 MTL/贴图）。
 5. 未实现 HTTP Range 分片、Worker 解码池、GPU 页池/淘汰/feedback、CI 全自动资产构建与多模型批处理 → #1059/#1063。

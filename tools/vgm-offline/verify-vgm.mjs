@@ -2,7 +2,7 @@
 /**
  * Structural parser / validator for `.vgm` v3 offline virtual-mesh assets.
  *
- * Pure Node.js (>=22), zero dependencies, cross-platform (Windows/Linux/WSL).
+ * Pure Node.js (>=20; tested Node v22.24.0), zero dependencies, cross-platform (Windows/Linux/WSL).
  * Validates the binary layout written by tools/vgm-builder (vendored from webgpu-virtual-mesh):
  *   - 128 B FileHeader: magic "VGM3", version 3, field sanity, AABB finiteness
  *   - 80 B/cluster ClusterMeta table: finite errors/spheres, no NaN/Inf, LOD/group/page/vertex/tri bounds

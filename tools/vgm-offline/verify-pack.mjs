@@ -2,7 +2,7 @@
 /**
  * Independent container/manifest validator for the output of pack-static-min.mjs.
  *
- * Pure Node.js (>=22), zero dependencies, cross-platform.
+ * Pure Node.js (>=20; tested Node v22.24.0), zero dependencies, cross-platform.
  * Checks (in addition to the encoder's own per-page bit-exact verification):
  *   - manifest.json: every listed output exists, byte size and sha256 match
  *   - VMS1+gzip (`meta/<id>.vmt3.gz`): gzip -> VMS1 header magic/fields, VMT3 inner magic,
