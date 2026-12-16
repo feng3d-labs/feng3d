@@ -76,6 +76,7 @@ StreamingController:
    - **Vite dev/preview 中间件**（`packages/feng3d/examples/vite.config.ts` 的 `virtualMeshStreamingPlugin`）：`/virtual-mesh/*` 转发 `createStaticRangeHandler`，支持 Range 头与 `?r=`、HEAD、416；dev 下按需把 `resources/virtual-mesh/<name>.vgm` 编码为 `<name>.vgc`（进程内缓存，`citadel_128` 约 0.2 s）；`build` 时把 ≤8 MiB 的 `.vgm` 编码为 `virtual-mesh/<name>.vgc` 产物（`citadel_128.vgc` 随构建产物进入预览/Pages；大资产不编码、不入库）。
    - **独立 Range 服务器**：`node tools/vgm-offline/range-server.mjs --root packages/feng3d/examples/resources --port 8087 [--range=off] [--log tmp/range.log]`；`--range=off` 模拟不支持 Range 的静态服务器（恒 200 整包），用于验证整包降级；`--log` 输出 JSONL 请求日志。
    - 说明：GitHub Pages / Vite preview 的 206 支持需在合并后对真实预览 URL 用 `curl -r 0-255 -D -` 核对；本批未部署公网预览（见 §8 风险与后续）。
+   - 示例页默认资产使用**相对路径** `../../virtual-mesh/citadel_128.vgc`（dev 下解析为 `/virtual-mesh/citadel_128.vgc`；PR 预览/Pages 子路径下解析为 `<base>/virtual-mesh/citadel_128.vgc`，避免绝对根路径在子路径部署必然 404）；`?asset=` 同样支持相对/同源路径（如 `?asset=../../virtual-mesh/citadel_128.vgm`）。
 
 ## 4. Worker 解码池
 

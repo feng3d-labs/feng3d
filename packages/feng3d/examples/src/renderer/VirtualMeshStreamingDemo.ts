@@ -1,7 +1,9 @@
 /**
  * 虚拟几何流式加载示例（M2 #1059 Phase A 最小闭环）。
  *
- * - URL 参数：`?asset=`（默认 `/virtual-mesh/citadel_128.vgc`；dev/preview 中间件按需由
+ * - URL 参数：`?asset=`（默认 `../../virtual-mesh/citadel_128.vgc`——相对示例页路径：dev 下解析为
+ *   `/virtual-mesh/citadel_128.vgc`，PR 预览/Pages 子路径下解析为 `<base>/virtual-mesh/citadel_128.vgc`，
+ *   避免绝对根路径在子路径部署 404；dev/preview 中间件按需由
  *   `citadel_128.vgm` 生成 VGC1 分片并支持 HTTP Range 206）、`?streaming=1|0`（流式 ↔ 整包静态加载对照）、
  *   `?budget=4`（页池显存预算 MB）、`?workers=`（Worker 数，0=主线程降级）、`?range=header|query`
  *   （Range 头或确定性 `?r=start-end`）、`?feedback=gpu|cpu`（GPU feedback ring ↔ CPU 参考兜底）、
@@ -75,7 +77,7 @@ window.addEventListener('unhandledrejection', (ev) =>
 });
 
 const params = new URLSearchParams(location.search);
-const assetUrl = params.get('asset') ?? '/virtual-mesh/citadel_128.vgc';
+const assetUrl = params.get('asset') ?? '../../virtual-mesh/citadel_128.vgc';
 const streamingEnabled = params.get('streaming') !== '0';
 const budgetMB = Number(params.get('budget') ?? '8');
 const workersParam = params.get('workers');
