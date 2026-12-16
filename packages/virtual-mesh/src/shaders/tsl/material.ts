@@ -77,6 +77,7 @@ export function buildVmRenderShaders(): VmRenderShaderSet
     const vWorldNormal = vec3(varying('vmWorldNormal', 1));
     const vDebug = vec4(varying('vmDebug', 2)); // x=clusterId, y=lod, z=cavity, w=corner
     const vBary = vec3(varying('vmBary', 3));
+    const vPhase = float(varying('vmPhase', 4)); // 0=阶段一可见 / 1=阶段二补洞回选
 
     const vertexIndex = let_('vertexIndex', uint(builtin('gl_VertexID')));
     const instanceIndex = let_('instanceIndex', uint(builtin('gl_InstanceID')));
@@ -100,7 +101,10 @@ export function buildVmRenderShaders(): VmRenderShaderSet
                 ),
             ),
         );
-        const clusterId = let_('clusterId', selected.index(base.add(instanceIndex)) as any);
+        // 选中条目高 bit 标记阶段二补洞回选（见 cull.ts phase2）；渲染侧掩码取真实簇 id
+        const rawEntry = let_('rawEntry', selected.index(base.add(instanceIndex)) as any);
+        const clusterId = let_('clusterId', rawEntry.bitAnd(uint(0x7fffffff)));
+        const phase = let_('phaseFlag', rawEntry.shiftRight(31));
         const clusterBase = let_('clusterBase', clusterId.multiply(20));
         const geomVertBase = let_('geomVertBase', clusterWords.index(clusterBase.add(uint(12))) as any);
         const geomIndexBase = let_('geomIndexBase', clusterWords.index(clusterBase.add(uint(13))) as any);
@@ -153,6 +157,7 @@ export function buildVmRenderShaders(): VmRenderShaderSet
                 select(corner.equals(uint(1)), float(1.0), float(0.0)),
                 select(corner.equals(uint(2)), float(1.0), float(0.0)),
             ));
+            vPhase.assign(float(phase));
         }).else(() =>
         {
             // 超出簇三角形数的槽位：裁到视锥外
@@ -161,6 +166,7 @@ export function buildVmRenderShaders(): VmRenderShaderSet
             vWorldNormal.assign(vec3(float(0.0), float(0.0), float(1.0)));
             vDebug.assign(vec4(float(0.0), float(0.0), float(0.0), float(0.0)));
             vBary.assign(vec3(float(1.0), float(0.0), float(0.0)));
+            vPhase.assign(float(0.0));
         });
     });
 
@@ -235,10 +241,21 @@ export function buildVmRenderShaders(): VmRenderShaderSet
             ));
         });
 
-        // 5：腔体（AO 近似）可视化
-        if_(mode.greaterThan(float(4.5)), () =>
+        // 5：腔体（AO 近似）可视化（限定 < 5.5，避免覆盖 6 遮挡调试模式）
+        if_(mode.greaterThan(float(4.5)).and(mode.lessThan(float(5.5))), () =>
         {
             color.assign(vec3(cavity, cavity, cavity));
+        });
+
+        // 6：遮挡剔除调试着色（阶段一可见 = 冷蓝灰 / 阶段二补洞回选 = 亮橙红）
+        if_(mode.greaterThan(float(5.5)).and(mode.lessThan(float(6.5))), () =>
+        {
+            const phase1Color = shaded.multiply(float(0.55)).add(vec3(float(0.10), float(0.22), float(0.42)));
+            const phase2Color = shaded.multiply(float(0.45))
+                .add(vec3(float(0.95), float(0.34), float(0.08)));
+            const phaseColor = select(vPhase.greaterThan(float(0.5)), phase2Color, phase1Color);
+
+            color.assign(phaseColor);
         });
 
         // 保留段：避免未使用变量被误删（discard 占位在正常路径不会触发）

@@ -24,9 +24,10 @@ import {
     type ComputeObject,
     type ComputePass,
     type DrawIndexedIndirect,
+    type PassEncoder,
     type RenderObject,
     type RenderPass,
-    type RenderPassDescriptor,
+    type RenderPipeline,
     type Texture,
     type TextureView,
     type TimestampQuery,
@@ -39,6 +40,7 @@ import { VGC1_MAGIC, parseVgc } from '../format/vgc-format';
 import { decodeAllVgcPages } from '../format/vgc-decode';
 import { buildGeometryBuffers, type VmGeometryBuffers } from '../GPU/page-pool';
 import { COUNTER, getVirtualMeshShaders } from '../shaders/tsl/index';
+import { HIZ_HEADER_FLOATS } from '../shaders/tsl/hiz';
 import { openVgcStreamingAsset } from '../streaming/streaming-loader';
 import { createStreamingSetup, type StreamingSetupResult } from './VirtualMeshStreamingSetup';
 import type {
@@ -68,6 +70,29 @@ import {
     type VmCpuCullResult,
     type VmCullParams,
 } from './VirtualMeshCpuReference';
+import {
+    buildHizPyramid,
+    hizMipCount,
+    hizMipSize,
+    type HizCamera,
+    type HizPyramid,
+} from '../quality/hiz';
+import {
+    cullReferenceTwoPhase,
+    maskClusterId,
+    verifyTwoPhaseSelection,
+    type OcclusionSelectionVerification,
+    type VmTwoPhaseCullResult,
+} from '../quality/occlusion-culling';
+import {
+    classifyVisibilityTiles,
+    compareResolvedAttributes,
+    resolveVisibilityReference,
+    VIS_RESOLVED_FLOATS_PER_PIXEL,
+    type VisResolvedComparison,
+    type VisTileClassification,
+} from '../quality/visibility';
+import { assessMobileCompatibility, type MobileCompatReport } from '../quality/mobile-compat';
 
 /** 虚拟几何渲染背景色（与示例场景 background / 静态基线主 pass 保持一致）。 */
 export const VIRTUAL_MESH_BACKGROUND: readonly [number, number, number, number] = [0.03, 0.035, 0.048, 1];
@@ -110,6 +135,52 @@ export interface VirtualMeshLoadStats
     readonly baselineTriangleCount: number;
 }
 
+export interface VirtualMeshOcclusionStats
+{
+    /** 阶段一被 Hi-Z 遮挡写入候选列表的簇数 */
+    readonly phase1Occluded: number;
+    /** 阶段二复测仍被遮挡（最终遮挡剔除）的簇数 */
+    readonly phase2Occluded: number;
+    /** 阶段二补洞回选的簇数 */
+    readonly phase2Rescued: number;
+    /** 本帧阶段一是否应用了上一帧 Hi-Z */
+    readonly hizApplied: boolean;
+    /** 最终因遮挡剔除的簇数（= phase2Occluded，当阶段一未应用时为 0） */
+    readonly occlusionCulled: number;
+    /** 遮挡剔除关闭时（或首帧）为 false */
+    readonly enabled: boolean;
+}
+
+export interface VirtualMeshOverdrawStats
+{
+    /** Visibility pass 片元调用次数（fragment shader invocations，含被遮挡但通过 early-z 的片元） */
+    readonly fragmentInvocations: number;
+    /** 视口像素总数 */
+    readonly pixels: number;
+    /** 视口内非空（有几何）像素数（来自 tile 分类汇总） */
+    readonly coveredPixels: number;
+    /** fragmentInvocations / pixels */
+    readonly overdrawRatio: number;
+    /** fragmentInvocations / coveredPixels */
+    readonly overdrawOfCovered: number;
+}
+
+export interface VirtualMeshVisibilityStats
+{
+    readonly enabled: boolean;
+    readonly tilesX: number;
+    readonly tilesY: number;
+    readonly paddedWidth: number;
+    readonly paddedHeight: number;
+    readonly emptyTiles: number;
+    readonly partialTiles: number;
+    readonly fullTiles: number;
+    readonly boundaryTiles: number;
+    readonly nonEmptyTiles: number;
+    readonly coveredPixels: number;
+    readonly emptyPixels: number;
+}
+
 export interface VirtualMeshGpuStats
 {
     readonly bucketCounts: [number, number, number, number];
@@ -123,6 +194,43 @@ export interface VirtualMeshGpuStats
     readonly lodHistogram: number[];
     readonly indirectArgs: number[];
     readonly cullRate: number;
+    /** Hi-Z 两阶段遮挡剔除统计（#1061 Phase A） */
+    readonly occlusion: VirtualMeshOcclusionStats;
+    /** Visibility Buffer pass 过绘统计 */
+    readonly overdraw: VirtualMeshOverdrawStats;
+    /** 8×8 tile 分类汇总（visibilityBuffer 未启用时为 null） */
+    readonly visibility: VirtualMeshVisibilityStats | null;
+    /** Hi-Z 金字塔尺寸/级数（未启用时 null） */
+    readonly hiz: { readonly width: number; readonly height: number; readonly mipCount: number } | null;
+}
+
+export interface VirtualMeshOcclusionVerification extends OcclusionSelectionVerification
+{
+    readonly cpu: {
+        readonly bucketCounts: readonly number[];
+        readonly selectedClusters: number;
+        readonly visibleTriangles: number;
+        readonly frustumCulled: number;
+        readonly backfaceCulled: number;
+        readonly parentGateCulled: number;
+        readonly ownFinerCulled: number;
+        readonly lodHistogram: readonly number[];
+    };
+    readonly gpu: VirtualMeshGpuStats;
+    readonly gpuIndirectBucketCounts: readonly number[];
+    readonly phase1: {
+        readonly gpuOccluded: number;
+        readonly cpuOccluded: number;
+        readonly gpuTested: boolean;
+    };
+    readonly phase2: {
+        readonly gpuOccluded: number;
+        readonly cpuOccluded: number;
+        readonly gpuRescued: number;
+        readonly cpuRescued: number;
+    };
+    /** 阶段一使用上一帧相机/Hi-Z；阶段二使用当前帧相机/Hi-Z（校验时从 GPU 回读） */
+    readonly hizMipCount: number;
 }
 
 export interface VirtualMeshCpuVerification extends SelectionVerification
@@ -139,6 +247,35 @@ export interface VirtualMeshCpuVerification extends SelectionVerification
     };
     readonly gpu: VirtualMeshGpuStats;
     readonly gpuIndirectBucketCounts: readonly number[];
+    /** 遮挡剔除开启时的两阶段校验明细（关闭时 undefined，保持 M1 口径） */
+    readonly occlusion?: VirtualMeshOcclusionVerification;
+}
+
+export interface VirtualMeshVisibilityVerification
+{
+    readonly pass: boolean;
+    readonly width: number;
+    readonly height: number;
+    readonly paddedWidth: number;
+    readonly paddedHeight: number;
+    readonly tilesX: number;
+    readonly tilesY: number;
+    /** GPU tileWords 与 CPU 对 GPU 回读 visBuffer 的 8×8 tile 分类逐字一致 */
+    readonly classificationMatch: boolean;
+    readonly tileWordMismatches: number;
+    readonly coveredPixels: number;
+    readonly nonEmptyTiles: number;
+    readonly emptyTiles: number;
+    readonly boundaryTiles: number;
+    readonly resolved: VisResolvedComparison;
+    readonly gpuTileSummary: VirtualMeshVisibilityStats | null;
+}
+
+export interface VirtualMeshHizConsistencyVerification
+{
+    readonly pass: boolean;
+    readonly prevHiz: { readonly maxDepth: number; readonly levels: number; readonly width: number; readonly height: number };
+    readonly curHiz: { readonly maxDepth: number; readonly levels: number; readonly width: number; readonly height: number };
 }
 
 export interface VirtualMeshMemoryStats
@@ -168,6 +305,13 @@ export interface VirtualMeshMemoryStats
     readonly deviceBufferMemory: number;
     readonly deviceTotalMemory: number;
     readonly bufferCount: number;
+    /** #1061 Phase A 画质资源显存分项（Hi-Z 双金字塔 + Visibility Buffer/深度 + tile/resolved 缓冲） */
+    readonly qualityBytes?: {
+        readonly hizPyramids: number;
+        readonly visibilityTextures: number;
+        readonly visibilityBuffers: number;
+        readonly total: number;
+    };
     /** 流式页池内存分项（仅流式模式；静态加载为 undefined） */
     readonly streaming?: VirtualMeshStreamingMemoryBreakdown;
 }
@@ -194,6 +338,22 @@ export interface VirtualMeshRuntime
     readonly getMemoryStats: () => VirtualMeshMemoryStats;
     readonly getUniformSnapshot: () => VmCullParams | null;
     readonly getRenderedFrames: () => number;
+    /** 回读 visibility buffer（r32uint）、tileWords 与 CPU 8×8 tile 分类汇总 */
+    readonly readVisibilityBuffer: () => Promise<{
+        readonly visBuffer: Uint32Array;
+        readonly tileWords: Uint32Array;
+        readonly classification: VisTileClassification;
+    }>;
+    /** 回读 GPU resolve 属性缓冲（8×8 对齐 padded，12 float/像素；可只读指定字节区间） */
+    readonly readResolvedAttributes: (byteOffset?: number, byteLength?: number) => Promise<Float32Array>;
+    /** 回读 GPU tile 分类与解析属性并与 CPU 参考（对 GPU 回读 visBuffer）逐像素对比 */
+    readonly verifyVisibilityReference: () => Promise<VirtualMeshVisibilityVerification>;
+    /** 回读上一帧/当前帧 Hi-Z 金字塔（用于 CPU 遮挡参考校验与调试） */
+    readonly readHizPyramid: (slot: 'prev' | 'cur') => Promise<HizPyramid>;
+    /** 回读 Hi-Z 原始 storage buffer（f32 数组：头部 64 float + 各级 maxDepth） */
+    readonly readHizRawData: (slot: 'prev' | 'cur') => Promise<Float32Array>;
+    /** 移动端/Android 兼容评估（features/limits/规模/开关；见 quality/mobile-compat.ts） */
+    readonly getMobileCompatReport: () => MobileCompatReport;
 }
 
 export interface CreateVirtualMeshRuntimeOptions
@@ -230,6 +390,8 @@ export type VirtualMeshAssetFetcher = (assetUrl: string) => Promise<VirtualMeshA
 /** 视口/相机读数（在 computed 求值期间读取响应式数据）。 */
 function readCameraState(camera: Camera, viewport: readonly [number, number]): {
     viewProj: Matrix4x4;
+    view: Matrix4x4;
+    proj: Matrix4x4;
     projScale: number;
     camPos: [number, number, number];
 }
@@ -237,12 +399,15 @@ function readCameraState(camera: Camera, viewport: readonly [number, number]): {
     const cameraLogic = logicOrThrow(camera) as CameraLogic;
     const uniforms = cameraLogic.uniforms;
     const viewProj = uniforms.u_viewProjection as Matrix4x4;
+    const view = uniforms.u_viewMatrix as Matrix4x4;
     const proj = uniforms.u_projectionMatrix as Matrix4x4;
     const pos = uniforms.u_cameraPos as { x: number; y: number; z: number };
     const projScale = viewport[1] * 0.5 * proj.elements[5];
 
     return {
         viewProj,
+        view,
+        proj,
         projScale,
         camPos: [pos.x, pos.y, pos.z],
     };
@@ -385,8 +550,8 @@ export async function loadVirtualMeshAsset(
 
 interface RuntimeInternal extends VirtualMeshRuntime
 {
-    buildCullPass(context: ViewRenderContext): readonly ComputePass[];
-    buildShadePass(context: ViewRenderContext): readonly RenderPass[];
+    buildCullPass(context: ViewRenderContext): readonly PassEncoder[];
+    buildShadePass(context: ViewRenderContext): readonly PassEncoder[];
 }
 
 let _runtimes: WeakMap<View, RuntimeInternal> | null = null;
@@ -602,6 +767,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         mode: 'virtual' | 'static';
         frustumCulling: boolean;
         backfaceCulling: boolean;
+        occlusionCulling?: boolean;
+        visibilityBuffer?: boolean;
+        materialCount?: number;
         revision: number;
     };
 
@@ -619,14 +787,30 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     };
     const depthView: TextureView = { texture: depthTexture };
 
+    // ---- #1061 Phase A 画质资源数据对象：Hi-Z 双金字塔（storage buffer：上一帧 / 当前帧） + Visibility Buffer ----
+    // Hi-Z 金字塔存于单个 array<f32> 缓冲（头部 64 float 元数据 + 各级连续 maxDepth），避免跨 mip 纹理视图别名问题
+    let hizPrevF32 = new Float32Array(HIZ_HEADER_FLOATS);
+    let hizCurF32 = new Float32Array(HIZ_HEADER_FLOATS);
+    const visSize: [number, number] = [1, 1];
+    const visTexture: Texture = {
+        descriptor: { label: 'VirtualMeshVisibility', size: visSize, format: 'r32uint' },
+    };
+    const visView: TextureView = { texture: visTexture, label: 'VirtualMeshVisibilityView' };
+    const visDepthSize: [number, number] = [1, 1];
+    const visDepthTexture: Texture = {
+        descriptor: { label: 'VirtualMeshVisDepth', size: visDepthSize, format: 'depth32float' },
+    };
+    const visDepthView: TextureView = { texture: visDepthTexture, label: 'VirtualMeshVisDepthView' };
+
     // ---- 状态闭包 ----
     let lastCullParams: VmCullParams | null = null;
     let renderedFrames = 0;
     let uploadSubmitMs = 0;
     let cullUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let renderUniformsComputed: Computed<Record<string, unknown>> | null = null;
-    let cullPasses: readonly ComputePass[] = [];
-    let shadePasses: readonly RenderPass[] = [];
+    let visResolveUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let visClassifyUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let visDebugUniformsComputed: Computed<Record<string, unknown>> | null = null;
     const timestampQuery: TimestampQuery = {};
     let lastTimestampResult: { elapsedNs: number } | undefined;
     let lastGpuMs: number | undefined;
@@ -646,13 +830,69 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const bucketBaseU32 = new Uint32Array(bucketLayout.bases);
     const bucketCapsU32 = new Uint32Array(bucketLayout.caps);
 
+    // #1061 Phase A 附加缓冲与资源状态（纯 typed array / webgpu 数据对象）
+    const occludedCandidatesU32 = new Uint32Array(Math.max(1, totalClusters));
+    const indirectP1U32 = new Uint32Array(20);
+    const occlusionStateU32 = new Uint32Array(4);
+    const cameraHistoryF32 = new Float32Array(32);
+    const visStatsU32 = new Uint32Array(4);
+    const indirectP1Buffer = Buffer.getBuffer(indirectP1U32.buffer);
+
+    // 资源尺寸/开关组合缓存（视口或 visibilityBuffer 开关变化时重建 pass 数据对象）
+    let qualityResW = 0;
+    let qualityResH = 0;
+    let qualityResVisEnabled = false;
+    let qualityResMips = 1;
+    let tileWordsU32 = new Uint32Array(4);
+    let resolvedAttrsF32 = new Float32Array(VIS_RESOLVED_FLOATS_PER_PIXEL);
+    const tilesXScratch = { value: 0 };
+    const tilesYScratch = { value: 0 };
+
+    // 最近一次提交的两阶段遮挡剔除参数快照（供 CPU 参考校验；普通对象，非响应式）
+    interface SubmittedCamera
+    {
+        readonly view: Float32Array;
+        readonly proj: Float32Array;
+    }
+    let previousSubmittedCamera: SubmittedCamera | null = null;
+    let lastOcclusionFrame: {
+        readonly occlusionEnabled: boolean;
+        readonly prevCamera: SubmittedCamera;
+        readonly curCamera: SubmittedCamera;
+        readonly errorThresholdPx: number;
+        readonly modelScale: number;
+        readonly frustumEnabled: boolean;
+        readonly backfaceEnabled: boolean;
+        readonly viewProj: Float32Array;
+        readonly camPos: [number, number, number];
+        readonly projScale: number;
+        readonly width: number;
+        readonly height: number;
+        readonly mips: number;
+    } | null = null;
+    let lastShadeViewProj: Float32Array | null = null;
+    let lastShadeModelScale = 1;
+    let lastShadeMaterialCount = 1;
+
+    // 选择后的 pass 列表（由 ensureUniforms 创建，按开关切换）
+    let baselineCullPassList: readonly PassEncoder[] = [];
+    let occlusionCullPassList: readonly PassEncoder[] = [];
+    let qualityShadePasses: {
+        baseline: RenderPass;
+        occlusion: RenderPass;
+        fullscreen: RenderPass;
+        visPass: RenderPass;
+        classifyPass: ComputePass;
+        resolvePass: ComputePass;
+    } | null = null;
+
     function ensureUniforms(context: ViewRenderContext): void
     {
         if (cullUniformsComputed) return;
         const camera = context.camera;
         const viewport = context.viewport;
 
-        // cull uniform（240 B）：相机/视口/阈值/缩放/剔除开关变化时重算（按需上传）
+        // cull uniform（432 B）：相机/视口/阈值/缩放/剔除开关/Occlusion 矩阵变化时重算（按需上传）
         cullUniformsComputed = computed(() =>
         {
             const vp = viewport.value;
@@ -670,8 +910,12 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             const modelScale = r_scene.modelScale;
             const frustumEnabled = r_scene.frustumCulling;
             const backfaceEnabled = r_scene.backfaceCulling;
+            const occlusionEnabled = r_scene.occlusionCulling !== false;
             // 基准/调试可写 revision 强制按需呈现重新提交（不改变相机/阈值）；写入 params0.z（shader 不使用该分量）
             const revision = r_scene.revision;
+            const w = Math.max(1, Math.floor(vp[0]));
+            const h = Math.max(1, Math.floor(vp[1]));
+            const mips = hizMipCount(w, h);
 
             // 流式页驻留/淘汰变化时 tick 递增 → 重新提交（静态收敛后 tick 不变，仍可跳过提交）
             void r_streamingTick.tick;
@@ -694,7 +938,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 params0: new Float32Array([errorThresholdPx, modelScale, revision, 0]),
                 bucketBase: bucketBaseU32,
                 bucketCaps: bucketCapsU32,
-                flags: new Uint32Array([frustumEnabled ? 1 : 0, backfaceEnabled ? 1 : 0, totalClusters, 0]),
+                flags: new Uint32Array([frustumEnabled ? 1 : 0, backfaceEnabled ? 1 : 0, totalClusters, occlusionEnabled ? 1 : 0]),
+                viewMat: cam.view,
+                projMat: cam.proj,
+                hizParams: new Uint32Array([w, h, Math.max(0, mips - 1), occlusionEnabled ? 1 : 0]),
             };
         });
 
@@ -710,6 +957,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             // 流式页驻留/淘汰变化时重绘
             void r_streamingTick.tick;
 
+            lastShadeModelScale = modelScale;
+
             return {
                 viewProj: cam.viewProj,
                 camPos: new Float32Array([cam.camPos[0], cam.camPos[1], cam.camPos[2], vp[1]]),
@@ -719,64 +968,93 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             };
         });
 
-        // ---- 绑定资源（raw 对象；bindingResources 不整体传 reactive 代理，#1054 注意点） ----
-        const cullBindings = {
-            vmCullUniforms: { value: cullUniformsComputed },
-            clusters: { bufferView: clusterU32 },
-            selectedClusters: { bufferView: selectedU32 },
-            counters: { bufferView: countersU32 },
-        } as unknown as BindingResources;
+        // Visibility resolve uniform：视口/相机/缩放/材质槽变化时重算
+        visResolveUniformsComputed = computed(() =>
+        {
+            const vp = viewport.value;
+            const cam = readCameraState(camera, vp);
+            const w = Math.max(1, Math.floor(vp[0]));
+            const h = Math.max(1, Math.floor(vp[1]));
+            const tilesX = Math.ceil(w / 8);
+            const tilesY = Math.ceil(h / 8);
+            const materialCount = Math.max(1, Math.floor(r_scene.materialCount ?? 1));
 
-        const resetBindings = {
-            counters: { bufferView: countersU32 },
-        } as unknown as BindingResources;
+            // 依赖 revision / streamingTick 以便按需重渲染
+            void r_scene.revision;
 
-        const finalizeBindings = {
-            counters: { bufferView: countersU32 },
-            indirect: { bufferView: indirectU32 },
-            stats: { bufferView: statsU32 },
-        } as unknown as BindingResources;
+            void r_streamingTick.tick;
+            lastShadeViewProj = new Float32Array(cam.viewProj.elements);
+            lastShadeMaterialCount = materialCount;
 
-        const resetObject: ComputeObject = {
-            pipeline: { compute: { code: shaders.reset } },
-            bindingResources: resetBindings,
-            workgroups: { workgroupCountX: 1 },
-        };
-        const cullObject: ComputeObject = {
-            pipeline: { compute: { code: shaders.cull } },
-            bindingResources: cullBindings,
-            workgroups: { workgroupCountX: Math.ceil(totalClusters / 64) },
-        };
-        const finalizeObject: ComputeObject = {
-            pipeline: { compute: { code: shaders.finalize } },
-            bindingResources: finalizeBindings,
-            workgroups: { workgroupCountX: 1 },
-        };
+            return {
+                size: new Uint32Array([w, h, tilesX, tilesY]),
+                params: new Uint32Array([tilesX * 8, tilesY * 8, materialCount, 0]),
+                viewProj: cam.viewProj,
+                scale: new Float32Array([r_scene.modelScale, 0, 0, 0]),
+            };
+        });
 
-        const resetObjects: ComputeObject[] = [resetObject];
-        const cullPass: ComputePass = { __type__: 'ComputePass', computeObjects: [cullObject] };
-        const finalizePass: ComputePass = { __type__: 'ComputePass', computeObjects: [finalizeObject] };
+        visClassifyUniformsComputed = computed(() =>
+        {
+            const vp = viewport.value;
+            const w = Math.max(1, Math.floor(vp[0]));
+            const h = Math.max(1, Math.floor(vp[1]));
+
+            return {
+                size: new Uint32Array([w, h, Math.ceil(w / 8), Math.ceil(h / 8)]),
+            };
+        });
+
+        visDebugUniformsComputed = computed(() =>
+        {
+            const vp = viewport.value;
+            const w = Math.max(1, Math.floor(vp[0]));
+            const h = Math.max(1, Math.floor(vp[1]));
+            const tilesX = Math.ceil(w / 8);
+            const tilesY = Math.ceil(h / 8);
+            const debugNum = debugModeToNumber(r_scene.debugMode);
+            const fullscreenMode = debugNum === 7 ? 1 : (debugNum === 8 ? 2 : (debugNum === 9 ? 3 : 0));
+
+            void r_scene.revision;
+            void r_streamingTick.tick;
+
+            return {
+                params: new Uint32Array([fullscreenMode, w, h, debugNum]),
+                hiz: new Uint32Array([tilesX, tilesY, Math.max(1, hizMipCount(w, h)), 0]),
+            };
+        });
+
+    }
+
+    /** 构建 #1061 Phase A 的 pass 数据对象（Hi-Z 两阶段 / Visibility Buffer / 调试全屏 / shade 变体）。 */
+    function rebuildQualityPasses(w: number, h: number, visEnabled: boolean, mips: number): void
+    {
+        if (!cullUniformsComputed || !renderUniformsComputed || !visResolveUniformsComputed
+            || !visClassifyUniformsComputed || !visDebugUniformsComputed) return;
+
+        const tilesX = Math.ceil(w / 8);
+        const tilesY = Math.ceil(h / 8);
+        const paddedW = tilesX * 8;
+        const paddedH = tilesY * 8;
+
+        tilesXScratch.value = tilesX;
+        tilesYScratch.value = tilesY;
+        tileWordsU32 = new Uint32Array(Math.max(1, tilesX * tilesY));
+        resolvedAttrsF32 = visEnabled
+            ? new Float32Array(paddedW * paddedH * VIS_RESOLVED_FLOATS_PER_PIXEL)
+            : new Float32Array(VIS_RESOLVED_FLOATS_PER_PIXEL);
+
+        // ---- streaming feedback pass（可选，保持 #1059 路径） ----
         let feedbackPass: ComputePass | null = null;
 
-        // 流式模式：reset 阶段额外清零 feedback ring/计数；finalize 后追加 feedback compute pass
         if (streamingSetup && streamingSetup.feedbackPassEnabled && streamingSetup.feedbackShaders)
         {
             const feedbackSetup = streamingSetup;
+            const feedbackShaders = feedbackSetup.feedbackShaders!;
             const feedbackUniformsComputed = computed(() => ({
                 bucketBase: feedbackSetup.bucketBaseU32,
                 params: new Uint32Array([totalClusters, feedbackSetup.ringSize, 0, 0]),
             }));
-            const feedbackClearBindings = {
-                feedbackRing: { bufferView: feedbackSetup.feedbackRingU32 },
-                feedbackCount: { bufferView: feedbackSetup.feedbackCountU32 },
-            } as unknown as BindingResources;
-            const feedbackClearObject: ComputeObject = {
-                pipeline: { compute: { code: feedbackSetup.feedbackShaders!.clear } },
-                bindingResources: feedbackClearBindings,
-                workgroups: { workgroupCountX: Math.ceil((feedbackSetup.ringSize + 1) / 64) },
-            };
-
-            resetObjects.push(feedbackClearObject);
             const feedbackBindings = {
                 feedbackSelected: { bufferView: selectedU32 },
                 feedbackClusterPage: { bufferView: feedbackSetup.clusterPageU32 },
@@ -786,18 +1064,246 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 vmFeedbackUniforms: { value: feedbackUniformsComputed },
             } as unknown as BindingResources;
             const feedbackObject: ComputeObject = {
-                pipeline: { compute: { code: feedbackSetup.feedbackShaders!.feedback } },
+                pipeline: { compute: { code: feedbackShaders.feedback } },
                 bindingResources: feedbackBindings,
                 workgroups: { workgroupCountX: Math.ceil(totalClusters / 64) },
             };
 
             feedbackPass = { __type__: 'ComputePass', computeObjects: [feedbackObject] };
         }
+
+        // ---- reset / cull / finalize / finalizeP1 / phase2 / updateOcclusionState ----
+        const resetObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.reset } },
+            bindingResources: { counters: { bufferView: countersU32 } } as unknown as BindingResources,
+            workgroups: { workgroupCountX: 1 },
+        };
+        const visStatsResetObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.visibility.resetStats } },
+            bindingResources: { visStats: { bufferView: visStatsU32 } } as unknown as BindingResources,
+            workgroups: { workgroupCountX: 1 },
+        };
+        const resetObjects: ComputeObject[] = [resetObject, visStatsResetObject];
+
+        if (streamingSetup && streamingSetup.feedbackPassEnabled && streamingSetup.feedbackShaders)
+        {
+            const feedbackSetup = streamingSetup;
+            const feedbackShaders = feedbackSetup.feedbackShaders!;
+            const feedbackClearBindings = {
+                feedbackRing: { bufferView: feedbackSetup.feedbackRingU32 },
+                feedbackCount: { bufferView: feedbackSetup.feedbackCountU32 },
+            } as unknown as BindingResources;
+
+            resetObjects.push({
+                pipeline: { compute: { code: feedbackShaders.clear } },
+                bindingResources: feedbackClearBindings,
+                workgroups: { workgroupCountX: Math.ceil((feedbackSetup.ringSize + 1) / 64) },
+            });
+        }
         const resetPass: ComputePass = { __type__: 'ComputePass', computeObjects: resetObjects };
 
-        cullPasses = feedbackPass ? [resetPass, cullPass, finalizePass, feedbackPass] : [resetPass, cullPass, finalizePass];
+        const cullBindings = {
+            vmCullUniforms: { value: cullUniformsComputed },
+            clusters: { bufferView: clusterU32 },
+            selectedClusters: { bufferView: selectedU32 },
+            counters: { bufferView: countersU32 },
+            occludedCandidates: { bufferView: occludedCandidatesU32 },
+            occlusionState: { bufferView: occlusionStateU32 },
+            cameraHistory: { bufferView: cameraHistoryF32 },
+            hizPyramid: { bufferView: hizPrevF32 },
+        } as unknown as BindingResources;
+        const cullObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.cull } },
+            bindingResources: cullBindings,
+            workgroups: { workgroupCountX: Math.max(1, Math.ceil(totalClusters / 64)) },
+        };
+        const cullPass: ComputePass = { __type__: 'ComputePass', computeObjects: [cullObject] };
 
-        // ---- 渲染（VirtualMeshShade）：单 RenderPass 内 4 桶 drawIndexedIndirect ----
+        const finalizeBindings = {
+            counters: { bufferView: countersU32 },
+            indirect: { bufferView: indirectU32 },
+            stats: { bufferView: statsU32 },
+        } as unknown as BindingResources;
+        const finalizeObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.finalize } },
+            bindingResources: finalizeBindings,
+            workgroups: { workgroupCountX: 1 },
+        };
+        const finalizePass: ComputePass = { __type__: 'ComputePass', computeObjects: [finalizeObject] };
+
+        const finalizeP1Bindings = {
+            counters: { bufferView: countersU32 },
+            indirect: { bufferView: indirectP1U32 },
+        } as unknown as BindingResources;
+        const finalizeP1Object: ComputeObject = {
+            pipeline: { compute: { code: shaders.finalizeP1 } },
+            bindingResources: finalizeP1Bindings,
+            workgroups: { workgroupCountX: 1 },
+        };
+        const finalizeP1Pass: ComputePass = { __type__: 'ComputePass', computeObjects: [finalizeP1Object] };
+
+        const phase2Bindings = {
+            vmCullUniforms: { value: cullUniformsComputed },
+            clusters: { bufferView: clusterU32 },
+            selectedClusters: { bufferView: selectedU32 },
+            counters: { bufferView: countersU32 },
+            occludedCandidates: { bufferView: occludedCandidatesU32 },
+            hizPyramid: { bufferView: hizCurF32 },
+        } as unknown as BindingResources;
+        const phase2Object: ComputeObject = {
+            pipeline: { compute: { code: shaders.phase2 } },
+            bindingResources: phase2Bindings,
+            workgroups: { workgroupCountX: Math.max(1, Math.ceil(totalClusters / 64)) },
+        };
+        const phase2Pass: ComputePass = { __type__: 'ComputePass', computeObjects: [phase2Object] };
+
+        const updateStateBindings = {
+            vmCullUniforms: { value: cullUniformsComputed },
+            occlusionState: { bufferView: occlusionStateU32 },
+            counters: { bufferView: countersU32 },
+            cameraHistory: { bufferView: cameraHistoryF32 },
+        } as unknown as BindingResources;
+        const updateStateObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.updateOcclusionState } },
+            bindingResources: updateStateBindings,
+            workgroups: { workgroupCountX: 1 },
+        };
+        const updateStatePass: ComputePass = { __type__: 'ComputePass', computeObjects: [updateStateObject] };
+
+        // ---- Hi-Z 双金字塔（storage buffer array<f32>，头部 64 float 元数据 + 各级 maxDepth） ----
+        const hizOffsets: number[] = [];
+        let hizCursor = HIZ_HEADER_FLOATS;
+
+        for (let m = 0; m < mips; m++)
+        {
+            hizOffsets.push(hizCursor);
+            const s = hizMipSize(w, h, m);
+
+            hizCursor += s.width * s.height;
+        }
+        const makeHizPasses = (slotF32: Float32Array): ComputePass[] =>
+        {
+            const passes: ComputePass[] = [];
+            const mip0Object: ComputeObject = {
+                pipeline: { compute: { code: shaders.hiz.mip0 } },
+                bindingResources: {
+                    vmHizUniforms: {
+                        value: {
+                            srcW: w,
+                            srcH: h,
+                            dstW: w,
+                            dstH: h,
+                            srcOffset: 0,
+                            dstOffset: hizOffsets[0],
+                            mip: 0,
+                            mipCount: mips,
+                        },
+                    },
+                    hizDepth_texture: { texture: depthTexture },
+                    hizPyramid: { bufferView: slotF32 },
+                } as unknown as BindingResources,
+                workgroups: { workgroupCountX: Math.max(1, Math.ceil(w / 8)), workgroupCountY: Math.max(1, Math.ceil(h / 8)) },
+            };
+
+            passes.push({ __type__: 'ComputePass', computeObjects: [mip0Object] });
+
+            for (let m = 1; m < mips; m++)
+            {
+                const src = hizMipSize(w, h, m - 1);
+                const dst = hizMipSize(w, h, m);
+                const reduceObject: ComputeObject = {
+                    pipeline: { compute: { code: shaders.hiz.reduce } },
+                    bindingResources: {
+                        vmHizUniforms: {
+                            value: {
+                                srcW: src.width,
+                                srcH: src.height,
+                                dstW: dst.width,
+                                dstH: dst.height,
+                                srcOffset: hizOffsets[m - 1],
+                                dstOffset: hizOffsets[m],
+                                mip: m,
+                                mipCount: mips,
+                            },
+                        },
+                        hizPyramid: { bufferView: slotF32 },
+                    } as unknown as BindingResources,
+                    workgroups: {
+                        workgroupCountX: Math.max(1, Math.ceil(dst.width / 8)),
+                        workgroupCountY: Math.max(1, Math.ceil(dst.height / 8)),
+                    },
+                };
+
+                passes.push({ __type__: 'ComputePass', computeObjects: [reduceObject] });
+            }
+
+            return passes;
+        };
+        const hizPrevPasses = makeHizPasses(hizPrevF32);
+        const hizCurPasses = makeHizPasses(hizCurF32);
+
+        // ---- 深度预通道（阶段一可见簇 → depthView，无颜色附件） ----
+        const depthBindings = {
+            vmRenderUniforms: { value: renderUniformsComputed },
+            clusters: { bufferView: clusterU32 },
+            selectedClusters: { bufferView: selectedU32 },
+            vertexPos: { bufferView: vertexPos },
+            vertexNormal: { bufferView: vertexNormal },
+            indices: { bufferView: indices },
+        } as unknown as BindingResources;
+        const depthPipeline = {
+            label: 'VirtualMeshDepthPrepass',
+            vertex: { code: shaders.visibility.depthVertex },
+            primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
+            depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
+        };
+        const depthPrepassObjects: RenderObject[] = [];
+
+        for (let b = 0; b < 4; b++)
+        {
+            depthPrepassObjects.push({
+                pipeline: depthPipeline,
+                indices: indicesBuffer,
+                draw: { __type__: 'DrawIndexedIndirect', buffer: indirectP1Buffer, offset: b * 20 } as DrawIndexedIndirect,
+                bindingResources: depthBindings,
+            });
+        }
+        const depthPrepassPass: RenderPass = {
+            __type__: 'RenderPass',
+            descriptor: {
+                label: 'VirtualMeshDepthPrepass',
+                colorAttachments: [],
+                depthStencilAttachment: {
+                    view: depthView,
+                    depthClearValue: 1,
+                    depthLoadOp: 'clear',
+                    depthStoreOp: 'store',
+                },
+            },
+            renderPassObjects: depthPrepassObjects,
+        };
+
+        // ---- pass 列表：基线（关闭遮挡剔除，行为与 M1 一致）/ 两阶段遮挡剔除 ----
+        const baselineList: PassEncoder[] = [resetPass, cullPass, finalizePass, updateStatePass];
+
+        if (feedbackPass) baselineList.push(feedbackPass);
+        baselineCullPassList = baselineList;
+
+        const occlusionList: PassEncoder[] = [resetPass];
+
+        for (let i = 0; i < hizPrevPasses.length; i++) occlusionList.push(hizPrevPasses[i]);
+        occlusionList.push(cullPass);
+        occlusionList.push(finalizeP1Pass);
+        occlusionList.push(depthPrepassPass);
+        for (let i = 0; i < hizCurPasses.length; i++) occlusionList.push(hizCurPasses[i]);
+        occlusionList.push(phase2Pass);
+        // updateOcclusionState 在 finalize 前运行，使本帧 HIZ_APPLIED 计数进入 stats 快照
+        occlusionList.push(updateStatePass);
+        occlusionList.push(finalizePass);
+        if (feedbackPass) occlusionList.push(feedbackPass);
+        occlusionCullPassList = occlusionList;
+
+        // ---- shade（基线 / 遮挡剔除深度 load 变体）与全屏调试可视化 ----
         const shadeBindings = {
             vmRenderUniforms: { value: renderUniformsComputed },
             clusters: { bufferView: clusterU32 },
@@ -807,91 +1313,337 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             indices: { bufferView: indices },
         } as unknown as BindingResources;
 
-        const pipeline = {
+        const shadePipelineBaseline = {
             label: 'VirtualMeshShade',
             vertex: { code: shaders.shade.vertex },
             fragment: { code: shaders.shade.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
             depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
         };
+        const shadePipelineOcclusion = {
+            label: 'VirtualMeshShadeOcclusion',
+            vertex: { code: shaders.shade.vertex },
+            fragment: { code: shaders.shade.fragment },
+            primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
+            depthStencil: { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
+        };
+        const makeShadeObjects = (pipeline: RenderPipeline): RenderObject[] =>
+        {
+            const objects: RenderObject[] = [];
 
-        const renderObjects: RenderObject[] = [];
+            for (let b = 0; b < 4; b++)
+            {
+                objects.push({
+                    pipeline,
+                    indices: indicesBuffer,
+                    draw: { __type__: 'DrawIndexedIndirect', buffer: indirectBuffer, offset: b * 20 } as DrawIndexedIndirect,
+                    bindingResources: shadeBindings,
+                });
+            }
+
+            return objects;
+        };
+        const makeShadePass = (
+            label: string,
+            pipeline: RenderPipeline,
+            depthLoad: 'clear' | 'load',
+        ): RenderPass => ({
+            __type__: 'RenderPass',
+            descriptor: {
+                label,
+                colorAttachments: [{
+                    view: canvasView,
+                    clearValue: [
+                        VIRTUAL_MESH_BACKGROUND[0],
+                        VIRTUAL_MESH_BACKGROUND[1],
+                        VIRTUAL_MESH_BACKGROUND[2],
+                        VIRTUAL_MESH_BACKGROUND[3],
+                    ],
+                    loadOp: 'clear',
+                    storeOp: 'store',
+                }],
+                depthStencilAttachment: depthLoad === 'clear'
+                    ? { view: depthView, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' }
+                    : { view: depthView, depthLoadOp: 'load', depthStoreOp: 'store' },
+                ...(enableTimestamp ? { timestampQuery } : {}),
+            },
+            renderPassObjects: makeShadeObjects(pipeline),
+        });
+        const shadePassBaseline = makeShadePass('VirtualMeshShade', shadePipelineBaseline, 'clear');
+        const shadePassOcclusion = makeShadePass('VirtualMeshShadeOcclusion', shadePipelineOcclusion, 'load');
+
+        const debugPipeline = {
+            label: 'VirtualMeshDebugFullscreen',
+            vertex: { code: shaders.visibility.debugVertex },
+            fragment: { code: shaders.visibility.debugFragment },
+            primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
+            depthStencil: { depthWriteEnabled: false, depthCompare: 'always' as const },
+        };
+        const debugBindings = {
+            vmVisDebugUniforms: { value: visDebugUniformsComputed },
+            debugVisTex_texture: { texture: visTexture },
+            tileWords: { bufferView: tileWordsU32 },
+            hizPyramid: { bufferView: hizCurF32 },
+        } as unknown as BindingResources;
+        const fullscreenObject: RenderObject = {
+            pipeline: debugPipeline,
+            draw: { __type__: 'DrawVertex', vertexCount: 3, instanceCount: 1 } as unknown as RenderObject['draw'],
+            bindingResources: debugBindings,
+        };
+        const fullscreenPass: RenderPass = {
+            __type__: 'RenderPass',
+            descriptor: {
+                label: 'VirtualMeshDebugFullscreen',
+                colorAttachments: [{
+                    view: canvasView,
+                    clearValue: [
+                        VIRTUAL_MESH_BACKGROUND[0],
+                        VIRTUAL_MESH_BACKGROUND[1],
+                        VIRTUAL_MESH_BACKGROUND[2],
+                        VIRTUAL_MESH_BACKGROUND[3],
+                    ],
+                    loadOp: 'clear',
+                    storeOp: 'store',
+                }],
+                depthStencilAttachment: {
+                    view: depthView,
+                    depthClearValue: 1,
+                    depthLoadOp: 'clear',
+                    depthStoreOp: 'store',
+                },
+                ...(enableTimestamp ? { timestampQuery } : {}),
+            },
+            renderPassObjects: [fullscreenObject],
+        };
+
+        // ---- Visibility pass（r32uint）+ 8×8 tile classify + deferred resolve ----
+        const visBindings = {
+            vmRenderUniforms: { value: renderUniformsComputed },
+            clusters: { bufferView: clusterU32 },
+            selectedClusters: { bufferView: selectedU32 },
+            vertexPos: { bufferView: vertexPos },
+            vertexNormal: { bufferView: vertexNormal },
+            indices: { bufferView: indices },
+            visStats: { bufferView: visStatsU32 },
+        } as unknown as BindingResources;
+        const visPipeline = {
+            label: 'VirtualMeshVisibility',
+            vertex: { code: shaders.visibility.vertex },
+            fragment: { code: shaders.visibility.fragment },
+            primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
+            depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
+        };
+        const visRenderObjects: RenderObject[] = [];
 
         for (let b = 0; b < 4; b++)
         {
-            const draw: DrawIndexedIndirect = {
-                __type__: 'DrawIndexedIndirect',
-                buffer: indirectBuffer,
-                offset: b * 20,
-            };
-
-            renderObjects.push({
-                pipeline,
+            visRenderObjects.push({
+                pipeline: visPipeline,
                 indices: indicesBuffer,
-                draw,
-                bindingResources: shadeBindings,
+                draw: { __type__: 'DrawIndexedIndirect', buffer: indirectBuffer, offset: b * 20 } as DrawIndexedIndirect,
+                bindingResources: visBindings,
             });
         }
-
-        const descriptor: RenderPassDescriptor = {
-            label: 'VirtualMeshShade',
-            colorAttachments: [{
-                view: canvasView,
-                clearValue: [VIRTUAL_MESH_BACKGROUND[0], VIRTUAL_MESH_BACKGROUND[1], VIRTUAL_MESH_BACKGROUND[2], VIRTUAL_MESH_BACKGROUND[3]],
-                loadOp: 'clear',
-                storeOp: 'store',
-            }],
-            depthStencilAttachment: {
-                view: depthView,
-                depthClearValue: 1,
-                depthLoadOp: 'clear',
-                depthStoreOp: 'store',
-            },
-            ...(enableTimestamp ? { timestampQuery } : {}),
-        };
-        const shadePass: RenderPass = {
+        const visPass: RenderPass = {
             __type__: 'RenderPass',
-            descriptor,
-            renderPassObjects: renderObjects,
+            descriptor: {
+                label: 'VirtualMeshVisibility',
+                colorAttachments: [{
+                    view: visView,
+                    clearValue: [0, 0, 0, 0],
+                    loadOp: 'clear',
+                    storeOp: 'store',
+                }],
+                depthStencilAttachment: {
+                    view: visDepthView,
+                    depthClearValue: 1,
+                    depthLoadOp: 'clear',
+                    depthStoreOp: 'store',
+                },
+            },
+            renderPassObjects: visRenderObjects,
         };
 
-        shadePasses = [shadePass];
+        const classifyObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.visibility.classify } },
+            bindingResources: {
+                vmVisClassifyUniforms: { value: visClassifyUniformsComputed },
+                visTex_texture: { texture: visTexture },
+                tileWords: { bufferView: tileWordsU32 },
+            } as unknown as BindingResources,
+            workgroups: { workgroupCountX: Math.max(1, Math.ceil((tilesX * tilesY) / 64)) },
+        };
+        const classifyPass: ComputePass = { __type__: 'ComputePass', computeObjects: [classifyObject] };
+
+        const resolveObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.visibility.resolve } },
+            bindingResources: {
+                vmVisResolveUniforms: { value: visResolveUniformsComputed },
+                visTex_texture: { texture: visTexture },
+                tileWords: { bufferView: tileWordsU32 },
+                clusterWords: { bufferView: clusterU32 },
+                vertexPos: { bufferView: vertexPos },
+                vertexNormal: { bufferView: vertexNormal },
+                indices: { bufferView: indices },
+                resolvedAttrs: { bufferView: resolvedAttrsF32 },
+            } as unknown as BindingResources,
+            workgroups: { workgroupCountX: Math.max(1, tilesX), workgroupCountY: Math.max(1, tilesY) },
+        };
+        const resolvePass: ComputePass = { __type__: 'ComputePass', computeObjects: [resolveObject] };
+
+        qualityShadePasses = {
+            baseline: shadePassBaseline,
+            occlusion: shadePassOcclusion,
+            fullscreen: fullscreenPass,
+            visPass,
+            classifyPass,
+            resolvePass,
+        };
     }
 
-    function buildCullPass(context: ViewRenderContext): readonly ComputePass[]
+    /** 同步资源尺寸（深度/Hi-Z/Visibility 纹理）并在尺寸或 vis 开关变化时重建 pass 数据对象。 */
+    function syncQualityResources(w: number, h: number, visEnabled: boolean): void
+    {
+        const mips = hizMipCount(w, h);
+        const sizeChanged = w !== qualityResW || h !== qualityResH;
+
+        if (sizeChanged)
+        {
+            qualityResW = w;
+            qualityResH = h;
+            qualityResMips = mips;
+            const rDepth = reactive(depthSize) as [number, number];
+
+            rDepth[0] = w;
+            rDepth[1] = h;
+            // 重建 Hi-Z 金字塔缓冲（头部 64 float 元数据 + 各级数据）
+            const offsets: number[] = [];
+            let cursor = HIZ_HEADER_FLOATS;
+
+            for (let m = 0; m < mips; m++)
+            {
+                offsets.push(cursor);
+                const s = hizMipSize(w, h, m);
+
+                cursor += s.width * s.height;
+            }
+            hizPrevF32 = new Float32Array(cursor);
+            hizCurF32 = new Float32Array(cursor);
+            for (const arr of [hizPrevF32, hizCurF32])
+            {
+                arr[0] = mips;
+                for (let m = 0; m < mips; m++)
+                {
+                    const s = hizMipSize(w, h, m);
+
+                    arr[1 + m * 3] = s.width;
+                    arr[2 + m * 3] = s.height;
+                    arr[3 + m * 3] = offsets[m];
+                }
+            }
+        }
+        if (visEnabled)
+        {
+            const rVis = reactive(visSize) as [number, number];
+
+            if (rVis[0] !== w || rVis[1] !== h)
+            {
+                rVis[0] = w;
+                rVis[1] = h;
+            }
+            const rVisDepth = reactive(visDepthSize) as [number, number];
+
+            if (rVisDepth[0] !== w || rVisDepth[1] !== h)
+            {
+                rVisDepth[0] = w;
+                rVisDepth[1] = h;
+            }
+        }
+        if (sizeChanged || visEnabled !== qualityResVisEnabled)
+        {
+            qualityResVisEnabled = visEnabled;
+            rebuildQualityPasses(w, h, visEnabled, mips);
+        }
+    }
+
+    function buildCullPass(context: ViewRenderContext): readonly PassEncoder[]
     {
         if (r_scene.mode !== 'virtual') return [];
         ensureUniforms(context);
         // 读取 computed 建立响应式依赖（相机/视口/阈值/缩放变化 → submit computed 失效 → 版本变化重提交）
         void cullUniformsComputed!.value;
-        renderedFrames++;
-        // 流式模式：每提交帧推进 feedback 回读/页驻留闭环（异步，不阻塞帧）
-        streamingSetup?.controller.onFrameRendered();
-
-        return cullPasses;
-    }
-
-    function buildShadePass(context: ViewRenderContext): readonly RenderPass[]
-    {
-        if (r_scene.mode !== 'virtual') return [];
-        ensureUniforms(context);
-        void renderUniformsComputed!.value;
 
         const vp = context.viewport.value;
         const w = Math.max(1, Math.floor(vp[0]));
         const h = Math.max(1, Math.floor(vp[1]));
+        const occlusionEnabled = r_scene.occlusionCulling !== false;
+        const debugNum = debugModeToNumber(r_scene.debugMode);
+        const visEnabled = r_scene.visibilityBuffer === true || debugNum === 8 || debugNum === 9;
 
-        if (depthSize[0] !== w || depthSize[1] !== h)
-        {
-            // 与 View.depthTextureComputed 同一模式：按视口尺寸更新深度目标尺寸（WGPUTexture 按 descriptor 缓存/重建）
-            const r_size = reactive(depthSize) as [number, number];
+        syncQualityResources(w, h, visEnabled);
 
-            r_size[0] = w;
-            r_size[1] = h;
-        }
+        // CPU 侧校验快照（prev = 上一次提交帧相机；cur = 当前帧相机；与 GPU cameraHistory/occlusionState 同步）
+        const cam = readCameraState(context.camera, vp);
+        const curCamera: SubmittedCamera = {
+            view: new Float32Array(cam.view.elements),
+            proj: new Float32Array(cam.proj.elements),
+        };
+        const prevCamera = previousSubmittedCamera ?? curCamera;
 
-        return shadePasses;
+        lastOcclusionFrame = {
+            occlusionEnabled,
+            prevCamera,
+            curCamera,
+            errorThresholdPx: r_scene.errorThresholdPx,
+            modelScale: r_scene.modelScale,
+            frustumEnabled: r_scene.frustumCulling,
+            backfaceEnabled: r_scene.backfaceCulling,
+            viewProj: new Float32Array(cam.viewProj.elements),
+            camPos: cam.camPos,
+            projScale: cam.projScale,
+            width: w,
+            height: h,
+            mips: hizMipCount(w, h),
+        };
+        previousSubmittedCamera = curCamera;
+        renderedFrames++;
+        // 流式模式：每提交帧推进 feedback 回读/页驻留闭环（异步，不阻塞帧）
+        streamingSetup?.controller.onFrameRendered();
+
+        return occlusionEnabled ? occlusionCullPassList : baselineCullPassList;
     }
+
+    function buildShadePass(context: ViewRenderContext): readonly PassEncoder[]
+    {
+        if (r_scene.mode !== 'virtual') return [];
+        ensureUniforms(context);
+        void renderUniformsComputed!.value;
+        void visResolveUniformsComputed!.value;
+        void visClassifyUniformsComputed!.value;
+        void visDebugUniformsComputed!.value;
+
+        const vp = context.viewport.value;
+        const w = Math.max(1, Math.floor(vp[0]));
+        const h = Math.max(1, Math.floor(vp[1]));
+        const occlusionEnabled = r_scene.occlusionCulling !== false;
+        const debugNum = debugModeToNumber(r_scene.debugMode);
+        const visEnabled = r_scene.visibilityBuffer === true || debugNum === 8 || debugNum === 9;
+
+        syncQualityResources(w, h, visEnabled);
+
+        const passes = qualityShadePasses;
+
+        if (!passes) return [];
+        const isFullscreenDebug = debugNum === 7 || debugNum === 8 || debugNum === 9;
+        const selectedShade = isFullscreenDebug
+            ? passes.fullscreen
+            : (occlusionEnabled ? passes.occlusion : passes.baseline);
+
+        if (visEnabled) return [passes.visPass, passes.classifyPass, passes.resolvePass, selectedShade];
+
+        return [selectedShade];
+    }
+
 
     const baselineGeometry = withBaseline
         ? createBaselineGeometry(baseline, parsed.header.aabbMin, parsed.header.aabbMax)
@@ -899,6 +1651,54 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             positions: new Float32Array(), normals: new Float32Array(), colors: new Float32Array(), indices: new Uint32Array(),
             vertexCount: 0, triangleCount: 0, buildMs: 0,
         }, parsed.header.aabbMin, parsed.header.aabbMax);
+
+    /** 汇总 tileWords（GPU 回读或 CPU 分类共用口径）。 */
+    function summarizeTileWords(
+        tileWords: Uint32Array,
+        tilesX: number,
+        tilesY: number,
+        width: number,
+        height: number,
+    ): VirtualMeshVisibilityStats
+    {
+        let emptyTiles = 0;
+        let partialTiles = 0;
+        let fullTiles = 0;
+        let boundaryTiles = 0;
+        let nonEmptyTiles = 0;
+        let coveredPixels = 0;
+
+        for (let i = 0; i < tilesX * tilesY; i++)
+        {
+            const word = tileWords[i] >>> 0;
+            const cls = word & 3;
+
+            coveredPixels += (word >>> 8) & 0xff;
+            if ((word & 4) !== 0) boundaryTiles++;
+            if (cls === 0) emptyTiles++;
+            else
+            {
+                nonEmptyTiles++;
+                if (cls === 2) fullTiles++;
+                else partialTiles++;
+            }
+        }
+
+        return {
+            enabled: true,
+            tilesX,
+            tilesY,
+            paddedWidth: tilesX * 8,
+            paddedHeight: tilesY * 8,
+            emptyTiles,
+            partialTiles,
+            fullTiles,
+            boundaryTiles,
+            nonEmptyTiles,
+            coveredPixels,
+            emptyPixels: Math.max(0, width * height - coveredPixels),
+        };
+    }
 
     async function readGpuStats(): Promise<VirtualMeshGpuStats>
     {
@@ -914,6 +1714,46 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
         for (let i = 0; i < 20; i++) indirectArgs.push(words[32 + i]);
         const selectedSum = bucketCounts[0] + bucketCounts[1] + bucketCounts[2] + bucketCounts[3];
+        const occlusionEnabledNow = r_scene.occlusionCulling !== false;
+        const occlusion: VirtualMeshOcclusionStats = {
+            phase1Occluded: words[COUNTER.OCCLUDED_CANDIDATES],
+            phase2Occluded: words[COUNTER.PHASE2_OCCLUDED],
+            phase2Rescued: words[COUNTER.PHASE2_RESCUED],
+            hizApplied: words[COUNTER.HIZ_APPLIED] > 0,
+            occlusionCulled: words[COUNTER.PHASE2_OCCLUDED],
+            enabled: occlusionEnabledNow,
+        };
+
+        const width = qualityResW;
+        const height = qualityResH;
+        const pixels = width * height;
+        let fragmentInvocations = 0;
+        let visibility: VirtualMeshVisibilityStats | null = null;
+
+        if (qualityResVisEnabled)
+        {
+            const visStatsCopied = await webgpu.readBuffer(visStatsU32);
+            const visStatsWords = new Uint32Array(visStatsCopied);
+
+            fragmentInvocations = visStatsWords[0] ?? 0;
+            const tilesX = Math.ceil(width / 8);
+            const tilesY = Math.ceil(height / 8);
+            const tileWordsCopied = await webgpu.readBuffer(tileWordsU32);
+            const gpuTileWords = new Uint32Array(tileWordsCopied);
+
+            visibility = summarizeTileWords(gpuTileWords, tilesX, tilesY, width, height);
+        }
+        const coveredPixels = visibility ? visibility.coveredPixels : 0;
+        const overdraw: VirtualMeshOverdrawStats = {
+            fragmentInvocations,
+            pixels,
+            coveredPixels,
+            overdrawRatio: pixels > 0 ? fragmentInvocations / pixels : 0,
+            overdrawOfCovered: coveredPixels > 0 ? fragmentInvocations / coveredPixels : 0,
+        };
+        const hiz = occlusionEnabledNow && width > 0 && height > 0
+            ? { width, height, mipCount: qualityResMips }
+            : null;
 
         return {
             bucketCounts,
@@ -927,6 +1767,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             lodHistogram,
             indirectArgs,
             cullRate: totalClusters > 0 ? 1 - selectedSum / totalClusters : 0,
+            occlusion,
+            overdraw,
+            visibility,
+            hiz,
         };
     }
 
@@ -945,15 +1789,211 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         return cullReference(parsed.clusters, lastCullParams);
     }
 
+    async function readHizPyramid(slot: 'prev' | 'cur'): Promise<HizPyramid>
+    {
+        await device.queue.onSubmittedWorkDone();
+        const width = qualityResW;
+        const height = qualityResH;
+
+        if (width <= 0 || height <= 0)
+        {
+            // 尚未渲染：返回 1×1 空金字塔（空深度 1）
+            return buildHizPyramid(new Float32Array([1]), 1, 1);
+        }
+        const source = slot === 'prev' ? hizPrevF32 : hizCurF32;
+        const copied = await webgpu.readBuffer(source);
+        const data = copied instanceof Float32Array ? copied : new Float32Array(copied);
+        const mips = hizMipCount(width, height);
+        const levels: { width: number; height: number; maxDepth: Float32Array }[] = [];
+
+        for (let m = 0; m < mips; m++)
+        {
+            const mw = Math.max(1, Math.floor(data[1 + m * 3]));
+            const mh = Math.max(1, Math.floor(data[2 + m * 3]));
+            const off = Math.max(0, Math.floor(data[3 + m * 3]));
+            const maxDepth = new Float32Array(mw * mh);
+
+            maxDepth.set(data.subarray(off, off + mw * mh));
+            levels.push({ width: mw, height: mh, maxDepth });
+        }
+
+        return { width, height, levels };
+    }
+
+    async function readVisibilityBuffer(): Promise<{
+        readonly visBuffer: Uint32Array;
+        readonly tileWords: Uint32Array;
+        readonly classification: VisTileClassification;
+    }>
+    {
+        if (!qualityResVisEnabled) throw new Error('visibilityBuffer 未启用（请在 VirtualMeshScene 中开启 visibilityBuffer）');
+        await device.queue.onSubmittedWorkDone();
+        const width = qualityResW;
+        const height = qualityResH;
+        const copied = await webgpu.readPixels({
+            textureView: { texture: visTexture },
+            origin: [0, 0],
+            copySize: [width, height],
+        });
+        const visBuffer = copied instanceof Uint32Array
+            ? copied
+            : new Uint32Array(copied.buffer.slice(copied.byteOffset, copied.byteOffset + copied.byteLength));
+        const tileCopied = await webgpu.readBuffer(tileWordsU32);
+        const tileWords = new Uint32Array(tileCopied);
+        const classification = classifyVisibilityTiles(visBuffer, width, height, 8);
+
+        return { visBuffer, tileWords, classification };
+    }
+
+    async function readResolvedAttributes(byteOffset?: number, byteLength?: number): Promise<Float32Array>
+    {
+        if (!qualityResVisEnabled) throw new Error('visibilityBuffer 未启用（请在 VirtualMeshScene 中开启 visibilityBuffer）');
+        await device.queue.onSubmittedWorkDone();
+        const totalBytes = resolvedAttrsF32.byteLength;
+        const offset = Math.max(0, Math.min(totalBytes, Math.floor(byteOffset ?? 0)));
+        const length = Math.max(0, Math.min(totalBytes - offset, Math.floor(byteLength ?? (totalBytes - offset))));
+
+        if (length === 0) return new Float32Array(0);
+        const copied = await webgpu.readBuffer(resolvedAttrsF32, offset, length);
+
+        return copied instanceof Float32Array ? copied : new Float32Array(copied);
+    }
+
+    async function verifyVisibilityReference(): Promise<VirtualMeshVisibilityVerification>
+    {
+        if (!qualityResVisEnabled) throw new Error('visibilityBuffer 未启用（请在 VirtualMeshScene 中开启 visibilityBuffer）');
+        const gpu = await readGpuStats();
+        const { visBuffer, tileWords, classification } = await readVisibilityBuffer();
+        const width = qualityResW;
+        const height = qualityResH;
+        const tilesX = Math.ceil(width / 8);
+        const tilesY = Math.ceil(height / 8);
+        let tileWordMismatches = 0;
+
+        for (let i = 0; i < tilesX * tilesY; i++)
+        {
+            if (((tileWords[i] ?? 0) >>> 0) !== (classification.tileWords[i] >>> 0)) tileWordMismatches++;
+        }
+
+        const gpuResolved = await readResolvedAttributes();
+        const cpuResolved = resolveVisibilityReference(visBuffer, classification.tileWords, classification, {
+            clusterWords: clusterU32,
+            vertexPos,
+            vertexNormal,
+            indices,
+            modelScale: lastShadeModelScale,
+            viewProj: lastShadeViewProj ?? new Float32Array(16),
+            materialCount: lastShadeMaterialCount,
+        });
+        // GPU f32 与 CPU f64 的逐像素解析在细长三角形/边界像素存在 ~1e-3 级别浮点舍入差，容差取 5e-3
+        const resolved = compareResolvedAttributes(cpuResolved, gpuResolved, classification.paddedWidth, classification.paddedHeight, 5e-3);
+        const classificationMatch = tileWordMismatches === 0;
+
+        return {
+            pass: classificationMatch && resolved.pass,
+            width,
+            height,
+            paddedWidth: classification.paddedWidth,
+            paddedHeight: classification.paddedHeight,
+            tilesX: classification.tilesX,
+            tilesY: classification.tilesY,
+            classificationMatch,
+            tileWordMismatches,
+            coveredPixels: classification.coveredPixels,
+            nonEmptyTiles: classification.nonEmptyTiles,
+            emptyTiles: classification.emptyTiles,
+            boundaryTiles: classification.boundaryTiles,
+            resolved,
+            gpuTileSummary: gpu.visibility,
+        };
+    }
+
     async function verifyCpuReference(): Promise<VirtualMeshCpuVerification>
     {
+        const gpu = await readGpuStats();
+        const selected = await readSelectedClusters();
+        const gpuIndirectBucketCounts = [gpu.indirectArgs[1], gpu.indirectArgs[6], gpu.indirectArgs[11], gpu.indirectArgs[16]];
+        const frame = lastOcclusionFrame;
+
+        if (frame && frame.occlusionEnabled)
+        {
+            // 两阶段遮挡剔除：回读上一帧/当前帧 Hi-Z，与 GPU phase1/phase2 用同一输入复算
+            const prevHiz = await readHizPyramid('prev');
+            const curHiz = await readHizPyramid('cur');
+            const params: VmCullParams = {
+                viewProj: frame.viewProj,
+                camPos: frame.camPos,
+                projScale: frame.projScale,
+                errorThresholdPx: frame.errorThresholdPx,
+                modelScale: frame.modelScale,
+                frustumEnabled: frame.frustumEnabled,
+                backfaceEnabled: frame.backfaceEnabled,
+            };
+            const prevCamera: HizCamera = { view: frame.prevCamera.view, proj: frame.prevCamera.proj };
+            const curCamera: HizCamera = { view: frame.curCamera.view, proj: frame.curCamera.proj };
+            const phase1Valid = gpu.occlusion.hizApplied;
+            const cpuTwo: VmTwoPhaseCullResult = cullReferenceTwoPhase(parsed.clusters, params, {
+                phase1: phase1Valid ? { camera: prevCamera, hiz: prevHiz, valid: true } : null,
+                phase2: { camera: curCamera, hiz: curHiz, valid: true },
+            });
+            const verification = verifyTwoPhaseSelection(gpu.bucketCounts, selected, bucketLayout.bases, parsed.clusters, cpuTwo, {
+                phase1Occluded: gpu.occlusion.phase1Occluded,
+                phase2Occluded: gpu.occlusion.phase2Occluded,
+                phase2Rescued: gpu.occlusion.phase2Rescued,
+            });
+            const selectedGroups = new Set<number>();
+
+            for (let i = 0; i < cpuTwo.selectedClusters; i++) selectedGroups.add(parsed.clusters.groupId[maskClusterId(cpuTwo.selected[i])]);
+            const occlusion: VirtualMeshOcclusionVerification = {
+                ...verification,
+                cpu: {
+                    bucketCounts: cpuTwo.bucketCounts,
+                    selectedClusters: cpuTwo.selectedClusters,
+                    visibleTriangles: cpuTwo.visibleTriangles,
+                    frustumCulled: cpuTwo.frustumCulled,
+                    backfaceCulled: cpuTwo.backfaceCulled,
+                    parentGateCulled: cpuTwo.parentGateCulled,
+                    ownFinerCulled: cpuTwo.ownFinerCulled,
+                    lodHistogram: cpuTwo.lodHistogram,
+                },
+                gpu,
+                gpuIndirectBucketCounts,
+                phase1: {
+                    gpuOccluded: gpu.occlusion.phase1Occluded,
+                    cpuOccluded: cpuTwo.phase1Occluded,
+                    gpuTested: phase1Valid,
+                },
+                phase2: {
+                    gpuOccluded: gpu.occlusion.phase2Occluded,
+                    cpuOccluded: cpuTwo.phase2Occluded,
+                    gpuRescued: gpu.occlusion.phase2Rescued,
+                    cpuRescued: cpuTwo.phase2Rescued,
+                },
+                hizMipCount: curHiz.levels.length,
+            };
+
+            return {
+                pass: verification.pass,
+                gpuSelected: verification.gpuSelected,
+                cpuSelected: verification.cpuSelected,
+                missing: verification.missing,
+                extra: verification.extra,
+                bucketCountMismatch: verification.bucketCountMismatch,
+                parentChildConflicts: verification.parentChildConflicts,
+                conflictSamples: verification.missingSamples.slice(0, 5).map((c) => `missing cluster ${c}`),
+                selectedGroupCount: selectedGroups.size,
+                cpu: occlusion.cpu,
+                gpu,
+                gpuIndirectBucketCounts,
+                occlusion,
+            };
+        }
+
+        // 基线路径（遮挡剔除关闭）：M1 逐簇精确校验
         const cpu = computeCpuReference();
 
         if (!cpu) throw new Error('尚无 cull uniform 快照（请先渲染至少一帧）');
-        const gpu = await readGpuStats();
-        const selected = await readSelectedClusters();
         const verification = verifySelection(gpu.bucketCounts, selected, bucketLayout.bases, parsed.clusters, cpu);
-        const gpuIndirectBucketCounts = [gpu.indirectArgs[1], gpu.indirectArgs[6], gpu.indirectArgs[11], gpu.indirectArgs[16]];
 
         return {
             ...verification,
@@ -970,6 +2010,35 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             gpu,
             gpuIndirectBucketCounts,
         };
+    }
+
+    async function readHizRawData(slot: 'prev' | 'cur'): Promise<Float32Array>
+    {
+        await device.queue.onSubmittedWorkDone();
+        const copied = await webgpu.readBuffer(slot === 'prev' ? hizPrevF32 : hizCurF32);
+
+        return copied instanceof Float32Array ? copied : new Float32Array(copied);
+    }
+
+    function getMobileCompatReport(): MobileCompatReport
+    {
+        const features = Array.from(device.features ?? []) as string[];
+        const limits = device.limits;
+        const geometryBytes = vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength + clusterU32.byteLength;
+
+        return assessMobileCompatibility({
+            features,
+            limits: {
+                maxStorageBuffersPerShaderStage: limits?.maxStorageBuffersPerShaderStage,
+                maxStorageBufferBindingSize: limits?.maxStorageBufferBindingSize,
+                maxBufferSize: limits?.maxBufferSize,
+            },
+            sourceTriangles: loadStats.sourceTriangles,
+            geometryBytes,
+            streaming: streamingSetup !== null,
+            occlusionCulling: r_scene.occlusionCulling !== false,
+            visibilityBuffer: qualityResVisEnabled,
+        });
     }
 
     function getMemoryStats(): VirtualMeshMemoryStats
@@ -989,6 +2058,30 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         };
 
         const streamingPoolStats = streamingSetup ? streamingSetup.pool.stats() : null;
+        // #1061 Phase A 画质资源显存分项估算（数据对象口径）
+        let hizBytes = 0;
+        let visibilityTextures = 0;
+
+        if (qualityResW > 0 && qualityResH > 0)
+        {
+            hizBytes = hizPrevF32.byteLength + hizCurF32.byteLength;
+            if (qualityResVisEnabled)
+            {
+                visibilityTextures = qualityResW * qualityResH * 4 + qualityResW * qualityResH * 4;
+            }
+        }
+        const visibilityBuffers = tileWordsU32.byteLength
+            + resolvedAttrsF32.byteLength
+            + occludedCandidatesU32.byteLength
+            + occlusionStateU32.byteLength
+            + cameraHistoryF32.byteLength
+            + visStatsU32.byteLength;
+        const qualityBytes = {
+            hizPyramids: hizBytes,
+            visibilityTextures,
+            visibilityBuffers,
+            total: hizBytes + visibilityTextures + visibilityBuffers,
+        };
 
         return {
             geometryBytes,
@@ -1002,6 +2095,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             deviceBufferMemory: gpuStats.bufferMemory,
             deviceTotalMemory: gpuStats.totalMemory,
             bufferCount: gpuStats.buffer.count,
+            qualityBytes,
             ...(streamingSetup ? { streaming: streamingSetup.memory } : {}),
         };
     }
@@ -1102,6 +2196,12 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         getMemoryStats,
         getUniformSnapshot: () => lastCullParams,
         getRenderedFrames: () => renderedFrames,
+        readVisibilityBuffer,
+        readResolvedAttributes,
+        verifyVisibilityReference,
+        readHizPyramid,
+        readHizRawData,
+        getMobileCompatReport,
         buildCullPass,
         buildShadePass,
     };

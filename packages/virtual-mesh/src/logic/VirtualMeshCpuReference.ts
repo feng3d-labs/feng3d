@@ -9,6 +9,7 @@
  * 公式来源：webgpu-virtual-mesh cull_select.wgsl（Apache-2.0）的阈值语义，独立重写为 TS。
  */
 import { BUCKET_MAX_INDICES, BUCKET_VERTEX_BASE, bucketForTriCount, INVALID_GROUP, type VgmClusterTable } from '../format/vgm-format';
+import { vmMinProjectDistance } from '../quality/scale-constants';
 
 export interface VmCullParams
 {
@@ -78,7 +79,7 @@ function unpackSnorm8(b: number): number
 }
 
 /** 与 cull.ts 相同的球锥背面剔除判定。 */
-function isBackfaceCulled(cx: number, cy: number, cz: number, radius: number, conePacked: number, camPos: readonly [number, number, number]): boolean
+export function isBackfaceCulled(cx: number, cy: number, cz: number, radius: number, conePacked: number, camPos: readonly [number, number, number]): boolean
 {
     const cutoff = unpackSnorm8((conePacked >>> 24) & 0xff);
 
@@ -101,13 +102,23 @@ function isBackfaceCulled(cx: number, cy: number, cz: number, radius: number, co
     return c * cosT - s * cutoff > radius;
 }
 
-function projectErrorPx(worldErr: number, sx: number, sy: number, sz: number, sr: number, camPos: readonly [number, number, number], projScale: number): number
+/** 与 cull.ts 相同的屏幕投影误差（像素）。最小有效距离相对 `modelScale`（见 `scale-constants.ts`）。 */
+export function projectErrorPx(
+    worldErr: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    sr: number,
+    camPos: readonly [number, number, number],
+    projScale: number,
+    minDistance = 0.0001,
+): number
 {
     const err = Math.max(worldErr, 0);
     const dx = sx - camPos[0];
     const dy = sy - camPos[1];
     const dz = sz - camPos[2];
-    const dist = Math.max(Math.sqrt(dx * dx + dy * dy + dz * dz) - sr, 0.0001);
+    const dist = Math.max(Math.sqrt(dx * dx + dy * dy + dz * dz) - sr, minDistance);
 
     return (err * projScale) / dist;
 }
@@ -160,6 +171,7 @@ export function cullReference(clusters: VgmClusterTable, params: VmCullParams): 
     const camPos = params.camPos;
     const threshold = params.errorThresholdPx;
     const projScale = params.projScale;
+    const minProjectDistance = vmMinProjectDistance(scale);
     const lodHistogram = new Array<number>(16).fill(0);
     const selectedByBucket: number[][] = [[], [], [], []];
     let visibleTriangles = 0;
@@ -180,6 +192,7 @@ export function cullReference(clusters: VgmClusterTable, params: VmCullParams): 
             pSphere[cs + 3] * scale,
             camPos,
             projScale,
+            minProjectDistance,
         );
 
         if (pPx <= threshold)
@@ -197,6 +210,7 @@ export function cullReference(clusters: VgmClusterTable, params: VmCullParams): 
             oSphere[cs + 3] * scale,
             camPos,
             projScale,
+            minProjectDistance,
         );
 
         if (oPx > threshold && clusters.childGroupId[c] !== INVALID_GROUP)
