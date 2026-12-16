@@ -1,0 +1,303 @@
+{
+  "schema": "feng3d-vm-streaming-bench/1",
+  "issue": 1059,
+  "phase": "Phase A（Range 206 + Worker 解码 + GPU 页池/淘汰/反馈；单资产 citadel_128）",
+  "date": "2026-12-17 (CST)",
+  "environment": {
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "browser": "Chrome 159.0.8154.60 (headless, Playwright)",
+    "adapterInfo": "nvidia / ampere /  / ",
+    "viewport": "1280x720 DPR=1",
+    "asset": "citadel_128.vgc (由入库 citadel_128.vgm 2,470,327 B 按需编码，1,265,377 B)",
+    "host": "Windows 11 本机（RTX 3070 级 NVIDIA 适配器；单次测试，非多轮统计）"
+  },
+  "command": "node scripts/virtual-mesh-streaming-demo.mjs --out tmp/vm-streaming-evidence --report-json docs/benchmarks/1059-streaming-bench.json",
+  "asset": {
+    "vgmBytes": 2470327,
+    "vgcBytes": 1265377,
+    "vgcSha256": "1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b",
+    "pages": 200,
+    "rootPages": 1,
+    "slices": 50,
+    "pagesPerSlice": 4,
+    "clusters": 3520,
+    "groups": 405,
+    "maxLod": 9,
+    "sourceTriangles": 196608,
+    "decodedBytes": 2751088,
+    "maxPageBytes": 16384
+  },
+  "metrics": {
+    "streamingDefault": {
+      "loadElapsedMs": 230,
+      "convergedElapsedMs": 319.8999999985099,
+      "firstConvergedMs": 549.6999999992549,
+      "firstFeedbackMs": 443,
+      "firstPageInstallMs": 468.4000000022352,
+      "rangeRequests": 28,
+      "range206": 28,
+      "rangeBytesFetched": 707129,
+      "bootstrapBytes": 96828,
+      "totalAssetBytes": 1265377,
+      "decodePages": 104,
+      "workerJobs": 27,
+      "workerDecodeMsTotal": 235.30000001192093,
+      "workerDecodeMsAvg": 8.71481481525633,
+      "workerRoundTripMsAvg": 9.870370370646318,
+      "mainThreadDecodeMs": 0,
+      "mainThreadUnpackMs": 23.400000013411045,
+      "poolCapacitySlots": 129,
+      "poolResidentSlots": 81,
+      "poolBudgetBytes": 8388608,
+      "poolUsedBytes": 5226768,
+      "poolHitRate": 0.6666666666666666,
+      "poolHits": 160,
+      "poolMisses": 80,
+      "poolEvictions": 0,
+      "feedbackTouches": 240,
+      "gpuFeedbackFrames": 3,
+      "feedbackReadbackMs": 149.29999999701977,
+      "steadyFrameDtP50": 17.5,
+      "steadyFrameDtP95": 18.100000001490116,
+      "staticLoadMs": 180.60000000149012,
+      "staticDecodeMs": 125.5,
+      "staticUnpackMs": 25,
+      "pixelStrongDiffRatio": 0,
+      "pixelMeanAbsDiff": 0,
+      "pixelCompareScreenshots": {
+        "streaming": "1059-streaming-render.png",
+        "static": "1059-static-render.png"
+      },
+      "screenshot": "1059-streaming-default.png"
+    },
+    "viewSwitch": {
+      "nearPages": 50,
+      "nearResident": 92,
+      "farPages": 75,
+      "farResident": 97,
+      "totalEvictionsAfterFar": 28,
+      "evictionReasonsAfterFar": {
+        "lru": 0,
+        "budget": 28,
+        "manual": 0,
+        "reset": 0
+      },
+      "cacheFastInstallsAfterBack": 40,
+      "decodeCacheHitsAfterBack": 40
+    },
+    "budget2mb": {
+      "capacitySlots": 32,
+      "residentSlots": 32,
+      "evictions": 481,
+      "deferredRequests": 303,
+      "lastUnresolved": 49,
+      "converged": false,
+      "hitRate": 0.36328125
+    }
+  },
+  "latencyCompare": {
+    "streaming": {
+      "loadMs": 230,
+      "bootstrapMs": 176.30000000074506,
+      "firstFeedbackMs": 443,
+      "firstPageInstallMs": 468.4000000022352,
+      "firstConvergedMs": 549.6999999992549,
+      "convergedElapsedMs": 319.8999999985099,
+      "mainThreadDecodeMs": 0,
+      "mainThreadBlockingNote": "Worker 解码在主线程外；主线程仅做解包/上传"
+    },
+    "staticFull": {
+      "loadMs": 180.60000000149012,
+      "fetchMs": 6.399999998509884,
+      "parseMs": 5.600000001490116,
+      "decodeMs": 125.5,
+      "unpackMs": 25,
+      "mainThreadDecodeMs": 125.5
+    }
+  },
+  "pixelCompare": {
+    "width": 1280,
+    "height": 720,
+    "pixels": 921600,
+    "diffPixels": 0,
+    "diffRatio": 0,
+    "strongDiff": 0,
+    "strongDiffRatio": 0,
+    "aCoveredRatio": 0.1289,
+    "bCoveredRatio": 0.1289,
+    "meanAbsDiff": 0
+  },
+  "screenshots": [
+    {
+      "name": "1059-streaming-default.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.213,
+      "avg": 26.46
+    },
+    {
+      "name": "1059-streaming-render.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.1289,
+      "avg": 18.07
+    },
+    {
+      "name": "1059-streaming-near.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.9635,
+      "avg": 48.49
+    },
+    {
+      "name": "1059-streaming-far.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.1072,
+      "avg": 20.66
+    },
+    {
+      "name": "1059-streaming-budget-2mb.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.1365,
+      "avg": 21.95
+    },
+    {
+      "name": "1059-static-default.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.1837,
+      "avg": 23.75
+    },
+    {
+      "name": "1059-static-render.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.1289,
+      "avg": 18.07
+    }
+  ],
+  "checks": {
+    "total": 28,
+    "passed": 28,
+    "failed": 0,
+    "result": "PASS",
+    "items": [
+      {
+        "id": "streaming.default.converged",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.worker-decoded",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.range-206",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.feedback-gpu",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.pool-budget",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.integrity",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.cpu-reference",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.no-errors",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.steady-raf",
+        "pass": true
+      },
+      {
+        "id": "streaming.default.screenshot-nonempty",
+        "pass": true
+      },
+      {
+        "id": "viewswitch.initial-converged",
+        "pass": true
+      },
+      {
+        "id": "viewswitch.near-converged",
+        "pass": true
+      },
+      {
+        "id": "viewswitch.far-converged",
+        "pass": true
+      },
+      {
+        "id": "viewswitch.eviction-driven-by-lru",
+        "pass": true
+      },
+      {
+        "id": "viewswitch.reload-cache-or-range",
+        "pass": true
+      },
+      {
+        "id": "viewswitch.no-errors",
+        "pass": true
+      },
+      {
+        "id": "budget2.bounded",
+        "pass": true
+      },
+      {
+        "id": "budget2.eviction-and-deferred-recorded",
+        "pass": true
+      },
+      {
+        "id": "budget2.no-errors",
+        "pass": true
+      },
+      {
+        "id": "static.contrast",
+        "pass": true
+      },
+      {
+        "id": "static.no-errors",
+        "pass": true
+      },
+      {
+        "id": "pixel.streaming-vs-static",
+        "pass": true
+      },
+      {
+        "id": "fallback.vgm-static",
+        "pass": true
+      },
+      {
+        "id": "fallback.vgm-no-errors",
+        "pass": true
+      },
+      {
+        "id": "feedback.cpu-fallback",
+        "pass": true
+      },
+      {
+        "id": "range.query-mode",
+        "pass": true
+      },
+      {
+        "id": "no-webgpu.fallback-prompt",
+        "pass": true
+      },
+      {
+        "id": "missing-asset.mesh-fallback",
+        "pass": true
+      }
+    ]
+  }
+}
