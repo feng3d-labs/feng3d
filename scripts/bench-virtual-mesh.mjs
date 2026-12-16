@@ -7,6 +7,8 @@
  *   node scripts/bench-virtual-mesh.mjs --url http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html \
  *     --out docs/benchmarks --screenshots ./tmp/1056-shots
  *   # 可选：--serve 由脚本自行启动 Vite dev server（需先 npm ci）
+ *   # 可选元数据：--measured-code-commit <sha> --os-name "<OS 版本/build>" --gpu-model "<GPU 型号>" --gpu-driver "<驱动版本>"
+ *   # 采样时自动记录 gitHeadAtRun/workingTreeDirtyAtRun（不推断等价提交，等价提交需在采样后如实记录）
  *
  * 采集内容（AC-1..AC-5）：
  * 1) 加载：冷缓存（CDP 关缓存）/ 热缓存（同 context 二次加载）下 fetch/parse/decode/unpack/baseline/hash/
@@ -71,6 +73,10 @@ const screenshotDir = args.screenshots ? resolve(String(args.screenshots)) : nul
 const shotPrefix = String(args.shotPrefix || '1056');
 const allowSoftware = Boolean(args['allow-software']);
 const serve = Boolean(args.serve);
+const measuredCodeCommit = args['measured-code-commit'] ? String(args['measured-code-commit']) : null;
+const osNameArg = args['os-name'] ? String(args['os-name']) : null;
+const gpuModelArg = args['gpu-model'] ? String(args['gpu-model']) : null;
+const gpuDriverArg = args['gpu-driver'] ? String(args['gpu-driver']) : null;
 const chromeCandidates = [
     args.chrome,
     process.env.CHROME_PATH,
@@ -235,17 +241,22 @@ function round(n, digits = 3)
     return Math.round(n * k) / k;
 }
 
-function readGitCommit()
+function readGitState()
 {
     try
     {
-        return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+        const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+        const dirtyText = execFileSync('git', ['status', '--porcelain'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+
+        return { head, dirty: dirtyText.length > 0 };
     }
     catch
     {
-        return null;
+        return { head: null, dirty: null };
     }
 }
+
+const gitState = readGitState();
 
 function flattenSamples(result, view, mode, run, rows)
 {
@@ -339,7 +350,13 @@ const report = {
         tool: 'scripts/bench-virtual-mesh.mjs',
         startedAt: new Date().toISOString(),
         finishedAt: null,
-        commit: readGitCommit(),
+        gitHeadAtRun: gitState.head,
+        workingTreeDirtyAtRun: gitState.dirty,
+        workingTreeNote: gitState.dirty === true
+            ? '采样时工作树在 gitHeadAtRun 之上含未提交改动（本 PR 新增/修改文件）；gitHeadAtRun 为当时仓库 HEAD'
+            : '采样时工作树干净（无未提交改动）',
+        measuredCodeCommit,
+        measuredCodeNote: 'measuredCodeCommit 为与采样工作树被测量代码等价的提交（由 --measured-code-commit 传入）；若其后仅文档/测试/元数据变更须在 PR/文档注明',
         node: process.version,
         platform: process.platform,
         arch: process.arch,
@@ -358,9 +375,10 @@ const report = {
             statistics: '每次运行对采样帧求 p50/p95（nearest-rank，与页面 runSampling 口径一致）；同一视角/模式重复 3 次，报告每次结果与 3 次中位数/最小/最大；不取最优一次',
             rAF: '相邻 ticker rAF 回调时间戳差（浏览器合成器 pacing，headless Chrome 默认 60 Hz 上限）',
             cpu: '主线程 CPU 帧时 = 整帧 ticker 回调耗时（相机/提交/统计/HUD 更新，不含 rAF 等待）；另分列 renderCpuMs（渲染+提交，不含 HUD）与 webgpu.submit 调用耗时',
-            gpuTimestamp: '仅当 adapter/device 支持 timestamp-query 时采集；scope 为 @feng3d/virtual-mesh VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；静态基线无本包 timestamp → N/A',
+            gpuTimestamp: '仅当 adapter/device 支持 timestamp-query 时采集（本机可用）；scope 为 @feng3d/virtual-mesh VirtualMeshShade RenderPass 的 beginning/end（仅 Shade 渲染 pass，不含 VirtualMeshCull compute/finalize 与 main pass，非整帧 GPU 耗时）；统计基于有效样本（每 run 有效 n 约 298–300/300；空值来自 timestamp 结果异步回读/首尾在途帧，不计入统计）；静态基线 N/A 是因为 ForwardRenderer 主 pass 未插桩，不是 timestamp-query 不可用',
             memory: '页池容量 = 总页数 × 页大小（16 KiB）；解码载荷 = VMZ8 页面解码后字节；GPUBuffer/纹理来自 @feng3d/webgpu getGPUDeviceStats 对当前 device 的存活资源统计；不使用浏览器不可得的进程显存',
-            cache: '冷缓存：Playwright CDP Network.setCacheDisabled(true) 下首次整包网络 fetch；热缓存：页面可选 ?assetCache=1（Cache Storage 持久缓存）——首次导航写入缓存（putMs 单列、不计入 fetchMs），同 context 再次导航从 Cache Storage 读出（fetchMs=缓存读取耗时）；实测 Chromium HTTP 缓存不保留 154 MB 条目（二次普通导航仍全量传输），故用 Cache Storage 做冷/热对照；两页均记录 ResourceTiming/assetCache 状态',
+            cache: '冷缓存：Playwright CDP Network.setCacheDisabled(true) 下首次整包网络 fetch；热缓存：页面可选 ?assetCache=1（Cache Storage 持久缓存）——首次导航写入缓存（putMs 单列、不计入 fetchMs），同 context 再次导航从 Cache Storage 读出（fetchMs=缓存读取耗时）；实测 Chromium HTTP 缓存不保留 154 MB 条目（二次普通导航仍全量传输），故用 Cache Storage 做冷/热对照；两页均记录 ResourceTiming/assetCache 状态；Cache Storage 仅省 fetch/读取分项（371.9→122.4 ms，约 249.5 ms），decode/unpack/baseline/hash/upload 仍约 7.0 s，合计仅 7,148.7→7,119.3 ms（约 −29.4 ms / 0.4%），不代表流式加载收益',
+            commitProvenance: 'gitHeadAtRun/workingTreeDirtyAtRun 记录采样时仓库实际状态；measuredCodeCommit 记录与采样工作树被测量代码等价的提交；若其后仅文档/测试/元数据变更须在 PR/文档注明',
             softwareRendering: 'adapter.info 含 swiftshader/llvmpipe/basic render 视为软件渲染（仅冒烟，脚本默认失败退出；--allow-software 可放行但不用于性能结论）',
         },
     },
@@ -459,6 +477,10 @@ const env = {
     canvas: info.canvas,
     screen: info.screen,
     os: report.meta.platform,
+    osName: osNameArg,
+    gpuModel: gpuModelArg,
+    gpuDriver: gpuDriverArg,
+    adapterInfoNote: 'adapter.info 仅提供 vendor/architecture（本机 nvidia / ampere）；GPU 型号/驱动由系统工具（如 nvidia-smi）补充记录',
     browserVersion: report.meta.browserVersion,
 };
 const softwareRendering = /swiftshader|llvmpipe|software|basic render/i.test(`${info.adapterInfo} ${info.adapterFeatures.join(' ')}`);
