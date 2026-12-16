@@ -1003,5 +1003,13 @@ describe('小物体尺度常量与移动端兼容评估（#1061 Phase A）', () 
 
         expect(lowStorage.checks.find((c) => c.id === 'storage-buffers-per-stage')!.status).toBe('fail');
         expect(lowStorage.overall).toBe('fail');
+
+        // 默认输入（未提供 features/limits/资产规模）：按保守默认给出完整 9 项评估，不崩溃
+        const defaults = assessMobileCompatibility({});
+
+        expect(defaults.checks.length).toBe(9);
+        expect(defaults.fail).toBe(0);
+        expect(defaults.warn).toBeGreaterThan(0);
+        expect(defaults.overall).toBe('warn');
     });
 });
