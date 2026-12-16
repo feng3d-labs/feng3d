@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <title>VirtualMeshMetricsDemo - feng3d 虚拟几何示例页与量化指标（#1056）</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #080a0d; color: #dbe4ee; font: 12px/1.45 Consolas, "Cascadia Mono", "SFMono-Regular", Menlo, monospace; }
+        #webgpu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
+        #webgpu.dragging { cursor: grabbing; }
+        .panel { position: absolute; background: rgba(8, 12, 18, 0.82); border: 1px solid rgba(120, 160, 210, 0.28); border-radius: 6px; padding: 8px 10px; box-sizing: border-box; backdrop-filter: blur(3px); }
+        #hud { top: 8px; left: 8px; width: 500px; max-height: calc(100% - 172px); overflow: auto; white-space: pre-wrap; font-size: 11px; line-height: 1.38; }
+        #hud .title { color: #8fd3ff; font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+        #hud .sec { color: #ffd479; margin-top: 4px; }
+        #hud .ok { color: #7ee787; }
+        #hud .bad { color: #ff7b72; }
+        #hud .dim { color: #8b98a8; }
+        #controls { bottom: 8px; left: 8px; width: 720px; max-width: calc(100% - 16px); }
+        #controls .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+        #controls button, #controls select { background: #131c28; color: #cfe3f7; border: 1px solid rgba(120, 160, 210, 0.35); border-radius: 4px; padding: 2px 7px; font: inherit; cursor: pointer; }
+        #controls button:hover { background: #1d2b3d; }
+        #controls button.active { background: #2b5d8f; border-color: #8fd3ff; color: #ffffff; }
+        #controls label { color: #9fb3c8; margin-left: 4px; }
+        #controls input[type=range] { width: 96px; vertical-align: middle; }
+        #status { position: absolute; top: 8px; right: 8px; max-width: 430px; }
+        #diagnostics { position: absolute; right: 8px; bottom: 8px; width: 380px; white-space: pre-wrap; max-height: 38%; overflow: auto; }
+        #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 720px; text-align: center; padding: 18px 22px; display: none; z-index: 20; }
+        #banner h2 { margin: 0 0 8px 0; color: #ffd479; font-size: 16px; }
+        #banner pre { text-align: left; white-space: pre-wrap; color: #cfe3f7; }
+        #progress { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 16px; z-index: 10; }
+    </style>
+</head>
+<body>
+    <canvas id="webgpu" tabindex="0"></canvas>
+
+    <div id="progress" class="panel">初始化 WebGPU / 加载虚拟几何资产…</div>
+    <div id="hud" class="panel"></div>
+    <div id="status" class="panel">状态：初始化…</div>
+    <div id="diagnostics" class="panel"></div>
+
+    <div id="controls" class="panel">
+        <div class="row">
+            <span class="dim">固定视角书签：</span>
+            <button data-view="A" class="active">A 全貌（默认）</button>
+            <button data-view="B">B 近景（细簇）</button>
+            <button data-view="C">C 远景（粗簇）</button>
+            <label><input type="checkbox" id="auto-rotate"> 自动旋转</label>
+        </div>
+        <div class="row">
+            <span class="dim">调试视图：</span>
+            <button data-debug="shaded" class="active">着色</button>
+            <button data-debug="cluster">簇色</button>
+            <button data-debug="lod">LOD 色</button>
+            <button data-debug="wireframe">线框</button>
+            <button data-debug="normal">法线</button>
+            <button data-debug="cavity">腔体</button>
+        </div>
+        <div class="row">
+            <span class="dim">调试开关：</span>
+            <label><input type="checkbox" id="show-cluster-stats" checked> 显示簇/LOD 统计</label>
+            <label><input type="checkbox" id="frustum-cull" checked> 视锥剔除</label>
+            <label><input type="checkbox" id="backface-cull" checked> 法线锥背面剔除</label>
+            <label><input type="checkbox" id="continuous-render"> 连续渲染（基准）</label>
+        </div>
+        <div class="row">
+            <span class="dim">模式：</span>
+            <button data-mode="virtual" class="active">虚拟几何</button>
+            <button data-mode="static">静态网格基线（ForwardRenderer）</button>
+            <label>误差阈值 τ <input type="range" id="threshold" min="0.25" max="8" step="0.25" value="1"> <span id="threshold-val">1.00 px</span></label>
+        </div>
+        <div class="row">
+            <button id="btn-sample">采样当前视角/模式（预热 60 + 采样 300 rAF）</button>
+            <button id="btn-stats">回读 GPU 统计</button>
+            <button id="btn-verify">CPU 参考校验（含父子互斥）</button>
+        </div>
+    </div>
+
+    <div id="banner" class="panel">
+        <h2 id="banner-title">回退提示</h2>
+        <pre id="banner-detail"></pre>
+    </div>
+
+    <script type="module" src="./VirtualMeshMetricsDemo.ts"></script>
+</body>
+</html>
