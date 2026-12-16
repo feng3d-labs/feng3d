@@ -16,6 +16,7 @@
  *   `View.passes = ['VirtualMeshCull', 'main', 'VirtualMeshShade']`（compute 选层/剔除 → 清屏/静态基线
  *   → 4 桶 `drawIndexedIndirect`）。
  * - 示例页能力：Orbit 相机控制 + 3 个固定视角书签（A 全貌 / B 近景细簇 / C 远景粗簇，参数可记录）；
+ *   同相机对齐参数（`?fov=<度>` 与 `__vmMetrics.setFov()`，默认 50；`?hud=0` 隐藏覆盖层）；
  *   调试开关（簇/LOD 统计显示、调试视图 着色/簇色/LOD 色/线框/法线/腔体、视锥/背面剔除、误差阈值 τ、
  *   虚拟几何 ↔ 静态网格基线、连续渲染）；HUD 显示帧时（rAF p50/p95/FPS、GPU timestamp p50/p95、
  *   主线程 CPU 帧时）、显存分项（页池容量/占用、GPUBuffer、纹理、资产 MB、B/源三角形）、
@@ -197,9 +198,18 @@ type ViewId = 'A' | 'B' | 'C';
 // ---------------------------------------------------------------------------
 // 参数与全局状态
 // ---------------------------------------------------------------------------
+function clampFov(fov: number): number
+{
+    if (!Number.isFinite(fov) || fov <= 0) return 50;
+
+    return Math.min(170, Math.max(1, fov));
+}
+
 const params = new URLSearchParams(location.search);
 const rawAssetParam = params.get('asset');
 const initialThreshold = Number(params.get('threshold') ?? '1.0');
+const initialFov = clampFov(Number(params.get('fov') ?? '50'));
+const hudVisible = params.get('hud') !== '0';
 const simulateNoWebGpu = params.get('no-webgpu') === '1';
 const assetCacheEnabled = params.get('assetCache') === '1';
 const ASSET_CACHE_NAME = 'feng3d-virtual-mesh-assets-1056';
@@ -507,6 +517,28 @@ function setOrbit(theta: number, phi: number, radius: number): void
     orbit.phi = Math.min(Math.PI - 0.12, Math.max(0.12, phi));
     orbit.radius = Math.max(0.05, radius);
     applyCamera();
+}
+
+/** 设置相机垂直视场角（度；用于与 VM Studio 视角 fov=48 对齐，默认仍为 50） */
+function setFov(fov: number): void
+{
+    const clamped = clampFov(fov);
+
+    if (cameraData) reactive(cameraData as unknown as { fov: number }).fov = clamped;
+    if (vmSceneData) reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+    applyCamera();
+    updateHud(performance.now(), true);
+}
+
+/** 显示/隐藏覆盖层（HUD/状态/诊断/控制面板；用于无 HUD 并排截图） */
+function setHudVisible(visible: boolean): void
+{
+    for (const id of ['hud', 'status', 'diagnostics', 'controls'])
+    {
+        const el = document.getElementById(id);
+
+        if (el) el.style.display = visible ? '' : 'none';
+    }
 }
 
 function setViewBookmark(id: string): void
@@ -923,7 +955,7 @@ async function main(): Promise<void>
             __type__: 'Object3D',
             name: 'Main Camera',
             position: { x: 6, y: 6, z: 9 },
-            components: [{ __type__: 'PerspectiveCamera', fov: 50, near: 0.05, far: 2000, aspect: 1 }],
+            components: [{ __type__: 'PerspectiveCamera', fov: initialFov, near: 0.05, far: 2000, aspect: 1 }],
         };
         cameraObject = camObj;
         const lightObject: Object3D = {
@@ -1006,6 +1038,7 @@ async function main(): Promise<void>
         setStatus(assetPreviewFallback
             ? `就绪（虚拟几何示例页与量化指标；在线预览轻量资产 ${assetUrl.split('/').pop() ?? assetUrl}）`
             : '就绪（虚拟几何示例页与量化指标）');
+        if (!hudVisible) setHudVisible(false);
         syncActiveButtons();
 
         // 5) 帧循环（ticker rAF）
@@ -1370,12 +1403,15 @@ interface SamplingOptions
     mode?: 'virtual' | 'static';
     warmupFrames?: number;
     sampleFrames?: number;
+    /** 为 true 时保持调用前设置的相机（target/orbit/fov），不重置为 A/B/C 书签（同资产同相机对比用） */
+    keepCamera?: boolean;
 }
 
 interface SamplingResult
 {
     view: ViewId;
     mode: 'virtual' | 'static';
+    keepCamera: boolean;
     warmupFrames: number;
     sampleFrames: number;
     renderedDuringWarmup: number;
@@ -1394,6 +1430,7 @@ interface SamplingResult
     gpuStats: VirtualMeshGpuStats | null;
     statistics: {
         method: string;
+        camera: string;
         warmupFrames: number;
         sampleFrames: number;
         percentile: string;
@@ -1421,6 +1458,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
     if (collector) throw new Error('采样已在进行中');
     const view = (['A', 'B', 'C'].includes(String(options.view)) ? String(options.view) : currentViewId) as ViewId;
     const mode: 'virtual' | 'static' = options.mode === 'static' ? 'static' : 'virtual';
+    const keepCamera = options.keepCamera === true;
     const warmupFrames = Math.max(0, Math.floor(options.warmupFrames ?? 60));
     const sampleFrames = Math.max(1, Math.floor(options.sampleFrames ?? 300));
     const prevAutoRotate = autoRotate;
@@ -1430,7 +1468,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
     (byId<HTMLInputElement>('auto-rotate')).checked = false;
     setContinuousRender(true);
     setMode(mode);
-    setViewBookmark(view);
+    if (!keepCamera) setViewBookmark(view);
     await waitIdle();
     await waitRafFrames(2);
     await waitIdle();
@@ -1510,6 +1548,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
     const result: SamplingResult = {
         view,
         mode,
+        keepCamera,
         warmupFrames,
         sampleFrames,
         renderedDuringWarmup,
@@ -1534,6 +1573,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
         gpuStats,
         statistics: {
             method: 'rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）',
+            camera: keepCamera ? 'custom-pose（keepCamera=true：采样期间保持调用前设置的 target/orbit/fov，不重置为 A/B/C 书签）' : 'view-bookmark（采样前重置为所选视角书签 A/B/C）',
             warmupFrames,
             sampleFrames,
             percentile: 'nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）',
@@ -1876,6 +1916,8 @@ const api = {
     getView: () => currentViewId,
     setOrbit: (theta: number, phi: number, radius: number) => setOrbit(theta, phi, radius),
     setTarget: (x: number, y: number, z: number) => { orbit.target = [x, y, z]; applyCamera(); },
+    setFov: (fov: number) => setFov(fov),
+    setHudVisible: (visible: boolean) => setHudVisible(visible),
     getCamera: () => getCameraState(),
     setDebugMode: (mode: VirtualMeshDebugMode) => setDebugMode(mode),
     getDebugMode: () => reactiveSceneGet('debugMode'),

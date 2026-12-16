@@ -17,7 +17,7 @@ npm run build --workspace feng3d-examples   # 或 npx vite build --config vite.c
 
 - [`src/renderer/VirtualMeshMetricsDemo.html`](./src/renderer/VirtualMeshMetricsDemo.html)（指标/调试/采样示例页，支持在线预览轻量资产与 `?asset=`）
 - [`src/renderer/VirtualMeshDemo.html`](./src/renderer/VirtualMeshDemo.html)（最小闭环示例页，默认完整 `citadel_1024.vgm`）
-- 详细口径、数据表与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../../docs/virtual-mesh-benchmarks.md)（§3.1 资产加载与 `?asset=`）、[`docs/virtual-mesh-offline-pipeline.md`](../../../docs/virtual-mesh-offline-pipeline.md)（离线资产管线 #1053）
+- 详细口径、数据表与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../../docs/virtual-mesh-benchmarks.md)（§3.1 资产加载与 `?asset=`）、[`docs/virtual-mesh-offline-pipeline.md`](../../../docs/virtual-mesh-offline-pipeline.md)（离线资产管线 #1053）、[`docs/virtual-mesh-same-asset.md`](../../../docs/virtual-mesh-same-asset.md)（同资产同相机 1:1 对比 #1075）
 
 ### 在线预览轻量资产（随仓库发布）
 
@@ -74,3 +74,27 @@ http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html?asset=http://127.
 说明：`?asset=` 与默认路径都会按同源路径展示到 HUD/`loadStats.assetUrl`；`window.__vmMetrics.getAssetSelection()` /
 `getInfo().assetSelection` 可查看本次候选链与每次尝试结果。`docs/virtual-mesh-benchmarks.md` §5 的 #1056 指标数据
 仍使用完整 10M+ `citadel_1024.vgm` 采集，未因预览轻量资产改动而重跑，也不应使用 `citadel_128.vgm` 复现基准数字。
+
+## 同资产同相机 1:1 对比（#1075）
+
+`VirtualMeshMetricsDemo` 新增可选的对齐参数与采样能力（默认行为不变：`fov=50`、A/B/C 书签、默认资产加载链不变）：
+
+- `?fov=<度>` / `__vmMetrics.setFov(<度>)`：设置垂直 FOV（默认 50；与 VM Studio 视角对齐用 `fov=48`）。
+- `?hud=0` / `__vmMetrics.setHudVisible(false)`：隐藏 HUD/状态/诊断/控制面板（无覆盖层截图用）。
+- `__vmMetrics.runSampling({ warmupFrames, sampleFrames, keepCamera:true })`：保持当前相机（`setTarget` + `setOrbit` + `setFov` 设置的同相机 pose）做预热/采样，不重置为 A/B/C 书签。
+
+同资产同相机 1:1 对比（A1：VM 在线 Studio 资产 `basalt_citadel`/`obsidian_reliquary` ↔ feng3d `citadel_512.vgm`/`reliquary_1536.vgm`；A2：本地 VM 最小静态包 `citadel_1024` ↔ feng3d `citadel_1024.vgm`）的资产对齐、Studio 视角、A2 最小静态包准备、截图/指标与复现步骤见
+[`docs/virtual-mesh-same-asset.md`](../../../docs/virtual-mesh-same-asset.md)（§4/§8/§11）。采集命令：
+
+```sh
+# 先启动上面的 dev server；A1 = VM 在线 Studio 资产 4+2 视角
+node scripts/bench-virtual-mesh-same-asset.mjs --target a1 \
+  --fg-url http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html \
+  --out docs/benchmarks/1075-same-asset-metrics.json --screenshots ./tmp/1075-shots
+# A2 = 本地 VM 最小静态包 citadel_1024（准备步骤见同资产文档 §8）
+node scripts/bench-virtual-mesh-same-asset.mjs --target a2 --vm-local-dir tmp/vm-static --vm-budget-mb 64 \
+  --fg-url http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html \
+  --out docs/benchmarks/1075-same-asset-a2-metrics.json --screenshots ./tmp/1075-shots-a2
+```
+
+同资产采集的资产 `citadel_512.vgm` / `reliquary_1536.vgm` / `citadel_1024.vgm` 按约定不入库（放 `packages/feng3d/examples/resources/virtual-mesh/`，被 `.gitignore` 忽略，仅 `citadel_128.vgm` 例外）；生成步骤与 sha256 见同资产文档 §11。验收证据（并排图/单侧 clean/HUD 截图与日志）在 `pr-screenshots` 分支 `1075/`，不随源码分支提交。

@@ -269,6 +269,8 @@ node scripts/bench-virtual-mesh.mjs \
 **M1 已做对比**：口径差异表（本节）+ 我方实测表（§5）+ 同模型静态网格基线对照（§5.5）+ 与 VM 在线 demo 并排图（图 5）+ VM 对照总表。
 **留到 M2 的对比（映射）**：同硬件/同场景/同视角与 VM 直接对比、Hi-Z/Visibility Buffer 画质与性能（**#1061**）、流式加载/页缓存/淘汰时延（**#1059**）、跨 GPU/浏览器/平台基准与自动化 e2e 视觉基线/CI 性能门禁（**#1063**）、压缩编码率（**#1060**）。
 
+> **2026-12-17 #1075 补充（同资产同相机 1:1）**：本文档图 5 / 表 2 仍为**跨场景展示（不同资产/场景/口径，不可直接比较）**。同资产同相机的 1:1 对比（A1：VM Studio `basalt_citadel`/`obsidian_reliquary` ↔ feng3d `citadel_512.vgm`/`reliquary_1536.vgm`，官方 4+2 Studio 视角；A2：`citadel_1024` 12.58M 本地 VM 最小静态包 ↔ feng3d `citadel_1024.vgm`；1440×840 DPR=1、FOV=48、同相机截图/并排图与指标 JSON/CSV）见 [virtual-mesh-same-asset.md](./virtual-mesh-same-asset.md)；本 PR 不重跑/不删除 §5 既有 #1056 采样与图 5。`VirtualMeshMetricsDemo` 新增可选 `?fov=<度>`/`setFov()`、`?hud=0`/`setHudVisible()` 与 `runSampling({ keepCamera:true })`（默认行为不变）。
+
 ## 7. 复现步骤（干净 clone 可照做）
 
 ```sh
