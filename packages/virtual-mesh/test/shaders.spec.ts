@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getVirtualMeshShaders } from '../src/shaders/tsl/index';
+import { buildVmCullShaders, buildVmRenderShaders, getVirtualMeshShaders } from '../src/shaders/tsl/index';
 import { WGPUShaderReflect } from '../../webgpu/src/caches/WGPUShaderReflect';
 import { WGPUPipelineLayout } from '../../webgpu/src/caches/WGPUPipelineLayout';
 
@@ -11,6 +11,24 @@ function countStorage(code: string): number
 describe('@feng3d/virtual-mesh TSL 着色器（WGSL 生成 + 反射 + ≤8 storage 约束）', () =>
 {
     const shaders = getVirtualMeshShaders();
+
+    it('着色器集缓存复用 + 分项构建入口（workgroup 参数化）', () =>
+    {
+        const cached1 = getVirtualMeshShaders();
+        const cached2 = getVirtualMeshShaders();
+
+        expect(cached1).toBe(cached2);
+        expect(cached1.cull).toContain('@workgroup_size(64)');
+
+        const cull32 = buildVmCullShaders(32);
+
+        expect(cull32.cull).toContain('@workgroup_size(32)');
+        expect(cull32.cull).not.toBe(cached1.cull);
+        const render = buildVmRenderShaders();
+
+        expect(render.vertex).toContain('@vertex');
+        expect(render.fragment).toContain('@fragment');
+    });
 
     it('单入口模块 + 每 shader storage buffer ≤ 8（WebGPU 1.0 Core 可移植）', () =>
     {
