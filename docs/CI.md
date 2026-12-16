@@ -112,12 +112,12 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 > ✅ **本轮（issue #134）已按实测把那笔欠账还上**：旧阈值 `38/34/38/38` 曾落后实测 **12～18 个百分点**——覆盖率**掉 12 个点**门禁都不会红，「防下降」**当时等于失效**（正是上面那条警告说的「阈值变成摆设」）。
 > 清理批（PR #576）留下了建议值 `54/44/51/54`，本批**没有照抄**：按「本项目估数不可靠」的教训**逐项复测了三遍**（同一份代码、同一台机器），实测与建议值吻合，才按「实测基线向下留余量」的口径定为 **`54/44/51/54`**。
 
-| 指标 | 阈值 | 实测基线（2026-12-17 合并 #1065 Phase A 与 #1060 Phase A 后本机合并树实测） | 余量 |
+| 指标 | 阈值 | 实测基线（2026-12-17 合并 #1059 Phase A 后本机实测） | 余量 |
 |---|---|---|---|
-| 语句 | 52 | 65.69%（32948/50153） | 13.69 |
-| 分支 | 42 | 55.79%（12756/22862） | 13.79 |
-| 函数 | 45 | 60.03%（5394/8985） | 15.03 |
-| 行 | 52 | 66.72%（29243/43826） | 14.72 |
+| 语句 | 52 | 66.11%（34433/52081） | 14.11 |
+| 分支 | 42 | 56.38%（13437/23830） | 14.38 |
+| 函数 | 45 | 60.58%（5571/9196） | 15.58 |
+| 行 | 52 | 67.16%（30595/45552） | 15.16 |
 
 > ✅ **issue #667 本批修掉了读数的「整份虚高」，阈值与新基线同步重定**（2026-10-05）。
 > 根因是**内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目**——`@bcoe/v8-coverage` 的
@@ -204,7 +204,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
 | `particlesystem` | 80.7 | 46/46 | 80.1 | 64.2 | 83.7 |
 | `ui` | 79.9 | 15/16 | 78.9 | 65.3 | 79.9 |
-| `virtual-mesh` | 79.6 | 15/16 | 74.6 | 65.6 | 80.4 |
+| `virtual-mesh` | 78.9 | 28/32 | 75.1 | 67.1 | 82.1 |
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
 | `feng3d` | 76.2 | 132/147 | 75.0 | 65.3 | 69.7 |
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
@@ -216,6 +216,8 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `webgpu` | 46.3 | 68/139 | 46.5 | 39.6 | 51.2 |
 | `editor` | 20.1 | 96/197 | 20.2 | 17.1 | 18.4 |
 
+> **2026-12-17（issue #1059 Phase A 流式加载与页缓存批，本机 `vitest run --coverage` 实测）**：新增 `packages/virtual-mesh/src/streaming/*`（含 Range 源/slice 源/Worker 协议与解码池/DAG 驻留/feedback ring/loader/controller）、`src/GPU/{page-unpack,streaming-page-pool}.ts`、`src/shaders/tsl/feedback.ts`、`src/logic/VirtualMeshStreamingSetup.ts`、`src/data/VirtualMeshStreaming.ts` 与 `test/streaming*.spec.ts`（8 文件 / 36 条，含真实本地 Range 206 server + 假 Worker 池 + 页池 + mock feedback ring 端到端集成）、`tools/vgm-offline/range-server.mjs`、`scripts/virtual-mesh-streaming-demo.mjs`（headless Chrome 28/28 PASS）、示例页 `VirtualMeshStreamingDemo.*` 与 Vite dev/preview Range 中间件；`virtual-mesh` 文件 **28/32**（新增未覆盖：`index.ts` barrel、纯类型 `data/VirtualMeshStreaming.ts`、GPU 装配 `logic/VirtualMeshStreamingSetup.ts`、Worker 入口 `streaming/decode-worker.ts`——后两者由浏览器验收 28/28 覆盖真实路径；行覆盖 79.6 → **78.9**，因新增 GPU 装配文件未计入 Node 覆盖，**属结构性变化非功能回退**；语句 74.6 → **75.1** / 分支 65.6 → **67.1** / 函数 80.4 → **82.1**）；本包 **17 个常规测试文件 / 105 条通过 + 1 个默认 skip 基准 spec**；全量测试 **431 files（430 passed + 1 skipped）/ 4,858 passed + 2 skipped（4,860）**（含 1 个默认 skip 的 `vgc-codec-bench.spec.ts`）；全局读数 **66.11 / 56.38 / 60.58 / 67.16**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；`scripts/coverage-floors-baseline.json` 仅按本机实测上调 `virtual-mesh` 四项地板（语句 75.13 / 分支 67.05 / 函数 82.11 / 行 78.88；其它包地板未动，history 记录）；`scripts/coverage-inflation-baseline.json` 不变（5 个 function-count-only 冻结，`check-coverage-inflation` 通过）；`node scripts/coverage-by-package.mjs --check` 通过；本机 Windows 上 `vitest run --coverage` 进程退出码为 1（431 files 全部通过、全局四项高于阈值、inflation/floor 手工复核均通过），CI（Linux）以实际 run 为准，证据见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §8。
+>
 > **2026-12-17（issue #1060 Phase A 编解码批，合并 master `8683eb5c4`（含 #1065 Phase A）后本机合并树实测）**：新增 `packages/virtual-mesh/src/format/{vgc-format,vgs1-decoder,vgc-decode}.ts`、`test/vgc-codec.spec.ts`（13 条）、`test/vgc-codec-bench.spec.ts`（默认 skip 的基准采集）、`tools/vgm-offline/{vgc-codec,pack-vgc1,verify-vgc}.mjs`、`scripts/bench-virtual-mesh-codec.mjs` 与文档/基准数据；`virtual-mesh` 行覆盖 **66.2 → 79.6**（合并 #1065 Phase A 的 73.2 后再并入 #1060 Phase A：文件 15/16；语句 74.6 / 分支 65.6 / 函数 80.4）；全量测试 **424 files（423 passed + 1 skipped）/ 4,822 passed + 2 skipped（4,824）**（Windows 本机并行跑 `scripts/test/gateExitCodesRoster.spec.ts` 遇已知临时目录 EBUSY 抖动；覆盖率采集排除该无关 spec 后为 423 files / 4,799 passed + 2 skipped，该 spec 23 条单跑通过，CI 为 Linux）；全局读数 **65.69 / 55.79 / 60.03 / 66.72**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；`scripts/coverage-inflation-baseline.json` 不变（5 个 function-count-only；`vgc-codec-bench.spec.ts` 改为仅在基准实际运行时动态加载 `VirtualMeshRuntime`，避免默认 skip 时 collection 期加载使 `shaders/tsl/index.ts` 单函数真实调用数 6 与模块加载数 6 偶然相等触发 V4 判据边缘命中）；按包地板仍通过（#1065 Phase A 更新的 `virtual-mesh` 地板 70.05 / 62.28 / 75.81 / 73.16 保留，合并后实测高于门槛）；本机 `node scripts/coverage-by-package.mjs --check` 通过（CI 以最终 run 为准）。
 >
 > **2026-12-16（issue #1055 虚拟几何运行时最小闭环批，CI 实测）**：新增 `@feng3d/virtual-mesh` 原型包（13 个 src 文件，10/13 有覆盖；语句 60.82 / 分支 38.32 / 函数 61.34 / 行 64.59）与 12 条最小单测（`.vgm` 解析 / VMZ8 解码 / 页池 / 基线 / CPU 参考 / 父子冲突 / TSL 生成与反射），并同步 #1054 之后 master 的实测读数（`tsl` 行 73.7 → 74.9、`feng3d` 131/146 → 132/147 等）；全局 **64.65 / 54.42 / 59.69 / 65.69**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；按 CI 实测将 `virtual-mesh` 纳入 `scripts/coverage-floors-baseline.json`。取证：CI 质量门禁的 coverage artifact（最新全量基线见 §1：417 个测试文件 / 4768 用例通过 +1 skip）。

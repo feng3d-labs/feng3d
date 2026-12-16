@@ -247,6 +247,9 @@ rawBits               lens[19] 字节原样（chunk19）
    - 错误/重试：`decodeVgcSliceRange` 对截断/CRC 不匹配/头不一致抛带 `VGC1` 前缀的 Error；请求层可重试同一 Range，或降级为整包加载/`.vgm` 回退；校验失败不得写入页缓存。
    - 单资产文件自包含（无 WMT1 多资产/外部 codebook 依赖）；多资产世界包与 `WMT2`/整站打包属 Phase B，后续可把多个 VGC1 资产索引化打包而不改单资产页/slice 契约。
 5. **对齐与解压/上传带宽**：64 B 对齐各段与 slice 起点（满足 GPU/拷贝常见对齐与 HTTP Range 块边界）；页解码载荷仍按 #1055 的 `maxPageBytes=16384` 槽 stride 上传（`decodedByteSize` 4 B 对齐），压缩只发生在磁盘/wire 层；不改变 GPU 页池布局；页记录不跨 slice 交错。
+6. **#1059 Phase A 落地说明（v1.0 格式契约不变，仅新增兼容引导 API 与消费端）**：
+   - `vgc-format.ts` 新增 `parseVgcBootstrapHeader(headerBytes, fileBytes)` / `getVgcBootstrapEnd(header)` / `parseVgcStreaming(prefixBytes, fileBytes)`：引导阶段只要求连续前缀 `[0, rootDataOffset+rootDataBytes)`（Header+码本+元数据+PageDir/SliceDir/PhysOrder+RootData），以 HTTP `Content-Range` total 校验文件总长度、索引段 CRC 全验；**slice 区域（`VSL1` 头/整体 CRC/载荷 CRC/页记录 CRC）仍由 `decodeVgcSliceRange` 的 `verifySliceBytes` 在按需取回该 slice 时逐项校验**，不静默跳过；`parseVgc(buffer)` 行为与校验范围保持完全不变。
+   - 客户端实现见 `packages/virtual-mesh/src/streaming/{range-source,slice-source,streaming-loader,worker-decode-pool,streaming-controller}.ts`；Range 服务端支持（Vite dev/preview 中间件 + `tools/vgm-offline/range-server.mjs`）与可重复验收见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md)；`?r=start-end` 查询参数与 `Range: bytes=` 两种模式均被本地服务端支持并有测试覆盖。
 
 ---
 
