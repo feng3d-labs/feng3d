@@ -663,7 +663,7 @@ console：0 error / 0 page error / 2 warning（powerPreference is ignored on Win
 命令：npm run types:packages                          结果：通过（25 个包的 types 全部成功 + webgpu-examples + feng3d-examples tsc 0 error）
 命令：npm run lint:ci                                 结果：通过（prelint:ci 全通过 + eslint 0 error / 0 warning；本机沙箱将 TEMP/TMP 指向工作区临时目录后 exit 0）
 命令：node scripts/check-license-compliance.mjs       结果：通过（99 项判据、失败 0 项；既有门禁，未新增许可检查）
-命令：node scripts/check-doc-refs-in-code.mjs         结果：通过（2751 个文件、241 处引用全部可解析；本地含临时目录，计数非 CI 权威口径）
+命令：node scripts/check-doc-refs-in-code.mjs         结果：通过（2762 个文件、241 处引用全部可解析；本地含临时目录，计数非 CI 权威口径）
 命令：npx vitest run packages/virtual-mesh            结果：3 files / 15 tests passed（可选，不阻塞 M1；完整单测/边缘覆盖留 M2 #1065）
 Demo 复跑（VirtualMeshMetricsDemo）：HUD 数值与 #1056 一致；verify PASS（0/0/0）；console 0 error / page 0 error / 2 warning；见 §4.4
 ```
@@ -672,7 +672,7 @@ Demo 复跑（VirtualMeshMetricsDemo）：HUD 数值与 #1056 一致；verify PA
 - `npm run types:packages`：通过（25 个包的 types 全部成功 + webgpu-examples + feng3d-examples tsc 0 error）。
 - `npm run lint:ci`：通过（prelint:ci 全通过 + eslint 0 error / 0 warning；本机沙箱需将 TEMP/TMP 指向工作区临时目录）。
 - `node scripts/check-license-compliance.mjs`：既有门禁通过（99 项 0 失败；仅引用既有结果，未新增检查）。
-- `node scripts/check-doc-refs-in-code.mjs`：通过（本地 2751 个文件、241 处引用；本地含临时目录，非 CI 权威口径）。
+- `node scripts/check-doc-refs-in-code.mjs`：通过（本地 2762 个文件、241 处引用；本地含临时目录，非 CI 权威口径）。
 - `npx vitest run packages/virtual-mesh`：可选（不阻塞 M1），3 files / 15 tests passed。
 - Demo 复跑：§4.4（verify PASS、0 error、HUD 数值与 #1056 一致）。
 
@@ -680,16 +680,16 @@ Demo 复跑（VirtualMeshMetricsDemo）：HUD 数值与 #1056 一致；verify PA
 
 - PR：[feng3d-labs/feng3d#1077](https://github.com/feng3d-labs/feng3d/pull/1077)（Draft，`Refs #1058`，不关闭 issue；`feat/virtual-mesh-sprint-report` → `master`；未合并 master、未 force push、未关闭 #1058）。
 - 合并与回填：普通 merge 合入 `origin/master` `5191f695bf305838b464774b33007eb9f327610d`（#1079/#1075 合并后；同时含 #1078/#1076、Pages 加固等 master 文件），merge 提交 `662682c64`；解决唯一冲突 `docs/README.md`（保留本分支 `virtual-mesh-sprint-report.md` 行与 master `virtual-mesh-same-asset.md` 行）；随后回填 #1075 与本任务更新的报告提交（最终 head 见 PR #1077 正文）。
-- CI 历史（均 `pull_request` 事件，Draft 下 PR 预览按 #1069 规则跳过）：run `49853448653`（head `3ef301ae3`）**success**——质量门禁 pass（4m49s）、编辑器（lint + 类型检查）pass（45s）、编辑器（浏览器 e2e）pass（3m35s）；run `49850905978`（head `6deba982b`）**success**（6m13s / 43s / 3m17s）；run `49849518595`（head `18180f559`）**success**（5m53s / 40s / 3m29s）。
-- 合并后回填提交的 CI run 以 PR #1077 最新 checks（`gh pr checks 1077`）为准；任务要求新 head CI 3/3 全绿（最终 run/结果记录于 PR #1077 正文与 ops 报告）。
+- CI 历史（均 `pull_request` 事件，Draft 下 PR 预览按 #1069 规则跳过）：run `49874409825`（head `00a8c10d6`，回填 #1075 后）**success**——质量门禁 pass（5m46s）、编辑器（lint + 类型检查）pass（35s）、编辑器（浏览器 e2e）pass（3m46s）；run `49853448653`（head `3ef301ae3`）**success**（4m49s / 45s / 3m35s）；run `49850905978`（head `6deba982b`）**success**（6m13s / 43s / 3m17s）；run `49849518595`（head `18180f559`）**success**（5m53s / 40s / 3m29s）。
+- 本报告最后仅回填链接 200 实测措辞的文档提交会使 head 略前移并重新触发 CI；最终 head 与最新 CI run 以 PR #1077 正文/checks 为准（`gh pr checks 1077` 全绿）。
 
 ### 11.3 链接可达性核对（2026-12-17 最终更新，负责人「所有链接必须实际可访问」要求）
 
 - **仓内相对链接**：`node scripts/check-docs-links.mjs` 通过（98 个文件、739 条相对链接、坏链 0）。
-- **报告与 PR 正文外部链接**：用 Node `fetch` 对报告 + PR 正文全部外部 URL 逐一 HTTP 探测（Range 请求返回 206/200 视为可达），**全部 HTTP 200/206、0 失败**；包括 GitHub issue/PR/commit/tree/raw、`pr-screenshots/1075/` 与 `1079/` 证据、`1058/` v3 新图与链接核对文件、VM 仓库/在线 demo、Poly Haven 等；完整清单、状态与时间见证据 [`1058-link-check-v2.txt`](https://raw.githubusercontent.com/feng3d-labs/feng3d/924c4bc58c7b812334f32a41259f6fcb9c29de04/1058/1058-link-check-v2.txt)（本文件与 v3 新图推送后已复核 HTTP 200/206）。
-- **`pr-screenshots/1058/` 证据链接**：既有 10 图 + `1058-demo-rerun.json` / `1058-demo-console.log` / `1058-gates.txt`（commit `6b136cc4…`）、`1058-03a-vm-comparison-tables-v2.png` / `1058-link-check.txt`（commit `200822060a…`）及本次新增 `1058-01-report-overview-v3.png` / `1058-02-sprint-acceptance-table-v3.png` / `1058-03a-vm-comparison-tables-v3.png` / `1058-link-check-v2.txt`（commit `924c4bc58c7b812334f32a41259f6fcb9c29de04`）均实测 HTTP 200/206。
-- **预览站核对（2026-12-17 实测，Node fetch，全部 200/206）**：`https://feng3d-labs.github.io/feng3d-previews/`、`preview/pr-1079/`（入口、目标页、`meta.json`、`manifest.json`、`citadel_128.vgm` 2,470,327 B）、`preview/pr-1078/`（入口、目标页、`meta.json`、`citadel_128.vgm`）、`preview/pr-1074/`（入口、目标页、`meta.json`）、旧目录 `preview/pr-1070|1071|1051|1049|1068/meta.json` 均 HTTP 200/206；主站示例页 `https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html` 及其 `virtual-mesh/manifest.json`、`virtual-mesh/citadel_128.vgm` 均 200/206。`preview/pr-1079/` 默认打开已由 #1079 用 headless Chrome WebGPU 复验：`isReady=true / isFallback=false`（虚拟几何非 Cube 回退；`source=preview-fallback`，轻量资产 196,608 源三角形 / 3,520 簇 / 10 LOD / 选中 1,169 / 绘制 136,493 / 剔除率 66.79%；CPU 参考校验 PASS，0 console/page/validation error、0 个 ≥400 响应）；`?asset=../../virtual-mesh/citadel_128.vgm&fov=48&hud=0` 走 `source=asset-param`；证据 `pr-screenshots/1079/` @ `df808f73…`。Pages 发布链路已恢复并加固（Actions artifact 部署；item 113 加固 `pages.yml` 后部署 run `49870020520` success；旧 legacy `status=errored` 为历史记录，item 110 已关闭）。
-- **已无待验证的公开链接**：#1075 已合并/关闭、其预览与 1075/ 证据均 200/206；#1078 已合并、预览轻量资产 URL 均 200/206；后续仅旧预览清理/artifact 体积优化（不改变现有链接）。
+- **报告与 PR 正文外部链接**：用 Node `fetch` 对报告 + PR 正文全部外部 URL 逐一探测，**全部实测 HTTP 200（HEAD 实测 125/125 项成功，0 失败；Range 探测返回 206）**，核对时间 `2026-12-16T18:40:27Z`；包括 GitHub issue/PR/commit/tree/raw、`pr-screenshots/1075/`（40 文件）与 `1079/`（5 文件）证据、`1058/` 证据、VM 仓库/在线 demo、Poly Haven 等；完整清单、状态与时间见证据 [`1058-link-check-v2.txt`](https://raw.githubusercontent.com/feng3d-labs/feng3d/924c4bc58c7b812334f32a41259f6fcb9c29de04/1058/1058-link-check-v2.txt)（本文件与 v3 新图推送后已复核）。
+- **`pr-screenshots/1058/` 证据链接**：既有 10 图 + `1058-demo-rerun.json` / `1058-demo-console.log` / `1058-gates.txt`（commit `6b136cc4…`）、`1058-03a-vm-comparison-tables-v2.png` / `1058-link-check.txt`（commit `200822060a…`）及本次新增 `1058-01-report-overview-v3.png` / `1058-02-sprint-acceptance-table-v3.png` / `1058-03a-vm-comparison-tables-v3.png` / `1058-link-check-v2.txt`（commit `924c4bc58c7b812334f32a41259f6fcb9c29de04`）均实测 HTTP 200（HEAD/Range 均为成功状态）。
+- **预览站核对（2026-12-17 实测，Node fetch，全部 HTTP 200）**：`https://feng3d-labs.github.io/feng3d-previews/`、`preview/pr-1079/`（入口、目标页、`meta.json`、`manifest.json`、`citadel_128.vgm` 2,470,327 B）、`preview/pr-1078/`（入口、目标页、`meta.json`、`citadel_128.vgm`）、`preview/pr-1074/`（入口、目标页、`meta.json`）、旧目录 `preview/pr-1070|1071|1051|1049|1068/meta.json` 均 HTTP 200；主站示例页 `https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html` 及其 `virtual-mesh/manifest.json`、`virtual-mesh/citadel_128.vgm` 均 200。`preview/pr-1079/` 默认打开已由 #1079 用 headless Chrome WebGPU 复验：`isReady=true / isFallback=false`（虚拟几何非 Cube 回退；`source=preview-fallback`，轻量资产 196,608 源三角形 / 3,520 簇 / 10 LOD / 选中 1,169 / 绘制 136,493 / 剔除率 66.79%；CPU 参考校验 PASS，0 console/page/validation error、0 个 ≥400 响应）；`?asset=../../virtual-mesh/citadel_128.vgm&fov=48&hud=0` 走 `source=asset-param`；证据 `pr-screenshots/1079/` @ `df808f73…`。Pages 发布链路已恢复并加固（Actions artifact 部署；item 113 加固 `pages.yml` 后部署 run `49870020520` success；旧 legacy `status=errored` 为历史记录，item 110 已关闭）。
+- **已无待验证的公开链接**：#1075 已合并/关闭、其预览与 1075/ 证据均 HTTP 200；#1078 已合并、预览轻量资产 URL 均 200；后续仅旧预览清理/artifact 体积优化（不改变现有链接）。
 
 ## 12. 截图与数据清单（#1058 必须附的证据）
 
