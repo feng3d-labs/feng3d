@@ -1,0 +1,181 @@
+browser 159.0.8154.60
+vmProvenance {"mode":"online","baseUrl":"https://webgpu-virtual-mesh.neuralcolumn.com","catalogSha256":"398ba8a4d4cd54d196f43b9d8d6f1877abe1ea3fdedd99ca7fdfdf8e6b27536c","bundleUrl":"https://webgpu-virtual-mesh.neuralcolumn.com/assets/index-BmSHYBL8.js","bundleSha256":"bef76f54367a91fbf141ea28c354dd670baf6c609a36739c802c0c5bbbbfd3c6"}
+VM __vgmBench ready
+CHECK vm.__vgmBench.api: PASS - {"loadAsset":true,"setCamera":true,"streamUntilConverged":true,"getTelemetry":true,"getValidationErrors":true}
+vmEnv {"adapterVendor":"nvidia","adapterArch":"ampere","hasTimestampQuery":true,"canvas":{"width":1440,"height":840},"viewport":{"width":1440,"height":840,"dpr":1},"userAgent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36","hardwareConcurrency":16,"settings":{"errorThresholdPx":1,"memoryBudgetMB":24,"visMode":0,"enableFrustumCulling":true,"enableBackfaceCulling":true,"enableOcclusionCulling":true,"enablePrefetchFrustum":true,"freezeLodCamera":false,"netSim":{"delayMs":0,"kbps":0}},"pageTitle":"webgpu-virtual-mesh — Virtualized Geometry for WebGPU","benchApiKeys":["renderer","catalog","presets","loadAsset","setCamera","setCanyonBookmark","setSceneBookmark","setCanyonLookAt","setSceneLookAt","triggerFreezeAndFlyUp","setVisMode","setSettings","resetPoolToRoot","stepFrame","streamUntilConverged","measureSteadyState","captureFrame","releaseReference","getTelemetry","getValidationErrors"],"benchApiHas":{"loadAsset":true,"setCamera":true,"streamUntilConverged":true,"getTelemetry":true,"getValidationErrors":true}}
+[vm] loadAsset basalt_citadel
+[vm] basalt_citadel citadel_overview: converged=true in 59586ms rounds=26 visibleTris=615520 clusters=5681 validationErrors=0
+CHECK vm.citadel_overview.converged: PASS - elapsed=59586ms rounds=26 fallback=0
+CHECK vm.citadel_overview.no-fallback: PASS - fallbackClusters=0 requestedPages=0 memoryBudgetMB=24
+CHECK vm.citadel_overview.validation-errors: PASS - errors=0
+CHECK vm.citadel_overview.canvas: PASS - {"width":1440,"height":840,"dpr":1}
+[vm] screenshot citadel_overview hud: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":692490,"nonBackgroundRatio":0.5725,"brightRatio":0.2551,"avgRgbSum":43.64}
+[vm] screenshot citadel_overview clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":624054,"nonBackgroundRatio":0.5159,"brightRatio":0.2137,"avgRgbSum":36.55}
+CHECK vm.citadel_overview.non-blank: PASS - nonBackgroundRatio=0.5159
+[vm] basalt_citadel citadel_spire_closeup: converged=true in 6010ms rounds=3 visibleTris=206274 clusters=1810 validationErrors=0
+CHECK vm.citadel_spire_closeup.converged: PASS - elapsed=6010ms rounds=3 fallback=0
+CHECK vm.citadel_spire_closeup.no-fallback: PASS - fallbackClusters=0 requestedPages=0 memoryBudgetMB=24
+CHECK vm.citadel_spire_closeup.validation-errors: PASS - errors=0
+CHECK vm.citadel_spire_closeup.canvas: PASS - {"width":1440,"height":840,"dpr":1}
+[vm] screenshot citadel_spire_closeup clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":888628,"nonBackgroundRatio":0.7346,"brightRatio":0.6587,"avgRgbSum":80.36}
+CHECK vm.citadel_spire_closeup.non-blank: PASS - nonBackgroundRatio=0.7346
+[vm] basalt_citadel citadel_terrace_grazing: converged=true in 8661ms rounds=4 visibleTris=237958 clusters=2020 validationErrors=0
+CHECK vm.citadel_terrace_grazing.converged: PASS - elapsed=8661ms rounds=4 fallback=0
+CHECK vm.citadel_terrace_grazing.no-fallback: PASS - fallbackClusters=0 requestedPages=0 memoryBudgetMB=24
+CHECK vm.citadel_terrace_grazing.validation-errors: PASS - errors=0
+CHECK vm.citadel_terrace_grazing.canvas: PASS - {"width":1440,"height":840,"dpr":1}
+[vm] screenshot citadel_terrace_grazing clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":1130581,"nonBackgroundRatio":0.9347,"brightRatio":0.7931,"avgRgbSum":94.7}
+CHECK vm.citadel_terrace_grazing.non-blank: PASS - nonBackgroundRatio=0.9347
+[vm] basalt_citadel citadel_micro_relief: converged=true in 17335ms rounds=8 visibleTris=443813 clusters=3755 validationErrors=0
+CHECK vm.citadel_micro_relief.converged: PASS - elapsed=17335ms rounds=8 fallback=0
+CHECK vm.citadel_micro_relief.no-fallback: PASS - fallbackClusters=0 requestedPages=0 memoryBudgetMB=24
+CHECK vm.citadel_micro_relief.validation-errors: PASS - errors=0
+CHECK vm.citadel_micro_relief.canvas: PASS - {"width":1440,"height":840,"dpr":1}
+[vm] screenshot citadel_micro_relief clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":1042645,"nonBackgroundRatio":0.862,"brightRatio":0.5386,"avgRgbSum":64.76}
+CHECK vm.citadel_micro_relief.non-blank: PASS - nonBackgroundRatio=0.862
+[vm] loadAsset obsidian_reliquary
+[vm] obsidian_reliquary reliquary_overview: converged=true in 57774ms rounds=25 visibleTris=771689 clusters=6947 validationErrors=0
+CHECK vm.reliquary_overview.converged: PASS - elapsed=57774ms rounds=25 fallback=0
+CHECK vm.reliquary_overview.no-fallback: PASS - fallbackClusters=0 requestedPages=0 memoryBudgetMB=24
+CHECK vm.reliquary_overview.validation-errors: PASS - errors=0
+CHECK vm.reliquary_overview.canvas: PASS - {"width":1440,"height":840,"dpr":1}
+[vm] screenshot reliquary_overview hud: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":714066,"nonBackgroundRatio":0.5903,"brightRatio":0.3319,"avgRgbSum":49.42}
+[vm] screenshot reliquary_overview clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":637404,"nonBackgroundRatio":0.527,"brightRatio":0.2979,"avgRgbSum":43.1}
+CHECK vm.reliquary_overview.non-blank: PASS - nonBackgroundRatio=0.527
+[vm] obsidian_reliquary reliquary_archway_occlusion: converged=true in 6710ms rounds=3 visibleTris=378424 clusters=3259 validationErrors=0
+CHECK vm.reliquary_archway_occlusion.converged: PASS - elapsed=6710ms rounds=3 fallback=0
+CHECK vm.reliquary_archway_occlusion.no-fallback: PASS - fallbackClusters=0 requestedPages=0 memoryBudgetMB=24
+CHECK vm.reliquary_archway_occlusion.validation-errors: PASS - errors=0
+CHECK vm.reliquary_archway_occlusion.canvas: PASS - {"width":1440,"height":840,"dpr":1}
+[vm] screenshot reliquary_archway_occlusion clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":819851,"nonBackgroundRatio":0.6778,"brightRatio":0.567,"avgRgbSum":67.31}
+CHECK vm.reliquary_archway_occlusion.non-blank: PASS - nonBackgroundRatio=0.6778
+[vm] capture done
+[feng3d] goto cold http://127.0.0.1:3517/src/renderer/VirtualMeshMetricsDemo.html?asset=/virtual-mesh/citadel_512.vgm&fov=48
+[feng3d] citadel_512.vgm cold load {"bytes":38639096,"sha256":"96b1792e87b0a7821750acc57299ccb4767e79d36b8528fb804bae3d5b11f4e2","sourceTriangles":3145728,"totalClusters":56572,"totalPages":2978,"maxLodLevel":13,"fetchMs":86.5,"decodeMs":1121.3,"unpackMs":304.3,"pipelineTotalMs":1782.1,"initToFirstFrameMs":1943.7}
+CHECK feng3d.citadel_512.vgm.asset-sha256: PASS - loadStats=96b1792e87b0a7821750acc57299ccb4767e79d36b8528fb804bae3d5b11f4e2 file=96b1792e87b0a7821750acc57299ccb4767e79d36b8528fb804bae3d5b11f4e2
+CHECK feng3d.citadel_512.vgm.canvas: PASS - {"width":1440,"height":840,"clientWidth":1440,"clientHeight":840,"dpr":1}
+[feng3d] citadel_512.vgm citadel_overview: fov=48 eyeDelta=0 selectedClusters=11130 visibleTriangles=1199128 cullRate=0.8033
+CHECK feng3d.citadel_overview.camera: PASS - fov=48 eyeDelta=0 pos=7.5192,4.4836,8.5731
+CHECK feng3d.citadel_overview.verify: PASS - gpu=11130 cpu=11130 missing=0 extra=0 conflicts=0
+[feng3d] run citadel_overview #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.5,"cpuP50":2.5,"cpuP95":7.2,"gpuP50":1.278,"gpuP95":5.195,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_overview.run1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_overview.run1.gpu-timestamp: PASS - samples=300 p50=1.278 p95=5.195 ms
+[feng3d] run citadel_overview #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.9,"cpuP50":0.8,"cpuP95":2.8,"gpuP50":1.935,"gpuP95":4.715,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_overview.run2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_overview.run2.gpu-timestamp: PASS - samples=300 p50=1.935 p95=4.715 ms
+[feng3d] run citadel_overview #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.1,"cpuP50":0.8,"cpuP95":2.7,"gpuP50":1.826,"gpuP95":2.911,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_overview.run3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_overview.run3.gpu-timestamp: PASS - samples=300 p50=1.826 p95=2.911 ms
+[feng3d] screenshot citadel_overview hud: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":371675,"nonBackgroundRatio":0.3073,"brightRatio":0.1655,"avgRgbSum":32.19}
+[feng3d] screenshot citadel_overview clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":263936,"nonBackgroundRatio":0.2182,"brightRatio":0.1001,"avgRgbSum":21.15}
+CHECK feng3d.citadel_overview.non-blank: PASS - nonBackgroundRatio=0.2182
+[feng3d] citadel_512.vgm citadel_spire_closeup: fov=48 eyeDelta=0 selectedClusters=6992 visibleTriangles=808709 cullRate=0.8764
+CHECK feng3d.citadel_spire_closeup.camera: PASS - fov=48 eyeDelta=0 pos=2.4067,4.832,3.6734
+CHECK feng3d.citadel_spire_closeup.verify: PASS - gpu=6992 cpu=6992 missing=0 extra=0 conflicts=0
+[feng3d] run citadel_spire_closeup #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17,"cpuP50":0.7,"cpuP95":2.4,"gpuP50":1.789,"gpuP95":3.742,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_spire_closeup.run1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_spire_closeup.run1.gpu-timestamp: PASS - samples=300 p50=1.789 p95=3.742 ms
+[feng3d] run citadel_spire_closeup #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":16.8,"cpuP50":0.7,"cpuP95":2.1,"gpuP50":1.817,"gpuP95":3.794,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_spire_closeup.run2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_spire_closeup.run2.gpu-timestamp: PASS - samples=300 p50=1.817 p95=3.794 ms
+[feng3d] run citadel_spire_closeup #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.2,"cpuP50":0.7,"cpuP95":2.4,"gpuP50":1.807,"gpuP95":3.742,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_spire_closeup.run3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_spire_closeup.run3.gpu-timestamp: PASS - samples=300 p50=1.807 p95=3.742 ms
+[feng3d] screenshot citadel_spire_closeup clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":803314,"nonBackgroundRatio":0.6641,"brightRatio":0.4136,"avgRgbSum":49.47}
+CHECK feng3d.citadel_spire_closeup.non-blank: PASS - nonBackgroundRatio=0.6641
+[feng3d] citadel_512.vgm citadel_terrace_grazing: fov=48 eyeDelta=0 selectedClusters=9564 visibleTriangles=1098093 cullRate=0.8309
+CHECK feng3d.citadel_terrace_grazing.camera: PASS - fov=48 eyeDelta=0 pos=4.5225,2.3878,-2.9503
+CHECK feng3d.citadel_terrace_grazing.verify: PASS - gpu=9564 cpu=9564 missing=0 extra=0 conflicts=0
+[feng3d] run citadel_terrace_grazing #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17,"cpuP50":0.7,"cpuP95":2.3,"gpuP50":1.991,"gpuP95":4.273,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_terrace_grazing.run1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_terrace_grazing.run1.gpu-timestamp: PASS - samples=300 p50=1.991 p95=4.273 ms
+[feng3d] run citadel_terrace_grazing #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.2,"cpuP50":0.7,"cpuP95":2.5,"gpuP50":1.984,"gpuP95":4.266,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_terrace_grazing.run2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_terrace_grazing.run2.gpu-timestamp: PASS - samples=300 p50=1.984 p95=4.266 ms
+[feng3d] run citadel_terrace_grazing #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.4,"cpuP50":1.6,"cpuP95":5.4,"gpuP50":1.792,"gpuP95":4.288,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_terrace_grazing.run3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_terrace_grazing.run3.gpu-timestamp: PASS - samples=300 p50=1.792 p95=4.288 ms
+[feng3d] screenshot citadel_terrace_grazing clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":1128976,"nonBackgroundRatio":0.9333,"brightRatio":0.4484,"avgRgbSum":61.75}
+CHECK feng3d.citadel_terrace_grazing.non-blank: PASS - nonBackgroundRatio=0.9333
+[feng3d] citadel_512.vgm citadel_micro_relief: fov=48 eyeDelta=0 selectedClusters=12165 visibleTriangles=1400738 cullRate=0.785
+CHECK feng3d.citadel_micro_relief.camera: PASS - fov=48 eyeDelta=0 pos=-3.9078,1.6443,3.8263
+CHECK feng3d.citadel_micro_relief.verify: PASS - gpu=12165 cpu=12165 missing=0 extra=0 conflicts=0
+[feng3d] run citadel_micro_relief #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.3,"cpuP50":1.9,"cpuP95":5.4,"gpuP50":1.984,"gpuP95":3.225,"gpuSamples":299,"gpuAvailable":true}
+CHECK feng3d.citadel_micro_relief.run1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_micro_relief.run1.gpu-timestamp: PASS - samples=299 p50=1.984 p95=3.225 ms
+[feng3d] run citadel_micro_relief #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.5,"cpuP50":1.8,"cpuP95":5.4,"gpuP50":1.989,"gpuP95":4.804,"gpuSamples":297,"gpuAvailable":true}
+CHECK feng3d.citadel_micro_relief.run2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_micro_relief.run2.gpu-timestamp: PASS - samples=297 p50=1.989 p95=4.804 ms
+[feng3d] run citadel_micro_relief #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":33.3,"cpuP50":1.8,"cpuP95":5.5,"gpuP50":1.501,"gpuP95":4.828,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.citadel_micro_relief.run3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.citadel_micro_relief.run3.gpu-timestamp: PASS - samples=300 p50=1.501 p95=4.828 ms
+[feng3d] screenshot citadel_micro_relief clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":1045961,"nonBackgroundRatio":0.8647,"brightRatio":0.331,"avgRgbSum":52.58}
+CHECK feng3d.citadel_micro_relief.non-blank: PASS - nonBackgroundRatio=0.8647
+CHECK feng3d.citadel_512.vgm.console-clean: PASS - console=0 page=0 validation=0
+[feng3d] citadel_512.vgm warm load {"fillFetchMs":80.6,"fillPutMs":119.2,"warmFetchMs":28.8,"warmHit":true,"warmPipelineTotalMs":1697}
+CHECK feng3d.citadel_512.vgm.warm-cache: PASS - hit=true fetchMs=28.8 putMs=119.2
+[feng3d] goto cold http://127.0.0.1:3517/src/renderer/VirtualMeshMetricsDemo.html?asset=/virtual-mesh/reliquary_1536.vgm&fov=48
+[feng3d] reliquary_1536.vgm cold load {"bytes":29507111,"sha256":"78af6f43d86fb757f5d48531fe263cf3032ae81ae40bf9d79f9d195d78176be8","sourceTriangles":2359296,"totalClusters":42727,"totalPages":2269,"maxLodLevel":12,"fetchMs":63.4,"decodeMs":855.2,"unpackMs":231.7,"pipelineTotalMs":1361.1,"initToFirstFrameMs":1507.3}
+CHECK feng3d.reliquary_1536.vgm.asset-sha256: PASS - loadStats=78af6f43d86fb757f5d48531fe263cf3032ae81ae40bf9d79f9d195d78176be8 file=78af6f43d86fb757f5d48531fe263cf3032ae81ae40bf9d79f9d195d78176be8
+CHECK feng3d.reliquary_1536.vgm.canvas: PASS - {"width":1440,"height":840,"clientWidth":1440,"clientHeight":840,"dpr":1}
+[feng3d] reliquary_1536.vgm reliquary_overview: fov=48 eyeDelta=0 selectedClusters=12090 visibleTriangles=1339560 cullRate=0.717
+CHECK feng3d.reliquary_overview.camera: PASS - fov=48 eyeDelta=0 pos=5.6297,5.0819,7.4055
+CHECK feng3d.reliquary_overview.verify: PASS - gpu=12090 cpu=12090 missing=0 extra=0 conflicts=0
+[feng3d] run reliquary_overview #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.3,"cpuP50":2.4,"cpuP95":7.2,"gpuP50":1.455,"gpuP95":4.297,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.reliquary_overview.run1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.reliquary_overview.run1.gpu-timestamp: PASS - samples=300 p50=1.455 p95=4.297 ms
+[feng3d] run reliquary_overview #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.3,"cpuP50":1.9,"cpuP95":5.8,"gpuP50":2.093,"gpuP95":4.328,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.reliquary_overview.run2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.reliquary_overview.run2.gpu-timestamp: PASS - samples=300 p50=2.093 p95=4.328 ms
+[feng3d] run reliquary_overview #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.4,"cpuP50":1.9,"cpuP95":7.2,"gpuP50":1.285,"gpuP95":4.396,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.reliquary_overview.run3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.reliquary_overview.run3.gpu-timestamp: PASS - samples=300 p50=1.285 p95=4.396 ms
+[feng3d] screenshot reliquary_overview hud: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":476312,"nonBackgroundRatio":0.3938,"brightRatio":0.2431,"avgRgbSum":41.59}
+[feng3d] screenshot reliquary_overview clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":380588,"nonBackgroundRatio":0.3146,"brightRatio":0.243,"avgRgbSum":36.49}
+CHECK feng3d.reliquary_overview.non-blank: PASS - nonBackgroundRatio=0.3146
+[feng3d] reliquary_1536.vgm reliquary_archway_occlusion: fov=48 eyeDelta=0 selectedClusters=14577 visibleTriangles=1674901 cullRate=0.6588
+CHECK feng3d.reliquary_archway_occlusion.camera: PASS - fov=48 eyeDelta=0 pos=7.2932,0.8859,0.8853
+CHECK feng3d.reliquary_archway_occlusion.verify: PASS - gpu=14577 cpu=14577 missing=0 extra=0 conflicts=0
+[feng3d] run reliquary_archway_occlusion #1: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.2,"cpuP50":1.9,"cpuP95":5.2,"gpuP50":2.447,"gpuP95":3.968,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.reliquary_archway_occlusion.run1.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.reliquary_archway_occlusion.run1.gpu-timestamp: PASS - samples=300 p50=2.447 p95=3.968 ms
+[feng3d] run reliquary_archway_occlusion #2: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.4,"cpuP50":1.6,"cpuP95":4.4,"gpuP50":2.442,"gpuP95":3.99,"gpuSamples":300,"gpuAvailable":true}
+CHECK feng3d.reliquary_archway_occlusion.run2.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.reliquary_archway_occlusion.run2.gpu-timestamp: PASS - samples=300 p50=2.442 p95=3.99 ms
+[feng3d] run reliquary_archway_occlusion #3: {"renderedWarmup":62,"renderedSample":300,"submitDelta":300,"rafP50":16.7,"rafP95":17.3,"cpuP50":1.8,"cpuP95":5.4,"gpuP50":2.31,"gpuP95":3.955,"gpuSamples":299,"gpuAvailable":true}
+CHECK feng3d.reliquary_archway_occlusion.run3.rendered: PASS - rendered=300/300 submitDelta=300 warmupRendered=62/60
+CHECK feng3d.reliquary_archway_occlusion.run3.gpu-timestamp: PASS - samples=299 p50=2.31 p95=3.955 ms
+[feng3d] screenshot reliquary_archway_occlusion clean: {"width":1440,"height":840,"pixels":1209600,"nonBackgroundPixels":741443,"nonBackgroundRatio":0.613,"brightRatio":0.3161,"avgRgbSum":45.3}
+CHECK feng3d.reliquary_archway_occlusion.non-blank: PASS - nonBackgroundRatio=0.613
+CHECK feng3d.reliquary_1536.vgm.console-clean: PASS - console=0 page=0 validation=0
+[feng3d] reliquary_1536.vgm warm load {"fillFetchMs":68.4,"fillPutMs":97.3,"warmFetchMs":22.5,"warmHit":true,"warmPipelineTotalMs":1410.2}
+CHECK feng3d.reliquary_1536.vgm.warm-cache: PASS - hit=true fetchMs=22.5 putMs=97.3
+CHECK env.not-software-rendering: PASS - 硬件/真实 GPU：feng3d=nvidia / ampere /  /  / VM=nvidia ampere
+CHECK env.same-browser: PASS - 同一 Chrome 实例 159.0.8154.60 · 同一 context 1440×840 DPR=1 · headless=true
+CHECK asset.basalt_citadel.exact-source: PASS - tris=3145728/3145728 verts=1572866/1572866 maxLod=13/13 aabbDiff=0
+CHECK asset.basalt_citadel.minor-build-diff: PASS - clusters=0.0354% pages=-0.5037% rawVgmBytes=-0.0353%（目标 ≤0.5%，如实记录实测值）
+[asset] basalt_citadel ↔ citadel_512.vgm {"sourceTriangleCount":0,"sourceVertexCount":0,"totalDagTriangles":0.0004,"totalClusters":0.0354,"totalPages":-0.5037,"maxLodLevel":0,"maxPageBytes":0,"aabbMinMaxAbsDiff":0,"aabbMaxMaxAbsDiff":0,"rawVgmBytes":-0.0353,"rawVgmBytesAbs":-13632}
+CHECK asset.obsidian_reliquary.exact-source: PASS - tris=2359296/2359296 verts=1179648/1179648 maxLod=12/12 aabbDiff=0
+CHECK asset.obsidian_reliquary.minor-build-diff: PASS - clusters=0% pages=0% rawVgmBytes=0%（目标 ≤0.5%，如实记录实测值）
+[asset] obsidian_reliquary ↔ reliquary_1536.vgm {"sourceTriangleCount":0,"sourceVertexCount":0,"totalDagTriangles":0,"totalClusters":0,"totalPages":0,"maxLodLevel":0,"maxPageBytes":0,"aabbMinMaxAbsDiff":0,"aabbMaxMaxAbsDiff":0,"rawVgmBytes":0,"rawVgmBytesAbs":0}
+CHECK pose.citadel_overview.same-camera: PASS - vmFov=48 fgFov=48 vmEyeDelta=0.00005 fgEyeDelta=0
+[sbs] citadel_overview: {"vmNonBg":0.5159,"fgNonBg":0.2182,"size":[1440,840,1440,840]}
+CHECK sbs.citadel_overview.size: PASS - 1440×840 + 1440×840 → 2884×840
+CHECK pose.citadel_spire_closeup.same-camera: PASS - vmFov=48 fgFov=48 vmEyeDelta=0.00004 fgEyeDelta=0
+[sbs] citadel_spire_closeup: {"vmNonBg":0.7346,"fgNonBg":0.6641,"size":[1440,840,1440,840]}
+CHECK sbs.citadel_spire_closeup.size: PASS - 1440×840 + 1440×840 → 2884×840
+CHECK pose.citadel_terrace_grazing.same-camera: PASS - vmFov=48 fgFov=48 vmEyeDelta=0.00003 fgEyeDelta=0
+[sbs] citadel_terrace_grazing: {"vmNonBg":0.9347,"fgNonBg":0.9333,"size":[1440,840,1440,840]}
+CHECK sbs.citadel_terrace_grazing.size: PASS - 1440×840 + 1440×840 → 2884×840
+CHECK pose.citadel_micro_relief.same-camera: PASS - vmFov=48 fgFov=48 vmEyeDelta=0.00004 fgEyeDelta=0
+[sbs] citadel_micro_relief: {"vmNonBg":0.862,"fgNonBg":0.8647,"size":[1440,840,1440,840]}
+CHECK sbs.citadel_micro_relief.size: PASS - 1440×840 + 1440×840 → 2884×840
+CHECK pose.reliquary_overview.same-camera: PASS - vmFov=48 fgFov=48 vmEyeDelta=0.00003 fgEyeDelta=0
+[sbs] reliquary_overview: {"vmNonBg":0.527,"fgNonBg":0.3146,"size":[1440,840,1440,840]}
+CHECK sbs.reliquary_overview.size: PASS - 1440×840 + 1440×840 → 2884×840
+CHECK pose.reliquary_archway_occlusion.same-camera: PASS - vmFov=48 fgFov=48 vmEyeDelta=0.00005 fgEyeDelta=0
+[sbs] reliquary_archway_occlusion: {"vmNonBg":0.6778,"fgNonBg":0.613,"size":[1440,840,1440,840]}
+CHECK sbs.reliquary_archway_occlusion.size: PASS - 1440×840 + 1440×840 → 2884×840
+RESULT: PASS (111/111 checks)
+JSON: docs/benchmarks/1075-same-asset-metrics.json
+CSV: docs/benchmarks/1075-same-asset-metrics.csv · samples: docs/benchmarks/1075-same-asset-metrics-samples.csv (7200 rows)

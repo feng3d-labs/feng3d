@@ -1,0 +1,31 @@
+[vm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-citadel_512.vgm] debug: [vite] connecting...
+[feng3d-citadel_512.vgm] log: === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[feng3d-citadel_512.vgm] debug: [vite] connected.
+[feng3d-citadel_512.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-citadel_512.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-citadel_512.vgm] debug: [vite] connecting...
+[feng3d-warm-citadel_512.vgm] log: === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[feng3d-warm-citadel_512.vgm] debug: [vite] connected.
+[feng3d-warm-citadel_512.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-citadel_512.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-citadel_512.vgm] debug: [vite] connecting...
+[feng3d-warm-citadel_512.vgm] log: === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[feng3d-warm-citadel_512.vgm] debug: [vite] connected.
+[feng3d-warm-citadel_512.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-citadel_512.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-reliquary_1536.vgm] debug: [vite] connecting...
+[feng3d-reliquary_1536.vgm] log: === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[feng3d-reliquary_1536.vgm] debug: [vite] connected.
+[feng3d-reliquary_1536.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-reliquary_1536.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-reliquary_1536.vgm] debug: [vite] connecting...
+[feng3d-warm-reliquary_1536.vgm] log: === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[feng3d-warm-reliquary_1536.vgm] debug: [vite] connected.
+[feng3d-warm-reliquary_1536.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-reliquary_1536.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-reliquary_1536.vgm] debug: [vite] connecting...
+[feng3d-warm-reliquary_1536.vgm] log: === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[feng3d-warm-reliquary_1536.vgm] debug: [vite] connected.
+[feng3d-warm-reliquary_1536.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[feng3d-warm-reliquary_1536.vgm] warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
