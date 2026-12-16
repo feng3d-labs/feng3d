@@ -362,6 +362,7 @@ headless Chrome 场景验证（dev 3017 + 模拟预览子路径 3018）：
   - ?asset=/virtual-mesh/__missing__.vgm（dev）与 ?asset=../../virtual-mesh/citadel_1024.vgm（模拟预览子路径）：404 后回退预览资产（非 Cube 回退），提示含失败原因与轻量资产说明
   - 拦截全部 .vgm（模拟预览轻量资产也失败）：isFallback=true，回退 CubeGeometry 现有网格路径并显示明确 banner；?no-webgpu=1 走 WebGPU 不可用提示回退
   - 本地临时放置完整 citadel_1024.vgm（测后删除）：manifest 列出 citadel_1024.vgm + citadel_128.vgm；默认与 ?asset=../../virtual-mesh/citadel_1024.vgm 均加载完整资产（154,191,370 B，sha256 a3c73822…ddd746，源三角形 12,582,912，选中簇 21,106，绘制三角形 2,209,710，剔除率 90.68%，CPU 校验 PASS，console/page/validation error 0）
+PR #1078 CI（提交 fe68d5e75）：质量门禁 pass（4m26s）/ 编辑器 lint+类型 pass（47s）/ 编辑器浏览器 e2e pass（3m47s）/ 版本号与部署门禁 pass（35s）/ 组装站点 pass（50s）/ PR 预览 skipped（Draft 且无 preview 标签，符合 #1069）
 ```
 
 ## 10. 许可合规与 M2 映射
