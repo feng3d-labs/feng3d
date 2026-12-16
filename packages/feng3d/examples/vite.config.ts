@@ -206,6 +206,53 @@ function examplesManifestPlugin(): Plugin
     };
 }
 
+/** 虚拟几何资产清单（示例页据此选择完整资产或预览轻量资产，避免对缺失的完整资产发起 404 探测） */
+const VIRTUAL_MESH_MANIFEST_PATH = 'virtual-mesh/manifest.json';
+
+/**
+ * 生成并分发虚拟几何资产清单 `virtual-mesh/manifest.json`。
+ *
+ * 扫描 `resources/virtual-mesh/*.vgm`：dev 下每次请求重新扫描（本地放入 `citadel_1024.vgm` 后刷新即可），
+ * build 时把扫描结果写入产物（PR 预览/Pages 只含入库的 `citadel_128.vgm`，示例页直接加载预览资产、零 404 探测）。
+ */
+function virtualMeshAssetManifestPlugin(): Plugin
+{
+    const assetsDir = resolve(__dirname, 'resources', 'virtual-mesh');
+
+    const buildManifest = (): string =>
+    {
+        const assets = existsSync(assetsDir)
+            ? readdirSync(assetsDir).filter((name) => name.endsWith('.vgm')).sort()
+            : [];
+
+        return `${JSON.stringify({ version: 1, assets }, null, 2)}\n`;
+    };
+
+    return {
+        name: 'virtual-mesh-asset-manifest',
+        configureServer(server)
+        {
+            server.middlewares.use((req, res, next) =>
+            {
+                if ((req.url ?? '').split('?')[0] !== `/${VIRTUAL_MESH_MANIFEST_PATH}`)
+                {
+                    next();
+
+                    return;
+                }
+
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.setHeader('Cache-Control', 'no-store');
+                res.end(buildManifest());
+            });
+        },
+        generateBundle()
+        {
+            this.emitFile({ type: 'asset', fileName: VIRTUAL_MESH_MANIFEST_PATH, source: buildManifest() });
+        },
+    };
+}
+
 /** 把着色器文件（*.glsl / *.wgsl / ...）转成 `export default \`...\`` 模块 */
 function shaderToString(): Plugin
 {
@@ -290,6 +337,7 @@ export default defineConfig({
         feng3dSourceResolve(),
         shaderToString(),
         examplesManifestPlugin(),
+        virtualMeshAssetManifestPlugin(),
         errorLoggerPlugin(),
     ],
     worker: {

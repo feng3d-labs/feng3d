@@ -1,20 +1,30 @@
 /**
  * 虚拟几何示例页与量化指标（M1 #1056 原型）。
  *
- * - 资产：`.vgm` v3（离线管线 #1053 生成；默认 `/virtual-mesh/citadel_1024.vgm`，
- *   12,582,912 源三角形 / 226,443 簇 / 16 LOD / 11,708 页；大资产不入库，按
- *   `docs/virtual-mesh-benchmarks.md` 生成并放入 `packages/feng3d/examples/resources/virtual-mesh/`）。
+ * - 资产加载顺序（#1076）：`?asset=<url>`（同源校验） → 默认 `/virtual-mesh/citadel_1024.vgm`
+ *   （10M+ 完整资产：12,582,912 源三角形 / 226,443 簇 / 16 LOD / 11,708 页；大资产不入库，按
+ *   `docs/virtual-mesh-benchmarks.md` 生成并放入 `packages/feng3d/examples/resources/virtual-mesh/`，存在时用）
+ *   → 缺失时自动回退到随仓库发布的轻量预览资产 `/virtual-mesh/citadel_128.vgm`
+ *   （#1053 离线管线 `--preset citadel --res 128`：2.36 MiB / 196,608 源三角形 / 3,520 簇 /
+ *   10 LOD / 200 页，sha256 7c937be1…e12646），并在状态/HUD 提示「在线预览使用轻量资产；完整 10M+ 请
+ *   放置 citadel_1024.vgm 或用 ?asset=」。Vite 插件生成的 `/virtual-mesh/manifest.json` 列出可用 `.vgm`：
+ *   在线预览/静态站清单只含 citadel_128.vgm 时直接加载预览资产（默认零 404 探测）；清单不可用/本地存在
+ *   citadel_1024.vgm 时按完整→预览顺序探测且 404/失败自动回退。资产 URL 从示例页相对解析（向上两级
+ *   `../../virtual-mesh/`），在 `/preview/engine/` 等子路径部署下同样有效；`?asset=` 仅接受同源 http(s)
+ *   地址或按示例页解析的相对路径。
  * - 渲染：复用 #1055 已合并的 `@feng3d/virtual-mesh` 运行时（不重做渲染器）：
  *   `View.passes = ['VirtualMeshCull', 'main', 'VirtualMeshShade']`（compute 选层/剔除 → 清屏/静态基线
  *   → 4 桶 `drawIndexedIndirect`）。
  * - 示例页能力：Orbit 相机控制 + 3 个固定视角书签（A 全貌 / B 近景细簇 / C 远景粗簇，参数可记录）；
+ *   同相机对齐参数（`?fov=<度>` 与 `__vmMetrics.setFov()`，默认 50；`?hud=0` 隐藏覆盖层）；
  *   调试开关（簇/LOD 统计显示、调试视图 着色/簇色/LOD 色/线框/法线/腔体、视锥/背面剔除、误差阈值 τ、
  *   虚拟几何 ↔ 静态网格基线、连续渲染）；HUD 显示帧时（rAF p50/p95/FPS、GPU timestamp p50/p95、
  *   主线程 CPU 帧时）、显存分项（页池容量/占用、GPUBuffer、纹理、资产 MB、B/源三角形）、
  *   加载分项（fetch/parse/decode/unpack/baseline/hash/upload/合计 + ResourceTiming 缓存提示）、
  *   簇/LOD 统计（源三角形/簇/选中簇/绘制三角形/剔除率/桶/LOD 分布）与调试开关状态。
  * - 量化接口：`window.__vmMetrics`（供 `scripts/bench-virtual-mesh.mjs` 驱动采样、导出 JSON/CSV 与截图）。
- * - 回退：无 WebGPU / 不支持 bgra8unorm-storage → 明确提示；资产缺失/初始化失败 → 现有网格路径回退。
+ * - 回退：无 WebGPU / 不支持 bgra8unorm-storage → 明确提示；仅当预览轻量资产也加载失败/初始化失败时
+ *   才回退现有网格路径（默认与 `?asset=` 路径不会直接回退到 CubeGeometry）。
  *
  * 许可：本文件为 feng3d 原创（MIT），未复制 webgpu-virtual-mesh 的代码/着色器；指标口径仅借鉴
  * 其公开 bench 口径（见 THIRD_PARTY_NOTICES.md）。
@@ -133,7 +143,29 @@ function showBanner(title: string, detail: string): void
 
 function setStatus(text: string): void
 {
-    byId('status').textContent = `状态：${text}`;
+    const el = byId('status-text');
+
+    el.textContent = `状态：${text}`;
+}
+
+function setNotice(text: string): void
+{
+    const el = document.getElementById('notice');
+
+    if (!el) return;
+    el.textContent = text;
+    el.style.display = text ? 'block' : 'none';
+}
+
+function escapeHtml(text: string): string
+{
+    return text.replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+    } as Record<string, string>)[ch]);
 }
 
 function hideProgress(): void
@@ -166,9 +198,18 @@ type ViewId = 'A' | 'B' | 'C';
 // ---------------------------------------------------------------------------
 // 参数与全局状态
 // ---------------------------------------------------------------------------
+function clampFov(fov: number): number
+{
+    if (!Number.isFinite(fov) || fov <= 0) return 50;
+
+    return Math.min(170, Math.max(1, fov));
+}
+
 const params = new URLSearchParams(location.search);
-const assetUrl = params.get('asset') ?? '/virtual-mesh/citadel_1024.vgm';
+const rawAssetParam = params.get('asset');
 const initialThreshold = Number(params.get('threshold') ?? '1.0');
+const initialFov = clampFov(Number(params.get('fov') ?? '50'));
+const hudVisible = params.get('hud') !== '0';
 const simulateNoWebGpu = params.get('no-webgpu') === '1';
 const assetCacheEnabled = params.get('assetCache') === '1';
 const ASSET_CACHE_NAME = 'feng3d-virtual-mesh-assets-1056';
@@ -180,6 +221,208 @@ const assetCacheState = {
     putMs: 0,
     error: '',
 };
+
+// ---------------------------------------------------------------------------
+// 资产选择（#1076）：?asset= → 默认完整资产 citadel_1024.vgm → 随仓库发布的预览轻量资产 citadel_128.vgm
+//
+// 路径一律相对示例页（向上两级 `../../virtual-mesh/`）解析：dev server 下得到 `/virtual-mesh/...`，
+// 在 `/preview/engine/` 等子路径部署下得到 `<base>/virtual-mesh/...`，避免绝对根路径 404。
+// 可用资产清单由 `vite.config.ts` 的 `virtual-mesh-asset-manifest` 插件生成（`virtual-mesh/manifest.json`，
+// 扫描 `resources/virtual-mesh/*.vgm`）：清单存在且不含 citadel_1024.vgm 时直接加载预览轻量资产、不发起
+// 404 探测；清单缺失/不可用时仍回退为「探测 citadel_1024.vgm → 404/失败回退 citadel_128.vgm」。
+// ---------------------------------------------------------------------------
+const DEFAULT_FULL_ASSET_PATH = '../../virtual-mesh/citadel_1024.vgm';
+const PREVIEW_ASSET_PATH = '../../virtual-mesh/citadel_128.vgm';
+const MANIFEST_ASSET_PATH = '../../virtual-mesh/manifest.json';
+const FULL_ASSET_FILENAME = 'citadel_1024.vgm';
+const PREVIEW_ASSET_NOTICE = '在线预览使用轻量资产；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=';
+
+type AssetSource = 'asset-param' | 'default-full' | 'preview-fallback';
+
+interface AssetCandidate
+{
+    /** 同源绝对 URL（fetch 用） */
+    readonly url: string;
+    /** 同源 `pathname + search`（`loadStats.assetUrl` / HUD 展示用，等价于原 `/virtual-mesh/...` 形式） */
+    readonly displayUrl: string;
+    readonly source: AssetSource;
+}
+
+interface AssetAttempt
+{
+    readonly url: string;
+    readonly source: AssetSource;
+    readonly ok: boolean;
+    readonly error?: string;
+}
+
+interface AssetManifestState
+{
+    readonly url: string;
+    /** null 表示清单不可用（走完整资产探测 + 404 回退） */
+    readonly assets: string[] | null;
+    readonly error: string;
+}
+
+/**
+ * 解析并校验 `?asset=` / 默认资产路径：仅允许同源 http(s) URL（相对路径按示例页解析），
+ * 拒绝跨源、非 http(s) 协议、带凭据 URL 与空值。
+ */
+function resolveSameOriginAsset(raw: string): { url: string; displayUrl: string }
+{
+    const text = raw.trim();
+
+    if (!text) throw new Error('资产地址为空');
+    let parsed: URL;
+
+    try
+    {
+        parsed = new URL(text, location.href);
+    }
+    catch
+    {
+        throw new Error(`不是合法 URL：${text}`);
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error(`不支持的协议 ${parsed.protocol}`);
+    if (parsed.origin !== location.origin) throw new Error(`仅允许同源资产 URL（已拒绝跨源 ${parsed.origin}）`);
+    if (parsed.username || parsed.password) throw new Error('资产 URL 不允许包含凭据信息');
+
+    return { url: parsed.href, displayUrl: `${parsed.pathname}${parsed.search}` };
+}
+
+/**
+ * 构建候选链：`?asset=` 指定优先；否则按资产清单决定是否先探测完整资产 citadel_1024.vgm，
+ * 最后始终以预览轻量资产 citadel_128.vgm 兜底（仅当它也失败时才回退 CubeGeometry）。
+ */
+function buildAssetCandidates(manifestAssets: string[] | null): { candidates: AssetCandidate[]; invalidParamNotice: string }
+{
+    const candidates: AssetCandidate[] = [];
+    let invalidParamNotice = '';
+    const preview = resolveSameOriginAsset(PREVIEW_ASSET_PATH);
+
+    if (rawAssetParam !== null)
+    {
+        try
+        {
+            const resolved = resolveSameOriginAsset(rawAssetParam);
+
+            candidates.push({ ...resolved, source: 'asset-param' });
+            if (resolved.url !== preview.url)
+            {
+                candidates.push({ ...preview, source: 'preview-fallback' });
+            }
+
+            return { candidates, invalidParamNotice };
+        }
+        catch (err)
+        {
+            invalidParamNotice = `?asset= 参数无效（${err instanceof Error ? err.message : String(err)}），已忽略并使用默认加载顺序`;
+        }
+    }
+
+    const full = resolveSameOriginAsset(DEFAULT_FULL_ASSET_PATH);
+    // 清单可用且明确不含 citadel_1024.vgm → 直接加载预览轻量资产（在线预览零 404 探测）；
+    // 清单不可用或列出完整资产 → 先尝试 citadel_1024.vgm，404/失败再回退预览资产。
+    const tryFull = manifestAssets === null || manifestAssets.includes(FULL_ASSET_FILENAME);
+
+    if (tryFull)
+    {
+        candidates.push({ ...full, source: 'default-full' });
+        if (full.url !== preview.url)
+        {
+            candidates.push({ ...preview, source: 'preview-fallback' });
+        }
+    }
+    else
+    {
+        candidates.push({ ...preview, source: 'preview-fallback' });
+    }
+
+    return { candidates, invalidParamNotice };
+}
+
+/** 读取 Vite 插件生成的虚拟几何资产清单；任何失败都返回 assets=null（走保守的探测+回退链）。 */
+async function fetchVirtualMeshManifest(): Promise<AssetManifestState>
+{
+    let displayUrl = '/virtual-mesh/manifest.json';
+
+    try
+    {
+        const resolved = resolveSameOriginAsset(MANIFEST_ASSET_PATH);
+
+        displayUrl = resolved.displayUrl;
+        const response = await fetch(resolved.displayUrl);
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json() as { assets?: unknown };
+
+        if (!Array.isArray(data.assets)) throw new Error('assets 字段缺失或不是数组');
+        const assets = data.assets.filter((item): item is string => typeof item === 'string');
+
+        return { url: displayUrl, assets, error: '' };
+    }
+    catch (err)
+    {
+        return { url: displayUrl, assets: null, error: err instanceof Error ? err.message : String(err) };
+    }
+}
+
+let assetPlan = buildAssetCandidates(null);
+let assetManifestState: AssetManifestState = { url: '/virtual-mesh/manifest.json', assets: null, error: '未读取' };
+let assetUrl = assetPlan.candidates[0].displayUrl;
+let assetSource: AssetSource = assetPlan.candidates[0].source;
+let assetPreviewFallback = false;
+let assetNotice = assetPlan.invalidParamNotice;
+let assetAttempts: AssetAttempt[] = [];
+
+/** 校验下载内容是否为 VGM3 资产（dev server/SPA 宿主可能对缺失文件返回 200 HTML 回退页）。 */
+function isVgmBuffer(arrayBuffer: ArrayBuffer): boolean
+{
+    if (arrayBuffer.byteLength < 128) return false;
+    const view = new DataView(arrayBuffer);
+
+    return view.getUint32(0, true) === 0x334d4756 && view.getUint32(4, true) === 3;
+}
+
+function assetSourceLabel(source: AssetSource): string
+{
+    if (source === 'asset-param') return '?asset= 指定';
+    if (source === 'default-full') return '默认完整资产 citadel_1024.vgm';
+
+    return '在线预览轻量资产 citadel_128.vgm';
+}
+
+function assetSelectionSnapshot(): {
+    requestedAssetParam: string | null;
+    invalidParamNotice: string;
+    assetUrl: string;
+    source: AssetSource;
+    sourceLabel: string;
+    previewFallback: boolean;
+    notice: string;
+    attempts: AssetAttempt[];
+    candidates: { displayUrl: string; source: AssetSource }[];
+    manifest: AssetManifestState;
+}
+{
+    return {
+        requestedAssetParam: rawAssetParam,
+        invalidParamNotice: assetPlan.invalidParamNotice,
+        assetUrl,
+        source: assetSource,
+        sourceLabel: assetSourceLabel(assetSource),
+        previewFallback: assetPreviewFallback,
+        notice: assetNotice,
+        attempts: assetAttempts.map((attempt) => ({ ...attempt })),
+        candidates: assetPlan.candidates.map((candidate) => ({ displayUrl: candidate.displayUrl, source: candidate.source })),
+        manifest: {
+            url: assetManifestState.url,
+            assets: assetManifestState.assets ? assetManifestState.assets.slice() : null,
+            error: assetManifestState.error,
+        },
+    };
+}
+
 const canvas = byId<HTMLCanvasElement>('webgpu');
 
 interface OrbitState
@@ -274,6 +517,28 @@ function setOrbit(theta: number, phi: number, radius: number): void
     orbit.phi = Math.min(Math.PI - 0.12, Math.max(0.12, phi));
     orbit.radius = Math.max(0.05, radius);
     applyCamera();
+}
+
+/** 设置相机垂直视场角（度；用于与 VM Studio 视角 fov=48 对齐，默认仍为 50） */
+function setFov(fov: number): void
+{
+    const clamped = clampFov(fov);
+
+    if (cameraData) reactive(cameraData as unknown as { fov: number }).fov = clamped;
+    if (vmSceneData) reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+    applyCamera();
+    updateHud(performance.now(), true);
+}
+
+/** 显示/隐藏覆盖层（HUD/状态/诊断/控制面板；用于无 HUD 并排截图） */
+function setHudVisible(visible: boolean): void
+{
+    for (const id of ['hud', 'status', 'diagnostics', 'controls'])
+    {
+        const el = document.getElementById(id);
+
+        if (el) el.style.display = visible ? '' : 'none';
+    }
 }
 
 function setViewBookmark(id: string): void
@@ -508,6 +773,19 @@ async function cachedAssetFetcher(targetUrl: string): Promise<{ arrayBuffer: Arr
     return { arrayBuffer, fetchMs };
 }
 
+/** 按候选资产取字节：`?assetCache=1` 时走 Cache Storage，否则直接 fetch（含 HTTP 状态错误）。 */
+async function fetchAssetBuffer(candidate: AssetCandidate): Promise<{ arrayBuffer: ArrayBuffer; fetchMs: number }>
+{
+    if (assetCacheEnabled) return cachedAssetFetcher(candidate.displayUrl);
+    const t0 = performance.now();
+    const response = await fetch(candidate.displayUrl);
+
+    if (!response.ok) throw new Error(`资产加载失败：${candidate.displayUrl}（HTTP ${response.status}）`);
+    const arrayBuffer = await response.arrayBuffer();
+
+    return { arrayBuffer, fetchMs: performance.now() - t0 };
+}
+
 // ---------------------------------------------------------------------------
 // 主流程
 // ---------------------------------------------------------------------------
@@ -581,12 +859,103 @@ async function main(): Promise<void>
     {
         const tInit = performance.now();
 
+        // 1) 资产选择与预取：#1076 加载顺序 `?asset=` → 默认完整资产 citadel_1024.vgm →
+        //    随仓库发布的预览轻量资产 citadel_128.vgm（404/加载失败逐级回退；只有预览资产也失败时
+        //    才由外层 catch 回退现有网格路径，不直接回退 CubeGeometry）。
+        //    先读 Vite 插件生成的资产清单：在线预览/静态站清单只含 citadel_128.vgm 时直接加载预览资产，
+        //    不发起 citadel_1024.vgm 的 404 探测；本地放入完整资产或清单不可用时按完整→预览回退。
+        if (assetPlan.candidates[0].source !== 'asset-param')
+        {
+            assetManifestState = await fetchVirtualMeshManifest();
+            assetPlan = buildAssetCandidates(assetManifestState.assets);
+            assetUrl = assetPlan.candidates[0].displayUrl;
+            assetSource = assetPlan.candidates[0].source;
+        }
+        const attempts: AssetAttempt[] = [];
+        let prefetched: { candidate: AssetCandidate; arrayBuffer: ArrayBuffer; fetchMs: number } | null = null;
+
+        for (const candidate of assetPlan.candidates)
+        {
+            const displayName = candidate.displayUrl.split('/').pop() ?? candidate.displayUrl;
+
+            setStatus(`加载虚拟几何资产（fetch ${displayName}）…`);
+            try
+            {
+                const fetched = await fetchAssetBuffer(candidate);
+
+                if (!isVgmBuffer(fetched.arrayBuffer))
+                {
+                    if (assetCacheEnabled)
+                    {
+                        // 避免把 SPA/HTML 回退页缓存进 Cache Storage
+                        try
+                        {
+                            const cache = await caches.open(ASSET_CACHE_NAME);
+
+                            await cache.delete(candidate.displayUrl);
+                        }
+                        catch { /* 忽略缓存清理失败 */ }
+                    }
+                    throw new Error(`资产内容不是合法的 VGM3（${fetched.arrayBuffer.byteLength} B；可能是 dev server/SPA 对缺失文件的 HTML 回退）`);
+                }
+                prefetched = { candidate, ...fetched };
+                attempts.push({ url: candidate.displayUrl, source: candidate.source, ok: true });
+                break;
+            }
+            catch (err)
+            {
+                const message = err instanceof Error ? err.message : String(err);
+
+                attempts.push({ url: candidate.displayUrl, source: candidate.source, ok: false, error: message });
+                console.info(`[VirtualMeshMetricsDemo] 资产候选不可用（${candidate.source}）：${message}`);
+            }
+        }
+        assetAttempts = attempts;
+        if (!prefetched)
+        {
+            const detail = attempts.map((attempt) => `${attempt.url}（${attempt.error ?? '未知错误'}）`).join('；');
+
+            throw new Error(`资产加载失败（候选均不可用：${detail}）`);
+        }
+        assetUrl = prefetched.candidate.displayUrl;
+        assetSource = prefetched.candidate.source;
+        assetPreviewFallback = prefetched.candidate.source === 'preview-fallback';
+        const noticeLines: string[] = [];
+
+        if (assetPlan.invalidParamNotice) noticeLines.push(assetPlan.invalidParamNotice);
+        if (assetPreviewFallback)
+        {
+            const failures = attempts.filter((attempt) => !attempt.ok);
+            const failureDetail = failures.map((attempt) => `${attempt.url}${attempt.error ? `：${attempt.error}` : ''}`).join('；');
+            const fallbackFile = assetUrl.split('/').pop() ?? assetUrl;
+
+            noticeLines.push(`${PREVIEW_ASSET_NOTICE}（当前离线页加载 ${fallbackFile} 轻量资产${failureDetail ? `；前置候选失败：${failureDetail}` : ''}）`);
+        }
+        assetNotice = noticeLines.join('\n');
+        setNotice(assetNotice);
+
+        // 预取结果直接注入运行时，避免二次 fetch；运行时仅首次调用 fetchAsset 时消费预取缓冲
+        const prefetchedAsset = prefetched;
+        let prefetchedConsumed = false;
+        const fetchAsset = async (requestedUrl: string) =>
+        {
+            if (!prefetchedConsumed)
+            {
+                prefetchedConsumed = true;
+
+                return { arrayBuffer: prefetchedAsset.arrayBuffer, fetchMs: prefetchedAsset.fetchMs };
+            }
+            const fallbackCandidate: AssetCandidate = { url: requestedUrl, displayUrl: requestedUrl, source: assetSource };
+
+            return fetchAssetBuffer(fallbackCandidate);
+        };
+
         vmSceneData = createVirtualMeshScene({ assetUrl, errorThresholdPx: initialThreshold });
         const camObj: Object3D = {
             __type__: 'Object3D',
             name: 'Main Camera',
             position: { x: 6, y: 6, z: 9 },
-            components: [{ __type__: 'PerspectiveCamera', fov: 50, near: 0.05, far: 2000, aspect: 1 }],
+            components: [{ __type__: 'PerspectiveCamera', fov: initialFov, near: 0.05, far: 2000, aspect: 1 }],
         };
         cameraObject = camObj;
         const lightObject: Object3D = {
@@ -618,14 +987,14 @@ async function main(): Promise<void>
             passes: ['VirtualMeshCull', 'main', 'VirtualMeshShade'],
         };
 
-        // 1) 加载/解码/解包（纯 CPU）+ 注册 pass 贡献者与运行时
+        // 2) 加载/解码/解包（纯 CPU）+ 注册 pass 贡献者与运行时
         vmRuntime = await createVirtualMeshRuntime({
             webgpu,
             view,
             data: vmSceneData,
             enableTimestamp: hasTimestampQuery,
             onProgress: (stage) => setStatus(`加载虚拟几何资产（${stage}）…`),
-            ...(assetCacheEnabled ? { fetchAsset: cachedAssetFetcher } : {}),
+            fetchAsset,
         });
         loadStats = vmRuntime.loadStats;
         const runtimeCreateMs = performance.now() - tInit;
@@ -666,7 +1035,10 @@ async function main(): Promise<void>
         cameraData = camObj.components![0] as unknown as Camera;
         setViewBookmark('A');
         hideProgress();
-        setStatus('就绪（虚拟几何示例页与量化指标）');
+        setStatus(assetPreviewFallback
+            ? `就绪（虚拟几何示例页与量化指标；在线预览轻量资产 ${assetUrl.split('/').pop() ?? assetUrl}）`
+            : '就绪（虚拟几何示例页与量化指标）');
+        if (!hudVisible) setHudVisible(false);
         syncActiveButtons();
 
         // 5) 帧循环（ticker rAF）
@@ -1031,12 +1403,15 @@ interface SamplingOptions
     mode?: 'virtual' | 'static';
     warmupFrames?: number;
     sampleFrames?: number;
+    /** 为 true 时保持调用前设置的相机（target/orbit/fov），不重置为 A/B/C 书签（同资产同相机对比用） */
+    keepCamera?: boolean;
 }
 
 interface SamplingResult
 {
     view: ViewId;
     mode: 'virtual' | 'static';
+    keepCamera: boolean;
     warmupFrames: number;
     sampleFrames: number;
     renderedDuringWarmup: number;
@@ -1055,6 +1430,7 @@ interface SamplingResult
     gpuStats: VirtualMeshGpuStats | null;
     statistics: {
         method: string;
+        camera: string;
         warmupFrames: number;
         sampleFrames: number;
         percentile: string;
@@ -1082,6 +1458,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
     if (collector) throw new Error('采样已在进行中');
     const view = (['A', 'B', 'C'].includes(String(options.view)) ? String(options.view) : currentViewId) as ViewId;
     const mode: 'virtual' | 'static' = options.mode === 'static' ? 'static' : 'virtual';
+    const keepCamera = options.keepCamera === true;
     const warmupFrames = Math.max(0, Math.floor(options.warmupFrames ?? 60));
     const sampleFrames = Math.max(1, Math.floor(options.sampleFrames ?? 300));
     const prevAutoRotate = autoRotate;
@@ -1091,7 +1468,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
     (byId<HTMLInputElement>('auto-rotate')).checked = false;
     setContinuousRender(true);
     setMode(mode);
-    setViewBookmark(view);
+    if (!keepCamera) setViewBookmark(view);
     await waitIdle();
     await waitRafFrames(2);
     await waitIdle();
@@ -1171,6 +1548,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
     const result: SamplingResult = {
         view,
         mode,
+        keepCamera,
         warmupFrames,
         sampleFrames,
         renderedDuringWarmup,
@@ -1195,6 +1573,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
         gpuStats,
         statistics: {
             method: 'rAF 帧间隔（相邻 ticker rAF 时间戳差）+ 主线程 CPU 帧时（ticker 回调起止）+ webgpu.submit 调用耗时 + GPU timestamp（VirtualMeshShade RenderPass）',
+            camera: keepCamera ? 'custom-pose（keepCamera=true：采样期间保持调用前设置的 target/orbit/fov，不重置为 A/B/C 书签）' : 'view-bookmark（采样前重置为所选视角书签 A/B/C）',
             warmupFrames,
             sampleFrames,
             percentile: 'nearest-rank：排序后取 ceil(p/100*n)-1（与 #1055 验证脚本及 VM bench/metrics.mjs 的 percentile 同口径）',
@@ -1222,7 +1601,7 @@ async function runSampling(options: SamplingOptions = {}): Promise<SamplingResul
 function diagnosticsSnapshot(): {
     consoleErrors: string[]; pageErrors: string[]; validationErrors: string[]; adapterInfo: string;
     adapterFeatures: string[]; deviceFeatures: string[]; adapterLimits: string; deviceLimits: string;
-    singleDevice: boolean; submitEntry: string;
+    singleDevice: boolean; submitEntry: string; assetSelection: ReturnType<typeof assetSelectionSnapshot>;
 } 
 {
     return {
@@ -1236,6 +1615,7 @@ function diagnosticsSnapshot(): {
         deviceLimits: deviceLimitsText,
         singleDevice: Boolean(webgpu && webgpu.device),
         submitEntry: 'webgpu.submit(viewLogic.submit)',
+        assetSelection: assetSelectionSnapshot(),
     };
 }
 
@@ -1268,7 +1648,8 @@ function updateHud(now: number, force = false): void
     const submitCount = webgpu?.submitCount ?? 0;
 
     push(`<div class="title">虚拟几何示例页与量化指标（M1 #1056 原型）</div>`);
-    push(`<span class="dim">资产</span> ${ls.assetUrl.split('/').pop()} · ${fmtMB(ls.assetBytes)} · sha256 ${ls.assetSha256.slice(0, 16)}…`);
+    push(`<span class="dim">资产</span> ${escapeHtml(ls.assetUrl.split('/').pop() ?? ls.assetUrl)} · ${fmtMB(ls.assetBytes)} · sha256 ${ls.assetSha256.slice(0, 16)}… · 来源 ${assetSourceLabel(assetSource)}`);
+    if (assetNotice) push(`<span class="warn">提示</span> ${escapeHtml(assetNotice.replace(/\n/g, '；'))}`);
     push(`<span class="dim">模式</span> ${reactiveSceneGet('mode')} · 调试视图 ${reactiveSceneGet('debugMode')} · 视角书签 ${currentViewId} · τ=${reactiveSceneGet('errorThresholdPx').toFixed(2)} px · 连续渲染 ${continuousRender ? 'ON' : 'OFF'}`);
     push(`<span class="dim">调试开关</span> 簇/LOD 统计 ${showClusterStats ? 'ON' : 'OFF'} · 视锥剔除 ${(byId<HTMLInputElement>('frustum-cull')).checked ? 'ON' : 'OFF'} · 背面剔除 ${(byId<HTMLInputElement>('backface-cull')).checked ? 'ON' : 'OFF'}`);
 
@@ -1349,7 +1730,10 @@ function updateHud(now: number, force = false): void
     const diagLines: string[] = [];
     const cam = getCameraState();
 
+    const assetSel = assetSelectionSnapshot();
+
     diagLines.push(`adapter: ${adapterInfoText}`);
+    diagLines.push(`asset: ${assetSel.assetUrl} · source=${assetSel.source} · previewFallback=${assetSel.previewFallback} · requested=${assetSel.requestedAssetParam ?? '(default)'} · attempts=${assetSel.attempts.map((a) => `${a.source}:${a.ok ? 'OK' : (a.error ?? 'FAIL')}`).join(' | ')}`);
     diagLines.push(`adapter features(${adapterFeatures.length}): ${adapterFeatures.join(', ')}`);
     diagLines.push(`device limits: ${deviceLimitsText}`);
     diagLines.push(`adapter limits: ${adapterLimitsText}`);
@@ -1504,10 +1888,12 @@ const api = {
     ready: readyPromise,
     isReady: () => vmRuntime !== null && !fallbackMode,
     isFallback: () => fallbackMode,
-    assetUrl,
+    get assetUrl() { return assetUrl; },
+    getAssetSelection: () => assetSelectionSnapshot(),
     viewBookmarks: VIEW_BOOKMARKS,
     getInfo: () => ({
         assetUrl,
+        assetSelection: assetSelectionSnapshot(),
         loadStats,
         adapterInfo: adapterInfoText,
         adapterFeatures,
@@ -1530,6 +1916,8 @@ const api = {
     getView: () => currentViewId,
     setOrbit: (theta: number, phi: number, radius: number) => setOrbit(theta, phi, radius),
     setTarget: (x: number, y: number, z: number) => { orbit.target = [x, y, z]; applyCamera(); },
+    setFov: (fov: number) => setFov(fov),
+    setHudVisible: (visible: boolean) => setHudVisible(visible),
     getCamera: () => getCameraState(),
     setDebugMode: (mode: VirtualMeshDebugMode) => setDebugMode(mode),
     getDebugMode: () => reactiveSceneGet('debugMode'),
