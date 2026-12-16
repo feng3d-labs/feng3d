@@ -59,7 +59,8 @@
 | `packages/tsl/src/shader/fragment.ts` | `FragmentOptions.outputType?: string`（缺省 `vec4<f32>`；r32uint 用 `'u32'` 生成 `@location(0) u32`） |
 | `packages/tsl/src/glsl/sampler/usampler2D.ts` | `usampler2D(uniform, { textureOnly })` 支持纯 `texture_2d<u32>` 声明（配合 `texelFetch`） |
 | `packages/webgpu/src/utils/readPixels.ts` | 修复多字节格式（r32float/r32uint 等）回读时 `bufferData.set(Uint8Array)` 越界 bug（改为按目标 TypedArray 字节视图逐行拷贝）——Visibility Buffer/Hi-Z 回读必需 |
-| `packages/feng3d/examples/src/renderer/VirtualMeshDemo.*` | 示例页：默认开启遮挡 + vis buffer（URL `?occlusion=0` / `?vis=0` 可关）、新增 4 个调试按钮、2 个开关、`VisBuffer/Tile/解析校验` / `移动端兼容评估` 按钮、HUD 遮挡/vis/tile/overdraw 数据、`__vm` 新 API |
+| `packages/webgpu/test/readPixels.spec.ts`（新） | readPixels 多字节格式回读回归（6 条，最小 GPUDevice 替身驱动真实 `readPixels()`）：r32uint 5×3 / r32float 7×2 / rgba32float 3×2 / rg16uint 5×2 / rgba8unorm 5×2 + r8unorm 65×2（行 256B 对齐、`0xa5` padding 哨兵）逐字节/元素精确断言 + 不支持格式报错；并断言 TypedArray 类型、buffer size/usage、`copyTextureToBuffer` `bytesPerRow`/size/format、提交 1 次、`buffer.destroy()` |
+| `packages/feng3d/examples/src/renderer/VirtualMeshDemo.*` | 示例页：默认开启遮挡 + vis buffer（URL `?occlusion=0` / `?vis=0` 可关）、新增 4 个调试按钮、2 个开关、`VisBuffer/Tile/解析校验` / `移动端兼容评估` 按钮、HUD 遮挡/vis/tile/overdraw 数据、`__vm` 新 API；**线上预览修复 `f9488b661`**：默认资产相对示例页（`../../virtual-mesh/`）+ 同源 `manifest.json` 选择完整/轻量资产与回退（显式 `?asset=` 同源校验，失败仍回退现有网格路径），HUD 显示资产来源；`?asset=../../virtual-mesh/citadel_128.vgm` 在 `/preview/...` 子路径同样有效，省略参数由清单自动选择 |
 | `packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs` | 自动验收脚本（headless、50 项检查、证据 JSON/截图/日志） |
 | `packages/virtual-mesh/test/quality.spec.ts` | 19 条新单测：Hi-Z 金字塔/保守遮挡（近平面/相机后方/偏置/尺度）/边界分支（非有限投影、侧向切线负 Z、离屏、远平面外）、两阶段补洞/随机性质（30 组随机场景 0 漏画）/基础剔除各分支（父门/自身细分/视锥/背面）/校验器正负例、visId/tile 分类/软光栅+解析/空场景/法线/退化与边界分支（材质槽 >1、越界三角、相机后方、共线、零 visId、深度越界、遮挡顺序）、尺度常量与 visId 非法输入/移动端评估 |
 | `packages/virtual-mesh/test/shaders.spec.ts` | 新增 Phase A 着色器生成断言 + 全部 17 个模块 WGSL 反射与 storage ≤8 约束（新增模块含 cull=7 / phase2=5 / hiz=1 / resolve=6 / debug.fragment=2） |
@@ -251,6 +252,7 @@ reset(ComputePass: counters=0, visStats=0[, feedback clear])
 - **阻塞项（需降级/切换）**：移动端默认 `maxStorageBufferBindingSize=128 MiB` 下不能整包上传 10M+ 资产 → 必须 #1059 流式/页池或申请提高 limit；`bgra8unorm-storage` 不存在时需要画布 usage 条件生成（当前仅提示回退，不崩溃）。
 - **本仓 Phase A 代码可移植性**：新增着色器均满足 storage ≤8/单 group/无额外 feature 依赖（`shaders.spec.ts` 机器校验）；无 f16/f32-filterable 依赖；GPU/CPU 校验接口均为显式回读，便于真机自动化。
 - **最小修复**：本次新增代码无移动端专属硬编码；`readPixels` 多字节格式修复与 TSL 块栈/fragment u32 输出是跨平台基础设施修复；开关可完全旁路新通路回到 M1 基线。
+- **桌面实测 2 条 warn 的处置**：`android-vm-issue-7`（本机无 Android 真机，无法实测；留 #1063/Phase B 真机矩阵）与 `pipeline-bypass`（Phase A 明确旁路阴影/后处理/天空盒；Phase B 统一）是 `assessMobileCompatibility()` 在桌面实测仅有的 2 条 warn；`bgra8unorm-storage` 桌面 pass，不支持设备上示例给出明确回退提示且无 validation error（画布 usage 条件生成留 #1063/#1065）。线上/本地 headless console 出现的 `The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127` 是 **Chromium Windows/headless 平台提示**（不是 mobile-compat 的 warn，不影响渲染/校验结果，0 error；移除 `powerPreference` 会改变设备请求策略，故保留并如实记录在线上证据 `consoleWarnings` 中）。
 
 ---
 
@@ -268,7 +270,8 @@ reset(ComputePass: counters=0, visStats=0[, feedback clear])
   - 尺度常量不变量（含极小 1e-4 钳制）、5 常量审计表、移动端评估（桌面/移动/流式降级/每 stage storage 上限 fail）；
   - 边界分支补充：Hi-Z 无效金字塔/非有限投影/侧向切线负 Z/离屏/远平面外；两阶段基础剔除（父门/自身细分/视锥/背面）与阶段二 hiz 无效全补洞、lod 越界直方图；`verify` 缺失/多余/桶错位/阶段计数/父子冲突/冲突样本上限；Visibility 负 Z 八面体法线、材质槽 >1/0/undefined、越界 triIndex、相机后方、共线退化、零 visId、NDC 深度越界、遮挡顺序与极端退化基兜底；
   - TSL：fragment u32 输出/缺省 vec4、块栈嵌套（for→if、if→for 声明位置与缩进）、usampler2D textureOnly。
-- **覆盖率**：`virtual-mesh` 实测 行 78.73 / 语句 75.78 / 分支 67.14 / 函数 84.06（文件 36/40），通过既有按包地板门槛（78.68 / 74.93 / 66.85 / 81.91），未下调地板基线；`tsl` 文件 96/113、行 75.0；`check-coverage-inflation` 通过（基线 5 个 function-count-only 不变）；`docs/CI.md` §1.3 表已按实测同步（本机排除 Windows 临时目录 EBUSY 的无关 `gateExitCodesRoster.spec.ts` 后采集，该 spec 23 条单跑通过；CI Linux 全量）。
+  - **webgpu readPixels 针对性回归**（`packages/webgpu/test/readPixels.spec.ts` 6 条，新增）：真实 `readPixels()` 路径 + 最小 GPUDevice 替身，覆盖 r32uint/r32float/rgba32float/rg16uint 多字节格式与 rgba8unorm/r8unorm 单字节路径、256B 行对齐去 padding、TypedArray 类型/元素值精确、buffer size/usage、`copyTextureToBuffer` 参数、提交次数与 `destroy()`；不支持/压缩格式仍报 `Unsupported texture format`。本地/CI 门禁均包含该 spec。
+- **覆盖率**：`virtual-mesh` 实测 行 78.73 / 语句 75.78 / 分支 67.14 / 函数 84.06（文件 36/40），通过既有按包地板门槛（78.68 / 74.93 / 66.85 / 81.91），未下调地板基线；`tsl` 文件 96/113、行 75.0；`webgpu` 因新增 `readPixels.spec.ts` 6 条从文件 68/139 → **69/139**、语句 46.5 → **47.4** / 分支 39.6 → **40.1** / 函数 51.2 → **51.3** / 行 46.3 → **47.2**；`check-coverage-inflation` 通过（基线 5 个 function-count-only 不变）；`docs/CI.md` §1.3 表已按实测同步（本机排除 Windows 临时目录 EBUSY 的无关 `gateExitCodesRoster.spec.ts` 后采集，该 spec 23 条单跑通过；CI Linux 全量；读数与说明见 `docs/CI.md`）。
 - **TSL 统一块栈修复**：原 `if_` 优先 forStack、`let_`/`assign` 优先 ifStack，导致 `for { if { let_ ... } }` 声明被挂到外层 if/循环外（引用未声明变量/顺序错误）；新 `core/blockStack.ts` 以单一嵌套栈按词法顺序挂载，`for/if/while/switch/let/var/assign/return/statement/atomic/barrier/textureStore` 全部迁移；既有 TSL 测试 394 条全通过（含 parity 基线不受影响）。
 - **自动验收**：`virtualMeshQualityVerify.mjs` **50/50 PASS**（见 §11）；全程 0 console/page/validation error。
 
@@ -326,6 +329,12 @@ reset(ComputePass: counters=0, visStats=0[, feedback clear])
 | `1061-canvas-*.png` 其余 | 各调试模式纯画布 | — | 供对照 |
 
 > 截图存放于 `pr-screenshots` 分支 `1061-phase-a/` 目录（commit-pinned raw 链接见 PR 正文）；仓库内不入库截图（AGENTS.md §18）。
+
+**虚拟/静态画质对比口径、原因与边界（对应 AC-2）**：
+
+- 对比条件：同资产 `citadel_128.vgm`、同默认视角与相机、1440×840（1,209,600 像素）、Chrome 159 headless / RTX 3070；虚拟几何 = TSL 最小 Lambert（逐像素）+ 腔体 AO 近似 + 常量光照/环境；静态基线 = feng3d `ForwardRenderer` + `MeshRenderer`（`vmRuntime.baseline` 烘焙顶点色几何）+ `ColorMaterial`（顶点色按同 Lambert/腔体公式预烘焙，走 feng3d 材质/光照/色彩空间管线）；两者均未启用阴影/后处理/天空盒。
+- 指标：非背景像素 161,703（虚拟）vs 161,709（静态），轮廓/覆盖一致（无漏画/错位/深度异常）；强差异（任一通道 >16/255）**3,818 px / 0.32%**；**平均绝对差 0.305643/255**（99.68% 像素任一通道差 ≤16/255）；**最大差 72/255**，出现在高对比着色过渡/轮廓边缘（逐像素着色公式 vs 逐顶点烘焙 + 材质/色彩空间细节差异），非几何或深度错误。
+- 边界/说明：该对比只说明 Phase A 最小 Lambert 与 feng3d 标准材质路径的差异量级与轮廓一致性，**不表示已统一阴影/后处理/天空盒/PBR 材质**（旁路边界见 §6，Phase B 统一后再做同管线像素级对比）；强差异阈值 >16/255 为约定口径（对 ±1~3/255 的插值/量化差异不敏感）；画布截图对比时隐藏 HTML overlay（仅 WebGPU canvas 像素）。
 
 ### 10.5 资源/显存（1440×840，遮挡+vis 开启）
 
@@ -395,7 +404,47 @@ node packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs \
 | `pr-screenshots/1061-phase-a/1061-overview-hud.png` | 概览 | 1440×840 | HUD |
 | `pr-screenshots/1061-phase-a/1061-fallback-nowebgpu.png` / `-missing-asset.png` | 回退 | 1440×840 | 缺资产回退 nonBg 90.34% |
 
-（GitHub Pages 正式地址（合并后生效）：`https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html`；PR #1084 线上预览：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/src/renderer/VirtualMeshDemo.html`。默认资产选择：示例页读取同目录相对资产清单 `../../virtual-mesh/manifest.json`——在线预览/Pages 清单只含轻量资产 `citadel_128.vgm` 时直接加载（零 404 探测）；本地放入完整 `citadel_1024.vgm` 时优先完整资产、失败回退 `citadel_128.vgm`；资产路径相对示例页解析，`/preview/...` 子路径部署可用；详见 §11.2 线上预览验收。时间：2026-12-17。）
+（GitHub Pages 正式地址（合并后生效）：`https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html`；PR #1084 线上预览：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/src/renderer/VirtualMeshDemo.html`。默认资产选择：示例页读取同目录相对资产清单 `../../virtual-mesh/manifest.json`——在线预览/Pages 清单只含轻量资产 `citadel_128.vgm` 时直接加载（零 404 探测）；本地放入完整 `citadel_1024.vgm` 时优先完整资产、失败回退 `citadel_128.vgm`；资产路径相对示例页解析，`/preview/...` 子路径部署可用。线上验收请省略 `?asset=`（由清单自动选择）或使用相对路径 `?asset=../../virtual-mesh/citadel_128.vgm`；`/preview/...` 子路径下绝对 `/virtual-mesh/...` 会 404（仅本地 dev 根路径可用）。详见 §11.2 线上预览验收与链接核对。时间：2026-12-17。）
+
+**截图/证据采集 commit 口径（P1-4）**：离线自动验收（`virtualMeshQualityVerify.mjs` 50/50、`report.json`、`run.log`、19 张 `1061-phase-a/` 截图）的实际采集状态为提交 **`556b43b8f`**（示例页/自动验收脚本/测试整理完成时；运行时代码为 `5089d4ac3`）。证明运行时未变：
+
+```text
+$ git diff --stat 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packages/tsl/src packages/webgpu/src
+（无输出 = 0 文件变化）
+$ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packages/tsl/src packages/webgpu/src
+（无输出 = 0 文件变化）
+```
+
+进一步对 `5089d4ac3..f9488b661` 同一路径集合执行 `--stat` / `--name-status` 亦为空（此后 `6d5932318`/`475e9d3bf` 仅测试、`4ee465249` 文档、`f9488b661` 仅示例页资产加载 + 文档；`f9488b661` 后本地 `virtualMeshQualityVerify.mjs` 回归仍 **50/50 PASS**）。线上 `1061-online/` 截图与 `online-report.json` 采集于 **`f9488b661`**。**不再使用「后续仅 tests/docs」旧表述**；运行时代码自 `5089d4ac3` 起未再变化，离线验收证据对最终 head 仍有效，未重新生成 `report.json`/`run.log`（P3 可选卫生见 §14）。
+
+### 11.2 线上预览验收与链接可达性核对（与 PR #1084 正文同步）
+
+**线上预览（PR #1084 新构建，非 master 旧 #1055 页面）**
+
+- Ready + label `preview:VirtualMeshDemo`；`scripts/preview-plan.mjs` 解析最小单目标 `engine:src/renderer/VirtualMeshDemo.html`（未改 preview-plan/workflow/源码配置）。
+- 首轮线上（head `4ee465249`，preview run 49931098735 / Pages 部署 49931300479）暴露默认资产绝对根路径 `/virtual-mesh/citadel_1024.vgm` 404 回退问题；修复 `f9488b661`（仅 `VirtualMeshDemo.ts` 相对示例页 `../../virtual-mesh/` + 同源 `manifest.json` 选择轻量 `citadel_128.vgm`、零 404 探测 + 4 份文档；运行时/TSL 未改）后重建。
+- 新构建预览：PR preview run **49932637281** pass（gate job 153899932381 5s / 构建并发布 job 153900001455 1m0s）；`feng3d-previews` Pages 部署 run **49932832918** success（job 153900594391）；meta.json 实测 `pr=1084, sha=f9488b661b5110521d2ea6b5dd98116d490efdd1, builtAt=2026-12-16T23:34:11Z, apps=["engine"], targets=[engine:src/renderer/VirtualMeshDemo.html]`。
+- 线上默认页 headless Chrome 159 WebGPU（1440×840，RTX 3070，2026-12-16T23:39:22Z~23:39:51Z）：`ready=true / fallback=false`、`assetSource=preview-fallback`、`assetUrl=/feng3d-previews/preview/pr-1084/engine/virtual-mesh/citadel_128.vgm`（2,470,327 B / sha256 `7c937be1…e12646` / 196,608 源三角形 / 3,520 簇 / 200 页）；遮挡剔除与 Visibility Buffer 默认开关均 ON；Diagnostics console/page/validation error = **0/0/0**，无 >=400 响应/失败请求；线上网络请求仅 5 条（页面 + 2 JS + `manifest.json` + `citadel_128.vgm`）全部 200，**无 404、无 `citadel_1024.vgm` 探测**；仅 2 条 Chromium Windows `powerPreference` 已知提示。
+- 首帧按需提交说明：默认静止首帧仅提交 1 帧（`hizApplied=false`，HUD 显示「Hi-Z 等待第 2 帧预热」）；`__vm.requestRender()` 第 2 帧后 `hizApplied=true`：默认视角选中 **763 簇 / 88,727 tri / 4 桶 [63,10,34,656]**、阶段一剔除 406 / 补洞 0 / 最终 406；CPU 参考 pass（GPU=763/CPU=763，0 missing/extra，阶段一 406/406，阶段二 406/406）；Hi-Z 一致性 pass（12 级）；VisBuffer/tile/解析校验 pass（tileWordMismatches=0，mismatch=0，zeroMismatch=0，compared=161,703，maxAbsDiff=0.00292 < 5e-3）。
+- 线上遮挡开/关（中景）：选中 **695（开）vs 1,365（关）**；visibility buffer 逐像素 diff **0**（covered 475,633 一致）；纯画布逐像素 diff **0**（1,209,600 px，maxDiff=0，meanAbsDiff=0）；两侧 CPU 参考 pass，关闭后无 occlusion 载荷。
+- 线上遮挡调试跳变帧（near→far）：阶段一剔除 849、补洞回选 788、最终剔除 61、`hizApplied=true`；`occlusion/hiz/visbuffer/tiles` 线上均渲染有效；最终 diagnostics 0/0/0。
+- 线上截图证据：`pr-screenshots@573c55f217811d78dde7f3faaf0cd3aa2b375a65:1061-online/`（11 PNG + `README-online-preview.md` + `online-report.json` + `meta.json`；只新增、未 force；14 文件 raw SHA-256 与本地一致）。
+- 线上 URL 实测（2026-12-16T23:51:45Z = 2026-12-17 07:51:45 CST）：`preview/pr-1084/` 200；`preview/pr-1084/meta.json` 200；目标页 `engine/src/renderer/VirtualMeshDemo.html` 200；`engine/index.html` 200；`engine/virtual-mesh/manifest.json` 200；`engine/virtual-mesh/citadel_128.vgm` 200 且 `Range: bytes=0-255` → **206**（`Content-Range: bytes 0-255/2470327`，`Accept-Ranges: bytes`）；旧预览 `preview/pr-1083/`、`pr-1079/`、`pr-1079/meta.json`、`pr-1074/` 均仍 200。
+
+**链接可达性核对摘要**（实测 2026-12-16T23:51:45Z / 2026-12-17 07:51:45 CST；全量 **76 条全部 HTTP 200**，含全部 commit-pinned 截图/证据文件、CI/preview/Pages 各 job、历史 run、旧预览、外部参考；线上 14 文件 SHA-256 匹配；Range 206；逐条 URL/状态/时间/说明见 PR #1084 正文「链接可达性核对」表）
+
+| 类别 | URL / 对象 | HTTP | 检查时间（CST） | 说明 |
+|---|---|---:|---|---|
+| PR / issue | PR #1084、issue #1061 | 200 | 2026-12-17 07:51:45 | 设计文档 commit-pinned blob/raw 与完整 76 行表见 PR 正文 |
+| CI / 部署门禁 | run 49932637225（质量门禁、编辑器 lint+类型、编辑器 e2e）；Deploy pages run 49932637270（版本号、组装站点） | 200 | 2026-12-17 07:51:45 | 全绿（部署 Pages skipped） |
+| PR 预览构建 | PR preview run 49932637281（gate 153899932381 / build 153900001455）；`feng3d-previews` Pages 部署 run 49932832918（job 153900594391） | 200 | 2026-12-17 07:51:45 | pass / success |
+| 线上预览 | `preview/pr-1084/`、`meta.json`、`engine/src/renderer/VirtualMeshDemo.html`、`engine/index.html`、`engine/virtual-mesh/manifest.json`、`citadel_128.vgm` | 200（资产 Range 206） | 2026-12-17 07:51:45 | meta sha=f9488b661…；默认页 headless 实测就绪 0 error |
+| 旧预览 | `preview/pr-1083/`、`pr-1079/`、`pr-1079/meta.json`、`pr-1074/` | 200 | 2026-12-17 07:51:45 | 仍可达 |
+| 离线证据 | `pr-screenshots@f8ae75e3:1061-phase-a/`（19 PNG + README.md/report.json/run.log/console.log） | 200 | 2026-12-17 07:51:45 | 14 内嵌 + 5 其余 PNG；采集 commit 556b43b8f；SHA/日志见 PR 正文表 |
+| 线上证据 | `pr-screenshots@573c55f2:1061-online/`（11 PNG + README-online-preview.md/online-report.json/meta.json） | 200 | 2026-12-17 07:51:45 | 6 内嵌 + 5 其余 PNG；14 文件 SHA-256 与本地一致 |
+| 外部参考 | <https://github.com/ericflo/webgpu-virtual-mesh>（Apache-2.0，commit `563e2b04`） | 200 | 2026-12-17 07:51:45 | 仅借鉴算法思路/阈值语义，未复制 WGSL/TS 代码 |
+
+> 本表为 `f9488b661` 线上构建/正文更新时的实测摘要；随后仅新增 docs 与 `readPixels` 单测（运行时代码未变，见 §11.1 diff 证明），新 head 的 CI/预览重建/最终 `meta.json` sha 与全量链接表见 PR #1084 正文。
 
 ---
 
@@ -421,6 +470,8 @@ node packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs \
 | VM #9 小物体 5 常量 | `quality/scale-constants.ts` 审计表 + 相对尺度最小距离/相对偏置修复 | **借鉴风险清单，独立修复**（阴影/GTAO/贴图常量登记 Phase B） |
 | VM #7 移动端/Android | `quality/mobile-compat.ts` 评估函数 + 文档 §8 | **借鉴现象，独立评估**（本机无真机，如实标注） |
 
+**VM 公开数字与口径声明（仅参考，不作目标/阈值）**：上游 webgpu-virtual-mesh（commit `563e2b04`，2026-12-05 README / 在线 demo，**5 个 demo world** 口径）公开的 **SSIM 0.9921 / 39.80 dB / 787 FPS**（另含 107.48M/253.2M 场景有效三角形、1.270 ms GPU 耗时换算、609.8 GPU-FPS、几何池 36–56 MB、无 release/tag/npm）**仅作口径参考**。原因：①**场景不同**（VM 5 个 demo world / 多资产场景 vs 本 PR 单资产 `citadel_128.vgm` 196,608 源三角形 / 3,520 簇 / 200 页）；②**硬件/浏览器不同**（VM 作者机器与在线 demo vs 本机 NVIDIA RTX 3070 + Chrome 159 headless）；③**统计口径不同**（VM 在线 demo 帧率/图像质量对照数字 vs 本 PR 自有指标：选中簇/绘制三角形/4 桶、阶段一/补洞/最终剔除计数、CPU 参考逐簇一致、visBuffer/tile/延迟解析、overdraw proxy、显存分项 80.73 MB、50/50 headless 验收）。因此 **SSIM 0.9921 / 39.80 dB / 787 FPS 不作为本 PR 的验收目标、阈值、回归门禁或性能承诺**；本 PR 不宣称达到/超过上述数字。**本 PR 自身指标与静态/虚拟对照口径**：虚拟几何（TSL 最小 Lambert + 腔体 + 常量环境光）vs 静态 feng3d `ForwardRenderer`（同资产/同相机/同 1440×840，`ColorMaterial` + 烘焙顶点色）：非背景像素 161,703 vs 161,709；强差异（任一通道 >16/255）3,818 px = 0.32%；平均绝对差 0.305643/255（99.68% 像素 ≤16/255）；最大差 72/255；原因/边界见 §10.4 与 §6（材质/色彩空间/逐像素 vs 逐顶点烘焙差异，非几何或深度错误；无阴影/后处理/天空盒）。
+
 **与 #1059/#1060 分工**：本 PR 不改 VGC1/VGS1 格式与流式页池/Worker 协议，仅在既有 pass 序列中插入 Hi-Z/vis/调试 pass 并在 feedback 前后保持正确性；`visibilityBuffer` 默认关闭以免影响既有示例数据口径。**与 #1063/#1065**：本 PR 提供 CPU/GPU 校验钩子与 50 项 headless 验收；e2e 视觉基线/跨 GPU/Android 真机矩阵/覆盖率边缘清单留给 #1063/#1065 Phase B/C。
 
 ---
@@ -439,8 +490,11 @@ node packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs \
 | 移动端/Android 真机未验证 | 无法确认驱动/格式/性能；`bgra8unorm-storage` 依赖现行 canvas usage | 开关可按需关闭；#1063 跨平台矩阵 + #1065 测试；画布 usage 条件生成 |
 | 完整阴影/后处理/天空盒未统一 | 虚拟几何 pass 仍旁路 feng3d 管线 | Phase B（§6 方案） |
 | 大资产 10M+ 本 PR 未在 1024 资产跑自动验收 | 仅 128 资产实测（干净 clone 可复现）；大资产耗时/内存口径见 M1 文档 | 按 §11 step 6 复测；#1063 基准阈值 |
-| `@feng3d/webgpu` readPixels 修复影响面 | 修复多字节格式回读（r32float/r32uint 等），Uint8 格式路径不变 | 2 行字节视图拷贝；现有单测/验收覆盖 r32float/r32uint 读回 |
-| TSL 统一块栈改动 | 修正嵌套 if/for 语句挂载；可能影响既有手写 TSL 的声明顺序风格 | 394 条 TSL 单测（含 parity 基线）全通过；无既有生成结果变化（默认行为仍兼容） |
+| `@feng3d/webgpu` readPixels 修复影响面 | 修复多字节格式回读（r32float/r32uint 等），Uint8 格式路径不变 | 按目标 TypedArray 字节视图逐行拷贝（`packages/webgpu/src/utils/readPixels.ts`，+5/-6）；**新增针对性单测** `packages/webgpu/test/readPixels.spec.ts` 6 条（真实 `readPixels()` + 最小 GPUDevice 替身：r32uint 5×3、r32float 7×2、rgba32float 3×2、rg16uint 5×2、rgba8unorm 5×2、r8unorm 65×2；断言 256B 行对齐去 padding、TypedArray 类型/元素逐项、buffer size/usage、`copyTextureToBuffer` 参数、提交 1 次、`destroy()`；不支持格式报错）；验收脚本 `verifyVisibilityReference()` 进一步覆盖 r32uint visBuffer 回读 |
+| TSL 共享底层改动（~18 文件） | 统一块栈修复嵌套 if/for 声明挂载；`fragment` `outputType:'u32'`；`usampler2D({textureOnly})`；`textureStore` 迁移；可能影响既有手写 TSL 的声明顺序风格 | 共 **18 文件**（17 src：`core/blockStack.ts` 新 + control/variables/glsl 16 迁移/选项；+ `qualityShaderSupport.spec.ts` 1）；另 `packages/webgpu/src/utils/readPixels.ts` 1 src（合计 19 文件）。回归：`qualityShaderSupport.spec.ts` 5 条、`packages/tsl` 394 条（含 parity 基线）、golden 198 项、CI e2e pass；既有生成结果无变化；不拆分（除非审核员要求） |
+| `occlusionCulling ?? true` 默认开启 | `VirtualMeshScene` 默认 `occlusionCulling: options.occlusionCulling ?? true`，runtime 以 `r_scene.occlusionCulling !== false` 判定；所有 `createVirtualMeshScene` 调用者（含既有 Metrics/Streaming 示例）默认走 Hi-Z 两阶段路径（`visibilityBuffer` 默认 false，不增 vis/resolve 缓冲） | **如何关**：场景字段 `occlusionCulling:false`（或示例 URL `?occlusion=0`）→ 回 M1 `[reset,cull,finalize,updateState(+feedback)]` + clear-depth shade，CPU/vis 基线校验通过、开关画质 diff=0。**影响**：默认多一次 depth prepass 与双 Hi-Z 构建（仅显式校验才回读）；`f9488b661` 仅在示例页做资产路径修复，未改 runtime。**回归依据**：50/50 headless 验收覆盖默认/关闭/回退/静止提交；既有 MetricsDemo 与 StreamingDemo 默认（occlusion 开启）本地 headless smoke 均 `ready=true / fallback=false / 0 console/page error / 0 404`（StreamingDemo 28 Range 请求、vgc-streaming 收敛）；`virtual-mesh` 18 文件 125 条 + `quality.spec.ts` 19 条（含两阶段/回退） |
+| 移动端 2 条 warn（桌面实测） | `assessMobileCompatibility()` 桌面 pass=7 / warn=2 / fail=0；warn 为 `android-vm-issue-7`（无 Android 真机）与 `pipeline-bypass`（Phase A 旁路阴影/后处理/天空盒） | 见 §8.3：真机矩阵留 #1063/Phase B；阴影/后处理统一留 #1061 Phase B；`bgra8unorm-storage` 桌面 pass、不支持设备有明确回退（画布 usage 条件生成留 #1063/#1065）；Chromium Windows `powerPreference ignored` 为平台提示（非 mobile-compat warn，0 error，已记录线上 consoleWarnings） |
+| 离线证据采集 commit 口径 / 证据卫生（P3 可选） | 离线截图/report/run.log 采集于 `556b43b8f`（运行时 `5089d4ac3`；`5089d4ac3..556b43b8f` 及 `..f9488b661` 的运行时目录 diff 为空，见 §11.1）；线上证据采集于 `f9488b661` | 运行时未变故未重生成 `report.json`/`run.log`；`report.json` 中 `meta.chrome` 为本机 Chrome 路径、`console.log`/`run.log` 为 UTF-8 无 BOM（P3 可选清洗留待下次重归档；不阻断验收） |
 | 示例页新增 pass 对静态提交测试 | 已通过（submit 47→47, version 7129→7129） | 保持按需提交；新增 pass 不写响应式数据 |
 
 **Phase B（#1061 保持 OPEN）剩余范围**：#1061 完整阴影/后处理/天空盒统一与材质解析、逐三角形剔除/间接 dispatch、移动端真机验证与画布 usage 条件生成、更多小物体/材质项；#1063 e2e 视觉基线/跨平台矩阵/性能阈值；#1065 边缘与覆盖率收口；#1064 文档/发布。
