@@ -1,0 +1,54 @@
+[step] 打开示例页 http://127.0.0.1:3010/src/renderer/VirtualMeshDemo.html?asset=%2Fvirtual-mesh%2Fcitadel_128.vgm
+[info] adapter= nvidia / ampere /  /  canvas= {"width":1440,"height":840,"clientWidth":1440,"clientHeight":840,"dpr":1}
+PASS 页面就绪（虚拟几何运行时初始化成功、非回退）
+PASS 初始 console/page/validation error 均为 0 :: []
+PASS [default] CPU 参考（两阶段遮挡）与 GPU 回读完全一致 :: gpu=763 cpu=763 阶段一 406/406 补洞 0/0 最终剔除 406/406
+PASS [default] 两阶段计数与父/子/视锥/背面剔除自洽 :: phase1=406, rescued=0, final=406
+PASS [default] Hi-Z 金字塔已构建（尺寸/级数） :: {"width":1440,"height":840,"mipCount":12}
+PASS [default] Visibility Buffer / 8×8 tile 数据有效 :: tiles 2649/18900, covered 161703
+PASS [default] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致） :: {"maxDepth":0.9967073798179626,"levels":12,"width":1440,"height":840}
+PASS [near] CPU 参考（两阶段遮挡）与 GPU 回读完全一致 :: gpu=49 cpu=49 阶段一 443/443 补洞 0/0 最终剔除 443/443
+PASS [near] 两阶段计数与父/子/视锥/背面剔除自洽 :: phase1=443, rescued=0, final=443
+PASS [near] Hi-Z 金字塔已构建（尺寸/级数） :: {"width":1440,"height":840,"mipCount":12}
+PASS [near] Visibility Buffer / 8×8 tile 数据有效 :: tiles 18900/18900, covered 1209600
+PASS [near] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致） :: {"maxDepth":0.9722656011581421,"levels":12,"width":1440,"height":840}
+PASS [mid] CPU 参考（两阶段遮挡）与 GPU 回读完全一致 :: gpu=695 cpu=695 阶段一 670/670 补洞 0/0 最终剔除 670/670
+PASS [mid] 两阶段计数与父/子/视锥/背面剔除自洽 :: phase1=670, rescued=0, final=670
+PASS [mid] Hi-Z 金字塔已构建（尺寸/级数） :: {"width":1440,"height":840,"mipCount":12}
+PASS [mid] Visibility Buffer / 8×8 tile 数据有效 :: tiles 7649/18900, covered 475633
+PASS [mid] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致） :: {"maxDepth":0.9945387244224548,"levels":12,"width":1440,"height":840}
+PASS [far] CPU 参考（两阶段遮挡）与 GPU 回读完全一致 :: gpu=754 cpu=754 阶段一 236/236 补洞 0/0 最终剔除 236/236
+PASS [far] 两阶段计数与父/子/视锥/背面剔除自洽 :: phase1=236, rescued=0, final=236
+PASS [far] Hi-Z 金字塔已构建（尺寸/级数） :: {"width":1440,"height":840,"mipCount":12}
+PASS [far] Visibility Buffer / 8×8 tile 数据有效 :: tiles 490/18900, covered 28232
+PASS [far] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致） :: {"maxDepth":0.9985617995262146,"levels":12,"width":1440,"height":840}
+[table] poses [{"pose":"default","sel":763,"tri":88727,"p1":406,"rescued":0,"culled":406,"hizApplied":true},{"pose":"near","sel":49,"tri":5760,"p1":443,"rescued":0,"culled":443,"hizApplied":true},{"pose":"mid","sel":695,"tri":81839,"p1":670,"rescued":0,"culled":670,"hizApplied":true},{"pose":"far","sel":754,"tri":84734,"p1":236,"rescued":0,"culled":236,"hizApplied":true}]
+PASS 遮挡剔除预热后阶段一实际应用（hizApplied=true） :: [["default",true],["near",true],["mid",true],["far",true]]
+PASS 关闭遮挡剔除后行为与基线一致（CPU 参考基线校验通过、无 occlusion 载荷） :: gpu=1365, cpu=1365
+PASS 遮挡剔除开启/关闭：visibility buffer 逐像素一致（漏画=0、过绘差异=0） :: {"visDiff":0,"onCovered":475633,"offCovered":475633}
+PASS 遮挡剔除开启/关闭：画布截图逐像素一致（画质无差异） :: {"pixels":1209600,"diffPixels":0,"diffRatio":0,"strongDiffPixels":0,"strongDiffRatio":0,"maxDiff":0,"meanAbsDiff":0}
+PASS 遮挡剔除开启：最终选中簇数减少 = 最终遮挡剔除簇数（无多剔除/漏选） :: on=695, off=1365, culled=670
+PASS VisBuffer/tile 分类/延迟解析校验通过（分类逐字一致 + 解析逐像素容差内 + 清零像素全 0） :: {"cls":true,"twm":0,"compared":475633,"mismatch":0,"zeroMismatch":0,"maxAbsDiff":0.00189971923828125}
+PASS Visibility Buffer tile 统计：存在空 tile / 部分 / 全覆盖且 covered + empty = 像素总数 :: {"enabled":true,"tilesX":180,"tilesY":105,"paddedWidth":1440,"paddedHeight":840,"emptyTiles":11251,"partialTiles":436,"fullTiles":7213,"boundaryTiles":0,"nonEmptyTiles":7649,"coveredPixels":475633,"emptyPixels":733967}
+PASS Overdraw 统计：vis pass 片元调用数 ≥ covered 像素（overdrawOfCovered ≥ 1） :: {"fragmentInvocations":676507,"pixels":1209600,"coveredPixels":475633,"overdrawRatio":0.5592815806878307,"overdrawOfCovered":1.422329821522056}
+PASS 边界 tile（1430×830 非 8 倍数）：padded 1432×832、boundaryTiles>0 且空/边界像素清零 :: {"visibility":{"enabled":true,"tilesX":179,"tilesY":104,"paddedWidth":1432,"paddedHeight":832,"emptyTiles":11152,"partialTiles":412,"fullTiles":7052,"boundaryTiles":282,"nonEmptyTiles":7464,"coveredPixels":464388,"emptyPixels":722512},"verify":{"pass":true,"zeroMismatchPixels":0,"mismatchPixels":0,"classificationMatch":true}}
+PASS 视口尺寸变化后 Hi-Z 与两阶段遮挡仍与 CPU 参考一致 :: gpu=712, cpu=712
+PASS 小物体尺度 0.1×：两阶段遮挡 CPU 参考一致 :: gpu=763, cpu=763
+PASS 小物体尺度 1×：两阶段遮挡 CPU 参考一致 :: gpu=764, cpu=764
+PASS 小物体尺度 10×：两阶段遮挡 CPU 参考一致 :: gpu=764, cpu=764
+PASS 小物体尺度 0.1×/1×/10×：选中簇/绘制三角形/4 桶一致（阈值边界 f32 舍入容忍 ≤2 簇/≤1%） :: [{"scale":0.1,"sel":763,"tri":88727,"buckets":[63,10,34,656]},{"scale":1,"sel":764,"tri":88855,"buckets":[63,10,34,657]},{"scale":10,"sel":764,"tri":88855,"buckets":[63,10,34,657]}]
+PASS 小物体尺度 1× 与 10×：选中簇/绘制三角形/4 桶完全一致（归一化投影严格尺度不变） :: [{"scale":1,"sel":764,"buckets":[63,10,34,657]},{"scale":10,"sel":764,"buckets":[63,10,34,657]}]
+PASS 调试模式 shaded 渲染有效（画布非背景像素 > 1%） :: {"width":1440,"height":840,"brightPixels":156104,"brightRatio":0.1291,"nonBgPixels":161703,"nonBgRatio":0.1337,"mean":18.38}
+PASS 调试模式 hiz 渲染有效（画布非背景像素 > 1%） :: {"width":1440,"height":840,"brightPixels":161703,"brightRatio":0.1337,"nonBgPixels":1209600,"nonBgRatio":1,"mean":39.61}
+PASS 调试模式 visbuffer 渲染有效（画布非背景像素 > 1%） :: {"width":1440,"height":840,"brightPixels":161703,"brightRatio":0.1337,"nonBgPixels":161703,"nonBgRatio":0.1337,"mean":30.44}
+PASS 调试模式 tiles 渲染有效（画布非背景像素 > 1%） :: {"width":1440,"height":840,"brightPixels":169536,"brightRatio":0.1402,"nonBgPixels":169536,"nonBgRatio":0.1402,"mean":21.96}
+PASS 遮挡剔除调试帧：视角跳变触发阶段一剔除 + 二次补洞回选（rescue>0） :: {"phase1Occluded":848,"phase2Occluded":64,"phase2Rescued":784,"hizApplied":true,"occlusionCulled":64,"enabled":true}
+PASS 遮挡剔除调试视图渲染有效（画布非背景像素 > 1%） :: {"width":1440,"height":840,"brightPixels":28232,"brightRatio":0.0233,"nonBgPixels":28232,"nonBgRatio":0.0233,"mean":12.32}
+PASS 虚拟几何着色与静态网格基线同视角画布均有效（非背景像素 > 1%） :: {"virtual":{"width":1440,"height":840,"brightPixels":156104,"brightRatio":0.1291,"nonBgPixels":161703,"nonBgRatio":0.1337,"mean":18.38},"static":{"width":1440,"height":840,"brightPixels":156831,"brightRatio":0.1297,"nonBgPixels":161709,"nonBgRatio":0.1337,"mean":18.24}}
+PASS 虚拟几何 vs 静态网格基线画质差异已归档（强差异像素 < 5%、平均绝对差 < 2/255） :: {"pixels":1209600,"diffPixels":111919,"diffRatio":0.0925,"strongDiffPixels":3818,"strongDiffRatio":0.0032,"maxDiff":72,"meanAbsDiff":0.305643}
+PASS 移动端/Android 兼容评估：无 fail 项、记录 warn 结论（bgra8unorm-storage/Android VM#7/管线旁路） :: {"pass":7,"warn":2,"fail":0}
+PASS 静止 60 rAF：submitCount/version 不变（按需提交保持） :: {"frames":60,"submitBefore":47,"submitAfter":47,"versionBefore":7129,"versionAfter":7129,"skippedBefore":833,"skippedAfter":893,"pass":true}
+PASS 回退：?no-webgpu=1 明确提示且无 console/page error :: []
+PASS 回退：缺资产回退到现有网格渲染路径（0 console/page error） :: {"canvas":{"width":1440,"height":840,"brightPixels":221883,"brightRatio":0.1834,"nonBgPixels":1092721,"nonBgRatio":0.9034,"mean":38.02},"errors":[]}
+PASS 全程 0 console error / 0 page error / 0 WebGPU validation error :: {"console":[],"page":[],"validation":[],"playwrightConsoleErrors":[],"playwrightPageErrors":[]}
+RESULT: PASS (50/50 checks)

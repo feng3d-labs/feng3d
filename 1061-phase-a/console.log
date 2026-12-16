@@ -1,0 +1,8 @@
+{
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleWarnings": [
+    "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+  ]
+}
