@@ -1,0 +1,4 @@
+debug: [vite] connecting...
+debug: [vite] connected.
+warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
