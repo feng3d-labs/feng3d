@@ -72,6 +72,12 @@ feng3d 自身以 MIT 许可发布（见根 [LICENSE](./LICENSE)，原文未改�
 - 仅借鉴其公开的架构约束与机制：每 bind group ≤8 个 storage buffer、`firstInstance = 0`、`requiredLimits` 请求 `maxStorageBufferBindingSize`/`maxBufferSize`、`timestamp-query` 可选、`dispatchWorkgroupsIndirect` / `drawIndexedIndirect` 用法、`GPUBufferUsage.INDIRECT` 间接参数由 compute 写入等（见 `ARCHITECTURE.md` §4 与 `src/engine/renderer.ts`）。
 - 未在运行时示例 / spike 页面中加载或执行上述两个 VM fixture；它们仅用于测试反射兼容性对照。
 
+### 仅借鉴口径、未复制代码的部分（#1056 示例页与量化指标）
+
+- **未复用/改写任何 webgpu-virtual-mesh 代码、脚本、着色器或 UI 文本**：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.*`、`scripts/bench-virtual-mesh.mjs`、`docs/virtual-mesh-benchmarks.md` 与 `docs/benchmarks/**` 均为 feng3d 原创（MIT）。
+- **仅借鉴公开指标口径与 bench 设计**：`bench/metrics.mjs` 的 nearest-rank percentile 定义，以及 `bench/run-perf-bench.mjs` 的「预热 + 连续 rAF 采样 + GPU timestamp p50/p95 + 主线程 CPU 帧时 + 池占用」测量口径（上游 `webgpu-virtual-mesh`，Apache-2.0，commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`）；未复制其代码，脚本与指标采集均为独立实现。
+- **引用公开数字与在线 demo 截图**：`docs/virtual-mesh-benchmarks.md` 与 PR 引用的 VM 公开数字（107.48M/253.2M 场景有效三角形、787 FPS = 1.270 ms GPU 耗时换算、609.8 GPU-FPS、几何池 36–56 MB、5 个 demo 世界、无 release/tag/npm）来自上游 README（commit `563e2b04…`，2026-12-05）；并排对比图左半部分截图取自在线 demo <https://webgpu-virtual-mesh.neuralcolumn.com/>（2026-12-16，默认世界「Sanctum of the Sun Canyon / Sunlit Sanctum」，Chrome 159 headless / Windows / NVIDIA Ampere / 1440×840），仅作口径与画面并排参考，不暗示上游为 feng3d 背书；未搬运其 5 个 world 素材/贴图，无 CC0 素材入库。
+
 ## 合规审计与复检（#1057）
 
 - **2026-12-16 审计结论**：当前仓库实际入库的 VM 复用/改写/原文文件共 **10 个**（#1053 八文件 + #1054 两个 WGSL 测试 fixture），均已登记于本文件并带修改声明；`LICENSE-APACHE-2.0` 与上游原件逐字节一致（11,357 B / sha256 见上）；根 `LICENSE`（MIT）未改动；VM 相关新增内容商标禁用词 0 命中、无本地绝对路径残留、无二进制/大资产入库。详见 [docs/virtual-mesh-compliance.md](./docs/virtual-mesh-compliance.md)。

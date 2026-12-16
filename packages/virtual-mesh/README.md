@@ -4,6 +4,8 @@
 
 - 设计/缓冲布局/AC 实测/VM 对照/许可合规：[`docs/virtual-mesh-runtime.md`](../../docs/virtual-mesh-runtime.md)
 - 示例页：`packages/feng3d/examples/src/renderer/VirtualMeshDemo.html`（默认资产 `/virtual-mesh/citadel_1024.vgm`，生成方式与放置路径见 `docs/virtual-mesh-runtime.md` §6；大资产不入库）
+- 指标示例页（#1056，固定视角书签/调试开关/HUD/采样 API）：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html`
+- 基准记录、量化表、VM 口径对照与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md)；采集脚本 `scripts/bench-virtual-mesh.mjs`，落盘数据 `docs/benchmarks/`
 - 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`
 - 自动测试：`npx vitest run packages/virtual-mesh/test`（12 tests；完整覆盖留 M2 #1065）
 
