@@ -1,0 +1,148 @@
+# 虚拟几何单元测试与边缘覆盖（M2 #1065 Phase A：M1 基线）
+
+> 现状：✅ 已落地（Phase A：M1 格式/解码/页池/DAG/CPU 参考/indirect/测试基础设施与 CI 接入）；流式/页缓存、VGS1/rANS 编解码、Hi-Z 与 Visibility Buffer 测试随 #1059/#1060/#1061 在 Phase B/C 补齐。
+>
+> 关联 issue：[feng3d-labs/feng3d#1065](https://github.com/feng3d-labs/feng3d/issues/1065)（M2 里程碑 #11）；分工：e2e 视觉基线、CI 资产构建、跨平台/跨 GPU/性能基准归 [#1063](https://github.com/feng3d-labs/feng3d/issues/1063)，本文件只列单元测试/不变量/边缘用例。
+>
+> 被测对象：M1 #1053 离线管线（`tools/vgm-builder`、`tools/vgm-offline`）、#1055 运行时（`packages/virtual-mesh`）、#1056 加载统计、#1075/#1076 测试资产与预览资产约定。
+
+## 1. 范围与非目标（Phase A）
+
+**范围（本批已交付）**
+
+- `.vgm` v3 格式往返与错误健壮：头/簇元数据/页目录/组 DAG + 组依赖的解析→序列化往返（逐字节一致），截断/非法 magic/版本/AABB/表越界/页头/越界索引/NaN 的可预期 `Error`；`decodeAllVmz8Pages` 的前置校验（偏移/长度/VMZ8 头字段/flags/流总长/解码尺寸上限/对齐）与损坏流测试。
+- 离线簇 DAG 完整性 / 不变量：`tools/vgm-offline/verify-vgm-invariants.mjs`（无环、无悬空、根覆盖、叶子覆盖计数守恒、误差/包围体/LOD/页/组依赖单调与一致），对确定性夹具做正向 + 变异（负向）测试。
+- 运行时选层/剔除/indirect 不变量：CPU 参考（`cullReference`）与纯函数（`verifySelection`、`buildIndirectDrawArgs`、桶常量/布局）覆盖父子不同时选、近细远粗阈值切换、4 桶 `firstVertex`/`baseVertex` 0/512/1024/1536、`firstInstance=0`、视锥/背面剔除、0.1×/1×/10× 尺度、空/退化/非法/极端输入。
+- 小型确定性测试资产：10 个 `.vgm` 夹具（合计约 52 KB）+ 8 个源 OBJ + `manifest.json`（字节数/sha256/构建参数）+ 重新生成脚本 `tools/vgm-offline/build-test-fixtures.sh`（同参数双次构建逐字节比较）；大资产不入库。
+- CI 接入：全部新测试位于 `packages/virtual-mesh/test/*.spec.ts`，被根 `vitest.config.ts` 的 `packages/*/test/**/*.spec.ts` 自动纳入 `npm run test:run` / `npm run test:coverage`（CI 质量门禁），无需新增 workflow；同步更新 `docs/CI.md` §1.3 覆盖率读数与 `scripts/coverage-floors-baseline.json` 的 `virtual-mesh` 地板。
+
+**非目标（Phase B/C 或 #1063）**
+
+- #1059 流式/页缓存（Range 206、Worker、页池淘汰/反馈、DAG residency）测试对象尚未实现。
+- #1060 新增编解码格式（VGS1/rANS/VMT3/WMS1 等）的格式规范与编解码往返测试由 #1060 交付；本批未改离线打包器/未新增 codec 文件。
+- #1061 Hi-Z 两阶段遮挡剔除、Visibility Buffer/8×8 tile 材质解析的 GPU 参考对比尚未实现。
+- e2e 视觉基线、跨 GPU/浏览器/Windows D3D12 矩阵、性能基线/阈值归 #1063；GPU compute 回读集成验证沿用 M1 `packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`（21 项 PASS 证据见 `docs/virtual-mesh-runtime.md` §5），本批 CI 不依赖 GPU。
+
+## 2. 统一命令
+
+```bash
+# 1) 虚拟几何包全部单元测试（8 个文件 / 56 条用例；CI 使用同一批测试 + 覆盖率）
+npx vitest run packages/virtual-mesh
+# 等价 npm script（本批新增）
+npm run test:virtual-mesh
+
+# 2) 全量单元测试/覆盖率门禁（CI 质量门禁同口径；含虚拟几何全部新测试）
+npm run test:run
+npm run test:coverage
+
+# 3) 离线 DAG 不变量 / 夹具清单校验（纯 Node，零依赖）
+node tools/vgm-offline/verify-vgm-invariants.mjs packages/virtual-mesh/test/fixtures/small_16.vgm
+node tools/vgm-offline/verify-test-fixtures.mjs
+# 或 npm run verify:vgm-fixtures
+
+# 4) 重新生成小型确定性夹具（Linux / WSL2，需 g++ C++20 + OpenMP；脚本内置双次构建确定性断言）
+bash tools/vgm-offline/build-test-fixtures.sh
+```
+
+## 3. 测试清单（8 文件 / 56 条用例；本批新增 5 文件 / 41 条）
+
+| 文件 | 用例数 | 覆盖点 |
+|---|---:|---|
+| `packages/virtual-mesh/test/vgm.spec.ts`（M1 既有） | 6 | cube 解析/解码/页池/基线/CPU 参考/父子冲突/桶常量（保留） |
+| `packages/virtual-mesh/test/shaders.spec.ts`（M1 既有） | 6 | TSL 生成 WGSL、反射、storage ≤8、finalize 4 桶参数文本、材质调试模式（保留） |
+| `packages/virtual-mesh/test/runtimeLoad.spec.ts`（M1 #1056） | 3 | 默认 fetch 加载统计、`fetchAsset` 注入、HTTP 404（保留） |
+| `packages/virtual-mesh/test/vgmFormat.spec.ts`（新增） | 11 | 头/簇/页/组字段逐项解析；`writeRawVgm(readRawVgm())` 逐字节往返 + 二次解析一致；簇位打包边界（page/childPage/groupId/lod/tri/vert）；`parseVgmHeader` 过短/magic/版本/AABB（NaN/Inf/min>max/零厚度 extent 钳制）；表越界/截断（簇表/页目录/组目录/组依赖/页数据）；页结构错误（VMZ8 magic/头过短/decodedByteSize/clusterCount/flags/簇范围/空页/maxPageBytes）；簇字段越界与 NaN；组目录/父组依赖/父组 id/组 lod；空资产拒绝（header-only、`empty.vgm`、0 簇/0 页/0 组）；桶映射/布局常量与边界（含负值、65535）；`buildIndirectDrawArgs` 20×u32 布局 + 与 finalize WGSL 常量一致 + 缓存复用 |
+| `packages/virtual-mesh/test/decodeRobustness.spec.ts`（新增） | 9 | 多页解码确定性；页偏移/长度越界、VMZ8 头截断、magic 篡改；decodedByteSize/clusterCount/flags/流总长/未对齐/超 maxPageBytes/超 16 MiB 安全上限/零簇页/AABB 非法；损坏流数据不崩溃（返回预期长度或抛 `Error`）；页池簇结构体 80 B 布局、顶点/索引不越界、索引 < 簇 vertCount、AABB 量化容差；空/短载荷 mismatchCount 与缺页计数；空簇表（0 簇/0 页）页池/基线/CPU 参考/几何 logic；基线重建（三角形/顶点/索引/单位法线/顶点色/注册函数）；退化网格（全零面积/重复顶点）有限值与计数守恒 |
+| `packages/virtual-mesh/test/builderFixtures.spec.ts`（新增） | 6 | 夹具 manifest + `verifyTestFixtures` 全通过；9 个有效夹具 `loadVirtualMeshAsset` 统计/sha256/计数/桶布局/基线/索引/AABB 容差/`onProgress` 阶段；极端尺度 1e-4 / 1e6；同夹具两次解码/页池/基线逐字节确定；空资产 `empty.vgm` 加载返回可预期错误；`fetchAsset` 注入抛错传播 |
+| `packages/virtual-mesh/test/offlineInvariants.spec.ts`（新增） | 6 | 9 个有效夹具 `verify-vgm-invariants` 通过 + `verify-vgm.mjs` CLI 双重 RESULT=OK；`empty.vgm`/空/截断/伪随机字节结构化失败不抛异常；组 DAG 变异（2 节点环/自环/悬空父组/组依赖不一致/根组父组/根组 LOD）；根覆盖变异（根簇断开子组/叶簇非叶/非叶 LOD0）；误差/包围体单调变异（parentError < ownError、误差不一致、球不包含、球不相等、根哨兵/根球）；簇上限/叶覆盖/页引用/组引用/页目录簇区间变异 |
+| `packages/virtual-mesh/test/selection.spec.ts`（新增） | 9 | 3 层 DAG 链：近/中/远与阈值切换（边界含 float32 半径说明）、阈值/距离扫描 LOD 非递减、父子恰选一层；剔除计数分解守恒；视锥（侧向/相交/关闭/远平面/相机后方）与平面单位法线；法线锥背面剔除（背面/朝向/禁用 cutoff=1.0/关闭/半径包住相机/高 cutoff）；0.1×/1×/10× 归一化相机选层一致；非法输入（负阈值、modelScale=0/负、projScale=0、NaN 阈值、1e-30/1e30 坐标）；`verifySelection`（通过/missing/extra/桶计数不匹配/父子冲突）；空表/多簇分桶连续布局/LOD ≥16 保护；场景纯数据默认值与调试模式映射 |
+
+## 4. 测试资产（小型确定性 `.vgm` + 源 OBJ + manifest）
+
+所有 `.vgm` 夹具由 `tools/vgm-offline/build-test-fixtures.sh` 调用 `tools/vgm-builder`（C++20+OpenMP，Linux/WSL2 g++ 13.3）确定性生成：同参数连续两次构建逐字节一致后才落盘；`manifest.json` 记录字节数 / sha256 / 构建参数 / 计数。大资产（`citadel_1024` 147 MiB、`citadel_128` 2.36 MiB 等）不入库。
+
+| 夹具 | 字节 | 源 / 构建参数 | 规模 | 用途 |
+|---|---:|---|---|---|
+| `cube.vgm` | 439 | `sources/cube.obj`（12 tri） | 1 簇 / 1 页 / 1 组 / 1 LOD | M1 既有最小夹具；由源 OBJ 重建与既有文件逐字节一致（sha256 `76d8adbb…`） |
+| `small_16.vgm` | 36,631 | `--preset small --res 16` | 3072 tri / 49 簇 / 4 页 / 4 LOD / 7 组 / 9 条父组依赖 | 多页/多 LOD/多组 DAG 与运行时主夹具（sha256 `6250cf18…`） |
+| `degenerate.vgm` | 390 | `sources/degenerate.obj` | 3 tri / 4 vert | 退化网格混合：1 有效三角 + 零面积共线三角 + 重复顶点三角 |
+| `all_degenerate.vgm` | 378 | `sources/all_degenerate.obj` | 2 tri / 3 vert | 全退化（全零面积/重复顶点）仍产出结构合法资产 |
+| `nonwatertight_plane.vgm` | 4,122 | `sources/open16.obj`（16×16 开放平面） | 512 tri / 6 簇 / 2 LOD / 2 组 | 非水密/开放边界（边界锁定） |
+| `two_components.vgm` | 4,621 | `sources/two_planes.obj`（两块 12×12 平面） | 576 tri / 6 簇 / 2 LOD / 2 组 | 断开多组件 |
+| `two_components_merge.vgm` | 4,621 | 同上 + `--merge-disconnected` | 同上 | `--merge-disconnected` 语义；当前 576-tri 夹具产出与默认逐字节相同（记录为已知边界） |
+| `tiny_scale.vgm` | 440 | `sources/tiny_cube.obj`（坐标 ×1e-4） | 12 tri / 1 簇 | 极小尺度 AABB/量化/解码边界 |
+| `huge_scale.vgm` | 441 | `sources/huge_cube.obj`（坐标 ×1e6） | 12 tri / 1 簇 | 极大尺度/浮点边界 |
+| `empty.vgm` | 268 | `sources/empty.obj`（0 tri） | 0 簇 / 1 页 / 1 组 | 空 OBJ 产出；按 `verify-vgm` / 不变量口径为无效资产（manifest `expectValid: false`），用于空资产错误路径 |
+
+- 源 OBJ 全部为本仓原创的极简合成几何（立方体/平面网格/退化三角形），不含第三方素材；总夹具体积约 52 KB。
+- 重新生成：`bash tools/vgm-offline/build-test-fixtures.sh`（未设置 `VGM_BUILDER` 时若仓内无 `tools/vgm-builder/vgm-builder` 则编译到临时目录，不在仓库内留下二进制产物；可用 `VGM_BUILDER=/path/to/vgm-builder` 复用已编译构建器）。脚本末尾调用 `verify-test-fixtures.mjs` 核对 manifest 与不变量；构建器算法变化导致 sha256 变化时测试会提示更新 manifest。
+- **本机实测确定性**：`build-test-fixtures.sh` 在 WSL2 Ubuntu 24.04 / g++ 13.3.0 下运行，10 个夹具全部双次构建逐字节一致；`sources/cube.obj` 重产出与 M1 既有 `cube.vgm` 逐字节一致（sha256 `76d8adbb…`）；`small_16.vgm` sha256 `6250cf18…`。
+- **更大资产本地抽查（不入库）**：对 M1 `citadel --res 128`（`C:\ProgramData\pr1078-citadel_128.vgm` 的本地副本，2,470,327 B，sha256 `7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646`）运行 `verify-vgm.mjs` 与 `verify-vgm-invariants.mjs` 均 `RESULT=OK`：3,520 簇 / 200 页 / 405 组 / 905 条父组依赖 / 10 LOD（maxLod=9）/ 196,608 源三角 / 叶簇 1,660、叶三角合计 196,608 / DAG 三角合计 392,182 / 最大簇 128 tri、127 vert / 最大页解码 16,380 B / LOD 分布 `[1660,922,464,241,121,60,30,14,7,1]`；与 `docs/virtual-mesh-offline-pipeline.md` §7.1 的 sha256 一致。
+
+## 5. 离线 DAG 不变量校验器
+
+`tools/vgm-offline/verify-vgm-invariants.mjs`（纯 Node，零依赖；可 import 也可 CLI）：
+
+```bash
+node tools/vgm-offline/verify-vgm-invariants.mjs <asset.vgm> [more.vgm ...]
+# 退出码 0 = RESULT=OK，1 = RESULT=FAIL，2 = 用法/读取错误
+```
+
+与 `verify-vgm.mjs`（结构布局/字节校验）互补，本脚本检查图与不变量：
+
+1. 簇上限：`triCount ∈ [1,128]`、`vertCount ∈ [1,256]`、`lod ≤ maxLodLevel`、误差/球有限且范围合法；叶簇 `lod=0`、`ownError=-1`、`childPageId=0xffff`。
+2. 簇 DAG 引用：`groupId`/`childGroupId`/`parentGroupId`/`pageId`/`childPageId` 合法；父组图无自环/无环（三色 DFS）；无悬空父组/子组；所有已用组与簇从根组沿 `childGroupId` 可达；每个非根已用组至少被一个父簇引用；根组父组数 0、pageId 0、lod=maxLod、有簇；根簇 `parentError ≥ 1e29` 且 `parentSphere == cullSphere`。
+3. LOD / 误差 / 包围体单调：父簇 `ownError` 严格大于子簇 `ownError` 且等于子簇 `parentError`；父簇 `ownSphere == 子簇 parentSphere`；`ownSphere`/`parentSphere` 逐级包住 `cullSphere` 且非根簇 `parentSphere` 包住 `ownSphere`；父组 LOD = 子组 LOD + 1。
+4. 页引用与组依赖一致：页目录簇区间不重叠、覆盖全部簇、`cluster.pageId` 与页区间一致、非根页 LOD 等于该页簇 LOD；`childPageId == 子组 pageId == 子组各簇 pageId`；组的父组依赖集合与“引用该组的父簇所在组集合”完全一致；根页 0 LOD = maxLod。
+5. 覆盖守恒：`sum(叶簇 triCount) == sourceTriangleCount`；`sum(全部簇 triCount) == totalDagTriangles`；`sum(page.clusterCount) == totalClusters`；空资产（0 簇/0 源三角）报无效。
+6. 结构兜底：表偏移/范围、页数据范围、VMZ8 magic/头字段/流总长、簇表 NaN/Inf 等；错误带稳定代码前缀（`DAG_CYCLE` / `MONOTONIC_ERROR` / `MONOTONIC_BOUNDS` / `PAGE_CHILD` / `GROUP_DEPS_MISMATCH` / `COVERAGE_LEAF_TRIS` 等）。
+
+**变异测试自证**：`offlineInvariants.spec.ts` 在 `small_16.vgm` 上构造 16 类损坏（组环/自环/悬空父组/组依赖不一致/根组异常/根簇断开/叶 LOD/非叶 LOD0/parentError<ownError/误差不一致/球不包含/球不相等/根哨兵/根球/簇上限/叶覆盖/页引用/组引用/页目录区间），逐类断言对应错误码命中——防止校验器“恒真”。
+
+**已知边界**：`.vgm` v3 不保存“源三角形 → 叶簇”的逐三角形映射，因此“所有源三角形至少出现在一个 LOD 叶簇中”以叶簇三角形计数守恒 + 页/簇索引/拓扑边界校验表达；逐源三角形身份无法仅凭格式断言（`vgm-builder` 未改）。确定性不在单文件内判断，由夹具双次构建与 manifest sha256 承担。
+
+## 6. 边界用例清单（对应 #1065 范围/AC）
+
+| 边界项 | 覆盖用例 / 证据 | 状态 / 限制 |
+|---|---|---|
+| 退化网格（零面积、重复顶点、共线/共面） | `degenerate.vgm` / `all_degenerate.vgm`：构建器构建 + 不变量校验 + 解码/页池/基线有限值与计数守恒（`decodeRobustness.spec.ts`、`offlineInvariants.spec.ts`、`builderFixtures.spec.ts`） | ✅ 已覆盖；拓扑简化质量不在 Phase A 范围 |
+| 非水密 / 开放边界 | `nonwatertight_plane.vgm`（16×16 开放平面 512 tri）不变量/加载/解码 | ✅ 已覆盖；水密锁定的逐顶点验证格式不保存，仅以构建器输出结构合法 + M1 算法未改说明 |
+| 多组件 / 断开网格 / `--merge-disconnected` | `two_components.vgm`、`two_components_merge.vgm`：均构建通过、不变量通过、两者逐字节一致 | ✅ 已覆盖小规模（576 tri）；该夹具上 `--merge-disconnected` 未产生差异（两独立组件未跨组件合并），大规模跨组件合并行为留 #1063 资产链路/后续夹具 |
+| 超大模型（10M+、页数/索引溢出与分块） | M1 文档 `citadel_1024` 证据（12,582,912 tri / 226,443 簇 / 11,708 页 / sha256 `a3c73822…`）保留为基线；本批本地抽查 `citadel_128`（196,608 tri / 3,520 簇 / 200 页）不变量与 `verify-vgm` 双 OK | 🔶 不入库/不在单测直接构建 10M+（时间与内存约束）；页数 16-bit 上限等溢出路径由构建器负责，未在 Phase A 构造 65,535 页资产 |
+| 小物体 / 极端尺度 0.1×/1×/10× | `selection.spec.ts` 尺度归一化（0.1/1/10 选层完全一致）+ 负/零尺度；`tiny_scale.vgm`（1e-4）与 `huge_scale.vgm`（1e6）量化/AABB/解码 | ✅ 已覆盖 CPU 参考与资产边界；真实小物体对阴影/GTAO 等常量属 #1061 |
+| 空场景 / 空资产 | `empty.vgm`（构建器空 OBJ 产出）与 header-only / 0 簇 / 0 页 / 0 组 | ✅ `parseVgm`/`loadVirtualMeshAsset` 抛可预期 `Error`（不崩溃）；空簇表直接调用页池/基线/CPU 参考/几何 logic 返回零值（`decodeRobustness.spec.ts`） |
+| 非法输入（截断/损坏/错误参数/负值） | `vgmFormat.spec.ts`（头/表/页/簇/组/空资产 20+ 错误分支）；`decodeRobustness.spec.ts`（解码前置校验 + 损坏流不崩溃）；`selection.spec.ts`（负阈值、负/零尺度、projScale=0、NaN 阈值） | ✅ 已覆盖；`.vgm` v3 无内容校验和，结构头合法但流位翻转可能静默产生错误几何（仅保证不崩溃/不越界），文档化为已知限制 |
+| 浮点精度与边界值（极小/极大坐标、法线归一化） | 1e-30/1e30 坐标、零半径、NaN/Inf AABB、零厚度 AABB extent 钳制；基线单位法线；float32 球半径边界说明 | ✅ 已覆盖；0.1/1/10 尺度与 VM issue #9 常量缩放风险留 #1061 |
+| 多材质 / 多资产 | 单个 `.vgm` 资产内无材质段；多资产打包（WMT1）/PBR 贴图属 #1060/#1061 | ⬜ 未覆盖（Phase A 非目标；记录于缺口清单） |
+| 编解码往返（`.vgm` v3 / VMZ8） | 元数据解析→序列化逐字节往返（cube/small_16/nonwatertight_plane/two_components）；VMZ8 解码确定性；VMZ8 页编码由离线打包器负责 | ✅ `.vgm` 元数据往返与解码健壮已覆盖；VMZ8 编码器/新格式 VGS1/rANS 往返由 #1060 交付并补测（本批未改 `meshlet-decoder.ts`） |
+| 流式/页缓存 | Range 206 / Worker / arena 淘汰 / feedback / DAG residency | ⬜ 待 #1059 实现后补（Phase B） |
+| compute 选层/剔除与 Hi-Z | CPU 参考/父子互斥/4 桶 indirect/阈值切换/视锥/背面已覆盖；GPU 回读一致性沿用 M1 `virtualMeshVerify.mjs`（21 项 PASS）；Hi-Z 两阶段 | 🔶 单测覆盖 CPU/纯函数与 finalize 文本常量；GPU 回读非 Phase A CI 内容；Hi-Z 待 #1061 实现后补（Phase C） |
+| Visibility Buffer / 材质解析 | 8×8 tile / r32uint / 延迟材质 | ⬜ 待 #1061 实现后补（Phase C） |
+
+## 7. 覆盖缺口与原因
+
+| 缺口 | 原因 / 现状 | 后续 |
+|---|---|---|
+| `VirtualMeshRuntime.ts` 的 `createVirtualMeshRuntime` 及 GPU 数据对象/绑定/pass 构建（行覆盖约 19%，仅 `loadVirtualMeshAsset` 等 CPU 路径覆盖） | 依赖真实 WebGPU device + feng3d `View` 生命周期；单元测试无 GPU/View 夹具。M1 由浏览器验证脚本覆盖（`virtualMeshVerify.mjs` 21 项） | #1063 e2e/无头 WebGPU 集成或 #1065 Phase B mock 设备抽象（需避免大改架构） |
+| `meshlet-decoder.ts` 约 66% 行 / 53% 分支（复用 Apache-2.0 解码器，未改动） | 位打包/Edgebreaker/UV/pos15 的异常组合分支需要带 UV/pos15 夹具与合成流；本批夹具无 UV | #1060 格式/编解码测试共用夹具补齐（按复用许可约束只补测试不改算法） |
+| `page-pool.ts` 约 98.5% 行（残留 UV 跳过/索引越界不匹配分支） | 夹具均无 UV；`v0 >= nv` 越界分支需损坏流命中 | 随 #1060/#1061 UV/流式页/新解码器补测 |
+| `shaders/tsl/atomic.ts` 约 68% 行、`material.ts` 100% 行但仅生成期执行 | TSL 生成分支覆盖；shader 运行时行为无法在 Node 单测执行 | #1061/#1063 GPU 渲染与调试视图验证 |
+| 源三角形逐身份覆盖 | `.vgm` v3 不保存源三角→叶簇映射 | 若后续格式需要，随 #1060 格式扩展或构建器校验模式 |
+| 10M+ 资产 / 65,535 页上限 / 大规模多组件 `--merge-disconnected` | 大资产不入库、单测时间/内存约束；M1 已有 `citadel_1024` 实测证据；`citadel_128` 本地抽查通过 | #1063 CI 小资产链路 + 既有大资产报告 |
+| 新 codec（VGS1/rANS/VMT3/WMT1/WTX1）与流式页测试 | 对象尚未在 M1 运行时实现 | #1060 / #1059 实现时随格式交付测试 |
+| Hi-Z / Visibility Buffer / 材质解析 | 对象尚未实现 | #1061 实现后进入 #1065 Phase C |
+| 无头 Chrome WebGPU 集成脚本 | Phase A 采用 CPU 参考 + 纯函数/finalize 文本断言 + 夹具边界；GPU 回读沿用 M1 脚本与 #1063 e2e，未新增 CI 浏览器 job | #1063 统一 e2e/跨 GPU 矩阵 |
+
+## 8. CI 接入与门禁
+
+- **测试命令**：`npx vitest run packages/virtual-mesh`（或 `npm run test:virtual-mesh`）本地全通过；CI 质量门禁 `npm run test:coverage` 自动包含 `packages/*/test/**/*.spec.ts`，新增 5 个 spec 无需改 `vitest.config.ts` 或 workflow。
+- **覆盖率读数**（本机 `test:coverage`，与 CI 同口径；见 `docs/CI.md` §1.3）：`virtual-mesh` 行 66.2 → **73.2**，语句 62.1 → **70.0**，分支 38.9 → **62.3**，函数 63.0 → **75.8**；文件 12/13（`src/index.ts` 纯 barrel 未执行）；`virtual-mesh` 测试 15 → **56**；全量测试 **422 files / 4809 passed / 1 skipped（4810）**；全局 **65.23 / 55.45 / 59.90 / 66.14**（语句/分支/函数/行），全局阈值 `52/42/45/52` 未变。
+- **地板/基线**：`scripts/coverage-floors-baseline.json` 仅按实测上调 `virtual-mesh` 四项地板（语句 70.05 / 分支 62.28 / 函数 75.81 / 行 73.16，避免本地平台差异误抬其它包）；`scripts/coverage-inflation-baseline.json` 不变（仍 5 个 `function-count-only` 冻结，`check-coverage-inflation` 通过）；`scripts/coverage-by-package.mjs --check` 与 `docs/CI.md` §1.3 表/全局基线表同步更新。
+- **同步文档**：`docs/CI.md` §1.3 读数与注记、`packages/virtual-mesh/README.md`、`docs/virtual-mesh-runtime.md` 测试行、`docs/virtual-mesh-offline-pipeline.md` 离线校验脚本说明、`docs/README.md` 索引。
+- **与 #1063 分工**：本批只交付 Node/CPU 单测与离线不变量校验器；CI 小资产构建链路、e2e 视觉基线、跨 GPU/浏览器矩阵、性能基准与阈值由 #1063 接入同一批测试资产与脚本。
+- **已知环境注意**：Windows 本机全量并行跑 `scripts/test/gateExitCodesRoster.spec.ts` 时，`check-examples-imports.mjs` 的临时目录清理偶发 `EBUSY`（测试自带 50×200ms 重试；该用例与虚拟几何改动无关，Linux CI 不受影响）；本批第一次全量运行通过（422 files / 4809 passed +1 skipped），覆盖率与门禁复测时排除该无关 spec 生成产物并单独记录。
+
+## 9. 许可与来源
+
+- 本批新增测试/辅助脚本/不变量校验脚本/文档与夹具源 OBJ 均为 feng3d 原创（MIT）；夹具由仓内 `tools/vgm-builder`（含 Apache-2.0 声明，见 `THIRD_PARTY_NOTICES.md`）生成，源几何为自写合成 OBJ，无第三方素材/大资产入库。
+- 未修改 `packages/virtual-mesh/src/format/meshlet-decoder.ts`（Apache-2.0 复用文件）与 `tools/vgm-builder/` 核心算法；生产代码改动仅限 M1 自有文件 `vgm-format.ts`（解析健壮性）、`decode-pages.ts`（解码前置校验）与 `VirtualMeshCpuReference.ts`（纯函数 `buildIndirectDrawArgs`）。

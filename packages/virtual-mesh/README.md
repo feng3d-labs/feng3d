@@ -7,7 +7,7 @@
 - 指标示例页（#1056/#1076，固定视角书签/调试开关/HUD/采样 API）：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html`（加载顺序 `?asset=` → 资产清单 `virtual-mesh/manifest.json`：在线预览只含预览轻量资产 `citadel_128.vgm` 时直接加载且零 404 探测，本地含完整 `citadel_1024.vgm` 时先用完整资产，清单不可用/完整资产 404 或失败时自动回退 `citadel_128.vgm`；完整 10M+ 放置方式与 `?asset=` 示例见 [`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md) §3.1 与 [`packages/feng3d/examples/README.md`](../feng3d/examples/README.md)）
 - 基准记录、量化表、VM 口径对照与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md)；采集脚本 `scripts/bench-virtual-mesh.mjs`，落盘数据 `docs/benchmarks/`
 - 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`
-- 自动测试：`npx vitest run packages/virtual-mesh/test`（15 tests，含 #1056 加载统计/fetchAsset 注入 3 项；完整覆盖留 M2 #1065）
+- 自动测试：`npx vitest run packages/virtual-mesh`（或 `npm run test:virtual-mesh`；8 文件 / 56 条，含 #1065 Phase A 格式往返/健壮错误/离线 DAG 不变量与变异/解码与页池边界/CPU 选层与 indirect；测试清单、夹具与覆盖缺口见 [`docs/virtual-mesh-tests.md`](../../docs/virtual-mesh-tests.md)）
 
 ```ts
 import { createVirtualMeshRuntime, createVirtualMeshScene } from '@feng3d/virtual-mesh';

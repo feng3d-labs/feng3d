@@ -165,6 +165,8 @@ RESULT=OK
 
 校验覆盖：魔数/版本/AABB 有限且 min≤max；元数据偏移连续与 16B 对齐；簇表每条 80 B 的球/误差无 NaN/Inf、`ownError∈[-1,1e30]`、`parentError∈[0,1e30]`、`lod≤maxLod`、`groupId/childGroupId/pageId/childPageId` 范围、`vertCount≤256`、`triCount≤128`；页目录偏移连续且不越界、`decodedByteSize≤maxPageBytes`、每页 VMZ8 magic/decoded 大小/簇数/flags/`92+2*clusterCount+sum(streamLens)==byteSize`；簇→所属页映射与页 LOD 一致（根页 0 允许多个粗 LOD）；组目录/父组依赖范围；叶子簇三角形和 = 源三角形、全簇三角形和 = DAG 三角形和。所有已构建资产（含 cube 与 coastal）均 `RESULT=OK`。
 
+> 簇 DAG 完整性/单调性不变量（无环、无悬空、根覆盖、叶覆盖计数守恒、误差/包围体/LOD/页/组依赖集合一致）另由 `tools/vgm-offline/verify-vgm-invariants.mjs` 独立校验：`node tools/vgm-offline/verify-vgm-invariants.mjs <asset.vgm>`。小型确定性测试夹具、manifest（字节数/sha256/双次构建确定性）与本地 `citadel_128` 抽查结果见 [virtual-mesh-tests.md](./virtual-mesh-tests.md)。
+
 ### 7.3 最小静态打包（VGS1 / VMS1 / WMT1，`--verify` 全页回环校验）
 
 | 资产 | 输入 `.vgm` | 非根页 / 码本 | VGS1 | VMS1+gzip | WMT1+gzip | 打包耗时 | 校验 | VGS1 sha256 |
