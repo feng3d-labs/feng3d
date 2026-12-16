@@ -122,7 +122,7 @@
 
 环境（本次实测）：Windows 10 19045 / i7-10700F / 48 GB / **NVIDIA RTX 3070** / Chrome **159.0.8154.60**（headless，`--enable-unsafe-webgpu --enable-features=Vulkan,WebGPU --ignore-gpu-blocklist`）/ adapter `nvidia / ampere`（22 features，含 `timestamp-query`、`bgra8unorm-storage`、`indirect-first-instance`）/ device limits `maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912` / 视口 **1440×840** / DPR=1 / Node 22.24.0 + Playwright 1.62.0。
 
-脚本：`node packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs --url http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html --out <证据目录>` → **RESULT: PASS (21/21)**；产物：`report.json`、`console-log.txt`、`run.log`、21 张 `1055-*.png`（见 §5.3 清单；PR 正文以 `pr-screenshots` 分支 commit-pinned raw URL 嵌入）。
+脚本：`node packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs --url http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html --out <证据目录>` → **RESULT: PASS (21/21)**；产物：`report.json`、`console-log.txt`、`run.log`、19 张 `1055-*.png`（见 §5.4 清单；PR 正文以 `pr-screenshots` 分支 `9ec16a29e86f6f13ee54acce4bfc227bf3eaadf8` 的 commit-pinned raw URL 嵌入）。
 
 ### 5.1 资产与加载（数据表 1 的加载部分）
 
@@ -134,9 +134,9 @@
 | 簇 / LOD / 页 / 组 | 226,443 / 16（maxLod=15）/ 11,708 / 25,551 |
 | DAG 顶点 / 三角形 | 17,871,347 / 25,139,295 |
 | 解码页总字节 | 158,435,580 B（151.10 MiB） |
-| 耗时（一次运行示例） | fetch 397 ms · parse 23 ms · decode 4,459 ms · unpack 1,209 ms · baseline 371 ms · sha256（WebCrypto）· 首帧提交（含 GPU 缓冲创建/上传）**234.0 ms** |
-| 页池显存（数据对象口径） | 顶点 272.70 + 法线 68.17 + 索引 143.95 + 簇 17.28 + 其它 0.86 = **502.96 MiB** |
-| 静态基线显存 | 462.32 MiB（仅首次进入 static 模式上传） |
+| 耗时（`report.json` 实测） | fetch 360 ms · parse 22 ms · decode 4,420 ms · unpack 1,227 ms · baseline 368 ms · sha256（WebCrypto）· 首帧提交（含 GPU 缓冲创建/上传）约 **230 ms** |
+| 页池显存（数据对象口径） | 顶点 285,941,552 B + 法线 71,485,388 B + 索引 150,943,884 B + 簇 18,115,440 B + `selectedClusters` 905,772 B + 计数/间接/统计 464 B = **527,392,500 B（502.96 MiB）** |
+| 静态基线显存 | 484,781,464 B（462.32 MiB；仅首次进入 static 模式上传） |
 | 桶容量/起始偏移 | caps `[17704, 5028, 55192, 148519]`，bases `[0, 17704, 22732, 77924]` |
 
 ### 5.2 运行时统计与 AC 对照
@@ -159,7 +159,7 @@
   - 源码检索 `requestDevice|getContext('webgpu')|queue.submit|navigator.gpu`：`packages/virtual-mesh/src` **0 命中 / 13 文件**；
   - 0 WebGPU validation error / 0 console error / 0 page error（Playwright 事件与页面自捕获均为 0；仅 2 条 `powerPreference is ignored on Windows` warning）；
   - 回退：`1055-08-fallback-nowebgpu.png`（`?no-webgpu=1` 明确提示）、`1055-08b-fallback-mesh.png`（资产缺失 → 现有网格路径 CubeGeometry + ForwardRenderer + 明确提示），两者均 0 pageerror / 0 console error。
-- **AC-5**：0.1× / 1× / 10×（归一化视角，相机距离与 target 随尺度缩放）统计完全一致：选中 21,329 / 绘制三角形 2,227,039 / 剔除率 90.58% / 桶 `[1226,874,11940,7289]`；三尺度 CPU 校验 PASS、父子冲突 0；截图 `1055-06-scale-0_1.png` / `1055-06-scale-1.png` / `1055-06-scale-10.png`。公式中无 100 m 常量（最小有效距离 1e-4，误差/球半径随 scale 缩放），对应 VM issue #9。
+- **AC-5**：0.1× / 1× / 10×（归一化视角，相机距离与 target 随尺度缩放）统计完全一致：选中 21,327 / 绘制三角形 2,226,958 / 剔除率 90.58% / 桶 `[1223,876,11944,7284]` / LOD `L0:2 L1:1453 L2:12059 L3:7804 L4:9`；三尺度 CPU 校验 PASS、父子冲突 0；截图 `1055-06-scale-0_1.png` / `1055-06-scale-1.png` / `1055-06-scale-10.png`。公式中无 100 m 常量（最小有效距离 1e-4，误差/球半径随 scale 缩放），对应 VM issue #9。
 - **AC-6**：`npm run types:packages` / `npm run lint:ci` / `node scripts/check-docs-links.mjs` 全通过（结果见 PR 正文与工作区日志）；既有示例/测试不回归（`npm run test:run` 见 PR 正文；新增包最小单测 11 passed）；`git status` 无构建产物；未修改 feng3d 核心渲染链、未修改 `@feng3d/webgpu`/`@feng3d/tsl`。
 
 ### 5.3 性能与显存（数据表 1 的性能部分；口径分列）
@@ -168,10 +168,10 @@
 
 | 模式 | 采样帧 | rAF 帧间隔 p50 / p95 | `webgpu.submit` 调用 CPU p50 / p95 | GPU timestamp（本包 Shade pass） | 备注 |
 |---|---:|---|---|---|---|
-| 虚拟几何（默认视角旋转） | 167 | **16.70 ms / 16.80 ms** | 0.70 ms / 1.00 ms | **1.842 ms**（24 samples，GPU 耗时口径） | 每帧 compute+render 单 Submit；rAF 被 60 Hz 封顶 |
-| 静态网格基线（同模型 12,582,912 tri 单 draw ForwardRenderer） | 200 | 16.70 ms / 16.80 ms | 0.40 ms / 0.70 ms | N/A（timestamp 仅挂在本包 Shade pass） | rAF 同样被 60 Hz 封顶；单帧提交 CPU 更轻 |
+| 虚拟几何（默认视角旋转） | 169 | **16.70 ms / 16.80 ms** | 0.60 ms / 0.90 ms | **0.526 ms**（24 samples，GPU 耗时口径；多次运行 0.53–1.84 ms 波动） | 每帧 compute+render 单 Submit；rAF 被 60 Hz 封顶；旋转末帧统计：选中 21,353 / 三角形 2,229,165 |
+| 静态网格基线（同模型 12,582,912 tri 单 draw ForwardRenderer） | 202 | 16.70 ms / 16.80 ms | 0.40 ms / 0.60 ms | N/A（timestamp 仅挂在本包 Shade pass） | rAF 同样被 60 Hz 封顶；单帧提交 CPU 更轻 |
 
-显存：页池 502.96 MiB（分项见 §2.3）；静态基线 462.32 MiB（进入 static 模式后设备 buffer 统计 / total 从 502.96/512.19 MiB 升至 869.79/879.02 MiB，17 buffers；后因进入虚拟几何/静态基线多次切换与 GPU 缓存，实测亦见 502.96→870 MiB 区间）。**加载解码上传**：decode 4,459 ms + unpack 1,209 ms + baseline 371 ms + 首帧上传 234 ms（主线程同步，M1 原型；Worker 池留 #1059）。
+显存：页池 502.96 MiB（分项见 §2.3）；静态基线 462.32 MiB（进入 static 模式后设备 buffer 统计 / total 从 502.96/512.19 MiB 升至 869.79/879.02 MiB，17 buffers）。**加载解码上传**：decode 4,420 ms + unpack 1,227 ms + baseline 368 ms + 首帧上传约 230 ms（主线程同步，M1 原型；Worker 池留 #1059）。
 
 **与 VM 数字分列对照（不可直接对比；场景/硬件/分辨率/口径不同）**：
 - VM 公开数字：**787 FPS**（AMD Radeon 8060S / Vulkan RADV / 1440×840 / 6 视角稳态 GPU 耗时 1.270 ms/帧换算，非浏览器 rAF）；**107.48M / 253.2M** 为 5 个 demo 世界场景有效三角形总数（每帧可见约 1–6.16M）；几何池 36–56 MB（代码默认 24 MB，压力档 16/32/36 MB）；另有 Hi-Z 两阶段、逐三角形剔除、`r32uint` Visibility Buffer + 8×8 tile 延迟材质/阴影/GTAO/后处理（均为 M2，不在 M1 验收）。
