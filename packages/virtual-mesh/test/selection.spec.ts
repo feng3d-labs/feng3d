@@ -474,8 +474,16 @@ describe('@feng3d/virtual-mesh CPU 参考选层/剔除/indirect 不变量（#106
         expect(custom.mode).toBe('static');
         expect(custom.revision).toBe(7);
 
-        expect(VIRTUAL_MESH_DEBUG_MODES.length).toBe(6);
+        expect(VIRTUAL_MESH_DEBUG_MODES.length).toBe(10);
         VIRTUAL_MESH_DEBUG_MODES.forEach((mode, i) => expect(debugModeToNumber(mode)).toBe(i));
         expect(debugModeToNumber('unknown' as never)).toBe(0);
+        // #1061 Phase A 新增开关默认值
+        expect(scene.occlusionCulling).toBe(true);
+        expect(scene.visibilityBuffer).toBe(false);
+        expect(scene.materialCount).toBe(1);
+        expect(debugModeToNumber('occlusion')).toBe(6);
+        expect(debugModeToNumber('hiz')).toBe(7);
+        expect(debugModeToNumber('visbuffer')).toBe(8);
+        expect(debugModeToNumber('tiles')).toBe(9);
     });
 });

@@ -34,10 +34,23 @@ describe('@feng3d/virtual-mesh TSL 着色器（WGSL 生成 + 反射 + ≤8 stora
     {
         const modules: [string, string, number][] = [
             ['reset', shaders.reset, 1],
-            ['cull', shaders.cull, 3],
+            ['cull', shaders.cull, 7],
             ['finalize', shaders.finalize, 3],
+            ['finalizeP1', shaders.finalizeP1, 2],
+            ['phase2', shaders.phase2, 5],
+            ['updateOcclusionState', shaders.updateOcclusionState, 3],
             ['shade.vertex', shaders.shade.vertex, 5],
             ['shade.fragment', shaders.shade.fragment, 0],
+            ['hiz.mip0', shaders.hiz.mip0, 1],
+            ['hiz.reduce', shaders.hiz.reduce, 1],
+            ['vis.vertex', shaders.visibility.vertex, 4],
+            ['vis.depthVertex', shaders.visibility.depthVertex, 4],
+            ['vis.fragment', shaders.visibility.fragment, 1],
+            ['vis.resetStats', shaders.visibility.resetStats, 1],
+            ['vis.classify', shaders.visibility.classify, 1],
+            ['vis.resolve', shaders.visibility.resolve, 6],
+            ['debug.vertex', shaders.visibility.debugVertex, 0],
+            ['debug.fragment', shaders.visibility.debugFragment, 2],
         ];
 
         for (const [name, code, expectedStorage] of modules)
@@ -95,7 +108,58 @@ describe('@feng3d/virtual-mesh TSL 着色器（WGSL 生成 + 反射 + ≤8 stora
         expect(fragment).toContain('let debugMode = vmRenderUniforms.params.x;');
         expect(fragment).toContain('let edge = select(minYZ, input.vmBary.x, input.vmBary.x < minYZ);');
         expect(fragment).toContain('let h1 = fract(sin(input.vmDebug.x * 12.9898) * 43758.5453);');
-        expect(fragment).toContain('if (debugMode > 4.5)');
+        expect(fragment).toContain('if ((debugMode > 4.5) && (debugMode < 5.5))');
+        // 新增：遮挡调试模式 6（阶段一/补洞回选着色）
+        expect(fragment).toContain('if ((debugMode > 5.5) && (debugMode < 6.5))');
+        expect(vertex).toContain('let phaseFlag = (rawEntry >> 31u);');
+        expect(fragment).toContain('input.vmPhase > 0.5');
+    });
+
+    it('#1061 Phase A：Hi-Z 两阶段 / 二次补洞 / Visibility Buffer / tile 分类与解析 / 调试可视化着色器均生成', () =>
+    {
+        const c = shaders.cull;
+
+        // cull：尺度相对最小距离 + 阶段一 Hi-Z 遮挡（上一帧 Hi-Z 金字塔 storage buffer + cameraHistory + 状态校验 + 候选写回）
+        expect(c).toContain('0.0001 * max(vmCullUniforms.params0.y, 1e-9)');
+        expect(c).toContain('hizPyramid: array<f32>;');
+        expect(c).toContain('occlusionState: array<u32, 4>;');
+        expect(c).toContain('cameraHistory: array<vec4<f32>, 8>;');
+        expect(c).toContain('atomicAdd(&counters[26], 1u)');
+        expect(c).toContain('occludedCandidates[occIdx] = cid;');
+        // 更新遮挡状态（phase1 有效性/尺寸/相机历史）
+        expect(shaders.updateOcclusionState).toContain('atomicAdd(&counters[29], 1u)');
+        expect(shaders.updateOcclusionState).toContain('cameraHistory[0u] = vmCullUniforms.viewMat[0];');
+        // 阶段一间接参数
+        expect(shaders.finalizeP1).toContain('indirect[1] = counters[0];');
+        expect(shaders.finalizeP1).toContain('indirect[18] = 1536u;');
+        // phase2：候选读取、当前帧 Hi-Z 复测、补洞回选（高 bit + 4 桶压缩 + 计数）
+        expect(shaders.phase2).toContain('let p2CandCount = atomicLoad(&counters[26]);');
+        expect(shaders.phase2).toContain('hizPyramid: array<f32>;');
+        expect(shaders.phase2).toContain('atomicAdd(&counters[27], 1u)');
+        expect(shaders.phase2).toContain('atomicAdd(&counters[28], 1u)');
+        expect(shaders.phase2).toContain('| 2147483648u');
+
+        // Hi-Z 金字塔构建（storage buffer array<f32>，头部 64 float 元数据 + 各级 maxDepth）
+        expect(shaders.hiz.mip0).toContain('var hizDepth_texture: texture_depth_2d;');
+        expect(shaders.hiz.mip0).toContain('hizPyramid: array<f32>;');
+        expect(shaders.hiz.reduce).toContain('hizPyramid: array<f32>;');
+        expect(shaders.hiz.reduce).toContain('hizSrcRow0');
+
+        // Visibility Buffer / tile 分类 / 延迟解析 / 深度预通道
+        expect(shaders.visibility.vertex).toContain('@interpolate(flat) vmVisId: u32');
+        expect(shaders.visibility.fragment).toContain('-> @location(0) u32 {');
+        expect(shaders.visibility.fragment).toContain('atomicAdd(&visStats[0], 1u)');
+        expect(shaders.visibility.resetStats).toContain('visStats[gid] = 0u;');
+        expect(shaders.visibility.depthVertex).toContain('@vertex');
+        expect(shaders.visibility.classify).toContain('tileWords[tileIdx] = clsWord;');
+        expect(shaders.visibility.classify).toContain('(clsCovered << 8u)');
+        expect(shaders.visibility.resolve).toContain('@workgroup_size(8, 8)');
+        expect(shaders.visibility.resolve).toContain('resolvedAttrs[resOutBase] = vec4<f32>(resB0, resB1, resDepth, resCavity);');
+        expect(shaders.visibility.resolve).toContain('vec4<f32>(0.0, 0.0, 0.0, 0.0)');
+        expect(shaders.visibility.debugVertex).toContain('@vertex');
+        expect(shaders.visibility.debugFragment).toContain('if ((dbgMode == 1u))');
+        expect(shaders.visibility.debugFragment).toContain('if ((dbgMode == 2u))');
+        expect(shaders.visibility.debugFragment).toContain('if ((dbgMode == 3u))');
     });
 
     it('WGPUPipelineLayout 可为顶点/片元与 compute 着色器生成反射布局（wgsl_reflect 兼容，单 group）', () =>
