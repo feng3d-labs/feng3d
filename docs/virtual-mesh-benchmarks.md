@@ -254,7 +254,7 @@ npm run types:packages
 npm run lint:ci
 node scripts/check-docs-links.mjs
 node scripts/check-license-compliance.mjs
-npx vitest run packages/virtual-mesh/test    # 可选；不阻塞 M1 验收（完整单测/边缘覆盖留 M2 #1065）
+npx vitest run packages/virtual-mesh/test    # 可选：3 files / 15 tests；不阻塞 M1 验收（完整单测/边缘覆盖留 M2 #1065）
 ```
 
 > 注：仓库沙箱内 `npm ci` 若因 lifecycle spawn 受限失败，可用 `npm ci --ignore-scripts`（esbuild/tsc/vite 仍可运行）；`--screenshots` 目录为临时产物，不提交进源码分支。
@@ -283,14 +283,14 @@ npx vitest run packages/virtual-mesh/test    # 可选；不阻塞 M1 验收（�
 命令：node scripts/check-docs-links.mjs          结果：通过（94 个文件、654 条相对链接、坏链 0）
 命令：node scripts/check-license-compliance.mjs  结果：通过（99 项判据失败 0；商标禁用词 0 命中；本地绝对路径 0 命中；无二进制/大资产）
 命令：node scripts/check-doc-refs-in-code.mjs    结果：通过（2722 个文件、210 处引用全部可解析）
-命令：npx vitest run packages/virtual-mesh/test  结果：2 files / 12 tests passed（可选；不阻塞 M1；完整单测/边缘覆盖留 M2 #1065）
+命令：npx vitest run packages/virtual-mesh/test  结果：3 files / 15 tests passed（含 #1056 运行时加载统计/fetchAsset 注入 3 项；可选；不阻塞 M1；完整单测/边缘覆盖留 M2 #1065）
 命令：node scripts/bench-virtual-mesh.mjs …      结果：RESULT: PASS (38/38 checks)
 浏览器 Console / WebGPU validation errors：0 / 0（仅 powerPreference ignored warning ×6）
 ```
 
 ## 10. 许可合规与 M2 映射
 
-- **未复用 VM 代码/脚本/着色器/UI**：`VirtualMeshMetricsDemo.*`、`scripts/bench-virtual-mesh.mjs`、本文件与 `docs/benchmarks/**` 均为 feng3d 原创（MIT）。仅借鉴 VM 公开指标口径与 bench 设计（nearest-rank percentile、预热+连续 rAF 采样+GPU timestamp+CPU 帧时+池占用；上游 commit `563e2b04…`），未复制代码；已在 `THIRD_PARTY_NOTICES.md`「仅借鉴口径、未复制代码的部分（#1056）」登记。
+- **未复用 VM 代码/脚本/着色器/UI**：`VirtualMeshMetricsDemo.*`、`scripts/bench-virtual-mesh.mjs`、`packages/virtual-mesh/test/runtimeLoad.spec.ts`、本文件与 `docs/benchmarks/**` 均为 feng3d 原创（MIT）。仅借鉴 VM 公开指标口径与 bench 设计（nearest-rank percentile、预热+连续 rAF 采样+GPU timestamp+CPU 帧时+池占用；上游 commit `563e2b04…`），未复制代码；已在 `THIRD_PARTY_NOTICES.md`「仅借鉴口径、未复制代码的部分（#1056）」登记。
 - **引用 VM 数字与截图**：§6 与图 5 均标注来源（VM 仓库 commit `563e2b04…` / 在线 demo URL / 截图日期 2026-12-16）与口径差异，不暗示上游为 feng3d 背书；未搬运 VM 的 5 个 world 素材/贴图（无 CC0 素材入库）。
 - **商标与二进制**：示例页/脚本/文档/截图标题统一「虚拟几何 / micro-LOD / cluster DAG」，无禁用商标字样（`node scripts/check-license-compliance.mjs` 0 命中）；大资产（154 MB `.vgm`）与截图不入库（资产放被 `.gitignore` 的资源目录、截图放 `pr-screenshots` 分支）；`docs/benchmarks/` 仅小文本 JSON/CSV/日志。
 - **M2 映射**：流式/HTTP Range/Worker/页淘汰/feedback → **#1059**；压缩与带宽 → **#1060**；Hi-Z/逐三角形剔除/Vis Buffer/延迟材质/阴影/后处理/移动端 → **#1061**；编辑器 → **#1062**；跨 GPU/浏览器/平台与 CI 性能/视觉基线/工程化 → **#1063**；发布与文档站 → **#1064**；完整单元测试与边缘情况覆盖 → **#1065**。

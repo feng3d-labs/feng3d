@@ -7,7 +7,7 @@
 - 指标示例页（#1056，固定视角书签/调试开关/HUD/采样 API）：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html`
 - 基准记录、量化表、VM 口径对照与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md)；采集脚本 `scripts/bench-virtual-mesh.mjs`，落盘数据 `docs/benchmarks/`
 - 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`
-- 自动测试：`npx vitest run packages/virtual-mesh/test`（12 tests；完整覆盖留 M2 #1065）
+- 自动测试：`npx vitest run packages/virtual-mesh/test`（15 tests，含 #1056 加载统计/fetchAsset 注入 3 项；完整覆盖留 M2 #1065）
 
 ```ts
 import { createVirtualMeshRuntime, createVirtualMeshScene } from '@feng3d/virtual-mesh';
