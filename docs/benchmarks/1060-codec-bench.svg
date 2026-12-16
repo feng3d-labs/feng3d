@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="516" viewBox="0 0 1080 516" role="img" aria-label="VGC1 codec benchmark">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:12px;fill:#1f2328}.t{font-size:15px;font-weight:600}.s{fill:#57606a}.v{fill:#24292f;font-weight:600}</style>
+<text class="t" x="16" y="26">feng3d VGC1 codec benchmark (#1060 Phase A) — Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz / Node v22.24.0</text>
+<text class="t" x="16" y="48">压缩率（占 .vgm 原始体积 %，堆叠：页记录 / 元数据 / 索引目录 / 其他）</text>
+<text x="8" y="75">citadel_128 (2.36 MiB)</text>
+<rect x="150.0" y="64" width="303.9" height="16" fill="#2563eb"/>
+<rect x="453.9" y="64" width="14.7" height="16" fill="#16a34a"/>
+<rect x="468.6" y="64" width="11.0" height="16" fill="#f59e0b"/>
+<rect x="479.6" y="64" width="0.4" height="16" fill="#9ca3af"/>
+<text class="v" x="488.0" y="76">51.22% (1.95×)</text>
+<text x="8" y="101">citadel_512 (36.85 MiB)</text>
+<rect x="150.0" y="90" width="308.8" height="16" fill="#2563eb"/>
+<rect x="458.8" y="90" width="17.1" height="16" fill="#16a34a"/>
+<rect x="476.0" y="90" width="3.6" height="16" fill="#f59e0b"/>
+<rect x="479.6" y="90" width="0.4" height="16" fill="#9ca3af"/>
+<text class="v" x="488.0" y="102">45.10% (2.22×)</text>
+<text x="8" y="127">citadel_1024 (147.05 MiB)</text>
+<rect x="150.0" y="116" width="307.5" height="16" fill="#2563eb"/>
+<rect x="457.5" y="116" width="18.7" height="16" fill="#16a34a"/>
+<rect x="476.2" y="116" width="3.4" height="16" fill="#f59e0b"/>
+<rect x="479.5" y="116" width="0.5" height="16" fill="#9ca3af"/>
+<text class="v" x="488.0" y="128">41.50% (2.41×)</text>
+<rect x="150" y="142" width="12" height="10" fill="#2563eb"/>
+<text class="s" x="166" y="151">页记录</text>
+<rect x="300" y="142" width="12" height="10" fill="#16a34a"/>
+<text class="s" x="316" y="151">元数据</text>
+<rect x="450" y="142" width="12" height="10" fill="#f59e0b"/>
+<text class="s" x="466" y="151">索引/码本/头</text>
+<rect x="600" y="142" width="12" height="10" fill="#9ca3af"/>
+<text class="s" x="616" y="151">对齐填充</text>
+<text class="t" x="16" y="160">离线编码耗时（ms）</text>
+<text x="8" y="187">citadel_128 (2.36 MiB)</text>
+<rect x="150" y="176" width="9.0" height="16" fill="#7c3aed"/>
+<text class="v" x="167.0" y="188">136.1 ms（页编码 40.7 + 码本 70.4 + 容器 13.8）</text>
+<text x="8" y="213">citadel_512 (36.85 MiB)</text>
+<rect x="150" y="202" width="84.2" height="16" fill="#7c3aed"/>
+<text class="v" x="242.2" y="214">1277.1 ms（页编码 530.5 + 码本 574.1 + 容器 116.2）</text>
+<text x="8" y="239">citadel_1024 (147.05 MiB)</text>
+<rect x="150" y="228" width="330.0" height="16" fill="#7c3aed"/>
+<text class="v" x="488.0" y="240">5007.2 ms（页编码 2105.6 + 码本 2316.5 + 容器 445.7）</text>
+<rect x="150" y="254" width="12" height="10" fill="#ef4444"/>
+<text class="s" x="166" y="263">.vgm (VMZ8)</text>
+<rect x="300" y="254" width="12" height="10" fill="#7c3aed"/>
+<text class="s" x="316" y="263">.vgc (VGC1)</text>
+<text class="t" x="16" y="272">运行时解码耗时（ms，全页：.vgm VMZ8 vs .vgc VGC1）</text>
+<text x="8" y="299">citadel_128 (2.36 MiB)</text>
+<rect x="150" y="285" width="4.2" height="10" fill="#ef4444"/>
+<rect x="150" y="297" width="5.4" height="10" fill="#0ea5e9"/>
+<text class="v" x="163.4" y="300">.vgm 68.4 ms / .vgc 88.3 ms</text>
+<text x="8" y="325">citadel_512 (36.85 MiB)</text>
+<rect x="150" y="311" width="63.6" height="10" fill="#ef4444"/>
+<rect x="150" y="323" width="83.1" height="10" fill="#0ea5e9"/>
+<text class="v" x="241.1" y="326">.vgm 1042.5 ms / .vgc 1362.4 ms</text>
+<text x="8" y="351">citadel_1024 (147.05 MiB)</text>
+<rect x="150" y="337" width="251.1" height="10" fill="#ef4444"/>
+<rect x="150" y="349" width="330.0" height="10" fill="#0ea5e9"/>
+<text class="v" x="488.0" y="352">.vgm 4118.7 ms / .vgc 5412.3 ms</text>
+<rect x="150" y="366" width="12" height="10" fill="#ef4444"/>
+<text class="s" x="166" y="375">.vgm (VMZ8)</text>
+<rect x="300" y="366" width="12" height="10" fill="#0ea5e9"/>
+<text class="s" x="316" y="375">.vgc (VGC1)</text>
+<text class="t" x="16" y="384">运行时解码吞吐（解码后载荷 MB/s，越高越好）</text>
+<text x="8" y="411">citadel_128 (2.36 MiB)</text>
+<rect x="150" y="397" width="330.0" height="10" fill="#ef4444"/>
+<rect x="150" y="409" width="255.5" height="10" fill="#22c55e"/>
+<text class="v" x="488.0" y="412">.vgm 40.2 / .vgc 31.2 MB/s</text>
+<text x="8" y="437">citadel_512 (36.85 MiB)</text>
+<rect x="150" y="423" width="323.9" height="10" fill="#ef4444"/>
+<rect x="150" y="435" width="247.8" height="10" fill="#22c55e"/>
+<text class="v" x="481.9" y="438">.vgm 39.5 / .vgc 30.2 MB/s</text>
+<text x="8" y="463">citadel_1024 (147.05 MiB)</text>
+<rect x="150" y="449" width="315.5" height="10" fill="#ef4444"/>
+<rect x="150" y="461" width="240.1" height="10" fill="#22c55e"/>
+<text class="v" x="473.5" y="464">.vgm 38.5 / .vgc 29.3 MB/s</text>
+<rect x="150" y="478" width="12" height="10" fill="#ef4444"/>
+<text class="s" x="166" y="487">.vgm (VMZ8)</text>
+<rect x="300" y="478" width="12" height="10" fill="#22c55e"/>
+<text class="s" x="316" y="487">.vgc (VGC1)</text>
+</svg>
