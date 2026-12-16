@@ -1,6 +1,6 @@
 # 虚拟几何单元测试与边缘覆盖（M2 #1065 Phase A：M1 基线）
 
-> 现状：✅ 已落地（Phase A：M1 格式/解码/页池/DAG/CPU 参考/indirect/测试基础设施与 CI 接入 + 合并 #1060 Phase A VGS1/rANS 编解码 + #1059 Phase A 流式/Range/Worker/页池/反馈/DAG/解包 8 文件 36 条 + **#1061 Phase A 画质进阶 19 条 CPU 参考/不变量/边界分支 + shaders.spec 扩至 7 条 + TSL `qualityShaderSupport.spec.ts` 5 条**）；#1061 逐三角形剔除/阴影后处理统一/真机移动端与 10M+ 流式边缘随 Phase B/C 或 #1063 补齐。
+> 现状：✅ 已落地（Phase A：M1 格式/解码/页池/DAG/CPU 参考/indirect/测试基础设施与 CI 接入 + 合并 #1060 Phase A VGS1/rANS 编解码 + #1059 Phase A 流式/Range/Worker/页池/反馈/DAG/解包 8 文件 36 条 + **#1061 Phase A 画质进阶 19 条 CPU 参考/不变量/边界分支 + shaders.spec 扩至 7 条 + TSL `qualityShaderSupport.spec.ts` 5 条 + webgpu `readPixels.spec.ts` 6 条多字节回读回归**）；#1061 逐三角形剔除/阴影后处理统一/真机移动端与 10M+ 流式边缘随 Phase B/C 或 #1063 补齐。
 >
 > 关联 issue：[feng3d-labs/feng3d#1065](https://github.com/feng3d-labs/feng3d/issues/1065)（M2 里程碑 #11）；分工：e2e 视觉基线、CI 资产构建、跨平台/跨 GPU/性能基准归 [#1063](https://github.com/feng3d-labs/feng3d/issues/1063)，本文件只列单元测试/不变量/边缘用例。
 >
@@ -71,6 +71,7 @@ bash tools/vgm-offline/build-test-fixtures.sh
 | `packages/virtual-mesh/test/streamingController.spec.ts`（#1059 Phase A 新增） | 5 | 真实 Range 206 server + 假 Worker 池 + 页池 + mock feedback ring + 解码缓存端到端闭环（载荷与整包解码 bit-exact）；视角需求切换 LRU 淘汰/解码缓存直装/Range 请求受控；预算不足 deferred/拒绝/未收敛不崩溃；503 重试/query 模式/CPU 反馈兜底/永久失败记录/取消/fallback/404；根页与主线程降级 |
 | `packages/virtual-mesh/test/quality.spec.ts`（#1061 Phase A 新增） | 19 | Hi-Z 金字塔 `ceil` 半缩/非 2 次幂/NaN 空像素/逐级保守 max；保守球遮挡（近平面/相机后方/偏置保护带/0.1×/1×/10× 与 0.25 m 小物体）/边界（非有限投影、侧向切线负 Z、离屏、远平面外、深度未超 Hi-Z）；两阶段遮挡+二次补洞（补洞 0 漏画 / 仍遮挡最终剔除 / 阶段一无效退化基线 / 30 组随机场景性质 0 漏画 / 基础剔除父门·自身细分·视锥·背部分支 / hiz 无效全补洞 / lod 越界直方图 / `verifyTwoPhaseSelection` 正负例含 missing·extra 样本上限·父子和阶段计数）；Visibility（visId 往返/非法/回绕、8×8 tile 空/部分/全覆盖/边界/打包字、软光栅+解析属性+空/边界 padding 清零+对比器正负例、空场景全 0、八面体法线含负 Z、材质槽 >1/0/undefined、越界 triIndex、相机后方、共线退化、零 visId、NDC 深度越界、遮挡顺序、极端退化基兜底）；尺度常量审计/相对最小距离不变量（含 1e-4 极小尺度）/尺度建议与 visId 非法输入/移动端评估（桌面/移动/流式降级/低 storage 上限/超 maxBufferSize warn/默认输入） |
 | `packages/tsl/test/qualityShaderSupport.spec.ts`（#1061 Phase A 新增，TSL 包） | 5 | `fragment(..., { outputType:'u32' })` 标量整数输出与缺省 vec4 不回归；统一语句块栈（for 内 if、if 内 for 的 `let_` 作用域/缩进/引用顺序）；`usampler2D(..., { textureOnly:true })` 仅声明 `texture_2d<u32>` |
+| `packages/webgpu/test/readPixels.spec.ts`（#1061 Phase A 新增，webgpu 包） | 6 | `readPixels` 多字节格式回归（真实 `readPixels()` + 最小 GPUDevice 替身）：r32uint 5×3、r32float 7×2、rgba32float 3×2、rg16uint 5×2、rgba8unorm 5×2、r8unorm 65×2（256B 行对齐、`0xa5` padding 哨兵）逐字节/元素精确断言；buffer size/usage、`copyTextureToBuffer` `bytesPerRow`/size/format、提交 1 次、`destroy()`；不支持/压缩格式报 `Unsupported texture format` |
 | `packages/virtual-mesh/test/shaders.spec.ts`（#1061 Phase A 扩充） | 7 | 新增 Hi-Z `mip0/reduce`（storage buffer `array<f32>`）/phase2/updateOcclusionState/finalizeP1/vis vertex·fragment·depthVertex·classify·resolve·debug 生成断言、TSL fragment u32、全部 17 模块 WGSL 反射与 storage ≤8（cull=7/phase2=5/hiz=1/resolve=6/debug=2） |
 
 ## 4. 测试资产（小型确定性 `.vgm` + 源 OBJ + manifest）
