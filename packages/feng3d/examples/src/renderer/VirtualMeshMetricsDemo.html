@@ -15,6 +15,7 @@
         #hud .sec { color: #ffd479; margin-top: 4px; }
         #hud .ok { color: #7ee787; }
         #hud .bad { color: #ff7b72; }
+        #hud .warn { color: #ffd479; }
         #hud .dim { color: #8b98a8; }
         #controls { bottom: 8px; left: 8px; width: 720px; max-width: calc(100% - 16px); }
         #controls .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
@@ -36,7 +37,7 @@
 
     <div id="progress" class="panel">初始化 WebGPU / 加载虚拟几何资产…</div>
     <div id="hud" class="panel"></div>
-    <div id="status" class="panel">状态：初始化…</div>
+    <div id="status" class="panel"><span id="status-text">状态：初始化…</span><div id="notice" style="display: none; margin-top: 4px; color: #ffd479;"></div></div>
     <div id="diagnostics" class="panel"></div>
 
     <div id="controls" class="panel">
