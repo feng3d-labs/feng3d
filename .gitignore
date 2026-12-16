@@ -92,3 +92,10 @@ packages/editor/public/editor.patch.json
 !packages/feng3d.com/libs/docsify/
 !packages/feng3d.com/libs/docsify/lib/
 !packages/feng3d.com/libs/docsify/lib/**
+
+# 虚拟几何离线资产管线（#1053）：生成的 .vgm/.vgs/.wtex/构建日志/本地 venv 等产物一律不入库
+tools/vgm-builder/vgm-builder
+tools/vgm-builder/out/
+tools/vgm-offline/out/
+tools/vgm-offline/.cache/
+
