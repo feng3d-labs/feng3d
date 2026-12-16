@@ -5,7 +5,12 @@
     "tool": "scripts/bench-virtual-mesh.mjs",
     "startedAt": "2026-12-16T14:55:34.384Z",
     "finishedAt": "2026-12-16T14:57:57.570Z",
-    "commit": "74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed",
+    "gitHeadAtRun": "74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed",
+    "workingTreeDirtyAtRun": true,
+    "workingTreeNote": "采样时工作树在 origin/master 74bb1efa8f71b1b55e6f8f701a3729d9dfa131ed 之上含未提交改动（本 PR 新增/修改文件，含运行时统计字段、示例页、采集脚本、文档与指标数据）；gitHeadAtRun 为当时仓库 HEAD",
+    "measuredCodeCommit": "ec2d00fe9f64033c9f03e5433f04e8d5ff6a9083",
+    "measuredCodeNote": "被测量代码等价提交为 ec2d00fe9f64033c9f03e5433f04e8d5ff6a9083（采样工作树内容与该提交一致）；其后仅 4 个文件为文档/测试（packages/virtual-mesh/test/runtimeLoad.spec.ts、packages/virtual-mesh/README.md、docs/virtual-mesh-benchmarks.md、docs/CI.md），运行时/示例/采集脚本源码未变；2026-12-16 审核修复（B-1/B-2/B-3）仅更新文档/JSON 元数据/并排图标签，采样数据未重跑",
+    "metadataRevisionNote": "2026-12-16 审核修复：仅更新 meta/environment/protocol 元数据与文档/并排图标签；asset/load/memory/views/comparisons/checks 与原始采样 CSV 未变",
     "node": "v22.24.0",
     "platform": "win32",
     "arch": "x64",
@@ -31,10 +36,11 @@
       "statistics": "每次运行对采样帧求 p50/p95（nearest-rank，与页面 runSampling 口径一致）；同一视角/模式重复 3 次，报告每次结果与 3 次中位数/最小/最大；不取最优一次",
       "rAF": "相邻 ticker rAF 回调时间戳差（浏览器合成器 pacing，headless Chrome 默认 60 Hz 上限）",
       "cpu": "主线程 CPU 帧时 = 整帧 ticker 回调耗时（相机/提交/统计/HUD 更新，不含 rAF 等待）；另分列 renderCpuMs（渲染+提交，不含 HUD）与 webgpu.submit 调用耗时",
-      "gpuTimestamp": "仅当 adapter/device 支持 timestamp-query 时采集；scope 为 @feng3d/virtual-mesh VirtualMeshShade RenderPass 的 beginning/end（不含 VirtualMeshCull compute 与 main pass）；静态基线无本包 timestamp → N/A",
+      "gpuTimestamp": "仅当 adapter/device 支持 timestamp-query 时采集（本机可用）；scope 为 @feng3d/virtual-mesh VirtualMeshShade RenderPass 的 beginning/end（仅 Shade 渲染 pass，不含 VirtualMeshCull compute/finalize 与 main pass，非整帧 GPU 耗时）；统计基于有效样本（每 run 有效 n 约 298–300/300；空值来自 timestamp 结果异步回读/首尾在途帧，不计入统计）；静态基线 N/A 是因为 ForwardRenderer 主 pass 未插桩，不是 timestamp-query 不可用",
       "memory": "页池容量 = 总页数 × 页大小（16 KiB）；解码载荷 = VMZ8 页面解码后字节；GPUBuffer/纹理来自 @feng3d/webgpu getGPUDeviceStats 对当前 device 的存活资源统计；不使用浏览器不可得的进程显存",
-      "cache": "冷缓存：Playwright CDP Network.setCacheDisabled(true) 下首次整包网络 fetch；热缓存：页面可选 ?assetCache=1（Cache Storage 持久缓存）——首次导航写入缓存（putMs 单列、不计入 fetchMs），同 context 再次导航从 Cache Storage 读出（fetchMs=缓存读取耗时）；实测 Chromium HTTP 缓存不保留 154 MB 条目（二次普通导航仍全量传输），故用 Cache Storage 做冷/热对照；两页均记录 ResourceTiming/assetCache 状态",
-      "softwareRendering": "adapter.info 含 swiftshader/llvmpipe/basic render 视为软件渲染（仅冒烟，脚本默认失败退出；--allow-software 可放行但不用于性能结论）"
+      "cache": "冷缓存：Playwright CDP Network.setCacheDisabled(true) 下首次整包网络 fetch；热缓存：页面可选 ?assetCache=1（Cache Storage 持久缓存）——首次导航写入缓存（putMs 单列、不计入 fetchMs），同 context 再次导航从 Cache Storage 读出（fetchMs=缓存读取耗时）；实测 Chromium HTTP 缓存不保留 154 MB 条目（二次普通导航仍全量传输），故用 Cache Storage 做冷/热对照；两页均记录 ResourceTiming/assetCache 状态；Cache Storage 仅省 fetch/读取分项（371.9→122.4 ms，约 249.5 ms），decode/unpack/baseline/hash/upload 仍约 7.0 s，合计仅 7,148.7→7,119.3 ms（约 −29.4 ms / 0.4%），不代表流式加载收益",
+      "softwareRendering": "adapter.info 含 swiftshader/llvmpipe/basic render 视为软件渲染（仅冒烟，脚本默认失败退出；--allow-software 可放行但不用于性能结论）",
+      "commitProvenance": "gitHeadAtRun/workingTreeDirtyAtRun 记录采样时仓库实际状态；measuredCodeCommit 记录与采样工作树被测量代码等价的提交；若其后仅文档/测试/元数据变更须在 PR/文档注明"
     },
     "warmUrl": "http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html?assetCache=1"
   },
@@ -93,7 +99,11 @@
     },
     "os": "win32",
     "browserVersion": "159.0.8154.60",
-    "softwareRendering": false
+    "softwareRendering": false,
+    "osName": "Windows 10 专业版 10.0.19045（build 19045）",
+    "gpuModel": "NVIDIA GeForce RTX 3070",
+    "gpuDriver": "560.94",
+    "adapterInfoNote": "adapter.info 仅提供 vendor/architecture（nvidia / ampere）；GPU 型号/驱动由系统 nvidia-smi 补充记录"
   },
   "asset": {
     "url": "/virtual-mesh/citadel_1024.vgm",
