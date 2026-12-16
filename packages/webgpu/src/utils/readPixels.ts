@@ -64,19 +64,18 @@ export async function readPixels(device: GPUDevice, params: {
 
     const source = new Uint8Array(buffer.getMappedRange());
 
-    // 从对齐的缓冲区中提取实际数据（跳过每行的填充字节）
-    const actualDataSize = unalignedBytesPerRow * height;
-    const actualData = new Uint8Array(actualDataSize);
+    // 从对齐的缓冲区中提取实际数据（跳过每行的填充字节）。
+    // 注意：`bufferData` 可能是多字节格式（r32float/r32uint 等），必须按其 **字节视图** 拷贝，
+    // 不能 `bufferData.set(actualData)`（Uint8Array → Float32Array 的 set 会按元素个数越界）。
+    const destBytes = new Uint8Array(bufferData.buffer, bufferData.byteOffset, bufferData.byteLength);
 
     for (let row = 0; row < height; row++)
     {
         const sourceOffset = row * alignedBytesPerRow;
         const destOffset = row * unalignedBytesPerRow;
 
-        actualData.set(source.subarray(sourceOffset, sourceOffset + unalignedBytesPerRow), destOffset);
+        destBytes.set(source.subarray(sourceOffset, sourceOffset + unalignedBytesPerRow), destOffset);
     }
-
-    bufferData.set(actualData);
 
     buffer.destroy();
 
