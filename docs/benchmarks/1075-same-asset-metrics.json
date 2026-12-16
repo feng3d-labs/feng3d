@@ -34,7 +34,7 @@
       "gpuTimestamp": "VM：`lastRawGpuTiming.totalGpuMs` 为 VM 全帧 GPU 口径（含 cull/hiz/render 等，非仅 Shade pass）；feng3d：仅 `VirtualMeshShade` RenderPass beginning/end（不含 VirtualMeshCull/main pass，非整帧）；两侧分列不直接换算",
       "memory": "VM：`telemetry.pool` 流式页池（residentPages/residentGeometryBytes/poolAllocatedBytes=memoryBudgetMB）；feng3d：M1 全量常驻页池（总页数×16 KiB）+ GPU 页池几何缓冲 + GPUBuffer/纹理（@feng3d/webgpu device 存活资源统计）；不可直接对比",
       "load": "feng3d：冷缓存（CDP 禁缓存）与热缓存（`?assetCache=1` Cache Storage 两次导航）分项 fetch/parse/decode/unpack/baseline/hash/upload；VM：收敛加载耗时/流式网络字节/页数（流式 Range 206 按需页，与整包全量加载口径不同）",
-      "screenshots": "每 pose：VM clean（隐藏全部 UI 覆盖层，canvas 1440×840）与 feng3d clean（`setHudVisible(false)`，canvas 1440×840）；overview pose 另截两侧 HUD 全页；并排图左 VM 右 feng3d（2884×840，4px 分隔）；不做跨引擎像素 SSIM/PSNR（材质/着色/背景不同）",
+      "screenshots": "每 pose：VM clean（隐藏全部 UI 覆盖层，canvas 1440×840）与 feng3d clean（`setHudVisible(false)`，canvas 1440×840）；overview pose 另截两侧 HUD 全页；并排图左 VM 右 feng3d（2884×840，4px 分隔）；不做跨引擎像素 SSIM/PSNR（材质/着色/背景不同）；pr-screenshots 分支存储 JPEG（quality 85）重编码（同尺寸 1440×840 / 2884×840；受 GitHub 慢速上传限制，原无损 PNG 仅保留在采集本地 tmp/，未入库）；JSON 中截图统计已按 JPEG 解码结果重算",
       "assets": "A1：VM 在线 catalog 的 basalt_citadel ↔ feng3d citadel_512.vgm、obsidian_reliquary ↔ feng3d reliquary_1536.vgm；A2：本地 VM 最小静态包 citadel_1024 ↔ feng3d citadel_1024.vgm；两侧资产均由同一 vgm-builder preset 生成",
       "license": "仅调用 VM 公开在线 demo API 与公开 catalog/截图数据并注明来源 commit 563e2b04…/访问日期；不搬运 VM 打包资产入库；大资产放被 .gitignore 的 resources/virtual-mesh/，截图进 pr-screenshots 分支"
     }
@@ -2025,27 +2025,27 @@
             },
             "screenshots": {
               "hud": {
-                "file": "1075-citadel_overview-vm-hud.png",
+                "file": "1075-citadel_overview-vm-hud.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 692490,
-                  "nonBackgroundRatio": 0.5725,
-                  "brightRatio": 0.2551,
-                  "avgRgbSum": 43.64
+                  "nonBackgroundPixels": 691646,
+                  "nonBackgroundRatio": 0.5718,
+                  "brightRatio": 0.2544,
+                  "avgRgbSum": 43.22
                 }
               },
               "clean": {
-                "file": "1075-citadel_overview-vm-clean.png",
+                "file": "1075-citadel_overview-vm-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 624054,
-                  "nonBackgroundRatio": 0.5159,
-                  "brightRatio": 0.2137,
-                  "avgRgbSum": 36.55
+                  "nonBackgroundPixels": 600762,
+                  "nonBackgroundRatio": 0.4967,
+                  "brightRatio": 0.2134,
+                  "avgRgbSum": 36.16
                 }
               }
             }
@@ -2686,15 +2686,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-citadel_spire_closeup-vm-clean.png",
+                "file": "1075-citadel_spire_closeup-vm-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 888628,
-                  "nonBackgroundRatio": 0.7346,
-                  "brightRatio": 0.6587,
-                  "avgRgbSum": 80.36
+                  "nonBackgroundPixels": 877727,
+                  "nonBackgroundRatio": 0.7256,
+                  "brightRatio": 0.6579,
+                  "avgRgbSum": 79.98
                 }
               }
             }
@@ -3349,15 +3349,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-citadel_terrace_grazing-vm-clean.png",
+                "file": "1075-citadel_terrace_grazing-vm-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 1130581,
-                  "nonBackgroundRatio": 0.9347,
-                  "brightRatio": 0.7931,
-                  "avgRgbSum": 94.7
+                  "nonBackgroundPixels": 1128509,
+                  "nonBackgroundRatio": 0.933,
+                  "brightRatio": 0.7905,
+                  "avgRgbSum": 94.3
                 }
               }
             }
@@ -4068,15 +4068,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-citadel_micro_relief-vm-clean.png",
+                "file": "1075-citadel_micro_relief-vm-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 1042645,
-                  "nonBackgroundRatio": 0.862,
-                  "brightRatio": 0.5386,
-                  "avgRgbSum": 64.76
+                  "nonBackgroundPixels": 1041489,
+                  "nonBackgroundRatio": 0.861,
+                  "brightRatio": 0.5342,
+                  "avgRgbSum": 64.35
                 }
               }
             }
@@ -5127,27 +5127,27 @@
             },
             "screenshots": {
               "hud": {
-                "file": "1075-reliquary_overview-vm-hud.png",
+                "file": "1075-reliquary_overview-vm-hud.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 714066,
-                  "nonBackgroundRatio": 0.5903,
-                  "brightRatio": 0.3319,
-                  "avgRgbSum": 49.42
+                  "nonBackgroundPixels": 716578,
+                  "nonBackgroundRatio": 0.5924,
+                  "brightRatio": 0.3306,
+                  "avgRgbSum": 49.01
                 }
               },
               "clean": {
-                "file": "1075-reliquary_overview-vm-clean.png",
+                "file": "1075-reliquary_overview-vm-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 637404,
-                  "nonBackgroundRatio": 0.527,
-                  "brightRatio": 0.2979,
-                  "avgRgbSum": 43.1
+                  "nonBackgroundPixels": 618967,
+                  "nonBackgroundRatio": 0.5117,
+                  "brightRatio": 0.2969,
+                  "avgRgbSum": 42.72
                 }
               }
             }
@@ -5788,15 +5788,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-reliquary_archway_occlusion-vm-clean.png",
+                "file": "1075-reliquary_archway_occlusion-vm-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 819851,
-                  "nonBackgroundRatio": 0.6778,
-                  "brightRatio": 0.567,
-                  "avgRgbSum": 67.31
+                  "nonBackgroundPixels": 818548,
+                  "nonBackgroundRatio": 0.6767,
+                  "brightRatio": 0.5653,
+                  "avgRgbSum": 66.94
                 }
               }
             }
@@ -7380,27 +7380,27 @@
             },
             "screenshots": {
               "hud": {
-                "file": "1075-citadel_overview-feng3d-hud.png",
+                "file": "1075-citadel_overview-feng3d-hud.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 371675,
-                  "nonBackgroundRatio": 0.3073,
-                  "brightRatio": 0.1655,
-                  "avgRgbSum": 32.19
+                  "nonBackgroundPixels": 403301,
+                  "nonBackgroundRatio": 0.3334,
+                  "brightRatio": 0.1604,
+                  "avgRgbSum": 31.71
                 }
               },
               "clean": {
-                "file": "1075-citadel_overview-feng3d-clean.png",
+                "file": "1075-citadel_overview-feng3d-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 263936,
-                  "nonBackgroundRatio": 0.2182,
-                  "brightRatio": 0.1001,
-                  "avgRgbSum": 21.15
+                  "nonBackgroundPixels": 264351,
+                  "nonBackgroundRatio": 0.2185,
+                  "brightRatio": 0.0989,
+                  "avgRgbSum": 20.77
                 }
               }
             },
@@ -8811,15 +8811,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-citadel_spire_closeup-feng3d-clean.png",
+                "file": "1075-citadel_spire_closeup-feng3d-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 803314,
-                  "nonBackgroundRatio": 0.6641,
-                  "brightRatio": 0.4136,
-                  "avgRgbSum": 49.47
+                  "nonBackgroundPixels": 804294,
+                  "nonBackgroundRatio": 0.6649,
+                  "brightRatio": 0.4097,
+                  "avgRgbSum": 49.07
                 }
               }
             },
@@ -10230,15 +10230,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-citadel_terrace_grazing-feng3d-clean.png",
+                "file": "1075-citadel_terrace_grazing-feng3d-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 1128976,
-                  "nonBackgroundRatio": 0.9333,
-                  "brightRatio": 0.4484,
-                  "avgRgbSum": 61.75
+                  "nonBackgroundPixels": 1129152,
+                  "nonBackgroundRatio": 0.9335,
+                  "brightRatio": 0.4447,
+                  "avgRgbSum": 61.19
                 }
               }
             },
@@ -11649,15 +11649,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-citadel_micro_relief-feng3d-clean.png",
+                "file": "1075-citadel_micro_relief-feng3d-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 1045961,
+                  "nonBackgroundPixels": 1045954,
                   "nonBackgroundRatio": 0.8647,
-                  "brightRatio": 0.331,
-                  "avgRgbSum": 52.58
+                  "brightRatio": 0.3279,
+                  "avgRgbSum": 51.95
                 }
               }
             },
@@ -13802,27 +13802,27 @@
             },
             "screenshots": {
               "hud": {
-                "file": "1075-reliquary_overview-feng3d-hud.png",
+                "file": "1075-reliquary_overview-feng3d-hud.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 476312,
-                  "nonBackgroundRatio": 0.3938,
-                  "brightRatio": 0.2431,
-                  "avgRgbSum": 41.59
+                  "nonBackgroundPixels": 501848,
+                  "nonBackgroundRatio": 0.4149,
+                  "brightRatio": 0.2388,
+                  "avgRgbSum": 41.15
                 }
               },
               "clean": {
-                "file": "1075-reliquary_overview-feng3d-clean.png",
+                "file": "1075-reliquary_overview-feng3d-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 380588,
-                  "nonBackgroundRatio": 0.3146,
-                  "brightRatio": 0.243,
-                  "avgRgbSum": 36.49
+                  "nonBackgroundPixels": 380854,
+                  "nonBackgroundRatio": 0.3149,
+                  "brightRatio": 0.242,
+                  "avgRgbSum": 36.1
                 }
               }
             },
@@ -15233,15 +15233,15 @@
             },
             "screenshots": {
               "clean": {
-                "file": "1075-reliquary_archway_occlusion-feng3d-clean.png",
+                "file": "1075-reliquary_archway_occlusion-feng3d-clean.jpg",
                 "stats": {
                   "width": 1440,
                   "height": 840,
                   "pixels": 1209600,
-                  "nonBackgroundPixels": 741443,
-                  "nonBackgroundRatio": 0.613,
-                  "brightRatio": 0.3161,
-                  "avgRgbSum": 45.3
+                  "nonBackgroundPixels": 741970,
+                  "nonBackgroundRatio": 0.6134,
+                  "brightRatio": 0.3141,
+                  "avgRgbSum": 44.79
                 }
               }
             },
@@ -15854,7 +15854,7 @@
   },
   "pairs": {
     "citadel_overview": {
-      "file": "1075-citadel_overview-sbs.png",
+      "file": "1075-citadel_overview-sbs.jpg",
       "left": "VM basalt_citadel（online https://webgpu-virtual-mesh.neuralcolumn.com）",
       "right": "feng3d citadel_512.vgm（VirtualMeshMetricsDemo）",
       "sameCamera": {
@@ -15875,34 +15875,34 @@
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 624054,
-          "nonBackgroundRatio": 0.5159,
-          "brightRatio": 0.2137,
-          "avgRgbSum": 36.55
+          "nonBackgroundPixels": 600762,
+          "nonBackgroundRatio": 0.4967,
+          "brightRatio": 0.2134,
+          "avgRgbSum": 36.16
         },
         "feng3d": {
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 263936,
-          "nonBackgroundRatio": 0.2182,
-          "brightRatio": 0.1001,
-          "avgRgbSum": 21.15
+          "nonBackgroundPixels": 264351,
+          "nonBackgroundRatio": 0.2185,
+          "brightRatio": 0.0989,
+          "avgRgbSum": 20.77
         },
         "sbs": {
           "width": 2884,
           "height": 840,
           "pixels": 2422560,
-          "nonBackgroundPixels": 891350,
-          "nonBackgroundRatio": 0.3679,
-          "brightRatio": 0.1567,
-          "avgRgbSum": 28.84
+          "nonBackgroundPixels": 868412,
+          "nonBackgroundRatio": 0.3585,
+          "brightRatio": 0.1559,
+          "avgRgbSum": 28.45
         }
       },
       "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
     },
     "citadel_spire_closeup": {
-      "file": "1075-citadel_spire_closeup-sbs.png",
+      "file": "1075-citadel_spire_closeup-sbs.jpg",
       "left": "VM basalt_citadel（online https://webgpu-virtual-mesh.neuralcolumn.com）",
       "right": "feng3d citadel_512.vgm（VirtualMeshMetricsDemo）",
       "sameCamera": {
@@ -15923,34 +15923,34 @@
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 888628,
-          "nonBackgroundRatio": 0.7346,
-          "brightRatio": 0.6587,
-          "avgRgbSum": 80.36
+          "nonBackgroundPixels": 877727,
+          "nonBackgroundRatio": 0.7256,
+          "brightRatio": 0.6579,
+          "avgRgbSum": 79.98
         },
         "feng3d": {
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 803314,
-          "nonBackgroundRatio": 0.6641,
-          "brightRatio": 0.4136,
-          "avgRgbSum": 49.47
+          "nonBackgroundPixels": 804294,
+          "nonBackgroundRatio": 0.6649,
+          "brightRatio": 0.4097,
+          "avgRgbSum": 49.07
         },
         "sbs": {
           "width": 2884,
           "height": 840,
           "pixels": 2422560,
-          "nonBackgroundPixels": 1695302,
-          "nonBackgroundRatio": 0.6998,
-          "brightRatio": 0.5354,
-          "avgRgbSum": 64.85
+          "nonBackgroundPixels": 1685373,
+          "nonBackgroundRatio": 0.6957,
+          "brightRatio": 0.533,
+          "avgRgbSum": 64.46
         }
       },
       "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
     },
     "citadel_terrace_grazing": {
-      "file": "1075-citadel_terrace_grazing-sbs.png",
+      "file": "1075-citadel_terrace_grazing-sbs.jpg",
       "left": "VM basalt_citadel（online https://webgpu-virtual-mesh.neuralcolumn.com）",
       "right": "feng3d citadel_512.vgm（VirtualMeshMetricsDemo）",
       "sameCamera": {
@@ -15971,34 +15971,34 @@
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 1130581,
-          "nonBackgroundRatio": 0.9347,
-          "brightRatio": 0.7931,
-          "avgRgbSum": 94.7
+          "nonBackgroundPixels": 1128509,
+          "nonBackgroundRatio": 0.933,
+          "brightRatio": 0.7905,
+          "avgRgbSum": 94.3
         },
         "feng3d": {
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 1128976,
-          "nonBackgroundRatio": 0.9333,
-          "brightRatio": 0.4484,
-          "avgRgbSum": 61.75
+          "nonBackgroundPixels": 1129152,
+          "nonBackgroundRatio": 0.9335,
+          "brightRatio": 0.4447,
+          "avgRgbSum": 61.19
         },
         "sbs": {
           "width": 2884,
           "height": 840,
           "pixels": 2422560,
-          "nonBackgroundPixels": 2262917,
-          "nonBackgroundRatio": 0.9341,
-          "brightRatio": 0.6199,
-          "avgRgbSum": 78.14
+          "nonBackgroundPixels": 2260937,
+          "nonBackgroundRatio": 0.9333,
+          "brightRatio": 0.6168,
+          "avgRgbSum": 77.66
         }
       },
       "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
     },
     "citadel_micro_relief": {
-      "file": "1075-citadel_micro_relief-sbs.png",
+      "file": "1075-citadel_micro_relief-sbs.jpg",
       "left": "VM basalt_citadel（online https://webgpu-virtual-mesh.neuralcolumn.com）",
       "right": "feng3d citadel_512.vgm（VirtualMeshMetricsDemo）",
       "sameCamera": {
@@ -16019,34 +16019,34 @@
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 1042645,
-          "nonBackgroundRatio": 0.862,
-          "brightRatio": 0.5386,
-          "avgRgbSum": 64.76
+          "nonBackgroundPixels": 1041489,
+          "nonBackgroundRatio": 0.861,
+          "brightRatio": 0.5342,
+          "avgRgbSum": 64.35
         },
         "feng3d": {
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 1045961,
+          "nonBackgroundPixels": 1045954,
           "nonBackgroundRatio": 0.8647,
-          "brightRatio": 0.331,
-          "avgRgbSum": 52.58
+          "brightRatio": 0.3279,
+          "avgRgbSum": 51.95
         },
         "sbs": {
           "width": 2884,
           "height": 840,
           "pixels": 2422560,
-          "nonBackgroundPixels": 2091966,
-          "nonBackgroundRatio": 0.8635,
-          "brightRatio": 0.4342,
-          "avgRgbSum": 58.62
+          "nonBackgroundPixels": 2090596,
+          "nonBackgroundRatio": 0.863,
+          "brightRatio": 0.4304,
+          "avgRgbSum": 58.1
         }
       },
       "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
     },
     "reliquary_overview": {
-      "file": "1075-reliquary_overview-sbs.png",
+      "file": "1075-reliquary_overview-sbs.jpg",
       "left": "VM obsidian_reliquary（online https://webgpu-virtual-mesh.neuralcolumn.com）",
       "right": "feng3d reliquary_1536.vgm（VirtualMeshMetricsDemo）",
       "sameCamera": {
@@ -16067,34 +16067,34 @@
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 637404,
-          "nonBackgroundRatio": 0.527,
-          "brightRatio": 0.2979,
-          "avgRgbSum": 43.1
+          "nonBackgroundPixels": 618967,
+          "nonBackgroundRatio": 0.5117,
+          "brightRatio": 0.2969,
+          "avgRgbSum": 42.72
         },
         "feng3d": {
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 380588,
-          "nonBackgroundRatio": 0.3146,
-          "brightRatio": 0.243,
-          "avgRgbSum": 36.49
+          "nonBackgroundPixels": 380854,
+          "nonBackgroundRatio": 0.3149,
+          "brightRatio": 0.242,
+          "avgRgbSum": 36.1
         },
         "sbs": {
           "width": 2884,
           "height": 840,
           "pixels": 2422560,
-          "nonBackgroundPixels": 1021352,
-          "nonBackgroundRatio": 0.4216,
-          "brightRatio": 0.2701,
-          "avgRgbSum": 39.77
+          "nonBackgroundPixels": 1003207,
+          "nonBackgroundRatio": 0.4141,
+          "brightRatio": 0.269,
+          "avgRgbSum": 39.39
         }
       },
       "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
     },
     "reliquary_archway_occlusion": {
-      "file": "1075-reliquary_archway_occlusion-sbs.png",
+      "file": "1075-reliquary_archway_occlusion-sbs.jpg",
       "left": "VM obsidian_reliquary（online https://webgpu-virtual-mesh.neuralcolumn.com）",
       "right": "feng3d reliquary_1536.vgm（VirtualMeshMetricsDemo）",
       "sameCamera": {
@@ -16115,28 +16115,28 @@
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 819851,
-          "nonBackgroundRatio": 0.6778,
-          "brightRatio": 0.567,
-          "avgRgbSum": 67.31
+          "nonBackgroundPixels": 818548,
+          "nonBackgroundRatio": 0.6767,
+          "brightRatio": 0.5653,
+          "avgRgbSum": 66.94
         },
         "feng3d": {
           "width": 1440,
           "height": 840,
           "pixels": 1209600,
-          "nonBackgroundPixels": 741443,
-          "nonBackgroundRatio": 0.613,
-          "brightRatio": 0.3161,
-          "avgRgbSum": 45.3
+          "nonBackgroundPixels": 741970,
+          "nonBackgroundRatio": 0.6134,
+          "brightRatio": 0.3141,
+          "avgRgbSum": 44.79
         },
         "sbs": {
           "width": 2884,
           "height": 840,
           "pixels": 2422560,
-          "nonBackgroundPixels": 1564654,
-          "nonBackgroundRatio": 0.6459,
-          "brightRatio": 0.4409,
-          "avgRgbSum": 56.25
+          "nonBackgroundPixels": 1563860,
+          "nonBackgroundRatio": 0.6455,
+          "brightRatio": 0.4391,
+          "avgRgbSum": 55.82
         }
       },
       "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
@@ -16147,330 +16147,330 @@
       "engine": "vm",
       "pose": "citadel_overview",
       "kind": "hud",
-      "file": "1075-citadel_overview-vm-hud.png",
+      "file": "1075-citadel_overview-vm-hud.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 692490,
-        "nonBackgroundRatio": 0.5725,
-        "brightRatio": 0.2551,
-        "avgRgbSum": 43.64
+        "nonBackgroundPixels": 691646,
+        "nonBackgroundRatio": 0.5718,
+        "brightRatio": 0.2544,
+        "avgRgbSum": 43.22
       }
     },
     {
       "engine": "vm",
       "pose": "citadel_overview",
       "kind": "clean",
-      "file": "1075-citadel_overview-vm-clean.png",
+      "file": "1075-citadel_overview-vm-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 624054,
-        "nonBackgroundRatio": 0.5159,
-        "brightRatio": 0.2137,
-        "avgRgbSum": 36.55
+        "nonBackgroundPixels": 600762,
+        "nonBackgroundRatio": 0.4967,
+        "brightRatio": 0.2134,
+        "avgRgbSum": 36.16
       }
     },
     {
       "engine": "vm",
       "pose": "citadel_spire_closeup",
       "kind": "clean",
-      "file": "1075-citadel_spire_closeup-vm-clean.png",
+      "file": "1075-citadel_spire_closeup-vm-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 888628,
-        "nonBackgroundRatio": 0.7346,
-        "brightRatio": 0.6587,
-        "avgRgbSum": 80.36
+        "nonBackgroundPixels": 877727,
+        "nonBackgroundRatio": 0.7256,
+        "brightRatio": 0.6579,
+        "avgRgbSum": 79.98
       }
     },
     {
       "engine": "vm",
       "pose": "citadel_terrace_grazing",
       "kind": "clean",
-      "file": "1075-citadel_terrace_grazing-vm-clean.png",
+      "file": "1075-citadel_terrace_grazing-vm-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 1130581,
-        "nonBackgroundRatio": 0.9347,
-        "brightRatio": 0.7931,
-        "avgRgbSum": 94.7
+        "nonBackgroundPixels": 1128509,
+        "nonBackgroundRatio": 0.933,
+        "brightRatio": 0.7905,
+        "avgRgbSum": 94.3
       }
     },
     {
       "engine": "vm",
       "pose": "citadel_micro_relief",
       "kind": "clean",
-      "file": "1075-citadel_micro_relief-vm-clean.png",
+      "file": "1075-citadel_micro_relief-vm-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 1042645,
-        "nonBackgroundRatio": 0.862,
-        "brightRatio": 0.5386,
-        "avgRgbSum": 64.76
+        "nonBackgroundPixels": 1041489,
+        "nonBackgroundRatio": 0.861,
+        "brightRatio": 0.5342,
+        "avgRgbSum": 64.35
       }
     },
     {
       "engine": "vm",
       "pose": "reliquary_overview",
       "kind": "hud",
-      "file": "1075-reliquary_overview-vm-hud.png",
+      "file": "1075-reliquary_overview-vm-hud.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 714066,
-        "nonBackgroundRatio": 0.5903,
-        "brightRatio": 0.3319,
-        "avgRgbSum": 49.42
+        "nonBackgroundPixels": 716578,
+        "nonBackgroundRatio": 0.5924,
+        "brightRatio": 0.3306,
+        "avgRgbSum": 49.01
       }
     },
     {
       "engine": "vm",
       "pose": "reliquary_overview",
       "kind": "clean",
-      "file": "1075-reliquary_overview-vm-clean.png",
+      "file": "1075-reliquary_overview-vm-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 637404,
-        "nonBackgroundRatio": 0.527,
-        "brightRatio": 0.2979,
-        "avgRgbSum": 43.1
+        "nonBackgroundPixels": 618967,
+        "nonBackgroundRatio": 0.5117,
+        "brightRatio": 0.2969,
+        "avgRgbSum": 42.72
       }
     },
     {
       "engine": "vm",
       "pose": "reliquary_archway_occlusion",
       "kind": "clean",
-      "file": "1075-reliquary_archway_occlusion-vm-clean.png",
+      "file": "1075-reliquary_archway_occlusion-vm-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 819851,
-        "nonBackgroundRatio": 0.6778,
-        "brightRatio": 0.567,
-        "avgRgbSum": 67.31
+        "nonBackgroundPixels": 818548,
+        "nonBackgroundRatio": 0.6767,
+        "brightRatio": 0.5653,
+        "avgRgbSum": 66.94
       }
     },
     {
       "engine": "feng3d",
       "pose": "citadel_overview",
       "kind": "hud",
-      "file": "1075-citadel_overview-feng3d-hud.png",
+      "file": "1075-citadel_overview-feng3d-hud.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 371675,
-        "nonBackgroundRatio": 0.3073,
-        "brightRatio": 0.1655,
-        "avgRgbSum": 32.19
+        "nonBackgroundPixels": 403301,
+        "nonBackgroundRatio": 0.3334,
+        "brightRatio": 0.1604,
+        "avgRgbSum": 31.71
       }
     },
     {
       "engine": "feng3d",
       "pose": "citadel_overview",
       "kind": "clean",
-      "file": "1075-citadel_overview-feng3d-clean.png",
+      "file": "1075-citadel_overview-feng3d-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 263936,
-        "nonBackgroundRatio": 0.2182,
-        "brightRatio": 0.1001,
-        "avgRgbSum": 21.15
+        "nonBackgroundPixels": 264351,
+        "nonBackgroundRatio": 0.2185,
+        "brightRatio": 0.0989,
+        "avgRgbSum": 20.77
       }
     },
     {
       "engine": "feng3d",
       "pose": "citadel_spire_closeup",
       "kind": "clean",
-      "file": "1075-citadel_spire_closeup-feng3d-clean.png",
+      "file": "1075-citadel_spire_closeup-feng3d-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 803314,
-        "nonBackgroundRatio": 0.6641,
-        "brightRatio": 0.4136,
-        "avgRgbSum": 49.47
+        "nonBackgroundPixels": 804294,
+        "nonBackgroundRatio": 0.6649,
+        "brightRatio": 0.4097,
+        "avgRgbSum": 49.07
       }
     },
     {
       "engine": "feng3d",
       "pose": "citadel_terrace_grazing",
       "kind": "clean",
-      "file": "1075-citadel_terrace_grazing-feng3d-clean.png",
+      "file": "1075-citadel_terrace_grazing-feng3d-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 1128976,
-        "nonBackgroundRatio": 0.9333,
-        "brightRatio": 0.4484,
-        "avgRgbSum": 61.75
+        "nonBackgroundPixels": 1129152,
+        "nonBackgroundRatio": 0.9335,
+        "brightRatio": 0.4447,
+        "avgRgbSum": 61.19
       }
     },
     {
       "engine": "feng3d",
       "pose": "citadel_micro_relief",
       "kind": "clean",
-      "file": "1075-citadel_micro_relief-feng3d-clean.png",
+      "file": "1075-citadel_micro_relief-feng3d-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 1045961,
+        "nonBackgroundPixels": 1045954,
         "nonBackgroundRatio": 0.8647,
-        "brightRatio": 0.331,
-        "avgRgbSum": 52.58
+        "brightRatio": 0.3279,
+        "avgRgbSum": 51.95
       }
     },
     {
       "engine": "feng3d",
       "pose": "reliquary_overview",
       "kind": "hud",
-      "file": "1075-reliquary_overview-feng3d-hud.png",
+      "file": "1075-reliquary_overview-feng3d-hud.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 476312,
-        "nonBackgroundRatio": 0.3938,
-        "brightRatio": 0.2431,
-        "avgRgbSum": 41.59
+        "nonBackgroundPixels": 501848,
+        "nonBackgroundRatio": 0.4149,
+        "brightRatio": 0.2388,
+        "avgRgbSum": 41.15
       }
     },
     {
       "engine": "feng3d",
       "pose": "reliquary_overview",
       "kind": "clean",
-      "file": "1075-reliquary_overview-feng3d-clean.png",
+      "file": "1075-reliquary_overview-feng3d-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 380588,
-        "nonBackgroundRatio": 0.3146,
-        "brightRatio": 0.243,
-        "avgRgbSum": 36.49
+        "nonBackgroundPixels": 380854,
+        "nonBackgroundRatio": 0.3149,
+        "brightRatio": 0.242,
+        "avgRgbSum": 36.1
       }
     },
     {
       "engine": "feng3d",
       "pose": "reliquary_archway_occlusion",
       "kind": "clean",
-      "file": "1075-reliquary_archway_occlusion-feng3d-clean.png",
+      "file": "1075-reliquary_archway_occlusion-feng3d-clean.jpg",
       "stats": {
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBackgroundPixels": 741443,
-        "nonBackgroundRatio": 0.613,
-        "brightRatio": 0.3161,
-        "avgRgbSum": 45.3
+        "nonBackgroundPixels": 741970,
+        "nonBackgroundRatio": 0.6134,
+        "brightRatio": 0.3141,
+        "avgRgbSum": 44.79
       }
     },
     {
       "engine": "sbs",
       "pose": "citadel_overview",
       "kind": "side-by-side",
-      "file": "1075-citadel_overview-sbs.png",
+      "file": "1075-citadel_overview-sbs.jpg",
       "stats": {
         "width": 2884,
         "height": 840,
         "pixels": 2422560,
-        "nonBackgroundPixels": 891350,
-        "nonBackgroundRatio": 0.3679,
-        "brightRatio": 0.1567,
-        "avgRgbSum": 28.84
+        "nonBackgroundPixels": 868412,
+        "nonBackgroundRatio": 0.3585,
+        "brightRatio": 0.1559,
+        "avgRgbSum": 28.45
       }
     },
     {
       "engine": "sbs",
       "pose": "citadel_spire_closeup",
       "kind": "side-by-side",
-      "file": "1075-citadel_spire_closeup-sbs.png",
+      "file": "1075-citadel_spire_closeup-sbs.jpg",
       "stats": {
         "width": 2884,
         "height": 840,
         "pixels": 2422560,
-        "nonBackgroundPixels": 1695302,
-        "nonBackgroundRatio": 0.6998,
-        "brightRatio": 0.5354,
-        "avgRgbSum": 64.85
+        "nonBackgroundPixels": 1685373,
+        "nonBackgroundRatio": 0.6957,
+        "brightRatio": 0.533,
+        "avgRgbSum": 64.46
       }
     },
     {
       "engine": "sbs",
       "pose": "citadel_terrace_grazing",
       "kind": "side-by-side",
-      "file": "1075-citadel_terrace_grazing-sbs.png",
+      "file": "1075-citadel_terrace_grazing-sbs.jpg",
       "stats": {
         "width": 2884,
         "height": 840,
         "pixels": 2422560,
-        "nonBackgroundPixels": 2262917,
-        "nonBackgroundRatio": 0.9341,
-        "brightRatio": 0.6199,
-        "avgRgbSum": 78.14
+        "nonBackgroundPixels": 2260937,
+        "nonBackgroundRatio": 0.9333,
+        "brightRatio": 0.6168,
+        "avgRgbSum": 77.66
       }
     },
     {
       "engine": "sbs",
       "pose": "citadel_micro_relief",
       "kind": "side-by-side",
-      "file": "1075-citadel_micro_relief-sbs.png",
+      "file": "1075-citadel_micro_relief-sbs.jpg",
       "stats": {
         "width": 2884,
         "height": 840,
         "pixels": 2422560,
-        "nonBackgroundPixels": 2091966,
-        "nonBackgroundRatio": 0.8635,
-        "brightRatio": 0.4342,
-        "avgRgbSum": 58.62
+        "nonBackgroundPixels": 2090596,
+        "nonBackgroundRatio": 0.863,
+        "brightRatio": 0.4304,
+        "avgRgbSum": 58.1
       }
     },
     {
       "engine": "sbs",
       "pose": "reliquary_overview",
       "kind": "side-by-side",
-      "file": "1075-reliquary_overview-sbs.png",
+      "file": "1075-reliquary_overview-sbs.jpg",
       "stats": {
         "width": 2884,
         "height": 840,
         "pixels": 2422560,
-        "nonBackgroundPixels": 1021352,
-        "nonBackgroundRatio": 0.4216,
-        "brightRatio": 0.2701,
-        "avgRgbSum": 39.77
+        "nonBackgroundPixels": 1003207,
+        "nonBackgroundRatio": 0.4141,
+        "brightRatio": 0.269,
+        "avgRgbSum": 39.39
       }
     },
     {
       "engine": "sbs",
       "pose": "reliquary_archway_occlusion",
       "kind": "side-by-side",
-      "file": "1075-reliquary_archway_occlusion-sbs.png",
+      "file": "1075-reliquary_archway_occlusion-sbs.jpg",
       "stats": {
         "width": 2884,
         "height": 840,
         "pixels": 2422560,
-        "nonBackgroundPixels": 1564654,
-        "nonBackgroundRatio": 0.6459,
-        "brightRatio": 0.4409,
-        "avgRgbSum": 56.25
+        "nonBackgroundPixels": 1563860,
+        "nonBackgroundRatio": 0.6455,
+        "brightRatio": 0.4391,
+        "avgRgbSum": 55.82
       }
     }
   ],

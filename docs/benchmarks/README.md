@@ -9,7 +9,7 @@
 - `1075-same-asset-metrics-samples.csv`：A1 **7,200 行**逐帧原始采样（VM 6 pose × 300 稳态帧 + feng3d 6 pose × 3 runs × 300 帧；`engine/asset/pose/run/frame/.../gpuScope`）。
 - `1075-same-asset-a2-metrics.json` / `.csv` / `-samples.csv`：A2（本地 VM 最小静态包 `citadel_1024` 12,582,912 tri ↔ feng3d `citadel_1024.vgm`，4 个 Studio 视角，`memoryBudgetMB=64`）摘要、汇总与 **4,800 行**逐帧采样。
 - 脚本：`scripts/bench-virtual-mesh-same-asset.mjs`（A1 实测 `RESULT: PASS (111/111 checks)`；A2 `RESULT: PASS (73/73 checks)`）。
-- 脚本运行生成的 `1075-*-console.log` / `1075-*-run.log` 被 `.gitignore` 忽略（`*.log`），证据副本随 `pr-screenshots` 分支 `1075/` 提交（与截图、并排图一起）。
+- 脚本运行生成的 `1075-*-console.log` / `1075-*-run.log` 被 `.gitignore` 忽略（`*.log`），证据副本随 `pr-screenshots` 分支 `1075/` 提交（与截图、并排图一起；该分支存 JPEG quality 85 重编码，证据 commit `cdcdae2c8b6883ef6943f0c2025a272f847f3234`；无损 PNG 仅保留采集本地 `tmp/` 不入库，JSON 中截图统计按 JPEG 解码重算）。
 - 易误读点：VM GPU 为全帧 `lastRawGpuTiming.totalGpuMs`，feng3d GPU 仅 `VirtualMeshShade` RenderPass（`gpuScope` 列区分，不可换算）；VM 在线收敛耗时含慢网络流式 Range 传输（非解码器性能）；`basalt_citadel` 页数差 +15（+0.51%）略超 0.5% 名义目标，已在文档与 JSON 如实记录。
 
 ## #1056 虚拟几何指标数据文件说明（元数据）

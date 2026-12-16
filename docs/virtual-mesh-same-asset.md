@@ -8,7 +8,7 @@
 - 示例页：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html` + `.ts`（本 PR 最小改动：`?fov=<度>` / `__vmMetrics.setFov()`、`?hud=0` / `setHudVisible()`、`runSampling({ keepCamera:true })`；默认行为不变：仍 `fov=50`、默认 `citadel_1024.vgm`、视角 A/B/C 书签）。
 - 采集脚本：`scripts/bench-virtual-mesh-same-asset.mjs`（Node 22 + Playwright + 本机 Chrome headless；一侧驱动 VM `__vgmBench`，一侧驱动 feng3d `__vmMetrics`）。
 - 落盘数据：`docs/benchmarks/1075-same-asset-metrics.json` / `.csv` / `-samples.csv`（A1，6 pose）与 `docs/benchmarks/1075-same-asset-a2-metrics.json` / `.csv` / `-samples.csv`（A2，4 pose）；脚本同时生成 `*-console.log` / `*-run.log`（`*.log` 不入源码分支，证据副本随 `pr-screenshots` 分支 `1075/` 提交）。
-- 截图与并排图：`pr-screenshots` 分支 `1075/`（证据 commit `1193c895460f5306019f61db5112854bc47f363b`；raw 链接前缀 `https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/`；大截图不入源码分支）。
+- 截图与并排图：`pr-screenshots` 分支 `1075/`（证据 commit `cdcdae2c8b6883ef6943f0c2025a272f847f3234`；raw 链接前缀 `https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/`；大截图不入源码分支）。
 - 采集溯源：`gitHeadAtRun` = `measuredCodeCommit` = `ad0ea423b8c7ac45d533632aec7be51a0f45e5c3`（工作树干净，`workingTreeDirtyAtRun=false`；该提交包含示例页 fov/hud/keepCamera 小改与采集脚本）。采样后的 `362c7de47` **仅**修正 `VirtualMeshMetricsDemo.ts` 两处 TypeScript 类型/断言（`reactive(cameraData as unknown as { fov: number })`、`SamplingResult.statistics.camera: string`），运行时行为与测量逻辑未变；其后提交仅文档/数据/示例 README。
 
 ## 1. 目标、范围与非目标
@@ -109,33 +109,33 @@
 
 ## 6. 截图与并排图（`pr-screenshots` 分支 `1075/`）
 
-所有单侧 clean 截图均为 **1440×840 DPR=1**（隐藏 UI 覆盖层后的 canvas 区域，Playwright `locator('#gpu-canvas'|'#webgpu').screenshot()`），并排图左 VM / 右 feng3d，**2884×840**（4px 分隔）。overview pose 另存两侧 **HUD 全页**截图（1440×840）用于核对指标口径。截图不随源码分支提交（§18.2）；证据 commit `1193c895460f5306019f61db5112854bc47f363b`，raw 链接前缀：
+所有单侧 clean 截图均为 **1440×840 DPR=1**（隐藏 UI 覆盖层后的 canvas 区域，Playwright `locator('#gpu-canvas'|'#webgpu').screenshot()` 采集无损 PNG），并排图左 VM / 右 feng3d，**2884×840**（4px 分隔）；overview pose 另存两侧 **HUD 全页**截图（1440×840）用于核对指标口径。受 GitHub 慢速上传（单次 >~10MB 触发 HTTP 408）限制，`pr-screenshots/1075/` 存储由无损 PNG 重编码的 **JPEG（quality 85，同尺寸）** 与日志（无损 PNG 仅保留本地 `tmp/` 不入库）；本文/JSON 的非背景像素占比均按推送 JPEG 解码结果统计（与 PNG 差 <2 个百分点）。截图不随源码分支提交（§18.2）；证据 commit `cdcdae2c8b6883ef6943f0c2025a272f847f3234`，raw 链接前缀：
 
-`https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/`
+`https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/`
 
 ### 6.1 A1（VM 在线 `__vgmBench` vs feng3d 示例）
 
 | pose | 并排图（左 VM 在线 / 右 feng3d） | 单侧 clean 非背景占比 | 说明 |
 |---|---|---|---|
-| citadel_overview | ![A1 citadel_overview](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-citadel_overview-sbs.png) | VM 51.59% · feng3d 21.82% | 同资产同相机；VM 在线 PBR/IBL 与 feng3d Lambert+cavity 着色差异明显，轮廓/构图一致 |
-| citadel_spire_closeup | ![A1 citadel_spire_closeup](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-citadel_spire_closeup-sbs.png) | VM 73.46% · feng3d 66.41% | 近景 LOD/细节对应；VM 高光/材质更亮 |
-| citadel_terrace_grazing | ![A1 citadel_terrace_grazing](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-citadel_terrace_grazing-sbs.png) | VM 93.47% · feng3d 93.33% | 掠射角；覆盖高度一致 |
-| citadel_micro_relief | ![A1 citadel_micro_relief](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-citadel_micro_relief-sbs.png) | VM 86.20% · feng3d 86.47% | 微起伏近景；覆盖一致 |
-| reliquary_overview | ![A1 reliquary_overview](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-reliquary_overview-sbs.png) | VM 52.70% · feng3d 31.46% | 同源字节级对齐资产；构图/几何一致 |
-| reliquary_archway_occlusion | ![A1 reliquary_archway_occlusion](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-reliquary_archway_occlusion-sbs.png) | VM 67.78% · feng3d 61.30% | 拱门遮挡视角；两侧均无缺块/裂缝 |
+| citadel_overview | ![A1 citadel_overview](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_overview-sbs.jpg) | VM 49.67% · feng3d 21.85% | 同资产同相机；VM 在线 PBR/IBL 与 feng3d Lambert+cavity 着色差异明显，轮廓/构图一致 |
+| citadel_spire_closeup | ![A1 citadel_spire_closeup](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_spire_closeup-sbs.jpg) | VM 72.56% · feng3d 66.49% | 近景 LOD/细节对应；VM 高光/材质更亮 |
+| citadel_terrace_grazing | ![A1 citadel_terrace_grazing](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_terrace_grazing-sbs.jpg) | VM 93.30% · feng3d 93.35% | 掠射角；覆盖高度一致 |
+| citadel_micro_relief | ![A1 citadel_micro_relief](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_micro_relief-sbs.jpg) | VM 86.10% · feng3d 86.47% | 微起伏近景；覆盖一致 |
+| reliquary_overview | ![A1 reliquary_overview](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_overview-sbs.jpg) | VM 51.17% · feng3d 31.49% | 同源字节级对齐资产；构图/几何一致 |
+| reliquary_archway_occlusion | ![A1 reliquary_archway_occlusion](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_archway_occlusion-sbs.jpg) | VM 67.67% · feng3d 61.34% | 拱门遮挡视角；两侧均无缺块/裂缝 |
 
-HUD 证据（1440×840 全页）：`1075-citadel_overview-vm-hud.png`（57.25%）/ `1075-citadel_overview-feng3d-hud.png`（30.73%）；`1075-reliquary_overview-vm-hud.png`（59.03%）/ `1075-reliquary_overview-feng3d-hud.png`（39.38%）。单侧 clean 原图 12 张（`1075-<pose>-{vm,feng3d}-clean.png`）同在 `1075/`。
+HUD 证据（1440×840 全页）：`1075-citadel_overview-vm-hud.jpg`（57.18%）/ `1075-citadel_overview-feng3d-hud.jpg`（33.34%）；`1075-reliquary_overview-vm-hud.jpg`（59.24%）/ `1075-reliquary_overview-feng3d-hud.jpg`（41.49%）。单侧 clean 原图 12 张（`1075-<pose>-{vm,feng3d}-clean.jpg`）同在 `1075/`。
 
 ### 6.2 A2（本地 VM 最小静态包 `citadel_1024` vs feng3d `citadel_1024.vgm`）
 
 | pose | 并排图（左 VM 本地 / 右 feng3d） | 单侧 clean 非背景占比 |
 |---|---|---|
-| citadel1024_overview | ![A2 citadel1024_overview](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-a2-citadel1024_overview-sbs.png) | VM 51.59% · feng3d 21.84% |
-| citadel1024_spire_closeup | ![A2 citadel1024_spire_closeup](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-a2-citadel1024_spire_closeup-sbs.png) | VM 73.50% · feng3d 66.49% |
-| citadel1024_terrace_grazing | ![A2 citadel1024_terrace_grazing](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-a2-citadel1024_terrace_grazing-sbs.png) | VM 93.51% · feng3d 93.36% |
-| citadel1024_micro_relief | ![A2 citadel1024_micro_relief](https://raw.githubusercontent.com/feng3d-labs/feng3d/1193c895460f5306019f61db5112854bc47f363b/1075/1075-a2-citadel1024_micro_relief-sbs.png) | VM 86.26% · feng3d 86.49% |
+| citadel1024_overview | ![A2 citadel1024_overview](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_overview-sbs.jpg) | VM 49.67% · feng3d 21.85% |
+| citadel1024_spire_closeup | ![A2 citadel1024_spire_closeup](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_spire_closeup-sbs.jpg) | VM 72.60% · feng3d 66.58% |
+| citadel1024_terrace_grazing | ![A2 citadel1024_terrace_grazing](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_terrace_grazing-sbs.jpg) | VM 93.30% · feng3d 93.37% |
+| citadel1024_micro_relief | ![A2 citadel1024_micro_relief](https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_micro_relief-sbs.jpg) | VM 86.14% · feng3d 86.44% |
 
-HUD：`1075-a2-citadel1024_overview-vm-hud.png`（56.35%）/ `1075-a2-citadel1024_overview-feng3d-hud.png`（30.87%）。
+HUD：`1075-a2-citadel1024_overview-vm-hud.jpg`（56.26%）/ `1075-a2-citadel1024_overview-feng3d-hud.jpg`（33.44%）。
 
 > **不报告跨引擎像素 SSIM/PSNR**：两侧渲染通道、材质、光照、背景（VM PBR/IBL/天空/后处理 vs feng3d M1 最小 Lambert+腔体、纯色背景）不同，像素指标无意义；并排图仅用于验证**同资产同相机构图/几何**与 HUD 口径。所有单侧 clean 图非背景像素占比均 >2%（脚本 `*.non-blank` 检查通过）。
 >
@@ -307,6 +307,7 @@ node scripts/bench-virtual-mesh-same-asset.mjs --target a2 --vm-local-dir tmp/vm
 # 6) 推送截图到 pr-screenshots（只追加 1075/，不 force）
 git worktree add -b tmp-screenshots-1075 tmp/pr-screenshots-wt origin/pr-screenshots
 mkdir -p tmp/pr-screenshots-wt/1075 && cp tmp/1075-shots/*.png tmp/1075-shots-a2/*.png tmp/pr-screenshots-wt/1075/
+# 证据分支存 JPEG q85 重编码（同尺寸；无损 PNG 保留本地 tmp/），并按小批次提交/推送（单次 >~10MB 会触发 HTTP 408）
 cp docs/benchmarks/1075-same-asset*-metrics-*.log tmp/pr-screenshots-wt/1075/
 git -C tmp/pr-screenshots-wt add 1075 && git -C tmp/pr-screenshots-wt commit -m "evidence(1075): 同资产同相机 1:1 对比截图与日志"
 git -C tmp/pr-screenshots-wt push origin HEAD:pr-screenshots
