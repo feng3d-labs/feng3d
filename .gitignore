@@ -105,3 +105,7 @@ packages/feng3d/examples/resources/virtual-mesh/*.vgm
 packages/feng3d/examples/resources/virtual-mesh/*.vgs
 packages/feng3d/examples/resources/virtual-mesh/*.vmt3.gz
 packages/feng3d/examples/resources/virtual-mesh/*.wmeta.gz
+# 在线预览轻量资产（#1076）：仅 citadel_128.vgm（citadel --res 128，2,470,327 B / 2.36 MiB，
+# sha256 7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646）例外入库，
+# 随示例静态构建发布供 PR 预览/Pages 默认回退；完整 10M+ citadel_1024.vgm 等大资产继续不入库。
+!packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm
