@@ -428,20 +428,20 @@ describe('preview-plan：GitHub outputs 与参数解析', () =>
 
 describe('preview-plan：workflow 装配（issue #1069）', () =>
 {
-    it('pull_request 类型包含 labeled，gate 按 preview label 跳过并说明，不读取 secret', () =>
+    it('pull_request 类型包含 labeled/unlabeled，gate 调用 preview-gate.mjs 且不读取 secret', () =>
     {
         const workflow = readFileSync(WORKFLOW, 'utf8');
         const gateStart = workflow.indexOf('  gate:');
         const previewStart = workflow.indexOf('  preview:');
         const gate = workflow.slice(gateStart, previewStart);
 
-        expect(workflow).toContain('types: [opened, synchronize, reopened, ready_for_review, labeled]');
+        expect(workflow).toContain('types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]');
         expect(gateStart).toBeGreaterThan(-1);
         expect(previewStart).toBeGreaterThan(gateStart);
-        expect(gate).toContain('preview|preview:*) has_preview=true');
-        expect(gate).toContain('PR 未带 preview 或 preview:<目标> 标签');
-        expect(gate).toContain('::notice');
-        expect(gate).toContain('GITHUB_STEP_SUMMARY');
+        expect(gate).toContain('node scripts/preview-gate.mjs');
+        expect(gate).toContain('--github-output "$GITHUB_OUTPUT"');
+        expect(gate).toContain('--summary-file "$GITHUB_STEP_SUMMARY"');
+        expect(gate).toContain('contents: read');
         expect(gate).not.toContain('secrets.');
         expect(workflow).toContain('needs: gate');
         expect(workflow).toContain("needs.gate.outputs.run == 'true'");
