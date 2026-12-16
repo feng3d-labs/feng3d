@@ -214,13 +214,13 @@ RESULT=OK
 
 ## 9. 许可合规自检
 
-- [x] 复用/改写文件清单与许可映射表：[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) 第 1 节逐文件列出。
+- [x] 复用/改写文件清单与许可映射表：[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) 的「使用范围（#1053 离线资产管线）」表逐文件列出；完整审计与归属见 [virtual-mesh-compliance.md](./virtual-mesh-compliance.md)。
 - [x] `LICENSE-APACHE-2.0` 存在且与 VM 原件 sha256 一致：`c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`（11,357 B）。
 - [x] `THIRD_PARTY_NOTICES.md` 已登记来源 URL、commit `563e2b04…`、署名、无版权头/无 NOTICE 的事实、使用范围与修改说明。
 - [x] 复用/修改文件头均有修改声明（C++ 5 文件、`vgm-meta.mjs`、`compress-textures.py`、`pack-static-min.mjs`）。
-- [x] 未复用 VM 运行时/世界素材/贴图；无额外 CC0 素材入库（`.vmesh2` 冒烟素材只在工作区，CC0 credits 见第 3 节）。
+- [x] 未复用 VM 运行时/世界素材/贴图；无第三方素材入库（`.vmesh2` 冒烟素材 Poly Haven `coastal_cliff_01` 为 CC0 1.0、只在工作区、不随仓库分发，credits 见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) 与第 3 节）。
 - [x] 商标检查 0 命中（仓库新增/修改文件不含受保护引擎名称）。
-- [x] `node scripts/check-docs-links.mjs` 通过（新增文档与索引链接）。
+- [x] `node scripts/check-license-compliance.mjs` 通过（#1057 许可/声明/商标/路径/资产门禁，已挂 `prelint:ci`）；`node scripts/check-docs-links.mjs` 通过（新增文档与索引链接）。
 
 ## 10. 已知限制与遗留（映射 M2）
 

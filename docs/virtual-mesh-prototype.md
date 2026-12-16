@@ -381,12 +381,18 @@ packages/virtual-mesh/                     @feng3d/virtual-mesh（Layer 4 领域
 
 ---
 
-## 5. 许可与合规计划（#1057）
+## 5. 许可与合规（#1057，已落地）
 
-- feng3d 为 MIT、VM 为 Apache-2.0（非 copyleft，可并入）：保留 Apache-2.0 许可证副本（VM 原 `LICENSE` 全文 11,357 B，拷贝为 `LICENSE-APACHE-2.0` 并核对 sha256）；修改过的文件头加显著修改声明（含来源 URL、commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`、修改日期与 `THIRD_PARTY_NOTICES.md` 指针）；保留署名与来源，记录 VM **无 NOTICE、源码无版权头**的事实。
-- 根仓库新增 `THIRD_PARTY_NOTICES.md`（或先放在新包并同步根目录），汇总第三方组件、版本/commit、许可证、修改说明；沿用 VM 的商标自检口径（仓库内避免出现受商标保护的引擎名称或缩写，检查命令见 #1057）。
-- 如复用 Poly Haven（CC0 1.0）或 ThreeDScans（Public Domain/CC0）素材，保留 credits；M1 只用内置程序化预设或单个小型 CC0 模型并登记。
-- 当前以 Draft PR 供评审，是否转 Ready/合并由后续评审决定；只在 `feat/virtual-mesh-prototype` 分支提交文档，不改 master、不 force push。
+> 本节由 #1057 更新为**已落地**状态；完整审计结论、文件归属映射与复检步骤见 [virtual-mesh-compliance.md](./virtual-mesh-compliance.md)，第三方声明见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。
+
+- **许可基础**：feng3d 为 MIT、VM 为 Apache-2.0（非 copyleft，可并入）。仓库根已保留 [`LICENSE-APACHE-2.0`](../LICENSE-APACHE-2.0)（上游 `LICENSE` 全文，11,357 B，sha256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`）；根 [`LICENSE`](../LICENSE)（MIT）未改动。
+- **第三方声明**：根 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 已登记 `webgpu-virtual-mesh`（Apache-2.0）、来源 URL、锁定 commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`、`ericflo/webgpu-virtual-mesh` contributors 署名、上游**无 NOTICE、源码无版权头**的事实、逐文件使用范围与修改说明、未复用范围、CC0 素材说明与工具链依赖。
+- **已入库复用范围（10 文件）**：#1053 的 `tools/vgm-builder/` 5 个 C++ 源文件、`tools/vgm-offline/vgm-meta.mjs`（原样 vendor + 声明头）、`tools/vgm-offline/compress-textures.py` 与 `pack-static-min.mjs`（改写 + 声明头）；#1054 的 `packages/webgpu/test/fixtures/vm/cull_select.wgsl`、`hiz_build.wgsl`（原文测试 fixture + 声明头）。所有复用/改写/原文文件头均含来源 URL、commit、修改日期与 `THIRD_PARTY_NOTICES.md` 指针。
+- **与本 §1 计划清单的差异**：R1–R6 已落地于仓库级 `tools/`（非 `packages/virtual-mesh/tools/`）；#1054 将 W9/W11 两份 WGSL 原文作为测试 fixture 入库（已按复用登记，不影响未来 TSL 重写）；R7–R11 尚未入库（归 #1055/#1056/M2 #1059），实际复用落地时按同一流程补登记，本任务不提前登记、不虚构已复制。
+- **商标与命名规避**：VM 相关新增内容（源码/着色器/文档/示例/注释/截图标题）禁用词 0 命中，统一使用「虚拟几何 / micro-LOD / cluster DAG」等中性命名；可重复门禁为 `node scripts/check-license-compliance.mjs`（已挂 `prelint:ci`）。
+- **素材**：仓库内无第三方素材文件；上游 demo 世界 CC0 素材未复用；#1053 本地冒烟所用的 Poly Haven `coastal_cliff_01`（CC0 1.0，<https://polyhaven.com/a/coastal_cliff_01>）不随仓库分发，credits 已记录在 `THIRD_PARTY_NOTICES.md` 与本文件对应说明。
+- **复检命令**：`node scripts/check-license-compliance.mjs`、`node scripts/check-docs-links.mjs`、`npm run lint:ci`、`npm run release:dry-run -- --force --no-build`（期望输出与干净 clone 步骤见 [virtual-mesh-compliance.md](./virtual-mesh-compliance.md) §8）。
+- **M2 遗留**：npm 发布包自动许可检查、全依赖许可清单化与发布前合规审计、上游 VM 许可/commit 变更跟踪 → **#1063**、**#1064**；完整单元测试/边缘覆盖 → **#1065**。
 - 相关定位与优先级：[POSITIONING.md](./POSITIONING.md)、[ARCHITECTURE_V2.md](./ARCHITECTURE_V2.md)。
 
 ---
