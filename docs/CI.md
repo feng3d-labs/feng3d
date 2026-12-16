@@ -22,7 +22,7 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `packages/*/test/**/*.spec.ts` | 其余各子包的测试（有 `test/` 目录的包，数字不写死，由 `check-package-counts.mjs` 对照实测） |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
-**当前基线：406 个测试文件 / 4597 个测试用例通过（另有 1 条 skip）**（vitest 5.0.3；补测试后请同步本行与 §2.1）。
+**当前基线：416 个测试文件 / 4765 个测试用例通过（另有 1 条 skip）**（vitest 5.0.3；补测试后请同步本行与 §2.1）。
 基线 347 / 3817+1 skip 取自 master `c3deba318` 的 CI 实测；#652 第二批新增 1 个测试文件
 （`gateCriteriaUnits.spec.ts` 27 条）+ `gateExitCodes.spec.ts` 14 条，按 1:1 计数得 348 / 3858+1 skip。
 本批 rebase 到 master `17f70ae61` 时基线为 354 / 3904；issue #125 新增
@@ -187,6 +187,8 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 #   ↑ 已挂在 `npm run test:coverage` 的末尾（不是单列步骤），见 §1.3.1
 ```
 
+| 包 | 行 | 文件 | 语句 | 分支 | 函数 |
+|---|---|---|---|---|---|
 | `navigation` | 97.8 | 3/3 | 94.3 | 84.0 | 100.0 |
 | `watcher` | 97.6 | 2/2 | 96.7 | 83.3 | 100.0 |
 | `editor-plugin-rotate` | 95.7 | 4/5 | 95.8 | 100.0 | 90.9 |
@@ -214,7 +216,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `webgpu` | 46.3 | 68/139 | 46.5 | 39.6 | 51.2 |
 | `editor` | 20.1 | 96/197 | 20.2 | 17.1 | 18.4 |
 
-> **2026-12-16（issue #1055 虚拟几何运行时最小闭环批，CI 实测）**：新增 @feng3d/virtual-mesh 原型包（13 个 src 文件，10/13 有覆盖；语句 60.82 / 分支 38.32 / 函数 61.34 / 行 64.59）与 12 条最小单测（.vgm 解析/VMZ8 解码/页池/基线/CPU 参考/父子冲突/TSL 生成与反射），并同步 #1054 之后 master 的实测读数（	sl 行 73.7 → 74.9、eng3d 131/146 → 132/147 等）；全局 **64.65 / 54.39 / 59.69 / 65.69**（语句/分支/函数/行），阈值 52/42/45/52 未变；按 CI 实测将 irtual-mesh 纳入 scripts/coverage-floors-baseline.json。取证：CI 质量门禁（414 个测试文件 / 4707 用例通过 +1 skip）的 coverage artifact。
+> **2026-12-16（issue #1055 虚拟几何运行时最小闭环批，CI 实测）**：新增 `@feng3d/virtual-mesh` 原型包（13 个 src 文件，10/13 有覆盖；语句 60.82 / 分支 38.32 / 函数 61.34 / 行 64.59）与 12 条最小单测（`.vgm` 解析 / VMZ8 解码 / 页池 / 基线 / CPU 参考 / 父子冲突 / TSL 生成与反射），并同步 #1054 之后 master 的实测读数（`tsl` 行 73.7 → 74.9、`feng3d` 131/146 → 132/147 等）；全局 **64.65 / 54.43 / 59.69 / 65.69**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；按 CI 实测将 `virtual-mesh` 纳入 `scripts/coverage-floors-baseline.json`。取证：CI 质量门禁（416 个测试文件 / 4765 用例通过 +1 skip）的 coverage artifact。
 
 > **2026-12-16（issue #1054 @feng3d/webgpu 能力适配 spike 批，本机实测）**：新增 13 条 spike 单测
 > （TSL 反射/布局、VM 原文 WGSL 反射、`workgroupsIndirect` 间接分发、`getGPUDevice` 透传、timestamp 回写 mutation 回归），
@@ -618,7 +620,7 @@ node scripts/coverage-by-package-floors.mjs --list   # 打印「实测 vs 门槛
 | 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
 | 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **406 个测试文件 / 4597 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **416 个测试文件 / 4765 个测试用例通过（+1 skip）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 15 | 类型检查 | `npm run types:packages` | R6 | **25 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）；同一命令还检查 `webgpu-examples` 与 `feng3d-examples`——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 25 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
