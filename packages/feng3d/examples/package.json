@@ -50,6 +50,7 @@
     "@feng3d/cannon-plugin": "*",
     "@feng3d/error-logger": "*",
     "@feng3d/particlesystem": "*",
+    "@feng3d/virtual-mesh": "*",
     "feng3d": "*"
   }
 }

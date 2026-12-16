@@ -1,0 +1,41 @@
+{
+  "name": "@feng3d/virtual-mesh",
+  "version": "0.1.0",
+  "description": "虚拟几何（cluster DAG）运行时最小闭环：.vgm 资产解码、单资产页池、compute 选层/剔除与间接绘制（M1 #1055 原型）。",
+  "author": "feng",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "clean": "rimraf lib dist public",
+    "build": "tsc",
+    "watch": "tsc -w",
+    "test": "vitest",
+    "types": "tsc"
+  },
+  "dependencies": {
+    "@feng3d/math": "*",
+    "@feng3d/reactivity": "*",
+    "@feng3d/tsl": "*",
+    "@feng3d/webgpu": "*",
+    "feng3d": "*"
+  },
+  "files": [
+    "src",
+    "lib"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/feng3d/feng3d.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

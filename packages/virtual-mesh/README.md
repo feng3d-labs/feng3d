@@ -1,0 +1,27 @@
+# `@feng3d/virtual-mesh`（M1 #1055 原型）
+
+虚拟几何（cluster DAG / micro-LOD）运行时最小闭环：加载 `.vgm` v3（#1053 离线管线产物）→ VMZ8 页解码 → 单资产 GPU 页池 → compute 选层/剔除 + 4 桶压缩 → `drawIndexedIndirect`（baseVertex = 0/512/1024/1536）→ TSL 最小材质/调试视图；通过 feng3d `View.passes` 显式声明接入（`VirtualMeshCull` + `VirtualMeshShade`），不修改 feng3d 核心渲染链、`@feng3d/webgpu` 或 `@feng3d/tsl`。
+
+- 设计/缓冲布局/AC 实测/VM 对照/许可合规：[`docs/virtual-mesh-runtime.md`](../../docs/virtual-mesh-runtime.md)
+- 示例页：`packages/feng3d/examples/src/renderer/VirtualMeshDemo.html`（默认资产 `/virtual-mesh/citadel_1024.vgm`，生成方式与放置路径见 `docs/virtual-mesh-runtime.md` §6；大资产不入库）
+- 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`
+- 自动测试：`npx vitest run packages/virtual-mesh/test`（12 tests；完整覆盖留 M2 #1065）
+
+```ts
+import { createVirtualMeshRuntime, createVirtualMeshScene } from '@feng3d/virtual-mesh';
+
+const sceneData = createVirtualMeshScene({ assetUrl: '/virtual-mesh/citadel_1024.vgm' });
+const runtime = await createVirtualMeshRuntime({ webgpu, view, data: sceneData, enableTimestamp: true });
+// View.passes = ['VirtualMeshCull', 'main', 'VirtualMeshShade']（由示例显式声明）
+```
+
+## 约束（#1055 AC-4）
+
+- 仅使用注入的 `@feng3d/webgpu` `WebGPU` 唯一 device；包内源码不自行创建设备、不直接获取画布上下文、不直接向队列提交命令（不直调浏览器 WebGPU 设备/上下文/提交 API）。
+- 每渲染帧 1 个 `Submit`（1 个 `CommandEncoder`：reset/cull/finalize 三个 ComputePass + 主 pass + Shade RenderPass）。
+- 静止相机不写响应式数据 → `Submit.version` 不变 → 不重复提交。
+- 统计回读经 `webgpu.readBuffer`（节流/显式调用，不改 `WebGPU.submitCount`）。
+
+## 许可
+
+包内 `src/format/meshlet-decoder.ts` 复用 webgpu-virtual-mesh（Apache-2.0，commit `563e2b04…`）的 VMZ8 解码器并附修改声明；其余为本仓原创（MIT）。详见根 [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) 与 [`LICENSE-APACHE-2.0`](../../LICENSE-APACHE-2.0)。
