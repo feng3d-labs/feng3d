@@ -33,8 +33,10 @@ import {
     type WebGPU,
 } from '@feng3d/webgpu';
 import { registerViewPassContributor, type Camera, type CameraLogic, type View, type ViewRenderContext } from 'feng3d';
-import { decodeAllVmz8Pages } from '../format/decode-pages';
+import { decodeAllVmz8Pages, type DecodedPages } from '../format/decode-pages';
 import { BUCKET_MAX_INDICES, parseVgm, type VgmParsed } from '../format/vgm-format';
+import { VGC1_MAGIC, parseVgc } from '../format/vgc-format';
+import { decodeAllVgcPages } from '../format/vgc-decode';
 import { buildGeometryBuffers, type VmGeometryBuffers } from '../GPU/page-pool';
 import { COUNTER, getVirtualMeshShaders } from '../shaders/tsl/index';
 import {
@@ -281,11 +283,28 @@ export async function loadVirtualMeshAsset(
 
     onProgress?.('parse');
     const tParse = performance.now();
-    const parsed = parseVgm(arrayBuffer);
-    const parseMs = performance.now() - tParse;
+    const magic = arrayBuffer.byteLength >= 4 ? new DataView(arrayBuffer).getUint32(0, true) : 0;
+    let parsed: VgmParsed;
+    let decoded: DecodedPages;
+    let parseMs: number;
 
-    onProgress?.('decode');
-    const decoded = decodeAllVmz8Pages(parsed, arrayBuffer);
+    if (magic === VGC1_MAGIC)
+    {
+        // VGC1 压缩分片容器（#1060）：解析容器索引/元数据 + VGS1 页解码，还原与 `.vgm` 同结构表
+        const vgc = parseVgc(arrayBuffer);
+
+        parsed = vgc.parsed;
+        parseMs = performance.now() - tParse;
+        onProgress?.('decode');
+        decoded = decodeAllVgcPages(vgc, arrayBuffer);
+    }
+    else
+    {
+        parsed = parseVgm(arrayBuffer);
+        parseMs = performance.now() - tParse;
+        onProgress?.('decode');
+        decoded = decodeAllVmz8Pages(parsed, arrayBuffer);
+    }
 
     onProgress?.('unpack');
     const geometry = buildGeometryBuffers(parsed, decoded.payloads);

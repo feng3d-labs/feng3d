@@ -228,7 +228,7 @@ RESULT=OK
 
 1. 打包只覆盖最小子集：`pack-static-min.mjs` 按单资产打包，`WMT1` 只包 1 个资产；未跑 VM 整站 `dist/`/`_headers`/`report/` 与 5 个 demo 世界的全量贴图（需下载 ~275 MB 资产与 42.92 MB 贴图）→ M2 #1060/#1063。
 2. 贴图链仅用 3 张合成夹具验证 AVIF 4:4:4 / Cb-null / WTX1 封装，未验证真实世界 1K/2K PBR 贴图的质量与体积；WTX1 仅用 3 张合成夹具验证可选打包路径，不包含真实 PBR 贴图压缩/优化，完整贴图管线归 #1060 → M2 #1060。
-3. VMZ8 页的完整运行时解码器（`meshlet-decoder.ts`）与 `VMT3/VGS1` 运行时解析尚未移植到 TS；本 PR 的校验为离线结构解析 + 打包器内置 rANS 逐页回环校验 → 运行时见 #1055，单元测试/边缘覆盖见 #1065。
+3. M1 时 VMZ8 页的完整运行时解码器（`meshlet-decoder.ts`）与 `VMT3/VGS1` 运行时解析尚未移植到 TS；M2 #1060 Phase A 已补齐：新增 VGC1 压缩分片容器（`.vgc`）、离线编码器 `tools/vgm-offline/pack-vgc1.mjs`（复用本管线 `vgm-meta.mjs` 的 VMT3 并新增 VGS1 页编码/静态码本训练）与运行时解码器 `packages/virtual-mesh/src/format/{vgc-format,vgs1-decoder,vgc-decode}.ts`，`loadVirtualMeshAsset` 自动嗅探 `.vgc`；格式/分片契约、量化与测试见 [virtual-mesh-codec.md](./virtual-mesh-codec.md)。`.vgm` v3 原路径与 `pack-static-min.mjs` 最小静态打包保持不变；剩余边缘测试见 #1065。
 4. `vgm-builder` 需 Linux/WSL 的 g++ C++20 + OpenMP 编译（Windows 原生未编译）；`.vmesh2` 为上游私有中间格式，非目标资产格式；OBJ 仅读取几何（不支持 MTL/贴图）。
 5. 未实现 HTTP Range 分片、Worker 解码池、GPU 页池/淘汰/feedback、CI 全自动资产构建与多模型批处理 → #1059/#1063。
 6. 大资产/日志不入库（`.gitignore`），复现者需按第 5 节命令在工作区现场生成；`citadel --res 1024` 需要约 70 s、~1.43 GiB 峰值内存与约 154 MiB 临时磁盘（按实测）。

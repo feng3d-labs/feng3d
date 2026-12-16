@@ -1,6 +1,14 @@
 # 虚拟几何指标数据文件说明（元数据）
 
-本目录为 issue #1056 与 #1075 基准采集落盘数据（2026-12-16 / 2026-12-17 实测，Chrome 159 headless / Windows 10 Pro 19045 / NVIDIA RTX 3070 / 1440×840 DPR=1）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)。
+本目录为 issue #1056、#1075 与 #1060 基准采集落盘数据（2026-12-16 / 2026-12-17 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)（#1056/#1075 浏览器环境为 Chrome 159 headless / Windows 10 Pro 19045 / NVIDIA RTX 3070 / 1440×840 DPR=1）。
+
+## #1060 VGC1 编解码基准（2026-12-17 实测，Node 22 / CPU）
+
+- `1060-codec-bench.json`：环境（Node v22.24.0 / Windows 10 19045 / i7-10700F 16 线程 / 48 GB）、方法口径、逐资产压缩率/分项、编码耗时与内存、解析/解码耗时与吞吐（`.vgm` VMZ8 基线 vs VGC1）、12 个抽样 slice 独立 Range 解码延迟、`loadVirtualMeshAsset` 端到端加载与内存、逐页 bit-exact 校验结果。
+- `1060-codec-bench.csv`：逐资产汇总单行（压缩率、编码/解码/加载耗时、吞吐、slice 延迟、内存字节数）。
+- `1060-codec-bench.svg`：压缩率堆叠条 / 编码耗时 / 解码耗时 / 解码吞吐四联图（由脚本从 JSON 生成）。
+- 脚本：`scripts/bench-virtual-mesh-codec.mjs`（离线 `pack-vgc1.mjs` 编码 + 每资产独立 `vitest run` 采集运行时解码/加载；大资产不入库，按 `docs/virtual-mesh-offline-pipeline.md` 生成到 `tools/vgm-offline/out/`）。
+- 易误读点：本基准为 Node/CPU 口径（无浏览器/GPU/Worker）；`.vgc` 解码耗时含索引/页/slice CRC 校验与 VMZ8 重组，比 `.vgm` 高约 29–31%；共享主机负载会放大耗时（文档 §8 已记录低负载与高负载差异）；`processMaxRssKb` 为独立进程峰值（含 vitest/输入缓冲/几何与基线），不是纯解码器堆占用。
 
 ## #1075 同资产同相机 1:1（2026-12-17 实测）
 

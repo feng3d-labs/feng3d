@@ -1,0 +1,462 @@
+{
+  "format": "f3d-vgc1-bench/1",
+  "issue": "#1060 Phase A",
+  "measuredAt": "2026-12-16T19:24:57.067Z",
+  "env": {
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "os": "Windows_NT 10.0.19045",
+    "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
+    "cpuCount": 16,
+    "totalMemMB": 49066,
+    "note": "Node/CPU 口径（无浏览器/GPU）；解码耗时含 index/页/slice CRC32 校验，.vgm 基线为其现有 decodeAllVmz8Pages 路径"
+  },
+  "method": {
+    "encoder": "node tools/vgm-offline/pack-vgc1.mjs（无 --verify，计时为编码器 phases 加总）",
+    "decoder": "run with vitest + --expose-gc: parseVgc + decodeAllVgcPages / parseVgm + decodeAllVmz8Pages（各 warmup 1 次，每次计时迭代前主动 GC，采样 iterations 次取中位数）",
+    "throughputDefinition": "解码后 GPU 页载荷总字节 / 解码耗时（10^6 B/s）；bit-exact 逐页比对 .vgm 的 VMZ8 解码结果",
+    "memoryDefinition": "Encoder：子进程 resourceUsage.maxRSS（KB）；Decoder/Runtime：每个资产独立 vitest 进程中 process.resourceUsage().maxRSS 峰值（含 vitest 自身/输入缓冲/几何与基线），并给出确定性字节数（payload/geometry/baseline）",
+    "sliceRange": "抽 12 个均匀分布 slice，用独立字节段调用 decodeVgcSliceRange（模拟 #1059 HTTP Range 分片）"
+  },
+  "assets": [
+    {
+      "name": "citadel_128",
+      "source": {
+        "file": "citadel_128.vgm",
+        "bytes": 2470327,
+        "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646"
+      },
+      "vgc": {
+        "file": "citadel_128.vgc",
+        "bytes": 1265377,
+        "sha256": "1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b",
+        "pagesPerSlice": 4,
+        "sliceCount": 50,
+        "rootPages": 1,
+        "nonRootPages": 199,
+        "numCodebooks": 5,
+        "metadataCodec": "VMT3",
+        "bytesPerSourceTriangle": 6.4360402425130205
+      },
+      "encode": {
+        "breakdown": {
+          "header": 256,
+          "codebooks": 25336,
+          "metadata": 56295,
+          "pageDir": 6400,
+          "sliceDir": 1600,
+          "physOrder": 796,
+          "rootData": 6076,
+          "sliceHeaders": 1600,
+          "pageRecords": 1165372,
+          "alignmentPadding": 1646,
+          "total": 1265377
+        },
+        "ratios": {
+          "totalVsVgm": 0.512230567046387,
+          "totalPct": 51.2230567046387,
+          "pageRecordsVsRawNonRootPages": 0.5380268151916126,
+          "pageRecordsPct": 53.802681519161254,
+          "metadataVsRawPrefix": 0.18875737660944206,
+          "bytesPerSourceTriangle": 6.4360402425130205
+        },
+        "timingsMs": {
+          "parse": 0.5857000000000028,
+          "metadata": 7.221499999999999,
+          "codebooks": 70.35730000000001,
+          "encodePages": 40.73039999999999,
+          "container": 13.836500000000001,
+          "verify": 0.00029999999998153726,
+          "total": 136.06
+        },
+        "encoderMemory": {
+          "node": "v22.24.0",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
+          "cpuCount": 16,
+          "totalMemMB": 49066,
+          "rssBytes": 51716096,
+          "heapUsedBytes": 6303200,
+          "maxRssKb": 52312
+        },
+        "command": "node tools/vgm-offline/pack-vgc1.mjs --vgm packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm --id citadel_128 --out <out>/citadel_128.vgc --pages-per-slice 4"
+      },
+      "pages": {
+        "vgm": 2470327,
+        "vgc": 1265377,
+        "metadata": 56295,
+        "pageRecords": 1165372,
+        "decodedPayload": 2751088,
+        "slices": 50,
+        "pages": 200,
+        "nonRootPages": 199,
+        "clusters": 3520,
+        "groups": 405,
+        "codebooks": 5,
+        "metadataCodec": "VMT3"
+      },
+      "parse": {
+        "vgmMsMedian": 2.3,
+        "vgmMsAll": [
+          2.683,
+          2.297,
+          2.3
+        ],
+        "vgcMsMedian": 4.688,
+        "vgcMsAll": [
+          7.198,
+          3.311,
+          4.688
+        ],
+        "vgcCodebooksMsMedian": 3.886
+      },
+      "decode": {
+        "vgmMsMedian": 68.382,
+        "vgmMsAll": [
+          70.639,
+          68.382,
+          67.992
+        ],
+        "vgmThroughputDecodedMBs": 40.231,
+        "vgcMsMedian": 88.31,
+        "vgcMsAll": [
+          97.901,
+          88.249,
+          88.31
+        ],
+        "vgcThroughputDecodedMBs": 31.153,
+        "vgcThroughputCompressedMBs": 14.329,
+        "vgcMsPerPage": 0.4416,
+        "vgmMsPerPage": 0.3419,
+        "decodeTimeRatioVgcOverVgm": 1.291,
+        "bitExactPayloads": true
+      },
+      "sliceRange": {
+        "slicesSampled": 12,
+        "pagesDecoded": 47,
+        "compressedBytes": 272178,
+        "medianMs": 4.0483,
+        "msPerSlice": 4.0483,
+        "msPerPage": 1.0336,
+        "throughputCompressedMBs": 5.81
+      },
+      "runtimeLoad": {
+        "wallMs": 148.08,
+        "parseMs": 2.68,
+        "decodeMs": 92.33,
+        "unpackMs": 33.81,
+        "baselineMs": 10.14,
+        "hashMs": 7.78,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "baselineTriangles": 196608,
+        "geometryBytes": 8144896,
+        "baselineBytes": 7527736,
+        "mismatchCount": 0
+      },
+      "memory": {
+        "processMaxRssKb": 166256,
+        "processRssAtEndBytes": 170242048,
+        "payloadBytes": 2751088,
+        "geometryBytes": 8144896,
+        "baselineBytes": 7527736,
+        "note": "解码载荷/几何/基线为确定性字节数；processMaxRss 为独立进程峰值（含 vitest 与输入缓冲）"
+      },
+      "iterations": 3
+    },
+    {
+      "name": "citadel_512",
+      "source": {
+        "file": "citadel_512.vgm",
+        "bytes": 38639096,
+        "sha256": "96b1792e87b0a7821750acc57299ccb4767e79d36b8528fb804bae3d5b11f4e2"
+      },
+      "vgc": {
+        "file": "citadel_512.vgc",
+        "bytes": 17424675,
+        "sha256": "94fff868b920f46d89e9a1b42811bd00977ee4e71664b6ea225e290af9858a56",
+        "pagesPerSlice": 4,
+        "sliceCount": 745,
+        "rootPages": 1,
+        "nonRootPages": 2977,
+        "numCodebooks": 5,
+        "metadataCodec": "VMT3",
+        "bytesPerSourceTriangle": 5.539155006408691
+      },
+      "encode": {
+        "breakdown": {
+          "header": 256,
+          "codebooks": 27283,
+          "metadata": 904190,
+          "pageDir": 95296,
+          "sliceDir": 23840,
+          "physOrder": 11908,
+          "rootData": 8193,
+          "sliceHeaders": 23840,
+          "pageRecords": 16307144,
+          "alignmentPadding": 22725,
+          "total": 17424675
+        },
+        "ratios": {
+          "totalVsVgm": 0.45095969636556715,
+          "totalPct": 45.09596963655672,
+          "pageRecordsVsRawNonRootPages": 0.48175442499216015,
+          "pageRecordsPct": 48.17544249921602,
+          "metadataVsRawPrefix": 0.18910538485734746,
+          "bytesPerSourceTriangle": 5.539155006408691
+        },
+        "timingsMs": {
+          "parse": 3.5827000000000027,
+          "metadata": 29.467299999999994,
+          "codebooks": 574.1103,
+          "encodePages": 530.5274999999999,
+          "container": 116.19449999999983,
+          "verify": 0.0007000000000516593,
+          "total": 1277.1316
+        },
+        "encoderMemory": {
+          "node": "v22.24.0",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
+          "cpuCount": 16,
+          "totalMemMB": 49066,
+          "rssBytes": 121536512,
+          "heapUsedBytes": 8723096,
+          "maxRssKb": 184420
+        },
+        "command": "node tools/vgm-offline/pack-vgc1.mjs --vgm tools/vgm-offline/out/citadel_512.vgm --id citadel_512 --out <out>/citadel_512.vgc --pages-per-slice 4"
+      },
+      "pages": {
+        "vgm": 38639096,
+        "vgc": 17424675,
+        "metadata": 904190,
+        "pageRecords": 16307144,
+        "decodedPayload": 41164340,
+        "slices": 745,
+        "pages": 2978,
+        "nonRootPages": 2977,
+        "clusters": 56572,
+        "groups": 6365,
+        "codebooks": 5,
+        "metadataCodec": "VMT3"
+      },
+      "parse": {
+        "vgmMsMedian": 3.721,
+        "vgmMsAll": [
+          10.684,
+          3.721,
+          3.721
+        ],
+        "vgcMsMedian": 21.502,
+        "vgcMsAll": [
+          40.735,
+          21.502,
+          14.591
+        ],
+        "vgcCodebooksMsMedian": 4.426
+      },
+      "decode": {
+        "vgmMsMedian": 1042.536,
+        "vgmMsAll": [
+          1043.952,
+          1040.64,
+          1042.536
+        ],
+        "vgmThroughputDecodedMBs": 39.485,
+        "vgcMsMedian": 1362.41,
+        "vgcMsAll": [
+          1365.576,
+          1360.15,
+          1362.41
+        ],
+        "vgcThroughputDecodedMBs": 30.214,
+        "vgcThroughputCompressedMBs": 12.79,
+        "vgcMsPerPage": 0.4575,
+        "vgmMsPerPage": 0.3501,
+        "decodeTimeRatioVgcOverVgm": 1.307,
+        "bitExactPayloads": true
+      },
+      "sliceRange": {
+        "slicesSampled": 12,
+        "pagesDecoded": 45,
+        "compressedBytes": 247407,
+        "medianMs": 3.1299,
+        "msPerSlice": 3.1299,
+        "msPerPage": 0.8346,
+        "throughputCompressedMBs": 6.71
+      },
+      "runtimeLoad": {
+        "wallMs": 1814.42,
+        "parseMs": 12.92,
+        "decodeMs": 1364.42,
+        "unpackMs": 309.72,
+        "baselineMs": 86.55,
+        "hashMs": 37.6,
+        "totalVertices": 4455149,
+        "totalTriangles": 6284216,
+        "baselineTriangles": 3145728,
+        "geometryBytes": 131361528,
+        "baselineBytes": 121045736,
+        "mismatchCount": 0
+      },
+      "memory": {
+        "processMaxRssKb": 664308,
+        "processRssAtEndBytes": 680251392,
+        "payloadBytes": 41164340,
+        "geometryBytes": 131361528,
+        "baselineBytes": 121045736,
+        "note": "解码载荷/几何/基线为确定性字节数；processMaxRss 为独立进程峰值（含 vitest 与输入缓冲）"
+      },
+      "iterations": 3
+    },
+    {
+      "name": "citadel_1024",
+      "source": {
+        "file": "citadel_1024.vgm",
+        "bytes": 154191370,
+        "sha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746"
+      },
+      "vgc": {
+        "file": "citadel_1024.vgc",
+        "bytes": 63993848,
+        "sha256": "7a57719022365175bc3ded3769781b0233c6eea4b4835f4ef1bf286da649298f",
+        "pagesPerSlice": 4,
+        "sliceCount": 2927,
+        "rootPages": 1,
+        "nonRootPages": 11707,
+        "numCodebooks": 5,
+        "metadataCodec": "VMT3",
+        "bytesPerSourceTriangle": 5.085774103800456
+      },
+      "encode": {
+        "breakdown": {
+          "header": 256,
+          "codebooks": 27414,
+          "metadata": 3620922,
+          "pageDir": 374656,
+          "sliceDir": 93664,
+          "physOrder": 46828,
+          "rootData": 14893,
+          "sliceHeaders": 93664,
+          "pageRecords": 59628731,
+          "alignmentPadding": 92820,
+          "total": 63993848
+        },
+        "ratios": {
+          "totalVsVgm": 0.4150287269644209,
+          "totalPct": 41.50287269644209,
+          "pageRecordsVsRawNonRootPages": 0.4415508716268633,
+          "pageRecordsPct": 44.15508716268633,
+          "metadataVsRawPrefix": 0.18925381066392147,
+          "bytesPerSourceTriangle": 5.085774103800456
+        },
+        "timingsMs": {
+          "parse": 8.8917,
+          "metadata": 65.2632,
+          "codebooks": 2316.4635,
+          "encodePages": 2105.6260999999995,
+          "container": 445.6799000000001,
+          "verify": 0.0003999999998995918,
+          "total": 5007.233
+        },
+        "encoderMemory": {
+          "node": "v22.24.0",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
+          "cpuCount": 16,
+          "totalMemMB": 49066,
+          "rssBytes": 510132224,
+          "heapUsedBytes": 52622624,
+          "maxRssKb": 498192
+        },
+        "command": "node tools/vgm-offline/pack-vgc1.mjs --vgm tools/vgm-offline/out/citadel_1024.vgm --id citadel_1024 --out <out>/citadel_1024.vgc --pages-per-slice 4"
+      },
+      "pages": {
+        "vgm": 154191370,
+        "vgc": 63993848,
+        "metadata": 3620922,
+        "pageRecords": 59628731,
+        "decodedPayload": 158435580,
+        "slices": 2927,
+        "pages": 11708,
+        "nonRootPages": 11707,
+        "clusters": 226443,
+        "groups": 25551,
+        "codebooks": 5,
+        "metadataCodec": "VMT3"
+      },
+      "parse": {
+        "vgmMsMedian": 20.426,
+        "vgmMsAll": [
+          23.124,
+          10.698,
+          20.426
+        ],
+        "vgcMsMedian": 92.861,
+        "vgcMsAll": [
+          104.84,
+          86.951,
+          92.861
+        ],
+        "vgcCodebooksMsMedian": 3.947
+      },
+      "decode": {
+        "vgmMsMedian": 4118.679,
+        "vgmMsAll": [
+          4124.913,
+          4118.679,
+          4111.234
+        ],
+        "vgmThroughputDecodedMBs": 38.468,
+        "vgcMsMedian": 5412.318,
+        "vgcMsAll": [
+          5405.82,
+          5420.435,
+          5412.318
+        ],
+        "vgcThroughputDecodedMBs": 29.273,
+        "vgcThroughputCompressedMBs": 11.824,
+        "vgcMsPerPage": 0.4623,
+        "vgmMsPerPage": 0.3518,
+        "decodeTimeRatioVgcOverVgm": 1.314,
+        "bitExactPayloads": true
+      },
+      "sliceRange": {
+        "slicesSampled": 12,
+        "pagesDecoded": 47,
+        "compressedBytes": 243151,
+        "medianMs": 4.1201,
+        "msPerSlice": 4.1201,
+        "msPerPage": 1.052,
+        "throughputCompressedMBs": 5.1
+      },
+      "runtimeLoad": {
+        "wallMs": 7142.54,
+        "parseMs": 48.77,
+        "decodeMs": 5458.43,
+        "unpackMs": 1193.82,
+        "baselineMs": 312.05,
+        "hashMs": 123.4,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "baselineTriangles": 12582912,
+        "geometryBytes": 526486264,
+        "baselineBytes": 484781464,
+        "mismatchCount": 0
+      },
+      "memory": {
+        "processMaxRssKb": 2191832,
+        "processRssAtEndBytes": 2244435968,
+        "payloadBytes": 158435580,
+        "geometryBytes": 526486264,
+        "baselineBytes": 484781464,
+        "note": "解码载荷/几何/基线为确定性字节数；processMaxRss 为独立进程峰值（含 vitest 与输入缓冲）"
+      },
+      "iterations": 3
+    }
+  ]
+}

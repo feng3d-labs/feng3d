@@ -40,7 +40,7 @@
 | `packages/virtual-mesh/src/logic/VirtualMeshCpuReference.ts` | CPU 参考选层（与 cull 同公式）、视锥平面提取、`verifySelection`（逐簇集合一致 + 父子互斥冲突数） |
 | `packages/virtual-mesh/src/logic/StaticBaseline.ts` | LOD0 叶簇重建静态网格（positions/colors/indices）与 `VirtualMeshBaselineGeometry` geometry logic 注册（仅 a_position/a_color；光照烘焙进顶点色，与虚拟几何着色同公式） |
 | `packages/virtual-mesh/src/logic/VirtualMeshRuntime.ts` | 资产加载、GPU 数据对象/绑定、View pass 贡献者 `VirtualMeshCull`（beforeMain，3 ComputePass）与 `VirtualMeshShade`（afterMain，1 RenderPass + 4×DrawIndexedIndirect）、HUD 数据/校验 API |
-| `packages/virtual-mesh/test/*.spec.ts` + `test/fixtures/` | 单测与确定性夹具（8 文件 / 56 条：#1065 Phase A 新增格式往返/健壮错误、离线 DAG 不变量与变异、解码/页池/基线边界、CPU 选层/剔除/indirect、确定性夹具；清单与覆盖缺口见 [`docs/virtual-mesh-tests.md`](./virtual-mesh-tests.md)） |
+| `packages/virtual-mesh/test/*.spec.ts` + `test/fixtures/` | 单测与确定性夹具（9 个常规测试文件 / 69 条 + 1 个默认 skip 基准 spec：M1 15 条 + #1065 Phase A 41 条（格式往返/健壮错误、离线 DAG 不变量与变异、解码/页池/基线边界、CPU 选层/剔除/indirect、确定性夹具）+ #1060 Phase A 13 条（VGC1 编解码/分片/错误契约）；清单与覆盖缺口见 [`docs/virtual-mesh-tests.md`](./virtual-mesh-tests.md)，VGC1 契约见 [`docs/virtual-mesh-codec.md`](./virtual-mesh-codec.md)） |
 | `packages/feng3d/examples/src/renderer/VirtualMeshDemo.*` | 示例页（HTML + TS） |
 | `packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs` | 自动验证（截图/数据/断言） |
 
