@@ -8,7 +8,7 @@
 - 指标示例页（#1056/#1076，固定视角书签/调试开关/HUD/采样 API）：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html`（加载顺序 `?asset=` → 资产清单 `virtual-mesh/manifest.json`：在线预览只含预览轻量资产 `citadel_128.vgm` 时直接加载且零 404 探测，本地含完整 `citadel_1024.vgm` 时先用完整资产，清单不可用/完整资产 404 或失败时自动回退 `citadel_128.vgm`；完整 10M+ 放置方式与 `?asset=` 示例见 [`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md) §3.1 与 [`packages/feng3d/examples/README.md`](../feng3d/examples/README.md)）
 - 基准记录、量化表、VM 口径对照与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md)；采集脚本 `scripts/bench-virtual-mesh.mjs`，落盘数据 `docs/benchmarks/`；编码/解码基准见 `scripts/bench-virtual-mesh-codec.mjs`（`1060-codec-bench.*`）
 - 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`
-- 自动测试：`npx vitest run packages/virtual-mesh/test`（28 tests：M1 15 项 + #1060 Phase A 新增 13 项；`vgc-codec-bench.spec.ts` 仅在设置 `VM_CODEC_BENCH_INPUT` 时运行，默认 skip；完整边缘覆盖留 M2 #1065）
+- 自动测试：`npx vitest run packages/virtual-mesh`（或 `npm run test:virtual-mesh`；9 个常规测试文件 / 69 条通过，另 `vgc-codec-bench.spec.ts` 仅在设置 `VM_CODEC_BENCH_INPUT` 时运行、默认 skip；含 M1 15 条 + #1065 Phase A 41 条 + #1060 Phase A 13 条 VGC1 编解码/契约测试；测试清单、夹具与覆盖缺口见 [`docs/virtual-mesh-tests.md`](../../docs/virtual-mesh-tests.md)，VGC1 契约见 [`docs/virtual-mesh-codec.md`](../../docs/virtual-mesh-codec.md)）
 
 ```ts
 import {

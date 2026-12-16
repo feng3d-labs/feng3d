@@ -16,7 +16,6 @@ import {
     decodeVgcSliceRange,
     parseVgcCodebooks,
 } from '../src/format/vgc-decode';
-import { loadVirtualMeshAsset } from '../src/logic/VirtualMeshRuntime';
 
 const benchInputPath = process.env.VM_CODEC_BENCH_INPUT;
 const benchOutPath = process.env.VM_CODEC_BENCH_OUT;
@@ -87,6 +86,8 @@ suite('VGC1 codec runtime benchmark (#1060 Phase A)', () =>
         const input = JSON.parse(readFileSync(path.resolve(root, benchInputPath), 'utf8')) as BenchInput;
         const iterations = Math.max(1, input.iterations ?? 3);
         const results: any[] = [];
+        // 仅在基准实际运行时加载 VirtualMeshRuntime（默认 skip 时不在 collection 期导入，避免无谓模块加载）
+        const { loadVirtualMeshAsset } = await import('../src/logic/VirtualMeshRuntime');
 
         for (const asset of input.assets)
         {

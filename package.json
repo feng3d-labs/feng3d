@@ -22,6 +22,8 @@
         "size:report": "node scripts/check-bundle-size.mjs --report",
         "check:license": "node scripts/check-license-compliance.mjs",
         "test:run": "vitest run",
+        "test:virtual-mesh": "vitest run packages/virtual-mesh",
+        "verify:vgm-fixtures": "node tools/vgm-offline/verify-test-fixtures.mjs",
         "test:coverage": "vitest run --coverage && node scripts/check-coverage-inflation.mjs && node scripts/coverage-by-package-floors.mjs",
         "test:workspaces": "npm run test --workspaces --if-present",
         "test:ui": "vitest --ui",
