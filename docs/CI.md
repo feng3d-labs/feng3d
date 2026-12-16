@@ -1929,11 +1929,20 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 **默认不再对普通代码 PR 自动构建 / 发布预览**——只修 bug 的 PR 只跑既有 lint / 类型检查 / 单测
 （`ci.yml`），不再整套构建 `engine + webgpu + editor`。
 
-- `pull_request`（opened / synchronize / reopened / ready_for_review / labeled）：
+- `pull_request`（opened / synchronize / reopened / ready_for_review / labeled / unlabeled）：
   只对**同仓库分支、非 draft、且带 `preview` 或 `preview:<目标>` 标签**的 PR 运行。
   未带标签时先跑的 `gate` job 明确 **skipped（不失败）**，并在 job summary / notice 里说明原因和开启方式；
   fork PR 同样跳过（拿不到 secret，也不会把 deploy key 暴露给 fork 代码）。
-  路径未命中 workflow `paths` 的 PR（例如只改 `scripts/`）不会触发，需要时用 `workflow_dispatch` 回填。
+  路径未命中 workflow `paths` 的 PR 不会触发（`paths` 含 `scripts/preview-*.mjs`，但不含其它 `scripts/` 或 `docs/` 改动），
+  需要预览时用 `workflow_dispatch` 回填。
+- `gate` 判定逻辑抽在 `scripts/preview-gate.mjs`（判据单一来源，标签规则与 `scripts/preview-plan.mjs` 共用
+  `hasPreviewTrigger`）：优先级为「缺少 PR 号报错 → fork 跳过 → Draft 跳过 → 无 preview 标签跳过 → 放行」；
+  `workflow_dispatch` 由门禁直接放行（fork / draft 仍由 `preview` job 的解析步骤校验）。
+  单测 `scripts/test/previewGate.spec.ts` 覆盖 Draft / 非 Draft 无标签 / `preview` / `preview:<目标>` / fork /
+  `workflow_dispatch` / 判定优先级与 `GITHUB_OUTPUT` / `::notice` / job summary 输出；workflow 的 `gate` job
+  只稀疏检出 `scripts/` 并调用该脚本（job 级权限 `contents: read`、不读取任何 secret）。
+- `unlabeled`：移除标签会重新评估 gate（没有 `preview` / `preview:*` 标签时跳过并说明，不构建新预览）；
+  **不会自动删除已发布的预览目录**——仍按保留期清理，或在验收完成后手动运行 cleanup workflow `pr=<号>`。
 - `workflow_dispatch` 输入 `pr`：手动构建指定 PR 的预览（仅同仓库分支、非 draft）；可选输入
   `app` / `example` 指定目标。回填检出 `refs/pull/<pr>/head`，但组装 / 规划脚本
   （`scripts/preview-site.mjs`、`scripts/preview-plan.mjs`）**一律取 master 版本**；若 master 尚未包含
@@ -1976,7 +1985,7 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 
 | 维度 | 改前（#1069 之前） | 改后 |
 |---|---|---|
-| 触发条件 | 任意同仓库非 Draft PR 命中 `paths` 即自动构建 | 必须带 `preview`（或 `preview:<目标>`）标签，或手动 `workflow_dispatch`；未带标签明确 skipped 并说明 |
+| 触发条件 | 任意同仓库非 Draft PR 命中 `paths` 即自动构建 | 必须带 `preview`（或 `preview:<目标>`）标签，或手动 `workflow_dispatch`；未带标签明确 skipped 并说明；移除标签（`unlabeled`）重新评估但不自动删已发布预览 |
 | 构建范围 | engine 必建 + webgpu / editor 按路径尽量建（小 bugfix 也整套） | 只构建目标子站 / 目标示例页（VM PR 只建 VM demo 页 + 必要 chunk） |
 | 未重建的子站 | 只有 webgpu / editor 可能沿用上一次构建 | 三个子站都按本次构建标记决定，未重建的沿用上一次构建 |
 | 预览评论 / 入口页 | 列出目录里存在的子站 | 额外列出本次目标示例页的直达链接（`meta.json.targets`） |
@@ -1987,8 +1996,9 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 
 | 文件 | 职责 |
 |---|---|
-| `.github/workflows/pr-preview.yml` | `gate` 判断 preview label / 同仓库 / draft → 规划目标 → 只构建目标子站或示例页 → 推送 `preview/pr-<号>/` 并更新 PR 预览评论 |
+| `.github/workflows/pr-preview.yml` | `gate` 调用 `scripts/preview-gate.mjs` 判断 preview label / 同仓库 / draft → 规划目标 → 只构建目标子站或示例页 → 推送 `preview/pr-<号>/` 并更新 PR 预览评论 |
 | `.github/workflows/pr-preview-cleanup.yml` | 每天 03:00 UTC 只清理超过保留期且 PR 已合并 / 关闭的预览；开放 PR 不自动删；手动触发默认 dry-run |
+| `scripts/preview-gate.mjs` | 按需触发门禁判定（fork / Draft / 无 preview 标签 / `preview:*` / `workflow_dispatch`，输出 `run`、`reason`、`::notice` 与 job summary），单测 `scripts/test/previewGate.spec.ts` |
 | `scripts/preview-plan.mjs` | 预览目标规划（标签 / dispatch / 路径 → 子站、入口、目标示例页与 GitHub outputs），单测 `scripts/test/previewPlan.spec.ts` |
 | `scripts/preview-site.mjs` | 生成预览目录的 `meta.json` 与入口 `index.html`（只列真实存在的子站；支持 `--target` 目标示例页直达链接，转义 PR 标题），单测 `scripts/test/previewSite.spec.ts` |
 | `scripts/preview-cleanup.mjs` | 清理判据（可本地干跑），单测 `scripts/test/previewCleanup.spec.ts` |
@@ -1996,6 +2006,12 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 ### 8.5 本地验证（不构建整站、不发布）
 
 ```bash
+# 0) gate 判定（可本地复算跳过 / 放行与原因；单测见 scripts/test/previewGate.spec.ts）
+node scripts/preview-gate.mjs --event pull_request --pr 42 --labels "" --draft false \
+  --head-repo feng3d-labs/feng3d --repo feng3d-labs/feng3d
+node scripts/preview-gate.mjs --event pull_request --pr 42 --labels "preview,preview:vm" --draft false \
+  --head-repo feng3d-labs/feng3d --repo feng3d-labs/feng3d
+
 # 1) 只看规划结果（VM PR 只带 preview 标签 → 应输出 webgpu 的单个示例页）
 printf '%s\n' 'packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike/index.ts' > /tmp/changed-files.txt
 node scripts/preview-plan.mjs --event pull_request --labels "preview,preview:vm" \
@@ -2015,8 +2031,9 @@ node scripts/preview-site.mjs --out /tmp/preview/pr-42 --pr 42 --sha <commit> \
   --target webgpu:src/webgpu/virtualMeshCapabilitySpike/index.html
 ```
 
-`gate` 的跳过文案、`concurrency` 取消、真实推送与 PR 评论属于 GitHub Actions 行为，需在 PR 上
-加 `preview` 标签或手动 `workflow_dispatch` 线上验证；本地可验证规划脚本、vite 单示例构建、
+`gate` 判定逻辑已由 `scripts/preview-gate.mjs` + 单测覆盖（也可按上面第 0 步本地复算）；workflow 的
+gate job 装配、`concurrency` 取消、真实推送与 PR 评论属于 GitHub Actions 行为，需在**非 Draft PR**
+上加 `preview` 标签或手动 `workflow_dispatch` 线上验证；本地可验证门禁、规划脚本、vite 单示例构建、
 预览组装与清理判据。
 
 本地干跑清理（对着任意 gh-pages 检出目录）：
