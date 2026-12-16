@@ -108,6 +108,7 @@
 | [DATA_STRUCTURE_SELECTION.md](./DATA_STRUCTURE_SELECTION.md) | 决策者/执行者 | 数据结构库选型：各场景的硬需求、候选实测、不引入的默认立场与例外条件（issue #45） |
 | [RESEARCH_VOXEL_PATHTRACING.md](./RESEARCH_VOXEL_PATHTRACING.md) | 决策者/执行者 | 体素 / 路径追踪预研：现状盘点、两条路线评估、推荐顺序与 CPU DDA 验证 |
 | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
+| [virtual-mesh-prototype.md](./virtual-mesh-prototype.md) | 决策者/执行者 | 虚拟几何原型：VM 复用清单、架构映射、M1 里程碑与验收、许可计划（计划态） |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |
 | [../packages/editor/docs/](../packages/editor/docs/) | 理解者/执行者 | 编辑器专属：架构、插件、宿主、门禁全表 |
