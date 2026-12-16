@@ -6,7 +6,7 @@
 - 前置：#1053 离线资产管线（[virtual-mesh-offline-pipeline.md](./virtual-mesh-offline-pipeline.md)）、#1054 `@feng3d/webgpu` spike（[virtual-mesh-webgpu-spike.md](./virtual-mesh-webgpu-spike.md)）、#1055 运行时最小闭环（[virtual-mesh-runtime.md](./virtual-mesh-runtime.md)，已合入 master：PR #1073 / mergeCommit `74bb1efa`）
 - 示例页：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html` + `VirtualMeshMetricsDemo.ts`
 - 采集脚本：`scripts/bench-virtual-mesh.mjs`
-- 落盘数据：`docs/benchmarks/1056-virtual-mesh-metrics.json`（摘要与口径）、`1056-virtual-mesh-metrics.csv`（每视角/模式/每次运行 + 3 次中位数）、`1056-virtual-mesh-metrics-samples.csv`（5400 行逐帧原始采样）、`1056-virtual-mesh-metrics-console.log`、`1056-virtual-mesh-metrics-run.log`
+- 落盘数据：`docs/benchmarks/1056-virtual-mesh-metrics.json`（摘要与口径）、`1056-virtual-mesh-metrics.csv`（每视角/模式/每次运行 + 3 次中位数）、`1056-virtual-mesh-metrics-samples.csv`（5400 行逐帧原始采样）；脚本同时生成的 `*-console.log` / `*-run.log` 因 `.gitignore` 忽略 `*.log` 不入源码分支，证据副本随 `pr-screenshots` 分支 `1056/` 提交
 - 截图：`pr-screenshots` 分支 `1056/` 目录（commit-pinned raw 链接见 PR 正文；大截图不入库）
 
 ## 1. 目标、范围与非目标
@@ -182,10 +182,10 @@ node scripts/bench-virtual-mesh.mjs \
 | [`1056-virtual-mesh-metrics.json`](./benchmarks/1056-virtual-mesh-metrics.json) | ~138 KB | 摘要：meta/环境/资产/冷热加载/显存/3 视角 × 虚拟+静态 × 3 次统计/GPU 统计/CPU 校验/图像对比/截图元数据/38 项检查/诊断 |
 | [`1056-virtual-mesh-metrics.csv`](./benchmarks/1056-virtual-mesh-metrics.csv) | ~4 KB | 每视角 × 模式 × 每次运行 + `median` 汇总行的扁平表 |
 | [`1056-virtual-mesh-metrics-samples.csv`](./benchmarks/1056-virtual-mesh-metrics-samples.csv) | ~194 KB | **5,400 行逐帧原始采样**（view,mode,run,frame,rafMs,cpuFrameMs,renderCpuMs,submitMs,gpuMs） |
-| [`1056-virtual-mesh-metrics-console.log`](./benchmarks/1056-virtual-mesh-metrics-console.log) | ~1.7 KB | 浏览器 console 全部事件（0 error；仅 powerPreference warning） |
-| [`1056-virtual-mesh-metrics-run.log`](./benchmarks/1056-virtual-mesh-metrics-run.log) | ~11 KB | 脚本运行日志（每项检查、每次运行摘要、加载分项） |
+| `1056-virtual-mesh-metrics-console.log`（脚本输出，不入源码分支；证据存 `pr-screenshots/1056/`） | ~1.7 KB | 浏览器 console 全部事件（0 error；仅 powerPreference warning） |
+| `1056-virtual-mesh-metrics-run.log`（脚本输出，不入源码分支；证据存 `pr-screenshots/1056/`） | ~11 KB | 脚本运行日志（每项检查、每次运行摘要、加载分项） |
 
-截图（存 `pr-screenshots` 分支 `1056/`，不随源码分支提交；PR 正文以 commit-pinned raw 链接嵌入并带 caption）：
+截图（存 `pr-screenshots` 分支 `1056/`，不随源码分支提交；本次证据 commit `eb6a1a53b357f19d954ec5910f66b39ff47165c1`，PR 正文以 commit-pinned raw 链接嵌入并带 caption）：
 
 | 图 | 文件 | 内容 | 尺寸 | 非背景像素占比 |
 |---|---|---|---|---:|
