@@ -121,7 +121,7 @@ kᵢ = 2π / λᵢ,  ωᵢ = kᵢ · speedᵢ
 
 - 源码：[WaterMaterialTest.html](../packages/feng3d/examples/src/material/WaterMaterialTest.html)
 - 合并后公开地址：<https://feng3d-labs.github.io/feng3d/preview/engine/src/material/WaterMaterialTest.html>
-- PR 预览（自动部署，合并前可用）：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-<PR 号>/engine/src/material/WaterMaterialTest.html`
+- PR 预览（按需触发，合并前可用：给 PR 加 `preview` 标签或手动 dispatch；见 `docs/CI.md` §8）：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-<PR 号>/engine/src/material/WaterMaterialTest.html`
 
 示例包含一个 260×260 的水面平面、纯色天空背景和 lil-gui 参数面板（波速 / 振幅 / 波长 / 方向 /
 菲涅耳指数 / 深浅渐隐距离 / 三种颜色 / 暂停）。验收时调整面板应看到波浪与高光实时变化。

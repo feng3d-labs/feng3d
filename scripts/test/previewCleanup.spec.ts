@@ -367,6 +367,40 @@ describe('preview-cleanup：验收后手动清理', () =>
             expect(summary.skipped.map((item) => item.name)).toEqual(['pr-404']);
         });
     });
+
+    it('兼容按需触发的最小预览目录（新版 meta.json 含 targets，只构建了 webgpu 子站）', () =>
+    {
+        withRoot((root) =>
+        {
+            const dir = join(root, 'preview', 'pr-1069');
+
+            mkdirSync(join(dir, 'webgpu', 'src', 'webgpu', 'virtualMeshCapabilitySpike'), { recursive: true });
+            writeFileSync(join(dir, 'index.html'), '<!DOCTYPE html>', 'utf8');
+            writeFileSync(
+                join(dir, 'meta.json'),
+                JSON.stringify({
+                    pr: 1069,
+                    sha: 'abc',
+                    builtAt: daysAgo(31),
+                    apps: ['webgpu'],
+                    targets: [{ app: 'webgpu', entry: 'src/webgpu/virtualMeshCapabilitySpike/index.html' }],
+                }),
+                'utf8',
+            );
+
+            const summary = runCleanup({
+                root,
+                maxAgeDays: 30,
+                now: NOW,
+                prStatuses: statusMap([[1069, 'merged']]),
+                log: silent,
+                warn: silent,
+            });
+
+            expect(summary.deleted).toEqual(['pr-1069']);
+            expect(existsSync(dir)).toBe(false);
+        });
+    });
 });
 
 describe('preview-cleanup：目录扫描与参数解析', () =>

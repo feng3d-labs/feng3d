@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildIndexHtml, detectApps, escapeHtml, generatePreviewSite } from '../preview-site.mjs';
+import { buildIndexHtml, detectApps, escapeHtml, generatePreviewSite, parseArgs, parseTarget } from '../preview-site.mjs';
 
 /**
  * `scripts/preview-site.mjs` 的判据回归。
@@ -187,5 +187,108 @@ describe('preview-site：meta.json 与入口页', () =>
 
             expect(detectApps(out).map((app) => app.key)).toEqual(['engine']);
         });
+    });
+});
+
+describe('preview-site：目标示例页（issue #1069）', () =>
+{
+    /** 往预览目录里放一个目标示例页。 */
+    function writeExample(out: string, app: string, entry: string)
+    {
+        const file = join(out, app, ...entry.split('/'));
+
+        mkdirSync(join(file, '..'), { recursive: true });
+        writeFileSync(file, '<!DOCTYPE html>', 'utf8');
+    }
+
+    it('--target 解析：子站 / 入口路径合法，非法格式与越界路径抛错', () =>
+    {
+        expect(parseTarget('webgpu:src/webgpu/virtualMeshCapabilitySpike/index.html')).toEqual({
+            app: 'webgpu',
+            entry: 'src/webgpu/virtualMeshCapabilitySpike/index.html',
+        });
+        expect(() => parseTarget('nope:src/a.html')).toThrow(/子站必须是/);
+        expect(() => parseTarget('webgpu')).toThrow(/<app>:<入口路径>/);
+        expect(() => parseTarget('webgpu:../secret.html')).toThrow(/入口路径非法/);
+        expect(() => parseTarget('webgpu:src//a.html')).toThrow(/入口路径非法/);
+    });
+
+    it('meta.json 记录 targets，入口页额外列出目标示例页直达链接', () =>
+    {
+        withOut((out) =>
+        {
+            writeApp(out, 'webgpu');
+            writeExample(out, 'webgpu', 'src/webgpu/virtualMeshCapabilitySpike/index.html');
+
+            const result = generatePreviewSite({
+                out,
+                pr: 1069,
+                sha: 'abcdef1234567890',
+                title: 'VM 演示',
+                builtAt: '2026-02-01T00:00:00Z',
+                url: 'https://example.test/preview/pr-1069/',
+                targets: ['webgpu:src/webgpu/virtualMeshCapabilitySpike/index.html'],
+            });
+            const meta = JSON.parse(readFileSync(join(out, 'meta.json'), 'utf8'));
+            const html = readFileSync(join(out, 'index.html'), 'utf8');
+
+            expect(result.targets).toEqual([{
+                app: 'webgpu',
+                entry: 'src/webgpu/virtualMeshCapabilitySpike/index.html',
+            }]);
+            expect(meta.apps).toEqual(['webgpu']);
+            expect(meta.targets).toEqual([{
+                app: 'webgpu',
+                entry: 'src/webgpu/virtualMeshCapabilitySpike/index.html',
+            }]);
+            expect(html).toContain('本次构建目标');
+            expect(html).toContain('href="webgpu/src/webgpu/virtualMeshCapabilitySpike/index.html"');
+            expect(html).toContain('webgpu · virtualMeshCapabilitySpike');
+        });
+    });
+
+    it('目标示例页产物缺失 → 抛错（构建与规划不一致要立刻暴露）', () =>
+    {
+        withOut((out) =>
+        {
+            writeApp(out, 'webgpu');
+
+            expect(() => generatePreviewSite({
+                out,
+                pr: 42,
+                sha: 'abc',
+                title: 'x',
+                targets: ['webgpu:src/webgpu/missing/index.html'],
+            })).toThrow(/缺少目标示例页产物/);
+        });
+    });
+
+    it('不传 --target 时 meta.targets 为空数组、入口页不出现“本次构建目标”', () =>
+    {
+        withOut((out) =>
+        {
+            writeApp(out, 'engine');
+
+            const { meta } = generatePreviewSite({ out, pr: 42, sha: 'abc', title: 'x' });
+            const html = readFileSync(join(out, 'index.html'), 'utf8');
+
+            expect(meta.targets).toEqual([]);
+            expect(html).not.toContain('本次构建目标');
+        });
+    });
+
+    it('parseArgs 支持重复 --target 并保留其它参数', () =>
+    {
+        const options = parseArgs([
+            '--out', '.', '--pr', '42', '--sha', 'abc',
+            '--target', 'webgpu:src/a/index.html',
+            '--target', 'engine:src/material/WaterMaterialTest.html',
+        ]);
+
+        expect(options.targets).toEqual([
+            'webgpu:src/a/index.html',
+            'engine:src/material/WaterMaterialTest.html',
+        ]);
+        expect(options.pr).toBe('42');
     });
 });
