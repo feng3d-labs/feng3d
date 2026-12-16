@@ -1,0 +1,768 @@
+/**
+ * 虚拟几何运行时最小闭环（M1 #1055，原型）：
+ *
+ * `.vgm` fetch → 解析元数据 → VMZ8 页解码 → CPU 解包为 GPU 页池缓冲（顶点/索引/簇结构体）
+ * → 注册 View pass 贡献者：
+ *   - `VirtualMeshCull`（beforeMain）：reset ComputePass → cull ComputePass（选层/剔除 + 4 桶压缩）
+ *     → finalize ComputePass（写 4 桶 drawIndexedIndirect 参数 + 统计快照）；
+ *   - `VirtualMeshShade`（afterMain）：单 RenderPass 内 4 次 `DrawIndexedIndirect`（baseVertex
+ *     = 0/512/1024/1536 桶），TSL 最小材质 + 调试视图（簇色/LOD 色/线框/法线/腔体）。
+ *
+ * 约束（AC-4）：不直接创建设备 / 不直接取画布上下文 / 不直接向队列提交命令；
+ * 唯一 device 来自注入的 `@feng3d/webgpu` `WebGPU`；每帧 1 个 Submit；
+ * 静止相机下不写响应式数据 → `Submit.version` 不变 → `WebGPU.submit` 跳过编码/提交。
+ * 性能/统计回读仅在显式调用 `readGpuStats()` 时经 `webgpu.readBuffer`（与 #1054 T6 同口径）。
+ */
+import type { Matrix4x4 } from '@feng3d/math';
+import { computed, logicOrThrow, reactive, type Computed } from '@feng3d/reactivity';
+import {
+    Buffer,
+    getGPUDeviceStats,
+    type BindingResources,
+    type CanvasContext,
+    type CanvasTexture,
+    type ComputeObject,
+    type ComputePass,
+    type DrawIndexedIndirect,
+    type RenderObject,
+    type RenderPass,
+    type RenderPassDescriptor,
+    type Texture,
+    type TextureView,
+    type TimestampQuery,
+    type WebGPU,
+} from '@feng3d/webgpu';
+import { registerViewPassContributor, type Camera, type CameraLogic, type View, type ViewRenderContext } from 'feng3d';
+import { decodeAllVmz8Pages } from '../format/decode-pages';
+import { BUCKET_MAX_INDICES, parseVgm, type VgmParsed } from '../format/vgm-format';
+import { buildGeometryBuffers, type VmGeometryBuffers } from '../GPU/page-pool';
+import { COUNTER, getVirtualMeshShaders } from '../shaders/tsl/index';
+import {
+    debugModeToNumber,
+    type VirtualMeshDebugMode,
+    type VirtualMeshScene,
+} from '../data/VirtualMeshScene';
+import {
+    buildStaticBaseline,
+    createBaselineGeometry,
+    registerVirtualMeshBaselineGeometry,
+    type BaselineBuildResult,
+    type VirtualMeshBaselineGeometry,
+} from './StaticBaseline';
+import {
+    computeCpuBucketLayout,
+    cullReference,
+    extractFrustumPlanes,
+    verifySelection,
+    type SelectionVerification,
+    type VmCpuCullResult,
+    type VmCullParams,
+} from './VirtualMeshCpuReference';
+
+/** 虚拟几何渲染背景色（与示例场景 background / 静态基线主 pass 保持一致）。 */
+export const VIRTUAL_MESH_BACKGROUND: readonly [number, number, number, number] = [0.03, 0.035, 0.048, 1];
+
+/** 世界空间光照方向（表面指向光源；与示例 DirectionalLight 顶部照明一致）。 */
+export const VIRTUAL_MESH_LIGHT_DIR: readonly [number, number, number] = [0, 1, 0];
+
+/** 每桶索引模式（0..383；由 DrawIndexedIndirect 的 baseVertex = 桶号*512 映射到 firstVertex 桶 0/512/1024/1536）。 */
+
+export interface VirtualMeshLoadStats
+{
+    readonly assetUrl: string;
+    readonly assetBytes: number;
+    readonly assetSha256: string;
+    readonly fetchMs: number;
+    readonly parseMs: number;
+    readonly decodeMs: number;
+    readonly unpackMs: number;
+    readonly baselineMs: number;
+    readonly sourceTriangles: number;
+    readonly totalClusters: number;
+    readonly totalPages: number;
+    readonly totalGroups: number;
+    readonly maxLodLevel: number;
+    readonly totalVertices: number;
+    readonly totalTriangles: number;
+    readonly totalIndexWords: number;
+    readonly totalDecodedBytes: number;
+    readonly aabbMin: readonly [number, number, number];
+    readonly aabbMax: readonly [number, number, number];
+    readonly decodedAabbMin: readonly [number, number, number];
+    readonly decodedAabbMax: readonly [number, number, number];
+    readonly bucketBases: readonly [number, number, number, number];
+    readonly bucketCaps: readonly [number, number, number, number];
+    readonly baselineVertexCount: number;
+    readonly baselineTriangleCount: number;
+}
+
+export interface VirtualMeshGpuStats
+{
+    readonly bucketCounts: [number, number, number, number];
+    readonly selectedClusters: number;
+    readonly selectedClustersSum: number;
+    readonly visibleTriangles: number;
+    readonly frustumCulled: number;
+    readonly backfaceCulled: number;
+    readonly parentGateCulled: number;
+    readonly ownFinerCulled: number;
+    readonly lodHistogram: number[];
+    readonly indirectArgs: number[];
+    readonly cullRate: number;
+}
+
+export interface VirtualMeshCpuVerification extends SelectionVerification
+{
+    readonly cpu: {
+        readonly bucketCounts: readonly number[];
+        readonly selectedClusters: number;
+        readonly visibleTriangles: number;
+        readonly frustumCulled: number;
+        readonly backfaceCulled: number;
+        readonly parentGateCulled: number;
+        readonly ownFinerCulled: number;
+        readonly lodHistogram: readonly number[];
+    };
+    readonly gpu: VirtualMeshGpuStats;
+    readonly gpuIndirectBucketCounts: readonly number[];
+}
+
+export interface VirtualMeshMemoryStats
+{
+    readonly geometryBytes: {
+        readonly vertexPos: number;
+        readonly vertexNormal: number;
+        readonly indices: number;
+        readonly clusters: number;
+        readonly selectedClusters: number;
+        readonly countersIndirectStats: number;
+        readonly total: number;
+    };
+    readonly baselineBytes: number;
+    readonly deviceBufferMemory: number;
+    readonly deviceTotalMemory: number;
+    readonly bufferCount: number;
+}
+
+export interface VirtualMeshRuntime
+{
+    readonly scene: VirtualMeshScene;
+    readonly loadStats: VirtualMeshLoadStats;
+    readonly baseline: VirtualMeshBaselineGeometry;
+    /** 首次渲染提交耗时（含 GPU 缓冲首次上传/创建；由示例在首帧提交后写入） */
+    uploadSubmitMs: number;
+    readonly getGpuTimeMs: () => number | undefined;
+    readonly getGpuTimeSamples: () => number;
+    readonly readGpuStats: () => Promise<VirtualMeshGpuStats>;
+    readonly readSelectedClusters: () => Promise<Uint32Array>;
+    readonly computeCpuReference: () => VmCpuCullResult | null;
+    readonly verifyCpuReference: () => Promise<VirtualMeshCpuVerification>;
+    readonly getMemoryStats: () => VirtualMeshMemoryStats;
+    readonly getUniformSnapshot: () => VmCullParams | null;
+    readonly getRenderedFrames: () => number;
+}
+
+export interface CreateVirtualMeshRuntimeOptions
+{
+    readonly webgpu: WebGPU;
+    readonly view: View;
+    readonly data: VirtualMeshScene;
+    readonly enableTimestamp?: boolean;
+    readonly buildBaseline?: boolean;
+    readonly onProgress?: (stage: string) => void;
+}
+
+/** 视口/相机读数（在 computed 求值期间读取响应式数据）。 */
+function readCameraState(camera: Camera, viewport: readonly [number, number]): {
+    viewProj: Matrix4x4;
+    projScale: number;
+    camPos: [number, number, number];
+}
+{
+    const cameraLogic = logicOrThrow(camera) as CameraLogic;
+    const uniforms = cameraLogic.uniforms;
+    const viewProj = uniforms.u_viewProjection as Matrix4x4;
+    const proj = uniforms.u_projectionMatrix as Matrix4x4;
+    const pos = uniforms.u_cameraPos as { x: number; y: number; z: number };
+    const projScale = viewport[1] * 0.5 * proj.elements[5];
+
+    return {
+        viewProj,
+        projScale,
+        camPos: [pos.x, pos.y, pos.z],
+    };
+}
+
+async function sha256Hex(buffer: ArrayBuffer): Promise<string>
+{
+    if (typeof crypto === 'undefined' || !crypto.subtle) return '';
+
+    try
+    {
+        const digest = await crypto.subtle.digest('SHA-256', buffer);
+        const bytes = new Uint8Array(digest);
+        let out = '';
+
+        for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+
+        return out;
+    }
+    catch
+    {
+        return '';
+    }
+}
+
+/**
+ * 加载 `.vgm` 资产并完成解析 / VMZ8 解码 / CPU 解包 / 基线网格构建（纯 CPU，无 GPU 依赖）。
+ */
+export async function loadVirtualMeshAsset(
+    assetUrl: string,
+    onProgress?: (stage: string) => void,
+): Promise<{
+    parsed: VgmParsed;
+    geometry: VmGeometryBuffers;
+    baseline: BaselineBuildResult;
+    stats: VirtualMeshLoadStats;
+}>
+{
+    onProgress?.('fetch');
+    const tFetch = performance.now();
+    const response = await fetch(assetUrl);
+
+    if (!response.ok) throw new Error(`资产加载失败：${assetUrl}（HTTP ${response.status}）`);
+    const arrayBuffer = await response.arrayBuffer();
+    const fetchMs = performance.now() - tFetch;
+
+    onProgress?.('parse');
+    const tParse = performance.now();
+    const parsed = parseVgm(arrayBuffer);
+    const parseMs = performance.now() - tParse;
+
+    onProgress?.('decode');
+    const decoded = decodeAllVmz8Pages(parsed, arrayBuffer);
+
+    onProgress?.('unpack');
+    const geometry = buildGeometryBuffers(parsed, decoded.payloads);
+
+    onProgress?.('baseline');
+    const baseline = buildStaticBaseline(parsed, geometry);
+
+    onProgress?.('hash');
+    const sha256 = await sha256Hex(arrayBuffer);
+
+    const bucketLayout = computeCpuBucketLayout(parsed.clusters.triCount);
+
+    const stats: VirtualMeshLoadStats = {
+        assetUrl,
+        assetBytes: arrayBuffer.byteLength,
+        assetSha256: sha256,
+        fetchMs,
+        parseMs,
+        decodeMs: decoded.decodeMs,
+        unpackMs: geometry.unpackMs,
+        baselineMs: baseline.buildMs,
+        sourceTriangles: parsed.header.sourceTriangleCount,
+        totalClusters: parsed.header.totalClusters,
+        totalPages: parsed.header.totalPages,
+        totalGroups: parsed.header.totalGroups,
+        maxLodLevel: parsed.header.maxLodLevel,
+        totalVertices: geometry.stats.totalVertices,
+        totalTriangles: geometry.stats.totalTriangles,
+        totalIndexWords: geometry.stats.totalIndexWords,
+        totalDecodedBytes: decoded.totalDecodedBytes,
+        aabbMin: parsed.header.aabbMin,
+        aabbMax: parsed.header.aabbMax,
+        decodedAabbMin: geometry.stats.decodedAabbMin,
+        decodedAabbMax: geometry.stats.decodedAabbMax,
+        bucketBases: bucketLayout.bases,
+        bucketCaps: bucketLayout.caps,
+        baselineVertexCount: baseline.vertexCount,
+        baselineTriangleCount: baseline.triangleCount,
+    };
+
+    return { parsed, geometry, baseline, stats };
+}
+
+// ---------------------------------------------------------------------------
+// pass 贡献者注册与运行时登记（lazy-init，import 期零副作用）
+// ---------------------------------------------------------------------------
+
+interface RuntimeInternal extends VirtualMeshRuntime
+{
+    buildCullPass(context: ViewRenderContext): readonly ComputePass[];
+    buildShadePass(context: ViewRenderContext): readonly RenderPass[];
+}
+
+let _runtimes: WeakMap<View, RuntimeInternal> | null = null;
+let _passesRegistered = false;
+
+function getRuntimes(): WeakMap<View, RuntimeInternal>
+{
+    if (!_runtimes) _runtimes = new WeakMap();
+
+    return _runtimes;
+}
+
+function ensurePassContributors(): void
+{
+    if (_passesRegistered) return;
+    _passesRegistered = true;
+
+    registerViewPassContributor({
+        name: 'VirtualMeshCull',
+        stage: 'beforeMain',
+        build(view, context)
+        {
+            const runtime = getRuntimes().get(view);
+
+            return runtime ? runtime.buildCullPass(context) : [];
+        },
+    });
+    registerViewPassContributor({
+        name: 'VirtualMeshShade',
+        stage: 'afterMain',
+        build(view, context)
+        {
+            const runtime = getRuntimes().get(view);
+
+            return runtime ? runtime.buildShadePass(context) : [];
+        },
+    });
+}
+
+/**
+ * 构建虚拟几何运行时：加载/解码/上传数据对象、创建 pass 数据、注册
+ * `VirtualMeshCull` / `VirtualMeshShade` 贡献者并把运行时登记到 view。
+ *
+ * 注意：必须在首次 `webgpu.submit(viewLogic.submit)` 之前调用；`View.passes` 需显式声明
+ * `['VirtualMeshCull', 'main', 'VirtualMeshShade']`（示例页已声明）。
+ */
+export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntimeOptions): Promise<VirtualMeshRuntime>
+{
+    const { webgpu, view, data, onProgress } = options;
+    const enableTimestamp = options.enableTimestamp ?? false;
+    const withBaseline = options.buildBaseline ?? true;
+    const device = webgpu.device;
+
+    if (!device) throw new Error('WebGPU 设备未初始化');
+
+    registerVirtualMeshBaselineGeometry();
+
+    const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress);
+    const { parsed, geometry, baseline, stats: loadStats } = loaded;
+
+    const canvasElement = typeof view.canvas === 'string'
+        ? document.getElementById(view.canvas) as HTMLCanvasElement
+        : view.canvas;
+    // 与 View 的 CanvasContext.canvasId（resolveCanvas 返回 HTMLCanvasElement 元素对象）保持同一 key：
+    // WGPUCanvasTexture/WGPUCanvasContext 按 [device, canvasId] 缓存，两侧同 key 才会复用同一个
+    // 画布上下文/纹理实例，避免同一帧内对同一 GPUCanvasContext 二次 configure 使纹理失效。
+    const canvasIdForContext: string | HTMLCanvasElement = canvasElement;
+
+    // ---- 运行时数据对象（纯 typed array + @feng3d/webgpu 数据对象；不建第二套设备/缓存） ----
+    const shaders = getVirtualMeshShaders();
+    const totalClusters = parsed.header.totalClusters;
+    const bucketLayout = computeCpuBucketLayout(parsed.clusters.triCount);
+
+    const selectedU32 = new Uint32Array(totalClusters);
+    const countersU32 = new Uint32Array(COUNTER.COUNTER_COUNT);
+    const indirectU32 = new Uint32Array(20);
+    const statsU32 = new Uint32Array(64);
+    const indirectBuffer = Buffer.getBuffer(indirectU32.buffer);
+    const { clusterU32, vertexPos, vertexNormal, indices } = geometry;
+
+    const indicesBuffer = new Uint16Array(BUCKET_MAX_INDICES[3]);
+
+    for (let i = 0; i < indicesBuffer.length; i++) indicesBuffer[i] = i;
+
+    // ---- 响应式场景数据代理（只读依赖来源；外部经 reactive(data) 写入） ----
+    const r_scene = reactive(data) as unknown as {
+        assetUrl: string;
+        errorThresholdPx: number;
+        modelScale: number;
+        debugMode: VirtualMeshDebugMode;
+        mode: 'virtual' | 'static';
+        frustumCulling: boolean;
+        backfaceCulling: boolean;
+        revision: number;
+    };
+
+    // ---- 画布 / 深度附件（缓存数据对象，避免每帧重建资源） ----
+    const canvasContext: CanvasContext = { canvasId: canvasIdForContext };
+    const canvasTexture: CanvasTexture = { context: canvasContext };
+    const canvasView: TextureView = { texture: canvasTexture };
+    const depthSize: [number, number] = [1, 1];
+    const depthTexture: Texture = {
+        descriptor: {
+            label: 'VirtualMeshDepth',
+            size: depthSize,
+            format: 'depth32float',
+        },
+    };
+    const depthView: TextureView = { texture: depthTexture };
+
+    // ---- 状态闭包 ----
+    let lastCullParams: VmCullParams | null = null;
+    let renderedFrames = 0;
+    let uploadSubmitMs = 0;
+    let cullUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let renderUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let cullPasses: readonly ComputePass[] = [];
+    let shadePasses: readonly RenderPass[] = [];
+    const timestampQuery: TimestampQuery = {};
+    let lastTimestampResult: { elapsedNs: number } | undefined;
+    let lastGpuMs: number | undefined;
+    let gpuTimeSamples = 0;
+
+    function pollTimestamp(): void
+    {
+        const result = timestampQuery.result;
+
+        if (!result || result === lastTimestampResult) return;
+        lastTimestampResult = result;
+        lastGpuMs = Number(result.elapsedNs) * 1e-6;
+        gpuTimeSamples++;
+    }
+
+    const frustumPlaneScratch = new Float32Array(24);
+    const bucketBaseU32 = new Uint32Array(bucketLayout.bases);
+    const bucketCapsU32 = new Uint32Array(bucketLayout.caps);
+
+    function ensureUniforms(context: ViewRenderContext): void
+    {
+        if (cullUniformsComputed) return;
+        const camera = context.camera;
+        const viewport = context.viewport;
+
+        // cull uniform（240 B）：相机/视口/阈值/缩放/剔除开关变化时重算（按需上传）
+        cullUniformsComputed = computed(() =>
+        {
+            const vp = viewport.value;
+            const cam = readCameraState(camera, vp);
+
+            extractFrustumPlanes(cam.viewProj.elements, frustumPlaneScratch);
+            const planes: Float32Array[] = [];
+
+            for (let i = 0; i < 6; i++)
+            {
+                planes.push(new Float32Array(frustumPlaneScratch.subarray(i * 4, i * 4 + 4)));
+            }
+
+            const errorThresholdPx = r_scene.errorThresholdPx;
+            const modelScale = r_scene.modelScale;
+            const frustumEnabled = r_scene.frustumCulling;
+            const backfaceEnabled = r_scene.backfaceCulling;
+
+            lastCullParams = {
+                viewProj: cam.viewProj.elements,
+                camPos: cam.camPos,
+                projScale: cam.projScale,
+                errorThresholdPx,
+                modelScale,
+                frustumEnabled,
+                backfaceEnabled,
+            };
+
+            return {
+                viewProj: cam.viewProj,
+                frustumPlanes: planes,
+                camPosAndProjScale: new Float32Array([cam.camPos[0], cam.camPos[1], cam.camPos[2], cam.projScale]),
+                params0: new Float32Array([errorThresholdPx, modelScale, 0, 0]),
+                bucketBase: bucketBaseU32,
+                bucketCaps: bucketCapsU32,
+                flags: new Uint32Array([frustumEnabled ? 1 : 0, backfaceEnabled ? 1 : 0, totalClusters, 0]),
+            };
+        });
+
+        // render uniform（128 B）：相机 / 调试模式 / 缩放
+        renderUniformsComputed = computed(() =>
+        {
+            const vp = viewport.value;
+            const cam = readCameraState(camera, vp);
+            const debugModeNumber = debugModeToNumber(r_scene.debugMode);
+            const modelScale = r_scene.modelScale;
+
+            return {
+                viewProj: cam.viewProj,
+                camPos: new Float32Array([cam.camPos[0], cam.camPos[1], cam.camPos[2], vp[1]]),
+                params: new Float32Array([debugModeNumber, modelScale, 0, 0]),
+                lightDir: new Float32Array([VIRTUAL_MESH_LIGHT_DIR[0], VIRTUAL_MESH_LIGHT_DIR[1], VIRTUAL_MESH_LIGHT_DIR[2], 0]),
+                bucketBase: bucketBaseU32,
+            };
+        });
+
+        // ---- 绑定资源（raw 对象；bindingResources 不整体传 reactive 代理，#1054 注意点） ----
+        const cullBindings = {
+            vmCullUniforms: { value: cullUniformsComputed },
+            clusters: { bufferView: clusterU32 },
+            selectedClusters: { bufferView: selectedU32 },
+            counters: { bufferView: countersU32 },
+        } as unknown as BindingResources;
+
+        const resetBindings = {
+            counters: { bufferView: countersU32 },
+        } as unknown as BindingResources;
+
+        const finalizeBindings = {
+            counters: { bufferView: countersU32 },
+            indirect: { bufferView: indirectU32 },
+            stats: { bufferView: statsU32 },
+        } as unknown as BindingResources;
+
+        const resetObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.reset } },
+            bindingResources: resetBindings,
+            workgroups: { workgroupCountX: 1 },
+        };
+        const cullObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.cull } },
+            bindingResources: cullBindings,
+            workgroups: { workgroupCountX: Math.ceil(totalClusters / 64) },
+        };
+        const finalizeObject: ComputeObject = {
+            pipeline: { compute: { code: shaders.finalize } },
+            bindingResources: finalizeBindings,
+            workgroups: { workgroupCountX: 1 },
+        };
+
+        const resetPass: ComputePass = { __type__: 'ComputePass', computeObjects: [resetObject] };
+        const cullPass: ComputePass = { __type__: 'ComputePass', computeObjects: [cullObject] };
+        const finalizePass: ComputePass = { __type__: 'ComputePass', computeObjects: [finalizeObject] };
+
+        cullPasses = [resetPass, cullPass, finalizePass];
+
+        // ---- 渲染（VirtualMeshShade）：单 RenderPass 内 4 桶 drawIndexedIndirect ----
+        const shadeBindings = {
+            vmRenderUniforms: { value: renderUniformsComputed },
+            clusters: { bufferView: clusterU32 },
+            selectedClusters: { bufferView: selectedU32 },
+            vertexPos: { bufferView: vertexPos },
+            vertexNormal: { bufferView: vertexNormal },
+            indices: { bufferView: indices },
+        } as unknown as BindingResources;
+
+        const pipeline = {
+            label: 'VirtualMeshShade',
+            vertex: { code: shaders.shade.vertex },
+            fragment: { code: shaders.shade.fragment },
+            primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
+            depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
+        };
+
+        const renderObjects: RenderObject[] = [];
+
+        for (let b = 0; b < 4; b++)
+        {
+            const draw: DrawIndexedIndirect = {
+                __type__: 'DrawIndexedIndirect',
+                buffer: indirectBuffer,
+                offset: b * 20,
+            };
+
+            renderObjects.push({
+                pipeline,
+                indices: indicesBuffer,
+                draw,
+                bindingResources: shadeBindings,
+            });
+        }
+
+        const descriptor: RenderPassDescriptor = {
+            label: 'VirtualMeshShade',
+            colorAttachments: [{
+                view: canvasView,
+                clearValue: [VIRTUAL_MESH_BACKGROUND[0], VIRTUAL_MESH_BACKGROUND[1], VIRTUAL_MESH_BACKGROUND[2], VIRTUAL_MESH_BACKGROUND[3]],
+                loadOp: 'clear',
+                storeOp: 'store',
+            }],
+            depthStencilAttachment: {
+                view: depthView,
+                depthClearValue: 1,
+                depthLoadOp: 'clear',
+                depthStoreOp: 'store',
+            },
+            ...(enableTimestamp ? { timestampQuery } : {}),
+        };
+        const shadePass: RenderPass = {
+            __type__: 'RenderPass',
+            descriptor,
+            renderPassObjects: renderObjects,
+        };
+
+        shadePasses = [shadePass];
+    }
+
+    function buildCullPass(context: ViewRenderContext): readonly ComputePass[]
+    {
+        if (r_scene.mode !== 'virtual') return [];
+        ensureUniforms(context);
+        // 读取 computed 建立响应式依赖（相机/视口/阈值/缩放变化 → submit computed 失效 → 版本变化重提交）
+        void cullUniformsComputed!.value;
+        renderedFrames++;
+
+        return cullPasses;
+    }
+
+    function buildShadePass(context: ViewRenderContext): readonly RenderPass[]
+    {
+        if (r_scene.mode !== 'virtual') return [];
+        ensureUniforms(context);
+        void renderUniformsComputed!.value;
+
+        const vp = context.viewport.value;
+        const w = Math.max(1, Math.floor(vp[0]));
+        const h = Math.max(1, Math.floor(vp[1]));
+
+        if (depthSize[0] !== w || depthSize[1] !== h)
+        {
+            // 与 View.depthTextureComputed 同一模式：按视口尺寸更新深度目标尺寸（WGPUTexture 按 descriptor 缓存/重建）
+            const r_size = reactive(depthSize) as [number, number];
+
+            r_size[0] = w;
+            r_size[1] = h;
+        }
+
+        return shadePasses;
+    }
+
+    const baselineGeometry = withBaseline
+        ? createBaselineGeometry(baseline, parsed.header.aabbMin, parsed.header.aabbMax)
+        : createBaselineGeometry({
+            positions: new Float32Array(), normals: new Float32Array(), colors: new Float32Array(), indices: new Uint32Array(),
+            vertexCount: 0, triangleCount: 0, buildMs: 0,
+        }, parsed.header.aabbMin, parsed.header.aabbMax);
+
+    async function readGpuStats(): Promise<VirtualMeshGpuStats>
+    {
+        await device.queue.onSubmittedWorkDone();
+        const copied = await webgpu.readBuffer(statsU32);
+        const words = new Uint32Array(copied);
+        const bucketCounts: [number, number, number, number] = [words[0], words[1], words[2], words[3]];
+        const lodHistogram: number[] = [];
+
+        for (let i = 0; i < 16; i++) lodHistogram.push(words[COUNTER.LOD_HIST_BASE + i]);
+
+        const indirectArgs: number[] = [];
+
+        for (let i = 0; i < 20; i++) indirectArgs.push(words[32 + i]);
+        const selectedSum = bucketCounts[0] + bucketCounts[1] + bucketCounts[2] + bucketCounts[3];
+
+        return {
+            bucketCounts,
+            selectedClusters: words[COUNTER.VISIBLE_CLUSTERS],
+            selectedClustersSum: selectedSum,
+            visibleTriangles: words[COUNTER.VISIBLE_TRIANGLES],
+            frustumCulled: words[COUNTER.FRUSTUM_CULLED],
+            backfaceCulled: words[COUNTER.BACKFACE_CULLED],
+            parentGateCulled: words[COUNTER.PARENT_GATE_CULLED],
+            ownFinerCulled: words[COUNTER.OWN_FINER_CULLED],
+            lodHistogram,
+            indirectArgs,
+            cullRate: totalClusters > 0 ? 1 - selectedSum / totalClusters : 0,
+        };
+    }
+
+    async function readSelectedClusters(): Promise<Uint32Array>
+    {
+        await device.queue.onSubmittedWorkDone();
+        const copied = await webgpu.readBuffer(selectedU32);
+
+        return new Uint32Array(copied);
+    }
+
+    function computeCpuReference(): VmCpuCullResult | null
+    {
+        if (!lastCullParams) return null;
+
+        return cullReference(parsed.clusters, lastCullParams);
+    }
+
+    async function verifyCpuReference(): Promise<VirtualMeshCpuVerification>
+    {
+        const cpu = computeCpuReference();
+
+        if (!cpu) throw new Error('尚无 cull uniform 快照（请先渲染至少一帧）');
+        const gpu = await readGpuStats();
+        const selected = await readSelectedClusters();
+        const verification = verifySelection(gpu.bucketCounts, selected, bucketLayout.bases, parsed.clusters, cpu);
+        const gpuIndirectBucketCounts = [gpu.indirectArgs[1], gpu.indirectArgs[6], gpu.indirectArgs[11], gpu.indirectArgs[16]];
+
+        return {
+            ...verification,
+            cpu: {
+                bucketCounts: cpu.bucketCounts,
+                selectedClusters: cpu.selectedClusters,
+                visibleTriangles: cpu.visibleTriangles,
+                frustumCulled: cpu.frustumCulled,
+                backfaceCulled: cpu.backfaceCulled,
+                parentGateCulled: cpu.parentGateCulled,
+                ownFinerCulled: cpu.ownFinerCulled,
+                lodHistogram: cpu.lodHistogram,
+            },
+            gpu,
+            gpuIndirectBucketCounts,
+        };
+    }
+
+    function getMemoryStats(): VirtualMeshMemoryStats
+    {
+        const gpuStats = getGPUDeviceStats(device);
+        const baselineBytes = baselineGeometry.positions.byteLength + baselineGeometry.normals.byteLength
+            + baselineGeometry.colors.byteLength + baselineGeometry.indices.byteLength;
+        const geometryBytes = {
+            vertexPos: vertexPos.byteLength,
+            vertexNormal: vertexNormal.byteLength,
+            indices: indices.byteLength,
+            clusters: clusterU32.byteLength,
+            selectedClusters: selectedU32.byteLength,
+            countersIndirectStats: countersU32.byteLength + indirectU32.byteLength + statsU32.byteLength,
+            total: vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength + clusterU32.byteLength
+                + selectedU32.byteLength + countersU32.byteLength + indirectU32.byteLength + statsU32.byteLength,
+        };
+
+        return {
+            geometryBytes,
+            baselineBytes,
+            deviceBufferMemory: gpuStats.bufferMemory,
+            deviceTotalMemory: gpuStats.totalMemory,
+            bufferCount: gpuStats.buffer.count,
+        };
+    }
+
+    const runtime: RuntimeInternal = {
+        scene: data,
+        loadStats,
+        baseline: baselineGeometry,
+        get uploadSubmitMs() { return uploadSubmitMs; },
+        set uploadSubmitMs(value: number) { uploadSubmitMs = value; },
+        getGpuTimeMs: () =>
+        {
+            pollTimestamp();
+
+            return lastGpuMs;
+        },
+        getGpuTimeSamples: () =>
+        {
+            pollTimestamp();
+
+            return gpuTimeSamples;
+        },
+        readGpuStats,
+        readSelectedClusters,
+        computeCpuReference,
+        verifyCpuReference,
+        getMemoryStats,
+        getUniformSnapshot: () => lastCullParams,
+        getRenderedFrames: () => renderedFrames,
+        buildCullPass,
+        buildShadePass,
+    };
+
+    ensurePassContributors();
+    getRuntimes().set(view, runtime);
+
+    return runtime;
+}
+
+

@@ -110,6 +110,7 @@
 | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
 | [virtual-mesh-offline-pipeline.md](./virtual-mesh-offline-pipeline.md) | 执行者 | 虚拟几何离线资产管线（#1053）：vgm-builder 编译与 10M+ 构建、VGS1/VMS1/WMT1/WTX1 最小打包、解析校验、VM 同口径对照与许可合规 |
 | [virtual-mesh-webgpu-spike.md](./virtual-mesh-webgpu-spike.md) | 理解者/执行者 | #1054 @feng3d/webgpu 能力适配 spike：动态 storage ≤8 / indirect draw / indirect compute / 生命周期 / 单 submit / timestamp 结论与 #1055 约束 |
+| [virtual-mesh-runtime.md](./virtual-mesh-runtime.md) | 执行者 | 虚拟几何运行时最小闭环（#1055）：`@feng3d/virtual-mesh` 结构/缓冲布局/选层公式与父子互斥/AC-1..AC-6 实测数据/VM 对照与许可合规 |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |
 | [../packages/editor/docs/](../packages/editor/docs/) | 理解者/执行者 | 编辑器专属：架构、插件、宿主、门禁全表 |

@@ -1,0 +1,1045 @@
+/**
+ * 虚拟几何运行时最小闭环示例（M1 #1055）。
+ *
+ * - 资产：`.vgm` v3（离线管线 #1053 生成；默认 `/virtual-mesh/citadel_1024.vgm`，
+ *   12,582,912 源三角形 / 226,443 簇 / 16 LOD / 11,708 页；大资产不入库，按 README/PR 生成并放入
+ *   `packages/feng3d/examples/resources/virtual-mesh/`）。
+ * - 渲染链：View.passes 显式声明 `['VirtualMeshCull', 'main', 'VirtualMeshShade']`：
+ *   `VirtualMeshCull`（beforeMain，3 个 ComputePass：reset → cull → finalize，写 4 桶间接参数）
+ *   → `main`（清屏 + 静态基线 ForwardRenderer）→ `VirtualMeshShade`（RenderPass，
+ *   4 次 drawIndexedIndirect：baseVertex = 0/512/1024/1536，TSL 最小材质 + 调试视图）。
+ * - HUD：源三角形 / 总簇 / 选中簇 / 绘制三角形 / 剔除率 / 4 桶计数（firstVertex 0/512/1024/1536）
+ *   / LOD 分布 / 帧时 / GPU timestamp / 显存 / 加载解码上传耗时 / 提交与静止帧统计 /
+ *   0 console error + 0 validation error + adapter info。
+ * - 交互：Orbit 相机（左键旋转 / 滚轮缩放 / 右键平移）、固定视角、自动旋转、调试视图
+ *   （簇色 / LOD 色 / 线框 / 法线 / 腔体）、0.1×/1×/10× 缩放、虚拟几何 ↔ 静态网格基线切换、
+ *   误差阈值/剔除开关、GPU 统计回读、CPU 参考校验、静止 60 rAF 提交测试。
+ * - 回退：无 WebGPU / 适配器不支持 bgra8unorm-storage → 明确提示（不白屏崩溃）；
+ *   资产加载失败/运行时初始化失败 → 明确提示 + 回退到 feng3d 现有网格渲染路径（CubeGeometry + ForwardRenderer）。
+ * - 调试 API：`window.__vm`（供自动化验证脚本驱动与断言）。
+ */
+import { WebGPU } from '@feng3d/webgpu';
+import { getMutationCount } from '@feng3d/reactivity';
+import {
+    createVirtualMeshRuntime,
+    createVirtualMeshScene,
+    VIRTUAL_MESH_BACKGROUND,
+    type VirtualMeshDebugMode,
+    type VirtualMeshGpuStats,
+    type VirtualMeshLoadStats,
+    type VirtualMeshMemoryStats,
+    type VirtualMeshRuntime,
+    type VirtualMeshScene,
+    type VirtualMeshCpuVerification,
+} from '@feng3d/virtual-mesh';
+import {
+    logic,
+    reactive,
+    ticker,
+    type Camera,
+    type Geometrys,
+    type Object3D,
+    type View,
+} from 'feng3d';
+
+// ---------------------------------------------------------------------------
+// 小工具与诊断
+// ---------------------------------------------------------------------------
+function byId<T extends HTMLElement = HTMLElement>(id: string): T
+{
+    const el = document.getElementById(id);
+
+    if (!el) throw new Error(`缺少元素 #${id}`);
+
+    return el as T;
+}
+
+function fmt(n: number): string
+{
+    return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2);
+}
+
+function fmtMB(bytes: number): string
+{
+    return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+function percentile(values: number[], p: number): number
+{
+    if (values.length === 0) return 0;
+    const sorted = values.slice().sort((a, b) => a - b);
+    const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+
+    return sorted[idx];
+}
+
+const consoleErrors: string[] = [];
+const pageErrors: string[] = [];
+const validationErrors: string[] = [];
+const originalConsoleError = console.error.bind(console);
+
+console.error = (...args: unknown[]) =>
+{
+    consoleErrors.push(args.map((a) => (a instanceof Error ? `${a.name}: ${a.message}` : String(a))).join(' '));
+    originalConsoleError(...args);
+};
+window.addEventListener('error', (ev) =>
+{
+    pageErrors.push(String((ev as ErrorEvent).error?.message ?? (ev as ErrorEvent).message));
+});
+window.addEventListener('unhandledrejection', (ev) =>
+{
+    pageErrors.push(`unhandledrejection: ${String((ev as PromiseRejectionEvent).reason)}`);
+});
+
+function showBanner(title: string, detail: string): void
+{
+    const banner = byId('banner');
+
+    byId('banner-title').textContent = title;
+    byId('banner-detail').textContent = detail;
+    banner.style.display = 'block';
+}
+
+function setStatus(text: string): void
+{
+    byId('status').textContent = `状态：${text}`;
+}
+
+function hideProgress(): void
+{
+    byId('progress').style.display = 'none';
+}
+
+// ---------------------------------------------------------------------------
+// 参数与全局状态
+// ---------------------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const assetUrl = params.get('asset') ?? '/virtual-mesh/citadel_1024.vgm';
+const initialThreshold = Number(params.get('threshold') ?? '1.0');
+const simulateNoWebGpu = params.get('no-webgpu') === '1';
+
+const canvas = byId<HTMLCanvasElement>('webgpu');
+
+interface OrbitState
+{
+    theta: number;
+    phi: number;
+    radius: number;
+    target: [number, number, number];
+}
+const orbit: OrbitState = {
+    theta: 0.65,
+    phi: 1.18,
+    radius: 14,
+    target: [0, 1.8, 0],
+};
+let orbitScale = 1;
+let modelCenter: [number, number, number] = [0.08, 1.82, -0.02];
+let autoRotate = false;
+let cameraObject: Object3D | null = null;
+let cameraData: Camera | null = null;
+let vmRuntime: VirtualMeshRuntime | null = null;
+let vmSceneData: VirtualMeshScene | null = null;
+interface BaselineMeshRendererData { __type__: 'MeshRenderer'; geometry: unknown; material: unknown; castShadows: boolean; enabled: boolean; }
+let baselineMeshRenderer: BaselineMeshRendererData | null = null;
+let baselineObject: Object3D | null = null;
+let webgpu: WebGPU | null = null;
+let lastSubmitVersion: number | undefined;
+let lastGpuStats: VirtualMeshGpuStats | null = null;
+let lastStatsError = '';
+let statsReading: Promise<void> | null = null;
+let lastStatsReadAt = 0;
+let lastStatsReadFrame = -1;
+let renderedFrames = 0;
+let skippedStaticFrames = 0;
+let rafFrames = 0;
+let frameDts: number[] = [];
+let submitDurations: number[] = [];
+let lastRenderedAt = 0;
+let staticTestResult: {
+    frames: number; submitBefore: number; submitAfter: number; versionBefore: number | undefined; versionAfter: number | undefined;
+    skippedBefore: number; skippedAfter: number; pass: boolean;
+} | null = null;
+let lastVerification: VirtualMeshCpuVerification | null = null;
+let lastVerificationError = '';
+let adapterInfoText = 'N/A';
+let adapterFeatures: string[] = [];
+let deviceFeatures: string[] = [];
+let deviceLimitsText = '';
+let adapterLimitsText = '';
+let hasTimestampQuery = false;
+let lastGpuMs: number | undefined;
+let gpuTimeSamples = 0;
+let memoryStats: VirtualMeshMemoryStats | null = null;
+let loadStats: VirtualMeshLoadStats | null = null;
+let fallbackMode = false;
+let readyResolve: (() => void) | null = null;
+const readyPromise = new Promise<void>((resolve) => { readyResolve = resolve; });
+
+function applyCamera(): void
+{
+    if (!cameraObject || !cameraData) return;
+    const sinPhi = Math.sin(orbit.phi);
+    const pos = {
+        x: orbit.target[0] + orbit.radius * sinPhi * Math.sin(orbit.theta),
+        y: orbit.target[1] + orbit.radius * Math.cos(orbit.phi),
+        z: orbit.target[2] + orbit.radius * sinPhi * Math.cos(orbit.theta),
+    };
+
+    reactive(cameraObject).position = pos;
+    logic(cameraObject).lookAt({ x: orbit.target[0], y: orbit.target[1], z: orbit.target[2] });
+}
+
+function setOrbit(theta: number, phi: number, radius: number): void
+{
+    orbit.theta = theta;
+    orbit.phi = Math.min(Math.PI - 0.12, Math.max(0.12, phi));
+    orbit.radius = Math.max(0.05, radius);
+    applyCamera();
+}
+
+function setViewPreset(name: string): void
+{
+    const base = 14 * orbitScale;
+
+    if (name === 'near')
+    {
+        setOrbit(0.65, 1.24, base * 0.27);
+    }
+    else if (name === 'mid')
+    {
+        setOrbit(1.45, 1.18, base * 0.62);
+    }
+    else if (name === 'far')
+    {
+        setOrbit(0.65, 1.08, base * 2.35);
+    }
+    else
+    {
+        setOrbit(0.65, 1.18, base);
+    }
+    syncActiveButtons();
+}
+
+function setDebugMode(mode: VirtualMeshDebugMode): void
+{
+    if (!vmSceneData) return;
+    reactive(vmSceneData as { debugMode: VirtualMeshDebugMode }).debugMode = mode;
+    syncActiveButtons();
+}
+
+function setScale(scale: number): void
+{
+    if (!vmSceneData || !baselineObject || !cameraData) return;
+    const old = orbitScale;
+
+    orbitScale = scale;
+    reactive(vmSceneData as { modelScale: number }).modelScale = scale;
+    reactive(baselineObject).scale = { x: scale, y: scale, z: scale };
+    orbit.target = [modelCenter[0] * scale, modelCenter[1] * scale, modelCenter[2] * scale];
+    orbit.radius = orbit.radius * (scale / old);
+    reactive(cameraData as unknown as { near: number }).near = Math.max(0.005, orbit.radius * 0.0008);
+    reactive(cameraData as unknown as { far: number }).far = Math.max(500, orbit.radius * 60);
+    applyCamera();
+    syncActiveButtons();
+}
+
+function setMode(mode: 'virtual' | 'static'): void
+{
+    if (!vmSceneData) return;
+    reactive(vmSceneData as { mode: 'virtual' | 'static' }).mode = mode;
+    if (baselineMeshRenderer) reactive(baselineMeshRenderer as { enabled: boolean }).enabled = mode === 'static';
+    syncActiveButtons();
+}
+
+function setThreshold(px: number): void
+{
+    if (!vmSceneData) return;
+    reactive(vmSceneData as { errorThresholdPx: number }).errorThresholdPx = px;
+    byId<HTMLInputElement>('threshold').value = String(px);
+    byId('threshold-val').textContent = `${px.toFixed(2)} px`;
+}
+
+function setCulling(frustum: boolean, backface: boolean): void
+{
+    if (!vmSceneData) return;
+    reactive(vmSceneData as { frustumCulling: boolean }).frustumCulling = frustum;
+    reactive(vmSceneData as { backfaceCulling: boolean }).backfaceCulling = backface;
+    (byId<HTMLInputElement>('frustum-cull')).checked = frustum;
+    (byId<HTMLInputElement>('backface-cull')).checked = backface;
+}
+
+function syncActiveButtons(): void
+{
+    document.querySelectorAll<HTMLButtonElement>('#controls button[data-view]').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll<HTMLButtonElement>('#controls button[data-debug]').forEach((b) =>
+    {
+        b.classList.toggle('active', vmSceneData !== null && b.dataset.debug === vmSceneData.debugMode);
+    });
+    document.querySelectorAll<HTMLButtonElement>('#controls button[data-scale]').forEach((b) =>
+    {
+        b.classList.toggle('active', Number(b.dataset.scale) === orbitScale);
+    });
+    document.querySelectorAll<HTMLButtonElement>('#controls button[data-mode]').forEach((b) =>
+    {
+        b.classList.toggle('active', vmSceneData !== null && b.dataset.mode === vmSceneData.mode);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// 回退路径（现有网格渲染路径 / 明确提示）
+// ---------------------------------------------------------------------------
+function showNoWebGpuFallback(reason: string): void
+{
+    fallbackMode = true;
+    hideProgress();
+    setStatus('回退：无可用 WebGPU');
+    showBanner(
+        'WebGPU 不可用（已给出明确提示，未白屏崩溃）',
+        `${reason}\n\n`
+        + '虚拟几何最小闭环需要支持 WebGPU 的桌面 Chrome/Edge（WebGPU 1.0 Core + bgra8unorm-storage）。\n'
+        + '请使用 Chrome/Edge 113+（本验收环境：Chrome 159 headless / RTX 3070），或检查 chrome://gpu。',
+    );
+    byId('hud').textContent = '回退模式：WebGPU 不可用（无渲染输出，仅提示）。';
+    byId('controls').style.display = 'none';
+    readyResolve?.();
+}
+
+/** 资产/虚拟几何初始化失败时回退到 feng3d 现有网格路径（CubeGeometry + ForwardRenderer）。 */
+async function runMeshFallbackScene(reason: string): Promise<void>
+{
+    fallbackMode = true;
+    hideProgress();
+    setStatus('回退：现有网格渲染路径（CubeGeometry）');
+    showBanner(
+        '虚拟几何不可用，已回退到现有网格渲染路径',
+        `${reason}\n\n回退场景：feng3d 现有 MeshRenderer + CubeGeometry + ForwardRenderer（不依赖虚拟几何资产）。`,
+    );
+    if (!webgpu) return;
+    const fallbackView: View = {
+        __type__: 'View',
+        canvas,
+        root: {
+            __type__: 'Object3D',
+            name: 'FallbackScene',
+            components: [{
+                __type__: 'Scene',
+                background: { __type__: 'Color4', r: 0.05, g: 0.07, b: 0.1, a: 1 },
+            }],
+            children: [{
+                __type__: 'Object3D',
+                name: 'FallbackCamera',
+                position: { x: 0, y: 0.8, z: 3.4 },
+                rotation: { x: -0.23, y: 0, z: 0 },
+                components: [{ __type__: 'PerspectiveCamera', fov: 50 }],
+            }, {
+                __type__: 'Object3D',
+                name: 'FallbackCube',
+                rotation: { x: 0.35, y: 0.6, z: 0 },
+                components: [{
+                    __type__: 'MeshRenderer',
+                    geometry: { __type__: 'CubeGeometry' },
+                    material: {
+                        __type__: 'ColorMaterial',
+                        uniforms: { u_diffuseInput: { __type__: 'Color4', r: 0.35, g: 0.72, b: 0.95, a: 1 } },
+                    },
+                }],
+            }],
+        },
+    };
+    const fbLogic = logic(fallbackView);
+
+    ticker.onframe(() => { webgpu?.submit(fbLogic.submit); });
+    byId('hud').textContent = `回退模式：现有网格渲染路径\n原因：${reason}`;
+    readyResolve?.();
+}
+
+// ---------------------------------------------------------------------------
+// 主流程
+// ---------------------------------------------------------------------------
+async function main(): Promise<void>
+{
+    if (simulateNoWebGpu || !navigator.gpu)
+    {
+        showNoWebGpuFallback(simulateNoWebGpu ? 'URL 参数 no-webgpu=1（模拟 WebGPU 不可用）' : 'navigator.gpu 不存在（浏览器不支持 WebGPU 或未启用）');
+
+        return;
+    }
+
+    setStatus('请求 WebGPU adapter…');
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+
+    if (!adapter)
+    {
+        showNoWebGpuFallback('navigator.gpu.requestAdapter() 返回 null（无可用 GPU 适配器）');
+
+        return;
+    }
+
+    adapter.features.forEach((f) => adapterFeatures.push(f));
+    adapterInfoText = (() =>
+    {
+        const info = (adapter as unknown as { info?: { vendor?: string; architecture?: string; device?: string; description?: string } }).info;
+
+        return info
+            ? `${info.vendor ?? '?'} / ${info.architecture ?? '?'} / ${info.device ?? '?'} / ${info.description ?? ''}`
+            : 'N/A';
+    })();
+    const hasBgraStorage = adapterFeatures.includes('bgra8unorm-storage');
+
+    hasTimestampQuery = adapterFeatures.includes('timestamp-query');
+    adapterLimitsText = `maxStorageBuffersPerShaderStage=${adapter.limits.maxStorageBuffersPerShaderStage}, maxStorageBufferBindingSize=${adapter.limits.maxStorageBufferBindingSize}, maxBufferSize=${adapter.limits.maxBufferSize}`;
+
+    if (!hasBgraStorage)
+    {
+        // 已知 @feng3d/webgpu 风险（#1054 记录）：WGPUCanvasContext 画布 usage 固定带 STORAGE_BINDING，
+        // bgra8unorm 画布需要可选特性 bgra8unorm-storage；不支持时给出明确提示并回退（不产生 validation error）。
+        showNoWebGpuFallback('适配器不支持 bgra8unorm-storage（@feng3d/webgpu 画布配置当前固定请求 STORAGE_BINDING）');
+
+        return;
+    }
+
+    const requestFeatures: GPUFeatureName[] = [];
+
+    if (hasTimestampQuery) requestFeatures.push('timestamp-query');
+    requestFeatures.push('bgra8unorm-storage');
+    const requestedLimits = {
+        maxStorageBufferBindingSize: Math.min(adapter.limits.maxStorageBufferBindingSize, 512 * 1024 * 1024),
+        maxBufferSize: Math.min(adapter.limits.maxBufferSize, 512 * 1024 * 1024),
+    };
+
+    setStatus('初始化 @feng3d/webgpu（独占 device）…');
+    webgpu = await new WebGPU().init({ powerPreference: 'high-performance' }, {
+        requiredFeatures: requestFeatures,
+        requiredLimits: requestedLimits,
+    });
+    const device = webgpu.device;
+
+    device.features.forEach((f) => deviceFeatures.push(f));
+    deviceLimitsText = `maxStorageBuffersPerShaderStage=${device.limits.maxStorageBuffersPerShaderStage}, maxStorageBufferBindingSize=${device.limits.maxStorageBufferBindingSize}, maxBufferSize=${device.limits.maxBufferSize}`;
+    device.addEventListener('uncapturederror', (ev) =>
+    {
+        validationErrors.push((ev as GPUUncapturedErrorEvent).error.message);
+    });
+
+    try
+    {
+        vmSceneData = createVirtualMeshScene({ assetUrl, errorThresholdPx: initialThreshold });
+        const camObj: Object3D = {
+            __type__: 'Object3D',
+            name: 'Main Camera',
+            position: { x: 6, y: 6, z: 9 },
+            components: [{ __type__: 'PerspectiveCamera', fov: 50, near: 0.05, far: 2000, aspect: 1 }],
+        };
+        cameraObject = camObj;
+        const lightObject: Object3D = {
+            __type__: 'Object3D',
+            name: 'Sun',
+            rotation: { x: Math.PI / 2, y: 0, z: 0 },
+            components: [{
+                __type__: 'DirectionalLight',
+                intensity: 2.6,
+                color: { __type__: 'Color3', r: 1, g: 1, b: 1 },
+                shadowType: 0,
+            }],
+        };
+        const root: Object3D = {
+            __type__: 'Object3D',
+            name: 'VirtualMeshDemo',
+            components: [{
+                __type__: 'Scene',
+                background: { __type__: 'Color4', r: VIRTUAL_MESH_BACKGROUND[0], g: VIRTUAL_MESH_BACKGROUND[1], b: VIRTUAL_MESH_BACKGROUND[2], a: 1 },
+                ambientColor: { __type__: 'Color4', r: 1, g: 1, b: 1, a: 0.55 },
+            }],
+            children: [camObj, lightObject],
+        };
+        const view: View = {
+            __type__: 'View',
+            canvas,
+            root,
+            // 显式声明 pass 序列：Cull（compute）→ main（清屏/静态基线）→ Shade（间接绘制）
+            passes: ['VirtualMeshCull', 'main', 'VirtualMeshShade'],
+        };
+
+        // 1) 加载/解码/解包（纯 CPU）+ 注册 pass 贡献者与运行时
+        vmRuntime = await createVirtualMeshRuntime({
+            webgpu,
+            view,
+            data: vmSceneData,
+            enableTimestamp: hasTimestampQuery,
+            onProgress: (stage) => setStatus(`加载虚拟几何资产（${stage}）…`),
+        });
+        loadStats = vmRuntime.loadStats;
+        const center: [number, number, number] = [
+            (loadStats.aabbMin[0] + loadStats.aabbMax[0]) * 0.5,
+            (loadStats.aabbMin[1] + loadStats.aabbMax[1]) * 0.5,
+            (loadStats.aabbMin[2] + loadStats.aabbMax[2]) * 0.5,
+        ];
+
+        modelCenter = center;
+
+        // 2) 基线静态网格（LOD0 叶簇，同解码数据）挂到场景（默认关闭，静态基线模式启用）
+        // 静态网格基线：feng3d ForwardRenderer + MeshRenderer + ColorMaterial
+        // （顶点色已按与虚拟几何片元着色器同一 Lambert/腔体公式烘焙，画面可直接并排对照）
+        baselineMeshRenderer = {
+            __type__: 'MeshRenderer',
+            geometry: vmRuntime.baseline as unknown as Geometrys,
+            material: {
+                __type__: 'ColorMaterial',
+                uniforms: {
+                    u_diffuseInput: { __type__: 'Color4', r: 1, g: 1, b: 1, a: 1 },
+                },
+            },
+            castShadows: false,
+            enabled: false,
+        };
+        baselineObject = {
+            __type__: 'Object3D',
+            name: 'StaticBaseline',
+            scale: { x: 1, y: 1, z: 1 },
+            components: [baselineMeshRenderer as never],
+        };
+        (root.children as Object3D[]).push(baselineObject);
+
+        // 3) 创建 ViewLogic（此后所有渲染统一走 webgpu.submit(viewLogic.submit)）
+        const viewLogic = logic(view);
+
+        // 4) 初始相机与 HUD
+        cameraData = camObj.components![0] as unknown as Camera;
+        orbit.target = [center[0], center[1], center[2]];
+        orbit.radius = 14;
+        orbit.theta = 0.65;
+        orbit.phi = 1.18;
+        applyCamera();
+        hideProgress();
+        setStatus('就绪（虚拟几何最小闭环）');
+        syncActiveButtons();
+
+        // 5) 帧循环（ticker rAF）：静止帧不写响应式数据 → Submit.version 不变 → WebGPU.submit 跳过
+        ticker.onframe(() =>
+        {
+            rafFrames++;
+            if (autoRotate)
+            {
+                orbit.theta += 0.012;
+                applyCamera();
+            }
+            const wg = webgpu;
+
+            if (!wg || !viewLogic) return;
+            const now = performance.now();
+            const before = wg.submitCount;
+            const submit = viewLogic.submit;
+            const version = (submit as { version?: number }).version;
+            const t0 = performance.now();
+
+            wg.submit(submit);
+            const submitMs = performance.now() - t0;
+            const after = wg.submitCount;
+
+            lastSubmitVersion = version;
+            if (after > before)
+            {
+                if (renderedFrames === 0 && vmRuntime) vmRuntime.uploadSubmitMs = submitMs;
+                renderedFrames++;
+                // 仅连续渲染（自动旋转）时统计「提交帧之间的 rAF 间隔」，避免把交互间隔误记为帧时
+                if (autoRotate && lastRenderedAt > 0)
+                {
+                    frameDts.push(now - lastRenderedAt);
+                    if (frameDts.length > 240) frameDts.shift();
+                }
+                lastRenderedAt = now;
+                if (autoRotate)
+                {
+                    submitDurations.push(submitMs);
+                    if (submitDurations.length > 240) submitDurations.shift();
+                }
+                resolveFrameWaiters();
+            }
+            else
+            {
+                skippedStaticFrames++;
+            }
+            maybeReadStats(now);
+            updateHud(now);
+        });
+
+        readyResolve?.();
+    }
+    catch (err)
+    {
+        // 资产缺失 / 解码失败 / 运行时初始化失败 → 回退到现有网格渲染路径（以 warning 提示，不产生 console error）
+        console.warn('[VirtualMeshDemo] 虚拟几何初始化失败，回退到现有网格路径：', err);
+        await runMeshFallbackScene(`虚拟几何初始化失败：${err instanceof Error ? err.message : String(err)}`);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 帧等待 / 统计回读 / HUD
+// ---------------------------------------------------------------------------
+const frameWaiters: { target: number; resolve: () => void }[] = [];
+
+function waitFrames(count: number): Promise<void>
+{
+    if (count <= 0) return Promise.resolve();
+
+    return new Promise<void>((resolve) => frameWaiters.push({ target: renderedFrames + count, resolve }));
+}
+
+function resolveFrameWaiters(): void
+{
+    for (let i = frameWaiters.length - 1; i >= 0; i--)
+    {
+        if (renderedFrames >= frameWaiters[i].target)
+        {
+            const w = frameWaiters.splice(i, 1)[0];
+
+            w.resolve();
+        }
+    }
+}
+
+function maybeReadStats(now: number): void
+{
+    if (!vmRuntime || statsReading) return;
+    if (renderedFrames === lastStatsReadFrame || renderedFrames === 0) return;
+    if (now - lastStatsReadAt < 160) return;
+    const readingFrame = renderedFrames;
+
+    statsReading = (async () =>
+    {
+        try
+        {
+            lastGpuStats = await vmRuntime!.readGpuStats();
+            lastStatsError = '';
+            memoryStats = vmRuntime!.getMemoryStats();
+            const gpuMs = vmRuntime!.getGpuTimeMs();
+
+            if (gpuMs !== undefined)
+            {
+                lastGpuMs = gpuMs;
+                gpuTimeSamples = vmRuntime!.getGpuTimeSamples();
+            }
+        }
+        catch (e)
+        {
+            lastStatsError = String(e);
+        }
+        finally
+        {
+            lastStatsReadFrame = readingFrame;
+            lastStatsReadAt = performance.now();
+            statsReading = null;
+        }
+    })();
+}
+
+async function waitIdle(): Promise<void>
+{
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    if (statsReading) await statsReading;
+    if (webgpu) await webgpu.device.queue.onSubmittedWorkDone();
+    if (statsReading) await statsReading;
+}
+
+function diagnosticsSnapshot(): {
+    consoleErrors: string[]; pageErrors: string[]; validationErrors: string[]; adapterInfo: string;
+    adapterFeatures: string[]; deviceFeatures: string[]; adapterLimits: string; deviceLimits: string;
+} 
+{
+    return {
+        consoleErrors: consoleErrors.slice(),
+        pageErrors: pageErrors.slice(),
+        validationErrors: validationErrors.slice(),
+        adapterInfo: adapterInfoText,
+        adapterFeatures: adapterFeatures.slice(),
+        deviceFeatures: deviceFeatures.slice(),
+        adapterLimits: adapterLimitsText,
+        deviceLimits: deviceLimitsText,
+    };
+}
+
+function updateHud(now: number): void
+{
+    const hud = byId('hud');
+    const diagEl = byId('diagnostics');
+
+    if (!hud || !diagEl) return;
+    const lastHud = Number(hud.dataset.lastUpdate ?? '0');
+
+    if (now - lastHud < 120) return;
+    hud.dataset.lastUpdate = String(now);
+
+    const lines: string[] = [];
+    const push = (s: string) => lines.push(s);
+
+    if (!vmRuntime || !loadStats)
+    {
+        hud.textContent = fallbackMode ? `回退模式\n${byId('banner-detail').textContent ?? ''}` : '加载中…';
+        diagEl.textContent = `console error=${consoleErrors.length} page=${pageErrors.length} validation=${validationErrors.length}`;
+
+        return;
+    }
+
+    const ls = loadStats;
+    const gs = lastGpuStats;
+    const submitCount = webgpu?.submitCount ?? 0;
+
+    push(`<div class="title">虚拟几何运行时最小闭环（M1 #1055 原型）</div>`);
+    push(`<span class="dim">资产</span> ${ls.assetUrl.split('/').pop()} · ${fmtMB(ls.assetBytes)} · sha256 ${ls.assetSha256.slice(0, 16)}…`);
+    push(`<span class="dim">模式</span> ${reactiveGet('mode')} · 调试 ${reactiveGet('debugMode')} · 尺度 ${orbitScale}× · τ=${reactiveGet('errorThresholdPx').toFixed(2)} px`);
+    push('');
+    push('<span class="sec">几何 / 选层</span>');
+    push(`源三角形 ${fmt(ls.sourceTriangles)}  ·  总簇 ${fmt(ls.totalClusters)}  ·  LOD ${ls.maxLodLevel + 1}  ·  页 ${fmt(ls.totalPages)}  ·  组 ${fmt(ls.totalGroups)}`);
+    push(`DAG 顶点 ${fmt(ls.totalVertices)}  ·  DAG 三角形 ${fmt(ls.totalTriangles)}`);
+    if (gs)
+    {
+        const bucketLabels = ['0', '512', '1024', '1536'];
+        const args = gs.indirectArgs;
+        const argsLine = [0, 1, 2, 3].map((b) => `[${args[b * 5]},${args[b * 5 + 1]},${args[b * 5 + 2]},${args[b * 5 + 3]},${args[b * 5 + 4]}]`).join(' ');
+        const lodText = gs.lodHistogram.map((n, i) => (n > 0 ? `L${i}:${n}` : '')).filter(Boolean).join(' ');
+
+        push(`<span class="ok">选中簇 ${fmt(gs.selectedClustersSum)}</span>（GPU counter ${fmt(gs.selectedClusters)}） · <span class="ok">绘制三角形 ${fmt(gs.visibleTriangles)}</span> · 剔除率 ${(gs.cullRate * 100).toFixed(2)}%`);
+        push(`桶（firstVertex 0/512/1024/1536）: ${bucketLabels.map((l, i) => `${l}→${fmt(gs.bucketCounts[i])}`).join('  ')}`);
+        push(`indirect args 4×[iCount,iCountInst,firstIdx,baseVtx,firstInst]: ${argsLine}`);
+        push(`剔除分解: 父门 ${fmt(gs.parentGateCulled)} · 自身细分 ${fmt(gs.ownFinerCulled)} · 视锥 ${fmt(gs.frustumCulled)} · 背面 ${fmt(gs.backfaceCulled)}`);
+        push(`LOD 分布: ${lodText || '(空)'}`);
+    }
+    else
+    {
+        push(`<span class="dim">等待 GPU 统计回读…${lastStatsError ? `（${lastStatsError}）` : ''}</span>`);
+    }
+    push('');
+    push('<span class="sec">帧时 / 提交</span>');
+    const p50 = percentile(frameDts, 50);
+    const p95 = percentile(frameDts, 95);
+    const submitP50 = percentile(submitDurations, 50);
+    const submitP95 = percentile(submitDurations, 95);
+
+    push(`rAF 帧间隔（提交帧）p50=${p50.toFixed(2)} ms / p95=${p95.toFixed(2)} ms · 样本 ${frameDts.length}`);
+    push(`webgpu.submit 调用 p50=${submitP50.toFixed(2)} ms / p95=${submitP95.toFixed(2)} ms（编码+提交 CPU 口径）`);
+    push(`GPU timestamp: ${hasTimestampQuery ? (lastGpuMs !== undefined ? `${lastGpuMs.toFixed(3)} ms（${gpuTimeSamples} samples）` : '已请求，等待首个结果…') : '适配器不支持（N/A）'}`);
+    push(`提交: renderedFrames=${renderedFrames} · submitCount=${submitCount} · skippedStatic=${skippedStaticFrames} · rAF=${rafFrames} · version=${lastSubmitVersion ?? 'n/a'} · mutation=${lastMutationCount()}`);
+    push(`首次提交（含 GPU 缓冲创建/上传）: ${vmRuntime.uploadSubmitMs.toFixed(1)} ms`);
+    push('');
+    push('<span class="sec">显存 / 耗时</span>');
+    if (memoryStats)
+    {
+        const g = memoryStats.geometryBytes;
+
+        push(`页池几何: 顶点 ${fmtMB(g.vertexPos)} + 法线 ${fmtMB(g.vertexNormal)} + 索引 ${fmtMB(g.indices)} + 簇 ${fmtMB(g.clusters)} + 其它 ${fmtMB(g.selectedClusters + g.countersIndirectStats)} = ${fmtMB(g.total)}`);
+        push(`静态基线网格: ${fmtMB(memoryStats.baselineBytes)} · 设备 buffer 统计: ${fmtMB(memoryStats.deviceBufferMemory)} / total ${fmtMB(memoryStats.deviceTotalMemory)}（${memoryStats.bufferCount} buffers）`);
+    }
+    push(`加载: fetch ${ls.fetchMs.toFixed(0)} ms · parse ${ls.parseMs.toFixed(0)} ms · decode ${ls.decodeMs.toFixed(0)} ms（${fmtMB(ls.totalDecodedBytes)}） · unpack ${ls.unpackMs.toFixed(0)} ms · baseline ${ls.baselineMs.toFixed(0)} ms · sha256 已计算`);
+    push('');
+    const totalErrors = consoleErrors.length + pageErrors.length + validationErrors.length;
+
+    push(`<span class="${totalErrors === 0 && validationErrors.length === 0 ? 'ok' : 'bad'}">Diagnostics: console error=${consoleErrors.length} · page error=${pageErrors.length} · validation error=${validationErrors.length}</span>`);
+
+    hud.innerHTML = lines.join('\n');
+
+    const diag: string[] = [];
+
+    diag.push(`adapter: ${adapterInfoText}`);
+    diag.push(`adapter features(${adapterFeatures.length}): ${adapterFeatures.join(', ')}`);
+    diag.push(`device limits: ${deviceLimitsText}`);
+    diag.push(`device: single (webgpu.device === device) · submit 入口: webgpu.submit(viewLogic.submit)`);
+    diag.push(`static submit test: ${staticTestResult ? (staticTestResult.pass ? 'PASS' : 'FAIL') + ` submits ${staticTestResult.submitBefore}→${staticTestResult.submitAfter}, version ${staticTestResult.versionBefore}→${staticTestResult.versionAfter}, skipped +${staticTestResult.skippedAfter - staticTestResult.skippedBefore}` : '未运行'}`);
+    diag.push(`CPU reference: ${lastVerification ? (lastVerification.pass ? 'PASS' : 'FAIL') + ` (gpu=${lastVerification.gpuSelected}, cpu=${lastVerification.cpuSelected}, missing=${lastVerification.missing}, extra=${lastVerification.extra}, parentChildConflicts=${lastVerification.parentChildConflicts})` : lastVerificationError || '未运行'}`);
+    if (consoleErrors.length > 0) diag.push(`last console.error: ${consoleErrors[consoleErrors.length - 1].slice(0, 200)}`);
+    if (pageErrors.length > 0) diag.push(`last pageerror: ${pageErrors[pageErrors.length - 1].slice(0, 200)}`);
+    if (validationErrors.length > 0) diag.push(`last validation: ${validationErrors[validationErrors.length - 1].slice(0, 200)}`);
+    diagEl.textContent = diag.join('\n');
+}
+
+function reactiveGet<K extends 'mode' | 'debugMode' | 'errorThresholdPx'>(key: K): VirtualMeshScene[K]
+{
+    return (reactive(vmSceneData as VirtualMeshScene) as VirtualMeshScene)[key];
+}
+
+function lastMutationCount(): number
+{
+    return (window as unknown as { __vmMutation?: () => number }).__vmMutation?.() ?? 0;
+}
+
+// ---------------------------------------------------------------------------
+// 控制面板事件
+// ---------------------------------------------------------------------------
+document.querySelectorAll<HTMLButtonElement>('#controls button[data-view]').forEach((btn) =>
+{
+    btn.addEventListener('click', () => setViewPreset(btn.dataset.view ?? 'default'));
+});
+document.querySelectorAll<HTMLButtonElement>('#controls button[data-debug]').forEach((btn) =>
+{
+    btn.addEventListener('click', () => setDebugMode((btn.dataset.debug ?? 'shaded') as VirtualMeshDebugMode));
+});
+document.querySelectorAll<HTMLButtonElement>('#controls button[data-scale]').forEach((btn) =>
+{
+    btn.addEventListener('click', () => setScale(Number(btn.dataset.scale ?? '1')));
+});
+document.querySelectorAll<HTMLButtonElement>('#controls button[data-mode]').forEach((btn) =>
+{
+    btn.addEventListener('click', () => setMode((btn.dataset.mode ?? 'virtual') as 'virtual' | 'static'));
+});
+byId<HTMLInputElement>('threshold').addEventListener('input', (ev) =>
+{
+    setThreshold(Number((ev.target as HTMLInputElement).value));
+});
+byId<HTMLInputElement>('frustum-cull').addEventListener('change', (ev) =>
+{
+    setCulling((ev.target as HTMLInputElement).checked, byId<HTMLInputElement>('backface-cull').checked);
+});
+byId<HTMLInputElement>('backface-cull').addEventListener('change', (ev) =>
+{
+    setCulling(byId<HTMLInputElement>('frustum-cull').checked, (ev.target as HTMLInputElement).checked);
+});
+byId<HTMLInputElement>('auto-rotate').addEventListener('change', (ev) =>
+{
+    autoRotate = (ev.target as HTMLInputElement).checked;
+    if (autoRotate)
+    {
+        frameDts = [];
+        submitDurations = [];
+    }
+});
+byId('btn-stats').addEventListener('click', async () =>
+{
+    if (!vmRuntime) return;
+    try
+    {
+        lastGpuStats = await vmRuntime.readGpuStats();
+        memoryStats = vmRuntime.getMemoryStats();
+    }
+    catch (e) { lastStatsError = String(e); }
+    updateHud(performance.now() + 1000);
+});
+byId('btn-verify').addEventListener('click', async () =>
+{
+    if (!vmRuntime) return;
+    try
+    {
+        lastVerification = await vmRuntime.verifyCpuReference();
+        lastVerificationError = '';
+    }
+    catch (e) { lastVerificationError = String(e); }
+    updateHud(performance.now() + 1000);
+});
+byId('btn-static-test').addEventListener('click', async () =>
+{
+    const result = await staticSubmitTest(60);
+
+    staticTestResult = result;
+    updateHud(performance.now() + 1000);
+});
+
+async function staticSubmitTest(frames = 60): Promise<NonNullable<typeof staticTestResult>>
+{
+    autoRotate = false;
+    (byId<HTMLInputElement>('auto-rotate')).checked = false;
+    await waitIdle();
+    const submitBefore = webgpu?.submitCount ?? 0;
+    const skippedBefore = skippedStaticFrames;
+    const versionBefore = lastSubmitVersion;
+    const mutationBefore = (window as unknown as { __vmMutation?: () => number }).__vmMutation?.() ?? -1;
+
+    await new Promise<void>((resolve) =>
+    {
+        let count = 0;
+        const step = () =>
+        {
+            count++;
+            if (count >= frames) resolve();
+            else requestAnimationFrame(step);
+        };
+
+        requestAnimationFrame(step);
+    });
+    const submitAfter = webgpu?.submitCount ?? 0;
+    const skippedAfter = skippedStaticFrames;
+    const versionAfter = lastSubmitVersion;
+    const mutationAfter = (window as unknown as { __vmMutation?: () => number }).__vmMutation?.() ?? -1;
+    const pass = submitAfter === submitBefore && skippedAfter - skippedBefore >= frames - 2 && versionBefore === versionAfter && mutationBefore === mutationAfter;
+
+    return { frames, submitBefore, submitAfter, versionBefore, versionAfter, skippedBefore, skippedAfter, pass };
+}
+
+// ---------------------------------------------------------------------------
+// Orbit 交互（左键旋转 / 滚轮缩放 / 右键平移）
+// ---------------------------------------------------------------------------
+let dragging = false;
+let dragButton = 0;
+let lastX = 0;
+let lastY = 0;
+
+canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+canvas.addEventListener('pointerdown', (ev) =>
+{
+    dragging = true;
+    dragButton = ev.button;
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(ev.pointerId);
+});
+canvas.addEventListener('pointerup', (ev) =>
+{
+    dragging = false;
+    canvas.classList.remove('dragging');
+    canvas.releasePointerCapture(ev.pointerId);
+});
+canvas.addEventListener('pointermove', (ev) =>
+{
+    if (!dragging) return;
+    const dx = ev.clientX - lastX;
+    const dy = ev.clientY - lastY;
+
+    lastX = ev.clientX;
+    lastY = ev.clientY;
+    if (dragButton === 2 || ev.shiftKey)
+    {
+        // 平移：沿相机右/上方向移动 target
+        const rightX = Math.cos(orbit.theta);
+        const rightZ = -Math.sin(orbit.theta);
+        const upY = Math.cos(orbit.phi);
+        const scale = orbit.radius * 0.0016;
+
+        orbit.target[0] -= (rightX * dx) * scale;
+        orbit.target[2] -= (rightZ * dx) * scale;
+        orbit.target[1] += upY * dy * scale;
+        applyCamera();
+    }
+    else
+    {
+        orbit.theta -= dx * 0.006;
+        orbit.phi = Math.min(Math.PI - 0.12, Math.max(0.12, orbit.phi - dy * 0.006));
+        applyCamera();
+    }
+});
+canvas.addEventListener('wheel', (ev) =>
+{
+    ev.preventDefault();
+    orbit.radius = Math.max(0.05, orbit.radius * Math.exp(ev.deltaY * 0.0012));
+    applyCamera();
+}, { passive: false });
+
+// ---------------------------------------------------------------------------
+// 调试 API（自动化验证脚本 / DevTools）
+// ---------------------------------------------------------------------------
+const api = {
+    ready: readyPromise,
+    isReady: () => vmRuntime !== null && !fallbackMode,
+    isFallback: () => fallbackMode,
+    assetUrl,
+    getInfo: () => ({
+        assetUrl,
+        loadStats,
+        adapterInfo: adapterInfoText,
+        adapterFeatures,
+        deviceFeatures,
+        adapterLimits: adapterLimitsText,
+        deviceLimits: deviceLimitsText,
+        canvas: { width: canvas.width, height: canvas.height, clientWidth: canvas.clientWidth, clientHeight: canvas.clientHeight, dpr: devicePixelRatio },
+        hasTimestampQuery,
+    }),
+    setView: (name: string) => setViewPreset(name),
+    setOrbit: (theta: number, phi: number, radius: number) => setOrbit(theta, phi, radius),
+    setTarget: (x: number, y: number, z: number) => { orbit.target = [x, y, z]; applyCamera(); },
+    getOrbit: () => ({ ...orbit, target: [...orbit.target], scale: orbitScale }),
+    setDebugMode: (mode: VirtualMeshDebugMode) => setDebugMode(mode),
+    setScale: (scale: number) => setScale(scale),
+    setMode: (mode: 'virtual' | 'static') => setMode(mode),
+    setThreshold: (px: number) => setThreshold(px),
+    setCulling: (frustum: boolean, backface: boolean) => setCulling(frustum, backface),
+    setAutoRotate: (on: boolean) =>
+    {
+        autoRotate = on;
+        (byId<HTMLInputElement>('auto-rotate')).checked = on;
+        if (on)
+        {
+            frameDts = [];
+            submitDurations = [];
+        }
+    },
+    waitFrames,
+    waitIdle,
+    readGpuStats: async () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+        lastGpuStats = await vmRuntime.readGpuStats();
+        memoryStats = vmRuntime.getMemoryStats();
+        updateHud(performance.now() + 1000);
+
+        return lastGpuStats;
+    },
+    verifyCpuReference: async () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+        lastVerification = await vmRuntime.verifyCpuReference();
+        lastVerificationError = '';
+        updateHud(performance.now() + 1000);
+
+        return lastVerification;
+    },
+    staticSubmitTest,
+    getLastStaticTest: () => staticTestResult,
+    getCpuReferenceSummary: () =>
+    {
+        const cpu = vmRuntime?.computeCpuReference();
+
+        if (!cpu) return null;
+
+        return {
+            bucketCounts: [...cpu.bucketCounts],
+            selectedClusters: cpu.selectedClusters,
+            visibleTriangles: cpu.visibleTriangles,
+            frustumCulled: cpu.frustumCulled,
+            backfaceCulled: cpu.backfaceCulled,
+            parentGateCulled: cpu.parentGateCulled,
+            ownFinerCulled: cpu.ownFinerCulled,
+            lodHistogram: [...cpu.lodHistogram],
+        };
+    },
+    getDiagnostics: diagnosticsSnapshot,
+    getHud: () => ({
+        renderedFrames,
+        skippedStaticFrames,
+        rafFrames,
+        submitCount: webgpu?.submitCount ?? 0,
+        lastSubmitVersion,
+        lastGpuMs,
+        gpuTimeSamples,
+        frameDtP50: percentile(frameDts, 50),
+        frameDtP95: percentile(frameDts, 95),
+        submitP50: percentile(submitDurations, 50),
+        submitP95: percentile(submitDurations, 95),
+        orbit: { ...orbit, target: [...orbit.target], scale: orbitScale },
+        loadStats,
+        gpuStats: lastGpuStats,
+        memoryStats,
+        baseline: vmRuntime ? {
+            vertexCount: loadStats?.baselineVertexCount,
+            triangleCount: loadStats?.baselineTriangleCount,
+        } : null,
+        verification: lastVerification,
+        staticTest: staticTestResult,
+        diagnostics: diagnosticsSnapshot(),
+    }),
+    getRuntime: () => vmRuntime,
+    getWebGPU: () => webgpu,
+};
+
+(window as unknown as { __vm: typeof api }).__vm = api;
+
+// 暴露 mutation count 以便静止提交测试（不影响任何运行时行为）
+(window as unknown as { __vmMutation: () => number }).__vmMutation = getMutationCount;
+
+main().catch((err) =>
+{
+    console.warn('[VirtualMeshDemo] 顶层异常：', err);
+    showBanner('初始化异常', String(err));
+    hideProgress();
+    readyResolve?.();
+});
+
+

@@ -41,6 +41,16 @@ feng3d 自身以 MIT 许可发布（见根 [LICENSE](./LICENSE)，原文未改�
 
 上述两个文件头部均包含「修改自 webgpu-virtual-mesh（Apache-2.0，…commit 563e2b04…）；由 feng3d 贡献者于 2026-12-16 修改」声明。
 
+### 使用范围（#1055 虚拟几何运行时最小闭环）
+
+| 本仓文件 | 上游来源 | 使用与修改说明 | 日期 |
+|---|---|---|---|
+| `packages/virtual-mesh/src/format/meshlet-decoder.ts` | `src/engine/meshlet-decoder.ts` | 复用（Apache-2.0）：解码算法与实现逐行一致，仅去除对 `./math.ts` 的类型 import（改为本地 `type Vec3 = readonly [number, number, number]`）；文件头含来源/commit/修改声明 | 2026-12-16 |
+
+- 许可证副本：根 [`LICENSE-APACHE-2.0`](./LICENSE-APACHE-2.0) 与上游 `LICENSE` 逐字节一致（11,357 B，sha256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`）；上游无 `NOTICE`、源码无版权头（事实记录同上）。
+- 本仓新增的 `packages/virtual-mesh/**`（除上表 `meshlet-decoder.ts`）、`packages/feng3d/examples/src/renderer/VirtualMeshDemo.*`、`virtualMeshVerify.mjs`、`docs/virtual-mesh-runtime.md` 为 feng3d 原创（MIT），未复制 webgpu-virtual-mesh 的运行时渲染器/页池/着色器文本。
+- 仅借鉴思路/机制的要点（#1055）：阈值选层（`parentErrPx <= τ` 父门、`ownErrPx > τ` 细分）、法线锥球锥背面剔除、4 桶 ≤48/≤84/≤112/≤128 与 `firstVertex`/`baseVertex` 桶 0/512/1024/1536、`firstInstance = 0`、5×u32 间接绘制参数布局、八面体法线解码与 VMZ8 14-bit 位置量化语义（格式来自 #1053 `vgm_format.hpp` 第三方声明）。
+
 ### 仅借鉴思路、未复制代码的部分（#1054）
 
 `packages/webgpu/src/data/DispatchIndirect.ts`（间接 compute dispatch 数据类型）、`packages/webgpu/src/internal/runComputeObject.ts` 的 `dispatchWorkgroupsIndirect` 分支、`packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike/` 下的示例页/TSL 着色器/验证脚本，以及 `docs/virtual-mesh-webgpu-spike.md`：

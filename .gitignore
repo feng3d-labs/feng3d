@@ -99,3 +99,9 @@ tools/vgm-builder/out/
 tools/vgm-offline/out/
 tools/vgm-offline/.cache/
 
+
+# 虚拟几何运行时（#1055）示例资产：由离线管线 #1053 生成，大资产不入库
+packages/feng3d/examples/resources/virtual-mesh/*.vgm
+packages/feng3d/examples/resources/virtual-mesh/*.vgs
+packages/feng3d/examples/resources/virtual-mesh/*.vmt3.gz
+packages/feng3d/examples/resources/virtual-mesh/*.wmeta.gz
