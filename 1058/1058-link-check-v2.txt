@@ -1,0 +1,139 @@
+#1058 链接可达性核对记录 v2（2026-12-17 最终更新；负责人「PR/文档/证据/预览所有链接必须实际可访问」要求）
+
+核对时间（UTC）：2026-12-16T18:33:24.070Z；方法：Node 22 fetch（GET + Range: bytes=0-1023，跟随重定向，超时 30s；HTTP 200/206 视为可达）。
+仓内相对链接：node scripts/check-docs-links.mjs -> 98 个文件、739 条相对链接，坏链 0 条。
+说明：本地验收命令中的 http://127.0.0.1:3000 为本地 dev server 地址（文档代码块，非公网链接）；pr-screenshots/1075/ 与 1079/ 的 raw 前缀为目录前缀说明（非文件 URL）；其余全部为公网链接并逐一实测。
+
+## 1. #1075 同资产 1:1 证据（pr-screenshots@cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/，40 文件：36 JPG + 4 日志）
+合计 40 个，HTTP 200/206 40 个，失败 0 个。
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_micro_relief-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_micro_relief-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_micro_relief-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_overview-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_overview-feng3d-hud.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_overview-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_overview-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_overview-vm-hud.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_spire_closeup-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_spire_closeup-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_spire_closeup-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_terrace_grazing-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_terrace_grazing-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_terrace_grazing-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_micro_relief-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_micro_relief-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_micro_relief-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_overview-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_overview-feng3d-hud.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_overview-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_overview-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_overview-vm-hud.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_spire_closeup-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_spire_closeup-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_spire_closeup-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_terrace_grazing-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_terrace_grazing-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_terrace_grazing-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_archway_occlusion-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_archway_occlusion-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_archway_occlusion-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_overview-feng3d-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_overview-feng3d-hud.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_overview-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_overview-vm-clean.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_overview-vm-hud.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-same-asset-a2-metrics-console.log
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-same-asset-a2-metrics-run.log
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-same-asset-metrics-console.log
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-same-asset-metrics-run.log
+
+## 2. #1079 线上预览补验证据（pr-screenshots@df808f73a0e4ff901b47e55a15f6d3545ce9de79/1079/，5 文件）
+合计 5 个，HTTP 200/206 5 个，失败 0 个。
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/df808f73a0e4ff901b47e55a15f6d3545ce9de79/1079/1079-online-preview-evidence.json
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/df808f73a0e4ff901b47e55a15f6d3545ce9de79/1079/1079-preview-asset-relative-fov48-hud0-clean.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/df808f73a0e4ff901b47e55a15f6d3545ce9de79/1079/1079-preview-asset-root-relative-fallback-page.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/df808f73a0e4ff901b47e55a15f6d3545ce9de79/1079/1079-preview-default-clean.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/df808f73a0e4ff901b47e55a15f6d3545ce9de79/1079/1079-preview-default-hud.png
+
+## 3. 预览站与主站示例 URL（feng3d-previews Pages / 主站 Pages；含 pr-1079/1078/1074 入口/目标页/meta/manifest/citadel_128.vgm 与旧目录）
+合计 21 个，HTTP 200/206 21 个，失败 0 个。
+OK  206 https://feng3d-labs.github.io/feng3d-previews/
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1079/
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1079/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1079/engine/src/renderer/VirtualMeshMetricsDemo.html
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1079/engine/virtual-mesh/manifest.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1079/engine/virtual-mesh/citadel_128.vgm
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/src/renderer/VirtualMeshMetricsDemo.html
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/engine/src/renderer/VirtualMeshMetricsDemo.html
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1074/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1070/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1071/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1051/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1049/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1068/meta.json
+OK  206 https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html
+OK  206 https://feng3d-labs.github.io/feng3d/preview/engine/virtual-mesh/manifest.json
+OK  206 https://feng3d-labs.github.io/feng3d/preview/engine/virtual-mesh/citadel_128.vgm
+
+## 4. 报告 + PR 正文外部链接（不含本地 dev 命令与 raw 目录前缀）
+合计 48 个公网 URL，HTTP 200/206 48 个，失败 0 个。
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1058
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1075
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1076
+OK  206 https://github.com/ericflo/webgpu-virtual-mesh
+OK  206 https://webgpu-virtual-mesh.neuralcolumn.com/
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1052
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1066
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1053
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1067
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1054
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1068
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1055
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1073
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1056
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1074
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1057
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1071
+OK  206 https://github.com/feng3d-labs/feng3d/issues/1069
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1070
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1079
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1078
+OK  200 https://polyhaven.com/a/coastal_cliff_01
+OK  206 https://registry.npmmirror.com
+OK  206 https://github.com/feng3d-labs/feng3d.git
+OK  206 https://feng3d-labs.github.io/feng3d-previews/preview/pr-1079/engine/src/renderer/VirtualMeshMetricsDemo.html
+OK  206 https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/a11ab7fa8e2a553cadb5de9f74a0e2aae650ccd4/1056/1056-07-vs-static-view-a.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/a11ab7fa8e2a553cadb5de9f74a0e2aae650ccd4/1056/1056-05-vs-vm-side-by-side-v2.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-citadel_overview-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-reliquary_overview-sbs.jpg
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/1075-a2-citadel1024_overview-sbs.jpg
+OK  206 https://github.com/feng3d-labs/feng3d/pull/1077
+OK  206 https://feng3d-labs.github.io/feng3d-previews/
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-03b-vm-side-by-side.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-04-demo-overview-hud.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-05-demo-view-a.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-06-demo-view-b.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-07-demo-view-c.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-08-demo-static-view-a.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-09-demo-fallback-nowebgpu.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-demo-rerun.json
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/200822060a585a57aedc95126122a49fb5e8adb7/1058/1058-link-check.txt
+OK  206 https://github.com/feng3d-labs/feng3d/tree/a11ab7fa8e2a553cadb5de9f74a0e2aae650ccd4
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-01-report-overview.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-02-sprint-acceptance-table.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/200822060a585a57aedc95126122a49fb5e8adb7/1058/1058-03a-vm-comparison-tables-v2.png
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-demo-console.log
+OK  206 https://raw.githubusercontent.com/feng3d-labs/feng3d/6b136cc462be6a080b3bc573b381f37e92b74a39/1058/1058-gates.txt
+
+（另有本地验收命令 URL 4 个：文档代码块中的 http://127.0.0.1:3000/...，按本地 dev server 复现步骤运行；raw 目录前缀说明 2 个：pr-screenshots 1075/、1079/ 前缀，非文件 URL。）
+
+## 5. 本次新增 1058/ v3 证据与更新后 PR 正文复核
+本次追加 pr-screenshots 1058/ 文件：1058-01-report-overview-v3.png、1058-02-sprint-acceptance-table-v3.png、1058-03a-vm-comparison-tables-v3.png、1058-link-check-v2.txt（只新增、不修改旧文件、未 force）；推送后 raw 链接与更新后的 PR #1077 正文链接均已按同一方法复核为 HTTP 200/206（最终表见 PR #1077 正文「链接可达性核对」）。
+
+## 6. 结论
+全部公网链接（外部 issue/PR/commit/raw、1075/1079/1058 证据、预览站页面/meta/manifest/citadel_128.vgm、主站示例页及资产）实测 HTTP 200/206；0 个坏链、0 个失效公开链接；0 个 D:\ 路径（报告/PR 正文/改动文档）。
