@@ -7,6 +7,7 @@
 - spike 代码位置：`packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike/`（`index.html`、`index.ts`、`shaders.tsl.ts`、`verify-spike.mjs`）
 - 单元测试：`packages/webgpu/test/virtualMeshCapabilitySpike.spec.ts`（13 tests）+ VM 原文 WGSL 反射样本 `packages/webgpu/test/fixtures/vm/`
 - 证据脚本：`verify-spike.mjs`（Node 22 + Playwright + 本机 Chrome headless）；报告与截图由该脚本一次生成
+- 证据链接（**pin 到 `pr-screenshots` 具体 commit**，不使用会移动的分支名）：[`pr-screenshots @ 849502fc3fbe2c3d32c2726c88a5b34fbcc549c0 / 1054/`](https://github.com/feng3d-labs/feng3d/tree/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054)；raw 基准 `https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/`（含 13 张 PNG、`console-log.txt`、`report.json`、`run.log`）
 - 许可：本 spike 运行时示例/着色器为独立编写（仅借鉴思路、未复制 VM 代码）；测试仅复用 VM 原文 WGSL 两个文件作为反射对照样本，按 Apache-2.0 标注（见 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) 与 [`LICENSE-APACHE-2.0`](../LICENSE-APACHE-2.0)）
 
 ## 1. 目标
@@ -47,7 +48,8 @@
 
 - 浏览器：Chrome `159.0.8154.60`（headless，`--enable-unsafe-webgpu --enable-features=Vulkan,WebGPU --ignore-gpu-blocklist`；Playwright `1.62.0` 驱动系统 Chrome）
 - OS：Windows 10（主机 feng-pc，RTX 3070）；`adapter.info`：`nvidia / ampere / (空) / (空)`；`adapter.features` 22 项（含 `timestamp-query`、`indirect-first-instance`、`bgra8unorm-storage`、`shader-f16`、`subgroups` 等）
-- 分辨率 / DPR：canvas `760×450`（canvas.width/height=760/450），`devicePixelRatio=1`；截图视口 1500×1200（全页 PNG `1500×1756`）
+- 分辨率 / DPR：canvas 视口/CSS 与 backing 均为 `760×450`（`canvas.width/height=760/450`），`devicePixelRatio=1`；截图视口 1500×1200（全页 PNG `1500×1756`）
+  - 口径说明：`verify-spike.mjs` 对 `#webgpu` 元素截图实测为 `760×451`（比 `760×450` 多 1px：Playwright 元素边界取整，多出的 1 行是背景/边缘像素）；亮点像素统计按实际元素截图 `760×451` 计，`instanceCount=12/4/0` 的 80514/26838/0 对比与 T4 关键帧一致性不受这 1px 影响，图片元数据中的 canvas 尺寸按实际截图尺寸 `760×451` 记录
 - adapter limits：`maxStorageBuffersPerShaderStage=16`、`maxStorageBufferBindingSize=2147483644`、`maxBufferSize=2147483648`
 - 请求（与 VM 同口径 + 画布规避）：`requiredFeatures=['timestamp-query','bgra8unorm-storage']`、`requiredLimits={maxStorageBufferBindingSize:536870912, maxBufferSize:536870912}`（`getGPUDevice` 追加 `maxStorageBuffersPerShaderStage:16`）
 - device limits：`maxStorageBuffersPerShaderStage=16`、`maxStorageBufferBindingSize=536870912`、`maxBufferSize=536870912`
@@ -90,7 +92,19 @@ node scripts/check-docs-links.mjs
 浏览器 Console / WebGPU validation errors：0 console error / 0 page error / 0 validation error（Playwright 仅记录 2 条 Vite debug 与 2 条 powerPreference 忽略 warning）
 ```
 
-其余文档/反射检查结果见 PR 正文与 `D:\orca\projects\ops\reports\feng3d-vm-1054-webgpu-spike.md`。
+其余文档/反射检查结果见 PR #1068 正文；内部报告由协调者归档（不在本仓库）。
+
+### 4.4 证据链接（pin 到 `pr-screenshots @ 849502fc3fbe2c3d32c2726c88a5b34fbcc549c0`）
+
+> 元数据：`Chrome 159.0.8154.60 / Windows 10 / NVIDIA RTX 3070 (adapter nvidia/ampere) / canvas 视口 760×450（元素截图实测 760×451，1px 取整差异）/ DPR=1 / 代码提交见 PR #1068 当前 head（证据采集后仅有文档/证据链接修正提交，未改 spike 行为）/ 页面 virtualMeshCapabilitySpike / headless WebGPU`。完整原始数据见 [`report.json`](https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/report.json)、[`run.log`](https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/run.log)、[`console-log.txt`](https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/console-log.txt)；与 PR #1068 正文的链接使用同一 pin commit（若后续追加证据会更新 pin commit，旧链接仍指向本提交快照）。
+
+| 图 | 内容 / caption 摘要 | pinned raw 链接 |
+|---|---|---|
+| 图 1 | 示例页总览 + HUD（T0/Live/T1–T6/Diagnostics 0 error；SPIKE 标注） | `https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/1054-01-overview-hud.png` |
+| 图 2 | T1 动态 storage（group0 8 + group1 1）与 16→64 扩容前后数值/缓存对比 | `https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/1054-02-t1-storage-expansion.png` |
+| 图 3 | T2/T3 `instanceCount=12` GPU 回读 + 画布 12 四边形（另有 4/0 补充图 `1054-03c` / `1054-03d`） | `https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/1054-03-t2-t3-indirect-12.png` |
+| 图 4 | T4 连续运行关键帧拼图（110/105/105 帧分段，亮点像素均 80514）+ HUD 日志/counters | `https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/1054-04-t4-keyframes-composite.png` |
+| 图 5 | T5/T6 + Diagnostics 0 error + T0 adapter/device limits/features 全页 | `https://raw.githubusercontent.com/feng3d-labs/feng3d/849502fc3fbe2c3d32c2726c88a5b34fbcc549c0/1054/1054-06-t5-t6-diagnostics-adapter.png` |
 
 ## 5. 对 `@feng3d/webgpu` 的最小改动点
 
