@@ -1,0 +1,29 @@
+﻿#1058 本地门禁与 demo 复跑结果摘要（2026-12-17，feat/virtual-mesh-sprint-report @ 17871d06b，基于 origin/master 64350f8d2）
+环境：Windows 10 Pro 19045 / i7-10700F / 48 GB / NVIDIA RTX 3070（adapter nvidia/ampere，driver 560.94）/ Chrome 159.0.8154.60 headless / 1440x840 DPR=1 / 非软件渲染 / Node 22.24.0 / npm 10.9.9
+
+命令：node scripts/check-docs-links.mjs
+结果：通过（96 个文件、708 条相对链接、坏链 0 条）
+
+命令：npm run types:packages
+结果：通过（25 个包的 types 全部成功 + webgpu-examples + feng3d-examples tsc 0 error）
+
+命令：npm run lint:ci
+结果：通过（prelint:ci 全通过 + eslint 0 error / 0 warning；本机沙箱将 TEMP/TMP 指向工作区临时目录后 exit 0）
+
+命令：node scripts/check-license-compliance.mjs
+结果：通过（99 项判据、失败 0 项；既有 #1057 门禁，本任务未新增许可检查）
+
+命令：node scripts/check-doc-refs-in-code.mjs
+结果：通过（本地 2714 个文件、212 处引用全部可解析；本地计数含临时目录，非 CI 权威口径）
+
+命令：npx vitest run packages/virtual-mesh
+结果：3 files / 15 tests passed（可选，不阻塞 M1 验收；完整单测与边缘覆盖留 M2 #1065）
+
+Demo 复跑（VirtualMeshMetricsDemo，Playwright + Chrome 159 headless）：
+资产 /virtual-mesh/citadel_1024.vgm · 154,191,370 B · sha256 a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746
+源三角形 12,582,912 / 簇 226,443 / maxLodLevel 15（16 LOD）/ 页 11,708
+GPU 统计（视角 A）：选中簇 21,106 / 绘制三角形 2,209,710 / 剔除率 90.68% / 4 桶 [1155,844,11879,7228]
+CPU 参考校验：PASS（missing=0 / extra=0 / bucketCountMismatch=0 / parentChildConflicts=0）
+回退检查（?no-webgpu=1）：bannerVisible=true；console error 0 / page error 0
+console：0 error / 0 page error / 2 warning（powerPreference is ignored on Windows）
+截图：1058-04..1058-09（均 1440x840；像素统计见 1058-demo-rerun.json）

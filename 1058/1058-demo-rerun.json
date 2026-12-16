@@ -1,0 +1,1025 @@
+{
+  "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshMetricsDemo.html",
+  "startedAt": "2026-12-16T16:30:33.044Z",
+  "console": [
+    {
+      "type": "debug",
+      "text": "[vite] connecting..."
+    },
+    {
+      "type": "log",
+      "text": "=== 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}"
+    },
+    {
+      "type": "debug",
+      "text": "[vite] connected."
+    },
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    }
+  ],
+  "pageErrors": [],
+  "requestFailures": [],
+  "screenshots": [
+    {
+      "file": "1058-04-demo-overview-hud.png",
+      "meta": "最终 demo 复跑：VirtualMeshMetricsDemo 视角 A 全貌 + HUD + 诊断面板（0 error）",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundPixels": 268906,
+      "nonBackgroundRatio": 22.23,
+      "nonBlackPixels": 269302
+    },
+    {
+      "file": "1058-06-demo-view-b.png",
+      "meta": "最终 demo 复跑：固定视角 B（近景细簇）+ HUD",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundPixels": 1024725,
+      "nonBackgroundRatio": 84.72,
+      "nonBlackPixels": 1162867
+    },
+    {
+      "file": "1058-07-demo-view-c.png",
+      "meta": "最终 demo 复跑：固定视角 C（远景粗簇）+ HUD",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundPixels": 134808,
+      "nonBackgroundRatio": 11.14,
+      "nonBlackPixels": 134808
+    },
+    {
+      "file": "1058-05-demo-view-a.png",
+      "meta": "最终 demo 复跑：固定视角 A 全貌 + HUD",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundPixels": 268997,
+      "nonBackgroundRatio": 22.24,
+      "nonBlackPixels": 269393
+    },
+    {
+      "file": "1058-08-demo-static-view-a.png",
+      "meta": "最终 demo 复跑：同模型同视角静态网格基线（ForwardRenderer）模式 + HUD",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundPixels": 269027,
+      "nonBackgroundRatio": 22.24,
+      "nonBlackPixels": 269431
+    },
+    {
+      "file": "1058-09-demo-fallback-nowebgpu.png",
+      "meta": "回退检查：?no-webgpu=1 明确提示面板（0 error）",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundPixels": 12471,
+      "nonBackgroundRatio": 1.03,
+      "nonBlackPixels": 12473
+    }
+  ],
+  "browserVersion": "159.0.8154.60",
+  "fallback": false,
+  "info": {
+    "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+    "loadStats": {
+      "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+      "assetBytes": 154191370,
+      "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+      "fetchMs": 553.3000000007451,
+      "parseMs": 24.699999999254942,
+      "decodeMs": 4952.9000000003725,
+      "unpackMs": 1247.699999999255,
+      "baselineMs": 469,
+      "hashMs": 347.5,
+      "sourceTriangles": 12582912,
+      "sourceVertices": 6291458,
+      "dagTriangles": 25139295,
+      "pageSizeBytes": 16384,
+      "totalClusters": 226443,
+      "totalPages": 11708,
+      "totalGroups": 25551,
+      "maxLodLevel": 15,
+      "totalVertices": 17871347,
+      "totalTriangles": 25139295,
+      "totalIndexWords": 37735971,
+      "totalDecodedBytes": 158435580,
+      "aabbMin": [
+        -3.6041905879974365,
+        -2.0649869441986084,
+        -3.9354496002197266
+      ],
+      "aabbMax": [
+        3.767916202545166,
+        5.696436882019043,
+        3.9018146991729736
+      ],
+      "decodedAabbMin": [
+        -3.5965408406138004,
+        -2.0569332172194947,
+        -3.9297090662069274
+      ],
+      "decodedAabbMax": [
+        3.7629661275842343,
+        5.688383393458508,
+        3.900379327251194
+      ],
+      "bucketBases": [
+        0,
+        17704,
+        22732,
+        77924
+      ],
+      "bucketCaps": [
+        17704,
+        5028,
+        55192,
+        148519
+      ],
+      "baselineVertexCount": 8344663,
+      "baselineTriangleCount": 12582912
+    },
+    "adapterInfo": "nvidia / ampere /  / ",
+    "adapterFeatures": [
+      "depth32float-stencil8",
+      "rg11b10ufloat-renderable",
+      "texture-formats-tier1",
+      "bgra8unorm-storage",
+      "chromium-experimental-multi-draw-indirect",
+      "texture-compression-bc",
+      "dual-source-blending",
+      "core-features-and-limits",
+      "chromium-experimental-sampling-resource-table",
+      "chromium-experimental-timestamp-query-inside-passes",
+      "float32-filterable",
+      "indirect-first-instance",
+      "float32-blendable",
+      "depth-clip-control",
+      "texture-compression-bc-sliced-3d",
+      "clip-distances",
+      "shader-f16",
+      "timestamp-query",
+      "texture-formats-tier2",
+      "primitive-index",
+      "texture-component-swizzle",
+      "subgroups"
+    ],
+    "deviceFeatures": [
+      "core-features-and-limits",
+      "bgra8unorm-storage",
+      "timestamp-query"
+    ],
+    "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+    "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+    "canvas": {
+      "width": 1440,
+      "height": 840,
+      "clientWidth": 1440,
+      "clientHeight": 840,
+      "dpr": 1
+    },
+    "hasTimestampQuery": true,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "hardwareConcurrency": 16,
+    "deviceMemoryGb": 32,
+    "viewport": {
+      "width": 1440,
+      "height": 840,
+      "dpr": 1
+    },
+    "screen": {
+      "width": 1440,
+      "height": 840
+    },
+    "loadInfo": {
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+        "assetBytes": 154191370,
+        "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "fetchMs": 553.3000000007451,
+        "parseMs": 24.699999999254942,
+        "decodeMs": 4952.9000000003725,
+        "unpackMs": 1247.699999999255,
+        "baselineMs": 469,
+        "hashMs": 347.5,
+        "sourceTriangles": 12582912,
+        "sourceVertices": 6291458,
+        "dagTriangles": 25139295,
+        "pageSizeBytes": 16384,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "totalIndexWords": 37735971,
+        "totalDecodedBytes": 158435580,
+        "aabbMin": [
+          -3.6041905879974365,
+          -2.0649869441986084,
+          -3.9354496002197266
+        ],
+        "aabbMax": [
+          3.767916202545166,
+          5.696436882019043,
+          3.9018146991729736
+        ],
+        "decodedAabbMin": [
+          -3.5965408406138004,
+          -2.0569332172194947,
+          -3.9297090662069274
+        ],
+        "decodedAabbMax": [
+          3.7629661275842343,
+          5.688383393458508,
+          3.900379327251194
+        ],
+        "bucketBases": [
+          0,
+          17704,
+          22732,
+          77924
+        ],
+        "bucketCaps": [
+          17704,
+          5028,
+          55192,
+          148519
+        ],
+        "baselineVertexCount": 8344663,
+        "baselineTriangleCount": 12582912
+      },
+      "uploadSubmitMs": 269.9,
+      "runtimeCreateMs": 7605.3,
+      "initToFirstFrameMs": 8324.7,
+      "pipelineTotalMs": 7865,
+      "cacheHint": "full body transferred（network）",
+      "assetCache": {
+        "enabled": false,
+        "hit": false,
+        "cacheName": "feng3d-virtual-mesh-assets-1056",
+        "cacheReadMs": 0,
+        "putMs": 0,
+        "error": ""
+      },
+      "resourceTiming": {
+        "duration": 466.8,
+        "transferSize": 154191670,
+        "encodedBodySize": 154191370,
+        "decodedBodySize": 154191370,
+        "nextHopProtocol": "http/1.1",
+        "deliveryType": "",
+        "fetchStart": 892.2,
+        "responseEnd": 1359
+      },
+      "navigation": {
+        "domContentLoadedMs": 647.3,
+        "loadEventMs": 647.6,
+        "transferSize": 5701
+      }
+    },
+    "memory": {
+      "stats": {
+        "geometryBytes": {
+          "vertexPos": 285941552,
+          "vertexNormal": 71485388,
+          "indices": 150943884,
+          "clusters": 18115440,
+          "selectedClusters": 905772,
+          "countersIndirectStats": 464,
+          "total": 527392500
+        },
+        "baselineBytes": 484781464,
+        "pagePoolCapacityBytes": 191823872,
+        "pagePoolDecodedBytes": 158435580,
+        "assetBytes": 154191370,
+        "bytesPerSourceTriangle": 12.254029115041098,
+        "textureMemory": 9676800,
+        "textureCount": 2,
+        "deviceBufferMemory": 527393636,
+        "deviceTotalMemory": 537070436,
+        "bufferCount": 11
+      },
+      "pagePool": {
+        "pageCount": 11708,
+        "pageSizeBytes": 16384,
+        "capacityBytes": 191823872,
+        "capacityMiB": 182.94,
+        "decodedBytes": 158435580,
+        "decodedMiB": 151.1
+      },
+      "geometryBytes": {
+        "vertexPos": 285941552,
+        "vertexNormal": 71485388,
+        "indices": 150943884,
+        "clusters": 18115440,
+        "selectedClusters": 905772,
+        "countersIndirectStats": 464,
+        "total": 527392500
+      },
+      "geometryTotalMiB": 502.96,
+      "staticBaselineBytes": 484781464,
+      "asset": {
+        "bytes": 154191370,
+        "MiB": 147.05,
+        "bytesPerSourceTriangle": 12.254,
+        "sourceTriangles": 12582912,
+        "sourceVertices": 6291458,
+        "dagTriangles": 25139295,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15
+      },
+      "gpubuffer": {
+        "bufferMemoryBytes": 527393636,
+        "bufferMemoryMiB": 502.96,
+        "bufferCount": 11,
+        "textureMemoryBytes": 9676800,
+        "textureMemoryMiB": 9.23,
+        "textureCount": 2,
+        "deviceTotalBytes": 537070436,
+        "deviceTotalMiB": 512.19
+      }
+    },
+    "diagnostics": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "adapterInfo": "nvidia / ampere /  / ",
+      "adapterFeatures": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "chromium-experimental-multi-draw-indirect",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "chromium-experimental-sampling-resource-table",
+        "chromium-experimental-timestamp-query-inside-passes",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "clip-distances",
+        "shader-f16",
+        "timestamp-query",
+        "texture-formats-tier2",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "deviceFeatures": [
+        "core-features-and-limits",
+        "bgra8unorm-storage",
+        "timestamp-query"
+      ],
+      "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+      "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+      "singleDevice": true,
+      "submitEntry": "webgpu.submit(viewLogic.submit)"
+    }
+  },
+  "hud": {
+    "renderedFrames": 1,
+    "skippedStaticFrames": 27,
+    "rafFrames": 28,
+    "submitCount": 1,
+    "lastSubmitVersion": 3,
+    "lastGpuMs": 1.808384,
+    "gpuTimeSamples": 1,
+    "rolling": {
+      "rafMs": {
+        "p50": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "count": 0
+      },
+      "cpuFrameMs": {
+        "p50": 273.9,
+        "p95": 273.9,
+        "mean": 273.9,
+        "min": 273.9,
+        "max": 273.9,
+        "count": 1
+      },
+      "renderCpuMs": {
+        "p50": 273.7,
+        "p95": 273.7,
+        "mean": 273.7,
+        "min": 273.7,
+        "max": 273.7,
+        "count": 1
+      },
+      "submitMs": {
+        "p50": 269.9,
+        "p95": 269.9,
+        "mean": 269.9,
+        "min": 269.9,
+        "max": 269.9,
+        "count": 1
+      },
+      "gpuMs": {
+        "p50": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0,
+        "count": 0
+      }
+    },
+    "orbit": {
+      "theta": 0.65,
+      "phi": 1.18,
+      "radius": 14,
+      "target": [
+        0.08186280727386475,
+        1.8157249689102173,
+        -0.016817450523376465
+      ]
+    },
+    "view": "A",
+    "camera": {
+      "view": "A",
+      "bookmark": {
+        "id": "A",
+        "label": "A 全貌（默认）",
+        "description": "默认视角（模型全貌）",
+        "theta": 0.65,
+        "phi": 1.18,
+        "radiusRadii": 1
+      },
+      "theta": 0.65,
+      "phi": 1.18,
+      "radius": 14,
+      "target": [
+        0.08186280727386475,
+        1.8157249689102173,
+        -0.016817450523376465
+      ],
+      "position": {
+        "x": 7.9156886584698505,
+        "y": 7.148672510046564,
+        "z": 10.288076680743636
+      },
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "aspect": 1.7142857142857142,
+      "modelScale": 1,
+      "canvas": {
+        "width": 1440,
+        "height": 840,
+        "clientWidth": 1440,
+        "clientHeight": 840,
+        "dpr": 1
+      }
+    },
+    "loadInfo": {
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_1024.vgm",
+        "assetBytes": 154191370,
+        "assetSha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "fetchMs": 553.3000000007451,
+        "parseMs": 24.699999999254942,
+        "decodeMs": 4952.9000000003725,
+        "unpackMs": 1247.699999999255,
+        "baselineMs": 469,
+        "hashMs": 347.5,
+        "sourceTriangles": 12582912,
+        "sourceVertices": 6291458,
+        "dagTriangles": 25139295,
+        "pageSizeBytes": 16384,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15,
+        "totalVertices": 17871347,
+        "totalTriangles": 25139295,
+        "totalIndexWords": 37735971,
+        "totalDecodedBytes": 158435580,
+        "aabbMin": [
+          -3.6041905879974365,
+          -2.0649869441986084,
+          -3.9354496002197266
+        ],
+        "aabbMax": [
+          3.767916202545166,
+          5.696436882019043,
+          3.9018146991729736
+        ],
+        "decodedAabbMin": [
+          -3.5965408406138004,
+          -2.0569332172194947,
+          -3.9297090662069274
+        ],
+        "decodedAabbMax": [
+          3.7629661275842343,
+          5.688383393458508,
+          3.900379327251194
+        ],
+        "bucketBases": [
+          0,
+          17704,
+          22732,
+          77924
+        ],
+        "bucketCaps": [
+          17704,
+          5028,
+          55192,
+          148519
+        ],
+        "baselineVertexCount": 8344663,
+        "baselineTriangleCount": 12582912
+      },
+      "uploadSubmitMs": 269.9,
+      "runtimeCreateMs": 7605.3,
+      "initToFirstFrameMs": 8324.7,
+      "pipelineTotalMs": 7865,
+      "cacheHint": "full body transferred（network）",
+      "assetCache": {
+        "enabled": false,
+        "hit": false,
+        "cacheName": "feng3d-virtual-mesh-assets-1056",
+        "cacheReadMs": 0,
+        "putMs": 0,
+        "error": ""
+      },
+      "resourceTiming": {
+        "duration": 466.8,
+        "transferSize": 154191670,
+        "encodedBodySize": 154191370,
+        "decodedBodySize": 154191370,
+        "nextHopProtocol": "http/1.1",
+        "deliveryType": "",
+        "fetchStart": 892.2,
+        "responseEnd": 1359
+      },
+      "navigation": {
+        "domContentLoadedMs": 647.3,
+        "loadEventMs": 647.6,
+        "transferSize": 5701
+      }
+    },
+    "memory": {
+      "stats": {
+        "geometryBytes": {
+          "vertexPos": 285941552,
+          "vertexNormal": 71485388,
+          "indices": 150943884,
+          "clusters": 18115440,
+          "selectedClusters": 905772,
+          "countersIndirectStats": 464,
+          "total": 527392500
+        },
+        "baselineBytes": 484781464,
+        "pagePoolCapacityBytes": 191823872,
+        "pagePoolDecodedBytes": 158435580,
+        "assetBytes": 154191370,
+        "bytesPerSourceTriangle": 12.254029115041098,
+        "textureMemory": 9676800,
+        "textureCount": 2,
+        "deviceBufferMemory": 527393636,
+        "deviceTotalMemory": 537070436,
+        "bufferCount": 11
+      },
+      "pagePool": {
+        "pageCount": 11708,
+        "pageSizeBytes": 16384,
+        "capacityBytes": 191823872,
+        "capacityMiB": 182.94,
+        "decodedBytes": 158435580,
+        "decodedMiB": 151.1
+      },
+      "geometryBytes": {
+        "vertexPos": 285941552,
+        "vertexNormal": 71485388,
+        "indices": 150943884,
+        "clusters": 18115440,
+        "selectedClusters": 905772,
+        "countersIndirectStats": 464,
+        "total": 527392500
+      },
+      "geometryTotalMiB": 502.96,
+      "staticBaselineBytes": 484781464,
+      "asset": {
+        "bytes": 154191370,
+        "MiB": 147.05,
+        "bytesPerSourceTriangle": 12.254,
+        "sourceTriangles": 12582912,
+        "sourceVertices": 6291458,
+        "dagTriangles": 25139295,
+        "totalClusters": 226443,
+        "totalPages": 11708,
+        "totalGroups": 25551,
+        "maxLodLevel": 15
+      },
+      "gpubuffer": {
+        "bufferMemoryBytes": 527393636,
+        "bufferMemoryMiB": 502.96,
+        "bufferCount": 11,
+        "textureMemoryBytes": 9676800,
+        "textureMemoryMiB": 9.23,
+        "textureCount": 2,
+        "deviceTotalBytes": 537070436,
+        "deviceTotalMiB": 512.19
+      }
+    },
+    "gpuStats": {
+      "bucketCounts": [
+        1155,
+        844,
+        11879,
+        7228
+      ],
+      "selectedClusters": 21106,
+      "selectedClustersSum": 21106,
+      "visibleTriangles": 2209710,
+      "frustumCulled": 0,
+      "backfaceCulled": 1161,
+      "parentGateCulled": 181570,
+      "ownFinerCulled": 22606,
+      "lodHistogram": [
+        0,
+        1237,
+        12119,
+        7747,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "indirectArgs": [
+        144,
+        1155,
+        0,
+        0,
+        0,
+        252,
+        844,
+        0,
+        512,
+        0,
+        336,
+        11879,
+        0,
+        1024,
+        0,
+        384,
+        7228,
+        0,
+        1536,
+        0
+      ],
+      "cullRate": 0.9067933210565131
+    },
+    "lastSample": null,
+    "verification": null,
+    "diagnostics": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "adapterInfo": "nvidia / ampere /  / ",
+      "adapterFeatures": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "chromium-experimental-multi-draw-indirect",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "chromium-experimental-sampling-resource-table",
+        "chromium-experimental-timestamp-query-inside-passes",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "clip-distances",
+        "shader-f16",
+        "timestamp-query",
+        "texture-formats-tier2",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "deviceFeatures": [
+        "core-features-and-limits",
+        "bgra8unorm-storage",
+        "timestamp-query"
+      ],
+      "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+      "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+      "singleDevice": true,
+      "submitEntry": "webgpu.submit(viewLogic.submit)"
+    }
+  },
+  "gpuStatsA": {
+    "bucketCounts": [
+      1155,
+      844,
+      11879,
+      7228
+    ],
+    "selectedClusters": 21106,
+    "selectedClustersSum": 21106,
+    "visibleTriangles": 2209710,
+    "frustumCulled": 0,
+    "backfaceCulled": 1161,
+    "parentGateCulled": 181570,
+    "ownFinerCulled": 22606,
+    "lodHistogram": [
+      0,
+      1237,
+      12119,
+      7747,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "indirectArgs": [
+      144,
+      1155,
+      0,
+      0,
+      0,
+      252,
+      844,
+      0,
+      512,
+      0,
+      336,
+      11879,
+      0,
+      1024,
+      0,
+      384,
+      7228,
+      0,
+      1536,
+      0
+    ],
+    "cullRate": 0.9067933210565131
+  },
+  "verifyA": {
+    "pass": true,
+    "gpuSelected": 21106,
+    "cpuSelected": 21106,
+    "missing": 0,
+    "extra": 0,
+    "bucketCountMismatch": 0,
+    "parentChildConflicts": 0,
+    "conflictSamples": [],
+    "selectedGroupCount": 2530,
+    "cpu": {
+      "bucketCounts": [
+        1155,
+        844,
+        11879,
+        7228
+      ],
+      "selectedClusters": 21106,
+      "visibleTriangles": 2209710,
+      "frustumCulled": 0,
+      "backfaceCulled": 1161,
+      "parentGateCulled": 181570,
+      "ownFinerCulled": 22606,
+      "lodHistogram": [
+        0,
+        1237,
+        12119,
+        7747,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "gpu": {
+      "bucketCounts": [
+        1155,
+        844,
+        11879,
+        7228
+      ],
+      "selectedClusters": 21106,
+      "selectedClustersSum": 21106,
+      "visibleTriangles": 2209710,
+      "frustumCulled": 0,
+      "backfaceCulled": 1161,
+      "parentGateCulled": 181570,
+      "ownFinerCulled": 22606,
+      "lodHistogram": [
+        0,
+        1237,
+        12119,
+        7747,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "indirectArgs": [
+        144,
+        1155,
+        0,
+        0,
+        0,
+        252,
+        844,
+        0,
+        512,
+        0,
+        336,
+        11879,
+        0,
+        1024,
+        0,
+        384,
+        7228,
+        0,
+        1536,
+        0
+      ],
+      "cullRate": 0.9067933210565131
+    },
+    "gpuIndirectBucketCounts": [
+      1155,
+      844,
+      11879,
+      7228
+    ]
+  },
+  "gpuStatsB": {
+    "bucketCounts": [
+      748,
+      443,
+      6129,
+      7308
+    ],
+    "selectedClusters": 14628,
+    "selectedClustersSum": 14628,
+    "visibleTriangles": 1596747,
+    "frustumCulled": 34435,
+    "backfaceCulled": 3889,
+    "parentGateCulled": 118428,
+    "ownFinerCulled": 55063,
+    "lodHistogram": [
+      1711,
+      9219,
+      3698,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "indirectArgs": [
+      144,
+      748,
+      0,
+      0,
+      0,
+      252,
+      443,
+      0,
+      512,
+      0,
+      336,
+      6129,
+      0,
+      1024,
+      0,
+      384,
+      7308,
+      0,
+      1536,
+      0
+    ],
+    "cullRate": 0.9354009618314543
+  },
+  "gpuStatsC": {
+    "bucketCounts": [
+      655,
+      463,
+      5203,
+      3071
+    ],
+    "selectedClusters": 9392,
+    "selectedClustersSum": 9392,
+    "visibleTriangles": 965639,
+    "frustumCulled": 0,
+    "backfaceCulled": 361,
+    "parentGateCulled": 206864,
+    "ownFinerCulled": 9826,
+    "lodHistogram": [
+      0,
+      0,
+      168,
+      5322,
+      3211,
+      691,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "indirectArgs": [
+      144,
+      655,
+      0,
+      0,
+      0,
+      252,
+      463,
+      0,
+      512,
+      0,
+      336,
+      5203,
+      0,
+      1024,
+      0,
+      384,
+      3071,
+      0,
+      1536,
+      0
+    ],
+    "cullRate": 0.9585237786109528
+  },
+  "fallbackNoWebgpu": {
+    "bannerVisible": true,
+    "bannerText": "WebGPU 不可用（已给出明确提示，未白屏崩溃）\nURL 参数 no-webgpu=1（模拟 WebGPU 不可用）\n\n虚拟几何示例页需要支持 WebGPU 的桌面 Chrome/Edge（WebGPU 1.0 Core + bgra8unorm-storage）。\n请使用 Chrome/Edge 113+（本验收环境：Chrome 159 headless），或检查 chrome://gpu。",
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  "finishedAt": "2026-12-16T16:30:48.850Z",
+  "consoleErrors": [],
+  "consoleWarnings": [
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    },
+    {
+      "type": "warning",
+      "text": "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    }
+  ]
+}

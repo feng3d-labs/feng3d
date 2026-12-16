@@ -1,0 +1,5 @@
+[debug] [vite] connecting...
+[log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[debug] [vite] connected.
+[warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
