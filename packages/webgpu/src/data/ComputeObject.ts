@@ -1,5 +1,6 @@
 import { BindingResources } from './BindingResources';
 import { ComputePipeline } from './ComputePipeline';
+import { DispatchIndirect } from './DispatchIndirect';
 import { Workgroups } from './Workgroups';
 
 /**
@@ -29,4 +30,13 @@ export interface ComputeObject
      * 分配的工作组。
      */
     readonly workgroups?: Workgroups;
+
+    /**
+     * {@link GPUComputePassEncoder.dispatchWorkgroupsIndirect}
+     *
+     * 从间接缓冲区读取工作组数量。
+     *
+     * 提供本字段时优先使用间接分发，忽略 {@link workgroups}。
+     */
+    readonly workgroupsIndirect?: DispatchIndirect;
 }

@@ -1,4 +1,5 @@
 import { WGPUBindGroup } from '../caches/WGPUBindGroup';
+import { WGPUBuffer } from '../caches/WGPUBuffer';
 import { WGPUComputePipeline } from '../caches/WGPUComputePipeline';
 import { WGPUPipelineLayout } from '../caches/WGPUPipelineLayout';
 import { ComputeObject } from '../data/ComputeObject';
@@ -30,12 +31,24 @@ export function runComputeObject(computeObject: ComputeObject, device: GPUDevice
         commandEncoder.setBindGroup(group, wgpuBindGroup.gpuBindGroup);
     });
 
+    // 间接分发优先：参数由 GPU 侧（通常是前一个 compute pass）写入间接缓冲区
+    const workgroupsIndirect = computeObject.workgroupsIndirect;
+
+    if (workgroupsIndirect)
+    {
+        const gpuBuffer = WGPUBuffer.getInstance(device, workgroupsIndirect.buffer).gpuBuffer;
+
+        commandEncoder.dispatchWorkgroupsIndirect(gpuBuffer, workgroupsIndirect.offset ?? 0);
+
+        return;
+    }
+
     // workgroups 在数据接口中是可选的，但本函数是提交路径：缺失时无法推断分发规模
     const workgroups = computeObject.workgroups;
 
     if (!workgroups)
     {
-        throw new Error('runComputeObject: ComputeObject 缺少 workgroups，无法确定 dispatchWorkgroups 的工作组数量');
+        throw new Error('runComputeObject: ComputeObject 缺少 workgroups（或 workgroupsIndirect），无法确定 dispatchWorkgroups 的工作组数量');
     }
 
     commandEncoder.dispatchWorkgroups(workgroups.workgroupCountX, workgroups.workgroupCountY, workgroups.workgroupCountZ);
