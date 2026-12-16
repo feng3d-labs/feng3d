@@ -56,6 +56,10 @@
             <button data-debug="wireframe">线框</button>
             <button data-debug="normal">法线</button>
             <button data-debug="cavity">腔体</button>
+            <button data-debug="occlusion">遮挡剔除</button>
+            <button data-debug="hiz">Hi-Z</button>
+            <button data-debug="visbuffer">VisBuffer</button>
+            <button data-debug="tiles">8×8 Tile</button>
         </div>
         <div class="row">
             <span class="dim">尺度：</span>
@@ -70,10 +74,14 @@
             <label>误差阈值 τ <input type="range" id="threshold" min="0.25" max="8" step="0.25" value="1"> <span id="threshold-val">1.00 px</span></label>
             <label><input type="checkbox" id="frustum-cull" checked> 视锥剔除</label>
             <label><input type="checkbox" id="backface-cull" checked> 法线锥背面剔除</label>
+            <label><input type="checkbox" id="occlusion-cull" checked> Hi-Z 两阶段遮挡剔除</label>
+            <label><input type="checkbox" id="vis-buffer" checked> Visibility Buffer/延迟解析</label>
         </div>
         <div class="row">
             <button id="btn-stats">回读 GPU 统计</button>
-            <button id="btn-verify">CPU 参考校验（含父子互斥）</button>
+            <button id="btn-verify">CPU 参考校验（含父子互斥/两阶段遮挡）</button>
+            <button id="btn-verify-vis">VisBuffer/Tile/解析校验</button>
+            <button id="btn-mobile">移动端兼容评估</button>
             <button id="btn-static-test">静止 60 rAF 提交测试</button>
         </div>
     </div>

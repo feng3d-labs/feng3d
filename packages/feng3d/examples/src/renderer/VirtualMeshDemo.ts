@@ -31,6 +31,9 @@ import {
     type VirtualMeshRuntime,
     type VirtualMeshScene,
     type VirtualMeshCpuVerification,
+    type VirtualMeshVisibilityVerification,
+    type VirtualMeshHizConsistencyVerification,
+    type MobileCompatReport,
 } from '@feng3d/virtual-mesh';
 import {
     logic,
@@ -118,6 +121,9 @@ const params = new URLSearchParams(location.search);
 const assetUrl = params.get('asset') ?? '/virtual-mesh/citadel_1024.vgm';
 const initialThreshold = Number(params.get('threshold') ?? '1.0');
 const simulateNoWebGpu = params.get('no-webgpu') === '1';
+const initialOcclusion = params.get('occlusion') !== '0';
+const initialVisibilityBuffer = params.get('vis') !== '0';
+const initialMaterialCount = Math.max(1, Number(params.get('materials') ?? '1'));
 
 const canvas = byId<HTMLCanvasElement>('webgpu');
 
@@ -163,6 +169,10 @@ let staticTestResult: {
 } | null = null;
 let lastVerification: VirtualMeshCpuVerification | null = null;
 let lastVerificationError = '';
+let lastVisVerification: VirtualMeshVisibilityVerification | null = null;
+let lastVisVerificationError = '';
+let lastHizVerification: VirtualMeshHizConsistencyVerification | null = null;
+let lastMobileReport: MobileCompatReport | null = null;
 let adapterInfoText = 'N/A';
 let adapterFeatures: string[] = [];
 let deviceFeatures: string[] = [];
@@ -229,6 +239,58 @@ function setDebugMode(mode: VirtualMeshDebugMode): void
     syncActiveButtons();
 }
 
+/** Hi-Z 一致性校验：回读 prev/cur 金字塔，检查 CPU 重建与 GPU 回读的最大深度一致（当前用 GPU 回读值与更新状态）。 */
+async function verifyHizConsistency(): Promise<VirtualMeshHizConsistencyVerification>
+{
+    if (!vmRuntime) throw new Error('runtime 未就绪');
+    const prev = await vmRuntime.readHizPyramid('prev');
+    const cur = await vmRuntime.readHizPyramid('cur');
+    let prevMax = 0;
+    let curMax = 0;
+
+    for (const lvl of prev.levels) for (let i = 0; i < lvl.maxDepth.length; i++) if (lvl.maxDepth[i] < 0.999999 && lvl.maxDepth[i] > prevMax) prevMax = lvl.maxDepth[i];
+    for (const lvl of cur.levels) for (let i = 0; i < lvl.maxDepth.length; i++) if (lvl.maxDepth[i] < 0.999999 && lvl.maxDepth[i] > curMax) curMax = lvl.maxDepth[i];
+    const monotone = (pyramid: typeof prev) =>
+    {
+        for (let m = 1; m < pyramid.levels.length; m++)
+        {
+            const child = pyramid.levels[m - 1];
+            const parent = pyramid.levels[m];
+
+            for (let y = 0; y < parent.height; y++)
+            {
+                // ceil 半尺寸：每个父级 texel 覆盖最多 2×2 子级 texel
+                const sy0 = Math.min(child.height - 1, y * 2);
+                const sy1 = Math.min(child.height - 1, sy0 + 1);
+
+                for (let x = 0; x < parent.width; x++)
+                {
+                    const pv = parent.maxDepth[y * parent.width + x];
+                    const sx0 = Math.min(child.width - 1, x * 2);
+                    const sx1 = Math.min(child.width - 1, sx0 + 1);
+
+                    for (let sy = sy0; sy <= sy1; sy++)
+                    {
+                        for (let sx = sx0; sx <= sx1; sx++)
+                        {
+                            if (child.maxDepth[sy * child.width + sx] > pv + 1e-6) return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        return true;
+    };
+    const pass = monotone(prev) && monotone(cur) && prev.levels.length === cur.levels.length;
+
+    return {
+        pass,
+        prevHiz: { maxDepth: prevMax, levels: prev.levels.length, width: prev.width, height: prev.height },
+        curHiz: { maxDepth: curMax, levels: cur.levels.length, width: cur.width, height: cur.height },
+    };
+}
+
 function setScale(scale: number): void
 {
     if (!vmSceneData || !baselineObject || !cameraData) return;
@@ -268,6 +330,20 @@ function setCulling(frustum: boolean, backface: boolean): void
     reactive(vmSceneData as { backfaceCulling: boolean }).backfaceCulling = backface;
     (byId<HTMLInputElement>('frustum-cull')).checked = frustum;
     (byId<HTMLInputElement>('backface-cull')).checked = backface;
+}
+
+function setOcclusion(enabled: boolean): void
+{
+    if (!vmSceneData) return;
+    reactive(vmSceneData as { occlusionCulling: boolean }).occlusionCulling = enabled;
+    (byId<HTMLInputElement>('occlusion-cull')).checked = enabled;
+}
+
+function setVisibilityBuffer(enabled: boolean): void
+{
+    if (!vmSceneData) return;
+    reactive(vmSceneData as { visibilityBuffer: boolean }).visibilityBuffer = enabled;
+    (byId<HTMLInputElement>('vis-buffer')).checked = enabled;
 }
 
 function syncActiveButtons(): void
@@ -425,7 +501,13 @@ async function main(): Promise<void>
 
     try
     {
-        vmSceneData = createVirtualMeshScene({ assetUrl, errorThresholdPx: initialThreshold });
+        vmSceneData = createVirtualMeshScene({
+            assetUrl,
+            errorThresholdPx: initialThreshold,
+            occlusionCulling: initialOcclusion,
+            visibilityBuffer: initialVisibilityBuffer,
+            materialCount: initialMaterialCount,
+        });
         const camObj: Object3D = {
             __type__: 'Object3D',
             name: 'Main Camera',
@@ -705,6 +787,20 @@ function updateHud(now: number): void
         push(`indirect args 4×[iCount,iCountInst,firstIdx,baseVtx,firstInst]: ${argsLine}`);
         push(`剔除分解: 父门 ${fmt(gs.parentGateCulled)} · 自身细分 ${fmt(gs.ownFinerCulled)} · 视锥 ${fmt(gs.frustumCulled)} · 背面 ${fmt(gs.backfaceCulled)}`);
         push(`LOD 分布: ${lodText || '(空)'}`);
+        // #1061 Phase A：Hi-Z 两阶段遮挡剔除 / Visibility Buffer / 8×8 tile / overdraw
+        push(`<span class="sec">遮挡剔除（Hi-Z 两阶段 + 二次补洞）</span> ${gs.occlusion.enabled ? '开' : '关'} · 阶段一剔除 ${fmt(gs.occlusion.phase1Occluded)} · 补洞回选 ${fmt(gs.occlusion.phase2Rescued)} · 最终剔除 ${fmt(gs.occlusion.occlusionCulled)}${gs.occlusion.hizApplied ? '' : ' · 等待第 2 帧 Hi-Z 预热'}`);
+        if (gs.hiz) push(`Hi-Z 金字塔 ${gs.hiz.width}×${gs.hiz.height} / ${gs.hiz.mipCount} mip（上一帧 + 当前帧双缓冲）`);
+        if (gs.visibility)
+        {
+            const v = gs.visibility;
+
+            push(`<span class="sec">Visibility Buffer / 8×8 tile</span> 非空 ${fmt(v.nonEmptyTiles)}（部分 ${fmt(v.partialTiles)} / 全覆盖 ${fmt(v.fullTiles)}） · 空 ${fmt(v.emptyTiles)} · 边界 ${fmt(v.boundaryTiles)} · covered ${fmt(v.coveredPixels)} px · ${v.tilesX}×${v.tilesY} tile（padded ${v.paddedWidth}×${v.paddedHeight}）`);
+            push(`过绘 proxy: vis pass 片元 ${fmt(gs.overdraw.fragmentInvocations)} / 像素 ${fmt(gs.overdraw.pixels)} = ${gs.overdraw.overdrawRatio.toFixed(3)}（/ covered = ${gs.overdraw.overdrawOfCovered.toFixed(3)}）`);
+        }
+        else
+        {
+            push(`<span class="dim">Visibility Buffer 未启用（勾选或 ?vis=1）</span>`);
+        }
     }
     else
     {
@@ -746,7 +842,10 @@ function updateHud(now: number): void
     diag.push(`device limits: ${deviceLimitsText}`);
     diag.push(`device: single (webgpu.device === device) · submit 入口: webgpu.submit(viewLogic.submit)`);
     diag.push(`static submit test: ${staticTestResult ? (staticTestResult.pass ? 'PASS' : 'FAIL') + ` submits ${staticTestResult.submitBefore}→${staticTestResult.submitAfter}, version ${staticTestResult.versionBefore}→${staticTestResult.versionAfter}, skipped +${staticTestResult.skippedAfter - staticTestResult.skippedBefore}` : '未运行'}`);
-    diag.push(`CPU reference: ${lastVerification ? (lastVerification.pass ? 'PASS' : 'FAIL') + ` (gpu=${lastVerification.gpuSelected}, cpu=${lastVerification.cpuSelected}, missing=${lastVerification.missing}, extra=${lastVerification.extra}, parentChildConflicts=${lastVerification.parentChildConflicts})` : lastVerificationError || '未运行'}`);
+    diag.push(`CPU reference: ${lastVerification ? (lastVerification.pass ? 'PASS' : 'FAIL') + ` (gpu=${lastVerification.gpuSelected}, cpu=${lastVerification.cpuSelected}, missing=${lastVerification.missing}, extra=${lastVerification.extra}, parentChildConflicts=${lastVerification.parentChildConflicts}` + (lastVerification.occlusion ? `, 遮挡: 阶段一 ${lastVerification.occlusion.phase1.cpuOccluded}/${lastVerification.occlusion.phase1.gpuOccluded}, 补洞 ${lastVerification.occlusion.phase2.cpuRescued}/${lastVerification.occlusion.phase2.gpuRescued}, 最终剔除 ${lastVerification.occlusion.phase2.cpuOccluded}/${lastVerification.occlusion.phase2.gpuOccluded}` : '') + ')' : lastVerificationError || '未运行'}`);
+    diag.push(`VisBuffer/Tile/解析校验: ${lastVisVerification ? (lastVisVerification.pass ? 'PASS' : 'FAIL') + ` (tile 分类 ${lastVisVerification.classificationMatch ? '一致' : `差异 ${lastVisVerification.tileWordMismatches}`}, tile ${lastVisVerification.nonEmptyTiles}/${lastVisVerification.tilesX * lastVisVerification.tilesY}, 解析像素 ${lastVisVerification.resolved.comparedPixels}, 差异 ${lastVisVerification.resolved.mismatchPixels}, 清零差异 ${lastVisVerification.resolved.zeroMismatchPixels})` : lastVisVerificationError || '未运行'}`);
+    if (lastHizVerification) diag.push(`Hi-Z 一致性: ${lastHizVerification.pass ? 'PASS' : 'FAIL'} (prev max=${lastHizVerification.prevHiz.maxDepth.toFixed(4)}, cur max=${lastHizVerification.curHiz.maxDepth.toFixed(4)}, levels=${lastHizVerification.curHiz.levels})`);
+    if (lastMobileReport) diag.push(`移动端/Android 兼容: ${lastMobileReport.overall.toUpperCase()} (pass=${lastMobileReport.pass}, warn=${lastMobileReport.warn}, fail=${lastMobileReport.fail})`);
     if (consoleErrors.length > 0) diag.push(`last console.error: ${consoleErrors[consoleErrors.length - 1].slice(0, 200)}`);
     if (pageErrors.length > 0) diag.push(`last pageerror: ${pageErrors[pageErrors.length - 1].slice(0, 200)}`);
     if (validationErrors.length > 0) diag.push(`last validation: ${validationErrors[validationErrors.length - 1].slice(0, 200)}`);
@@ -793,6 +892,32 @@ byId<HTMLInputElement>('frustum-cull').addEventListener('change', (ev) =>
 byId<HTMLInputElement>('backface-cull').addEventListener('change', (ev) =>
 {
     setCulling(byId<HTMLInputElement>('frustum-cull').checked, (ev.target as HTMLInputElement).checked);
+});
+byId<HTMLInputElement>('occlusion-cull').addEventListener('change', (ev) =>
+{
+    setOcclusion((ev.target as HTMLInputElement).checked);
+});
+byId<HTMLInputElement>('vis-buffer').addEventListener('change', (ev) =>
+{
+    setVisibilityBuffer((ev.target as HTMLInputElement).checked);
+});
+byId('btn-verify-vis').addEventListener('click', async () =>
+{
+    if (!vmRuntime) return;
+    try
+    {
+        lastVisVerification = await vmRuntime.verifyVisibilityReference();
+        lastHizVerification = await verifyHizConsistency();
+        lastVisVerificationError = '';
+    }
+    catch (e) { lastVisVerificationError = String(e); }
+    updateHud(performance.now() + 1000);
+});
+byId('btn-mobile').addEventListener('click', () =>
+{
+    if (!vmRuntime) return;
+    lastMobileReport = vmRuntime.getMobileCompatReport();
+    updateHud(performance.now() + 1000);
 });
 byId<HTMLInputElement>('auto-rotate').addEventListener('change', (ev) =>
 {
@@ -951,6 +1076,40 @@ const api = {
     setMode: (mode: 'virtual' | 'static') => setMode(mode),
     setThreshold: (px: number) => setThreshold(px),
     setCulling: (frustum: boolean, backface: boolean) => setCulling(frustum, backface),
+    setOcclusion: (enabled: boolean) => setOcclusion(enabled),
+    setVisibilityBuffer: (enabled: boolean) => setVisibilityBuffer(enabled),
+    requestRender: () =>
+    {
+        if (!vmSceneData) return;
+        reactive(vmSceneData as { revision: number }).revision = (vmSceneData.revision ?? 0) + 1;
+    },
+    verifyVisibilityReference: async () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+        lastVisVerification = await vmRuntime.verifyVisibilityReference();
+        lastHizVerification = await verifyHizConsistency();
+        lastVisVerificationError = '';
+        updateHud(performance.now() + 1000);
+
+        return lastVisVerification;
+    },
+    verifyHizConsistency: async () =>
+    {
+        lastHizVerification = await verifyHizConsistency();
+        updateHud(performance.now() + 1000);
+
+        return lastHizVerification;
+    },
+    getMobileCompatReport: () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+        lastMobileReport = vmRuntime.getMobileCompatReport();
+        updateHud(performance.now() + 1000);
+
+        return lastMobileReport;
+    },
+    getLastVisVerification: () => lastVisVerification,
+    getLastHizVerification: () => lastHizVerification,
     setAutoRotate: (on: boolean) =>
     {
         autoRotate = on;
@@ -1030,6 +1189,9 @@ const api = {
 };
 
 (window as unknown as { __vm: typeof api }).__vm = api;
+// 初始开关状态与 URL 参数一致（避免仅 UI 显示错误）
+(byId<HTMLInputElement>('occlusion-cull')).checked = initialOcclusion;
+(byId<HTMLInputElement>('vis-buffer')).checked = initialVisibilityBuffer;
 
 // 暴露 mutation count 以便静止提交测试（不影响任何运行时行为）
 (window as unknown as { __vmMutation: () => number }).__vmMutation = getMutationCount;
