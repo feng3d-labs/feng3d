@@ -2,8 +2,7 @@ import { getBuildParam } from '../core/buildShader';
 import { ShaderValue } from '../core/IElement';
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentIfStatement } from '../core/ifStack';
-import { getCurrentForStatement } from '../core/forStack';
+import { appendStatement } from '../core/blockStack';
 
 /**
  * 带标记的语句（用于在语句上附加元数据）
@@ -44,18 +43,13 @@ export function return_<T extends ShaderValue>(expr?: T): void
     // 无返回值：生成裸 "return;"（compute 的越界提前返回就是这种）
     if (expr === undefined)
     {
-        const currentFor = getCurrentForStatement();
-        const currentIf = getCurrentIfStatement();
         const bareReturn = {
             toGLSL: () => 'return;',
             toWGSL: () => 'return;',
         };
 
-        // 必须挂到"当前最近的语句容器"，否则在 if / for 里写 return_() 会被提到外层
-        // （探针发现：if 变成空体、return 跑到了外面）
-        if (currentFor) currentFor.addStatement(bareReturn);
-        else if (currentIf) currentIf.addStatement(bareReturn);
-        else if (currentFunc) currentFunc.statements.push(bareReturn);
+        // 挂到当前最近的语句容器（统一块栈顶 → 函数体）
+        appendStatement(bareReturn);
 
         return;
     }
@@ -122,23 +116,8 @@ export function return_<T extends ShaderValue>(expr?: T): void
         // 标记这是一个 return 语句，用于 fragment.ts 检查
         stmt._isReturn = true;
 
-        // 检查是否在语句容器中（switch / while 也走 forStack）
-        const currentForStatement = getCurrentForStatement();
-        const currentIfStatement = getCurrentIfStatement();
-        if (currentForStatement)
-        {
-            currentForStatement.addStatement(stmt);
-        }
-        else if (currentIfStatement)
-        {
-            // 在 if 语句体中，使用 addStatement 自动判断添加到 if 体还是 else 体
-            currentIfStatement.addStatement(stmt);
-        }
-        else
-        {
-            // 否则将语句添加到当前函数的 statements 中
-            currentFunc.statements.push(stmt);
-        }
+        // 挂到当前最近的语句容器（统一块栈顶 → 函数体）
+        appendStatement(stmt);
         currentFunc.dependencies.push(expr);
     }
 }

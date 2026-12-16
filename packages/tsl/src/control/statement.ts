@@ -1,6 +1,5 @@
-import { getCurrentForStatement } from '../core/forStack';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement } from '../core/blockStack';
 import { IElement } from '../core/IElement';
 import { IStatement } from '../core/Statement';
 
@@ -23,13 +22,9 @@ export function statement(value: IElement): void
         toWGSL: () => `${value.toWGSL()};`,
     };
 
-    const currentFor = getCurrentForStatement();
-    const currentIf = getCurrentIfStatement();
     const currentFunc = getCurrentFunc();
 
-    if (currentFor) currentFor.addStatement(stmt);
-    else if (currentIf) currentIf.addStatement(stmt);
-    else if (currentFunc) currentFunc.statements.push(stmt);
+    appendStatement(stmt);
 
     // 表达式本身（及其依赖）要作为依赖被收集——否则缺函数定义 / 缺声明
     if (currentFunc) currentFunc.dependencies.push(value);

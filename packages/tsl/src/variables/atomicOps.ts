@@ -1,6 +1,5 @@
-import { getCurrentForStatement } from '../core/forStack';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement } from '../core/blockStack';
 import { IStatement } from '../core/Statement';
 import { UInt } from '../types/scalar/uint';
 import { StorageBuffer } from './storageBuffer';
@@ -20,13 +19,9 @@ function atomicStatement(target: StorageBuffer<UInt>, render: (toCode: (v: { toW
         toWGSL: () => render((v) => v.toWGSL()),
     };
 
-    const currentFor = getCurrentForStatement();
-    const currentIf = getCurrentIfStatement();
     const currentFunc = getCurrentFunc();
 
-    if (currentFor) currentFor.addStatement(statement);
-    else if (currentIf) currentIf.addStatement(statement);
-    else if (currentFunc) currentFunc.statements.push(statement);
+    appendStatement(statement);
 
     if (currentFunc) currentFunc.dependencies.push(target, ...(deps as never[]));
 }

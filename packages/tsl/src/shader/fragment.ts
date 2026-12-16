@@ -25,6 +25,13 @@ export interface FragmentOptions
      * （与 compute 的做法一致）。
      */
     overrides?: Overrides;
+    /**
+     * 单输出片段着色器的 WGSL 返回类型（缺省 `'vec4<f32>'`）。
+     *
+     * 用于渲染到整数/标量格式附件（例如 `r32uint` Visibility Buffer 需要 `u32`）。
+     * 多输出（`fragColor`）形态不受此字段影响。
+     */
+    outputType?: string;
 }
 
 export class Fragment extends Func
@@ -495,7 +502,7 @@ export class Fragment extends Func
             }
             else
             {
-                returnType = '@location(0) vec4<f32>';
+                returnType = `@location(0) ${this.options.outputType ?? 'vec4<f32>'}`;
             }
 
             if (returnType)

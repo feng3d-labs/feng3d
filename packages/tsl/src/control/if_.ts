@@ -1,8 +1,7 @@
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
+import { appendStatement, popStatementBlock, pushStatementBlock } from '../core/blockStack';
 import { Bool } from '../types/scalar/bool';
-import { getCurrentForStatement } from '../core/forStack';
-import { getCurrentIfStatement, pushIfStatement, popIfStatement } from '../core/ifStack';
 
 /**
  * if_ 返回值接口，支持链式调用 else
@@ -27,37 +26,20 @@ export function if_(condition: Bool, body: () => void): IfResult
     // 创建一个IfStatement实例，用于生成条件判断代码
     const ifStatement = new IfStatement(condition);
 
-    // 将语句添加到当前函数的 statements 中
+    // 将语句添加到当前最近的语句容器（统一块栈顶 → 函数体）
     const currentFunc = getCurrentFunc();
     if (currentFunc)
     {
-        // 挂到当前最近的语句容器：for 体 > if 体 > 函数体
-        const currentForStatement = getCurrentForStatement();
-        const currentIfStatement = getCurrentIfStatement();
-        if (currentForStatement)
-        {
-            currentForStatement.addStatement(ifStatement);
-        }
-        else if (currentIfStatement)
-        {
-            // 用 addStatement 而不是直接 push：它会按"当前是否在 else 体内"决定挂到
-            // statements 还是 elseStatements——否则 `if (a) {...} else if (b) {...}`
-            // 里的内层 if 会被错误地塞进第一个 if 的 body 里。
-            currentIfStatement.addStatement(ifStatement);
-        }
-        else
-        {
-            currentFunc.statements.push(ifStatement);
-        }
+        appendStatement(ifStatement);
         // 收集条件表达式的依赖
         currentFunc.dependencies.push(condition);
 
-        // 执行回调函数，收集要执行的语句
-        pushIfStatement(ifStatement); // 将当前if语句推入堆栈
+        // 执行回调函数，收集要执行的语句（if 体作为新的块压栈）
+        pushStatementBlock(ifStatement);
         ifStatement.beginBody();
         body();
         ifStatement.endBody();
-        popIfStatement(); // 从堆栈中移除当前if语句
+        popStatementBlock();
     }
 
     // 返回支持链式调用的对象
@@ -66,11 +48,11 @@ export function if_(condition: Bool, body: () => void): IfResult
         {
             if (currentFunc)
             {
-                pushIfStatement(ifStatement);
+                pushStatementBlock(ifStatement);
                 ifStatement.beginElseBody();
                 elseBody();
                 ifStatement.endElseBody();
-                popIfStatement();
+                popStatementBlock();
             }
         },
     };

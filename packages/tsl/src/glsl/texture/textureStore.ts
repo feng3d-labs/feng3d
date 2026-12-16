@@ -1,6 +1,5 @@
-import { getCurrentForStatement } from '../../core/forStack';
 import { getCurrentFunc } from '../../core/currentFunc';
-import { getCurrentIfStatement } from '../../core/ifStack';
+import { appendStatement } from '../../core/blockStack';
 import { IStatement } from '../../core/Statement';
 import { IVec2 } from '../../types/vector/ivec2';
 import { Uvec2 } from '../../types/vector/uvec2';
@@ -27,13 +26,9 @@ export function textureStore(texture: StorageTexture2D | StorageTexture3D, coord
         toWGSL: () => `textureStore(${texture.name}, ${coord.toWGSL()}, ${value.toWGSL()});`,
     };
 
-    const currentFor = getCurrentForStatement();
-    const currentIf = getCurrentIfStatement();
     const currentFunc = getCurrentFunc();
 
-    if (currentFor) currentFor.addStatement(statement);
-    else if (currentIf) currentIf.addStatement(statement);
-    else if (currentFunc) currentFunc.statements.push(statement);
+    appendStatement(statement);
 
     // 坐标与写入值、纹理本身都要作为依赖被收集（否则缺声明 / 缺依赖）
     if (currentFunc)

@@ -1,7 +1,6 @@
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentForStatement, pushForStatement, popForStatement } from '../core/forStack';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement, popStatementBlock, pushStatementBlock } from '../core/blockStack';
 import { ShaderValue } from '../core/IElement';
 import { UInt } from '../types/scalar/uint';
 import { Int } from '../types/scalar/int';
@@ -143,13 +142,8 @@ export function switch_(selector: UInt | Int | number, build: (sw: SwitchBuilder
     const switchStatement = new SwitchStatement(selector);
 
     // 挂到"当前最近的语句容器"
-    const currentFor = getCurrentForStatement();
-    const currentIf = getCurrentIfStatement();
+    appendStatement(switchStatement);
     const currentFunc = getCurrentFunc();
-
-    if (currentFor) currentFor.addStatement(switchStatement);
-    else if (currentIf) currentIf.addStatement(switchStatement);
-    else if (currentFunc) currentFunc.statements.push(switchStatement);
 
     // 选择值本身可能是 uniform 成员访问，必须收集依赖
     if (currentFunc && typeof selector !== 'number')
@@ -161,18 +155,18 @@ export function switch_(selector: UInt | Int | number, build: (sw: SwitchBuilder
         case_(value: number, body: () => void): SwitchBuilder
         {
             switchStatement.openCase(value);
-            pushForStatement(switchStatement);
+            pushStatementBlock(switchStatement);
             body();
-            popForStatement();
+            popStatementBlock();
 
             return builder;
         },
         default_(body: () => void): SwitchBuilder
         {
             switchStatement.openDefault();
-            pushForStatement(switchStatement);
+            pushStatementBlock(switchStatement);
             body();
-            popForStatement();
+            popStatementBlock();
 
             return builder;
         },
