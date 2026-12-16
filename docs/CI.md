@@ -605,7 +605,7 @@ node scripts/coverage-by-package-floors.mjs --list   # 打印「实测 vs 门槛
 
 | # | 步骤 | 命令 | 规范 | 拦什么 |
 |---|---|---|---|---|
-| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-doc-stale-assertions.mjs`（文档形态 / 计数断言：math README 示例类型检查 + 真跑输出比对、marker 计数与脚本实测一致、API_MIGRATION 形态表自洽，issue #604）→ `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（22 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）→ `check-duplicate-implementations.mjs`（重复实现 / 孤儿副本，issue #596，判据见 §2.1.3）→ `check-package-counts.mjs`（包数量写死数字：现状断言比对 `packages/` 实测 + 未登记表述扫描 + 不可换算位置禁写死，issue #593）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
+| 1 | 代码检查（eslint，零警告） | `npm run lint:ci` | R2 / R4 / R5（自研规则）+ §11.6 只读形状 + R13 纯函数层 | `prelint:ci` 钩子先跑「构建 `eslint-plugin-feng3d`（`dist/` 不在版本控制里）→ `check-math-no-class.mjs` → `check-doc-stale-assertions.mjs`（文档形态 / 计数断言：math README 示例类型检查 + 真跑输出比对、marker 计数与脚本实测一致、API_MIGRATION 形态表自洽，issue #604）→ `check-readonly-array-fields.mjs`（只读形状：属性 + 数组两个维度，issue #605 / #625）→ `check-pure-modules.mjs`（纯函数层，R13）→ `check-register-logic-factory.mjs`（registerLogic 只接受工厂函数，issue #653）→ `check-feng3d-barrel-exports.mjs`（聚合桶可见性，R1 / issue #592）→ `check-global-slot-writes.mjs`（模块顶层给引擎全局槽位赋值，R2 / issue #679）→ `gates:host`（22 条宿主门禁，见 §2.2）→ `check-e2e-thresholds.mjs`（R8 阈值防漂移）→ `check-e2e-golden.mjs`（golden 基线 sha256 清单，禁止无声更新）→ `check-duplicate-implementations.mjs`（重复实现 / 孤儿副本，issue #596，判据见 §2.1.3）→ `check-package-counts.mjs`（包数量写死数字：现状断言比对 `packages/` 实测 + 未登记表述扫描 + 不可换算位置禁写死，issue #593）→ `check-license-compliance.mjs`（#1057 许可与合规基础：Apache-2.0 副本 sha256/大小、MIT 未改动、`THIRD_PARTY_NOTICES.md` 必备字段与逐文件登记、复用文件头修改声明、VM 相关内容商标禁用词 0 命中、本地绝对路径残留、二进制/大资产入库、包许可声明）」，再跑 eslint（覆盖 `packages/` + `scripts/`（含 `scripts/test/`），`--max-warnings 0`；`packages/editor` 走自己的配置，见 §2.2） |
 | 2 | 文档相对链接 | `node scripts/check-docs-links.mjs` | ——（文档，非 R 编号） | 仓库内相对链接失效即失败（外链与页内锚点不查） |
 | 3 | effect 盘点 | `node scripts/check-effect-inventory.mjs` | R5 | `EFFECT_INVENTORY.md` 与实际 `effect(` 调用点**按文件比对数量**，脱节即失败 |
 | 4 | 模块级副作用 | `node scripts/check-module-side-effects.mjs --strict` | R2 | **AST 判据**（issue #614；与第 17 步共用 `scripts/r2-module-scope.mjs`）——模块顶层 / 类 **`static` 字段与 `static` 块** / **模块级调用回调**（含**顶层 IIFE**、多行声明、对象字面量、缩进的顶层块）里的：① 缓存创建（空参 / 只有泛型实参的 `new Map/WeakMap/Set/WeakSet()`，外加**项目自有**的 `new ChainMap()`——`ChainMap` 是 webgpu 的链式字典、不套空参限制）；② 启动型调用（定时器 / rAF / ticker 启动）；③ `globalThis` 写入；④ **模块顶层读取未声明的宿主全局**（`GPUBufferUsage` / `GPUTexture` / `self` / `document` 等，issue #631——黑名单 `HOST_GLOBALS` 实测生成、`typeof` 守卫放行、类型位置 / 属性名 / 文件内同名绑定排除、应用层整类豁免，见下）。**新增即失败**（已实测的存量按 `scripts/toplevel-new-baseline.json` 冻结放行）；应用入口按 `ENTRY_FILES` 清单**整类**豁免 |
@@ -1857,7 +1857,7 @@ npm ci
 npm run ci
 
 # 单独跑（括号里是 §2.1 的步骤号）
-npm run lint:ci          # eslint，零警告（含 gates:host 22 条宿主门禁 + check-math-no-class + check-doc-stale-assertions + check-readonly-array-fields + check-pure-modules + check-register-logic-factory + check-duplicate-implementations + check-package-counts）
+npm run lint:ci          # eslint，零警告（含 gates:host 22 条宿主门禁 + check-math-no-class + check-doc-stale-assertions + check-readonly-array-fields + check-pure-modules + check-register-logic-factory + check-duplicate-implementations + check-package-counts + check-license-compliance）
 npm run lint:examples    # 示例 eslint（examples/src/**/*.ts，零警告，§2.1 第 9 步）
 node scripts/check-examples-imports.mjs   # 示例入口可解析（等价 Vite dev 的依赖扫描）
 node scripts/check-docs-links.mjs         # 文档相对链接（第 2 步）
@@ -1887,6 +1887,7 @@ node scripts/check-pure-modules.mjs      # R13 纯函数层（仅经 prelint:ci�
 node scripts/check-register-logic-factory.mjs     # registerLogic 只接受工厂函数（issue #653；无独立步骤，只在 prelint:ci 里跑）
 node scripts/check-duplicate-implementations.mjs  # 重复实现 / 孤儿副本（issue #596；无独立步骤，只在 prelint:ci 里跑）
 node scripts/check-package-counts.mjs     # 包数量写死数字（issue #593；无独立步骤，只在 prelint:ci 里跑）
+node scripts/check-license-compliance.mjs # #1057 许可与合规基础（无独立步骤，只在 prelint:ci 里跑；也可单跑 `npm run check:license`）
 node scripts/check-bundle-size.mjs        # R9（第 19 步）
 
 # 发布预演（安全，不发布）
