@@ -30,7 +30,7 @@ export interface VirtualMeshScene
     readonly frustumCulling: boolean;
     /** 法线锥背面剔除开关 */
     readonly backfaceCulling: boolean;
-    /** 任意变更版本号（HUD/调试用） */
+    /** 任意变更版本号（HUD/调试/基准连续渲染用；运行时 uniform computed 读取它，变更即触发重提交） */
     readonly revision: number;
 }
 

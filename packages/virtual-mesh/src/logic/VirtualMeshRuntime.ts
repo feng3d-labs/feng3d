@@ -77,7 +77,11 @@ export interface VirtualMeshLoadStats
     readonly decodeMs: number;
     readonly unpackMs: number;
     readonly baselineMs: number;
+    readonly hashMs: number;
     readonly sourceTriangles: number;
+    readonly sourceVertices: number;
+    readonly dagTriangles: number;
+    readonly pageSizeBytes: number;
     readonly totalClusters: number;
     readonly totalPages: number;
     readonly totalGroups: number;
@@ -139,6 +143,18 @@ export interface VirtualMeshMemoryStats
         readonly total: number;
     };
     readonly baselineBytes: number;
+    /** 页池容量（页数 × 页大小；M1 全量解码，无流式淘汰） */
+    readonly pagePoolCapacityBytes: number;
+    /** 页池解码载荷占用（VMZ8 页解码后字节总数） */
+    readonly pagePoolDecodedBytes: number;
+    /** 资产文件字节数 */
+    readonly assetBytes: number;
+    /** 资产字节 / 源三角形 */
+    readonly bytesPerSourceTriangle: number;
+    /** 设备纹理显存合计（字节） */
+    readonly textureMemory: number;
+    /** 存活纹理数 */
+    readonly textureCount: number;
     readonly deviceBufferMemory: number;
     readonly deviceTotalMemory: number;
     readonly bufferCount: number;
@@ -170,7 +186,22 @@ export interface CreateVirtualMeshRuntimeOptions
     readonly enableTimestamp?: boolean;
     readonly buildBaseline?: boolean;
     readonly onProgress?: (stage: string) => void;
+    /**
+     * 可选资产获取实现（默认 `fetch(assetUrl)`）。示例页可用 Cache Storage 做冷/热缓存对照，
+     * 或由 M2 #1059 的流式/Worker 加载器注入；返回值需含原始 ArrayBuffer 与 fetch 分项耗时（ms）。
+     */
+    readonly fetchAsset?: VirtualMeshAssetFetcher;
 }
+
+/** 自定义资产获取结果：原始字节 + fetch/读取分项耗时（ms）。 */
+export interface VirtualMeshAssetFetchResult
+{
+    readonly arrayBuffer: ArrayBuffer;
+    readonly fetchMs: number;
+}
+
+/** 自定义资产获取函数（返回原始 ArrayBuffer 与 fetch/读取耗时）。 */
+export type VirtualMeshAssetFetcher = (assetUrl: string) => Promise<VirtualMeshAssetFetchResult>;
 
 /** 视口/相机读数（在 computed 求值期间读取响应式数据）。 */
 function readCameraState(camera: Camera, viewport: readonly [number, number]): {
@@ -219,6 +250,7 @@ async function sha256Hex(buffer: ArrayBuffer): Promise<string>
 export async function loadVirtualMeshAsset(
     assetUrl: string,
     onProgress?: (stage: string) => void,
+    fetchAsset?: VirtualMeshAssetFetcher,
 ): Promise<{
     parsed: VgmParsed;
     geometry: VmGeometryBuffers;
@@ -227,12 +259,25 @@ export async function loadVirtualMeshAsset(
 }>
 {
     onProgress?.('fetch');
-    const tFetch = performance.now();
-    const response = await fetch(assetUrl);
+    let arrayBuffer: ArrayBuffer;
+    let fetchMs: number;
 
-    if (!response.ok) throw new Error(`资产加载失败：${assetUrl}（HTTP ${response.status}）`);
-    const arrayBuffer = await response.arrayBuffer();
-    const fetchMs = performance.now() - tFetch;
+    if (fetchAsset)
+    {
+        const fetched = await fetchAsset(assetUrl);
+
+        arrayBuffer = fetched.arrayBuffer;
+        fetchMs = fetched.fetchMs;
+    }
+    else
+    {
+        const tFetch = performance.now();
+        const response = await fetch(assetUrl);
+
+        if (!response.ok) throw new Error(`资产加载失败：${assetUrl}（HTTP ${response.status}）`);
+        arrayBuffer = await response.arrayBuffer();
+        fetchMs = performance.now() - tFetch;
+    }
 
     onProgress?.('parse');
     const tParse = performance.now();
@@ -249,7 +294,9 @@ export async function loadVirtualMeshAsset(
     const baseline = buildStaticBaseline(parsed, geometry);
 
     onProgress?.('hash');
+    const tHash = performance.now();
     const sha256 = await sha256Hex(arrayBuffer);
+    const hashMs = performance.now() - tHash;
 
     const bucketLayout = computeCpuBucketLayout(parsed.clusters.triCount);
 
@@ -262,7 +309,11 @@ export async function loadVirtualMeshAsset(
         decodeMs: decoded.decodeMs,
         unpackMs: geometry.unpackMs,
         baselineMs: baseline.buildMs,
+        hashMs,
         sourceTriangles: parsed.header.sourceTriangleCount,
+        sourceVertices: parsed.header.sourceVertexCount,
+        dagTriangles: parsed.header.totalDagTriangles,
+        pageSizeBytes: parsed.header.maxPageBytes,
         totalClusters: parsed.header.totalClusters,
         totalPages: parsed.header.totalPages,
         totalGroups: parsed.header.totalGroups,
@@ -349,7 +400,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     registerVirtualMeshBaselineGeometry();
 
-    const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress);
+    const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress, options.fetchAsset);
     const { parsed, geometry, baseline, stats: loadStats } = loaded;
 
     const canvasElement = typeof view.canvas === 'string'
@@ -453,6 +504,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             const modelScale = r_scene.modelScale;
             const frustumEnabled = r_scene.frustumCulling;
             const backfaceEnabled = r_scene.backfaceCulling;
+            // 基准/调试可写 revision 强制按需呈现重新提交（不改变相机/阈值）；写入 params0.z（shader 不使用该分量）
+            const revision = r_scene.revision;
 
             lastCullParams = {
                 viewProj: cam.viewProj.elements,
@@ -468,7 +521,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 viewProj: cam.viewProj,
                 frustumPlanes: planes,
                 camPosAndProjScale: new Float32Array([cam.camPos[0], cam.camPos[1], cam.camPos[2], cam.projScale]),
-                params0: new Float32Array([errorThresholdPx, modelScale, 0, 0]),
+                params0: new Float32Array([errorThresholdPx, modelScale, revision, 0]),
                 bucketBase: bucketBaseU32,
                 bucketCaps: bucketCapsU32,
                 flags: new Uint32Array([frustumEnabled ? 1 : 0, backfaceEnabled ? 1 : 0, totalClusters, 0]),
@@ -482,6 +535,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             const cam = readCameraState(camera, vp);
             const debugModeNumber = debugModeToNumber(r_scene.debugMode);
             const modelScale = r_scene.modelScale;
+            // 建立 revision 依赖（同上：变更 revision 可强制重渲染）
+            void r_scene.revision;
 
             return {
                 viewProj: cam.viewProj,
@@ -724,6 +779,12 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         return {
             geometryBytes,
             baselineBytes,
+            pagePoolCapacityBytes: loadStats.totalPages * loadStats.pageSizeBytes,
+            pagePoolDecodedBytes: loadStats.totalDecodedBytes,
+            assetBytes: loadStats.assetBytes,
+            bytesPerSourceTriangle: loadStats.sourceTriangles > 0 ? loadStats.assetBytes / loadStats.sourceTriangles : 0,
+            textureMemory: gpuStats.textureMemory,
+            textureCount: gpuStats.texture.count,
             deviceBufferMemory: gpuStats.bufferMemory,
             deviceTotalMemory: gpuStats.totalMemory,
             bufferCount: gpuStats.buffer.count,
