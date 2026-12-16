@@ -1,16 +1,17 @@
-# `@feng3d/virtual-mesh`（M1 #1055 原型 + M2 #1060 Phase A 编解码 + #1059 Phase A 流式加载）
+# `@feng3d/virtual-mesh`（M1 #1055 原型 + M2 #1060 Phase A 编解码 + #1059 Phase A 流式加载 + #1061 Phase A 画质进阶）
 
-虚拟几何（cluster DAG / micro-LOD）运行时最小闭环：加载 `.vgm` v3（#1053 离线管线产物）或 **VGC1 压缩分片容器**（`.vgc`，#1060 Phase A）→ VMZ8 页解码（VGC1 经 VGS1/rANS 解码还原）→ 单资产 GPU 页池 → compute 选层/剔除 + 4 桶压缩 → `drawIndexedIndirect`（baseVertex = 0/512/1024/1536）→ TSL 最小材质/调试视图；通过 feng3d `View.passes` 显式声明接入（`VirtualMeshCull` + `VirtualMeshShade`），不修改 feng3d 核心渲染链、`@feng3d/webgpu` 或 `@feng3d/tsl`。
+虚拟几何（cluster DAG / micro-LOD）运行时最小闭环：加载 `.vgm` v3（#1053 离线管线产物）或 **VGC1 压缩分片容器**（`.vgc`，#1060 Phase A）→ VMZ8 页解码（VGC1 经 VGS1/rANS 解码还原）→ 单资产 GPU 页池 → compute 选层/剔除 + **Hi-Z 两阶段遮挡剔除/二次补洞**（#1061 Phase A）+ 4 桶压缩 → `drawIndexedIndirect`（baseVertex = 0/512/1024/1536）→ TSL 最小材质/调试视图 + **r32uint Visibility Buffer / 8×8 tile 分类 / 延迟材质解析最小闭环**（#1061 Phase A）；通过 feng3d `View.passes` 显式声明接入（`VirtualMeshCull` + `VirtualMeshShade`）。#1061 Phase A 为 `hi-Z/vis buffer` 新增 `@feng3d/tsl` 能力（统一语句块栈、fragment `outputType`、usampler2D `textureOnly`）与 `@feng3d/webgpu` `readPixels` 多字节格式回读修复，未改 feng3d 核心渲染链。
 
 - 设计/缓冲布局/AC 实测/VM 对照/许可合规：[`docs/virtual-mesh-runtime.md`](../../docs/virtual-mesh-runtime.md)
+- 画质进阶 Phase A（#1061：Hi-Z 两阶段+二次补洞 / Visibility Buffer+8×8 tile 延迟解析 / 调试可视化与数据 / 小物体与移动端结论）：[`docs/virtual-mesh-quality.md`](../../docs/virtual-mesh-quality.md)
 - 流式加载与页缓存（#1059 Phase A：HTTP Range 206 + Worker 解码 + GPU 页池/淘汰/feedback + DAG 驻留 + 回退）：[`docs/virtual-mesh-streaming.md`](../../docs/virtual-mesh-streaming.md)（含 Range 服务端要求/本地 Vite 中间件与 `tools/vgm-offline/range-server.mjs`、可重复 demo 与 28 项验收、量化数据 [`docs/benchmarks/1059-streaming-bench.json`](../../docs/benchmarks/1059-streaming-bench.json)）
 - 压缩分片格式与编解码契约（#1060 Phase A）：[`docs/virtual-mesh-codec.md`](../../docs/virtual-mesh-codec.md)（VGC1 格式/分片与 #1059 Range 契约/离线编码器 `tools/vgm-offline/pack-vgc1.mjs`/运行时解码 API/量化基准 [`docs/benchmarks/1060-codec-bench.json`](../../docs/benchmarks/1060-codec-bench.json)）
 - 示例页：`packages/feng3d/examples/src/renderer/VirtualMeshDemo.html`（默认资产 `/virtual-mesh/citadel_1024.vgm`，生成方式与放置路径见 `docs/virtual-mesh-runtime.md` §6；大资产不入库）
 - 流式示例页（#1059 Phase A）：`packages/feng3d/examples/src/renderer/VirtualMeshStreamingDemo.html`（默认 `../../virtual-mesh/citadel_128.vgc`——相对示例页路径，dev 下即 `/virtual-mesh/citadel_128.vgc`，PR 预览/Pages 子路径下即 `<base>/virtual-mesh/citadel_128.vgc`；Vite dev/preview 中间件由 `citadel_128.vgm` 按需生成并支持 Range 206；参数 `?streaming=1|0`、`?budget=`、`?workers=`、`?range=header|query`、`?feedback=gpu|cpu`；自动化验收见 `scripts/virtual-mesh-streaming-demo.mjs`）
 - 指标示例页（#1056/#1076，固定视角书签/调试开关/HUD/采样 API）：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html`（加载顺序 `?asset=` → 资产清单 `virtual-mesh/manifest.json`：在线预览只含预览轻量资产 `citadel_128.vgm` 时直接加载且零 404 探测，本地含完整 `citadel_1024.vgm` 时先用完整资产，清单不可用/完整资产 404 或失败时自动回退 `citadel_128.vgm`；完整 10M+ 放置方式与 `?asset=` 示例见 [`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md) §3.1 与 [`packages/feng3d/examples/README.md`](../feng3d/examples/README.md)）
 - 基准记录、量化表、VM 口径对照与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md)；采集脚本 `scripts/bench-virtual-mesh.mjs`，落盘数据 `docs/benchmarks/`；编码/解码基准见 `scripts/bench-virtual-mesh-codec.mjs`（`1060-codec-bench.*`）；流式基准见 `scripts/virtual-mesh-streaming-demo.mjs`（`1059-streaming-bench.*`）
-- 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`（#1055）；`scripts/virtual-mesh-streaming-demo.mjs`（#1059 流式 demo/验收，自动启动 Vite + headless Chrome）
-- 自动测试：`npx vitest run packages/virtual-mesh`（或 `npm run test:virtual-mesh`；17 个常规测试文件 / 105 条通过，另 `vgc-codec-bench.spec.ts` 仅在设置 `VM_CODEC_BENCH_INPUT` 时运行、默认 skip；含 M1 15 条 + #1065 Phase A 41 条 + #1060 Phase A 13 条 VGC1 编解码/契约测试 + #1059 Phase A 36 条流式/Range/Worker/页池/反馈/DAG/解包测试；测试清单、夹具与覆盖缺口见 [`docs/virtual-mesh-tests.md`](../../docs/virtual-mesh-tests.md)，VGC1 契约见 [`docs/virtual-mesh-codec.md`](../../docs/virtual-mesh-codec.md)）
+- 自动验证脚本：`packages/feng3d/examples/src/renderer/virtualMeshVerify.mjs`（#1055）；`packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs`（#1061 Phase A：50 项 headless 检查，默认仓库自带 `citadel_128.vgm`）；`scripts/virtual-mesh-streaming-demo.mjs`（#1059 流式 demo/验收，自动启动 Vite + headless Chrome）
+- 自动测试：`npx vitest run packages/virtual-mesh`（或 `npm run test:virtual-mesh`；18 个常规测试文件 / 120 条通过，另 `vgc-codec-bench.spec.ts` 仅在设置 `VM_CODEC_BENCH_INPUT` 时运行、默认 skip；含 M1 15 条 + #1065 Phase A 41 条 + #1060 Phase A 13 条 VGC1 编解码/契约测试 + #1059 Phase A 36 条流式/Range/Worker/页池/反馈/DAG/解包测试 + #1061 Phase A 14 条画质 CPU 参考/不变量 + shaders.spec 扩 1 条；测试清单、夹具与覆盖缺口见 [`docs/virtual-mesh-tests.md`](../../docs/virtual-mesh-tests.md)，VGC1 契约见 [`docs/virtual-mesh-codec.md`](../../docs/virtual-mesh-codec.md)）
 
 ```ts
 import {
@@ -20,9 +21,12 @@ import {
 } from '@feng3d/virtual-mesh';
 
 // `.vgm` v3 或 VGC1 `.vgc` 均自动嗅探（loadVirtualMeshAsset 内部按 magic 分派）
-const sceneData = createVirtualMeshScene({ assetUrl: '/virtual-mesh/citadel_1024.vgm' });
+// #1061 Phase A：occlusionCulling 默认 true，visibilityBuffer 默认 false（示例页默认开启，?occlusion=0/?vis=0 可关）
+const sceneData = createVirtualMeshScene({ assetUrl: '/virtual-mesh/citadel_1024.vgm', occlusionCulling: true, visibilityBuffer: true });
 const runtime = await createVirtualMeshRuntime({ webgpu, view, data: sceneData, enableTimestamp: true });
 // View.passes = ['VirtualMeshCull', 'main', 'VirtualMeshShade']（由示例显式声明）
+// 调试/校验 API：runtime.readGpuStats()（含 occlusion/overdraw/visibility/hiz）、verifyCpuReference()（遮挡开启时回读 Hi-Z 做两阶段校验）、
+// readVisibilityBuffer() / readResolvedAttributes() / verifyVisibilityReference() / readHizPyramid() / getMobileCompatReport()
 
 // #1059 流式模式（VGC1 自动启用 Range 引导/分片 + Worker 解码 + GPU 页池/淘汰/feedback + 回退）：
 // const runtime = await createVirtualMeshRuntime({
@@ -41,7 +45,7 @@ const runtime = await createVirtualMeshRuntime({ webgpu, view, data: sceneData, 
 ## 约束（#1055 AC-4）
 
 - 仅使用注入的 `@feng3d/webgpu` `WebGPU` 唯一 device；包内源码不自行创建设备、不直接获取画布上下文、不直接向队列提交命令（不直调浏览器 WebGPU 设备/上下文/提交 API）。
-- 每渲染帧 1 个 `Submit`（1 个 `CommandEncoder`：reset/cull/finalize 三个 ComputePass + 主 pass + Shade RenderPass；流式模式在 beforeMain 追加 feedback compute pass，并把 feedback ring 清零并入 reset 阶段）。
+- 每渲染帧 1 个 `Submit`（1 个 `CommandEncoder`：基线 `reset/cull/finalize → 主 pass → Shade RenderPass`；#1061 Phase A 遮挡开启时在 beforeMain 追加 Hi-Z 构建/阶段一 cull/finalizeP1/depth prepass/当前帧 Hi-Z/phase2/updateState，afterMain 可选追加 vis/classify/resolve；流式模式在 beforeMain 追加 feedback compute pass，并把 feedback ring 清零并入 reset 阶段）。
 - 静止相机不写响应式数据 → `Submit.version` 不变 → 不重复提交（流式模式仅在页驻留/淘汰变化时递增内部响应式 tick 触发重新提交；静止收敛后仍跳过提交）。
 - 流式页上传用 `device.queue.writeBuffer` 写入既有缓冲（不经设备重建）；feedback ring 回读复用 `webgpu.readBuffer`（异步，不阻塞 rAF）；Worker 解码经 `new Worker(new URL('./streaming/decode-worker.ts', import.meta.url), { type: 'module' })` 打包。
 - 统计回读经 `webgpu.readBuffer`（节流/显式调用，不改 `WebGPU.submitCount`）。

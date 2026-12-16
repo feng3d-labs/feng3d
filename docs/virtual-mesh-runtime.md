@@ -238,8 +238,8 @@ npx vitest run packages/virtual-mesh/test    # 可选；不阻塞 M1 验收（�
 
 - 单资产全量解码/上传（主线程同步、~503 MiB 常驻）；4 KB 共享 arena、LRU 淘汰、HTTP Range、Worker 解码池、feedback ring → **#1059**。
 - 未做 VGS1/rANS 压缩资产加载（M1 直接读取 `.vgm` v3 的 VMZ8 页；VMZ8 解码器已在 CPU 复用；rANS/打包优化）→ **#1060**。
-- 无 Hi-Z 两阶段遮挡剔除/逐三角形剔除/Visibility Buffer/延迟材质/阴影/后处理；固定 `dispatchWorkgroups`（未用 #1054 间接 dispatch）→ **#1061**。
+- **#1061 Phase A（本分支已交付，见 [virtual-mesh-quality.md](./virtual-mesh-quality.md)）**：Hi-Z 两阶段遮挡剔除 + 二次补洞（storage buffer 双金字塔、双相机、depth prepass、CPU 参考逐簇一致、遮挡开/关画质逐像素 0 差异）、r32uint Visibility Buffer/8×8 tile 分类/延迟材质解析最小闭环（GPU vs CPU 0 差异、空/边界 tile 清零）、调试可视化 `occlusion/hiz/visbuffer/tiles` + HUD/API 数据、小物体相对尺度最小修复与移动端评估结论；**仍留 Phase B**：逐三角形剔除/间接 dispatch、完整阴影/后处理/天空盒统一、真实 PBR 材质/贴图、移动端真机验证。
 - `WGPUCanvasContext` 画布 usage 固定带 `STORAGE_BINDING`（需可选 `bgra8unorm-storage`）；当前规避 + 回退，未改核心 → M2 **#1063/#1065** 最小修复候选。
-- 最小材质为 TSL Lambert + 腔体调制（无贴图/PBR/法线贴图）；UV 解码位被跳过（`hasUvs` 页仅跳过 UV 位数）→ **#1060/#1061**。
+- 最小材质为 TSL Lambert + 腔体调制（无贴图/PBR/法线贴图）；UV 解码位被跳过（`hasUvs` 页仅跳过 UV 位数）→ **#1060/#1061**（#1061 Phase A 的延迟解析 UV 为切空间派生占位，材质槽为 `clusterId % materialCount` 占位，真实贴图/多材质留 Phase B）。
 - 完整单元测试与边缘覆盖（异常资产/超大簇/非对齐页/多页边界/无 GPU 环境测试）→ **#1065**；跨平台/跨 GPU 性能矩阵 → **#1063**；编辑器集成 → **#1062**。
 - 主线程同步解码/解包在 `citadel_1024` 上约 5.7 s（decode 4.5 s + unpack 1.2 s）；M1 记录在 HUD，不在性能结论中掩盖。
