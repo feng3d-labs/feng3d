@@ -100,13 +100,25 @@ export function packCone(axis: readonly [number, number, number], cutoff: number
     return ((s8(axis[0] / len) | (s8(axis[1] / len) << 8) | (s8(axis[2] / len) << 16) | (s8(cutoff) << 24)) >>> 0);
 }
 
-/** 构造与 cube/单元测试一致的透视相机参数（看向 -Z，相机位于 +Z distance）。 */
-export function makeCameraParams(distance = 4, overrides: Partial<VmCullParams> = {}): VmCullParams
+/** 透视相机矩阵组（与 makeCameraParams 同公式；供 Hi-Z / Visibility 参考测试使用）。 */
+export interface CpuCameraMatrices
 {
-    const fov = 50 * Math.PI / 180;
-    const aspect = 1;
-    const near = 0.1;
-    const far = 100;
+    readonly view: Float32Array;
+    readonly proj: Float32Array;
+    readonly viewProj: Float32Array;
+    readonly camPos: [number, number, number];
+    readonly near: number;
+    readonly far: number;
+    readonly aspect: number;
+}
+
+/** 构造看向 -Z、位于 +Z distance 的透视相机矩阵（默认 near=0.1/far=100/fov=50°）。 */
+export function makeCameraMatrices(distance = 4, options: { near?: number; far?: number; aspect?: number; fovDeg?: number } = {}): CpuCameraMatrices
+{
+    const fov = (options.fovDeg ?? 50) * Math.PI / 180;
+    const aspect = options.aspect ?? 1;
+    const near = options.near ?? 0.1;
+    const far = options.far ?? 100;
     const f = 1 / Math.tan(fov / 2);
     const nf = 1 / (near - far);
     const proj = new Float32Array([
@@ -134,9 +146,17 @@ export function makeCameraParams(distance = 4, overrides: Partial<VmCullParams> 
         }
     }
 
+    return { view, proj, viewProj, camPos: [0, 0, distance], near, far, aspect };
+}
+
+/** 构造与 cube/单元测试一致的透视相机参数（看向 -Z，相机位于 +Z distance）。 */
+export function makeCameraParams(distance = 4, overrides: Partial<VmCullParams> = {}): VmCullParams
+{
+    const cam = makeCameraMatrices(distance);
+
     return {
-        viewProj,
-        camPos: [0, 0, distance],
+        viewProj: cam.viewProj,
+        camPos: cam.camPos,
         projScale: 600,
         errorThresholdPx: 1.0,
         modelScale: 1,
