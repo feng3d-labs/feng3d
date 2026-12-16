@@ -1,0 +1,322 @@
+{
+  "startedAt": "2026-12-16T23:39:22.593Z",
+  "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/src/renderer/VirtualMeshDemo.html",
+  "browser": "159.0.8154.60",
+  "node": "v22.24.0",
+  "headless": true,
+  "screenshots": {
+    "debug-hiz": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 229541,
+      "brightRatio": 0.1898,
+      "nonBgPixels": 823966,
+      "nonBgRatio": 0.6812,
+      "mean": 54.88
+    },
+    "debug-visbuffer": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 230154,
+      "brightRatio": 0.1903,
+      "nonBgPixels": 273522,
+      "nonBgRatio": 0.2261,
+      "mean": 39.47
+    },
+    "debug-tiles": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 237639,
+      "brightRatio": 0.1965,
+      "nonBgPixels": 280901,
+      "nonBgRatio": 0.2322,
+      "mean": 32.52
+    },
+    "debug-occlusion": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 96682,
+      "brightRatio": 0.0799,
+      "nonBgPixels": 140007,
+      "nonBgRatio": 0.1157,
+      "mean": 22.24
+    },
+    "default-full": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 224216,
+      "brightRatio": 0.1854,
+      "nonBgPixels": 273230,
+      "nonBgRatio": 0.2259,
+      "mean": 28.31
+    },
+    "default-canvas": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 156104,
+      "brightRatio": 0.1291,
+      "nonBgPixels": 161703,
+      "nonBgRatio": 0.1337,
+      "mean": 18.38
+    },
+    "warm-full": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 223761,
+      "brightRatio": 0.185,
+      "nonBgPixels": 272939,
+      "nonBgRatio": 0.2256,
+      "mean": 28.24
+    },
+    "overview-hud": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 223952,
+      "brightRatio": 0.1851,
+      "nonBgPixels": 273223,
+      "nonBgRatio": 0.2259,
+      "mean": 28.26
+    },
+    "occlusion-on": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 467248,
+      "brightRatio": 0.3863,
+      "nonBgPixels": 475633,
+      "nonBgRatio": 0.3932,
+      "mean": 35.55
+    },
+    "occlusion-off": {
+      "width": 1440,
+      "height": 840,
+      "brightPixels": 467248,
+      "brightRatio": 0.3863,
+      "nonBgPixels": 475633,
+      "nonBgRatio": 0.3932,
+      "mean": 35.55
+    }
+  },
+  "checks": {},
+  "initial": {
+    "href": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/src/renderer/VirtualMeshDemo.html",
+    "ready": true,
+    "fallback": false,
+    "assetUrl": "/feng3d-previews/preview/pr-1084/engine/virtual-mesh/citadel_128.vgm",
+    "assetSource": "preview-fallback",
+    "assetNotice": "在线预览使用轻量资产 citadel_128.vgm；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=",
+    "loadStats": {
+      "assetUrl": "/feng3d-previews/preview/pr-1084/engine/virtual-mesh/citadel_128.vgm",
+      "assetBytes": 2470327,
+      "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+      "sourceTriangles": 196608,
+      "totalClusters": 3520,
+      "totalPages": 200
+    },
+    "status": "状态：就绪（虚拟几何最小闭环）",
+    "banner": " :: 回退提示",
+    "occlusionChecked": true,
+    "visChecked": true,
+    "diagnostics": {
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "validationErrors": 0
+    }
+  },
+  "warm": {
+    "selectedClusters": 763,
+    "visibleTriangles": 88727,
+    "bucketCounts": [
+      63,
+      10,
+      34,
+      656
+    ],
+    "occlusion": {
+      "phase1Occluded": 406,
+      "phase2Occluded": 406,
+      "phase2Rescued": 0,
+      "hizApplied": true,
+      "occlusionCulled": 406,
+      "enabled": true
+    },
+    "hiz": {
+      "width": 1440,
+      "height": 840,
+      "mipCount": 12
+    },
+    "visibility": {
+      "enabled": true,
+      "nonEmptyTiles": 2649,
+      "coveredPixels": 161703,
+      "emptyTiles": 16251
+    },
+    "verify": {
+      "pass": true,
+      "gpuSelected": 763,
+      "cpuSelected": 763,
+      "missing": 0,
+      "extra": 0,
+      "bucketCountMismatch": 0,
+      "parentChildConflicts": 0,
+      "occlusion": {
+        "pass": true,
+        "phase1": {
+          "gpuOccluded": 406,
+          "cpuOccluded": 406,
+          "gpuTested": true
+        },
+        "phase2": {
+          "gpuOccluded": 406,
+          "cpuOccluded": 406,
+          "gpuRescued": 0,
+          "cpuRescued": 0
+        }
+      }
+    },
+    "visVerify": {
+      "pass": true,
+      "classificationMatch": true,
+      "tileWordMismatches": 0,
+      "mismatchPixels": 0,
+      "zeroMismatchPixels": 0,
+      "comparedPixels": 161703,
+      "maxAbsDiff": 0.0029216259717941284
+    },
+    "hizConsistency": {
+      "pass": true,
+      "curHiz": {
+        "maxDepth": 0.9967073798179626,
+        "levels": 12,
+        "width": 1440,
+        "height": 840
+      }
+    }
+  },
+  "occlusionCompare": {
+    "on": {
+      "stats": {
+        "selectedClusters": 695,
+        "visibleTriangles": 81839,
+        "occlusion": {
+          "phase1Occluded": 670,
+          "phase2Occluded": 670,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 670,
+          "enabled": true
+        },
+        "visibility": {
+          "nonEmptyTiles": 7649,
+          "coveredPixels": 475633
+        }
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 695,
+        "cpuSelected": 695,
+        "missing": 0,
+        "extra": 0,
+        "occlusionPass": true
+      },
+      "canvas": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 467248,
+        "brightRatio": 0.3863,
+        "nonBgPixels": 475633,
+        "nonBgRatio": 0.3932,
+        "mean": 35.55
+      }
+    },
+    "off": {
+      "stats": {
+        "selectedClusters": 1365,
+        "visibleTriangles": 164487,
+        "occlusion": {
+          "phase1Occluded": 0,
+          "phase2Occluded": 0,
+          "phase2Rescued": 0,
+          "hizApplied": false,
+          "occlusionCulled": 0,
+          "enabled": false
+        },
+        "visibility": {
+          "nonEmptyTiles": 7649,
+          "coveredPixels": 475633
+        }
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 1365,
+        "cpuSelected": 1365,
+        "missing": 0,
+        "extra": 0,
+        "hasOcclusionPayload": false
+      },
+      "canvas": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 467248,
+        "brightRatio": 0.3863,
+        "nonBgPixels": 475633,
+        "nonBgRatio": 0.3932,
+        "mean": 35.55
+      }
+    },
+    "visibilityBufferDiffPixels": 0,
+    "onCoveredPixels": 475633,
+    "offCoveredPixels": 475633,
+    "canvasDiff": {
+      "pixels": 1209600,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "maxDiff": 0,
+      "meanAbsDiff": 0
+    }
+  },
+  "occlusionDebugFrame": {
+    "phase1Occluded": 849,
+    "phase2Occluded": 61,
+    "phase2Rescued": 788,
+    "hizApplied": true,
+    "occlusionCulled": 61,
+    "enabled": true
+  },
+  "finalDiagnostics": {
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "validationErrors": 0,
+    "adapterInfo": "nvidia / ampere /  / "
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "consoleWarnings": [
+    "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+    "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+  ],
+  "badResponses": [],
+  "failedRequests": [],
+  "requestLog": [
+    {
+      "status": 200,
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/src/renderer/VirtualMeshDemo.html"
+    },
+    {
+      "status": 200,
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/assets/modulepreload-polyfill-B5Qt9EMX.js"
+    },
+    {
+      "status": 200,
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/assets/src/renderer/VirtualMeshDemo.html-fjOtiHz0.js"
+    },
+    {
+      "status": 200,
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/virtual-mesh/manifest.json"
+    },
+    {
+      "status": 200,
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/virtual-mesh/citadel_128.vgm"
+    }
+  ],
+  "finishedAt": "2026-12-16T23:39:50.931Z"
+}
