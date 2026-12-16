@@ -1,4 +1,4 @@
-﻿/**
+/**
  * `.vgm` v3 资产格式解析（虚拟几何簇 DAG 离线产物，由 tools/vgm-builder 生成，见
  * docs/virtual-mesh-offline-pipeline.md）。
  *
@@ -134,6 +134,15 @@ export function parseVgmHeader(buffer: ArrayBuffer): VgmHeader
 
     const aabbMin = readVec3(dv, 48);
     const aabbMax = readVec3(dv, 64);
+
+    if (!aabbMin.every(Number.isFinite) || !aabbMax.every(Number.isFinite))
+    {
+        throw new Error(`.vgm AABB 含 NaN/Inf：min=${aabbMin.join(',')} max=${aabbMax.join(',')}`);
+    }
+    if (aabbMin.some((v, i) => v > aabbMax[i]))
+    {
+        throw new Error(`.vgm AABB min > max：min=${aabbMin.join(',')} max=${aabbMax.join(',')}`);
+    }
     const aabbExtent: [number, number, number] = [
         Math.max(Math.fround(aabbMax[0] - aabbMin[0]), 1e-5),
         Math.max(Math.fround(aabbMax[1] - aabbMin[1]), 1e-5),
@@ -175,10 +184,23 @@ export function parseVgm(buffer: ArrayBuffer): VgmParsed
 {
     const header = parseVgmHeader(buffer);
     const dv = new DataView(buffer);
+    const bufferLength = buffer.byteLength;
     const { totalClusters: N, totalPages: P, totalGroups: G } = header;
 
-    if (header.clusterMetaOffset + N * CLUSTER_META_BYTES > buffer.byteLength) throw new Error('簇元数据表越界');
-    if (header.pageTableOffset + P * PAGE_DIR_BYTES > buffer.byteLength) throw new Error('页目录表越界');
+    // 空资产（0 簇 / 0 页 / 0 组）不是合法 `.vgm` v3（与 tools/vgm-offline/verify-vgm.mjs 口径一致）
+    if (N === 0) throw new Error('.vgm 不含任何簇（空资产无效）');
+    if (P === 0) throw new Error('.vgm 不含任何页（空资产无效）');
+    if (G === 0) throw new Error('.vgm 不含任何组（空资产无效）');
+    if (header.maxPageBytes === 0) throw new Error(`.vgm maxPageBytes 非法：${header.maxPageBytes}`);
+
+    const tableInRange = (offset: number, count: number, itemBytes: number) =>
+        offset <= bufferLength && count <= Math.floor((bufferLength - offset) / itemBytes);
+
+    if (!tableInRange(header.clusterMetaOffset, N, CLUSTER_META_BYTES)) throw new Error('簇元数据表越界');
+    if (!tableInRange(header.pageTableOffset, P, PAGE_DIR_BYTES)) throw new Error('页目录表越界');
+    if (!tableInRange(header.groupDirOffset, G, GROUP_DIR_BYTES)) throw new Error('组目录表越界');
+    if (header.totalGroupDeps > 0 && !tableInRange(header.groupDepsOffset, header.totalGroupDeps, 4)) throw new Error('组依赖表越界');
+    if (header.pageDataOffset > bufferLength) throw new Error('页数据偏移越界');
 
     const cullSphere = new Float32Array(N * 4);
     const ownSphere = new Float32Array(N * 4);
@@ -201,15 +223,23 @@ export function parseVgm(buffer: ArrayBuffer): VgmParsed
     {
         const o = cmBase + c * CLUSTER_META_BYTES;
         const f = c * 4;
+        let finite = true;
 
         for (let k = 0; k < 4; k++)
         {
-            cullSphere[f + k] = dv.getFloat32(o + k * 4, true);
-            ownSphere[f + k] = dv.getFloat32(o + 16 + k * 4, true);
-            parentSphere[f + k] = dv.getFloat32(o + 32 + k * 4, true);
+            const cv = dv.getFloat32(o + k * 4, true);
+            const ov = dv.getFloat32(o + 16 + k * 4, true);
+            const pv = dv.getFloat32(o + 32 + k * 4, true);
+
+            cullSphere[f + k] = cv;
+            ownSphere[f + k] = ov;
+            parentSphere[f + k] = pv;
+            if (!Number.isFinite(cv) || !Number.isFinite(ov) || !Number.isFinite(pv)) finite = false;
         }
         ownError[c] = dv.getFloat32(o + 48, true);
         parentError[c] = dv.getFloat32(o + 52, true);
+        if (!Number.isFinite(ownError[c]) || !Number.isFinite(parentError[c])) finite = false;
+        if (!finite) throw new Error(`簇 ${c} 含 NaN/Inf`);
         conePacked[c] = dv.getUint32(o + 56, true);
         const pcp = dv.getUint32(o + 60, true);
 
@@ -225,25 +255,49 @@ export function parseVgm(buffer: ArrayBuffer): VgmParsed
 
         lod[c] = lg & 0xff;
         groupId[c] = lg >>> 8;
+
+        if (pageId[c] >= P) throw new Error(`簇 ${c} pageId 越界：${pageId[c]} >= ${P}`);
+        if (childPageId[c] !== INVALID_PAGE && childPageId[c] >= P) throw new Error(`簇 ${c} childPageId 越界：${childPageId[c]} >= ${P}`);
+        if (groupId[c] >= G) throw new Error(`簇 ${c} groupId 越界：${groupId[c]} >= ${G}`);
+        if (childGroupId[c] !== INVALID_GROUP && childGroupId[c] >= G) throw new Error(`簇 ${c} childGroupId 越界：${childGroupId[c]} >= ${G}`);
+        if (lod[c] > header.maxLodLevel) throw new Error(`簇 ${c} lod 越界：${lod[c]} > ${header.maxLodLevel}`);
+        if (triCount[c] === 0) throw new Error(`簇 ${c} triCount=0`);
+        if (triCount[c] > MAX_CLUSTER_TRIS) throw new Error(`簇 ${c} triCount 越界：${triCount[c]} > ${MAX_CLUSTER_TRIS}`);
+        if (vertCount[c] === 0) throw new Error(`簇 ${c} vertCount=0`);
+        if (vertCount[c] > MAX_CLUSTER_VERTS) throw new Error(`簇 ${c} vertCount 越界：${vertCount[c]} > ${MAX_CLUSTER_VERTS}`);
     }
 
     const pages: VgmPageInfo[] = [];
+    let totalPageClusters = 0;
+    const expectedPageFlags = ((header.flags & 8) !== 0 ? 1 : 0) | (((header.flags >>> 8) & 31) === 15 ? 2 : 0) | 16;
 
     for (let p = 0; p < P; p++)
     {
         const o = header.pageTableOffset + p * PAGE_DIR_BYTES;
-        const byteOffset = Number(dv.getBigUint64(o, true));
+        const byteOffsetBig = dv.getBigUint64(o, true);
+
+        if (byteOffsetBig > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error(`页 ${p} 数据越界：byteOffset 超过 MAX_SAFE_INTEGER`);
+        const byteOffset = Number(byteOffsetBig);
         const byteSize = dv.getUint32(o + 8, true);
         const decodedByteSize = dv.getUint32(o + 12, true);
         const clusterStart = dv.getUint32(o + 16, true);
         const clusterCount = dv.getUint32(o + 20, true);
         const lodLevel = dv.getUint32(o + 28, true);
 
-        if (byteOffset + byteSize > buffer.byteLength) throw new Error(`页 ${p} 数据越界`);
+        if (byteOffset > bufferLength || byteSize > bufferLength - byteOffset) throw new Error(`页 ${p} 数据越界：[${byteOffset}, +${byteSize}) 超出 ${bufferLength} B`);
+        if (byteSize < VMZ8_HEADER_BYTES) throw new Error(`页 ${p} VMZ8 头过短：${byteSize} B < ${VMZ8_HEADER_BYTES} B`);
+        if (clusterCount === 0) throw new Error(`页 ${p} 不含簇`);
+        if (clusterStart > N || clusterCount > N - clusterStart) throw new Error(`页 ${p} 簇范围越界：[${clusterStart}, +${clusterCount}) 超出 totalClusters=${N}`);
+        if (decodedByteSize > header.maxPageBytes) throw new Error(`页 ${p} decodedByteSize 超出 maxPageBytes：${decodedByteSize} > ${header.maxPageBytes}`);
+        if (dv.getUint32(byteOffset, true) !== VMZ8_MAGIC) throw new Error(`页 ${p} VMZ8 magic 不匹配`);
+        const vmzDecoded = dv.getUint32(byteOffset + 4, true);
+        const vmzClusters = dv.getUint32(byteOffset + 8, true);
         const pageFlags = dv.getUint32(byteOffset + 12, true);
 
-        if (dv.getUint32(byteOffset, true) !== VMZ8_MAGIC) throw new Error(`页 ${p} VMZ8 magic 不匹配`);
-
+        if (vmzDecoded !== decodedByteSize) throw new Error(`页 ${p} VMZ8 decodedByteSize 与页目录不一致：${vmzDecoded} != ${decodedByteSize}`);
+        if (vmzClusters !== clusterCount) throw new Error(`页 ${p} VMZ8 clusterCount 与页目录不一致：${vmzClusters} != ${clusterCount}`);
+        if (pageFlags !== expectedPageFlags) throw new Error(`页 ${p} VMZ8 flags 不匹配：${pageFlags} != ${expectedPageFlags}`);
+        totalPageClusters += clusterCount;
         pages.push({
             pageId: p,
             byteOffset,
@@ -257,23 +311,37 @@ export function parseVgm(buffer: ArrayBuffer): VgmParsed
             isPos15: (pageFlags & 2) !== 0,
         });
     }
+    if (totalPageClusters !== N) throw new Error(`页目录簇总数越界：${totalPageClusters} != totalClusters=${N}`);
 
     const groups: VgmGroupInfo[] = [];
 
-    if (header.groupDirOffset + G * GROUP_DIR_BYTES <= buffer.byteLength)
+    for (let g = 0; g < G; g++)
     {
-        for (let g = 0; g < G; g++)
-        {
-            const o = header.groupDirOffset + g * GROUP_DIR_BYTES;
+        const o = header.groupDirOffset + g * GROUP_DIR_BYTES;
+        const pageGroupId = dv.getUint32(o, true);
+        const parentGroupOffset = dv.getUint32(o + 4, true);
+        const parentGroupCount = dv.getUint32(o + 8, true);
+        const lodLevel = dv.getUint32(o + 12, true);
 
-            groups.push({
-                groupId: g,
-                pageId: dv.getUint32(o, true),
-                parentGroupOffset: dv.getUint32(o + 4, true),
-                parentGroupCount: dv.getUint32(o + 8, true),
-                lodLevel: dv.getUint32(o + 12, true),
-            });
+        if (pageGroupId !== INVALID_PAGE && pageGroupId >= P) throw new Error(`组 ${g} pageId 越界：${pageGroupId} >= ${P}`);
+        if (parentGroupOffset > header.totalGroupDeps || parentGroupCount > header.totalGroupDeps - parentGroupOffset)
+        {
+            throw new Error(`组 ${g} 父组依赖越界：[${parentGroupOffset}, +${parentGroupCount}) 超出 totalGroupDeps=${header.totalGroupDeps}`);
         }
+        for (let k = 0; k < parentGroupCount; k++)
+        {
+            const parentId = dv.getUint32(header.groupDepsOffset + (parentGroupOffset + k) * 4, true);
+
+            if (parentId >= G) throw new Error(`组 ${g} 父组 id 越界：${parentId} >= ${G}`);
+        }
+        if (lodLevel > header.maxLodLevel) throw new Error(`组 ${g} lodLevel 越界：${lodLevel} > ${header.maxLodLevel}`);
+        groups.push({
+            groupId: g,
+            pageId: pageGroupId,
+            parentGroupOffset,
+            parentGroupCount,
+            lodLevel,
+        });
     }
 
     return {
