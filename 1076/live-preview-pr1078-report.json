@@ -1,0 +1,327 @@
+{
+  "startedAt": "2026-12-16T17:42:22.340Z",
+  "base": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/",
+  "target": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/src/renderer/VirtualMeshMetricsDemo.html",
+  "http": [
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/meta.json",
+      "status": 200,
+      "finalUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/meta.json",
+      "checkedAt": "2026-12-16T17:42:22.341Z",
+      "attempts": 1,
+      "bytes": 502,
+      "contentType": "application/json; charset=utf-8",
+      "sha256": "690a21aade42297a54ee6af38d0871e2d58b2811941ba89c7d346dddb875fbda"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/",
+      "status": 200,
+      "finalUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/",
+      "checkedAt": "2026-12-16T17:42:22.695Z",
+      "attempts": 1,
+      "bytes": 1831,
+      "contentType": "text/html; charset=utf-8",
+      "sha256": "4781e9aa114681d3848b460c05211b914a18190e6bf99a88462b0cb9eec9b259"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/src/renderer/VirtualMeshMetricsDemo.html",
+      "status": 200,
+      "finalUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/src/renderer/VirtualMeshMetricsDemo.html",
+      "checkedAt": "2026-12-16T17:42:22.984Z",
+      "attempts": 1,
+      "bytes": 5578,
+      "contentType": "text/html; charset=utf-8",
+      "sha256": "e6616d58f45aa40be31880fcf6f402f3b42809738229e1d745137ed807d2693c"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/virtual-mesh/manifest.json",
+      "status": 200,
+      "finalUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/virtual-mesh/manifest.json",
+      "checkedAt": "2026-12-16T17:42:23.276Z",
+      "attempts": 1,
+      "bytes": 60,
+      "contentType": "application/json; charset=utf-8",
+      "sha256": "89f20efab93a11022bbc877486027ae4f786c3a308b7375bc71ac1a005187bec"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+      "status": 200,
+      "finalUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+      "checkedAt": "2026-12-16T17:42:23.576Z",
+      "attempts": 1,
+      "bytes": 2470327,
+      "contentType": "application/octet-stream",
+      "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646"
+    }
+  ],
+  "checks": {
+    "httpEntry200": true,
+    "httpTarget200": true,
+    "httpManifest200": true,
+    "httpAsset200": true,
+    "metaSha": true,
+    "metaTarget": true,
+    "metaEngine": true,
+    "manifestHasPreview": true,
+    "manifestNoFull": true,
+    "isReadyNonFallback": true,
+    "assetPreviewSha": true,
+    "assetPreviewLoadedSource": true,
+    "hudStats": true,
+    "noticeVisibleAndExact": true,
+    "zeroErrors": true,
+    "zero404": true,
+    "gpuNonZero": true,
+    "cpuVerifyPass": true,
+    "manifestReq200": true,
+    "vgmOnlyPreview200": true
+  },
+  "browser": {
+    "version": "159.0.8154.60",
+    "headless": true
+  },
+  "page": {
+    "gotoAt": "2026-12-16T17:42:34.981Z",
+    "finalUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/src/renderer/VirtualMeshMetricsDemo.html",
+    "isReady": true,
+    "isFallback": false,
+    "assetUrl": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+    "assetSelection": {
+      "requestedAssetParam": null,
+      "invalidParamNotice": "",
+      "assetUrl": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+      "source": "preview-fallback",
+      "sourceLabel": "在线预览轻量资产 citadel_128.vgm",
+      "previewFallback": true,
+      "notice": "在线预览使用轻量资产；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=（当前离线页加载 citadel_128.vgm 轻量资产）",
+      "attempts": [
+        {
+          "url": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+          "source": "preview-fallback",
+          "ok": true
+        }
+      ],
+      "candidates": [
+        {
+          "displayUrl": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+          "source": "preview-fallback"
+        }
+      ],
+      "manifest": {
+        "url": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/manifest.json",
+        "assets": [
+          "citadel_128.vgm"
+        ],
+        "error": ""
+      }
+    },
+    "loadStats": {
+      "assetUrl": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+      "assetBytes": 2470327,
+      "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+      "sourceTriangles": 196608,
+      "sourceVertices": 98306,
+      "totalClusters": 3520,
+      "maxLodLevel": 9,
+      "totalPages": 200,
+      "totalGroups": 405,
+      "totalVertices": 275428,
+      "totalTriangles": 392182
+    },
+    "adapterInfo": "nvidia / ampere /  / ",
+    "adapterFeaturesCount": 22,
+    "hasTimestampQuery": true,
+    "gpu": {
+      "selectedClustersSum": 1169,
+      "selectedClusters": 1169,
+      "visibleTriangles": 136493,
+      "cullRate": 0.6678977272727273,
+      "bucketCounts": [
+        88,
+        12,
+        79,
+        990
+      ],
+      "lodHistogram": [
+        863,
+        306,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "indirectArgs": [
+        144,
+        88,
+        0,
+        0,
+        0,
+        252,
+        12,
+        0,
+        512,
+        0,
+        336,
+        79,
+        0,
+        1024,
+        0,
+        384,
+        990,
+        0,
+        1536,
+        0
+      ]
+    },
+    "verify": {
+      "pass": true,
+      "gpuSelected": 1169,
+      "cpuSelected": 1169,
+      "missing": 0,
+      "extra": 0,
+      "parentChildConflicts": 0
+    },
+    "noticeText": "在线预览使用轻量资产；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=（当前离线页加载 citadel_128.vgm 轻量资产）",
+    "noticeVisible": true,
+    "statusText": "状态：就绪（虚拟几何示例页与量化指标；在线预览轻量资产 citadel_128.vgm）\n在线预览使用轻量资产；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=（当前离线页加载 citadel_128.vgm 轻量资产）",
+    "hudHasSourceTris196608": true,
+    "hudHasClusters3520": true,
+    "hudHasLod10": true,
+    "hudHasPreviewAssetName": true,
+    "hudHasNotice": true,
+    "hudText": "虚拟几何示例页与量化指标（M1 #1056 原型）\n\n资产 citadel_128.vgm · 2.36 MB · sha256 7c937be174eb6594… · 来源 在线预览轻量资产 citadel_128.vgm\n提示 在线预览使用轻量资产；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=（当前离线页加载 citadel_128.vgm 轻量资产）\n模式 virtual · 调试视图 shaded · 视角书签 A · τ=1.00 px · 连续渲染 OFF\n调试开关 簇/LOD 统计 ON · 视锥剔除 ON · 背面剔除 ON\n\n几何 / 簇与 LOD 统计\n源三角形 196,608 · 顶点 98,306 · 总簇 3,520 · LOD 10 · 页 200 · 组 405\nDAG 顶点 275,428 · DAG 三角形 392,182\n选中簇 1,169（GPU counter 1,169） · 绘制三角形 136,493 · 剔除率 66.79%\n桶（firstVertex 0/512/1024/1536）: 0→88  512→12  1024→79  1536→990\nindirect args 4×[iCount,instCount,firstIdx,baseVtx,firstInst]: [144,88,0,0,0] [252,12,0,512,0] [336,79,0,1024,0] [384,990,0,1536,0]\n剔除分解: 父门 762 · 自身细分 1,429 · 视锥 0 · 背面 160\nLOD 分布: L0:863 L1:306\n\n帧时\n滚动窗口（最近 0 提交帧）rAF p50=0.00 ms / p95=0.00 ms · FPS(p50)=0 / FPS(p95)=0\nCPU 主线程帧时 p50=32.30 / p95=32.30 ms · 渲染工作 p50=32.20 ms · webgpu.submit p50=28.90 / p95=28.90 ms\nGPU timestamp: 0.401 ms（1 samples，VirtualMeshShade pass）\n提交: rendered=1 · submitCount=1 · skippedStatic=51 · rAF=52 · version=3\n\n显存\n页池: 200 页 × 0.02 MB = 容量 3.13 MB（3.13 MiB）· 解码载荷 2.62 MB（2.62 MiB）· M1 全量常驻/无淘汰\nGPU 页池几何缓冲: 顶点 4.20 MB + 法线 1.05 MB + 索引 2.25 MB + 簇 0.27 MB + 其它 0.01 MB = 7.78 MB\nGPUBuffer 合计 7.78 MB（11 buffers）· 纹理 9.23 MB（2）· 设备合计 17.01 MB · 静态基线 7.18 MB\n资产 2.36 MB = 196,608 源三角形 → 12.565 B/源三角形\n加载分项: fetch 11990 · parse 2 · decode 88 · unpack 26 · baseline 7 · hash 6 · upload(首次提交) 29 · 合计 12147 ms\n初始化(页面脚本起→首帧): 12439 ms · RT: transfer=1474444, encoded=1474144, dur=11976.6 ms（full body transferred（network））\nDiagnostics: console error=0 · page error=0 · validation error=0",
+    "diagnostics": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "adapterInfo": "nvidia / ampere /  / ",
+      "adapterFeatures": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "chromium-experimental-multi-draw-indirect",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "chromium-experimental-sampling-resource-table",
+        "chromium-experimental-timestamp-query-inside-passes",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "clip-distances",
+        "shader-f16",
+        "timestamp-query",
+        "texture-formats-tier2",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "deviceFeatures": [
+        "core-features-and-limits",
+        "bgra8unorm-storage",
+        "timestamp-query"
+      ],
+      "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+      "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+      "singleDevice": true,
+      "submitEntry": "webgpu.submit(viewLogic.submit)",
+      "assetSelection": {
+        "requestedAssetParam": null,
+        "invalidParamNotice": "",
+        "assetUrl": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+        "source": "preview-fallback",
+        "sourceLabel": "在线预览轻量资产 citadel_128.vgm",
+        "previewFallback": true,
+        "notice": "在线预览使用轻量资产；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=（当前离线页加载 citadel_128.vgm 轻量资产）",
+        "attempts": [
+          {
+            "url": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+            "source": "preview-fallback",
+            "ok": true
+          }
+        ],
+        "candidates": [
+          {
+            "displayUrl": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+            "source": "preview-fallback"
+          }
+        ],
+        "manifest": {
+          "url": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/manifest.json",
+          "assets": [
+            "citadel_128.vgm"
+          ],
+          "error": ""
+        }
+      }
+    },
+    "manifestResponses": [
+      {
+        "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/virtual-mesh/manifest.json",
+        "status": 200,
+        "path": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/manifest.json"
+      }
+    ],
+    "vgmResponses": [
+      {
+        "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm",
+        "status": 200,
+        "path": "/feng3d-previews/preview/pr-1078/engine/virtual-mesh/citadel_128.vgm"
+      }
+    ],
+    "notFoundResponses": [],
+    "consoleErrors": [],
+    "consoleWarnings": [
+      "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+      "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    ],
+    "pageErrors": [],
+    "requestFailures": [],
+    "screenshot": {
+      "file": "1076-07-live-preview-pr1078.png",
+      "width": 1440,
+      "height": 840,
+      "bytes": 395522,
+      "nonBackgroundRatio": 0.2266,
+      "avg": 30.45
+    }
+  },
+  "fails": [],
+  "meta": {
+    "pr": 1078,
+    "sha": "1af8bd209ccdc7d0aa4fcea24fae4d1f7184828a",
+    "title": "fix(examples): 修复虚拟几何预览资产 404（#1076）",
+    "builtAt": "2026-12-16T17:17:14Z",
+    "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1078/",
+    "apps": [
+      "engine"
+    ],
+    "targets": [
+      {
+        "app": "engine",
+        "entry": "src/renderer/VirtualMeshMetricsDemo.html"
+      }
+    ],
+    "generator": "feng3d/.github/workflows/pr-preview.yml"
+  },
+  "manifest": {
+    "version": 1,
+    "assets": [
+      "citadel_128.vgm"
+    ]
+  },
+  "finishedAt": "2026-12-16T17:42:50.512Z"
+}
