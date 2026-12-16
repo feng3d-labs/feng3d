@@ -296,7 +296,10 @@ export async function loadVirtualMeshAsset(
     else
     {
         const tFetch = performance.now();
-        const response = await fetch(assetUrl);
+        // 流式探测会先对同一 URL 发 Range 206；部分静态托管（实测 GitHub Pages）的浏览器缓存
+        // 可能把该部分响应误用于后续无 Range 整包 fetch，导致 body 静默截断（HTTP 200 但仅 256 B）。
+        // 整包静态加载强制 no-store 绕开缓存，保证拿到完整资产；流式主路径走 Range/Worker 不受影响。
+        const response = await fetch(assetUrl, { cache: 'no-store' });
 
         if (!response.ok) throw new Error(`资产加载失败：${assetUrl}（HTTP ${response.status}）`);
         arrayBuffer = await response.arrayBuffer();

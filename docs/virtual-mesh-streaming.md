@@ -132,6 +132,8 @@ StreamingController:
 
 **静态回退仍可用的功能**：`loadVirtualMeshAsset` 对 `.vgc`/`.vgm` 自动嗅探、`assetSha256`、全量解码/解包、静态网格基线（`baseline`）与 `?streaming=0` 对照路径均保留；流式模式下基线网格不构建（`baselineVertexCount=0`，`mode='static'` 在流式示例中不提供静态基线切换；需要静态基线对照时使用 `?streaming=0`）。
 
+**浏览器缓存部分响应保护（在线预览实测）**：流式探测对非 VGC1 资产（如 `.vgm`）会先发 `Range: bytes=0-255`（返回 206）；部分静态托管/CDN（实测 GitHub Pages，`Cache-Control: max-age=600`）的浏览器缓存会把该 206 部分响应误用于后续无 Range 整包 `fetch`（HTTP 200 但 body 仅 256 B），导致静态回退解析失败。`loadVirtualMeshAsset` 的默认整包 fetch 现强制 `{ cache: 'no-store' }` 绕开该缓存问题（单测断言；流式主路径不受影响）；`?r=start-end` 查询模式在 GitHub Pages 上不生效（返回 200 整包）时按设计自动回退 `static-vgc` 整包加载。
+
 ## 7. 测试与命令
 
 ```bash
