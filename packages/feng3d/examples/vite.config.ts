@@ -28,6 +28,62 @@ function getWorkspacePackageNames(): string[]
 }
 
 /**
+ * PR 预览最小构建的入口过滤环境变量（由 `scripts/preview-plan.mjs` 规划、`pr-preview.yml` 传入）。
+ *
+ * 未设置或为空时构建全部示例，行为与 `pages.yml` 的主站构建完全一致。
+ * 值为逗号分隔的入口相对路径列表（相对 packages/feng3d/examples，如 `src/material/WaterMaterialTest.html`）。
+ * 过滤时**始终保留根 `index.html`**：预览站以 `<app>/index.html` 判断子站是否存在
+ * （`scripts/preview-site.mjs` 的 detectApps），且它是子站的入口页。
+ */
+const PREVIEW_ENTRIES_ENV = 'FENG3D_PREVIEW_ENTRIES';
+
+/**
+ * 解析 PR 预览入口过滤列表（未设置 / 为空 → `null` 表示不过滤）。
+ *
+ * @returns {string[] | null} 入口路径列表或 `null`
+ */
+function getPreviewEntryFilter(): string[] | null
+{
+    const raw = process.env[PREVIEW_ENTRIES_ENV]?.trim();
+
+    if (!raw) return null;
+
+    const tokens = raw.split(',').map((item) => item.trim()).filter(Boolean);
+
+    return tokens.length > 0 ? tokens : null;
+}
+
+/**
+ * 按 `FENG3D_PREVIEW_ENTRIES` 过滤 HTML 入口；未设置时原样返回。
+ *
+ * @param entries 相对 examples 根目录的 html 入口路径
+ * @returns {string[]} 过滤后的入口路径
+ * @throws {Error} 过滤列表里出现不存在的入口时抛出（避免静默退化成全量或空构建）
+ */
+function filterHtmlEntries(entries: string[]): string[]
+{
+    const filter = getPreviewEntryFilter();
+
+    if (!filter) return entries;
+
+    const selected = new Set<string>();
+
+    for (const token of filter)
+    {
+        if (!entries.includes(token))
+        {
+            throw new Error(`${PREVIEW_ENTRIES_ENV} 指定的入口不存在：${token}`);
+        }
+
+        selected.add(token);
+    }
+
+    if (entries.includes('index.html')) selected.add('index.html');
+
+    return entries.filter((entry) => selected.has(entry));
+}
+
+/**
  * 示例页面入口表（index.html + src 下全部示例 html）。
  *
  * 同时供 build.rollupOptions.input 与 optimizeDeps.entries 使用：Vite 6 在 dev 启动时
@@ -36,7 +92,7 @@ function getWorkspacePackageNames(): string[]
  */
 function getHtmlEntries(): Record<string, string>
 {
-    const entries = fg.sync(['index.html', 'src/**/*.html'], { dot: true, cwd: __dirname });
+    const entries = filterHtmlEntries(fg.sync(['index.html', 'src/**/*.html'], { dot: true, cwd: __dirname }));
 
     const obj: Record<string, string> = {};
 

@@ -1910,7 +1910,7 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 | `--allow-downgrade` | 允许发布低于 npm `latest` 的版本（默认拒绝，避免 `latest` 标签回退） |
 | `--json <文件>` | 输出 JSON 结果报告 |
 
-## 8. PR 预览（示例验收，方案 A）
+## 8. PR 预览（示例验收，方案 A：按需触发 + 最小范围构建）
 
 主站 Pages 每个分支只有一个部署，多个 PR 的预览无法并存，因此另起一个仓库
 **`feng3d-labs/feng3d-previews`**（public，gh-pages 分支，GitHub Pages 源 = gh-pages /）。
@@ -1919,29 +1919,104 @@ node scripts/release-packages.mjs --dry-run --force --tag v0.6.1 --include feng3
 - 预览地址：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-<号>/`
 - 目录结构：`engine/`（`packages/feng3d/examples`）、`webgpu/`（`packages/webgpu/examples`）、
   `editor/`（`packages/editor`），外加 CI 生成的 `index.html` 与 `meta.json`
-- `meta.json` 记 `pr` / `sha` / `builtAt` / `title` / `apps`；清理按 `builtAt` 判过期
+- `meta.json` 记 `pr` / `sha` / `builtAt` / `title` / `apps` / `targets`（`targets` 是本次按标签 /
+  dispatch 只构建的单个示例页，如 `{ app: "webgpu", entry: "src/webgpu/virtualMeshCapabilitySpike/index.html" }`；
+  整站构建时为空数组）；清理只按 `builtAt` 与 PR 状态判过期，不依赖 `targets`
 
-工作流与脚本：
+### 8.1 按需触发（`preview` label / 手动 dispatch，issue #1069）
+
+**默认不再对普通代码 PR 自动构建 / 发布预览**——只修 bug 的 PR 只跑既有 lint / 类型检查 / 单测
+（`ci.yml`），不再整套构建 `engine + webgpu + editor`。
+
+- `pull_request`（opened / synchronize / reopened / ready_for_review / labeled）：
+  只对**同仓库分支、非 draft、且带 `preview` 或 `preview:<目标>` 标签**的 PR 运行。
+  未带标签时先跑的 `gate` job 明确 **skipped（不失败）**，并在 job summary / notice 里说明原因和开启方式；
+  fork PR 同样跳过（拿不到 secret，也不会把 deploy key 暴露给 fork 代码）。
+  路径未命中 workflow `paths` 的 PR（例如只改 `scripts/`）不会触发，需要时用 `workflow_dispatch` 回填。
+- `workflow_dispatch` 输入 `pr`：手动构建指定 PR 的预览（仅同仓库分支、非 draft）；可选输入
+  `app` / `example` 指定目标。回填检出 `refs/pull/<pr>/head`，但组装 / 规划脚本
+  （`scripts/preview-site.mjs`、`scripts/preview-plan.mjs`）**一律取 master 版本**；若 master 尚未包含
+  `scripts/preview-plan.mjs`，回填自动回退为旧版全量构建。
+- 同一 PR 的新运行会取消旧运行（job 级 `concurrency`，只对真正要构建的预览生效），只保留最新一次构建；
+  不同 PR 推送冲突时 `git pull --rebase` 后重试 3 次。只写自己的 `preview/pr-<号>/`，其他目录原样保留。
+- 凭据：secret `PREVIEWS_SSH_KEY`（与 feng3d-previews 的 deploy key 配对的私钥，
+  deploy key 需勾选 Allow write access）。缺失时工作流显式失败，不会静默跳过；`gate` job 不读取任何 secret。
+
+### 8.2 构建目标与最小范围
+
+目标来源（优先级从高到低）：
+
+| 来源 | 写法 | 构建范围 |
+|---|---|---|
+| `workflow_dispatch` 输入 `example` | 示例名 / 目录名 / 入口路径（如 `virtualMeshCapabilitySpike`、`src/material/WaterMaterialTest.html`） | 只构建该单个示例页（可配合 `app` 限定子站） |
+| `workflow_dispatch` 输入 `app` | `engine` / `webgpu` / `editor` / `all`（`auto` 为默认，按标签或路径推断） | 对应子站整站；`all` = 旧版三站全量 |
+| PR 标签 `preview:<目标>`（可多个） | `preview:engine` / `preview:webgpu` / `preview:editor` | 对应子站整站 |
+| PR 标签 `preview:all` | — | 三站全量（旧行为） |
+| PR 标签 `preview:vm` | VM 别名 | 只构建 `packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike/index.html` 与必要共享 chunk |
+| PR 标签 `preview:<示例名>` | 示例文件名 / `index.html` 所在目录名 / 入口相对路径 | 只构建该单个示例页；重名（如 `index`）会报错要求给更具体的入口路径 |
+| 只有 `preview` 标签 / `workflow_dispatch app=auto` | — | 按改动路径推断最小子站 / 示例（见下） |
+
+只带 `preview` 标签时的路径推断（判据实现与单测：`scripts/preview-plan.mjs` / `scripts/test/previewPlan.spec.ts`）：
+
+- 命中某个示例的 `.html` / 同名 `.ts` / 同目录 `index.html`（如 VM 原型 PR）→ **只建该示例页**；
+- 命中 examples 的共享文件 / 配置 / 资源 → 该子站整站；
+- 命中 `packages/editor/**` → 只建编辑器；
+- 命中 `packages/webgpu/**` → 只建 WebGPU 示例；命中 `packages/tsl|reactivity|watcher` → WebGPU + 引擎示例；
+- 命中引擎 / 其他公共包 → 只建引擎示例；
+- 命中根 `package.json` / `package-lock.json` / 本 workflow → 三站全量（影响所有构建，按全量处理）；
+- 一个子站都没命中（例如只改 `docs/`）→ 默认只建引擎示例（预览主体）。
+
+单示例过滤通过环境变量 `FENG3D_PREVIEW_ENTRIES`（逗号分隔的入口相对路径，相对 examples 根目录）
+传给两个 examples 的 vite 配置：只构建目标入口 + 必要共享 chunk，并**始终保留根 `index.html`**
+（预览站以 `<app>/index.html` 判断子站存在）；不设置该变量（含 `pages.yml` 主站构建）时行为完全不变。
+未知入口 / 未知示例 / 重名示例会**显式失败**，不会静默退化成全量构建或发布空产物。
+
+### 8.3 与旧行为对比
+
+| 维度 | 改前（#1069 之前） | 改后 |
+|---|---|---|
+| 触发条件 | 任意同仓库非 Draft PR 命中 `paths` 即自动构建 | 必须带 `preview`（或 `preview:<目标>`）标签，或手动 `workflow_dispatch`；未带标签明确 skipped 并说明 |
+| 构建范围 | engine 必建 + webgpu / editor 按路径尽量建（小 bugfix 也整套） | 只构建目标子站 / 目标示例页（VM PR 只建 VM demo 页 + 必要 chunk） |
+| 未重建的子站 | 只有 webgpu / editor 可能沿用上一次构建 | 三个子站都按本次构建标记决定，未重建的沿用上一次构建 |
+| 预览评论 / 入口页 | 列出目录里存在的子站 | 额外列出本次目标示例页的直达链接（`meta.json.targets`） |
+| 保留与清理 | 开放 PR 不自动删；合并 / 关闭后 30 天清理 | 不变（`pr-preview-cleanup.yml` 判据兼容 `meta.json.targets`） |
+| 主站 Pages | `pages.yml` 独立部署 | 不变（未设置 `FENG3D_PREVIEW_ENTRIES` 时构建行为完全一致） |
+
+### 8.4 工作流与脚本
 
 | 文件 | 职责 |
 |---|---|
-| `.github/workflows/pr-preview.yml` | 构建并推送 `preview/pr-<号>/`，在 PR 上贴 / 更新预览评论 |
+| `.github/workflows/pr-preview.yml` | `gate` 判断 preview label / 同仓库 / draft → 规划目标 → 只构建目标子站或示例页 → 推送 `preview/pr-<号>/` 并更新 PR 预览评论 |
 | `.github/workflows/pr-preview-cleanup.yml` | 每天 03:00 UTC 只清理超过保留期且 PR 已合并 / 关闭的预览；开放 PR 不自动删；手动触发默认 dry-run |
-| `scripts/preview-site.mjs` | 生成预览目录的 `meta.json` 与入口 `index.html`（只列真实存在的子站，转义 PR 标题） |
+| `scripts/preview-plan.mjs` | 预览目标规划（标签 / dispatch / 路径 → 子站、入口、目标示例页与 GitHub outputs），单测 `scripts/test/previewPlan.spec.ts` |
+| `scripts/preview-site.mjs` | 生成预览目录的 `meta.json` 与入口 `index.html`（只列真实存在的子站；支持 `--target` 目标示例页直达链接，转义 PR 标题），单测 `scripts/test/previewSite.spec.ts` |
 | `scripts/preview-cleanup.mjs` | 清理判据（可本地干跑），单测 `scripts/test/previewCleanup.spec.ts` |
 
-触发与范围：
+### 8.5 本地验证（不构建整站、不发布）
 
-- `pull_request`（opened / synchronize / reopened / ready_for_review）：只对**同仓库分支、非 draft** 的 PR；
-  路径命中 `packages/*/src/**`、`packages/*/examples/**`、`packages/feng3d.com/**`、
-  `package.json` / `package-lock.json` / `packages/*/package.json` 或本 workflow 时运行。
-  fork PR 不进（拿不到 secret）。
-- `workflow_dispatch` 输入 `pr`：回填不在 paths 里的 PR（例如只改 `scripts/`），
-  检出 `refs/pull/<pr>/head` 并全量构建 engine + webgpu + editor；同样只接受同仓库分支的 PR。
-- 同一 PR 的并发运行由 `concurrency` 取消，只保留最新一次构建；不同 PR 推送冲突时
-  `git pull --rebase` 后重试 3 次。只写自己的 `preview/pr-<号>/`，其他目录原样保留。
-- 凭据：secret `PREVIEWS_SSH_KEY`（与 feng3d-previews 的 deploy key 配对的私钥，
-  deploy key 需勾选 Allow write access）。缺失时工作流显式失败，不会静默跳过。
+```bash
+# 1) 只看规划结果（VM PR 只带 preview 标签 → 应输出 webgpu 的单个示例页）
+printf '%s\n' 'packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike/index.ts' > /tmp/changed-files.txt
+node scripts/preview-plan.mjs --event pull_request --labels "preview,preview:vm" \
+  --changed-files /tmp/changed-files.txt --json
+
+# 2) 只构建 VM 示例页（产物在 packages/webgpu/examples/public，含根 index.html 与必要共享 chunk）
+cd packages/webgpu/examples
+FENG3D_PREVIEW_ENTRIES=src/webgpu/virtualMeshCapabilitySpike/index.html npx vite build
+cd ../../..
+
+# 3) 模拟预览组装（把 public 拷进临时目录并生成 meta.json / index.html）
+mkdir -p /tmp/preview/pr-42/webgpu
+cp -a packages/webgpu/examples/public/. /tmp/preview/pr-42/webgpu/
+node scripts/preview-site.mjs --out /tmp/preview/pr-42 --pr 42 --sha <commit> \
+  --title "VM demo" --built-at 2026-01-01T00:00:00Z \
+  --url https://feng3d-labs.github.io/feng3d-previews/preview/pr-42/ \
+  --target webgpu:src/webgpu/virtualMeshCapabilitySpike/index.html
+```
+
+`gate` 的跳过文案、`concurrency` 取消、真实推送与 PR 评论属于 GitHub Actions 行为，需在 PR 上
+加 `preview` 标签或手动 `workflow_dispatch` 线上验证；本地可验证规划脚本、vite 单示例构建、
+预览组装与清理判据。
 
 本地干跑清理（对着任意 gh-pages 检出目录）：
 
@@ -1960,7 +2035,7 @@ node scripts/preview-cleanup.mjs --root <目录> --now 2026-02-01T00:00:00Z --dr
 `preview/pr-<号>/`，并且要求 PR 状态明确、`meta.json.builtAt` 可解析；开放 PR、状态未知目录、
 非 `pr-<号>` 的人工目录（包括带 meta.json 的 `preview/demo-*`）以及 `preview/` 之外的文件一律不自动删。
 
-### 预览生命周期与手动删除（2026-12-11 更新）
+### 8.6 预览生命周期与手动删除（2026-12-11 更新）
 
 | PR 状态 | 自动清理 |
 |---|---|

@@ -1,4 +1,4 @@
-# feng3d PR 预览（方案 A：构建产物推到独立仓库 feng3d-previews 的 gh-pages）
+# feng3d PR 预览（方案 A：按需触发 + 最小范围构建，产物推到独立仓库 feng3d-previews 的 gh-pages）
 #
 # ## 为什么在独立仓库
 #
@@ -9,33 +9,75 @@
 #
 # 本工作流**不碰**主站 `pages.yml`，也不改主站 Pages 的发布源。
 #
-# ## 触发（三种入口）
+# ## 触发：按需（issue #1069）
 #
-#   1. `pull_request`（opened / synchronize / reopened / ready_for_review）：
-#      只对**同仓库分支**、**非 draft** 的 PR 生效；路径命中示例 / 站点 / 编辑器 /
-#      引擎依赖源码（`packages/*/src/**`）时跑。fork PR 拿不到 secret，job 直接 skipped。
-#   2. `workflow_dispatch` 输入 `pr`：**回填**用——给改的文件不在 paths 里的 PR
-#      （例如只改 `scripts/`）补一份预览。回填会检出 `refs/pull/<pr>/head` 并**全量构建**
-#      （engine + webgpu + editor），因为拿不到「本来该构建什么」的可靠判据。
-#      注意：组装用的 `scripts/preview-site.mjs` **一律取 master 版本**——回填检出的是 PR
-#      分支代码，老 PR 分支可能早于该脚本入库（#999~#1003 即如此，run 48586816183 报
-#      `Cannot find module .../scripts/preview-site.mjs`），所以不能用 PR 分支的脚本。
-#      `pull_request` 路径不受影响（它检出的是已含 master 的合并提交）。
-#      回填同样只接受同仓库分支的 PR（避免把 deploy key 暴露给 fork 的代码）。
-#   3. 同一 PR 的旧运行会被 concurrency 取消，预览只保留最新一次构建。
+#   **默认不再对普通代码 PR 自动构建 / 发布预览**——只修 bug 的 PR 不再整套构建
+#   engine + webgpu + editor，常规门禁仍由 `.github/workflows/ci.yml` 负责。
+#
+#   1. `pull_request`（opened / synchronize / reopened / ready_for_review / labeled）：
+#      只对**同仓库分支、非 draft、且带 `preview`（或 `preview:<目标>`）标签**的 PR 运行；
+#      fork PR 拿不到 secret，`gate` job 直接跳过。路径未命中 paths 的 PR 不会触发，
+#      需要预览时用 `workflow_dispatch` 回填。
+#   2. `workflow_dispatch`：手动构建指定 PR 的预览（输入 `pr`；可选 `app` / `example` 指定目标）。
+#      回填会检出 `refs/pull/<pr>/head`，因此**只接受同仓库分支的 PR**（不把 deploy key 暴露给 fork 代码）。
+#      组装脚本 `scripts/preview-site.mjs` 与规划脚本 `scripts/preview-plan.mjs` **一律取 master 版本**
+#      （老 PR 分支可能早于脚本入库，不能用 PR 分支的脚本；若 master 尚未包含预览规划脚本，
+#      回填自动回退为旧版全量构建）。
+#   3. 同一 PR 的新运行会取消旧运行（job 级 `concurrency`，只对真正要构建的预览生效；
+#      gate 跳过不会打断正在跑的构建），预览只保留最新一次构建。
+#
+#   `gate` job 先判断「同仓库 + 非 draft + 带 preview 标签 / 手动触发」，不满足时：
+#   工作流**明确 skipped（不失败）**，并在 job summary 与 notice 里说明原因和如何开启预览。
+#
+# ## 构建范围：最小化（issue #1069）
+#
+#   目标来源（优先级从高到低；详细判据见 `scripts/preview-plan.mjs`）：
+#
+#   - `workflow_dispatch` 输入 `example`：只构建单个示例（示例名 / 目录名 / 入口路径，如
+#     `virtualMeshCapabilitySpike` 或 `src/material/WaterMaterialTest.html`）；可用 `app`
+#     限定子站或直接选 `engine` / `webgpu` / `editor` / `all` / `auto`。
+#   - PR 标签 `preview:<目标>`（可多个）：
+#       * `preview:all` —— 三个子站全量（旧行为）；
+#       * `preview:engine` / `preview:webgpu` / `preview:editor` —— 对应子站整站；
+#       * `preview:vm` —— 别名，只构建 VM 原型演示页
+#         （`packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike/index.html`）与必要共享 chunk；
+#       * `preview:<示例名>` —— 只构建该单个示例页（重名时必须给更具体的入口路径）。
+#   - 只有 `preview` 标签或 `workflow_dispatch app=auto`：按 PR 改动路径推断最小范围：
+#       * 命中某个示例的 html / 同名 ts / 同目录 index.html → 只建该示例页（如 VM 原型 PR）；
+#       * 命中 examples 共享文件 / 配置 → 该子站整站；
+#       * 命中 `packages/editor/**` → 只建编辑器；
+#       * 命中 `packages/webgpu/**` → 只建 WebGPU 示例；命中引擎 / 公共包 → 只建引擎示例；
+#       * 命中根依赖清单或本 workflow → 三站全量（影响所有构建，按全量处理）；
+#       * 都不命中（例如只改 docs）→ 默认只建引擎示例。
+#
+#   单示例过滤通过环境变量 `FENG3D_PREVIEW_ENTRIES`（逗号分隔的入口相对路径）传给
+#   examples 的 vite 配置，只构建目标入口 + 必要共享 chunk + 根 index.html；整站构建时变量为空，
+#   构建行为与 `pages.yml` **完全一致**（不改动主站 Pages 流程）。
+#
+#   与旧行为对比：
+#     - 触发：旧 = 任意同仓非 draft PR 命中 paths 即自动三站构建；新 = 必须带 preview 标签或手动 dispatch。
+#     - 范围：旧 = engine 必建 + webgpu/editor 按路径尽量建；新 = 只建目标子站 / 目标示例页（可按标签 / 输入指定）。
+#     - 未重建的子站：旧只有 webgpu/editor 可能沿用上一次构建；新三个子站都按「本次构建标记」决定，
+#       未重建的子站沿用该 PR 上一次的构建（不会凭空消失）。
 #
 # ## 目录约定（与清理工作流、脚本一致）
 #
 #   preview/pr-<号>/
-#     index.html         CI 生成的入口页（scripts/preview-site.mjs）
-#     meta.json          pr / sha / builtAt / title / apps（清理脚本按 builtAt 判过期）
+#     index.html         CI 生成的入口页（scripts/preview-site.mjs；有目标示例页时附直达链接）
+#     meta.json          pr / sha / builtAt / title / apps / targets（清理脚本按 builtAt 判过期）
 #     engine/            packages/feng3d/examples 的 vite 产物（命中即重建）
-#     webgpu/            packages/webgpu/examples 的 vite 产物（相关路径有改动时重建）
-#     editor/            packages/editor 的 vite 产物（相关路径有改动时重建）
+#     webgpu/            packages/webgpu/examples 的 vite 产物（命中即重建）
+#     editor/            packages/editor 的 vite 产物（命中即重建）
 #
-# **只替换本 PR 的目录**：clone 最新 gh-pages → 只覆盖 `preview/pr-<号>/` →
+# **只替换本 PR 的目录**：clone 最新 gh-pages → 只覆盖 `preview/pr-<号>/` 中本次重建的子站 →
 # 只 `git add` 这一个目录 → push。别的 PR 目录、根目录 README/index.html 原样保留。
-# 本次没重建的子站（webgpu / editor）沿用该 PR 上一次的构建，不会凭空消失。
+#
+# ## 保留与清理
+#
+#   预览目录由 `.github/workflows/pr-preview-cleanup.yml` 统一维护：开放 PR **永不自动删**；
+#   已合并 / 已关闭 PR 默认保留 30 天（仓库变量 `PR_PREVIEW_RETENTION_DAYS` 可统一调整，
+#   手动触发 cleanup 可用 `max_age_days` 单次覆盖）；验收完成后可在 cleanup workflow 填
+#   `pr=<号>` + `dry_run=false` 立即删除该 PR 预览。
 #
 # ## 凭据与防覆盖
 #
@@ -43,6 +85,7 @@
 #     仓库里 deploy key（write）对应的私钥；由 `webfactory/ssh-agent` 加载，
 #     remote 是 `git@github.com:feng3d-labs/feng3d-previews.git`。不打印密钥、不写凭据文件。
 #   - 没有这个 secret 时本工作流会**显式失败**并说明缺什么，不会静默跳过。
+#   - `gate` job 不读取任何 secret；`PREVIEWS_SSH_KEY` 只在真正要构建的 `preview` job 中使用。
 #   - push 被拒时 `git pull --rebase origin gh-pages` 后重试，最多 3 次；
 #     各 PR 只改自己的目录，rebase 不会互相冲突，真冲突则显式失败。
 #
@@ -62,9 +105,10 @@ name: PR preview
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths:
       - '.github/workflows/pr-preview.yml'
+      - 'scripts/preview-*.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'packages/*/package.json'
@@ -74,14 +118,24 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: '要回填预览的 PR 号（仅同仓库分支、非 draft 的 PR）'
+        description: '要回填 / 手动构建预览的 PR 号（仅同仓库分支、非 draft 的 PR）'
         required: true
         type: number
-
-# 同一 PR 的旧运行直接取消：预览只需保留最新一次构建（dispatch 用输入的 PR 号）
-concurrency:
-  group: pr-preview-${{ github.event.pull_request.number || inputs.pr }}
-  cancel-in-progress: true
+      app:
+        description: '目标子站：auto=按 PR 标签或改动路径推断（默认）；all=三站全量（旧行为）'
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - engine
+          - webgpu
+          - editor
+          - all
+      example:
+        description: '可选：只构建单个示例（示例名 / 目录名 / 入口路径，如 virtualMeshCapabilitySpike 或 src/material/WaterMaterialTest.html）'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -94,10 +148,85 @@ env:
   TARGET_PR: ${{ github.event.pull_request.number || inputs.pr }}
 
 jobs:
+  gate:
+    name: 判断是否需要构建预览（preview label）
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+      reason: ${{ steps.decide.outputs.reason }}
+    steps:
+      - name: 检查 preview label / 同仓库 / draft
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+          PR_LABELS: ${{ github.event_name == 'pull_request' && join(github.event.pull_request.labels.*.name, ',') || '' }}
+          PR_DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft || false }}
+          HEAD_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name || '' }}
+        run: |
+          set -euo pipefail
+          run=false
+          reason=""
+          has_preview=false
+          if [ -n "${PR_LABELS:-}" ]; then
+            while IFS= read -r label; do
+              label="$(printf '%s' "$label" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+              case "$label" in
+                preview|preview:*) has_preview=true ;;
+              esac
+            done < <(printf '%s\n' "$PR_LABELS" | tr ',' '\n')
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ -z "${PR_NUMBER:-}" ]; then
+              echo "::error::workflow_dispatch 缺少 pr 输入"
+              exit 1
+            fi
+            run=true
+            reason="workflow_dispatch 手动触发（PR #${PR_NUMBER}）"
+          elif [ -z "${PR_NUMBER:-}" ]; then
+            echo "::error::pull_request 事件缺少 PR 号"
+            exit 1
+          elif [ "${HEAD_REPO:-}" != "$GITHUB_REPOSITORY" ]; then
+            reason="来自 fork 的 PR（${HEAD_REPO:-已删除}）不构建预览：fork 拿不到 PREVIEWS_SSH_KEY，且不能把 deploy key 暴露给 fork 代码"
+          elif [ "${PR_DRAFT:-false}" = "true" ]; then
+            reason="PR 仍是 Draft：转为 Ready for review 且带 preview 标签时才触发（ready_for_review 事件会重新评估）"
+          elif [ "$has_preview" != "true" ]; then
+            reason="PR 未带 preview 或 preview:<目标> 标签 —— 按需触发，跳过预览构建"
+          else
+            run=true
+            reason="PR 带 preview 标签（${PR_LABELS}），按需构建预览"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          echo "PR 预览门禁：run=$run（$reason）"
+          if [ "$run" != "true" ]; then
+            echo "::notice title=跳过 PR 预览::$reason"
+            {
+              echo "### ⏭️ PR 预览已跳过（按需触发）"
+              echo ""
+              echo "- PR：#${PR_NUMBER:-未知}"
+              echo "- 原因：${reason}"
+              echo ""
+              echo '本工作流按需触发：**只有带 `preview`（或 `preview:<目标>`）标签的 PR 才会构建并发布预览**，普通 bugfix PR 不再整套构建示例站。'
+              echo ""
+              echo '需要预览时：给 PR 添加 `preview` 标签（最小范围按改动路径推断），或添加目标标签：'
+              echo '`preview:engine` / `preview:webgpu` / `preview:editor` / `preview:all` / `preview:vm` / `preview:<示例名>`。'
+              echo '也可以手动运行本工作流（workflow_dispatch）并填写 `pr`（可选 `app` / `example` 指定目标）。'
+              echo ""
+              echo '本次跳过**不是失败**；常规的 lint / 类型检查 / 单元测试仍由 `ci.yml` 负责。'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   preview:
     name: 构建并发布 PR 预览
-    # pull_request：只处理同仓库分支的非 draft PR；workflow_dispatch：在「解析目标 PR」里校验
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false) }}
+    needs: gate
+    if: ${{ needs.gate.outputs.run == 'true' }}
+    # 同一 PR 的旧运行直接取消：预览只需保留最新一次构建（dispatch 用输入的 PR 号）；
+    # 放在 job 级而不是 workflow 级：gate 跳过（未带 label）的运行不会打断正在跑的构建。
+    concurrency:
+      group: pr-preview-${{ github.event.pull_request.number || inputs.pr }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -124,7 +253,7 @@ jobs:
             exit 1
           fi
 
-      - name: 解析目标 PR（同仓库校验 / draft 跳过 / 取 sha 与标题）
+      - name: 解析目标 PR（同仓库校验 / draft 跳过 / 取 sha、标题与标签）
         id: target
         env:
           GH_TOKEN: ${{ github.token }}
@@ -143,6 +272,7 @@ jobs:
           head_sha="$(jq -r '.head.sha' <<<"$info")"
           base_sha="$(jq -r '.base.sha' <<<"$info")"
           title="$(jq -r '.title' <<<"$info")"
+          labels="$(jq -r '[.labels[].name] | join(",")' <<<"$info")"
 
           if [ "$head_repo" != "$GITHUB_REPOSITORY" ]; then
             # 回填入口可能指向 fork：绝不能检出并执行它的代码（本 job 持有 deploy key）
@@ -161,6 +291,7 @@ jobs:
             echo "head_sha=$head_sha"
             echo "base_sha=$base_sha"
             echo "title=$title"
+            echo "labels=$labels"
             echo "skip=false"
           } >> "$GITHUB_OUTPUT"
 
@@ -178,7 +309,7 @@ jobs:
           ref: refs/pull/${{ inputs.pr }}/head
           fetch-depth: 0
 
-      - name: 准备预览组装脚本（回填时取 master 版本）
+      - name: 准备预览脚本（回填时取 master 版本）
         if: ${{ steps.target.outputs.skip != 'true' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -186,26 +317,40 @@ jobs:
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             # 回填检出的是 refs/pull/<pr>/head（PR 分支代码），老 PR 分支可能早于
-            # scripts/preview-site.mjs 入库（#999~#1003 即如此）。回填的职责是「用 PR head
-            # 的代码构建产物」，组装逻辑不该跟着 PR head 走——这里一律取 master 版本。
+            # scripts/preview-site.mjs / scripts/preview-plan.mjs 入库（#999~#1003 即如此）。
+            # 回填的职责是「用 PR head 的代码构建产物」，组装 / 规划逻辑不该跟着 PR head 走——
+            # 这里一律取 master 版本。
             git fetch --no-tags origin '+refs/heads/master:refs/remotes/origin/master'
+            mkdir -p "$RUNNER_TEMP/preview-scripts"
             if ! git cat-file -e 'origin/master:scripts/preview-site.mjs' 2>/dev/null; then
               echo "::error::master 上找不到 scripts/preview-site.mjs，无法组装预览"
               exit 1
             fi
-            mkdir -p "$RUNNER_TEMP/preview-scripts"
-            script="$RUNNER_TEMP/preview-scripts/preview-site.mjs"
-            git show 'origin/master:scripts/preview-site.mjs' > "$script"
+            site_script="$RUNNER_TEMP/preview-scripts/preview-site.mjs"
+            git show 'origin/master:scripts/preview-site.mjs' > "$site_script"
+            if git cat-file -e 'origin/master:scripts/preview-plan.mjs' 2>/dev/null; then
+              plan_script="$RUNNER_TEMP/preview-scripts/preview-plan.mjs"
+              git show 'origin/master:scripts/preview-plan.mjs' > "$plan_script"
+              echo "PREVIEW_PLAN_SCRIPT=$plan_script" >> "$GITHUB_ENV"
+            else
+              echo "::warning::master 上尚未包含 scripts/preview-plan.mjs（本改动合并前）：回填将回退为旧版全量构建"
+            fi
             echo "回填：组装脚本取自 origin/master（$(git rev-parse --short origin/master)）"
           else
-            # pull_request 路径行为不变：用本次检出（PR 合并提交，已含 master）里的脚本
-            script="$GITHUB_WORKSPACE/scripts/preview-site.mjs"
+            # pull_request 路径用本次检出（PR 合并提交，已含 master）里的脚本
+            plan_script="$GITHUB_WORKSPACE/scripts/preview-plan.mjs"
+            if [ ! -s "$plan_script" ]; then
+              echo "::error::预览规划脚本为空或不存在：$plan_script"
+              exit 1
+            fi
+            site_script="$GITHUB_WORKSPACE/scripts/preview-site.mjs"
+            echo "PREVIEW_PLAN_SCRIPT=$plan_script" >> "$GITHUB_ENV"
           fi
-          if [ ! -s "$script" ]; then
-            echo "::error::预览组装脚本为空或不存在：$script"
+          if [ ! -s "$site_script" ]; then
+            echo "::error::预览组装脚本为空或不存在：$site_script"
             exit 1
           fi
-          echo "PREVIEW_SITE_SCRIPT=$script" >> "$GITHUB_ENV"
+          echo "PREVIEW_SITE_SCRIPT=$site_script" >> "$GITHUB_ENV"
 
       - name: 安装依赖
         if: ${{ steps.target.outputs.skip != 'true' }}
@@ -218,57 +363,85 @@ jobs:
         if: ${{ steps.target.outputs.skip != 'true' }}
         run: npm ci
 
-      - name: 识别改动范围（决定是否重建 webgpu / editor）
-        id: changes
+      - name: 计算改动范围并解析预览目标
+        id: plan
         if: ${{ steps.target.outputs.skip != 'true' }}
         env:
           BASE_SHA: ${{ steps.target.outputs.base_sha }}
           HEAD_SHA: ${{ steps.target.outputs.head_sha }}
+          PR_LABELS: ${{ steps.target.outputs.labels }}
+          DISPATCH_APP: ${{ inputs.app || 'auto' }}
+          DISPATCH_EXAMPLE: ${{ inputs.example || '' }}
         run: |
           set -euo pipefail
-          webgpu=false
-          editor=false
+          changed=/tmp/changed-files.txt
+          : > "$changed"
 
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            # 回填：拿不到「本来该构建什么」的可靠判据，全量构建
-            webgpu=true
-            editor=true
-            echo "workflow_dispatch 回填：全量构建 engine + webgpu + editor"
-          else
+          if [ -n "${BASE_SHA:-}" ] && [ -n "${HEAD_SHA:-}" ] \
+            && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null \
+            && git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
             # 三点 diff：只取 PR 分支相对 merge-base 的改动（base 前进也不掺进来）
-            git diff --name-only "${BASE_SHA}...${HEAD_SHA}" | tee /tmp/changed-files.txt
-
-            # 引擎示例始终重建（它是预览主体）；webgpu / editor 按依赖路径选择性重建。
-            # 根依赖清单、各包 package.json、本 workflow 变化会影响所有构建，按全量处理。
-            match() { grep -Eq "$1" /tmp/changed-files.txt; }
-
-            if match '^(\.github/workflows/pr-preview\.yml|package\.json|package-lock\.json|packages/[^/]+/package\.json|packages/webgpu/(examples|src)/|packages/tsl/src/|packages/reactivity/src/|packages/watcher/src/)'; then
-              webgpu=true
+            if git diff --name-only "${BASE_SHA}...${HEAD_SHA}" > "$changed"; then
+              echo "改动文件（${BASE_SHA:0:7}...${HEAD_SHA:0:7}）："
+              cat "$changed"
+            else
+              echo "::warning::无法计算三点 diff，按无改动路径信息处理"
+              : > "$changed"
             fi
-
-            if match '^(\.github/workflows/pr-preview\.yml|package\.json|package-lock\.json|packages/[^/]+/package\.json|packages/editor/|packages/(feng3d|webgpu|ui|math|reactivity|tsl|watcher|assets|event|filesystem|objectview|path|polyfill|serialization|shortcut|particlesystem|cannon-plugin|error-logger)/src/)'; then
-              editor=true
-            fi
-
-            echo "WebGPU 示例重建：$webgpu；编辑器重建：$editor"
+          else
+            echo "::warning::本地缺少 base / head 提交（${BASE_SHA:-空} / ${HEAD_SHA:-空}），按无改动路径信息处理"
           fi
 
-          echo "webgpu=$webgpu" >> "$GITHUB_OUTPUT"
-          echo "editor=$editor" >> "$GITHUB_OUTPUT"
+          if [ -n "${PREVIEW_PLAN_SCRIPT:-}" ] && [ -s "$PREVIEW_PLAN_SCRIPT" ]; then
+            args=(
+              --event "$EVENT_NAME"
+              --labels "${PR_LABELS:-}"
+              --changed-files "$changed"
+              --root .
+              --github-output "$GITHUB_OUTPUT"
+              --summary-file "$GITHUB_STEP_SUMMARY"
+            )
+            if [ -n "${DISPATCH_APP:-}" ]; then args+=(--dispatch-app "$DISPATCH_APP"); fi
+            if [ -n "${DISPATCH_EXAMPLE:-}" ]; then args+=(--dispatch-example "$DISPATCH_EXAMPLE"); fi
+            node "$PREVIEW_PLAN_SCRIPT" "${args[@]}"
+          else
+            # 回填时 master 尚早于 #1069：沿用旧版全量构建，保证回填仍可用
+            echo "::warning::未提供 preview-plan.mjs（master 尚未包含），回退为旧版全量构建 engine + webgpu + editor"
+            {
+              echo "apps=engine webgpu editor"
+              echo "build_engine=true"
+              echo "build_webgpu=true"
+              echo "build_editor=true"
+              echo "engine_entries="
+              echo "webgpu_entries="
+              echo "targets="
+              echo "mode=full"
+              echo "reason=master 上尚无 scripts/preview-plan.mjs，workflow_dispatch 回退为旧版全量构建"
+            } >> "$GITHUB_OUTPUT"
+            {
+              echo "### PR 预览构建范围"
+              echo ""
+              echo "- 模式：\`full\`（master 尚未包含 scripts/preview-plan.mjs，回退为旧版全量构建）"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: 构建引擎示例（packages/feng3d/examples）
-        if: ${{ steps.target.outputs.skip != 'true' }}
+        if: ${{ steps.target.outputs.skip != 'true' && steps.plan.outputs.build_engine == 'true' }}
         # 与 pages.yml 同口径：只跑 vite build，不跑 examples 的 `tsc && vite build`
         # （examples 的既存 tsc 问题见 issue #587，预览只关心能否产出可验收的静态站）
         working-directory: packages/feng3d/examples
+        env:
+          FENG3D_PREVIEW_ENTRIES: ${{ steps.plan.outputs.engine_entries }}
         run: npx vite build --config vite.config.ts
 
       - name: 构建 WebGPU 示例（packages/webgpu/examples）
-        if: ${{ steps.target.outputs.skip != 'true' && steps.changes.outputs.webgpu == 'true' }}
+        if: ${{ steps.target.outputs.skip != 'true' && steps.plan.outputs.build_webgpu == 'true' }}
+        env:
+          FENG3D_PREVIEW_ENTRIES: ${{ steps.plan.outputs.webgpu_entries }}
         run: npm run build --workspace webgpu-examples
 
       - name: 构建编辑器只读预览（packages/editor）
-        if: ${{ steps.target.outputs.skip != 'true' && steps.changes.outputs.editor == 'true' }}
+        if: ${{ steps.target.outputs.skip != 'true' && steps.plan.outputs.build_editor == 'true' }}
         run: npm run build --workspace feng3d-editor
 
       - name: 加载预览站 deploy key（SSH）
@@ -298,8 +471,10 @@ jobs:
           PR_NUMBER: ${{ steps.target.outputs.number }}
           HEAD_SHA: ${{ steps.target.outputs.head_sha }}
           PR_TITLE: ${{ steps.target.outputs.title }}
-          WEBGPU_BUILT: ${{ steps.changes.outputs.webgpu }}
-          EDITOR_BUILT: ${{ steps.changes.outputs.editor }}
+          ENGINE_BUILT: ${{ steps.plan.outputs.build_engine }}
+          WEBGPU_BUILT: ${{ steps.plan.outputs.build_webgpu }}
+          EDITOR_BUILT: ${{ steps.plan.outputs.build_editor }}
+          TARGETS: ${{ steps.plan.outputs.targets }}
         run: |
           set -euo pipefail
           target="_previews/preview/pr-${PR_NUMBER}"
@@ -312,11 +487,14 @@ jobs:
             fi
           }
 
-          require_file packages/feng3d/examples/public/index.html
-          # 引擎示例每次命中都重建
-          rm -rf "$target/engine"
-          mkdir -p "$target/engine"
-          cp -a packages/feng3d/examples/public/. "$target/engine/"
+          if [ "$ENGINE_BUILT" = "true" ]; then
+            require_file packages/feng3d/examples/public/index.html
+            rm -rf "$target/engine"
+            mkdir -p "$target/engine"
+            cp -a packages/feng3d/examples/public/. "$target/engine/"
+          elif [ -f "$target/engine/index.html" ]; then
+            echo "引擎示例本次未重建，沿用该 PR 上一次的构建"
+          fi
 
           if [ "$WEBGPU_BUILT" = "true" ]; then
             require_file packages/webgpu/examples/public/index.html
@@ -338,14 +516,19 @@ jobs:
 
           built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           echo "使用组装脚本：$PREVIEW_SITE_SCRIPT"
-          node "$PREVIEW_SITE_SCRIPT" \
-            --out "$target" \
-            --pr "$PR_NUMBER" \
-            --sha "$HEAD_SHA" \
-            --title "$PR_TITLE" \
-            --built-at "$built_at" \
-            --url "${PREVIEWS_SITE}/preview/pr-${PR_NUMBER}/" \
+          args=(
+            --out "$target"
+            --pr "$PR_NUMBER"
+            --sha "$HEAD_SHA"
+            --title "$PR_TITLE"
+            --built-at "$built_at"
+            --url "${PREVIEWS_SITE}/preview/pr-${PR_NUMBER}/"
             --repo "$GITHUB_REPOSITORY"
+          )
+          for token in ${TARGETS:-}; do
+            args+=(--target "$token")
+          done
+          node "$PREVIEW_SITE_SCRIPT" "${args[@]}"
 
           # 入口页与 meta.json 由同一份检测逻辑生成，这里复用脚本的 detectApps 输出
           apps="$(PREVIEW_DIR="$target" PREVIEW_SITE_SCRIPT="$PREVIEW_SITE_SCRIPT" node --input-type=module -e \
@@ -399,6 +582,8 @@ jobs:
           PREVIEW_URL: ${{ env.PREVIEWS_SITE }}/preview/pr-${{ steps.target.outputs.number }}/
           TARGET_PR: ${{ steps.target.outputs.number }}
           APPS: ${{ steps.assemble.outputs.apps }}
+          TARGETS: ${{ steps.plan.outputs.targets }}
+          MODE: ${{ steps.plan.outputs.mode }}
           BUILT_AT: ${{ steps.assemble.outputs.built_at }}
           HEAD_SHA: ${{ steps.target.outputs.head_sha }}
         with:
@@ -411,6 +596,17 @@ jobs:
               ['webgpu', 'WebGPU 示例', 'webgpu/', 'packages/webgpu/examples（需要浏览器支持 WebGPU）'],
               ['editor', '编辑器只读预览', 'editor/', 'packages/editor（内置默认场景，只读）'],
             ].filter(([key]) => apps.has(key));
+            const targetLinks = (process.env.TARGETS || '').split(/\s+/).filter(Boolean).map((token) => {
+              const index = token.indexOf(':');
+              const app = token.slice(0, index);
+              const entry = token.slice(index + 1);
+              const parts = entry.split('/');
+              const base = parts[parts.length - 1];
+              const name = base === 'index.html' && parts.length >= 2
+                ? parts[parts.length - 2]
+                : base.replace(/\.html$/, '');
+              return `- [${app} · ${name}](${process.env.PREVIEW_URL}${app}/${entry}) —— 本次仅构建并发布的目标示例页`;
+            });
 
             const body = [
               marker,
@@ -418,10 +614,11 @@ jobs:
               '',
               ...appLinks.map(([, label, path, desc]) =>
                 `- [${label}](${process.env.PREVIEW_URL}${path}) —— ${desc}`),
+              ...(targetLinks.length > 0 ? ['', '#### 🎯 本次目标示例页', '', ...targetLinks] : []),
               '',
-              `提交：\`${process.env.HEAD_SHA.slice(0, 7)}\` · 构建时间：\`${process.env.BUILT_AT}\``,
+              `提交：\`${process.env.HEAD_SHA.slice(0, 7)}\` · 构建时间：\`${process.env.BUILT_AT}\` · 构建模式：\`${process.env.MODE || 'full'}\``,
               '',
-              `产物目录：\`preview/pr-${prNumber}/\`。只有本次改动命中的子站会重建，其余沿用上一次构建；开放 PR 不自动清理，合并 / 关闭后默认保留 30 天，验收完成可手动清理。`,
+              `产物目录：\`preview/pr-${prNumber}/\`。预览按需触发、按目标最小范围构建：本次只构建 / 更新目标子站与示例页，未重建的子站沿用该 PR 上一次的构建；开放 PR 不自动清理，合并 / 关闭后默认保留 30 天，验收完成可手动清理。`,
               '',
               '> 具体验收路径（示例页 / 编辑器操作步骤）见本 PR 描述里的「验收清单」与「详细验收步骤」。',
             ].join('\n');
@@ -445,13 +642,23 @@ jobs:
 
       - name: 写入 job summary
         if: ${{ steps.target.outputs.skip != 'true' }}
+        env:
+          TARGET_NUMBER: ${{ steps.target.outputs.number }}
+          APPS: ${{ steps.assemble.outputs.apps }}
+          MODE: ${{ steps.plan.outputs.mode }}
+          TARGETS: ${{ steps.plan.outputs.targets }}
+          REASON: ${{ steps.plan.outputs.reason }}
+          BUILT_AT: ${{ steps.assemble.outputs.built_at }}
         run: |
           {
             echo "### PR 预览"
             echo ""
-            echo "- PR：#${{ steps.target.outputs.number }}"
-            echo "- 预览地址：<${PREVIEWS_SITE}/preview/pr-${{ steps.target.outputs.number }}/>"
-            echo "- 子站：\`${{ steps.assemble.outputs.apps }}\`"
-            echo "- 构建时间：\`${{ steps.assemble.outputs.built_at }}\`"
-            echo "- 产物目录：\`preview/pr-${{ steps.target.outputs.number }}/\`"
+            echo "- PR：#${TARGET_NUMBER}"
+            echo "- 预览地址：<${PREVIEWS_SITE}/preview/pr-${TARGET_NUMBER}/>"
+            echo "- 子站：\`${APPS}\`"
+            echo "- 构建模式：\`${MODE}\`"
+            echo "- 目标示例页：\`${TARGETS:-（整站构建）}\`"
+            echo "- 判定依据：${REASON}"
+            echo "- 构建时间：\`${BUILT_AT}\`"
+            echo "- 产物目录：\`preview/pr-${TARGET_NUMBER}/\`"
           } >> "$GITHUB_STEP_SUMMARY"

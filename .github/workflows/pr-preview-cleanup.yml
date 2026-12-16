@@ -1,5 +1,12 @@
 # PR 预览清理（回收 feng3d-previews 仓库 gh-pages 上的 preview/pr-<号>/）
 #
+# ## 与按需预览的关系（issue #1069）
+#
+#   预览由 `.github/workflows/pr-preview.yml` 按需触发（PR 带 `preview` 标签或手动
+#   `workflow_dispatch`）并按目标最小范围构建；清理判据只读 `preview/pr-<号>/meta.json`
+#   的 `builtAt` 与 PR 生命周期状态，**不依赖本次构建了哪些子站 / 示例**（新增的
+#   `meta.json.targets` 字段不参与判定），旧预览目录与清理工作流保持完全兼容。
+#
 # ## 清理策略（主人 2026-12-11 更新口径）
 #
 #   * **开放 PR 永不自动删**，无论预览构建多久；
