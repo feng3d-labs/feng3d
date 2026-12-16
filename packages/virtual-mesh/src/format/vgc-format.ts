@@ -203,7 +203,7 @@ function requireBounds(len: number, off: number, size: number, what: string): vo
     }
 }
 
-function parseVgcHeaderBytes(bytes: Uint8Array): VgcHeader
+function parseVgcHeaderBytes(bytes: Uint8Array, expectedFileBytes: number): VgcHeader
 {
     const len = bytes.byteLength;
 
@@ -233,7 +233,11 @@ function parseVgcHeaderBytes(bytes: Uint8Array): VgcHeader
     if (alignment !== VGC1_ALIGNMENT) throw new Error(`VGC1 alignment=${alignment}（期望 ${VGC1_ALIGNMENT}）`);
     const fileBytes = readU64(dv, 64);
 
-    if (fileBytes !== len) throw new Error(`VGC1 文件字节数不匹配：头声明 ${fileBytes}，实际 ${len}（可能截断或有多余尾部）`);
+    if (!Number.isSafeInteger(expectedFileBytes) || expectedFileBytes <= 0)
+    {
+        throw new Error(`VGC1 期望文件字节数非法：${expectedFileBytes}`);
+    }
+    if (fileBytes !== expectedFileBytes) throw new Error(`VGC1 文件字节数不匹配：头声明 ${fileBytes}，实际 ${expectedFileBytes}（可能截断或有多余尾部）`);
     const flags = readU32(dv, 8);
 
     if ((flags & ~VGC1_KNOWN_FLAGS_MASK) !== 0) throw new Error(`VGC1 含不支持的 flags 位：0x${flags.toString(16)}`);
@@ -299,15 +303,62 @@ function parseVgcHeaderBytes(bytes: Uint8Array): VgcHeader
 }
 
 /**
+ * 仅解析/校验 VGC1 文件头（256 B）并核对声明的总字节数（#1059 流式引导第一步：探测头）。
+ *
+ * @param headerBytes 至少 256 B 的头字节（可为前缀缓冲区的起始切片）
+ * @param fileBytes 资产总字节数（来自 HTTP Content-Range 的 total / Content-Length）
+ */
+export function parseVgcBootstrapHeader(headerBytes: Uint8Array, fileBytes: number): VgcHeader
+{
+    return parseVgcHeaderBytes(headerBytes, fileBytes);
+}
+
+/** 引导前缀终点（= RootData 段末尾；所有索引/码本/元数据/根页字节均位于 [0, indexEnd)）。 */
+export function getVgcBootstrapEnd(header: VgcHeader): number
+{
+    return header.rootDataOffset + header.rootDataBytes;
+}
+
+/**
  * 解析 VGC1 容器索引与元数据（不读取/校验 slice 载荷；切片载荷在解码对应页时校验）。
  *
  * 截断/非法 magic/未知版本/CRC 不匹配/目录越界/切片重叠等均抛出带 `VGC1` 前缀的错误。
  */
 export function parseVgc(buffer: ArrayBuffer): VgcParsed
 {
-    const bytes = new Uint8Array(buffer);
-    const header = parseVgcHeaderBytes(bytes);
-    const dv = new DataView(buffer);
+    return parseVgcCore(new Uint8Array(buffer), buffer.byteLength, false);
+}
+
+/**
+ * #1059 流式引导入口：用连续引导前缀（`[0, getVgcBootstrapEnd(header))`，即 Header + 码本 +
+ * 元数据 + PageDir/SliceDir/PhysOrder + RootData）解析 VGC1 索引，不读取任何 slice 载荷/头。
+ *
+ * 与 `parseVgc` 的差异（v1 格式契约不变，仅引导阶段放宽）：
+ * - 文件长度以 `fileBytes`（HTTP 总长/Content-Range total）校验，而非前缀长度；
+ * - 段/页/切片目录的越界与重叠校验仍针对完整文件长度执行；索引段 CRC 仍全部校验；
+ * - 各 slice 的 `VSL1` 头字段/整体 CRC/载荷 CRC/页记录 CRC 延后到按需解码该 slice 时由
+ *   `decodeVgcSliceRange` / `verifySliceBytes` 校验（不静默跳过：损坏 slice 解码时仍抛 `VGC1` 错误）。
+ */
+export function parseVgcStreaming(prefixBytes: Uint8Array, fileBytes: number): VgcParsed
+{
+    return parseVgcCore(prefixBytes, fileBytes, true);
+}
+
+/** `parseVgc` / `parseVgcStreaming` 共用实现。sparse=true 时 bytes 只需覆盖引导前缀。 */
+function parseVgcCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean): VgcParsed
+{
+    const header = parseVgcHeaderBytes(bytes, expectedFileBytes);
+
+    if (sparse)
+    {
+        const bootstrapEnd = getVgcBootstrapEnd(header);
+
+        if (bootstrapEnd > bytes.byteLength)
+        {
+            throw new Error(`VGC1 流式引导前缀过短：需要 ${bootstrapEnd} B（Header+索引+元数据+RootData），实际 ${bytes.byteLength} B`);
+        }
+    }
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const {
         totalClusters: N, totalPages: P, rootPageCount: R,
         numCodebooks, pagesPerSlice, sliceCount, metadataStoredBytes, codebookBlobBytes,
@@ -346,7 +397,7 @@ export function parseVgc(buffer: ArrayBuffer): VgcParsed
         if (sec.off % VGC1_ALIGNMENT !== 0) throw new Error(`VGC1 ${sec.name} 段偏移 ${sec.off} 未按 ${VGC1_ALIGNMENT} B 对齐`);
 
         if (sec.off < prevEnd) throw new Error(`VGC1 ${sec.name} 段与上一段重叠（off=${sec.off} < prevEnd=${prevEnd}）`);
-        requireBounds(bytes.byteLength, sec.off, sec.size, `${sec.name} 段`);
+        requireBounds(expectedFileBytes, sec.off, sec.size, `${sec.name} 段`);
         prevEnd = sec.off + sec.size;
     }
     // 段 CRC
@@ -420,14 +471,14 @@ export function parseVgc(buffer: ArrayBuffer): VgcParsed
             {
                 throw new Error(`VGC1 根页 ${p} 偏移 ${byteOffset} 与连续 RootData 偏移 ${header.rootDataOffset + rootCursor} 不一致`);
             }
-            requireBounds(bytes.byteLength, byteOffset, compressedBytes, `根页 ${p}`);
+            requireBounds(expectedFileBytes, byteOffset, compressedBytes, `根页 ${p}`);
             if (compressedBytes < 92 || readU32(dv, byteOffset) !== VMZ8_MAGIC) throw new Error(`VGC1 根页 ${p} 缺少 VMZ8 magic`);
             // 根页字节 CRC 在解码时校验（RootData 段 CRC 已在索引解析阶段校验）
             rootCursor += compressedBytes;
         }
         else
         {
-            requireBounds(bytes.byteLength, byteOffset, compressedBytes, `页 ${p} VGS1 记录`);
+            requireBounds(expectedFileBytes, byteOffset, compressedBytes, `页 ${p} VGS1 记录`);
             // 非根页记录 CRC 在解码对应页/slice 时校验（流式场景避免引导阶段读取全部页载荷）
             compressedSum += compressedBytes;
         }
@@ -471,19 +522,24 @@ export function parseVgc(buffer: ArrayBuffer): VgcParsed
         if (byteOffset < prevSliceEnd) throw new Error(`VGC1 slice ${s} 与前一 slice 重叠或位于 RootData 之前`);
 
         if (byteLength < VGL_SLICE_HEADER_BYTES) throw new Error(`VGC1 slice ${s} byteLength=${byteLength} 过短`);
-        requireBounds(bytes.byteLength, byteOffset, byteLength, `slice ${s}`);
+        requireBounds(expectedFileBytes, byteOffset, byteLength, `slice ${s}`);
         if (firstPhysRank !== s * pagesPerSlice) throw new Error(`VGC1 slice ${s} firstPhysRank=${firstPhysRank}（期望 ${s * pagesPerSlice}）`);
         const expectCount = Math.min(pagesPerSlice, nonRoot - firstPhysRank);
 
         if (pageCount !== expectCount) throw new Error(`VGC1 slice ${s} pageCount=${pageCount}（期望 ${expectCount}）`);
-        if (readU32(dv, byteOffset) !== VSL1_MAGIC) throw new Error(`VGC1 slice ${s} 缺少 VSL1 magic`);
+        // 流式引导前缀不含 slice 区域：slice 头字段延后到 decodeVgcSliceRange 的 verifySliceBytes 校验；
+        // 目录/记录游标/长度一致性仍在引导阶段校验（见下方）。
+        if (!sparse)
+        {
+            if (readU32(dv, byteOffset) !== VSL1_MAGIC) throw new Error(`VGC1 slice ${s} 缺少 VSL1 magic`);
 
-        if (dv.getUint16(byteOffset + 4, true) !== 1) throw new Error(`VGC1 slice ${s} 版本不支持`);
-        if (dv.getUint16(byteOffset + 6, true) !== VGL_SLICE_HEADER_BYTES) throw new Error(`VGC1 slice ${s} headerBytes 非法`);
-        if (readU32(dv, byteOffset + 8) !== s) throw new Error(`VGC1 slice ${s} 头内 sliceIndex 不一致`);
-        if (readU32(dv, byteOffset + 12) !== firstPhysRank) throw new Error(`VGC1 slice ${s} 头内 firstPhysRank 不一致`);
-        if (dv.getUint16(byteOffset + 16, true) !== pageCount) throw new Error(`VGC1 slice ${s} 头内 pageCount 不一致`);
-        if (readU32(dv, byteOffset + 20) !== byteLength - VGL_SLICE_HEADER_BYTES) throw new Error(`VGC1 slice ${s} payloadBytes 不一致`);
+            if (dv.getUint16(byteOffset + 4, true) !== 1) throw new Error(`VGC1 slice ${s} 版本不支持`);
+            if (dv.getUint16(byteOffset + 6, true) !== VGL_SLICE_HEADER_BYTES) throw new Error(`VGC1 slice ${s} headerBytes 非法`);
+            if (readU32(dv, byteOffset + 8) !== s) throw new Error(`VGC1 slice ${s} 头内 sliceIndex 不一致`);
+            if (readU32(dv, byteOffset + 12) !== firstPhysRank) throw new Error(`VGC1 slice ${s} 头内 firstPhysRank 不一致`);
+            if (dv.getUint16(byteOffset + 16, true) !== pageCount) throw new Error(`VGC1 slice ${s} 头内 pageCount 不一致`);
+            if (readU32(dv, byteOffset + 20) !== byteLength - VGL_SLICE_HEADER_BYTES) throw new Error(`VGC1 slice ${s} 头内 payloadBytes 不一致`);
+        }
 
         // 记录布局与 PageDir/physOrder 对齐校验
         let recCursor = byteOffset + VGL_SLICE_HEADER_BYTES;
