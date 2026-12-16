@@ -1,8 +1,6 @@
 import { IStatement } from '../core/Statement';
 import { Bool } from '../types/scalar/bool';
-import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentForStatement, pushForStatement, popForStatement } from '../core/forStack';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement, popStatementBlock, pushStatementBlock } from '../core/blockStack';
 import { buildShader } from '../core/buildShader';
 
 /**
@@ -104,26 +102,10 @@ export function while_(condition: () => Bool, body: () => void): void
 {
     const whileStatement = new WhileStatement(condition);
 
-    const currentForStatement = getCurrentForStatement();
-    const currentIfStatement = getCurrentIfStatement();
-    const currentFunc = getCurrentFunc();
-
-    if (currentForStatement)
-    {
-        currentForStatement.addStatement(whileStatement);
-    }
-    else if (currentIfStatement)
-    {
-        currentIfStatement.addStatement(whileStatement);
-    }
-    else if (currentFunc)
-    {
-        currentFunc.statements.push(whileStatement);
-    }
-
-    pushForStatement(whileStatement);
+    appendStatement(whileStatement);
+    pushStatementBlock(whileStatement);
     body();
-    popForStatement();
+    popStatementBlock();
 }
 
 /** 供 buildShader 的类型推断使用（避免未使用告警） */

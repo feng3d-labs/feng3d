@@ -29,10 +29,11 @@ export class USampler2D extends Sampler
 /**
  * 定义 usampler2D 变量（无符号整数 2D 纹理采样器）
  * @param uniform uniform 变量
+ * @param options 可选配置（`textureOnly`：只声明 `texture_2d<u32>`，用于纯 `textureLoad` 读取）
  * @returns USampler2D 实例
  */
-export function usampler2D(uniform: Uniform): USampler2D
+export function usampler2D(uniform: Uniform, options?: { textureOnly?: boolean }): USampler2D
 {
-    return new USampler2D(uniform);
+    return new USampler2D(uniform, options?.textureOnly ?? false);
 }
 

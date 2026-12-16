@@ -1,8 +1,7 @@
 import { ShaderValue } from '../core/IElement';
 import { getBuildParam } from '../core/buildShader';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentForStatement } from '../core/forStack';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement } from '../core/blockStack';
 import { Builtin } from '../glsl/builtin/builtin';
 import { IStatement } from '../core/Statement';
 
@@ -24,23 +23,8 @@ export class Assign implements IStatement
         const currentFunc = getCurrentFunc();
         if (currentFunc)
         {
-            // 挂到当前最近的语句容器：for 体 > if 体 > 函数体
-            // **if 体比 for 体更近**（如 for (...) { if (...) { x = 1.0; } }），
-            // 曾经 for 优先，导致语句被放到循环体、if 体变成空的。
-            const currentIfStatement = getCurrentIfStatement();
-            const currentForStatement = getCurrentForStatement();
-            if (currentIfStatement)
-            {
-                currentIfStatement.addStatement(this);
-            }
-            else if (currentForStatement)
-            {
-                currentForStatement.addStatement(this);
-            }
-            else
-            {
-                currentFunc.statements.push(this);
-            }
+            // 挂到当前最近的语句容器（统一块栈顶：if/else/for/while/case 体 → 函数体）
+            appendStatement(this);
             // 收集依赖（包括 target 和 value）
             currentFunc.dependencies.push(target);
             currentFunc.dependencies.push(value);

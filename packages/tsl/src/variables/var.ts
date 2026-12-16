@@ -1,7 +1,6 @@
 import { ExternalVarMeta, ShaderValue } from '../core/IElement';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentForStatement } from '../core/forStack';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement } from '../core/blockStack';
 import { Float } from '../types/scalar/float';
 import { checkWGSLReservedKeyword } from '../utils/wgslKeywords';
 import { Array } from './array';
@@ -113,24 +112,8 @@ function addStatement(name: string, result: ShaderValue, expr: ShaderValue, isTy
                 };
         }
 
-        // 挂到当前最近的语句容器：for 体 > if 体 > 函数体
-        // **if 体比 for 体更近**（如 for (...) { if (...) { x = 1.0; } }）——
-        // 曾经 for 优先，导致语句被放到循环体、if 体变成空的。
-        const currentIfStatement = getCurrentIfStatement();
-        const currentForStatement = getCurrentForStatement();
-        if (currentIfStatement)
-        {
-            currentIfStatement.addStatement(stmt);
-        }
-        else if (currentForStatement)
-        {
-            // 在 if 体中时用 addStatement 自动判断添加到 if 体还是 else 体
-            currentForStatement.addStatement(stmt);
-        }
-        else
-        {
-            currentFunc.statements.push(stmt);
-        }
+        // 挂到当前最近的语句容器（统一块栈顶：if/else/for/while/case 体 → 函数体）
+        appendStatement(stmt);
         // 收集依赖
         currentFunc.dependencies.push(result);
     }

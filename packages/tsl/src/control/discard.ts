@@ -1,7 +1,6 @@
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentForStatement } from '../core/forStack';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement } from '../core/blockStack';
 
 /**
  * `discard`：丢弃当前片元（alpha 测试等）。
@@ -15,22 +14,9 @@ export function discard(): void
         toWGSL: () => 'discard;',
     };
 
-    // **if 体比 for 体更近**：`for (...) { if (...) { continue; } }` 里的 continue
-    // 必须落在 if 体内（曾经 for 优先，导致 continue 被放到循环体、把后面的语句全跳过）。
-    const currentIfStatement = getCurrentIfStatement();
-    const currentForStatement = getCurrentForStatement();
+    // 挂到当前最近的语句容器（统一块栈顶 → 函数体）
     const currentFunc = getCurrentFunc();
 
-    if (currentIfStatement)
-    {
-        currentIfStatement.addStatement(stmt);
-    }
-    else if (currentForStatement)
-    {
-        currentForStatement.addStatement(stmt);
-    }
-    else if (currentFunc)
-    {
-        currentFunc.statements.push(stmt);
-    }
+    appendStatement(stmt);
+    void currentFunc;
 }

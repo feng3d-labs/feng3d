@@ -1,7 +1,6 @@
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentForStatement } from '../core/forStack';
-import { getCurrentIfStatement } from '../core/ifStack';
+import { appendStatement } from '../core/blockStack';
 
 /**
  * 挂一条无参数的同步语句（barrier 族）。
@@ -18,14 +17,11 @@ function barrierStatement(wgslName: string, glslName: string): void
         toWGSL: () => `${wgslName}();`,
     };
 
-    // switch 的分支体在 forStack 上（见 switch_.ts），所以先看 for 栈
-    const currentFor = getCurrentForStatement();
-    const currentIf = getCurrentIfStatement();
+    // 挂到当前最近的语句容器（统一块栈顶 → 函数体；switch case 体也在同一栈上）
     const currentFunc = getCurrentFunc();
 
-    if (currentFor) currentFor.addStatement(stmt);
-    else if (currentIf) currentIf.addStatement(stmt);
-    else if (currentFunc) currentFunc.statements.push(stmt);
+    appendStatement(stmt);
+    void currentFunc;
 }
 
 /**

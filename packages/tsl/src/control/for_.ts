@@ -1,7 +1,6 @@
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
-import { getCurrentIfStatement } from '../core/ifStack';
-import { getCurrentForStatement, pushForStatement, popForStatement } from '../core/forStack';
+import { appendStatement, popStatementBlock, pushStatementBlock } from '../core/blockStack';
 import { Int } from '../types/scalar/int';
 import { UInt } from '../types/scalar/uint';
 import type { ShaderValue } from '../core/IElement';
@@ -95,29 +94,11 @@ export function forRange_(name: string, from: number, to: number, body: (i: Int)
 
     const forStatement = new ForRangeStatement(name, from, to);
 
-    // 挂到当前最近的语句容器：for 体 > if 体 > 函数体
-    const currentForStatement = getCurrentForStatement();
-    const currentIfStatement = getCurrentIfStatement();
-    const currentFunc = getCurrentFunc();
-
-    if (currentForStatement)
-    {
-        currentForStatement.addStatement(forStatement);
-    }
-    else if (currentIfStatement)
-    {
-        currentIfStatement.addStatement(forStatement);
-    }
-    else if (currentFunc)
-    {
-        currentFunc.statements.push(forStatement);
-    }
-
+    appendStatement(forStatement);
     // 循环变量的名字不算依赖（它不是 ShaderValue），只收集循环体里的依赖
-
-    pushForStatement(forStatement);
+    pushStatementBlock(forStatement);
     body(loopVar);
-    popForStatement();
+    popStatementBlock();
 }
 
 /**
@@ -205,22 +186,8 @@ export function forU32_(name: string, from: number, count: ShaderValue, body: (i
 
     const forStatement = new ForU32Statement(name, from, count);
 
-    const currentForStatement = getCurrentForStatement();
-    const currentIfStatement = getCurrentIfStatement();
+    appendStatement(forStatement);
     const currentFunc = getCurrentFunc();
-
-    if (currentForStatement)
-    {
-        currentForStatement.addStatement(forStatement);
-    }
-    else if (currentIfStatement)
-    {
-        currentIfStatement.addStatement(forStatement);
-    }
-    else if (currentFunc)
-    {
-        currentFunc.statements.push(forStatement);
-    }
 
     // **循环上界表达式的依赖也要收集**——否则上界里用到的 uniform/storage 不会被声明
     // （如 config.numLights：漏了它生成的 WGSL 会引用未声明的 config）
@@ -229,7 +196,7 @@ export function forU32_(name: string, from: number, count: ShaderValue, body: (i
         currentFunc.dependencies.push(count);
     }
 
-    pushForStatement(forStatement as unknown as ForRangeStatement);
+    pushStatementBlock(forStatement);
     body(loopVar);
-    popForStatement();
+    popStatementBlock();
 }
