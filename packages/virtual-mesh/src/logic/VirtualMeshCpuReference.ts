@@ -8,7 +8,7 @@
  *
  * 公式来源：webgpu-virtual-mesh cull_select.wgsl（Apache-2.0）的阈值语义，独立重写为 TS。
  */
-import { bucketForTriCount, INVALID_GROUP, type VgmClusterTable } from '../format/vgm-format';
+import { BUCKET_MAX_INDICES, BUCKET_VERTEX_BASE, bucketForTriCount, INVALID_GROUP, type VgmClusterTable } from '../format/vgm-format';
 
 export interface VmCullParams
 {
@@ -123,6 +123,31 @@ export function computeCpuBucketLayout(triCounts: Uint16Array): { bases: [number
         bases: [0, caps[0], caps[0] + caps[1], caps[0] + caps[1] + caps[2]],
         caps,
     };
+}
+
+/**
+ * 生成与 `finalize` compute 着色器（`shaders/tsl/cull.ts`）完全一致的 4 桶 `drawIndexedIndirect` 参数（20×u32）。
+ *
+ * 桶 b（共 5 个 u32，字节偏移 `b*20`）：
+ * `[indexCount=BUCKET_MAX_INDICES[b], instanceCount=bucketCounts[b], firstIndex=0,
+ *   baseVertex=BUCKET_VERTEX_BASE[b]（即 firstVertex 桶 0/512/1024/1536）, firstInstance=0]`。
+ */
+export function buildIndirectDrawArgs(bucketCounts: readonly [number, number, number, number]): Uint32Array
+{
+    const args = new Uint32Array(20);
+
+    for (let b = 0; b < 4; b++)
+    {
+        const base = b * 5;
+
+        args[base] = BUCKET_MAX_INDICES[b];
+        args[base + 1] = bucketCounts[b] >>> 0;
+        args[base + 2] = 0;
+        args[base + 3] = BUCKET_VERTEX_BASE[b];
+        args[base + 4] = 0;
+    }
+
+    return args;
 }
 
 /** CPU 参考选层/剔除（与 cull.ts 的判定顺序和阈值完全一致）。 */
