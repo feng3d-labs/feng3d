@@ -114,6 +114,7 @@
 | [virtual-mesh-compliance.md](./virtual-mesh-compliance.md) | 决策者/执行者/审核者 | #1057 许可与合规说明：Apache-2.0 义务履行、逐文件归属与许可映射、商标/本地路径/资产检查、审计缺口修复与复检步骤 |
 | [virtual-mesh-runtime.md](./virtual-mesh-runtime.md) | 执行者 | 虚拟几何运行时最小闭环（#1055）：`@feng3d/virtual-mesh` 结构/缓冲布局/选层公式与父子互斥/AC-1..AC-6 实测数据/VM 对照与许可合规 |
 | [virtual-mesh-benchmarks.md](./virtual-mesh-benchmarks.md) | 执行者/审核者 | 虚拟几何示例页与量化指标（#1056）：`VirtualMeshMetricsDemo` 能力、`scripts/bench-virtual-mesh.mjs` 采集口径、加载/帧时/显存/簇与 LOD 数据表、VM 口径对照与复现步骤 |
+| [virtual-mesh-sprint-report.md](./virtual-mesh-sprint-report.md) | 决策者/审核者/执行者 | 虚拟几何原型冲刺阶段报告（#1058）：①–⑥ 结果整合、demo 复现步骤、量化结果、冲刺目标自评/AC 闭合、独立 VM 总体对照、风险、遗留→M2 映射与「继续」阶段结论；#1075 同资源同相机 1:1 待回填 |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |
 | [../packages/editor/docs/](../packages/editor/docs/) | 理解者/执行者 | 编辑器专属：架构、插件、宿主、门禁全表 |
