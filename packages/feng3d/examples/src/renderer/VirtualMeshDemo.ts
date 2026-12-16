@@ -1,9 +1,12 @@
 /**
  * 虚拟几何运行时最小闭环示例（M1 #1055）。
  *
- * - 资产：`.vgm` v3（离线管线 #1053 生成；默认 `/virtual-mesh/citadel_1024.vgm`，
- *   12,582,912 源三角形 / 226,443 簇 / 16 LOD / 11,708 页；大资产不入库，按 README/PR 生成并放入
- *   `packages/feng3d/examples/resources/virtual-mesh/`）。
+ * - 资产：`.vgm` v3（离线管线 #1053 生成；默认按 Vite 资产清单选择：清单含完整资产时优先
+ *   `citadel_1024.vgm`（12,582,912 源三角形 / 226,443 簇 / 16 LOD / 11,708 页，大资产不入库，
+ *   按 README/PR 生成并放入 `packages/feng3d/examples/resources/virtual-mesh/`），否则/失败时回退
+ *   随仓库发布的轻量资产 `citadel_128.vgm`（2.36 MiB / 196,608 源三角形 / 3,520 簇 / 200 页）。
+ *   资产路径一律相对示例页（向上两级 `../../virtual-mesh/`）解析，dev 与 `/preview/...` 子路径部署
+ *   均有效；`?asset=` 仅接受同源 http(s) 地址或按示例页解析的相对路径（失败则回退现有网格路径）。
  * - 渲染链：View.passes 显式声明 `['VirtualMeshCull', 'main', 'VirtualMeshShade']`：
  *   `VirtualMeshCull`（beforeMain，3 个 ComputePass：reset → cull → finalize，写 4 桶间接参数）
  *   → `main`（清屏 + 静态基线 ForwardRenderer）→ `VirtualMeshShade`（RenderPass，
@@ -118,12 +121,97 @@ function hideProgress(): void
 // 参数与全局状态
 // ---------------------------------------------------------------------------
 const params = new URLSearchParams(location.search);
-const assetUrl = params.get('asset') ?? '/virtual-mesh/citadel_1024.vgm';
 const initialThreshold = Number(params.get('threshold') ?? '1.0');
 const simulateNoWebGpu = params.get('no-webgpu') === '1';
 const initialOcclusion = params.get('occlusion') !== '0';
 const initialVisibilityBuffer = params.get('vis') !== '0';
 const initialMaterialCount = Math.max(1, Number(params.get('materials') ?? '1'));
+
+// ---------------------------------------------------------------------------
+// 资产选择（#1061 线上预览修复，沿用 #1076/#1059 相对路径 + 清单 + 轻量回退约定）：
+// `?asset=` 优先（同源校验，按示例页解析相对路径；显式指定失败则回退现有网格路径，不改语义）→
+// 无 `?asset=` 时读取 Vite 插件生成的 `virtual-mesh/manifest.json`：
+//   清单含 `citadel_1024.vgm`（本地已放置完整资产）或清单不可用 → 先试完整资产，再回退 `citadel_128.vgm`；
+//   清单只含 `citadel_128.vgm`（在线预览/Pages）→ 直接加载轻量资产，零 404 探测。
+// 所有默认路径相对示例页向上两级（`../../virtual-mesh/`：`<base>/engine/src/renderer/` →
+// `<base>/engine/virtual-mesh/`），dev 与 PR 预览/Pages 子路径部署下同样有效。
+// ---------------------------------------------------------------------------
+const DEFAULT_FULL_ASSET_PATH = '../../virtual-mesh/citadel_1024.vgm';
+const PREVIEW_ASSET_PATH = '../../virtual-mesh/citadel_128.vgm';
+const MANIFEST_ASSET_PATH = '../../virtual-mesh/manifest.json';
+const FULL_ASSET_FILENAME = 'citadel_1024.vgm';
+const PREVIEW_ASSET_NOTICE = '在线预览使用轻量资产 citadel_128.vgm；完整 10M+ 请放置 citadel_1024.vgm 或用 ?asset=';
+type VirtualMeshAssetSource = 'asset-param' | 'default-full' | 'preview-fallback';
+
+interface VirtualMeshAssetCandidate
+{
+    readonly displayUrl: string;
+    readonly source: VirtualMeshAssetSource;
+}
+
+let assetUrl = DEFAULT_FULL_ASSET_PATH;
+let assetSource: VirtualMeshAssetSource = 'default-full';
+let assetNotice = '';
+
+/** 解析并校验 `?asset=` / 默认资产路径：仅允许同源 http(s) URL（相对路径按示例页解析）。 */
+function resolveSameOriginAsset(raw: string): { displayUrl: string }
+{
+    const text = raw.trim();
+
+    if (!text) throw new Error('资产地址为空');
+    let parsed: URL;
+
+    try
+    {
+        parsed = new URL(text, location.href);
+    }
+    catch
+    {
+        throw new Error(`不是合法 URL：${text}`);
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error(`不支持的协议 ${parsed.protocol}`);
+    if (parsed.origin !== location.origin) throw new Error(`仅允许同源资产 URL（已拒绝跨源 ${parsed.origin}）`);
+    if (parsed.username || parsed.password) throw new Error('资产 URL 不允许包含凭据信息');
+
+    return { displayUrl: `${parsed.pathname}${parsed.search}` };
+}
+
+/** 读取 Vite 插件生成的虚拟几何资产清单；任何失败返回 null（走保守的完整→轻量探测链）。 */
+async function fetchVirtualMeshAssetManifest(): Promise<string[] | null>
+{
+    try
+    {
+        const resolved = resolveSameOriginAsset(MANIFEST_ASSET_PATH);
+        const response = await fetch(resolved.displayUrl, { cache: 'no-store' });
+
+        if (!response.ok) return null;
+        const json = await response.json() as { assets?: unknown };
+        const assets = Array.isArray(json.assets) ? json.assets.filter((name): name is string => typeof name === 'string') : null;
+
+        return assets;
+    }
+    catch
+    {
+        return null;
+    }
+}
+
+/** 校验 VGM3 头（区分 dev server/SPA 对缺失文件的 200 HTML 回退页）。 */
+function isVgmBuffer(arrayBuffer: ArrayBuffer): boolean
+{
+    if (arrayBuffer.byteLength < 128) return false;
+    const view = new DataView(arrayBuffer);
+
+    return view.getUint32(0, true) === 0x334d4756 && view.getUint32(4, true) === 3;
+}
+
+function assetSourceLabel(source: VirtualMeshAssetSource): string
+{
+    if (source === 'asset-param') return '?asset= 指定';
+    if (source === 'default-full') return '默认完整资产 citadel_1024.vgm';
+
+    return '在线预览轻量资产 citadel_128.vgm';
+}
 
 const canvas = byId<HTMLCanvasElement>('webgpu');
 
@@ -501,6 +589,85 @@ async function main(): Promise<void>
 
     try
     {
+        // 0) 资产候选选择与预取（沿用 #1076 约定：相对示例页路径 + 清单 + 轻量回退；显式 ?asset= 失败不改回退语义）
+        const rawAssetParam = params.get('asset');
+        let candidates: VirtualMeshAssetCandidate[];
+
+        if (rawAssetParam !== null)
+        {
+            const resolved = resolveSameOriginAsset(rawAssetParam);
+
+            candidates = [{ displayUrl: resolved.displayUrl, source: 'asset-param' }];
+        }
+        else
+        {
+            const manifestAssets = await fetchVirtualMeshAssetManifest();
+            const full = resolveSameOriginAsset(DEFAULT_FULL_ASSET_PATH);
+            const preview = resolveSameOriginAsset(PREVIEW_ASSET_PATH);
+            const tryFull = manifestAssets === null || manifestAssets.includes(FULL_ASSET_FILENAME);
+
+            candidates = tryFull
+                ? [
+                    { displayUrl: full.displayUrl, source: 'default-full' },
+                    { displayUrl: preview.displayUrl, source: 'preview-fallback' },
+                ]
+                : [{ displayUrl: preview.displayUrl, source: 'preview-fallback' }];
+        }
+        const attempts: string[] = [];
+        let prefetched: { candidate: VirtualMeshAssetCandidate; arrayBuffer: ArrayBuffer; fetchMs: number } | null = null;
+
+        for (const candidate of candidates)
+        {
+            const displayName = candidate.displayUrl.split('/').pop() ?? candidate.displayUrl;
+
+            setStatus(`加载虚拟几何资产（fetch ${displayName}）…`);
+            const tFetch = performance.now();
+
+            try
+            {
+                const response = await fetch(candidate.displayUrl, { cache: 'no-store' });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const arrayBuffer = await response.arrayBuffer();
+
+                if (!isVgmBuffer(arrayBuffer)) throw new Error(`内容不是 VGM3（${arrayBuffer.byteLength} B，可能是 dev server/SPA 的 HTML 回退页）`);
+                prefetched = { candidate, arrayBuffer, fetchMs: performance.now() - tFetch };
+                break;
+            }
+            catch (err)
+            {
+                const message = err instanceof Error ? err.message : String(err);
+
+                attempts.push(`${candidate.displayUrl}（${message}）`);
+                console.info(`[VirtualMeshDemo] 资产候选不可用（${candidate.source}）：${message}`);
+            }
+        }
+        if (!prefetched)
+        {
+            throw new Error(`资产加载失败（候选均不可用：${attempts.join('；')}）`);
+        }
+        const prefetchedAsset = prefetched;
+
+        assetUrl = prefetchedAsset.candidate.displayUrl;
+        assetSource = prefetchedAsset.candidate.source;
+        assetNotice = assetSource === 'preview-fallback' ? PREVIEW_ASSET_NOTICE : '';
+        let prefetchedConsumed = false;
+        const fetchAsset = async (requestedUrl: string) =>
+        {
+            if (!prefetchedConsumed)
+            {
+                prefetchedConsumed = true;
+
+                return { arrayBuffer: prefetchedAsset.arrayBuffer, fetchMs: prefetchedAsset.fetchMs };
+            }
+            const tFetch = performance.now();
+            const response = await fetch(requestedUrl, { cache: 'no-store' });
+
+            if (!response.ok) throw new Error(`资产加载失败：${requestedUrl}（HTTP ${response.status}）`);
+
+            return { arrayBuffer: await response.arrayBuffer(), fetchMs: performance.now() - tFetch };
+        };
+
         vmSceneData = createVirtualMeshScene({
             assetUrl,
             errorThresholdPx: initialThreshold,
@@ -551,6 +718,7 @@ async function main(): Promise<void>
             data: vmSceneData,
             enableTimestamp: hasTimestampQuery,
             onProgress: (stage) => setStatus(`加载虚拟几何资产（${stage}）…`),
+            fetchAsset,
         });
         loadStats = vmRuntime.loadStats;
         const center: [number, number, number] = [
@@ -769,7 +937,8 @@ function updateHud(now: number): void
     const submitCount = webgpu?.submitCount ?? 0;
 
     push(`<div class="title">虚拟几何运行时最小闭环（M1 #1055 原型）</div>`);
-    push(`<span class="dim">资产</span> ${ls.assetUrl.split('/').pop()} · ${fmtMB(ls.assetBytes)} · sha256 ${ls.assetSha256.slice(0, 16)}…`);
+    push(`<span class="dim">资产</span> ${ls.assetUrl.split('/').pop()} · ${fmtMB(ls.assetBytes)} · sha256 ${ls.assetSha256.slice(0, 16)}… · 来源 ${assetSourceLabel(assetSource)}`);
+    if (assetNotice) push(`<span class="warn">提示</span> ${assetNotice}`);
     push(`<span class="dim">模式</span> ${reactiveGet('mode')} · 调试 ${reactiveGet('debugMode')} · 尺度 ${orbitScale}× · τ=${reactiveGet('errorThresholdPx').toFixed(2)} px`);
     push('');
     push('<span class="sec">几何 / 选层</span>');
@@ -1055,9 +1224,11 @@ const api = {
     ready: readyPromise,
     isReady: () => vmRuntime !== null && !fallbackMode,
     isFallback: () => fallbackMode,
-    assetUrl,
+    get assetUrl() { return assetUrl; },
     getInfo: () => ({
         assetUrl,
+        assetSource,
+        assetNotice,
         loadStats,
         adapterInfo: adapterInfoText,
         adapterFeatures,

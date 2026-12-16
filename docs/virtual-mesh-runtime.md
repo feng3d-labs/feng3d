@@ -109,7 +109,7 @@
 
 ## 4. 示例页与交互
 
-- 打开：`http://localhost:3000/src/renderer/VirtualMeshDemo.html`（`npm run dev --workspace feng3d-examples`）。
+- 打开：`http://localhost:3000/src/renderer/VirtualMeshDemo.html`（`npm run dev --workspace feng3d-examples`）。M2 #1061 Phase A 起默认资产按同源 `virtual-mesh/manifest.json` 选择（清单含 `citadel_1024.vgm` 用完整资产，否则/失败回退 `citadel_128.vgm`），默认路径相对示例页解析，PR 预览/Pages 子路径同样可用；`?asset=` 可显式指定同源地址或相对路径。
 - Orbit 相机：左键拖动旋转（theta/phi）、滚轮缩放（radius）、右键或 Shift+左键平移 target；`自动旋转` 复选框开启后每 rAF 推进 theta 并连续提交（用于帧时采样）。
 - 固定视角：默认（theta=0.65, phi=1.18, radius=14×scale）/ 近景（0.27×）/ 中景（0.62×）/ 远景（2.35×），target = 资产 AABB 中心 × scale。
 - 调试视图：着色 / 簇色（clusterId 哈希）/ LOD 色（按 LOD 序号循环 5 色相：L0 黄 / L1 橙红 / L2 紫 / L3 蓝 / L4 青）/ 线框（重心坐标边缘）/ 法线 / 腔体。

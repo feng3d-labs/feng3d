@@ -361,7 +361,8 @@ node scripts/check-register-logic-factory.mjs
 
 # 4) 启动示例 dev server（另一终端；无可见窗口）
 npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
-# 浏览器验收：http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=/virtual-mesh/citadel_128.vgm
+# 浏览器验收：http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html
+#   （无 ?asset= 时按资产清单选择：无完整资产则加载 citadel_128.vgm；?asset=/virtual-mesh/citadel_128.vgm 本地亦支持）
 #   期望：HUD 显示遮挡剔除/Visibility Buffer 统计；调试按钮新增 遮挡剔除/Hi-Z/VisBuffer/8×8 Tile；
 #   点击「CPU 参考校验」「VisBuffer/Tile/解析校验」「移动端兼容评估」均为 PASS；Diagnostics 0 error。
 
@@ -394,7 +395,7 @@ node packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs \
 | `pr-screenshots/1061-phase-a/1061-overview-hud.png` | 概览 | 1440×840 | HUD |
 | `pr-screenshots/1061-phase-a/1061-fallback-nowebgpu.png` / `-missing-asset.png` | 回退 | 1440×840 | 缺资产回退 nonBg 90.34% |
 
-（GitHub Pages 预览：示例页为既有 `VirtualMeshDemo.html`，合并后地址 `https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html?asset=/virtual-mesh/citadel_128.vgm`；Draft PR 阶段 Pages 仅构建不部署，状态如实标记「未部署（合并后生效）」，时间 2026-12-17。）
+（GitHub Pages 正式地址（合并后生效）：`https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html`；PR #1084 线上预览：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-1084/engine/src/renderer/VirtualMeshDemo.html`。默认资产选择：示例页读取同目录相对资产清单 `../../virtual-mesh/manifest.json`——在线预览/Pages 清单只含轻量资产 `citadel_128.vgm` 时直接加载（零 404 探测）；本地放入完整 `citadel_1024.vgm` 时优先完整资产、失败回退 `citadel_128.vgm`；资产路径相对示例页解析，`/preview/...` 子路径部署可用；详见 §11.2 线上预览验收。时间：2026-12-17。）
 
 ---
 
