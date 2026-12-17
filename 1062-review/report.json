@@ -1,0 +1,1290 @@
+{
+  "startedAt": "2026-12-17T01:33:06.685Z",
+  "commit": "d4de8d81c4da4446a2aaca563fdb7bfebda69529",
+  "branch": "feat/virtual-mesh-m2-editor",
+  "env": {
+    "node": "v22.24.0",
+    "browser": "159.0.8154.60",
+    "chrome": "<system-chrome>",
+    "headless": true,
+    "base": "<local-editor-host>",
+    "hasHost": true,
+    "commit": "d4de8d81c4da4446a2aaca563fdb7bfebda69529",
+    "branch": "feat/virtual-mesh-m2-editor",
+    "worktreeDirty": false,
+    "dirtyFiles": [],
+    "projectDir": "<temp-project>",
+    "viewport": [
+      1600,
+      1000
+    ]
+  },
+  "checks": [
+    {
+      "title": "面板标签「虚拟几何」可见并已打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "title": "预览控制器就绪（loadAsset 完成）",
+      "ok": true,
+      "detail": "ready=true"
+    },
+    {
+      "title": "虚拟几何预览模式为 virtual",
+      "ok": true,
+      "detail": "mode=virtual status=虚拟几何就绪"
+    },
+    {
+      "title": "资产为仓库自带 citadel_128.vgm",
+      "ok": true,
+      "detail": "virtual-mesh/citadel_128.vgm"
+    },
+    {
+      "title": "簇总数 3520（.vgm 头）",
+      "ok": true,
+      "detail": "3520"
+    },
+    {
+      "title": "源三角形 196608",
+      "ok": true,
+      "detail": "196608"
+    },
+    {
+      "title": "页总数 200 / 最大 LOD 9",
+      "ok": true,
+      "detail": "pages=200 maxLod=9"
+    },
+    {
+      "title": "GPU 统计已回读（选中簇 > 0 且可见三角形 > 0）",
+      "ok": true,
+      "detail": "selected=485 visible=51863"
+    },
+    {
+      "title": "显存统计已回读（设备 buffer/tex 合计 > 0）",
+      "ok": true,
+      "detail": "total=11704824"
+    },
+    {
+      "title": "流式统计可读（静态路径 active=false）",
+      "ok": true,
+      "detail": "active=false kind=static-vgm"
+    },
+    {
+      "title": "预览渲染循环在出帧",
+      "ok": true,
+      "detail": "renderedFrames=79"
+    },
+    {
+      "title": "面板 DOM 显示簇/GPU/显存数值",
+      "ok": true,
+      "detail": "clusters=3,520"
+    },
+    {
+      "title": "虚拟几何预览画布有非背景像素",
+      "ok": true,
+      "detail": "nonBg=0.2451 meanLuma=29.37"
+    },
+    {
+      "title": "阈值/缩放/调试视图/开关写入快照",
+      "ok": true,
+      "detail": "{\"enabled\":true,\"errorThresholdPx\":2.5,\"modelScale\":0.1,\"debugMode\":\"lod\",\"mode\":\"virtual\",\"frustumCulling\":true,\"backfaceCulling\":true,\"occlusionCulling\":false,\"visibilityBuffer\":true,\"materialCount\":4,\"streaming\":false,\"memoryBudgetMB\":8,\"feedbackMode\":\"gpu\"}"
+    },
+    {
+      "title": "参数变化驱动渲染提交（帧计数前进）",
+      "ok": true,
+      "detail": "87 → 211"
+    },
+    {
+      "title": "GPU 统计随参数更新（可见三角形数变化）",
+      "ok": true,
+      "detail": "51863 → 2438"
+    },
+    {
+      "title": "调试视图/缩放变化使画布像素发生变化",
+      "ok": true,
+      "detail": "diffPixels=10597 (0.1855)"
+    },
+    {
+      "title": "视角预设可切换（near → default）",
+      "ok": true,
+      "detail": "radius=14.091304349899293"
+    },
+    {
+      "title": "面板挂载返回对象与组件类型",
+      "ok": true,
+      "detail": "{\"objectName\":\"VirtualMesh\",\"componentType\":\"VirtualMeshRenderer\"}"
+    },
+    {
+      "title": "场景树中存在新建对象 /Untitled/VirtualMesh",
+      "ok": true,
+      "detail": "[\"/Untitled/VirtualMesh\"]"
+    },
+    {
+      "title": "对象上挂载了 VirtualMeshRenderer 组件",
+      "ok": true,
+      "detail": "[\"VirtualMeshRenderer\"]"
+    },
+    {
+      "title": "组件参数与面板一致（assetUrl / threshold / debugMode）",
+      "ok": true,
+      "detail": "{\"__type__\":\"VirtualMeshRenderer\",\"asset\":{\"__type__\":\"VirtualMeshAsset\",\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"format\":\"vgm\"},\"enabled\":true,\"errorThresholdPx\":1.5,\"modelScale\":1,\"debugMode\":\"cluster\",\"mode\":\"virtual\",\"frustumCulling\":true,\"backfaceCulling\":true,\"occlusionCulling\":true,\"visibilityBuffer\":false,\"materialCount\":1,\"streaming\":false,\"memoryBudgetMB\":8,\"feedbackMode\":\"gpu\",\"geometry\":{\"__type__\":\"CubeGeometry\"},\"material\":{\"__type__\":\"StandardMaterial\",\"uniforms\":{\"u_diffuse\":{\"__type__\":\"Color4\",\"r\":0.55,\"g\":0.65,\"b\":0.8,\"a\":1}}}}"
+    },
+    {
+      "title": "挂载后面板同步选中组件",
+      "ok": true,
+      "detail": "VirtualMeshRenderer"
+    },
+    {
+      "title": "再次挂载更新已选组件（不重复添加）",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "title": "更新后的组件参数同步（debugMode=lod threshold=2）",
+      "ok": true,
+      "detail": "{\"debugMode\":\"lod\",\"threshold\":2}"
+    },
+    {
+      "title": "scene.save 写回 scenes/default.scene.json",
+      "ok": true,
+      "detail": "{\"saved\":\"scenes/default.scene.json\",\"childCount\":5}"
+    },
+    {
+      "title": "磁盘场景文件含 VirtualMeshRenderer + VirtualMeshAsset",
+      "ok": true,
+      "detail": "bytes=6714"
+    },
+    {
+      "title": "保存的组件保留资产引用/相对路径/参数/回退几何与材质",
+      "ok": true,
+      "detail": "{\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"debugMode\":\"lod\",\"errorThresholdPx\":2,\"enabled\":true,\"geometry\":{\"__type__\":\"CubeGeometry\"},\"material\":{\"__type__\":\"StandardMaterial\",\"uniforms\":{\"u_diffuse\":{\"__type__\":\"Color4\",\"r\":0.55,\"g\":0.65,\"b\":0.8,\"a\":1}}}}"
+    },
+    {
+      "title": "内存场景移除 VirtualMesh 对象后找不到它",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "title": "editor.reloadScene 从磁盘恢复 VirtualMesh 对象",
+      "ok": true,
+      "detail": "[\"/Untitled/VirtualMesh\"]"
+    },
+    {
+      "title": "重载后的组件参数与保存前一致（assetUrl/debugMode/threshold/enabled）",
+      "ok": true,
+      "detail": "{\"asset\":\"virtual-mesh/citadel_128.vgm\",\"debugMode\":\"lod\",\"threshold\":2}"
+    },
+    {
+      "title": "重载后选中对象，面板同步组件参数并预览",
+      "ok": true,
+      "detail": "{\"selectedType\":\"VirtualMeshRenderer\",\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"params\":{\"enabled\":true,\"errorThresholdPx\":2,\"modelScale\":1,\"debugMode\":\"lod\",\"mode\":\"virtual\",\"frustumCulling\":true,\"backfaceCulling\":true,\"occlusionCulling\":true,\"visibilityBuffer\":false,\"materialCount\":1,\"streaming\":false,\"memoryBudgetMB\":8,\"feedbackMode\":\"gpu\"},\"mode\":\"virtual\"}"
+    },
+    {
+      "title": "关闭虚拟几何后模式回退为 fallback",
+      "ok": true,
+      "detail": "mode=fallback reason=虚拟几何已关闭（enabled=false）"
+    },
+    {
+      "title": "回退原因记录 enabled=false",
+      "ok": true,
+      "detail": "虚拟几何已关闭（enabled=false）"
+    },
+    {
+      "title": "回退后 loadStats/GPU 统计清空（不再持有 VM 运行时）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "title": "回退视图用现有网格渲染出图（非背景像素 > 1%）",
+      "ok": true,
+      "detail": "nonBg=0.2319 meanLuma=48.77"
+    },
+    {
+      "title": "回退后渲染循环继续出帧",
+      "ok": true,
+      "detail": "renderedFrames=146"
+    },
+    {
+      "title": "重新开启虚拟几何恢复 virtual 模式",
+      "ok": true,
+      "detail": "mode=virtual"
+    },
+    {
+      "title": "模拟无 WebGPU：模式为 nowebgpu",
+      "ok": true,
+      "detail": "mode=nowebgpu status=无 WebGPU：无法渲染（已明确提示，未崩溃）"
+    },
+    {
+      "title": "模拟无 WebGPU：给出明确状态提示",
+      "ok": true,
+      "detail": "无 WebGPU：无法渲染（已明确提示，未崩溃）"
+    },
+    {
+      "title": "模拟无 WebGPU：不抛出页面/控制台错误",
+      "ok": true,
+      "detail": "pageErrors=0 consoleErrors=0"
+    },
+    {
+      "title": "流式模式加载 VGC1 成功（virtual + vgc-streaming）",
+      "ok": true,
+      "detail": "mode=virtual active=true kind=vgc-streaming"
+    },
+    {
+      "title": "流式页驻留收敛",
+      "ok": true,
+      "detail": "converged=true controller=true"
+    },
+    {
+      "title": "Worker 解码池生效（workerMode=worker）",
+      "ok": true,
+      "detail": "workerMode=worker workers=2"
+    },
+    {
+      "title": "HTTP Range 请求已发生（206 分片）",
+      "ok": true,
+      "detail": "requests=25 bytes=680782"
+    },
+    {
+      "title": "页池预算 8 MB 有驻留/容量数据",
+      "ok": true,
+      "detail": "resident=56/129"
+    },
+    {
+      "title": "流式模式 GPU 统计回读",
+      "ok": true,
+      "detail": "selected=489"
+    },
+    {
+      "title": "流式页面无 console/page 错误",
+      "ok": true,
+      "detail": "pageErrors=0 consoleErrors=0"
+    },
+    {
+      "title": "主页面 0 pageerror",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "title": "主页面 0 console error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "title": "主页面 0 WebGPU validation error",
+      "ok": true,
+      "detail": "0"
+    }
+  ],
+  "data": {
+    "initialSnapshot": {
+      "mode": "virtual",
+      "status": "虚拟几何就绪",
+      "error": null,
+      "fallbackReason": null,
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "params": {
+        "enabled": true,
+        "errorThresholdPx": 1,
+        "modelScale": 1,
+        "debugMode": "shaded",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu"
+      },
+      "frame": 87,
+      "renderedFrames": 79,
+      "submitCount": 79,
+      "canvasSize": [
+        262,
+        218
+      ],
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14.091304349899293,
+        "target": [
+          0.07819092273712158,
+          1.812982201576233,
+          -0.021175026893615723
+        ]
+      },
+      "loadStats": {
+        "assetBytes": 2470327,
+        "sourceTriangles": 196608,
+        "totalClusters": 3520,
+        "totalGroups": 405,
+        "totalPages": 200,
+        "maxLodLevel": 9,
+        "fetchMs": 257,
+        "decodeMs": 103.20000000298023,
+        "unpackMs": 30.700000002980232
+      },
+      "gpuStats": {
+        "selectedClusters": 485,
+        "visibleTriangles": 51863,
+        "cullRate": 0.8622159090909091,
+        "bucketCounts": [
+          35,
+          17,
+          202,
+          231
+        ],
+        "lodHistogram": [
+          69,
+          303,
+          113,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "occlusion": {
+          "phase1Occluded": 210,
+          "phase2Occluded": 210,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 210,
+          "enabled": true
+        },
+        "visibility": null,
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 57116,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        }
+      },
+      "memoryStats": {
+        "geometryBytes": 8159440,
+        "baselineBytes": 0,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "deviceBufferMemory": 11247896,
+        "textureMemory": 456928,
+        "deviceTotalMemory": 11704824,
+        "qualityBytes": {
+          "hizPyramids": 610744,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 17984,
+          "total": 628728
+        }
+      },
+      "streamingStats": {
+        "active": false,
+        "assetKind": "static-vgm",
+        "budgetMB": 0,
+        "workerMode": "none",
+        "workerCount": 0,
+        "totalPages": 200,
+        "bootstrapMs": 0,
+        "firstFeedbackMs": 0,
+        "firstConvergedMs": 0,
+        "rangeRequestsTotal": 0,
+        "rangeBytesFetched": 0,
+        "fallback": {
+          "attempted": false,
+          "reason": null,
+          "fullBodyUsed": false,
+          "staticLoadMs": 412.5
+        },
+        "pool": null,
+        "controller": null,
+        "integrity": null
+      },
+      "diagnostics": {
+        "validationErrors": [],
+        "lastReadbackError": null
+      }
+    },
+    "panelState": {
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "resolvedAssetUrl": "<local-editor-host>/virtual-mesh/citadel_128.vgm",
+      "params": {
+        "enabled": true,
+        "errorThresholdPx": 1,
+        "modelScale": 1,
+        "debugMode": "shaded",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu"
+      },
+      "selectedComponent": null,
+      "importedFileName": null,
+      "assetOptions": [
+        "virtual-mesh/citadel_128.vgm"
+      ],
+      "mounted": null
+    },
+    "shots": {
+      "canvasShaded": {
+        "width": 262,
+        "height": 218,
+        "bytes": 28692,
+        "nonBgPixels": 13998,
+        "nonBgRatio": 0.2451,
+        "meanLuma": 29.37
+      },
+      "canvasLod": {
+        "width": 262,
+        "height": 218,
+        "bytes": 6553,
+        "nonBgPixels": 3506,
+        "nonBgRatio": 0.0614,
+        "meanLuma": 16.82
+      },
+      "debugDiff": {
+        "pixels": 57116,
+        "diffPixels": 10597,
+        "diffRatio": 0.1855,
+        "meanAbsDiff": 12.2527
+      },
+      "canvasFallback": {
+        "width": 262,
+        "height": 218,
+        "bytes": 16358,
+        "nonBgPixels": 13246,
+        "nonBgRatio": 0.2319,
+        "meanLuma": 48.77
+      },
+      "files": {
+        "vm-editor-canvas-cluster.png": {
+          "width": 262,
+          "height": 218,
+          "bytes": 28428,
+          "nonBgPixels": 14005,
+          "nonBgRatio": 0.2452,
+          "meanLuma": 44.79
+        },
+        "vm-editor-canvas-fallback.png": {
+          "width": 262,
+          "height": 218,
+          "bytes": 16358,
+          "nonBgPixels": 13246,
+          "nonBgRatio": 0.2319,
+          "meanLuma": 48.77
+        },
+        "vm-editor-canvas-lod.png": {
+          "width": 262,
+          "height": 218,
+          "bytes": 6553,
+          "nonBgPixels": 3506,
+          "nonBgRatio": 0.0614,
+          "meanLuma": 16.82
+        },
+        "vm-editor-canvas-shaded.png": {
+          "width": 262,
+          "height": 218,
+          "bytes": 28692,
+          "nonBgPixels": 13998,
+          "nonBgRatio": 0.2451,
+          "meanLuma": 29.37
+        },
+        "vm-editor-canvas-streaming.png": {
+          "width": 262,
+          "height": 218,
+          "bytes": 30163,
+          "nonBgPixels": 14489,
+          "nonBgRatio": 0.2537,
+          "meanLuma": 30.75
+        },
+        "vm-editor-fallback.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 228911,
+          "nonBgPixels": 1091439,
+          "nonBgRatio": 0.6821,
+          "meanLuma": 40.55
+        },
+        "vm-editor-mounted-scene.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 243706,
+          "nonBgPixels": 1092533,
+          "nonBgRatio": 0.6828,
+          "meanLuma": 40.43
+        },
+        "vm-editor-nowebgpu.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 220928,
+          "nonBgPixels": 1083745,
+          "nonBgRatio": 0.6773,
+          "meanLuma": 39.41
+        },
+        "vm-editor-panel-debug-lod.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 242551,
+          "nonBgPixels": 1091787,
+          "nonBgRatio": 0.6824,
+          "meanLuma": 40.25
+        },
+        "vm-editor-panel-stats.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 243507,
+          "nonBgPixels": 1135895,
+          "nonBgRatio": 0.7099,
+          "meanLuma": 40.02
+        },
+        "vm-editor-panel.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 244013,
+          "nonBgPixels": 1091724,
+          "nonBgRatio": 0.6823,
+          "meanLuma": 39.68
+        },
+        "vm-editor-reloaded-selection.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 217604,
+          "nonBgPixels": 1092589,
+          "nonBgRatio": 0.6829,
+          "meanLuma": 40.19
+        },
+        "vm-editor-streaming.png": {
+          "width": 1600,
+          "height": 1000,
+          "bytes": 243739,
+          "nonBgPixels": 1114688,
+          "nonBgRatio": 0.6967,
+          "meanLuma": 39.97
+        }
+      }
+    },
+    "afterParams": {
+      "mode": "virtual",
+      "status": "虚拟几何就绪",
+      "error": null,
+      "fallbackReason": null,
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "params": {
+        "enabled": true,
+        "errorThresholdPx": 2.5,
+        "modelScale": 0.1,
+        "debugMode": "lod",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": false,
+        "visibilityBuffer": true,
+        "materialCount": 4,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu"
+      },
+      "frame": 211,
+      "renderedFrames": 202,
+      "submitCount": 202,
+      "canvasSize": [
+        262,
+        218
+      ],
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14.091304349899293,
+        "target": [
+          0.07819092273712158,
+          1.812982201576233,
+          -0.021175026893615723
+        ]
+      },
+      "loadStats": {
+        "assetBytes": 2470327,
+        "sourceTriangles": 196608,
+        "totalClusters": 3520,
+        "totalGroups": 405,
+        "totalPages": 200,
+        "maxLodLevel": 9,
+        "fetchMs": 257,
+        "decodeMs": 103.20000000298023,
+        "unpackMs": 30.700000002980232
+      },
+      "gpuStats": {
+        "selectedClusters": 24,
+        "visibleTriangles": 2438,
+        "cullRate": 0.9931818181818182,
+        "bucketCounts": [
+          2,
+          1,
+          15,
+          6
+        ],
+        "lodHistogram": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          16,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "occlusion": {
+          "phase1Occluded": 0,
+          "phase2Occluded": 0,
+          "phase2Rescued": 0,
+          "hizApplied": false,
+          "occlusionCulled": 0,
+          "enabled": false
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 33,
+          "tilesY": 28,
+          "paddedWidth": 264,
+          "paddedHeight": 224,
+          "emptyTiles": 919,
+          "partialTiles": 5,
+          "fullTiles": 0,
+          "boundaryTiles": 60,
+          "nonEmptyTiles": 5,
+          "coveredPixels": 96,
+          "emptyPixels": 57020
+        },
+        "overdraw": {
+          "fragmentInvocations": 113,
+          "pixels": 57116,
+          "coveredPixels": 96,
+          "overdrawRatio": 0.0019784298620351567,
+          "overdrawOfCovered": 1.1770833333333333
+        }
+      },
+      "memoryStats": {
+        "geometryBytes": 8159440,
+        "baselineBytes": 0,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "deviceBufferMemory": 14091272,
+        "textureMemory": 913856,
+        "deviceTotalMemory": 15005128,
+        "qualityBytes": {
+          "hizPyramids": 610744,
+          "visibilityTextures": 456928,
+          "visibilityBuffers": 2856464,
+          "total": 3924136
+        }
+      },
+      "streamingStats": {
+        "active": false,
+        "assetKind": "static-vgm",
+        "budgetMB": 0,
+        "workerMode": "none",
+        "workerCount": 0,
+        "totalPages": 200,
+        "bootstrapMs": 0,
+        "firstFeedbackMs": 0,
+        "firstConvergedMs": 0,
+        "rangeRequestsTotal": 0,
+        "rangeBytesFetched": 0,
+        "fallback": {
+          "attempted": false,
+          "reason": null,
+          "fullBodyUsed": false,
+          "staticLoadMs": 412.5
+        },
+        "pool": null,
+        "controller": null,
+        "integrity": null
+      },
+      "diagnostics": {
+        "validationErrors": [],
+        "lastReadbackError": null
+      }
+    },
+    "mounted": {
+      "objectName": "VirtualMesh",
+      "componentType": "VirtualMeshRenderer"
+    },
+    "mountedObject": {
+      "id": "/Untitled/VirtualMesh",
+      "components": [
+        {
+          "__type__": "VirtualMeshRenderer",
+          "params": {
+            "__type__": "VirtualMeshRenderer",
+            "asset": {
+              "__type__": "VirtualMeshAsset",
+              "assetUrl": "virtual-mesh/citadel_128.vgm",
+              "format": "vgm"
+            },
+            "enabled": true,
+            "errorThresholdPx": 1.5,
+            "modelScale": 1,
+            "debugMode": "cluster",
+            "mode": "virtual",
+            "frustumCulling": true,
+            "backfaceCulling": true,
+            "occlusionCulling": true,
+            "visibilityBuffer": false,
+            "materialCount": 1,
+            "streaming": false,
+            "memoryBudgetMB": 8,
+            "feedbackMode": "gpu",
+            "geometry": {
+              "__type__": "CubeGeometry"
+            },
+            "material": {
+              "__type__": "StandardMaterial",
+              "uniforms": {
+                "u_diffuse": {
+                  "__type__": "Color4",
+                  "r": 0.55,
+                  "g": 0.65,
+                  "b": 0.8,
+                  "a": 1
+                }
+              }
+            }
+          }
+        }
+      ],
+      "params": {
+        "__type__": "VirtualMeshRenderer",
+        "asset": {
+          "__type__": "VirtualMeshAsset",
+          "assetUrl": "virtual-mesh/citadel_128.vgm",
+          "format": "vgm"
+        },
+        "enabled": true,
+        "errorThresholdPx": 1.5,
+        "modelScale": 1,
+        "debugMode": "cluster",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu",
+        "geometry": {
+          "__type__": "CubeGeometry"
+        },
+        "material": {
+          "__type__": "StandardMaterial",
+          "uniforms": {
+            "u_diffuse": {
+              "__type__": "Color4",
+              "r": 0.55,
+              "g": 0.65,
+              "b": 0.8,
+              "a": 1
+            }
+          }
+        }
+      }
+    },
+    "panelAfterMount": {
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "resolvedAssetUrl": "<local-editor-host>/virtual-mesh/citadel_128.vgm",
+      "params": {
+        "enabled": true,
+        "errorThresholdPx": 1.5,
+        "modelScale": 1,
+        "debugMode": "cluster",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu"
+      },
+      "selectedComponent": {
+        "__type__": "VirtualMeshRenderer",
+        "asset": {
+          "__type__": "VirtualMeshAsset",
+          "assetUrl": "virtual-mesh/citadel_128.vgm",
+          "format": "vgm"
+        },
+        "enabled": true,
+        "errorThresholdPx": 1.5,
+        "modelScale": 1,
+        "debugMode": "cluster",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu",
+        "geometry": {
+          "__type__": "CubeGeometry"
+        },
+        "material": {
+          "__type__": "StandardMaterial",
+          "uniforms": {
+            "u_diffuse": {
+              "__type__": "Color4",
+              "r": 0.55,
+              "g": 0.65,
+              "b": 0.8,
+              "a": 1
+            }
+          }
+        }
+      },
+      "importedFileName": null,
+      "assetOptions": [
+        "virtual-mesh/citadel_128.vgm"
+      ],
+      "mounted": {
+        "objectName": "VirtualMesh",
+        "componentType": "VirtualMeshRenderer"
+      }
+    },
+    "sceneSave": {
+      "saved": "scenes/default.scene.json",
+      "childCount": 5
+    },
+    "savedSceneComponent": {
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "debugMode": "lod",
+      "errorThresholdPx": 2,
+      "enabled": true,
+      "geometry": {
+        "__type__": "CubeGeometry"
+      },
+      "material": {
+        "__type__": "StandardMaterial",
+        "uniforms": {
+          "u_diffuse": {
+            "__type__": "Color4",
+            "r": 0.55,
+            "g": 0.65,
+            "b": 0.8,
+            "a": 1
+          }
+        }
+      }
+    },
+    "sceneRemove": {
+      "removed": [
+        "/Untitled/VirtualMesh"
+      ],
+      "count": 1,
+      "parents": [
+        "/Untitled"
+      ]
+    },
+    "sceneReload": {
+      "path": "scenes/default.scene.json",
+      "reloaded": true,
+      "sceneName": "Untitled",
+      "objectCount": 6,
+      "childCount": 5,
+      "children": [
+        "Main Camera",
+        "DirectionalLight",
+        "Plane",
+        "Sphere",
+        "VirtualMesh"
+      ],
+      "undoCleared": 1,
+      "hint": "内存里的场景已与存储一致；要保住改动请先 scene.save 再重载"
+    },
+    "reloadedObject": {
+      "components": [
+        {
+          "__type__": "VirtualMeshRenderer",
+          "params": {
+            "__type__": "VirtualMeshRenderer",
+            "asset": {
+              "__type__": "VirtualMeshAsset",
+              "assetUrl": "virtual-mesh/citadel_128.vgm",
+              "format": "vgm"
+            },
+            "enabled": true,
+            "errorThresholdPx": 2,
+            "modelScale": 1,
+            "debugMode": "lod",
+            "mode": "virtual",
+            "frustumCulling": true,
+            "backfaceCulling": true,
+            "occlusionCulling": true,
+            "visibilityBuffer": false,
+            "materialCount": 1,
+            "streaming": false,
+            "memoryBudgetMB": 8,
+            "feedbackMode": "gpu",
+            "geometry": {
+              "__type__": "CubeGeometry"
+            },
+            "material": {
+              "__type__": "StandardMaterial",
+              "uniforms": {
+                "u_diffuse": {
+                  "__type__": "Color4",
+                  "r": 0.55,
+                  "g": 0.65,
+                  "b": 0.8,
+                  "a": 1
+                }
+              }
+            }
+          }
+        }
+      ],
+      "params": {
+        "__type__": "VirtualMeshRenderer",
+        "asset": {
+          "__type__": "VirtualMeshAsset",
+          "assetUrl": "virtual-mesh/citadel_128.vgm",
+          "format": "vgm"
+        },
+        "enabled": true,
+        "errorThresholdPx": 2,
+        "modelScale": 1,
+        "debugMode": "lod",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu",
+        "geometry": {
+          "__type__": "CubeGeometry"
+        },
+        "material": {
+          "__type__": "StandardMaterial",
+          "uniforms": {
+            "u_diffuse": {
+              "__type__": "Color4",
+              "r": 0.55,
+              "g": 0.65,
+              "b": 0.8,
+              "a": 1
+            }
+          }
+        }
+      }
+    },
+    "panelReloaded": {
+      "selectedType": "VirtualMeshRenderer",
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "params": {
+        "enabled": true,
+        "errorThresholdPx": 2,
+        "modelScale": 1,
+        "debugMode": "lod",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu"
+      },
+      "mode": "virtual"
+    },
+    "fallback": {
+      "mode": "fallback",
+      "status": "回退：现有网格渲染路径（虚拟几何已关闭（enabled=false））",
+      "error": null,
+      "fallbackReason": "虚拟几何已关闭（enabled=false）",
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "params": {
+        "enabled": false,
+        "errorThresholdPx": 2,
+        "modelScale": 1,
+        "debugMode": "lod",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu"
+      },
+      "frame": 689,
+      "renderedFrames": 146,
+      "submitCount": 675,
+      "canvasSize": [
+        262,
+        218
+      ],
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14.091304349899293,
+        "target": [
+          0.07819092273712158,
+          1.812982201576233,
+          -0.021175026893615723
+        ]
+      },
+      "loadStats": null,
+      "gpuStats": null,
+      "memoryStats": null,
+      "streamingStats": null,
+      "diagnostics": {
+        "validationErrors": [],
+        "lastReadbackError": null
+      }
+    },
+    "noWebGpu": {
+      "mode": "nowebgpu",
+      "status": "无 WebGPU：无法渲染（已明确提示，未崩溃）",
+      "error": null,
+      "fallbackReason": "WebGPU 不可用",
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "params": {
+        "enabled": true,
+        "errorThresholdPx": 1,
+        "modelScale": 1,
+        "debugMode": "shaded",
+        "mode": "virtual",
+        "frustumCulling": true,
+        "backfaceCulling": true,
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "materialCount": 1,
+        "streaming": false,
+        "memoryBudgetMB": 8,
+        "feedbackMode": "gpu"
+      },
+      "frame": 107,
+      "renderedFrames": 0,
+      "submitCount": 0,
+      "canvasSize": [
+        262,
+        218
+      ],
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "loadStats": null,
+      "gpuStats": null,
+      "memoryStats": null,
+      "streamingStats": null,
+      "diagnostics": {
+        "validationErrors": [],
+        "lastReadbackError": null
+      }
+    },
+    "streaming": {
+      "converged": true,
+      "snapshot": {
+        "mode": "virtual",
+        "status": "虚拟几何流式页驻留已收敛",
+        "error": null,
+        "fallbackReason": null,
+        "assetUrl": "virtual-mesh/citadel_128.vgc",
+        "params": {
+          "enabled": true,
+          "errorThresholdPx": 1,
+          "modelScale": 1,
+          "debugMode": "shaded",
+          "mode": "virtual",
+          "frustumCulling": true,
+          "backfaceCulling": true,
+          "occlusionCulling": true,
+          "visibilityBuffer": false,
+          "materialCount": 1,
+          "streaming": true,
+          "memoryBudgetMB": 8,
+          "feedbackMode": "gpu",
+          "workerCount": 2
+        },
+        "frame": 146,
+        "renderedFrames": 95,
+        "submitCount": 441,
+        "canvasSize": [
+          262,
+          218
+        ],
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14.091304349899293,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "loadStats": {
+          "assetBytes": 1265377,
+          "sourceTriangles": 196608,
+          "totalClusters": 3520,
+          "totalGroups": 405,
+          "totalPages": 200,
+          "maxLodLevel": 9,
+          "fetchMs": 190.60000000149012,
+          "decodeMs": 0,
+          "unpackMs": 0
+        },
+        "gpuStats": {
+          "selectedClusters": 489,
+          "visibleTriangles": 52294,
+          "cullRate": 0.8610795454545455,
+          "bucketCounts": [
+            35,
+            17,
+            205,
+            232
+          ],
+          "lodHistogram": [
+            69,
+            304,
+            116,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "occlusion": {
+            "phase1Occluded": 206,
+            "phase2Occluded": 206,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 206,
+            "enabled": true
+          },
+          "visibility": null,
+          "overdraw": {
+            "fragmentInvocations": 0,
+            "pixels": 57116,
+            "coveredPixels": 0,
+            "overdrawRatio": 0,
+            "overdrawOfCovered": 0
+          }
+        },
+        "memoryStats": {
+          "geometryBytes": 6554864,
+          "baselineBytes": 0,
+          "pagePoolCapacityBytes": 8388608,
+          "pagePoolDecodedBytes": 806736,
+          "deviceBufferMemory": 9776384,
+          "textureMemory": 7309925.666666666,
+          "deviceTotalMemory": 17086309.666666664,
+          "qualityBytes": {
+            "hizPyramids": 610744,
+            "visibilityTextures": 0,
+            "visibilityBuffers": 17984,
+            "total": 628728
+          }
+        },
+        "streamingStats": {
+          "active": true,
+          "assetKind": "vgc-streaming",
+          "budgetMB": 8,
+          "workerMode": "worker",
+          "workerCount": 2,
+          "totalPages": 200,
+          "bootstrapMs": 190.60000000149012,
+          "firstFeedbackMs": 518.7000000029802,
+          "firstConvergedMs": 648.2000000029802,
+          "rangeRequestsTotal": 25,
+          "rangeBytesFetched": 680782,
+          "fallback": {
+            "attempted": true,
+            "reason": null,
+            "fullBodyUsed": false,
+            "staticLoadMs": 0
+          },
+          "pool": {
+            "capacitySlots": 129,
+            "residentSlots": 56,
+            "slotBytes": 64528,
+            "evictions": 0,
+            "hits": 110,
+            "misses": 55,
+            "hitRate": 0.6666666666666666
+          },
+          "controller": {
+            "converged": true,
+            "pumpCalls": 3,
+            "slicesCompleted": 23,
+            "slicesRequested": 23
+          },
+          "integrity": {
+            "version": "1.0",
+            "pages": 200,
+            "pagesDecoded": 93
+          }
+        },
+        "diagnostics": {
+          "validationErrors": [],
+          "lastReadbackError": null
+        }
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      }
+    },
+    "diagnostics": {
+      "pageErrors": [],
+      "consoleErrors": [],
+      "validationErrors": []
+    }
+  },
+  "finishedAt": "2026-12-17T01:33:33.297Z",
+  "failed": 0,
+  "skipped": 0,
+  "result": "PASS"
+}
