@@ -363,19 +363,19 @@ async function openCase(name, query, options = {})
         };
     }, options.perf === true);
     let shotBuf = null;
+    let hudShot = null;
 
+    if (options.hudScreenshot === true)
+    {
+        // HUD 全页截图必须在隐藏面板之前（保留 HUD/Diagnostics/控件）
+        hudShot = await page.screenshot();
+        writeFileSync(join(shotDir, `${name}-hud.png`), hudShot);
+    }
     if (options.screenshot !== false)
     {
         await page.addStyleTag({ content: '.panel{display:none !important}' });
         shotBuf = await page.locator('#webgpu').screenshot();
         writeFileSync(join(shotDir, `${name}.png`), shotBuf);
-    }
-    let hudShot = null;
-
-    if (options.hudScreenshot === true)
-    {
-        hudShot = await page.screenshot();
-        writeFileSync(join(shotDir, `${name}-hud.png`), hudShot);
     }
     const passed = !info.diagnostics?.validationErrors?.length
         && !info.diagnostics?.pageErrors?.length
