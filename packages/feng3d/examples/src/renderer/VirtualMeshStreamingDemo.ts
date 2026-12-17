@@ -84,6 +84,9 @@ const workersParam = params.get('workers');
 const rangeMode = params.get('range') === 'query' ? 'query' : 'header';
 const feedbackMode = params.get('feedback') === 'cpu' ? 'cpu' : 'gpu';
 const feedbackIntervalFrames = Number(params.get('feedbackInterval') ?? '2');
+const feedbackThrottleAdaptive = params.get('feedbackThrottle') === 'adaptive' || params.get('throttle') === 'adaptive';
+const ghostBypassEnabled = params.get('ghost') !== '0';
+const feedbackRingSizeParam = params.get('ringSize') ? Math.max(16, Math.floor(Number(params.get('ringSize')) || 0)) : undefined;
 const initialThreshold = Number(params.get('threshold') ?? '1.0');
 const simulateNoWebGpu = params.get('no-webgpu') === '1';
 
@@ -452,6 +455,16 @@ async function main(): Promise<void>
             rangeMode,
             feedbackMode,
             feedbackIntervalFrames,
+            feedbackRingSize: feedbackRingSizeParam,
+            feedbackThrottle: feedbackThrottleAdaptive
+                ? {
+                    mode: 'adaptive',
+                    minIntervalFrames: feedbackIntervalFrames,
+                    maxIntervalFrames: Math.max(feedbackIntervalFrames, 8),
+                    targetReadMs: 12,
+                }
+                : undefined,
+            ghostAncestorBypass: ghostBypassEnabled,
             onRangeRequest: (entry) =>
             {
                 if (rangeLog.length < MAX_RANGE_LOG) rangeLog.push(entry);
@@ -747,6 +760,9 @@ const api = {
         rangeMode,
         feedbackMode,
         feedbackIntervalFrames,
+        feedbackThrottleAdaptive,
+        ghostBypassEnabled,
+        feedbackRingSizeParam: feedbackRingSizeParam ?? null,
         workersParam,
         adapterInfo: adapterInfoText,
         isFallbackAdapter: adapterIsFallback,

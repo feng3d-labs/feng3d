@@ -176,17 +176,17 @@ node scripts/check-virtual-mesh-bench.mjs --check-baseline
 | 文档漂移 | `scripts/check-docs-links.mjs` / `check-doc-refs-in-code.mjs` 覆盖本文件与基准文档/脚本引用；**以 CI 读数为准**（本地工作树常含临时目录使文件计数略高；计数差属环境口径，不改判据） |
 | 许可合规 | 新增脚本/文档/基准/世界包为 feng3d 原创 MIT；`node scripts/check-license-compliance.mjs` 99 项判据通过；不新增 / 不扩写许可检查（按负责人 2026-12-16 口径），不因许可阻断 |
 | CI 执行 | `ci.yml` 末尾两个 job（追加在既有 job 之后，不改既有步骤行号）：`virtual-mesh-assets`（编译/复用 builder → small 确定性 → 校验/打包/解码 → citadel_128 全量 → **世界包生成/校验** → `--check-baseline` → 上传 report/产物/世界包 artifact）；`virtual-mesh-e2e`（**`needs: virtual-mesh-assets`** → 下载 artifact → **离线交接校验** → 准备临时产物 → 起 dev server → 8 场景行为层 e2e → **资产交接浏览器 2 用例** → 清理临时产物 → 上传诊断） |
-| 本批实测（本地） | 单测 21/21 PASS；e2e 8/8 ×3（Chrome）+ Edge 8/8 + D3D12 8/8 + SwiftShader 8/8 + 交接 2/2；基准 29/29 ×2 + 比较器 22/22；世界包生成/校验 OK |
+| 本批实测（本地） | 合并 master #1091 后全量 `vitest run` **460 passed files + 3 skipped（463）/ 5054 passed + 4 skipped（5058）**；相关单测 21/21 PASS；e2e 8/8 ×3（Chrome）+ Edge 8/8 + D3D12 8/8 + SwiftShader 8/8 + 交接 2/2；基准 29/29 ×2 + 比较器 22/22；世界包生成/校验 OK |
 
 ### 5.1 文档/计数口径勘误（Phase B）
 
 | 项 | 旧口径（Phase A/前批遗留） | 修正后（本批） |
 |---|---|---|
-| `docs/CI.md` 当前测试基线（§1 与 §2.1 第 13 步） | 436 文件 / 4900 通过（+2 skip，合计 4902），已落后于 master | 更新为 CI 权威读数（含本批 +7 条；见 §5/CI 实测回填；本机与 CI 差异按文件数/通过数如实分列） |
+| `docs/CI.md` 当前测试基线（§1 与 §2.1 第 13 步） | 436 文件 / 4900 通过（+2 skip，合计 4902），已落后于 master | 更新为 **460 文件 / 5054 通过 + 4 skip（合计 5058）**（master `e3a642bc1` 为 459/5047+4 skip，本批 +1 文件 +7 条；合并 #1091 后本机全量实测一致；CI 新 head 实测见 §5/PR 正文） |
 | 本机 vs CI 测试计数 | 两处长期不同步（如 199 vs 200 passed 类差异） | 统一口径：**以 CI run 为准**；本机 Windows 全量并行时 `scripts/test/gateExitCodesRoster.spec.ts` 的临时目录清理偶发 `EBUSY`（环境抖动，单跑通过；Linux CI 不受影响），本机验证可用 `--exclude` 并在文档注明，不改测试或门禁 |
-| `virtual-mesh` 包当前测试数（user-guide / tests.md） | 28 个常规测试文件 / 199 条通过 + 2 skip 基准 spec | 实测（`vitest run packages/virtual-mesh`）：**29 个常规测试文件 / 203 条通过 + 2 个默认 skip 基准 spec（共 31 文件 / 205 条含 skip）**；`virtual-mesh-tests.md` 历史批次段落保留原文并加计数勘误说明 |
-| 覆盖率取整差 | 文档表一位小数（如 67.9/58.6/62.1/68.9）与 `coverage-summary` 两位小数（CI master 实测 67.93/58.61/62.15/68.92）并存易被误读 | 明确：表内为一位小数显示口径，门禁以 `coverage-summary` 原始值与 `coverage-by-package --check` 为准（行容差 0.5），二者非门禁差异；`docs/CI.md` §1/§1.3 注明 |
-| `check-doc-refs-in-code` 文件/引用计数 | 本机 2804 文件/231 引用 vs CI 2784/231 混写 | **以 CI 为准**：master `9dbfe57fc` CI 实测 **2842 文件 / 236 引用**；本机含临时/未跟踪目录时计数更高，不再作为口径 |
+| `virtual-mesh` 包当前测试数（user-guide / tests.md） | 28 个常规测试文件 / 199 条通过 + 2 skip 基准 spec | 实测（合并 #1091 后 `vitest run packages/virtual-mesh`）：**33 个测试文件（30 通过 / 3 默认 skip 基准）/ 215 条通过 + 3 skip（共 33 文件 / 218 条含 skip；含 `streamingPhaseB.spec.ts` 12 条 + 默认 skip `streamingPhaseBBench.spec.ts`）**；`virtual-mesh-tests.md` 历史批次段落保留原文并加计数勘误说明 |
+| 覆盖率取整差 | 文档表一位小数（如 68.3/59.0/62.5/69.4）与 `coverage-summary` 两位小数（CI master `e3a642bc1` 实测 68.34/59.02/62.51/69.36）并存易被误读 | 明确：表内为一位小数显示口径，门禁以 `coverage-summary` 原始值与 `coverage-by-package --check` 为准（行容差 0.5），二者非门禁差异；`docs/CI.md` §1/§1.3 注明 |
+| `check-doc-refs-in-code` 文件/引用计数 | 本机 2804 文件/231 引用 vs CI 2784/231 混写 | **以 CI 为准**：master `e3a642bc1` CI 实测 **2853 文件 / 236 引用**（此前 master `9dbfe57fc` 为 2842/236）；本机含临时/未跟踪目录时计数更高，不再作为口径 |
 | 参考基线 vs 权威基线 | Phase A 称 3 页基线/基准为「参考基线」但部分表述易与权威混同 | 基准 JSON 明确 `baselineKind=authoritative` + 干净 head 绑定；文档处处区分：Phase A 参考（历史留档） vs Phase B 权威（当前阈值来源）；资产 report 新增 `workingTreeDirtyAtRun` 并由 CI 离线校验断言 `gitHead=github.sha`/`dirty=false` |
 | 证据路径清洗 | Phase A pr-screenshots 的 `1063-bench-compare-windows.json` 等含本机绝对路径 | Phase B：`vm-asset-pipeline.mjs` 输出前 `sanitizeText` 脱敏；`verify-virtual-mesh-asset-handoff.mjs` 断言 artifact 报告/日志无 Windows/POSIX 绝对路径；pr-screenshots `1063b/` 证据入库前统一脱敏（仅保留 `<repo>`/`<local-path>` 占位），仓库文档/PR 正文 D 盘路径 0 |
 | `docs/virtual-mesh-benchmark-thresholds.md` 旧阈值与参考混写 | 阈值 baseline 为 Phase A 参考读数（含 v1.0 Range 字节 707,129、预热 dev server 口径） | 更新为权威基线读数（v1.1 Range 696,569、冷 dev server 口径 2300/193.2 等），保留 Phase A 历史对照列与说明 |

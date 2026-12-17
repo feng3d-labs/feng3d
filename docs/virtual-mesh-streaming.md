@@ -1,10 +1,10 @@
-# 虚拟几何流式加载与页缓存（M2 #1059 Phase A 最小闭环）
+# 虚拟几何流式加载与页缓存（M2 #1059 Phase A + Phase B）
 
-> 现状：✅ 已落地（Phase A：HTTP Range 206 分片引导/切片、Worker 解码池、GPU 页池/LRU 淘汰/feedback ring 反馈、页级 DAG 驻留、静态回退、可重复 demo/测试与量化）；多资产世界包、共享 4 KB 块跨资产 arena、ghost-ancestor bypass、10M+ 大资产浏览器实测与完整跨平台/CI 基线留 #1059 Phase B / #1065 / #1061 / #1063 / #1064（见 §10）。
+> 现状：✅ **Phase A + Phase B 主体已落地（#1059 仍 OPEN，剩余 Phase C 见 §10）**。Phase A：HTTP Range 206 分片引导/切片、Worker 解码池、GPU 页池/LRU 淘汰/feedback ring、页级 DAG 驻留、静态回退、可重复 demo/测试/量化。**Phase B 新增**：VWP1 多资产/世界包并发 Range 流式（世界前缀/资产引导/slice/贴图世界绝对偏移 206、并发调度/取消/错误隔离/回退、`VirtualMeshWorldDemo ?streaming=1`）、跨资产共享 4 KB 块 arena/页池（`SharedPageArena`/`SharedPagePool`：块分配/合并/LRU/引用计数/回收 + 量化）、多资产多实例页级 DAG 驻留（多根/去重/引用计数/释放）、ghost-ancestor bypass（`planResidencyWithGhostBypass`/`GhostAncestorTracker`/控制器统计）、feedback 回读降频（`fixed`/`adaptive` + 空闲退避，量化回读开销 vs 需求发现延迟）、**10M+ `citadel_1024` 真实浏览器实测**（96 MB 收敛 / 32 MB 压力预算）与主站 Pages Range 206 复核。剩余 Phase C：跨 runtime 统一 GPU 4 KB 缓冲区偏移装配（当前共享池为逻辑分配/回收/引用计数 + 回调注入，GPU 侧仍每 runtime 独立 arena）、大场景默认 feedback ring 容量自适应/截断检测、32 MB 低预算准入控制与 churn 抑制、世界贴图并行 Range、跨 GPU/移动端矩阵等。
 >
-> 关联 issue：[feng3d-labs/feng3d#1059](https://github.com/feng3d-labs/feng3d/issues/1059)（M2 里程碑 #11）；契约输入：[virtual-mesh-codec.md](./virtual-mesh-codec.md)（VGC1 v1.0，已冻结，本批未改格式）、[virtual-mesh-runtime.md](./virtual-mesh-runtime.md)（M1 运行时）、[virtual-mesh-tests.md](./virtual-mesh-tests.md)（测试清单）。
+> 关联 issue：[feng3d-labs/feng3d#1059](https://github.com/feng3d-labs/feng3d/issues/1059)（M2 里程碑 #11）；契约输入：[virtual-mesh-codec.md](./virtual-mesh-codec.md)（VGC1 v1.0/v1.1，本批未改格式）、[virtual-mesh-world.md](./virtual-mesh-world.md)（VWP1/VTC1，#1060 Phase B）、[virtual-mesh-runtime.md](./virtual-mesh-runtime.md)（M1 运行时）、[virtual-mesh-tests.md](./virtual-mesh-tests.md)（测试清单）。
 >
-> 本文件所有量化数字为 2026-12-17（CST）本机单次 headless 验收结果，原始数据见 [benchmarks/1059-streaming-bench.json](./benchmarks/1059-streaming-bench.json) / [benchmarks/1059-streaming-bench.csv](./benchmarks/1059-streaming-bench.csv)。
+> 量化数字：Phase A 为 2026-12-17 本机单次 headless 验收（[benchmarks/1059-streaming-bench.json](./benchmarks/1059-streaming-bench.json) / [.csv](./benchmarks/1059-streaming-bench.csv)）；Phase B 为 2026-12-17 本机 headless Chrome 159（[benchmarks/1059b-streaming-phaseb-browser.json](./benchmarks/1059b-streaming-phaseb-browser.json)）与 Node 22 基准（[benchmarks/1059b-streaming-phaseb.json](./benchmarks/1059b-streaming-phaseb.json) / [.csv](./benchmarks/1059b-streaming-phaseb.csv)）。
 
 ## 1. 目标、范围与非目标
 
@@ -21,14 +21,28 @@
 | DAG 驻留 | `streaming/dag-residency.ts` | 由簇/组元数据构建页级父子 DAG；选层结果 → 仅请求选中簇所在页（最小必要集，不拉未选中兄弟/子页）；可选父页闭包（粗 LOD 优先）；`maxPages` 预算截断；根页常驻 |
 | 无缝切换与回退 | `logic/VirtualMeshRuntime.ts`（`CreateVirtualMeshRuntimeOptions.streaming`） | 流式模式开关/配置；非 VGC1 资产、服务端不支持 Range（200 整包）、流式错误 → 回退现有 `loadVirtualMeshAsset` 整包静态加载（保留 `assetSha256`/基线/静态网格切换）；静态路径保持默认不变 |
 | 可重复 demo 与量化 | `packages/feng3d/examples/src/renderer/VirtualMeshStreamingDemo.{html,ts}`、`scripts/virtual-mesh-streaming-demo.mjs` | Vite dev/preview 中间件按需由 `citadel_128.vgm` 编码 `citadel_128.vgc`（构建时 emit ≤8 MiB 资产）；示例页 HUD + `window.__vmStream` API；验收脚本 28 项检查（headless Chrome，截图 + JSON/CSV 量化） |
-| 测试 | `packages/virtual-mesh/test/streaming*.spec.ts`（8 个文件 / 36 条） | 见 §7 与 [virtual-mesh-tests.md](./virtual-mesh-tests.md) |
+| 测试 | `packages/virtual-mesh/test/streaming*.spec.ts`（Phase A 8 文件 / 36 条 + Phase B `streamingPhaseB.spec.ts` 12 条 + 默认 skip 基准 `streamingPhaseBBench.spec.ts`） | 见 §7 与 [virtual-mesh-tests.md](./virtual-mesh-tests.md) |
 
-**非目标 / 留待后续（Phase B 及后续 issue）**
+**Phase B 已交付（#1059 Phase B 主体，最小高价值闭环）**
 
-- 多资产/整站世界包（WMT2/共享资产目录）与**跨资产共享 4 KB 块 arena**（#1060 Phase B / #1059 Phase B）；本批为单资产页池（每资产一块预算 arena）。
-- VM 的 ghost-ancestor bypass / group-ready 位图状态机：本批 `includeAncestors` 为可选保守父页闭包，默认只请求选中页（切集最小必要页），不做 ghost 祖先跳过优化。
-- 10M+ `citadel_1024` / 多模型场景的浏览器实测：本批浏览器验收使用入库预览资产 `citadel_128`（2.36 MiB VGM → 1.21 MiB VGC，200 页）；大资产仅由元数据公式/单测与既有 #1055/#1075 证据覆盖（见 §5.3 诚实边界）。
-- 压缩/decode 多线程进一步吞吐优化、HTTP/2 多路复用合并 planner、跨平台/浏览器矩阵与性能阈值回归基线（#1063/#1065 Phase B）。
+| 能力 | 实现位置 | 说明 |
+|---|---|---|
+| VWP1 多资产/世界包并发 Range 流式 | `streaming/world-streaming.ts`、`world/vwp1-format.ts`（新增 `parseVwp1Header`）、`streaming/slice-source.ts`（自定义 slice 绝对区间）、`streaming/streaming-loader.ts`（抽出 `createVgcStreamingAssetFromVgc` 供单文件与 VWP1 内嵌资产复用） | 世界前缀 2 次 Range → `parseVwp1Prefix`；逐资产 Header 256 B + 引导前缀 Range → `parseVgcStreaming` → 复用 Phase A `VgcStreamingAsset`（Worker/页缓存/DAG）；slice 世界绝对偏移 = `asset.offset + slice.byteOffset`；贴图 VTC1 表项世界绝对偏移按需 Range + `decodeVtc1`；`openVwp1StreamingWorld` 并发打开资产（`isolateAssetErrors` 隔离单资产失败）/ `fetchDecodePages` 跨资产按 slice 并发调度（`maxConcurrentSlices`）/ `cancelAsset`/`cancelAll`/`rangePlan()`/`rangeLog()`/`stats()`；200 整包 → `fallback range-unsupported`、非 VWP1 → `not-vwp1` |
+| 跨资产共享 4 KB 块 arena/页池 | `GPU/shared-page-arena.ts`、`GPU/shared-page-pool.ts` | 4096 B 块 best-fit 连续分配 + 释放合并（coalesce）+ 碎片/峰值统计；页键 `assetId#pageId`，按实际页字节（解码载荷 + 解包渲染数据）向上取整分块；统一预算跨资产/跨实例；LRU 淘汰跳过 pinned/被引用/受保护页；`acquire`/`acquirePages`/`releaseOwner` 多实例引用计数与回收、`sharedPageHits`；每资产统计与量化收益（§5.5/§8） |
+| 多资产多实例页级 DAG 驻留 | `streaming/multi-asset-residency.ts` | 每资产注册 DAG；多实例选层计划合并为页键去重多根请求计划；`refCount`/`sharedPages`/`extraRefsSaved` 量化重复驻留节省；`removeInstance` 返回引用归零页键（根页作为多根常驻不随实例释放）；可叠加 ghost bypass |
+| ghost-ancestor bypass | `streaming/dag-residency.ts`（`computeGhostAncestorBypass`/`planResidencyWithGhostBypass`/`createGhostAncestorTracker`）、`streaming/streaming-controller.ts`（`ghostAncestorBypass` 选项与统计） | 父/祖先缺失时子页仍进入计划（`blockedPages` 恒空、非阻塞、不强制拉取祖先）；统计旁路祖先/边/最大深度；tracker 在祖先被淘汰时标记 ghost 且后代保持驻留、祖先回归清除 ghost；控制器统计 `ghostBypassFrames/ghostAncestorsSkipped/ghostBypassedPages/ghostBypassedEdges/ghostBypassActivations/ghostMaxDepth` |
+| feedback 回读降频 | `streaming/feedback-throttle.ts`、`streaming/streaming-controller.ts`（`feedbackThrottle` 选项、`feedbackSkippedReads` 等统计） | `fixed`/`adaptive`：按回读耗时与空读自适应调整间隔（`minIntervalFrames..maxIntervalFrames`、`targetReadMs`、`growFactor`、`idleBackoff`）；`notifyActivity` 可复位；控制器暴露有效间隔/跳过帧数/空读跳过/自适应增减/平均回读耗时；`StreamingDemo ?feedbackThrottle=adaptive` |
+| 世界示例流式集成 | `packages/feng3d/examples/src/renderer/VirtualMeshWorldDemo.ts`、`VirtualMeshStreamingDemo.ts`、`VirtualMeshRuntime.ts`（`streamingAsset` 预打开资产钩子）、`VirtualMeshStreamingSetup.ts`（`instanceTransform` 流式实例平移+均匀缩放、`ghostAncestorBypass`/`feedbackThrottle` 透传） | `WorldDemo ?streaming=1&budget=&workers=&feedbackInterval=&feedbackThrottle=adaptive`：3 资产/4 贴图/3 实例全部 VWP1 世界绝对偏移 Range 206，每实例 `streamingAsset` + `instanceTransform` 流式运行时；`window.__vmWorld.getStreamingSnapshot()/waitStreamingConverged()`；默认静态路径与 `StreamingDemo` 既有参数/语义保持不变；`StreamingDemo` 新增 `?feedbackThrottle=adaptive`、`?ghost=0|1`、`?ringSize=` |
+| 10M+ 浏览器实测与 Range | `scripts/verify-virtual-mesh-streaming-phaseb.mjs`、`docs/benchmarks/1059b-streaming-phaseb-browser.json`、`scripts/bench-virtual-mesh-streaming-phaseb.mjs` | 本地已有 `citadel_1024.vgc`（62,818,296 B / sha256 `d003add9…`，12,582,912 源三角 / 11,708 页 / 2,927 slice，VGC1 v1.1 VMR3；临时复制测后删除、不入库）headless Chrome WebGPU：96 MB 预算收敛（1.86 s、482 Range 全部 206、15.39 MB wire、93.0% 命中、主线程解码 0 ms）、32 MB 压力预算（465/465 槽、16,643 淘汰、13,500 deferred、未收敛如实记录）；主站 Pages VGC/VWP1 Range 206 复核（§8） |
+| 测试/基准/文档 | `test/streamingPhaseB.spec.ts`（12 条）、`test/streamingPhaseBBench.spec.ts`（默认 skip）、`docs/benchmarks/1059b-*`、本文 | 共享 arena/页池/引用计数/LRU/回收、ghost bypass/tracker、feedback 降频、多资产 DAG、VWP1 并发 Range/错误隔离/取消/回退、控制器集成；§7/§8 |
+
+**非目标 / 留待后续（Phase C 及后续 issue）**
+
+- **跨 runtime 统一 GPU 4 KB 缓冲区装配**：Phase B 交付共享 4 KB 块 arena/页池逻辑（分配/回收/LRU/引用计数/统计 + 上传/淘汰回调注入）与确定性测试/量化；多 runtime 共享同一组 GPU vertexPos/vertexNormal/indices/payload 缓冲区的块偏移装配（替代每 runtime 独立预分配 arena）留 Phase C；当前 GPU 侧仍为每资产/每实例独立 arena（世界 3 实例 3 runtime）。
+- **大场景 feedback ring 截断/自适应**：`feedbackRingSize` 默认仍为 `min(2048, max(64, totalClusters))`；`citadel_1024` 默认视角选中簇 18,380 / 页 1,141，ring=2048 截断导致原子写顺序抖动、需求集合帧间漂移；Phase B 已支持 `?ringSize=32768`（浏览器实测使用）与运行时 `feedbackRingSize` 选项；基于 `feedbackCount` 的截断检测与自动扩容/CPU 需求并集留 Phase C。
+- **32 MB 等低预算压力场景的 churn 抑制/准入控制**：`citadel_1024` 默认视角需求 ~1,141 页（槽 72,104 B）超过 32 MB（465 槽）容量 → 如实不收敛（16,643 淘汰 / 13,500 deferred）；Phase C 建议准入控制/需求分桶/优先级（VM `canAccommodate`/cooldown 思路）。
+- 共享池 GPU 侧实际显存节省的浏览器 e2e 验证（当前共享池显存节省为 Node/真实页尺寸确定性量化；浏览器只验证逻辑/协议/每 runtime 页池）。
+- 世界贴图并行 Range（当前 `loadAllTextures` 顺序 4 次；可并发/合并 planner）、HTTP/2 多路复用合并 Range、Worker 内 fetch、跨平台/浏览器矩阵与性能阈值回归基线（#1063/#1065 Phase C）。
 - 画质/Hi-Z/Visibility Buffer（#1061）；编辑器面板（#1062）；npm 发布/Pages 站点正式验收（#1064）。
 
 ## 2. 流式数据流与模块边界
@@ -77,6 +91,7 @@ StreamingController:
    - **独立 Range 服务器**：`node tools/vgm-offline/range-server.mjs --root packages/feng3d/examples/resources --port 8087 [--range=off] [--log tmp/range.log]`；`--range=off` 模拟不支持 Range 的静态服务器（恒 200 整包），用于验证整包降级；`--log` 输出 JSONL 请求日志。
    - 说明：GitHub Pages / Vite preview 的 206 支持需在合并后对真实预览 URL 用 `curl -r 0-255 -D -` 核对；本批未部署公网预览（见 §8 风险与后续）。
    - 示例页默认资产使用**相对路径** `../../virtual-mesh/citadel_128.vgc`（dev 下解析为 `/virtual-mesh/citadel_128.vgc`；PR 预览/Pages 子路径下解析为 `<base>/virtual-mesh/citadel_128.vgc`，避免绝对根路径在子路径部署必然 404）；`?asset=` 同样支持相对/同源路径（如 `?asset=../../virtual-mesh/citadel_128.vgm`）。
+7. **Phase B VWP1 世界包 Range**：`/virtual-mesh/world/world_demo.vwp1` 与普通 `.vgc` 一样由 Vite dev/preview 中间件/独立 Range 服务器提供单段 206（本批实测主站 GitHub Pages 对 `.vwp1` 与 `.vgc` 的 `Range: bytes=0-255` 均返回 `206` + `Content-Range: bytes 0-255/92480`（VWP1）/`/1254817`（VGC，v1.1 VMR3））。世界内所有 Range 请求都是同一 `.vwp1` URL 的**世界绝对字节偏移**：世界前缀 `[0, prefixEnd)`（2 次：Header 256 B + Manifest/4 表）、资产引导 `[asset.offset, asset.offset+bootstrapBytes)`（2 次：Header 256 B + 其余前缀，含 RootData）、slice `[asset.offset+slice.byteOffset, +slice.byteLength)`、贴图 `[texture.offset, +texture.length)`；`Vwp1StreamingWorld.rangePlan()` 给出完整映射，`rangeLog()` 记录每次 Range 状态/Content-Range/字节/耗时。
 
 ## 4. Worker 解码池
 
@@ -115,7 +130,65 @@ StreamingController:
 - `buildPageDag(vgc)`：组父子关系来自簇 `groupId → childGroupId`；页父子关系来自父簇 `pageId → childGroupId 所在页/childPageId`（与离线不变量「组依赖 = 引用该组的父簇所在组集合」一致）；根页无父页。
 - 默认策略（最小必要页）：消费选层结果（`cullReference.selected` 或 GPU feedback 选中页），**只请求被选中簇所在页**（去重、按 `(LOD 降序, pageId 升序)` 排序），不加载未选中的兄弟/子页；`includeAncestors=true` 可选并入父页闭包（粗 LOD 优先；成环安全），`maxPages` 截断时保留粗 LOD 页并报告 `truncated`。
 - 浏览器实测：默认视角需求 80 页 / 8 MB 预算驻留 81（含根页）；6 MB 预算（97 槽）下 near 需求 50 页、far 需求 75 页，视角切换期间累计 `budget` 淘汰 28 页、回默认视角时解码缓存直装 40 页（`cacheFastInstalls=40`、`decodeCacheHits=40`、无新增 Range）；CPU 参考校验 1153 选中簇与 GPU 逐簇一致且父子冲突 0。
-- 未做 ghost-ancestor bypass（Phase B）；本批无「不必要簇」的父页冗余预取（默认路径只取选中页）。
+- 未做 ghost-ancestor bypass（Phase A）；Phase B 见 §5.6。
+
+### 5.5 跨资产共享 4 KB 块 arena/页池（Phase B 最小闭环）
+
+- **`SharedPageArena`（`GPU/shared-page-arena.ts`）**：统一预算按 4096 B 块切分；`allocate(byteLength)` 取 `ceil(byteLength/4096)` 个**连续块**（best-fit：最小可容纳空闲段，同尺寸取起始块最小）；`free(blockStart, blockCount)` 校验归属/长度并向后/向前合并相邻空闲段（coalesce）；统计 `usedBlocks/freeBlocks/usedBytes/allocations/frees/failedAllocations/coalesces/peakUsedBlocks/largestFreeRunBlocks/fragmentation`。确定性、无 GPU 依赖。
+- **`SharedPagePool`（`GPU/shared-page-pool.ts`）**：页键 `assetId#pageId`；页大小 = 解码载荷 + 实际解包渲染数据（`ceil` 到 4 KB 块），统一预算跨资产/跨实例共享；自动淘汰按确定性 LRU（`lastTouchFrame` → `installSeq` → 页键）并跳过 pinned/被引用（`refCount>0`）/受保护页；`acquire(assetId,pageId,ownerId)`/`acquirePages`/`releaseOwner(ownerId)` 维护多实例引用计数并返回引用归零页键，`sharedPageHits` 记录共享命中；`applyFeedback`/`planAndEvict`/`installPage`/`evictPage`/`evictLRU`/`reset` 与 `perAsset` 统计（驻留/峰值/安装/淘汰/命中/载荷/渲染/引用页）。
+- **量化（citadel_128 真实页尺寸，8 MB 预算；详见 §8）**：200 页实际总字节 10.61 MB vs 固定槽位口径 12.91 MB（0.8225×）；固定槽位容量 129 页 vs 共享 4 KB 池在 8 MB 内可装 **153 页**（+18.6%；贪心上界 158 页），同页数省 **15.24%**；需求=全部 200 页循环 5 轮（预算不足 LRU 压测）稳态命中率 **76.5%** vs 固定容量命中 129/200=64.5%。
+- **诚实边界**：共享池为**逻辑**分配/回收/引用计数/统计 + 上传/淘汰回调注入；本批 GPU 装配仍每 runtime 独立 arena（`VirtualMeshStreamingSetup` 预分配 `payloadArena + renderArena`）；统一 GPU 4 KB 缓冲区的跨 runtime 块偏移装配留 Phase C（见 §10）。
+
+### 5.6 ghost-ancestor bypass（Phase B）
+
+- `computeGhostAncestorBypass(dag, selectedPages, { isResident, ghostPages })`：沿页级 DAG 向上收集缺失/ghost 祖先页（根页恒常驻不计），返回 `ghostAncestors/bypassedPages/bypassedEdges/maxGhostDepth`；选中页全部保留、不从计划移除（非阻塞），祖先缺失不强制下载；成环安全（visited 去重）。
+- `planResidencyWithGhostBypass`：在 `planResidencyForSelection` 上叠加旁路统计；`includeAncestors=false`（默认）只请求选中页并报告缺失祖先；`includeAncestors=true` 时祖先进入计划，已被请求的祖先不再算 ghost；`blockedPages` 恒为空（断言非阻塞）。
+- `createGhostAncestorTracker(dag)`：`updateResident(residentPages)` 重算当前 ghost 集合（祖先回归清除 ghost 并计 `clearedGhosts`）；`onPageEvicted(pageId)` 若仍有驻留后代则把祖先标 ghost（后代保持驻留/不被错误淘汰），叶子页淘汰不标 ghost；统计 `bypassActivations/ghostedPages/clearedGhosts/evictedAncestors/affectedDescendantEvents`。
+- 控制器：`VirtualMeshStreamingControllerOptions.ghostAncestorBypass=true` 时按需/安装后刷新 ghost 跟踪并累计 `ghostBypassFrames/ghostAncestorsSkipped/ghostBypassedPages/ghostBypassedEdges/ghostBypassActivations/ghostMaxDepth`；`VirtualMeshStreamingOptions.ghostAncestorBypass` 透传（`StreamingDemo ?ghost=0` 可关，默认开启仅统计不改选层需求）。
+- 量化（citadel_128 叶子页选择：93 叶子页 / 1,660 选中簇）：ghost bypass 计划 93 页 vs 保守祖先闭包 199 页（**跳过 106 个祖先页**），跳过祖先 4 KB 块字节 **5,754,880 B（占闭包 52.25%）**，旁路边 3,395、最大深度 7、`blockedPages=0`；浏览器小世界 `small_16` 实测 `ghostAncestorsSkipped=3`，`citadel_1024` 96 MB 收敛场景 `ghostAncestorsSkipped=23,008 / ghostBypassedEdges=3,689,002 / ghostMaxDepth=12`（见 §8）。
+
+### 5.7 feedback 回读降频（Phase B）
+
+- `createFeedbackThrottle(options)`（`streaming/feedback-throttle.ts`）：
+  - `mode:'fixed'`：固定 `minIntervalFrames`；
+  - `mode:'adaptive'`：每次回读后按耗时与是否空读调整间隔：`readMs > targetReadMs` 或（`idleBackoff` 且空读）→ 增大（`×growFactor`，上限 `maxIntervalFrames`）；`readMs <= targetReadMs*0.5` → 减小（下限 `minIntervalFrames`）；`notifyActivity()` 立即复位到最小间隔；统计 `reads/skipped/skippedIdle/skippedThrottled/readMsTotal/lastReadMs/avgReadMs/maxReadMs/emptyReads/nonEmptyReads/adaptiveIncreases/adaptiveDecreases/activityResets`。
+- 控制器：`feedbackThrottle` 选项启用后替换固定 `feedbackIntervalFrames` 的到期判断；未到期帧直接跳过回读并累计 `feedbackSkippedReads/feedbackIdleSkips/feedbackThrottledSkips`；`stats()` 暴露 `feedbackThrottleMode/feedbackEffectiveIntervalFrames/feedbackLastReadMs/feedbackAvgReadMs/feedbackAdaptiveIncreases/feedbackAdaptiveDecreases`；`waitForConverged` 强制回读不受降频影响。
+- **量化模拟**（§8 / bench JSON：150 帧，活跃需求 1–20、收敛空读 21–59、新需求 60–150 持续，每次回读 40 ms）：`fixed-2` 75 次 / 3,000 ms / 新需求发现延迟 1 帧（16.7 ms）；`fixed-4` 37 次 / 1,480 ms / 延迟 3 帧（50 ms）；`adaptive(1..16, target 12 ms)` 12 次 / 480 ms（回读开销 **−84%**）/ 延迟 3 帧（50 ms，决定于增大后的间隔相位）；`adaptive + notifyActivity` 14 次 / 560 ms（**−81.33%**）/ 延迟 0 帧。结论：高回读耗时/静止场景显著省回读；自适应在不主动通知活动时新需求发现延迟最多可接近 `maxIntervalFrames`（此模拟中 3 帧）；Phase C 建议在相机/阈值变化时调用 `notifyActivity`（throttle 模块 API 已提供，控制器尚未自动挂接相机变化事件）。浏览器 `citadel_1024` 96 MB 收敛场景实测 `feedbackReads=29 / feedbackSkippedReads=62 / effectiveInterval=8 / adaptiveIncreases=2`（总回读耗时含在 HUD/统计）。
+
+### 5.8 多资产/多实例页级 DAG 驻留（Phase B）
+
+- `createMultiAssetDagResidency()`（`streaming/multi-asset-residency.ts`）：`registerAsset(assetId, vgc)` 构建/缓存页级 DAG；`setInstanceSelection(instanceId, assetId, selectedClusters, { includeAncestors?, maxPages? })` 为每个实例维护选层计划；`plan({ ghostAncestorBypass, isResident, ghostPagesByAsset })` 合并为页键 `assetId#pageId` 去重的**多根**请求计划：
+  - `pages` 含根页/非根页，带 `refCount`（被多少实例引用）、`root`、`ghostBypass`、`lodLevel`；
+  - 所有已注册资产根页均为多根常驻（即使暂无实例）；`requests` 仅非根页；`roots` 所有根页；
+  - `stats`：`uniquePages/totalRefs/sharedPages/extraRefsSaved/rootPages/perAsset{instances,uniquePages,totalRefs,sharedPages,rootPages,ghostAncestors}`；
+  - `removeInstance(instanceId)` 返回不再被任何实例/根常驻引用的页键（可释放），根页不随实例释放。
+- 量化（`world_demo.vwp1` 3 资产 × 2 实例 = 6 实例，全部页选中）：`uniquePages=6`、`totalRefs=12`、`sharedPages=6`、`duplicateRefsSaved=6`、`roots=3`（即 2 实例共享同一资产页只请求/驻留一次）；ghost 旁路统计 `ghostAncestors=3`。
+
+## 5B. VWP1 多资产 / 世界包并发 Range 流式（Phase B）
+
+```text
+openVwp1StreamingWorld({ url, rangeMode?, workerCount?, maxConcurrentSlices?, isolateAssetErrors?, assetIds? })
+  → Range 0-255 → parseVwp1Header → tablesEnd
+  → Range 256..tablesEnd-1 → parseVwp1Prefix(prefix, fileBytes)   [2 次世界前缀 Range]
+  → 并发打开目标资产（每资产）：
+      Range asset.offset..+255 → getVwp1AssetBootstrapRange(header 256)
+      Range asset.offset+256..+bootstrapBytes-1 → parseVgcStreaming(bootstrap, entry.length)
+      rootDataBytes = bootstrap[header.rootDataOffset .. +rootDataBytes]
+      slice 绝对区间 = asset.offset + vgc.sliceEntries[s].byteOffset
+      createVgcSliceSource(resolveSliceRange, expectedTotal=世界 fileBytes)
+      createVgcStreamingAssetFromVgc(...)（Worker 解码池 + 解码页缓存 + 页级 DAG，与单文件 VGC1 共用）
+  → 可选纹理 Range：loadTexture(id) / loadAllTextures() → decodeVtc1
+  → fetchDecodePages([{ assetId, pageIds }...])
+      → 按 (assetId, sliceIndex/root) 拆任务；世界级 maxConcurrentSlices 限流；
+        单资产/单任务失败或 Abort 隔离记录（items/failedAssets/cancelledAssets/failedTasks/cancelledTasks）
+  → cancelAsset(assetId)/cancelAll() → AbortSignal 取消在途 Range + Worker 解码
+  → rangePlan()/rangeLog()/stats() 提供世界绝对偏移映射与请求审计
+```
+
+- **API 导出（`@feng3d/virtual-mesh`）**：`openVwp1StreamingWorld`、类型 `OpenVwp1StreamingOptions`/`OpenVwp1StreamingWorldResult`/`Vwp1StreamingWorld`/`Vwp1WorldStreamingAsset`/`Vwp1RangePlan`/`Vwp1WorldStreamingStats`/`Vwp1WorldDecodeRequest`/`Vwp1WorldDecodeResult`；`parseVwp1Header`；`VgcStreamingAsset` 装配复用 `createVgcStreamingAssetFromVgc`；共享池/arena/ghost/降频/多资产 DAG 导出见 §5.5–§5.8。
+- **回退与隔离**：世界探测返回 200 整包 → `{ kind:'fallback', reason:'range-unsupported', fullBody }`（调用方走 `loadVirtualWorldAsset` 整包静态）；非 VWP1 → `not-vwp1`；世界缺失/损坏抛错（示例页回退 `loadVirtualWorldWithFallback` 单资产）；`isolateAssetErrors=true`（默认）时单个内嵌资产打开/取页失败仅记录 `assetErrors`/`failedAssets`，其他资产继续；`isolateAssetErrors=false` 时首个打开失败抛错。`VirtualMeshWorldDemo ?streaming=1` 遇到单资产打开失败会跳过该实例继续渲染其余资产（浏览器实测 3→2 实例、0 app error）。
+- **示例页**：`VirtualMeshWorldDemo.html?streaming=1&budget=8&workers=&feedbackInterval=&feedbackThrottle=adaptive`；`VirtualMeshRuntime` 新增 `streamingAsset` 预打开资产钩子与 `VirtualMeshStreamingOptions.instanceTransform`（流式模式下对簇球/误差与每页解包顶点应用平移+均匀缩放，不改共享资产元数据；多实例同资产时每个实例独立打开一份流式资产副本避免 dispose 互扰）。
+- **服务端/Pages**：世界绝对偏移 Range 与 `.vgc` 同要求（单段 206 + Content-Range + Accept-Ranges）；主站 Pages 已实测 `.vwp1`/`.vgc` 均 206（§8）。
 
 ## 6. 回退路径与错误处理
 
@@ -137,19 +210,32 @@ StreamingController:
 ## 7. 测试与命令
 
 ```bash
-# 1) 单元/集成测试（17 个常规测试文件 / 105 条通过 + 1 个默认 skip 基准 spec；含 #1059 新增 8 文件 / 36 条）
+# 1) 单元/集成测试（33 个常规测试文件 / 215 条通过 + 3 个默认 skip 基准 spec；含 #1059 Phase A 8 文件 36 条 + Phase B streamingPhaseB.spec.ts 12 条 + Phase B bench spec 默认 skip；合并 #1090 后新增 phaseBComponent.spec.ts 3 条）
 npx vitest run packages/virtual-mesh          # 或 npm run test:virtual-mesh
 
 # 2) 全量单测 + 覆盖率门禁 + 覆盖率虚高自检 + 按包地板
 npm run test:coverage
 
 # 3) 可重复 demo / 验收脚本（自动启动 Vite dev server + headless Chrome；需先 npm ci 且本机有 Chrome）
+#    Phase A 回归（28 项）
 node scripts/virtual-mesh-streaming-demo.mjs --out tmp/vm-streaming-evidence \
      --report-json docs/benchmarks/1059-streaming-bench.json
+#    Phase B 多资产 VWP1 流式/错误隔离/回退 + 可选 10M+ 大资产（大资产临时复制、测后删除、不入库）
+node scripts/verify-virtual-mesh-streaming-phaseb.mjs --out tmp/vm-streaming-phaseb \
+     --report-json docs/benchmarks/1059b-streaming-phaseb-browser.json \
+     --large-asset <citadel_1024.vgc 路径>       # 省略 --large-asset 则跳过 10M+ 场景并如实标注
+#    Phase B Node 基准（共享 4 KB 池/ghost bypass/feedback 降频/多资产 DAG）+ 合并浏览器报告输出 JSON/CSV
+node scripts/bench-virtual-mesh-streaming-phaseb.mjs \
+     --out docs/benchmarks/1059b-streaming-phaseb.json \
+     --csv docs/benchmarks/1059b-streaming-phaseb.csv \
+     --browser-report docs/benchmarks/1059b-streaming-phaseb-browser.json
+#    世界示例静态回归（#1060B 20 项）与 Phase A 流式/World 示例回归
+node scripts/verify-virtual-mesh-world-demo.mjs --out tmp/vm-world-evidence
 
 # 4) 独立 Range 服务器（手动调试示例页/curl 验证 206）
 node tools/vgm-offline/range-server.mjs --root packages/feng3d/examples/resources --port 8087
 #   curl -r 0-255 -D - http://127.0.0.1:8087/virtual-mesh/citadel_128.vgc   （需要先有 .vgc 或由 Vite dev 生成）
+#   curl -r 0-255 -D - http://127.0.0.1:8087/virtual-mesh/world/world_demo.vwp1
 
 # 5) 类型检查 / lint / 文档与许可门禁
 node ./node_modules/typescript/bin/tsc -p packages/virtual-mesh/tsconfig.json --noEmit
@@ -171,10 +257,12 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 | `streamingShaders.spec.ts` | 4 | feedback clear/feedback WGSL 生成、storage ≤8、反射/管线布局、4 桶 unroll/原子写/ringSize 参数化/clamp/确定性 |
 | `streamingController.spec.ts` | 5 | 真实 Range server + Worker 池 + 页池 + mock feedback ring + 缓存端到端闭环（载荷 bit-exact）；视角需求切换 LRU 淘汰 + 解码缓存直装 + Range 计数受控；预算不足 deferred/拒绝/未收敛不崩溃；503 重试/query 模式/CPU 降级/永久失败记录/取消/fallback/404；根页与主线程降级路径 |
 | `streamingEdge.spec.ts`（#1065 Phase B 新增） | 18 | 控制器 CPU 兜底/反馈失败与空读/间隔节流/并发合并在途/取消与失败/缓存直装/init 幂等与失败/收敛超时；页缓存 LRU 与统计；页池 reset/非法参数/tie-break；切片源 LRU 淘汰/超大不缓存/整包回退长度校验/失败清理；Range 预取消/超时/重试回调/backoff/网络重试/probe 200 回退/引导第二阶段 200 降级；Worker 可控端口 postMessage 抛错/初始化 onerror 降级与严格模式/迟到响应/重复 init/默认主线程；DAG 驻留边界；loader mock Range 进度/过滤去重/缓存命中/取消/fallback/404。并修复 `worker-decode-pool.ts` 降级切换主线程时 `initPending` 未清零导致多 Worker 异步初始化失败挂起的边界缺陷 |
+| `streamingPhaseB.spec.ts`（#1059 Phase B 新增） | 12 | 共享 4 KB arena best-fit/合并/碎片/越界/失败统计；共享页池跨资产预算/4 KB 块按真实尺寸分配回收/LRU 淘汰/引用计数多实例共享/`planAndEvict` 保护/`budget-exhausted`/perAsset 统计/真实 citadel_128 页尺寸量化（8 MB：固定 129 槽 vs 共享 153 页、同页数省 15.24%、LRU 压测命中率 76.5%）；ghost-ancestor bypass 合成 DAG + citadel_128 子页/闭包/成环/非法输入、tracker 淘汰标 ghost/后代保持/祖先回归清除/统计；feedback throttle fixed/adaptive 增减/上下界/idleBackoff/notifyActivity/reset/参数 clamp；多资产多实例 DAG 多根/去重/共享引用/实例释放/ghost 旁路；VWP1 世界并发 Range 206+Content-Range/世界偏移映射/多资产并发取页 bit-exact/缓存/贴图 Range/query 模式；单资产 500 错误隔离（其余资产继续、不隔离抛错）/200 整包 fallback/非 VWP1/404；预取消 signal/在途 `cancelAsset`/dispose 幂等；StreamingController ghost 旁路统计 + adaptive 降频跳帧/effective interval |
+| `streamingPhaseBBench.spec.ts`（#1059 Phase B 基准，默认 skip） | 1 | 环境变量 `VM_STREAMING_PHASEB_BENCH_OUT` 触发：共享 4 KB 池 vs 固定槽位量化、ghost bypass 祖先跳过字节、feedback 回读降频模拟（fixed/adaptive/notifyActivity 回读次数/耗时/需求发现延迟）、world_demo 3 资产×2 实例 DAG 驻留去重 |
 
-**覆盖率（本机 `vitest run --coverage` 实测，2026-12-17）**：`virtual-mesh` 32 个受统计源文件 / 28 有覆盖（未覆盖：`index.ts` barrel、纯类型 `data/VirtualMeshStreaming.ts`、GPU 装配 `logic/VirtualMeshStreamingSetup.ts`、Worker 入口 `streaming/decode-worker.ts`——由浏览器验收覆盖其真实路径）；语句 **75.13** / 分支 **67.05** / 函数 **82.11** / 行 **78.88**（合并 #1060 Phase A 基线 74.6 / 65.6 / 80.4 / 79.6）；全量 **431 files（430 passed + 1 skipped + 1 基准 skip） / 4,858 passed + 2 skipped**；全局 **66.11 / 56.38 / 60.58 / 67.16**（阈值 `52/42/45/52` 未变）。`scripts/coverage-floors-baseline.json` 仅按实测上调 `virtual-mesh` 地板（语句 75.13 / 分支 67.05 / 函数 82.11 / 行 78.88，history 已记录）；`check-coverage-inflation` 通过；`coverage-by-package-floors` 通过（其它包地板未动）。
+**覆盖率（本机 `vitest run --coverage` 实测，2026-12-17；Phase B 合并 master #1090 后）**：`virtual-mesh` 54 个受统计源文件 / 51 有覆盖（未覆盖仍为纯类型 `data/VirtualMeshStreaming.ts`、GPU 装配 `logic/VirtualMeshStreamingSetup.ts`、Worker 入口 `streaming/decode-worker.ts`——后两者由浏览器验收 40/40 + 线上预览 17/17 覆盖真实路径）；语句 **80.40** / 分支 **74.62** / 函数 **87.57** / 行 **83.03**（Phase A 为 75.13 / 67.05 / 82.11 / 78.88；新增 `shared-page-arena` 97.5% 行、`shared-page-pool` 88.4%、`world-streaming` 91.9%、`multi-asset-residency` 99.2%、`feedback-throttle` 100%、`dag-residency` 100%、`streaming-controller` 98.7%）；本包 **30 个常规测试文件通过 / 215 条通过 + 3 个默认 skip 基准 spec**（共 33 文件：30 passed + 3 skipped；合并 #1090 的 `phaseBComponent.spec.ts` 3 条）；全量（本机排除 Windows EBUSY 的无关 `gateExitCodesRoster.spec.ts`）**461 files（458 passed + 3 skipped）/ 5,022 passed + 4 skipped**（CI Linux 含该 spec 约 462 files / 5,047 passed + 4 skipped）；全局 **68.35 / 59.02 / 62.51 / 69.37**（语句/分支/函数/行；阈值 `52/42/45/52` 未变）。`scripts/coverage-floors-baseline.json` 保留 Phase B 上调的 `virtual-mesh` 地板（语句 80.34 / 分支 74.64 / 函数 87.38 / 行 82.96；合并后实测 80.40/74.62/87.57/83.03 均不低于门槛，分支余量 0.18 ≥ 容差 0.20 内；其它包地板未动，history 已记录）；`check-coverage-inflation` 通过；`coverage-by-package-floors` 通过。
 
-> 说明：`logic/VirtualMeshStreamingSetup.ts` 与 `logic/VirtualMeshRuntime.ts` 的 GPU 装配/提交路径依赖真实 WebGPU device 与 feng3d `View`，Node 单测只覆盖可注入的纯逻辑部分；其真实路径由 `scripts/virtual-mesh-streaming-demo.mjs` 在 headless Chrome 中端到端验证（28/28 PASS，0 console/page/validation error）。#1065 Phase B 可继续补 mock device 或浏览器 e2e 覆盖该文件。
+> 说明：`logic/VirtualMeshStreamingSetup.ts`（含 Phase B `instanceTransform`/`ghostAncestorBypass`/`feedbackThrottle` 透传）与 `logic/VirtualMeshRuntime.ts` 的 GPU 装配/提交路径依赖真实 WebGPU device 与 feng3d `View`，Node 单测只覆盖可注入的纯逻辑部分；其真实路径由 `scripts/virtual-mesh-streaming-demo.mjs`（Phase A 28/28）、`scripts/verify-virtual-mesh-streaming-phaseb.mjs`（Phase B 40/40）与线上预览实测（17/17，见 PR #1091 §11）在 headless Chrome 中端到端验证（0 console/page/validation error）。#1065 Phase C 可继续补 mock device 或浏览器 e2e 覆盖该文件。
 
 ## 8. 验收结果与量化数据
 
@@ -234,47 +322,99 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 
 > 因网络/环境限制，本批截图未提交进仓库（AGENTS.md §18.2）；PR 评论按 §18.3 记录截图绝对路径/尺寸/像素统计/生成方式。合并后可在 GitHub Pages 预览页使用公开 URL 复验（新增示例页 `packages/feng3d/examples/src/renderer/VirtualMeshStreamingDemo.html` → 合并后 `https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshStreamingDemo.html`；本批未部署，链接以合并后部署为准）。
 
-**AC 闭合表（issue #1059 正文）**
+**Phase B 浏览器验收（2026-12-17；headless Chrome 159 / NVIDIA ampere / Windows；`scripts/verify-virtual-mesh-streaming-phaseb.mjs` 40/40 PASS；原始报告 [benchmarks/1059b-streaming-phaseb-browser.json](./benchmarks/1059b-streaming-phaseb-browser.json)）**
+
+环境：Chrome 159.0.8154.60（Playwright headless，`--enable-unsafe-webgpu --enable-features=Vulkan,WebGPU --ignore-gpu-blocklist --no-sandbox`）、适配器 RTX 3070 级、视口：世界场景 1440×840 DPR=1、大资产场景 1280×720 DPR=1、单次运行。命令：
+`node scripts/verify-virtual-mesh-streaming-phaseb.mjs --out tmp/vm-streaming-phaseb --report-json docs/benchmarks/1059b-streaming-phaseb-browser.json --large-asset <citadel_1024.vgc 路径>`（大资产临时复制至 `examples/resources/virtual-mesh/`，测后自动删除、不入库）。
+
+| 场景 | 实测 |
+|---|---:|
+| 世界流式默认（`VirtualMeshWorldDemo.html?streaming=1&budget=8&feedbackInterval=2`，`world_demo.vwp1` 92,480 B） | 3 资产 / 4 贴图 / 3 实例全部流式；Range 13 次**全部 206**（0 次 200、0 失败）；wire 92,303 B；世界前缀 2 次；资产引导/RootData/贴图/slice 世界偏移映射全部命中 rangeLog；三 runtime 收敛 `[true,true,true]` |
+| 三 runtime Worker/页池/反馈（同场景） | 每 runtime worker 模式 4 workers；解码任务 2/1/1；**主线程解码 0 ms**；页池容量 151/504/278 槽，驻留 3/1/1；feedback 每 runtime 3 次 GPU 回读（~212–215 ms 合计，含 headless 队列映射开销），CPU 兜底 0；`small_16` ghost 旁路祖先 3；0 console/page/validation/requestFailed error |
+| 世界流式视角切换（far → default） | 远/回默认视角均 `[true,true,true]` 收敛；默认/远/仅渲染截图非背景 14.2% / 11.1% / 11.7% |
+| 世界流式 vs 静态整包渲染（隐藏 HUD，1440×840） | 强差异像素 3,220 / 1,209,600 = **0.266%**，差异像素 0.271%，平均绝对差 0.399（仅边缘/抗锯齿差异，布局与实例变换一致；`streamingAsset + instanceTransform` 生效） |
+| 错误隔离（Playwright 注入第二资产区间 HTTP 500） | 仅 `two_components` 打开失败（`assetErrors` 1 条），打开资产 2/3、runtime 2、其余两 runtime 收敛 `[true,true]`、继续渲染；应用级 console/page/validation error 0（注入 500 由浏览器自身产生 2 条预期资源错误，单独记录） |
+| 流式回退（世界缺失 + `fallback=citadel_128.vgm`） | 流式 `attempted=true/active=false`（`range-unsupported`，因缺失资源被站点回退为 HTML 200）；回退单资产静态加载 200 页 / 196,608 三角；0 error |
+| 10M+ 收敛配置（`citadel_1024.vgc` 62,818,296 B，sha256 `d003add9…`，12,582,912 源三角 / 11,708 页 / 2,927 slice，VGC1 v1.1 VMR3；`budget=96&ringSize=32768&workers=4&feedbackInterval=4&feedbackThrottle=adaptive&ghost=1`） | **收敛**；首帧 feedback 823.8 ms、首页驻留 882.4 ms、收敛 1,864.6 ms；Range 482 次**全部 206**、wire **15,388,696 B（资产的 24.5%）**、0 次 200/失败；Worker 484 任务、**主线程解码 0 ms**；页池 96 MB 预算 / 1,396 槽（72,104 B/槽）/ 驻留 1,396、需求 761、命中率 **93.0%**、淘汰 10、deferred 0、拒绝 0；feedback 回读 27 次 / 跳过 65 帧 / 有效间隔 8 帧 / 自适应增大 3；ghost 旁路祖先 21,510 / 边 3,443,102 / 最大深度 12；自动旋转 120 帧 rAF p50 18.8 ms / p95 57.8 ms，提交 p50/p95 可查报告；JS heap 355 MB，GPU deviceTotalMemory 138.9 MB；0 error |
+| 10M+ 压力预算（同资产 `budget=32&ringSize=32768`；容量 465 槽 < 默认视角需求 ~1,141 页） | **预算内有界、如实未收敛**：驻留 465/465、峰值 465、安装 17,108、淘汰 16,643、deferred 13,500、命中率 35.0%；Range 7,416 次（demo rangeLog 上限 6,000 条全部 206）、wire 195,097,169 B；Worker 7,411 任务 / 主线程 0 ms；rAF p50 17.9 ms / p95 23.9 ms；JS heap 329 MB、GPU 71.8 MB；0 error；暴露大场景默认 `ringSize=2048` 截断导致需求漂移与低预算 churn 风险（`ringSize=32768` 可稳定反馈；churn 抑制留 Phase C） |
+| 主站 Pages Range 复核（2026-12-17T05:02:28Z，Node fetch） | 入口 `https://feng3d-labs.github.io/feng3d/preview/` 200；`.../engine/src/renderer/VirtualMeshStreamingDemo.html` 200、`VirtualMeshWorldDemo.html` 200；`.vgc` `/virtual-mesh/citadel_128.vgc`（1,254,817 B VGC1 v1.1）Range `bytes=0-255` → **206** `Content-Range: bytes 0-255/1254817`；`.vwp1` `/virtual-mesh/world/world_demo.vwp1`（92,480 B）Range → **206** `Content-Range: bytes 0-255/92480`；主站当前为既有静态 WorldDemo/StreamingDemo，Phase B `?streaming=1` 页面与 10M+ 资产待合并后部署（Draft PR 未提供预览，未虚报） |
+
+**Phase B Node 基准（`scripts/bench-virtual-mesh-streaming-phaseb.mjs`；[benchmarks/1059b-streaming-phaseb.json](./benchmarks/1059b-streaming-phaseb.json) / [.csv](./benchmarks/1059b-streaming-phaseb.csv)）**
+
+| 指标（`citadel_128` 8 MB 预算） | 固定槽位预分配 | 共享 4 KB 块页池 | 收益 |
+|---|---:|---:|---:|
+| 页尺寸口径（200 页，payload + 实际解包渲染字节） | 200 × 64,528 B = 12,905,600 B | 实际 10,614,384 B（4 KB 块向上取整） | 实际/固定 = 0.8225× |
+| 8 MB 预算可容纳页数 | 129 槽（预分配 8,324,112 B） | **153 页**（贪心上界 158；用 2,043/2,048 块、8,368,128 B） | **+18.6% 页容量** |
+| 同页数（153 页）显存占用 | 9,872,784 B | 8,368,128 B | 省 **1,504,656 B / 15.24%** |
+| 需求=全部 200 页循环 5 轮稳态命中率 | 129/200 = 64.5%（容量口径） | **76.5%**（LRU 压测，稳态驻留 ~148–154 页） | +12.0 pp |
+
+| ghost-ancestor bypass（citadel_128 叶子页选择：93 页 / 1,660 簇） | 数值 |
+|---|---:|
+| ghost bypass 计划页 / 保守祖先闭包计划页 | 93 / 199（跳过 106 页） |
+| 跳过祖先 4 KB 块字节 / 占闭包比例 | 5,754,880 B / **52.25%** |
+| 旁路边 / 最大 ghost 深度 / `blockedPages` | 3,395 / 7 / **0**（非阻塞） |
+
+| feedback 回读降频模拟（150 帧，每次回读 40 ms；活跃 1–20、空读 21–59、新需求 60–150 持续） | reads | 总回读 ms | 相对 fixed-2 省 | 新需求发现延迟 |
+|---|---:|---:|---:|---:|
+| fixed-2 | 75 | 3,000 | — | 1 帧 / 16.7 ms |
+| fixed-4 | 37 | 1,480 | 50.67% | 3 帧 / 50 ms |
+| adaptive(1..16, target 12 ms, idleBackoff) | 12 | 480 | **84.00%** | 3 帧 / 50 ms |
+| adaptive + `notifyActivity` | 14 | 560 | 81.33% | 0 帧 / 0 ms |
+
+| 多资产多实例 DAG 驻留（`world_demo.vwp1`，3 资产 × 2 实例，全部页） | 数值 |
+|---|---:|
+| 唯一页 / 总引用 / 共享页 / 省去重复引用 | 6 / 12 / 6 / **6** |
+| 多根根页 / ghost 旁路祖先 | 3 / 3 |
+
+**AC 达成状态 / 证据表（issue #1059 正文；整体部分达成，#1059 保持 OPEN）**
 
 | AC | 证据 | 状态 |
 |---|---|---|
-| 多模型/超大场景可在显存预算内稳定浏览，加载时延与页命中率有量化记录 | 单资产 `citadel_128`（200 页 / 3,520 簇）在 8 MB（129 槽）预算内收敛（80 页需求驻留 81 槽，命中率 66.7%），6 MB 预算视角切换触发 28 页淘汰并重新收敛；2 MB 预算**不超容量**（32/32）、如实 `converged=false`；加载/收敛/命中率/淘汰数据见 §8 与 bench JSON/CSV | ✅ Phase A 单资产预算内稳定浏览与量化；多模型/10M+ 浏览器实测与跨资产共享 arena 留 Phase B |
-| Range 请求、Worker 解码、页池淘汰与反馈闭环有可重复 demo 与测试 | `scripts/virtual-mesh-streaming-demo.mjs` 28/28 PASS（Range 206 28 次/0 整包、Worker 27 任务/主线程解码 0 ms、页池淘汰/反馈、视角切换、预算不足、CPU 兜底、query 模式、fallback）；8 个新测试文件 / 36 条（含真实 Range server + 假 Worker 池 + 页池 + mock feedback ring 端到端 bit-exact 集成测试） | ✅ |
-| 与原型最小闭环无缝切换，非流式静态加载路径保留为回退 | 运行时 `streaming` 选项 + 自动探测/回退（非 VGC1/200 整包/错误→整包静态）；`?streaming=0` 静态整包路径与流式收敛画面像素级一致（强差异 0）；无 WebGPU/资产缺失回退现有网格路径；既有 69 条测试保持通过 | ✅ |
+| 多模型/超大场景可在显存预算内稳定浏览，加载时延与页命中率有量化记录 | Phase A 单资产 `citadel_128` 8 MB 收敛/6 MB 视角切换/2 MB 如实不收敛；Phase B 多资产 `world_demo.vwp1` 3 资产/4 贴图/3 实例并发 Range 流式（13×206、3 runtime 收敛、0 error、与静态渲染强差异 0.266%）；**10M+ `citadel_1024`（12.58M 源三角/11,708 页/62.8 MB）96 MB 预算真实浏览器收敛**（1.86 s、482×206、wire 15.39 MB/24.5%、命中 93.0%、主线程解码 0 ms、ghost 21,510 祖先）；32 MB 压力预算有界不超容量但如实未收敛（churn 16,643/deferred 13,500）；共享 4 KB 池逻辑层量化（8 MB 153 页 vs 固定 129、同页省 15.24%、LRU 命中 76.5% vs 64.5%）；bench JSON/CSV 齐全 | **部分达成 / 未闭合**：多资产与 10M+ 浏览器预算内浏览/量化已达成；跨 runtime 统一 GPU 4 KB 缓冲区装配、32 MB 低预算 churn 抑制、大场景默认 ring 容量自适应留 Phase C |
+| Range 请求、Worker 解码、页池淘汰与反馈闭环有可重复 demo 与测试 | Phase A `virtual-mesh-streaming-demo.mjs` 28/28；Phase B `verify-virtual-mesh-streaming-phaseb.mjs` **40/40**（世界 VWP1 Range 206/Content-Range/偏移映射、Worker/主线程 0、页池/反馈/ghost、错误隔离、回退、10M+ 96 MB 收敛 + 32 MB 压力）；Node bench + 组合 JSON/CSV；`streamingPhaseB.spec.ts` 12 条 + 既有 8 文件 36 条 + bench spec；真实 Range server + Worker 池 + 页池 + mock ring 端到端 bit-exact；主站 Pages VGC/VWP1 Range 206 复核 | ✅（Phase B 多资产/世界/10M+ 闭环可重复；GPU 共享 arena 真实显存 e2e 留 Phase C） |
+| 与原型最小闭环无缝切换，非流式静态加载路径保留为回退 | Phase A 默认关闭 `streaming`/非 VGC/200 整包/错误回退；Phase B 世界探测 200 整包→`range-unsupported` 整包静态、非 VWP1→`not-vwp1`、单资产 500 错误隔离（其余资产继续/可回退）、`?streaming=0` 静态 WorldDemo 回归与流式渲染对照（强差异 0.266%）；既有示例 `StreamingDemo`/`WorldDemo`/`Metrics` 默认路径语义未改 | ✅（静态/世界回退与错误隔离保留；Phase B 示例与 10M+ 仅在本地/headless 验证，Draft PR 预览未部署） |
 
 ## 9. 与 #1075 / VM 参考流式实现对照与口径差异
 
 > 参考来源：VM 参考仓（`webgpu-virtual-mesh` @ `563e2b04`，外部只读参考副本）的 `streaming-manager.ts`、`static-range-source.ts`、`dag-residency.ts`、`gpu-pool.ts`、`shared-pool.ts`、`decode-pool.ts`——仅阅读思路，**未复制代码**；许可按非商用口径记录，不阻断。
 
-| 维度 | VM 参考实现（仅借鉴思路） | 本批 feng3d Phase A | 可比性/口径差异 |
+| 维度 | VM 参考实现（仅借鉴思路） | 本批 feng3d Phase A + Phase B | 可比性/口径差异 |
 |---|---|---|---|
-| 元数据/传输 | 每资产 `.vmt3.gz`/世界 `.wmeta.gz`；`VgsGapPageCache` + 合并/间隙 Range planner（远程/本地分策略） | VGC1 单文件自包含：Header+索引+元数据+RootData 连续引导前缀（2 次 Range）；slice 固定 4 页（VGS1 记录独立），slice 字节 LRU + 在途合并；`Range`/`?r=` 两模式 | **仅参考**：VM 面向多资产世界/CDN，本批单资产、单文件；VM 的合并 planner 未移植 |
-| Worker 解码 | 共享 decode pool，Worker 内 fetch+decode，多线程 VGS1/VMZ8 解码 | 主线程 Range 拉取 + 预解码页缓存 → Worker 池仅解码（复用运行时同一 `decodeVgcSliceRange`）；取消/重建/降级；无 fetch-in-worker | **仅参考**：本批主线程零解码但网络请求仍在主线程；Worker 内 fetch 可作 Phase B 优化 |
-| GPU 页池 | 4 KB 块跨资产共享 arena、页表/加载帧缓冲、`updateLastUsedFromGpu` 反馈、优先级/邻页合并淘汰 | 单资产页粒度槽位 arena（`slotBytes` 预算公式）、pinned 根页、确定性 LRU（feedback 时间戳/安装序）、簇元数据常驻 + 页解包 render arena + 16 KiB payload arena | **不可直接对比**：VM 4 KB 共享块与跨资产；本批固定槽位预分配（见 §5.1 取舍）；预算/吞吐数字口径不同 |
-| 反馈 | GPU feedback ring + 读回 `updateLastUsedFromGpu` 驱动驻留/淘汰 | TSL compute feedback pass（reset 清零 ring/计数 + finalize 后写 pageId+1）+ `webgpu.readBuffer` 异步回读 + CPU 参考兜底；ring 默认 ≤2048 | **思路一致、实现独立**；回读耗时与 ring 容量/帧频为本批自有口径 |
-| DAG 驻留 | `DagResidencyState`：groupReady/ghost bypass/forceRefine 位图状态机，跳过 20–34% 中间祖先下载 | 页级父子 DAG + 选层页切最小必要集 + 可选父页闭包（粗 LOD 优先）+ `maxPages` 截断 + 根页 pinned；无 ghost bypass | **仅参考**：本批不做 ancestor bypass；页级图由簇/组元数据推导 |
-| 指标口径 | VM 宣传 787 FPS（GPU 耗时换算）/ 池 36–56 MB 等为 VM 场景/硬件口径 | 本批全部为 Windows + headless Chrome 159 实测 wall-clock（`citadel_128`，1280×720，单次运行；rAF 帧时 p50 17.5 ms 对应 ~57 fps 渲染循环）；静态整包 `citadel_128` 解码 125.5 ms 在本机**快于**流式总收敛 550 ms（小资产无网络/解析优势，流式收益在显存预算与主线程零解码） | **不可比**：资产/格式/硬件/测量协议均不同；不得横向引用 VM 数字作为本批性能结论 |
+| 元数据/传输 | 每资产 `.vmt3.gz`/世界 `.wmeta.gz`；`VgsGapPageCache` + 合并/间隙 Range planner（远程/本地分策略） | VGC1 单文件自包含（2 次引导前缀 Range + slice 固定 4 页）；Phase B VWP1 世界包：世界前缀 2 次 + 每资产引导 2 次 + slice/贴图按世界绝对偏移 Range（`rangePlan()` 映射/`rangeLog()` 审计）；slice 字节 LRU + 在途合并；`Range`/`?r=` 两模式 | **仅参考**：VM 面向多资产世界/CDN 的外部 `.vgs` 文件 + 合并/间隙 planner；本批 VWP1 自包含单文件、按资产/ slice/贴图显式 Range，未实现多段合并/gap 合并 planner |
+| 世界包 | `WMT1` 元数据捆绑 + 独立 `.vgs`/`.wtex`；多世界 demo | Phase A VWP1 静态整包 + Range 规划 API；Phase B `openVwp1StreamingWorld` 多资产并发流式（3 资产/4 贴图/3 实例 browser 13×206；单资产失败隔离/取消/回退）+ `MultiAssetDagResidency` 多实例去重/引用计数；不复制 WMT1/WTX1，不互转 | **格式独立、仅对照能力**：VWP1 自包含与 WMT1 外链口径不同；世界级 GPU 单场景共享页池/统一 arena 留 Phase C |
+| Worker 解码 | 共享 decode pool，Worker 内 fetch+decode，多线程 VGS1/VMZ8 解码 | 主线程 Range 拉取 + 预解码页缓存 → 每资产 Worker 池仅解码（复用运行时同一 `decodeVgcSliceRange`/`decodeVgcRootPage`）；取消/重建/降级；世界 `fetchDecodePages` 跨资产按 slice 并发调度（主线程并发上限）；无 fetch-in-worker | **仅参考**：本批主线程零解码（`citadel_1024` 96 MB 收敛 484 任务/主线程 0 ms），但网络请求仍在主线程、每个资产独立 Worker 池（未跨资产共享 decode pool）；Worker 内 fetch/共享池留 Phase C |
+| GPU 页池 | 4 KB 块跨资产共享 arena、页表/加载帧缓冲、`updateLastUsedFromGpu` 反馈、优先级/邻页合并淘汰 | Phase A 单资产固定槽位 arena（`slotBytes` 预算）；Phase B 逻辑共享 4 KB 块 arena + 跨资产/多实例共享页池（best-fit/合并/引用计数/LRU/回收 + 真实页尺寸量化：8 MB 153 页 vs 固定 129、同页省 15.24%、LRU 命中 76.5% vs 64.5%）；**GPU 侧仍每 runtime 独立预分配 arena**（未把共享页池块偏移接入统一 GPU 缓冲区） | **部分可对照、GPU 侧不可直接对比**：VM 已落地共享 GPU 4 KB 块；本批共享池为逻辑分配/回收/引用计数 + 回调注入，统一 GPU 缓冲区跨 runtime 偏移装配留 Phase C；预算/吞吐口径不同 |
+| 反馈 | GPU feedback ring + 读回 `updateLastUsedFromGpu` 驱动驻留/淘汰 | TSL compute feedback pass（reset 清零 ring/计数 + finalize 后写 pageId+1）+ `webgpu.readBuffer` 异步回读 + CPU 参考兜底；ring 默认 `min(2048,max(64,totalClusters))`（Phase B 发现大场景需配置 `ringSize=32768`）；Phase B feedback 降频 `fixed`/`adaptive` + 空闲退避（模拟 40 ms/次：adaptive 12 次/480 ms 省 84%，需求发现延迟 3 帧/50 ms；`notifyActivity` 延迟 0）；`citadel_1024` 96 MB：29 回读/跳过 62 帧/有效间隔 8 | **思路一致、实现独立**：回读耗时（headless 40–70 ms/次）与 ring 容量/帧频为本批自有口径；VM 未见公开同口径降频数据 |
+| DAG 驻留 | `DagResidencyState`：groupReady/ghost bypass/forceRefine 位图状态机，跳过 20–34% 中间祖先下载 | Phase A 页级父子 DAG + 选层最小必要集 + 可选父页闭包 + `maxPages` 截断；Phase B `planResidencyWithGhostBypass`/`GhostAncestorTracker`/控制器统计（缺失祖先不阻塞、不强制下载、后代不被错误淘汰；citadel_128 叶子页 93 vs 闭包 199、跳过 106 祖先/52.25% 块字节/3395 边/最大深度 7/blocked 0）+ `MultiAssetDagResidency` 多资产多根/多实例引用计数（world_demo 3×2 实例 unique 6/refs 12/省 6） | **思路一致、实现独立**：本批页级图由簇/组元数据推导；ghost 跳过比例（52.25% 叶子选择场景）为页级口径，与 VM「20–34% 中间祖先下载」场景/选择口径不同，**不可直接横比**；multi-root groupReady 位图状态机未做 |
+| 指标口径 | VM 宣传 787 FPS（GPU 耗时换算）/ 池 36–56 MB 等为 VM 场景/硬件口径 | 本批全部为同一 Windows 机 + headless Chrome 159 实测 wall-clock：Phase A `citadel_128` 1280×720 单次；Phase B 世界场景 1440×840、大资产 1280×720；`citadel_1024` 96 MB 收敛 rAF p50 18.8 ms / p95 57.8 ms、首屏反馈 823.8 ms、收敛 1.86 s；Phase A 静态整包 `citadel_128` 解码 125.5 ms 本机快于流式总收敛 550 ms（小资产无网络/解析优势，流式收益在显存预算与主线程零解码） | **不可比**：资产/格式/硬件/测量协议均不同；不得横向引用 VM 数字作为本批性能结论 |
+
+## 9.1 证据与截图（pr-screenshots）
+
+- 本地截图（headless Playwright，不提交仓库；AGENTS.md §18.2）：`tmp/vm-streaming-phaseb/` 下 7 张 PNG（`1059b-world-streaming-default.png` 1440×840 nonBg 14.2%、`1059b-world-streaming-far.png` 11.1%、`1059b-world-streaming-render.png` 11.7%、`1059b-world-static-render.png` 11.6%、`1059b-world-streaming-error-isolation.png` 13.8%、`1059b-large-streaming-converged-96mb.png` 1280×720 nonBg 21.6%、`1059b-large-streaming-pressure-32mb.png` 15.3%）；均由 `scripts/verify-virtual-mesh-streaming-phaseb.mjs` 生成，像素统计见浏览器报告 JSON。
+- 证据上传 `pr-screenshots` 分支 `1059b/`（commit-pinned raw 链接见 PR 正文/评论；本地副本不提交）；Phase B 报告 `docs/benchmarks/1059b-streaming-phaseb-browser.json` / `1059b-streaming-phaseb.{json,csv}` 随源码提交（已脱敏，无本机绝对路径）。
 
 ## 10. 风险、已知限制与后续映射
 
 | 风险/限制 | 影响 | 后续 |
 |---|---|---|
-| 本批浏览器验收资产仅 `citadel_128`（2.36 MiB）；10M+ `citadel_1024` 未在浏览器重跑 | 大资产收敛时间/预算占比为元数据推算与单测覆盖，非实测 | #1059 Phase B / #1063 大资产基准（小资产入 CI、大资产本地/独立 runner） |
-| render arena 预分配 `capacitySlots × 最坏页解包` + 独立 payload arena | 8 MB 预算实际 GPU buffer ≈8.7 MB（2.13+6.26+0.30+0.01）；预算利用率低于理论最优 | Phase B：按页真实解包尺寸/4 KB 块共享 arena（参考 VM 思路重写）、payload arena 与 render arena 合并 |
-| feedback ring 回读每帧同步映射耗时 ~40–50 ms；回读期间与统计回读共享队列 | 收敛迭代延迟、CPU 占用 | Phase B：降频/双缓冲/持久 mapped buffer/仅回读小窗口；`feedbackIntervalFrames` 可调 |
-| ring 容量上限（2048）截断选中页 | 视锥内选中页 >2048 时缺页由 CPU 兜底需求补齐（`cpuFallback` 计数） | Phase B：按需扩大/多 ring 或页级聚合反馈 |
-| 页池预算不足时持续 churn（2 MB 场景 481 次淘汰） | 低预算下带宽/CPU 浪费 | Phase B：准入控制/降级清晰提示（像 VM `canAccommodate`/cooldown） |
-| 未做 ghost-ancestor bypass / 跨资产共享 / 多资产世界包 | 多模型场景缺省未覆盖 | #1059 Phase B / #1060 Phase B（WMT2/多资产） |
-| 公网 Pages/预览站未部署本批示例与新 `.vgc` 产物；GitHub Pages 206 支持未实测 | 验收以本地 Vite dev/preview 中间件与独立 range server 为准；合并后需核对公开 URL 206 | #1064（站点托管/Range 支持核实）/#1063（预览链路） |
-| GPU 装配文件 `VirtualMeshStreamingSetup.ts` Node 单测未覆盖（依赖真实 device/View） | 覆盖率靠浏览器验收兜底；重构需 e2e 回归 | #1065 Phase B mock device / #1063 e2e |
-| 静态回退路径的 `.vgc` 整包（`?streaming=0`）仍在主线程同步解码 | 回退时大资产主线程卡顿（保留 M1 既有行为） | #1060 Phase B 编解码优化 / Worker 静态解码可选 |
+| **Phase B 共享 4 KB 池未接入统一 GPU 缓冲**（逻辑分配/回收/引用计数 + 回调注入；每 runtime 仍独立预分配 `payloadArena + renderArena`） | 共享池的显存节省为真实页尺寸确定性量化/Node 基准（8 MB 153 页 vs 固定 129、同页省 15.24%），尚未在浏览器 GPU 上多 runtime 共用同一组缓冲区验证；多资产场景 GPU 显存仍按 runtime 叠加 | **Phase C**：统一 GPU 4 KB 块 arena（vertexPos/vertexNormal/indices/payload 共享缓冲 + 块偏移装配 `vertBase/indexBaseWord`），替换每 runtime 预分配；`SharedPagePool` 的 onUpload/onEvict 已为接线留接口 |
+| **大场景 feedback ring 默认上限 2048 截断**：`citadel_1024` 默认视角选中簇 18,380 / 1,141 页 > 2048；原子写顺序帧间抖动导致需求集合漂移/churn | 默认配置下大场景难以收敛（Phase B 实测默认 ring 时 48 MB 也 churn 未收敛） | Phase B 已提供 `feedbackRingSize`/`?ringSize=32768`（96 MB 收敛用）；**Phase C**：用 `feedbackCount` 检测截断并自动扩容/blend CPU 需求或页级聚合反馈 |
+| **低预算压力 churn**：`citadel_1024` 32 MB（465 槽）vs 默认视角需求 ~1,141 页 → 16,643 淘汰 / 13,500 deferred / 未收敛（2 MB `citadel_128` 481 淘汰同理） | 低预算下带宽/CPU 浪费，页面持续抖动但不崩溃、不超预算 | **Phase C**：准入控制/需求分桶/优先级/cooldown（参考 VM `canAccommodate` 思路）、预算不足清晰 HUD 提示 |
+| **10M+ 收敛依赖预算/配置**：96 MB（1,396 槽）收敛（1.86 s / 482×206 / wire 15.39 MB / 命中 93.0%）；浏览器单次 RTX 3070 headless，非跨 GPU 矩阵 | 96 MB 预算 + `ringSize=32768` 为本机口径；低端 GPU/小显存设备需降 LOD/阈值/预算 | #1063 跨 GPU/浏览器阈值基线；Phase C 自适应预算/ring/降级 |
+| **共享池 GPU 帧缓冲/每资产 Worker 池**：VWP1 每资产独立 Worker 解码池、主线程 Range 拉取、贴图 `loadAllTextures` 顺序 4 次、无 HTTP/2 合并/gap planner | 多资产规模增大时请求数与 Worker 数线性增长；世界前缀/每资产引导各 2 次 Range（首字节延迟） | Phase C：共享 decode pool/Worker 内 fetch、贴图并行/合并 Range、多段合并 planner、资产引导合并 |
+| **世界示例流式限制**：`VirtualMeshWorldDemo ?streaming=1` 每实例独立 runtime/arena（3 实例 3 runtime），同资产多实例会再打开一份流式资产副本；`instanceTransform` 仅平移+均匀缩放（旋转/非均匀未接） | 多实例/旋转世界需更多显存/请求；重叠实例仍靠 `shadeOverlay`（无跨 runtime 深度合并） | **Phase C / #1062/#1063**：共享 GPU arena/单场景实例矩阵/深度合并；旋转/非均匀变换；编辑器接入 |
+| **Pages/预览站**：主站已实测 `.vgc`/`.vwp1` Range 206（§8）；但 Phase B `?streaming=1`、新脚本/共享池/大资产场景尚未部署到主站；Draft PR 无 preview 标签/预览 URL | 本地 headless 验证为准；合并后需按 `preview:VirtualMeshWorldDemo` 标签线上实测入口/meta/目标页/资产 200 + Range 206 + 0 error | 合并前按 M2 验收流程补线上预览实测；#1064 正式站/Range 文档 |
+| GPU 装配文件 `VirtualMeshStreamingSetup.ts`（含 Phase B `instanceTransform`）Node 单测未覆盖（依赖真实 device/View） | 覆盖率靠浏览器验收兜底；重构需 e2e 回归 | #1065 Phase C mock device / #1063 e2e |
+| 静态回退路径的 `.vgc` 整包（`?streaming=0`）仍在主线程同步解码；世界静态整包同理 | 回退时大资产主线程卡顿（保留 M1 既有行为） | #1060 Phase C / Worker 静态解码可选 |
 | 依赖 Chrome/Edge WebGPU（`bgra8unorm-storage`、storage ≤8） | 无 WebGPU 环境仅回退提示/网格路径 | #1061 移动端兼容 / #1064 回退文档 |
+| Phase B `streamingPhaseB.spec.ts` 未覆盖分支（`SharedPagePool` 部分异常/手动淘汰、`world-streaming` 部分取消/整包切分边界、`VirtualMeshStreamingSetup` GPU 路径） | 覆盖率以实测为准；关键路径已有单测+浏览器 40/40 验收 | #1065 Phase C 补边缘 / mock device |
 
-**与 #1065 / #1061 / #1063 / #1064 衔接**：#1059 测试对象已按 [virtual-mesh-tests.md](./virtual-mesh-tests.md) 的约定放于 `packages/virtual-mesh/test/streaming*.spec.ts`，CI 自动纳入（无新 workflow）；#1065 Phase B 可继续补多资产/边缘 mock 与 `VirtualMeshStreamingSetup` 的 GPU 覆盖；#1061 共享 `VirtualMeshRuntime.ts`/`cull.ts`/`page-pool.ts` 时须保持流式 feedback pass 与页池接口（新增文件为主，修改点集中在 `VirtualMeshRuntime.ts` 的 `streaming` 分支与 `ensureUniforms`）；#1063 可复用 `scripts/virtual-mesh-streaming-demo.mjs` 的量化输出作为性能/视觉基线输入；#1064 需记录服务端 Range 要求与示例站点部署验收（GitHub Pages 206 实测）。
+**与 #1065 / #1061 / #1063 / #1064 衔接**：#1059 测试对象已按 [virtual-mesh-tests.md](./virtual-mesh-tests.md) 的约定放于 `packages/virtual-mesh/test/streaming*.spec.ts`（Phase B 新增 `streamingPhaseB.spec.ts` / 默认 skip `streamingPhaseBBench.spec.ts`），CI 自动纳入（无新 workflow）；`#1065 Phase C` 可继续补多资产/边缘 mock 与 `VirtualMeshStreamingSetup` GPU 覆盖；`#1061` 共享 `VirtualMeshRuntime.ts`/`cull.ts`/`page-pool.ts` 时须保持流式 feedback pass/页池接口（新增文件为主，修改点集中在 `VirtualMeshRuntime.ts` 的 `streamingAsset`/`streaming` 分支、`VirtualMeshStreamingSetup.ts` 实例变换/透传、`streaming-controller.ts` 降频/ghost 统计）；`#1063` 可复用两个 demo/bench 脚本输出作为性能/视觉基线输入；`#1064` 需记录服务端 Range 要求与示例站点部署验收（主站 Pages `.vgc`/`.vwp1` 206 已实测，Phase B 页面待合并部署）。
 
 ## 11. 许可与来源声明
 
 - 本批新增代码/脚本/测试/文档/基准数据均为 feng3d 原创（MIT）；VGC1 容器/解码由 #1060 Phase A（`docs/virtual-mesh-codec.md`）提供，本批未修改 VGC1 格式契约（仅新增兼容的引导解析入口与消费端）。
 - 未从 `webgpu-virtual-mesh`（VM 参考仓，commit `563e2b04`）复制代码；`streaming-manager`/`static-range-source`/`dag-residency`/`gpu-pool`/`shared-pool` 仅作架构思路参考（对照见 §9）；VGC1/rANS/VMZ8 解码复用本仓 `@feng3d/virtual-mesh` 既有实现（其中 `meshlet-decoder.ts` 为 Apache-2.0 复用文件，声明见 `THIRD_PARTY_NOTICES.md` 与 [virtual-mesh-compliance.md](./virtual-mesh-compliance.md)）。
 - 示例资产 `citadel_128.vgm` 为 M1 既有入库预览资产（2,470,327 B，sha256 `7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646`）；`.vgc` 由确定性离线编码器/构建插件生成（1,265,377 B，sha256 `1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b`），大资产不入库。
+- **Phase B 新增** `GPU/shared-page-arena.ts`/`shared-page-pool.ts`、`streaming/{world-streaming,multi-asset-residency,feedback-throttle}.ts`、`dag-residency` ghost 扩展、`streaming-controller` 降频/ghost 统计、测试/基准/验收脚本均为 feng3d 原创（MIT）；未复制 VM 参考代码，仅借鉴「共享 4 KB 池」「ghost bypass」「多资产世界」思路（对照见 §9）；`citadel_1024.vgc`（62,818,296 B，sha256 `d003add933b248654c49a90f4c02e98a3a14b2beda2afc3bf3576512c06c6e73`）为本地 #1060B 产物，仅验收时临时复制、测后删除，不提交仓库。
 - 截图/临时产物仅位于本机 `tmp/`（不提交仓库，AGENTS.md §18.2）；PR 正文/评论不包含本地绝对路径。
