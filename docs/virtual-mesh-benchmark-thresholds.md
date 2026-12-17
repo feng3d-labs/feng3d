@@ -30,7 +30,7 @@
 | 项 | 值 |
 |---|---|
 | 采样时间 | 2026-12-17 |
-| 采样代码 | `feat/virtual-mesh-m2-engineering`（base `origin/master=30b1aeb3d`；`gitHeadAtRun` / `workingTreeDirtyAtRun` 已如实写入基线 JSON） |
+| 采样代码 | `feat/virtual-mesh-m2-engineering`（base `origin/master=30b1aeb3d`；`referenceRun.gitHeadAtRun=30b1aeb3d`、`workingTreeDirtyAtRun=true` 已如实写入基线 JSON）——**Phase A 参考基线**：在 base 上运行、工作树含本批未提交改动，**不是干净 head 的权威基线**；权威基线留 Phase B 在干净 checkout head 重跑并更新 JSON（pr-screenshots 的 `1063-bench*.json` 与 `vm-asset-pipeline` report 的 `meta.gitHead=null` 同理为 Phase A 参考运行） |
 | 环境 | Windows 10 Pro 19045 · Intel i7-10700F（16 线程）· 48 GB · Node v22.24.0 · Chrome 159.0.8154.60 headless · adapter `nvidia / ampere /  / `（RTX 3070，驱动 32.0.15.6094）· `software=false` · `timestamp-query` 可用 |
 | 命令 | `node scripts/bench-virtual-mesh-m2.mjs --out tmp/vm-bench/bench.json --screenshots tmp/vm-1063-evidence/bench` |
 | 结果 | `RESULT: PASS (29/29 checks)`；比较器硬门禁 15/15 + 性能阈值 **22/22 PASS** |
