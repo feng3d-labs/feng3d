@@ -1,0 +1,1671 @@
+{
+  "format": "feng3d-vm-bench-m2/1",
+  "issue": "#1063",
+  "meta": {
+    "script": "scripts/bench-virtual-mesh-m2.mjs",
+    "startedAt": "2026-12-17T00:43:30.508Z",
+    "command": "node scripts/bench-virtual-mesh-m2.mjs --adapter swiftshader --allow-software --warmup 10 --frames 30 --out tmp/vm-bench/bench-swiftshader.json",
+    "gitHeadAtRun": "30b1aeb3d5cfa9e2cbc5cd2be38644644a96159c",
+    "workingTreeDirtyAtRun": true,
+    "finishedAt": "2026-12-17T00:43:40.652Z"
+  },
+  "environment": {
+    "node": "v22.24.0",
+    "platform": "win32",
+    "release": "10.0.19045",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
+    "cpuCount": 16,
+    "totalMemMb": 49066,
+    "browser": {
+      "name": "chrome",
+      "version": "159.0.8154.60",
+      "executablePath": "chrome.exe"
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 840,
+      "dpr": 1
+    },
+    "adapterInfo": "google / swiftshader /  / ",
+    "software": true,
+    "hasTimestampQuery": true,
+    "launchArgs": [
+      "--enable-unsafe-webgpu",
+      "--ignore-gpu-blocklist",
+      "--enable-unsafe-swiftshader",
+      "--no-sandbox",
+      "--disable-dev-shm-usage",
+      "--use-webgpu-adapter=swiftshader"
+    ]
+  },
+  "asset": {
+    "file": "packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm",
+    "bytes": 2470327,
+    "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+    "expectedSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+    "expectedBytes": 2470327,
+    "matches": true
+  },
+  "protocol": {
+    "warmupFrames": 10,
+    "sampleFrames": 30,
+    "runs": 1,
+    "view": "A",
+    "mode": "virtual",
+    "note": "帧时采样口径同 #1056（nearest-rank percentile；GPU timestamp 仅 VirtualMeshShade RenderPass）"
+  },
+  "pages": {
+    "VirtualMeshDemo": {
+      "url": "/src/renderer/VirtualMeshDemo.html",
+      "coldLoadWallMs": 1417,
+      "ready": true,
+      "fallback": false,
+      "assetUrl": "/virtual-mesh/citadel_128.vgm",
+      "adapterInfo": "google / swiftshader /  / ",
+      "renderedFrames": 1,
+      "submitCount": 1,
+      "gpuStats": {
+        "bucketCounts": [
+          88,
+          12,
+          79,
+          990
+        ],
+        "selectedClusters": 1169,
+        "selectedClustersSum": 1169,
+        "visibleTriangles": 136493,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          863,
+          306,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          88,
+          0,
+          0,
+          0,
+          252,
+          12,
+          0,
+          512,
+          0,
+          336,
+          79,
+          0,
+          1024,
+          0,
+          384,
+          990,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.6678977272727273,
+        "occlusion": {
+          "phase1Occluded": 0,
+          "phase2Occluded": 0,
+          "phase2Rescued": 0,
+          "hizApplied": false,
+          "occlusionCulled": 0,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 252335,
+          "pixels": 1209600,
+          "coveredPixels": 161695,
+          "overdrawRatio": 0.2086102843915344,
+          "overdrawOfCovered": 1.5605615510683695
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 16251,
+          "partialTiles": 251,
+          "fullTiles": 2398,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 2649,
+          "coveredPixels": 161695,
+          "emptyPixels": 1047905
+        },
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        }
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 1169,
+        "cpuSelected": 1169,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 165,
+        "cpu": {
+          "bucketCounts": [
+            88,
+            12,
+            79,
+            990
+          ],
+          "selectedClusters": 1169,
+          "visibleTriangles": 136493,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            863,
+            306,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            88,
+            12,
+            79,
+            990
+          ],
+          "selectedClusters": 1169,
+          "selectedClustersSum": 1169,
+          "visibleTriangles": 136493,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            863,
+            306,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            88,
+            0,
+            0,
+            0,
+            252,
+            12,
+            0,
+            512,
+            0,
+            336,
+            79,
+            0,
+            1024,
+            0,
+            384,
+            990,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.6678977272727273,
+          "occlusion": {
+            "phase1Occluded": 0,
+            "phase2Occluded": 0,
+            "phase2Rescued": 0,
+            "hizApplied": false,
+            "occlusionCulled": 0,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 252335,
+            "pixels": 1209600,
+            "coveredPixels": 161695,
+            "overdrawRatio": 0.2086102843915344,
+            "overdrawOfCovered": 1.5605615510683695
+          },
+          "visibility": {
+            "enabled": true,
+            "tilesX": 180,
+            "tilesY": 105,
+            "paddedWidth": 1440,
+            "paddedHeight": 840,
+            "emptyTiles": 16251,
+            "partialTiles": 251,
+            "fullTiles": 2398,
+            "boundaryTiles": 0,
+            "nonEmptyTiles": 2649,
+            "coveredPixels": 161695,
+            "emptyPixels": 1047905
+          },
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "gpuIndirectBucketCounts": [
+          88,
+          12,
+          79,
+          990
+        ],
+        "occlusion": {
+          "pass": true,
+          "gpuSelected": 1169,
+          "cpuSelected": 1169,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "phase1OccludedMismatch": 0,
+          "phase2OccludedMismatch": 0,
+          "phase2RescuedMismatch": 0,
+          "missingSamples": [],
+          "extraSamples": [],
+          "cpu": {
+            "bucketCounts": [
+              88,
+              12,
+              79,
+              990
+            ],
+            "selectedClusters": 1169,
+            "visibleTriangles": 136493,
+            "frustumCulled": 0,
+            "backfaceCulled": 160,
+            "parentGateCulled": 762,
+            "ownFinerCulled": 1429,
+            "lodHistogram": [
+              863,
+              306,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              88,
+              12,
+              79,
+              990
+            ],
+            "selectedClusters": 1169,
+            "selectedClustersSum": 1169,
+            "visibleTriangles": 136493,
+            "frustumCulled": 0,
+            "backfaceCulled": 160,
+            "parentGateCulled": 762,
+            "ownFinerCulled": 1429,
+            "lodHistogram": [
+              863,
+              306,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              88,
+              0,
+              0,
+              0,
+              252,
+              12,
+              0,
+              512,
+              0,
+              336,
+              79,
+              0,
+              1024,
+              0,
+              384,
+              990,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.6678977272727273,
+            "occlusion": {
+              "phase1Occluded": 0,
+              "phase2Occluded": 0,
+              "phase2Rescued": 0,
+              "hizApplied": false,
+              "occlusionCulled": 0,
+              "enabled": true
+            },
+            "overdraw": {
+              "fragmentInvocations": 252335,
+              "pixels": 1209600,
+              "coveredPixels": 161695,
+              "overdrawRatio": 0.2086102843915344,
+              "overdrawOfCovered": 1.5605615510683695
+            },
+            "visibility": {
+              "enabled": true,
+              "tilesX": 180,
+              "tilesY": 105,
+              "paddedWidth": 1440,
+              "paddedHeight": 840,
+              "emptyTiles": 16251,
+              "partialTiles": 251,
+              "fullTiles": 2398,
+              "boundaryTiles": 0,
+              "nonEmptyTiles": 2649,
+              "coveredPixels": 161695,
+              "emptyPixels": 1047905
+            },
+            "hiz": {
+              "width": 1440,
+              "height": 840,
+              "mipCount": 12
+            }
+          },
+          "gpuIndirectBucketCounts": [
+            88,
+            12,
+            79,
+            990
+          ],
+          "phase1": {
+            "gpuOccluded": 0,
+            "cpuOccluded": 0,
+            "gpuTested": false
+          },
+          "phase2": {
+            "gpuOccluded": 0,
+            "cpuOccluded": 0,
+            "gpuRescued": 0,
+            "cpuRescued": 0
+          },
+          "hizMipCount": 12
+        }
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "screenshots": {
+        "canvas": null,
+        "hud": null
+      }
+    },
+    "VirtualMeshMetricsDemo": {
+      "url": "/src/renderer/VirtualMeshMetricsDemo.html",
+      "coldLoadWallMs": 1075,
+      "fallback": false,
+      "assetUrl": "/virtual-mesh/citadel_128.vgm",
+      "adapterInfo": "google / swiftshader /  / ",
+      "hasTimestampQuery": true,
+      "loadInfo": {
+        "loadStats": {
+          "assetUrl": "/virtual-mesh/citadel_128.vgm",
+          "assetBytes": 2470327,
+          "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+          "fetchMs": 9.600000001490116,
+          "parseMs": 2.899999998509884,
+          "decodeMs": 90.5,
+          "unpackMs": 25.100000001490116,
+          "baselineMs": 8,
+          "hashMs": 5.9000000059604645,
+          "sourceTriangles": 196608,
+          "sourceVertices": 98306,
+          "dagTriangles": 392182,
+          "pageSizeBytes": 16384,
+          "totalClusters": 3520,
+          "totalPages": 200,
+          "totalGroups": 405,
+          "maxLodLevel": 9,
+          "totalVertices": 275428,
+          "totalTriangles": 392182,
+          "totalIndexWords": 588684,
+          "totalDecodedBytes": 2751088,
+          "aabbMin": [
+            -3.590569496154785,
+            -2.0582077503204346,
+            -3.9354262351989746
+          ],
+          "aabbMax": [
+            3.7469513416290283,
+            5.6841721534729,
+            3.893076181411743
+          ],
+          "decodedAabbMin": [
+            -3.590569496154785,
+            -2.0501737844767183,
+            -3.927302903383343
+          ],
+          "decodedAabbMax": [
+            3.7393372443207946,
+            5.676138426047763,
+            3.8868644602066036
+          ],
+          "bucketBases": [
+            0,
+            264,
+            339,
+            1211
+          ],
+          "bucketCaps": [
+            264,
+            75,
+            872,
+            2309
+          ],
+          "baselineVertexCount": 129211,
+          "baselineTriangleCount": 196608
+        },
+        "uploadSubmitMs": 85.7,
+        "runtimeCreateMs": 159.9,
+        "initToFirstFrameMs": 331.7,
+        "pipelineTotalMs": 227.7,
+        "cacheHint": "full body transferred（network）",
+        "assetCache": {
+          "enabled": false,
+          "hit": false,
+          "cacheName": "feng3d-virtual-mesh-assets-1056",
+          "cacheReadMs": 0,
+          "putMs": 0,
+          "error": ""
+        },
+        "resourceTiming": {
+          "duration": 4.7,
+          "transferSize": 2470627,
+          "encodedBodySize": 2470327,
+          "decodedBodySize": 2470327,
+          "nextHopProtocol": "http/1.1",
+          "deliveryType": "",
+          "fetchStart": 394.1,
+          "responseEnd": 398.8
+        },
+        "navigation": {
+          "domContentLoadedMs": 377.4,
+          "loadEventMs": 377.5,
+          "transferSize": 5849
+        }
+      },
+      "gpuStats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        }
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 763,
+        "cpuSelected": 763,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 120,
+        "cpu": {
+          "bucketCounts": [
+            63,
+            10,
+            34,
+            656
+          ],
+          "selectedClusters": 763,
+          "visibleTriangles": 88727,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            583,
+            180,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            63,
+            10,
+            34,
+            656
+          ],
+          "selectedClusters": 763,
+          "selectedClustersSum": 763,
+          "visibleTriangles": 88727,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            583,
+            180,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            63,
+            0,
+            0,
+            0,
+            252,
+            10,
+            0,
+            512,
+            0,
+            336,
+            34,
+            0,
+            1024,
+            0,
+            384,
+            656,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.7832386363636363,
+          "occlusion": {
+            "phase1Occluded": 406,
+            "phase2Occluded": 406,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 406,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 0,
+            "pixels": 1209600,
+            "coveredPixels": 0,
+            "overdrawRatio": 0,
+            "overdrawOfCovered": 0
+          },
+          "visibility": null,
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "gpuIndirectBucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "occlusion": {
+          "pass": true,
+          "gpuSelected": 763,
+          "cpuSelected": 763,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "phase1OccludedMismatch": 0,
+          "phase2OccludedMismatch": 0,
+          "phase2RescuedMismatch": 0,
+          "missingSamples": [],
+          "extraSamples": [],
+          "cpu": {
+            "bucketCounts": [
+              63,
+              10,
+              34,
+              656
+            ],
+            "selectedClusters": 763,
+            "visibleTriangles": 88727,
+            "frustumCulled": 0,
+            "backfaceCulled": 160,
+            "parentGateCulled": 762,
+            "ownFinerCulled": 1429,
+            "lodHistogram": [
+              583,
+              180,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              63,
+              10,
+              34,
+              656
+            ],
+            "selectedClusters": 763,
+            "selectedClustersSum": 763,
+            "visibleTriangles": 88727,
+            "frustumCulled": 0,
+            "backfaceCulled": 160,
+            "parentGateCulled": 762,
+            "ownFinerCulled": 1429,
+            "lodHistogram": [
+              583,
+              180,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              63,
+              0,
+              0,
+              0,
+              252,
+              10,
+              0,
+              512,
+              0,
+              336,
+              34,
+              0,
+              1024,
+              0,
+              384,
+              656,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.7832386363636363,
+            "occlusion": {
+              "phase1Occluded": 406,
+              "phase2Occluded": 406,
+              "phase2Rescued": 0,
+              "hizApplied": true,
+              "occlusionCulled": 406,
+              "enabled": true
+            },
+            "overdraw": {
+              "fragmentInvocations": 0,
+              "pixels": 1209600,
+              "coveredPixels": 0,
+              "overdrawRatio": 0,
+              "overdrawOfCovered": 0
+            },
+            "visibility": null,
+            "hiz": {
+              "width": 1440,
+              "height": 840,
+              "mipCount": 12
+            }
+          },
+          "gpuIndirectBucketCounts": [
+            63,
+            10,
+            34,
+            656
+          ],
+          "phase1": {
+            "gpuOccluded": 406,
+            "cpuOccluded": 406,
+            "gpuTested": true
+          },
+          "phase2": {
+            "gpuOccluded": 406,
+            "cpuOccluded": 406,
+            "gpuRescued": 0,
+            "cpuRescued": 0
+          },
+          "hizMipCount": 12
+        }
+      },
+      "sampling": {
+        "view": "A",
+        "mode": "virtual",
+        "warmupFrames": 10,
+        "sampleFrames": 30,
+        "renderedDuringWarmup": 14,
+        "renderedDuringSample": 30,
+        "submitDelta": 30,
+        "summary": {
+          "rafMs": {
+            "p50": 43,
+            "p95": 50.5,
+            "mean": 42.397,
+            "min": 9.6,
+            "max": 57.7,
+            "count": 30,
+            "fpsP50": 23.26,
+            "fpsP95": 19.8
+          },
+          "cpuFrameMs": {
+            "p50": 2.1,
+            "p95": 6.7,
+            "mean": 3.103,
+            "min": 1.2,
+            "max": 9.1,
+            "count": 30
+          },
+          "renderCpuMs": {
+            "p50": 1.7,
+            "p95": 6.4,
+            "mean": 2.867,
+            "min": 1.2,
+            "max": 7,
+            "count": 30
+          },
+          "submitMs": {
+            "p50": 1.2,
+            "p95": 5.9,
+            "mean": 1.78,
+            "min": 1,
+            "max": 6.1,
+            "count": 30
+          },
+          "gpuMs": {
+            "p50": 12.179,
+            "p95": 13.76,
+            "mean": 12.469,
+            "min": 11.718,
+            "max": 13.76,
+            "count": 12,
+            "available": true,
+            "gpuFpsP50": 82.11,
+            "gpuFpsP95": 72.67,
+            "note": "GPU timestamp 仅覆盖本包 VirtualMeshShade RenderPass（不含 cull/finalize compute 与主 pass；与 VM 787 FPS 的 GPU 耗时口径同类但范围/硬件/场景不同，分列不混比）"
+          }
+        }
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "screenshots": {
+        "canvas": null,
+        "hud": null
+      },
+      "warmCache": {
+        "url": "/src/renderer/VirtualMeshMetricsDemo.html?assetCache=1",
+        "cacheFill": {
+          "wallMs": null,
+          "fetchMs": 8.8,
+          "assetCache": {
+            "enabled": true,
+            "hit": false,
+            "cacheName": "feng3d-virtual-mesh-assets-1056",
+            "cacheReadMs": 0,
+            "putMs": 9.6,
+            "error": ""
+          }
+        },
+        "warm": {
+          "wallMs": 1039,
+          "fetchMs": 2.7,
+          "assetCache": {
+            "enabled": true,
+            "hit": true,
+            "cacheName": "feng3d-virtual-mesh-assets-1056",
+            "cacheReadMs": 2.7,
+            "putMs": 0,
+            "error": ""
+          }
+        }
+      }
+    },
+    "VirtualMeshStreamingDemo": {
+      "url": "/src/renderer/VirtualMeshStreamingDemo.html",
+      "coldLoadWallMs": 1306,
+      "fallback": false,
+      "assetUrl": "../../virtual-mesh/citadel_128.vgc",
+      "adapterInfo": "google / swiftshader /  / ",
+      "loadElapsedMs": 68.39999999850988,
+      "firstConvergedMs": 744.8999999985099,
+      "rangeLogCount": 28,
+      "renderedFrames": 6,
+      "submitCount": 6,
+      "streaming": {
+        "active": true,
+        "fallback": {
+          "attempted": true,
+          "reason": null,
+          "fullBodyUsed": false,
+          "staticLoadMs": 0
+        },
+        "assetUrl": "../../virtual-mesh/citadel_128.vgc",
+        "assetKind": "vgc-streaming",
+        "budgetMB": 8,
+        "totalPages": 200,
+        "totalAssetBytes": 1265377,
+        "workerMode": "worker",
+        "workerCount": 4,
+        "bootstrapMs": 9.899999998509884,
+        "bootstrapBytes": 96828,
+        "bootstrapRangeRequests": 2,
+        "rangeRequestsTotal": 28,
+        "rangeBytesFetched": 707129,
+        "decodedPagesTotal": 104,
+        "feedbackRingSize": 2048,
+        "feedbackPassEnabled": true,
+        "feedbackReadbackMs": 435.3999999985099,
+        "feedbackReadbackCount": 3,
+        "unpackMsTotal": 44.90000003576279,
+        "unpackBytesTotal": 3397020,
+        "arenaUploadBytes": 4574808,
+        "clusterGeomUpdates": 81,
+        "evictionsGeomUpdates": 0,
+        "unpackMismatchCount": 0,
+        "firstFeedbackMs": 523.5,
+        "firstPageInstallMs": 552.7000000029802,
+        "firstConvergedMs": 744.8999999985099,
+        "startedAt": 404,
+        "elapsedMs": 937.7000000029802,
+        "pool": {
+          "budgetBytes": 8388608,
+          "slotBytes": 64528,
+          "capacitySlots": 129,
+          "residentSlots": 81,
+          "pinnedSlots": 1,
+          "freeSlots": 48,
+          "usedBytes": 5226768,
+          "peakResidentSlots": 81,
+          "installs": 81,
+          "uploads": 81,
+          "uploadBytes": 1177788,
+          "evictions": 0,
+          "evictionReasons": {
+            "lru": 0,
+            "budget": 0,
+            "manual": 0,
+            "reset": 0
+          },
+          "evictedBytes": 0,
+          "hits": 160,
+          "misses": 80,
+          "hitRate": 0.6666666666666666,
+          "touches": 241,
+          "touchEvents": 3,
+          "oversizeRejects": 0,
+          "budgetExhausted": 0
+        },
+        "controller": {
+          "frame": 6,
+          "pumpCalls": 3,
+          "feedbackReads": 3,
+          "feedbackReadErrors": 0,
+          "feedbackReadMs": 435.5,
+          "feedbackTouches": 240,
+          "feedbackEmptyReads": 0,
+          "gpuFeedbackFrames": 3,
+          "cpuFallbackDemandFrames": 0,
+          "cpuFallbackTouches": 0,
+          "feedbackRingBytes": 8192,
+          "slicesRequested": 26,
+          "slicesCompleted": 26,
+          "slicesFailed": 0,
+          "slicesCancelled": 0,
+          "sliceJobsAttempted": 26,
+          "pagesInstalled": 81,
+          "pagesRejectedBudget": 0,
+          "pagesEvicted": 0,
+          "decodedPagesTotal": 80,
+          "cacheFastInstalls": 0,
+          "decodeMsTotal": 329.2000000178814,
+          "roundTripMsTotal": 594.2999999821186,
+          "mainThreadDecodeMsTotal": 0,
+          "installMsTotal": 46.1000000089407,
+          "plannedRequests": 80,
+          "planEvictions": 0,
+          "deferredRequests": 0,
+          "inFlightPages": 0,
+          "lastDemandPages": 80,
+          "lastUnresolvedPages": 0,
+          "lastDemandSource": "gpu-feedback",
+          "converged": true,
+          "lastError": ""
+        },
+        "asset": {
+          "bootstrapMs": 9.899999998509884,
+          "bootstrapBytes": 96828,
+          "bootstrapRangeRequests": 2,
+          "range": {
+            "requests": 28,
+            "rangeRequests": 28,
+            "fullResponses": 0,
+            "retries": 0,
+            "failures": 0,
+            "bytesFetched": 707129,
+            "totalDurationMs": 195.00000002235174
+          },
+          "slices": {
+            "sliceRequests": 26,
+            "cacheHits": 0,
+            "cacheMisses": 26,
+            "inflightDedup": 0,
+            "rangeFetches": 26,
+            "fullFallbacks": 0,
+            "bytesFetched": 610301,
+            "failedFetches": 0,
+            "cacheBytes": 610301,
+            "cacheEntries": 26
+          },
+          "worker": {
+            "mode": "worker",
+            "fallbackReason": null,
+            "workerCount": 4,
+            "activeWorkers": 4,
+            "busyWorkers": 0,
+            "queuedJobs": 0,
+            "inFlightJobs": 0,
+            "totalJobs": 27,
+            "workerJobs": 27,
+            "mainThreadJobs": 0,
+            "cancelledJobs": 0,
+            "failedJobs": 0,
+            "workerErrors": 0,
+            "workerRestarts": 0,
+            "workerDecodeMs": 333.30000001192093,
+            "mainThreadDecodeMs": 0,
+            "roundTripMs": 598.6999999806285,
+            "averageWorkerDecodeMs": 12.34444444488596,
+            "averageRoundTripMs": 22.17407407335661,
+            "perWorkerJobs": [
+              9,
+              6,
+              7,
+              5
+            ]
+          },
+          "cache": {
+            "entries": 104,
+            "bytes": 1503180,
+            "maxBytes": 8388608,
+            "hits": 0,
+            "misses": 161,
+            "puts": 104,
+            "evictions": 0,
+            "evictedBytes": 0,
+            "oversizedSkips": 0
+          },
+          "integrity": {
+            "format": "VGC1",
+            "version": "1.0",
+            "headerCrc32": 18698790,
+            "metadataCodec": 1,
+            "pageRecordFormat": 1,
+            "pages": 200,
+            "slices": 50,
+            "pagesDecoded": 104,
+            "pagesCrcVerified": 104,
+            "slicesCrcVerified": 26
+          },
+          "decodedSliceRequests": 26,
+          "decodedPages": 104,
+          "cacheDecodedHits": 0,
+          "sliceGroupsRequested": 26,
+          "sliceDecodeMs": 333.30000001192093,
+          "sliceRoundTripMs": 598.6999999806285,
+          "mainThreadDecodeMs": 0,
+          "rangeRequestsTotal": 28,
+          "rangeBytesFetched": 707129
+        },
+        "integrity": {
+          "format": "VGC1",
+          "version": "1.0",
+          "headerCrc32": 18698790,
+          "metadataCodec": 1,
+          "pageRecordFormat": 1,
+          "pages": 200,
+          "slices": 50,
+          "pagesDecoded": 104,
+          "pagesCrcVerified": 104,
+          "slicesCrcVerified": 26
+        },
+        "memory": {
+          "budgetBytes": 8388608,
+          "slotBytes": 64528,
+          "capacitySlots": 129,
+          "payloadArenaBytes": 2129920,
+          "renderArenaBytes": 6258720,
+          "clusterMetadataBytes": 295680,
+          "feedbackRingBytes": 8196
+        }
+      },
+      "verify": {
+        "pass": true,
+        "gpuSelected": 768,
+        "cpuSelected": 768,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "conflictSamples": [],
+        "selectedGroupCount": 120,
+        "cpu": {
+          "bucketCounts": [
+            63,
+            10,
+            35,
+            660
+          ],
+          "selectedClusters": 768,
+          "visibleTriangles": 89346,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            585,
+            183,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            63,
+            10,
+            35,
+            660
+          ],
+          "selectedClusters": 768,
+          "selectedClustersSum": 768,
+          "visibleTriangles": 89346,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            585,
+            183,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            63,
+            0,
+            0,
+            0,
+            252,
+            10,
+            0,
+            512,
+            0,
+            336,
+            35,
+            0,
+            1024,
+            0,
+            384,
+            660,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.7818181818181819,
+          "occlusion": {
+            "phase1Occluded": 401,
+            "phase2Occluded": 401,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 401,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 0,
+            "pixels": 1209600,
+            "coveredPixels": 0,
+            "overdrawRatio": 0,
+            "overdrawOfCovered": 0
+          },
+          "visibility": null,
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "gpuIndirectBucketCounts": [
+          63,
+          10,
+          35,
+          660
+        ],
+        "occlusion": {
+          "pass": true,
+          "gpuSelected": 768,
+          "cpuSelected": 768,
+          "missing": 0,
+          "extra": 0,
+          "bucketCountMismatch": 0,
+          "parentChildConflicts": 0,
+          "phase1OccludedMismatch": 0,
+          "phase2OccludedMismatch": 0,
+          "phase2RescuedMismatch": 0,
+          "missingSamples": [],
+          "extraSamples": [],
+          "cpu": {
+            "bucketCounts": [
+              63,
+              10,
+              35,
+              660
+            ],
+            "selectedClusters": 768,
+            "visibleTriangles": 89346,
+            "frustumCulled": 0,
+            "backfaceCulled": 160,
+            "parentGateCulled": 762,
+            "ownFinerCulled": 1429,
+            "lodHistogram": [
+              585,
+              183,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "gpu": {
+            "bucketCounts": [
+              63,
+              10,
+              35,
+              660
+            ],
+            "selectedClusters": 768,
+            "selectedClustersSum": 768,
+            "visibleTriangles": 89346,
+            "frustumCulled": 0,
+            "backfaceCulled": 160,
+            "parentGateCulled": 762,
+            "ownFinerCulled": 1429,
+            "lodHistogram": [
+              585,
+              183,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "indirectArgs": [
+              144,
+              63,
+              0,
+              0,
+              0,
+              252,
+              10,
+              0,
+              512,
+              0,
+              336,
+              35,
+              0,
+              1024,
+              0,
+              384,
+              660,
+              0,
+              1536,
+              0
+            ],
+            "cullRate": 0.7818181818181819,
+            "occlusion": {
+              "phase1Occluded": 401,
+              "phase2Occluded": 401,
+              "phase2Rescued": 0,
+              "hizApplied": true,
+              "occlusionCulled": 401,
+              "enabled": true
+            },
+            "overdraw": {
+              "fragmentInvocations": 0,
+              "pixels": 1209600,
+              "coveredPixels": 0,
+              "overdrawRatio": 0,
+              "overdrawOfCovered": 0
+            },
+            "visibility": null,
+            "hiz": {
+              "width": 1440,
+              "height": 840,
+              "mipCount": 12
+            }
+          },
+          "gpuIndirectBucketCounts": [
+            63,
+            10,
+            35,
+            660
+          ],
+          "phase1": {
+            "gpuOccluded": 401,
+            "cpuOccluded": 401,
+            "gpuTested": true
+          },
+          "phase2": {
+            "gpuOccluded": 401,
+            "cpuOccluded": 401,
+            "gpuRescued": 0,
+            "cpuRescued": 0
+          },
+          "hizMipCount": 12
+        }
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "screenshots": {
+        "canvas": null,
+        "hud": null
+      }
+    }
+  },
+  "metrics": {
+    "VirtualMeshDemo.loadMs": 1417,
+    "VirtualMeshDemo.submitCount": 1,
+    "VirtualMeshMetricsDemo.loadMs": 1075,
+    "VirtualMeshMetricsDemo.pipelineTotalMs": 227.7,
+    "VirtualMeshMetricsDemo.coldFetchMs": 9.6,
+    "VirtualMeshMetricsDemo.initToFirstFrameMs": 331.7,
+    "VirtualMeshMetricsDemo.rafP50Ms": 43,
+    "VirtualMeshMetricsDemo.rafP95Ms": 50.5,
+    "VirtualMeshMetricsDemo.fpsP50": 23.3,
+    "VirtualMeshMetricsDemo.cpuFrameP50Ms": 2.1,
+    "VirtualMeshMetricsDemo.submitP50Ms": 1.2,
+    "VirtualMeshMetricsDemo.gpuP50Ms": 12.179,
+    "VirtualMeshMetricsDemo.gpuP95Ms": 13.76,
+    "VirtualMeshStreamingDemo.loadMs": 1306,
+    "VirtualMeshStreamingDemo.loadElapsedMs": 68.4,
+    "VirtualMeshStreamingDemo.firstConvergedMs": 744.9,
+    "VirtualMeshStreamingDemo.bootstrapMs": 9.9,
+    "VirtualMeshStreamingDemo.rangeRequestsTotal": 28,
+    "VirtualMeshStreamingDemo.rangeBytesFetched": 707129,
+    "VirtualMeshStreamingDemo.workerDecodeMs": 333.3,
+    "VirtualMeshStreamingDemo.sliceDecodeMs": 333.3,
+    "VirtualMeshStreamingDemo.decodedPages": 104,
+    "VirtualMeshStreamingDemo.workerJobs": 27,
+    "VirtualMeshMetricsDemo.cacheFillFetchMs": 8.8,
+    "VirtualMeshMetricsDemo.warmFetchMs": 2.7,
+    "VirtualMeshMetricsDemo.warmLoadMs": 1039
+  },
+  "checks": [
+    {
+      "name": "asset.citadel128.sha256",
+      "pass": true,
+      "detail": "sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 bytes=2470327"
+    },
+    {
+      "name": "demo.ready",
+      "pass": true,
+      "detail": "wall=1417ms"
+    },
+    {
+      "name": "demo.errors",
+      "pass": true,
+      "detail": "console=0 page=0 validation=0"
+    },
+    {
+      "name": "demo.verify",
+      "pass": true,
+      "detail": "gpu=1169 cpu=1169 conflicts=0"
+    },
+    {
+      "name": "demo.visible-triangles",
+      "pass": true,
+      "detail": "visibleTriangles=136493"
+    },
+    {
+      "name": "demo.screenshot-lit",
+      "pass": true,
+      "detail": "screenshots off"
+    },
+    {
+      "name": "metrics.ready",
+      "pass": true,
+      "detail": "wall=1075ms"
+    },
+    {
+      "name": "metrics.errors",
+      "pass": true,
+      "detail": "console=0 page=0 validation=0"
+    },
+    {
+      "name": "metrics.asset-source-triangles",
+      "pass": true,
+      "detail": "sourceTriangles=196608 clusters=3520 pages=200"
+    },
+    {
+      "name": "metrics.asset-clusters",
+      "pass": true,
+      "detail": "totalClusters=3520"
+    },
+    {
+      "name": "metrics.asset-pages",
+      "pass": true,
+      "detail": "totalPages=200"
+    },
+    {
+      "name": "metrics.verify",
+      "pass": true,
+      "detail": "gpu=763 cpu=763 missing=0 extra=0 conflicts=0"
+    },
+    {
+      "name": "metrics.gpu-visible-triangles",
+      "pass": true,
+      "detail": "visibleTriangles=88727"
+    },
+    {
+      "name": "metrics.sample-rendered",
+      "pass": true,
+      "detail": "rendered=30/30 submitDelta=30"
+    },
+    {
+      "name": "metrics.gpu-timestamp",
+      "pass": true,
+      "detail": "samples=12 p50=12.179"
+    },
+    {
+      "name": "metrics.screenshot-lit",
+      "pass": true,
+      "detail": "screenshots off"
+    },
+    {
+      "name": "streaming.ready",
+      "pass": true,
+      "detail": "wall=1306ms"
+    },
+    {
+      "name": "streaming.errors",
+      "pass": true,
+      "detail": "console=0 page=0 validation=0"
+    },
+    {
+      "name": "streaming.active-and-kind",
+      "pass": true,
+      "detail": "active=true kind=vgc-streaming fallback="
+    },
+    {
+      "name": "streaming.converged",
+      "pass": true,
+      "detail": "converged=true unresolved=0 source=gpu-feedback"
+    },
+    {
+      "name": "streaming.integrity-pages",
+      "pass": true,
+      "detail": "pages=200 decoded=104 crc=104 slicesCrc=26/50"
+    },
+    {
+      "name": "streaming.range-206",
+      "pass": true,
+      "detail": "requests=28 bytes=707129 fullResponses=0"
+    },
+    {
+      "name": "streaming.slice-no-full-fallback",
+      "pass": true,
+      "detail": "fullFallbacks=0 sliceRequests=26"
+    },
+    {
+      "name": "streaming.worker-mode",
+      "pass": true,
+      "detail": "workerMode=worker assetWorkerMode=worker workers=4"
+    },
+    {
+      "name": "streaming.unpack-mismatch",
+      "pass": true,
+      "detail": "unpackMismatchCount=0"
+    },
+    {
+      "name": "streaming.verify",
+      "pass": true,
+      "detail": "gpu=768 cpu=768 conflicts=0"
+    },
+    {
+      "name": "streaming.screenshot-lit",
+      "pass": true,
+      "detail": "screenshots off"
+    },
+    {
+      "name": "warmcache.put",
+      "pass": true,
+      "detail": "enabled=true putMs=9.6 error="
+    },
+    {
+      "name": "warmcache.hit",
+      "pass": true,
+      "detail": "hit=true cacheReadMs=2.7 warmFetchMs=2.7 fillFetchMs=8.8"
+    }
+  ],
+  "summary": {
+    "passed": 29,
+    "total": 29,
+    "result": "PASS",
+    "software": true,
+    "perfComparable": false
+  }
+}

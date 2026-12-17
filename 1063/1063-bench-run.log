@@ -1,0 +1,33 @@
+PASS asset.citadel128.sha256 :: sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 bytes=2470327
+PASS demo.ready :: wall=1673ms
+PASS demo.errors :: console=0 page=0 validation=0
+PASS demo.verify :: gpu=1169 cpu=1169 conflicts=0
+PASS demo.visible-triangles :: visibleTriangles=136493
+PASS demo.screenshot-lit :: lit=161703
+demo cold load: 1673 ms, visibleTriangles=136493, adapterInfo=nvidia / ampere /  / 
+PASS metrics.ready :: wall=1056ms
+PASS metrics.errors :: console=0 page=0 validation=0
+PASS metrics.asset-source-triangles :: sourceTriangles=196608 clusters=3520 pages=200
+PASS metrics.asset-clusters :: totalClusters=3520
+PASS metrics.asset-pages :: totalPages=200
+PASS metrics.verify :: gpu=763 cpu=763 missing=0 extra=0 conflicts=0
+PASS metrics.gpu-visible-triangles :: visibleTriangles=88727
+PASS metrics.sample-rendered :: rendered=120/120 submitDelta=120
+PASS metrics.gpu-timestamp :: samples=120 p50=0.036
+PASS metrics.screenshot-lit :: lit=161703
+metrics cold load: 1056 ms, pipeline=201.1 ms, rafP50=16.7 ms, gpuP50=0.036
+PASS streaming.ready :: wall=1053ms
+PASS streaming.errors :: console=0 page=0 validation=0
+PASS streaming.active-and-kind :: active=true kind=vgc-streaming fallback=
+PASS streaming.converged :: converged=true unresolved=0 source=gpu-feedback
+PASS streaming.integrity-pages :: pages=200 decoded=104 crc=104 slicesCrc=26/50
+PASS streaming.range-206 :: requests=28 bytes=707129 fullResponses=0
+PASS streaming.slice-no-full-fallback :: fullFallbacks=0 sliceRequests=26
+PASS streaming.worker-mode :: workerMode=worker assetWorkerMode=worker workers=4
+PASS streaming.unpack-mismatch :: unpackMismatchCount=0
+PASS streaming.verify :: gpu=778 cpu=778 conflicts=0
+PASS streaming.screenshot-lit :: lit=161703
+streaming cold load: 1053 ms, loadElapsed=73.60000000149012 ms, converged=true, rangeRequests=28, bytes=707129, decodedPages=104
+PASS warmcache.put :: enabled=true putMs=9 error=
+PASS warmcache.hit :: hit=true cacheReadMs=2.5 warmFetchMs=2.5 fillFetchMs=9.8
+warm cache: fillFetch=9.8 ms -> warmFetch=2.5 ms, hit=true, warmWall=976 ms

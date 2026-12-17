@@ -1,0 +1,191 @@
+{
+  "format": "feng3d-vm-asset-pipeline/1",
+  "issue": "#1063",
+  "meta": {
+    "script": "scripts/vm-asset-pipeline.mjs",
+    "startedAt": "2026-12-17T00:47:36.055Z",
+    "finishedAt": "2026-12-17T00:47:37.362Z",
+    "gitHead": null,
+    "command": "node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline-cached --builder tmp/vm-asset-pipeline/vgm-builder --res 32"
+  },
+  "builder": {
+    "path": "vgm-builder",
+    "externalPathProvided": true,
+    "cacheHit": true,
+    "compileMs": null,
+    "cxx": null,
+    "version": null
+  },
+  "timings": {
+    "compileMs": null,
+    "smallBuildMs": 378.6,
+    "smallPackMs": 117,
+    "smallVgcVerifyMs": 73.8,
+    "citadelPackMs": 273.9,
+    "citadelVgcVerifyMs": 114.9,
+    "totalMs": 1305.6
+  },
+  "artifacts": {
+    "smallVgm": {
+      "file": "assets/small_32.vgm",
+      "bytes": 159274,
+      "sha256": "910aba48c38121cd1b2cd74100262088546e359199802c6595e7b0e12ee4b476",
+      "deterministic": true,
+      "preset": "small",
+      "res": 32
+    },
+    "smallVgc": {
+      "file": "assets/small_32.vgc",
+      "bytes": 89878,
+      "sha256": "73f836d3fd62f669b4ccd1f5d20ff0691f76f4f71518654d02353f69ba9f2492",
+      "deterministic": true
+    },
+    "citadel128Vgc": {
+      "file": "assets/citadel_128.vgc",
+      "bytes": 1265377,
+      "sha256": "1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b"
+    }
+  },
+  "checks": [
+    {
+      "name": "small.deterministic",
+      "pass": true,
+      "detail": "sha256=910aba48c38121cd1b2cd74100262088546e359199802c6595e7b0e12ee4b476 bytes=159274 preset=small res=32"
+    },
+    {
+      "name": "small.verify-vgm",
+      "pass": true,
+      "detail": "RESULT=OK"
+    },
+    {
+      "name": "small.verify-vgm-invariants",
+      "pass": true,
+      "detail": "RESULT=OK"
+    },
+    {
+      "name": "small.vgc.deterministic",
+      "pass": true,
+      "detail": "sha256=73f836d3fd62f669b4ccd1f5d20ff0691f76f4f71518654d02353f69ba9f2492 bytes=89878"
+    },
+    {
+      "name": "small.verify-vgc-decode",
+      "pass": true,
+      "detail": "RESULT=OK"
+    },
+    {
+      "name": "citadel128.source-sha256",
+      "pass": true,
+      "detail": "sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 bytes=2470327"
+    },
+    {
+      "name": "citadel128.verify-vgm-invariants",
+      "pass": true,
+      "detail": "RESULT=OK"
+    },
+    {
+      "name": "citadel128.vgc.bytes",
+      "pass": true,
+      "detail": "bytes=1265377 expected=1265377"
+    },
+    {
+      "name": "citadel128.vgc.sha256",
+      "pass": true,
+      "detail": "sha256=1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b"
+    },
+    {
+      "name": "citadel128.verify-vgc-decode",
+      "pass": true,
+      "detail": "RESULT=OK"
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "total": 10,
+    "result": "PASS"
+  },
+  "commands": [
+    {
+      "label": "build-small-run1",
+      "command": "/mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline/vgm-builder --preset small --res 32 --out /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgm",
+      "elapsedMs": 187.5,
+      "status": 0
+    },
+    {
+      "label": "build-small-run2",
+      "command": "/mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline/vgm-builder --preset small --res 32 --out /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.run2.vgm",
+      "elapsedMs": 190.7,
+      "status": 0
+    },
+    {
+      "label": "verify-vgm-small",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/verify-vgm.mjs /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgm",
+      "elapsedMs": 49.6,
+      "status": 0
+    },
+    {
+      "label": "verify-vgm-invariants-small",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/verify-vgm-invariants.mjs /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgm",
+      "elapsedMs": 48,
+      "status": 0
+    },
+    {
+      "label": "pack-vgc1-small",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/pack-vgc1.mjs --vgm /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgm --out /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgc --id small_32 --pages-per-slice 4 --verify --manifest /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgc.manifest.json --stats /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgc.stats.json",
+      "elapsedMs": 116.6,
+      "status": 0
+    },
+    {
+      "label": "pack-vgc1-small-run2",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/pack-vgc1.mjs --vgm /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgm --out /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.run2.vgc --id small_32 --pages-per-slice 4",
+      "elapsedMs": 92.3,
+      "status": 0
+    },
+    {
+      "label": "verify-vgc-small-decode",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/verify-vgc.mjs /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgc --vgm /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/small_32.vgm --decode",
+      "elapsedMs": 73.7,
+      "status": 0
+    },
+    {
+      "label": "verify-vgm-invariants-citadel128",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/verify-vgm-invariants.mjs /mnt/d/orca/workspaces/feng3d/vm-1063-eng/packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm",
+      "elapsedMs": 80.8,
+      "status": 0
+    },
+    {
+      "label": "pack-vgc1-citadel128",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/pack-vgc1.mjs --vgm /mnt/d/orca/workspaces/feng3d/vm-1063-eng/packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm --out /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/citadel_128.vgc --id citadel_128 --pages-per-slice 4 --verify --manifest /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/citadel_128.vgc.manifest.json --stats /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/citadel_128.vgc.stats.json",
+      "elapsedMs": 273.8,
+      "status": 0
+    },
+    {
+      "label": "verify-vgc-citadel128-decode",
+      "command": "/opt/ci/node/bin/node /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tools/vgm-offline/verify-vgc.mjs /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline-cached/assets/citadel_128.vgc --vgm /mnt/d/orca/workspaces/feng3d/vm-1063-eng/packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm --decode",
+      "elapsedMs": 114.8,
+      "status": 0
+    }
+  ],
+  "log": [
+    "[builder] cache hit: /mnt/d/orca/workspaces/feng3d/vm-1063-eng/tmp/vm-asset-pipeline/vgm-builder",
+    "[build-small-run1] OK elapsed=187.5ms",
+    "[build-small-run2] OK elapsed=190.7ms",
+    "PASS small.deterministic :: sha256=910aba48c38121cd1b2cd74100262088546e359199802c6595e7b0e12ee4b476 bytes=159274 preset=small res=32",
+    "[verify-vgm-small] OK elapsed=49.6ms",
+    "PASS small.verify-vgm :: RESULT=OK",
+    "[verify-vgm-invariants-small] OK elapsed=48ms",
+    "PASS small.verify-vgm-invariants :: RESULT=OK",
+    "[pack-vgc1-small] OK elapsed=116.6ms",
+    "[pack-vgc1-small-run2] OK elapsed=92.3ms",
+    "PASS small.vgc.deterministic :: sha256=73f836d3fd62f669b4ccd1f5d20ff0691f76f4f71518654d02353f69ba9f2492 bytes=89878",
+    "[verify-vgc-small-decode] OK elapsed=73.7ms",
+    "PASS small.verify-vgc-decode :: RESULT=OK",
+    "PASS citadel128.source-sha256 :: sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 bytes=2470327",
+    "[verify-vgm-invariants-citadel128] OK elapsed=80.8ms",
+    "PASS citadel128.verify-vgm-invariants :: RESULT=OK",
+    "[pack-vgc1-citadel128] OK elapsed=273.8ms",
+    "PASS citadel128.vgc.bytes :: bytes=1265377 expected=1265377",
+    "PASS citadel128.vgc.sha256 :: sha256=1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b",
+    "[verify-vgc-citadel128-decode] OK elapsed=114.8ms",
+    "PASS citadel128.verify-vgc-decode :: RESULT=OK"
+  ]
+}

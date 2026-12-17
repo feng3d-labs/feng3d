@@ -1,0 +1,2641 @@
+{
+  "meta": {
+    "issue": "#1061 Phase A",
+    "asset": "/virtual-mesh/citadel_128.vgm",
+    "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=%2Fvirtual-mesh%2Fcitadel_128.vgm",
+    "viewport": [
+      1440,
+      840
+    ],
+    "browserVersion": "159.0.8154.60",
+    "chrome": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "node": "v22.24.0",
+    "startedAt": "2026-12-17T00:48:20.091Z",
+    "headless": true,
+    "adapter": "nvidia / ampere /  / ",
+    "adapterFeatures": [
+      "depth32float-stencil8",
+      "rg11b10ufloat-renderable",
+      "texture-formats-tier1",
+      "bgra8unorm-storage",
+      "chromium-experimental-multi-draw-indirect",
+      "texture-compression-bc",
+      "dual-source-blending",
+      "core-features-and-limits",
+      "chromium-experimental-sampling-resource-table",
+      "chromium-experimental-timestamp-query-inside-passes",
+      "float32-filterable",
+      "indirect-first-instance",
+      "float32-blendable",
+      "depth-clip-control",
+      "texture-compression-bc-sliced-3d",
+      "clip-distances",
+      "shader-f16",
+      "timestamp-query",
+      "texture-formats-tier2",
+      "primitive-index",
+      "texture-component-swizzle",
+      "subgroups"
+    ],
+    "deviceFeatures": [
+      "core-features-and-limits",
+      "bgra8unorm-storage",
+      "timestamp-query"
+    ],
+    "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912",
+    "canvas": {
+      "width": 1440,
+      "height": 840,
+      "clientWidth": 1440,
+      "clientHeight": 840,
+      "dpr": 1
+    },
+    "loadStats": {
+      "assetUrl": "/virtual-mesh/citadel_128.vgm",
+      "assetBytes": 2470327,
+      "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+      "fetchMs": 10.700000002980232,
+      "parseMs": 2.7999999970197678,
+      "decodeMs": 95.39999999850988,
+      "unpackMs": 25.299999997019768,
+      "baselineMs": 7.799999997019768,
+      "hashMs": 6,
+      "sourceTriangles": 196608,
+      "sourceVertices": 98306,
+      "dagTriangles": 392182,
+      "pageSizeBytes": 16384,
+      "totalClusters": 3520,
+      "totalPages": 200,
+      "totalGroups": 405,
+      "maxLodLevel": 9,
+      "totalVertices": 275428,
+      "totalTriangles": 392182,
+      "totalIndexWords": 588684,
+      "totalDecodedBytes": 2751088,
+      "aabbMin": [
+        -3.590569496154785,
+        -2.0582077503204346,
+        -3.9354262351989746
+      ],
+      "aabbMax": [
+        3.7469513416290283,
+        5.6841721534729,
+        3.893076181411743
+      ],
+      "decodedAabbMin": [
+        -3.590569496154785,
+        -2.0501737844767183,
+        -3.927302903383343
+      ],
+      "decodedAabbMax": [
+        3.7393372443207946,
+        5.676138426047763,
+        3.8868644602066036
+      ],
+      "bucketBases": [
+        0,
+        264,
+        339,
+        1211
+      ],
+      "bucketCaps": [
+        264,
+        75,
+        872,
+        2309
+      ],
+      "baselineVertexCount": 129211,
+      "baselineTriangleCount": 196608
+    },
+    "finishedAt": "2026-12-17T00:48:41.196Z",
+    "consoleWarnings": [
+      "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127",
+      "The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+    ]
+  },
+  "checks": [
+    {
+      "name": "页面就绪（虚拟几何运行时初始化成功、非回退）",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "初始 console/page/validation error 均为 0",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "[default] CPU 参考（两阶段遮挡）与 GPU 回读完全一致",
+      "pass": true,
+      "detail": "gpu=763 cpu=763 阶段一 406/406 补洞 0/0 最终剔除 406/406"
+    },
+    {
+      "name": "[default] 两阶段计数与父/子/视锥/背面剔除自洽",
+      "pass": true,
+      "detail": "phase1=406, rescued=0, final=406"
+    },
+    {
+      "name": "[default] Hi-Z 金字塔已构建（尺寸/级数）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "mipCount": 12
+      }
+    },
+    {
+      "name": "[default] Visibility Buffer / 8×8 tile 数据有效",
+      "pass": true,
+      "detail": "tiles 2649/18900, covered 161703"
+    },
+    {
+      "name": "[default] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致）",
+      "pass": true,
+      "detail": {
+        "maxDepth": 0.9967073798179626,
+        "levels": 12,
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "[near] CPU 参考（两阶段遮挡）与 GPU 回读完全一致",
+      "pass": true,
+      "detail": "gpu=49 cpu=49 阶段一 443/443 补洞 0/0 最终剔除 443/443"
+    },
+    {
+      "name": "[near] 两阶段计数与父/子/视锥/背面剔除自洽",
+      "pass": true,
+      "detail": "phase1=443, rescued=0, final=443"
+    },
+    {
+      "name": "[near] Hi-Z 金字塔已构建（尺寸/级数）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "mipCount": 12
+      }
+    },
+    {
+      "name": "[near] Visibility Buffer / 8×8 tile 数据有效",
+      "pass": true,
+      "detail": "tiles 18900/18900, covered 1209600"
+    },
+    {
+      "name": "[near] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致）",
+      "pass": true,
+      "detail": {
+        "maxDepth": 0.9722656011581421,
+        "levels": 12,
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "[mid] CPU 参考（两阶段遮挡）与 GPU 回读完全一致",
+      "pass": true,
+      "detail": "gpu=695 cpu=695 阶段一 670/670 补洞 0/0 最终剔除 670/670"
+    },
+    {
+      "name": "[mid] 两阶段计数与父/子/视锥/背面剔除自洽",
+      "pass": true,
+      "detail": "phase1=670, rescued=0, final=670"
+    },
+    {
+      "name": "[mid] Hi-Z 金字塔已构建（尺寸/级数）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "mipCount": 12
+      }
+    },
+    {
+      "name": "[mid] Visibility Buffer / 8×8 tile 数据有效",
+      "pass": true,
+      "detail": "tiles 7649/18900, covered 475633"
+    },
+    {
+      "name": "[mid] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致）",
+      "pass": true,
+      "detail": {
+        "maxDepth": 0.9945387244224548,
+        "levels": 12,
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "[far] CPU 参考（两阶段遮挡）与 GPU 回读完全一致",
+      "pass": true,
+      "detail": "gpu=754 cpu=754 阶段一 236/236 补洞 0/0 最终剔除 236/236"
+    },
+    {
+      "name": "[far] 两阶段计数与父/子/视锥/背面剔除自洽",
+      "pass": true,
+      "detail": "phase1=236, rescued=0, final=236"
+    },
+    {
+      "name": "[far] Hi-Z 金字塔已构建（尺寸/级数）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "mipCount": 12
+      }
+    },
+    {
+      "name": "[far] Visibility Buffer / 8×8 tile 数据有效",
+      "pass": true,
+      "detail": "tiles 490/18900, covered 28232"
+    },
+    {
+      "name": "[far] Hi-Z 金字塔单调性（父级 ≥ 子级，prev/cur 一致）",
+      "pass": true,
+      "detail": {
+        "maxDepth": 0.9985617995262146,
+        "levels": 12,
+        "width": 1440,
+        "height": 840
+      }
+    },
+    {
+      "name": "遮挡剔除预热后阶段一实际应用（hizApplied=true）",
+      "pass": true,
+      "detail": [
+        [
+          "default",
+          true
+        ],
+        [
+          "near",
+          true
+        ],
+        [
+          "mid",
+          true
+        ],
+        [
+          "far",
+          true
+        ]
+      ]
+    },
+    {
+      "name": "关闭遮挡剔除后行为与基线一致（CPU 参考基线校验通过、无 occlusion 载荷）",
+      "pass": true,
+      "detail": "gpu=1365, cpu=1365"
+    },
+    {
+      "name": "遮挡剔除开启/关闭：visibility buffer 逐像素一致（漏画=0、过绘差异=0）",
+      "pass": true,
+      "detail": {
+        "visDiff": 0,
+        "onCovered": 475633,
+        "offCovered": 475633
+      }
+    },
+    {
+      "name": "遮挡剔除开启/关闭：画布截图逐像素一致（画质无差异）",
+      "pass": true,
+      "detail": {
+        "pixels": 1209600,
+        "diffPixels": 0,
+        "diffRatio": 0,
+        "strongDiffPixels": 0,
+        "strongDiffRatio": 0,
+        "maxDiff": 0,
+        "meanAbsDiff": 0
+      }
+    },
+    {
+      "name": "遮挡剔除开启：最终选中簇数减少 = 最终遮挡剔除簇数（无多剔除/漏选）",
+      "pass": true,
+      "detail": "on=695, off=1365, culled=670"
+    },
+    {
+      "name": "VisBuffer/tile 分类/延迟解析校验通过（分类逐字一致 + 解析逐像素容差内 + 清零像素全 0）",
+      "pass": true,
+      "detail": {
+        "cls": true,
+        "twm": 0,
+        "compared": 475633,
+        "mismatch": 0,
+        "zeroMismatch": 0,
+        "maxAbsDiff": 0.00189971923828125
+      }
+    },
+    {
+      "name": "Visibility Buffer tile 统计：存在空 tile / 部分 / 全覆盖且 covered + empty = 像素总数",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "tilesX": 180,
+        "tilesY": 105,
+        "paddedWidth": 1440,
+        "paddedHeight": 840,
+        "emptyTiles": 11251,
+        "partialTiles": 436,
+        "fullTiles": 7213,
+        "boundaryTiles": 0,
+        "nonEmptyTiles": 7649,
+        "coveredPixels": 475633,
+        "emptyPixels": 733967
+      }
+    },
+    {
+      "name": "Overdraw 统计：vis pass 片元调用数 ≥ covered 像素（overdrawOfCovered ≥ 1）",
+      "pass": true,
+      "detail": {
+        "fragmentInvocations": 676507,
+        "pixels": 1209600,
+        "coveredPixels": 475633,
+        "overdrawRatio": 0.5592815806878307,
+        "overdrawOfCovered": 1.422329821522056
+      }
+    },
+    {
+      "name": "边界 tile（1430×830 非 8 倍数）：padded 1432×832、boundaryTiles>0 且空/边界像素清零",
+      "pass": true,
+      "detail": {
+        "visibility": {
+          "enabled": true,
+          "tilesX": 179,
+          "tilesY": 104,
+          "paddedWidth": 1432,
+          "paddedHeight": 832,
+          "emptyTiles": 11152,
+          "partialTiles": 412,
+          "fullTiles": 7052,
+          "boundaryTiles": 282,
+          "nonEmptyTiles": 7464,
+          "coveredPixels": 464388,
+          "emptyPixels": 722512
+        },
+        "verify": {
+          "pass": true,
+          "zeroMismatchPixels": 0,
+          "mismatchPixels": 0,
+          "classificationMatch": true
+        }
+      }
+    },
+    {
+      "name": "视口尺寸变化后 Hi-Z 与两阶段遮挡仍与 CPU 参考一致",
+      "pass": true,
+      "detail": "gpu=712, cpu=712"
+    },
+    {
+      "name": "小物体尺度 0.1×：两阶段遮挡 CPU 参考一致",
+      "pass": true,
+      "detail": "gpu=763, cpu=763"
+    },
+    {
+      "name": "小物体尺度 1×：两阶段遮挡 CPU 参考一致",
+      "pass": true,
+      "detail": "gpu=764, cpu=764"
+    },
+    {
+      "name": "小物体尺度 10×：两阶段遮挡 CPU 参考一致",
+      "pass": true,
+      "detail": "gpu=764, cpu=764"
+    },
+    {
+      "name": "小物体尺度 0.1×/1×/10×：选中簇/绘制三角形/4 桶一致（阈值边界 f32 舍入容忍 ≤2 簇/≤1%）",
+      "pass": true,
+      "detail": [
+        {
+          "scale": 0.1,
+          "sel": 763,
+          "tri": 88727,
+          "buckets": [
+            63,
+            10,
+            34,
+            656
+          ]
+        },
+        {
+          "scale": 1,
+          "sel": 764,
+          "tri": 88855,
+          "buckets": [
+            63,
+            10,
+            34,
+            657
+          ]
+        },
+        {
+          "scale": 10,
+          "sel": 764,
+          "tri": 88855,
+          "buckets": [
+            63,
+            10,
+            34,
+            657
+          ]
+        }
+      ]
+    },
+    {
+      "name": "小物体尺度 1× 与 10×：选中簇/绘制三角形/4 桶完全一致（归一化投影严格尺度不变）",
+      "pass": true,
+      "detail": [
+        {
+          "scale": 1,
+          "sel": 764,
+          "buckets": [
+            63,
+            10,
+            34,
+            657
+          ]
+        },
+        {
+          "scale": 10,
+          "sel": 764,
+          "buckets": [
+            63,
+            10,
+            34,
+            657
+          ]
+        }
+      ]
+    },
+    {
+      "name": "调试模式 shaded 渲染有效（画布非背景像素 > 1%）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 156104,
+        "brightRatio": 0.1291,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 18.38
+      }
+    },
+    {
+      "name": "调试模式 hiz 渲染有效（画布非背景像素 > 1%）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161703,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 1209600,
+        "nonBgRatio": 1,
+        "mean": 39.61
+      }
+    },
+    {
+      "name": "调试模式 visbuffer 渲染有效（画布非背景像素 > 1%）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161703,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 30.44
+      }
+    },
+    {
+      "name": "调试模式 tiles 渲染有效（画布非背景像素 > 1%）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 169536,
+        "brightRatio": 0.1402,
+        "nonBgPixels": 169536,
+        "nonBgRatio": 0.1402,
+        "mean": 21.96
+      }
+    },
+    {
+      "name": "遮挡剔除调试帧：视角跳变触发阶段一剔除 + 二次补洞回选（rescue>0）",
+      "pass": true,
+      "detail": {
+        "phase1Occluded": 848,
+        "phase2Occluded": 64,
+        "phase2Rescued": 784,
+        "hizApplied": true,
+        "occlusionCulled": 64,
+        "enabled": true
+      }
+    },
+    {
+      "name": "遮挡剔除调试视图渲染有效（画布非背景像素 > 1%）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 28232,
+        "brightRatio": 0.0233,
+        "nonBgPixels": 28232,
+        "nonBgRatio": 0.0233,
+        "mean": 12.33
+      }
+    },
+    {
+      "name": "虚拟几何着色与静态网格基线同视角画布均有效（非背景像素 > 1%）",
+      "pass": true,
+      "detail": {
+        "virtual": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 156104,
+          "brightRatio": 0.1291,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 18.38
+        },
+        "static": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 156831,
+          "brightRatio": 0.1297,
+          "nonBgPixels": 161709,
+          "nonBgRatio": 0.1337,
+          "mean": 18.24
+        }
+      }
+    },
+    {
+      "name": "虚拟几何 vs 静态网格基线画质差异已归档（强差异像素 < 5%、平均绝对差 < 2/255）",
+      "pass": true,
+      "detail": {
+        "pixels": 1209600,
+        "diffPixels": 111919,
+        "diffRatio": 0.0925,
+        "strongDiffPixels": 3818,
+        "strongDiffRatio": 0.0032,
+        "maxDiff": 72,
+        "meanAbsDiff": 0.305643
+      }
+    },
+    {
+      "name": "移动端/Android 兼容评估：无 fail 项、记录 warn 结论（bgra8unorm-storage/Android VM#7/管线旁路）",
+      "pass": true,
+      "detail": {
+        "pass": 7,
+        "warn": 2,
+        "fail": 0
+      }
+    },
+    {
+      "name": "静止 60 rAF：submitCount/version 不变（按需提交保持）",
+      "pass": true,
+      "detail": {
+        "frames": 60,
+        "submitBefore": 47,
+        "submitAfter": 47,
+        "versionBefore": 7129,
+        "versionAfter": 7129,
+        "skippedBefore": 885,
+        "skippedAfter": 945,
+        "pass": true
+      }
+    },
+    {
+      "name": "回退：?no-webgpu=1 明确提示且无 console/page error",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "回退：缺资产回退到现有网格渲染路径（0 console/page error）",
+      "pass": true,
+      "detail": {
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 224095,
+          "brightRatio": 0.1853,
+          "nonBgPixels": 1072608,
+          "nonBgRatio": 0.8867,
+          "mean": 36.72
+        },
+        "errors": []
+      }
+    },
+    {
+      "name": "全程 0 console error / 0 page error / 0 WebGPU validation error",
+      "pass": true,
+      "detail": {
+        "console": [],
+        "page": [],
+        "validation": [],
+        "playwrightConsoleErrors": [],
+        "playwrightPageErrors": []
+      }
+    }
+  ],
+  "data": {
+    "verify-default": {
+      "pass": true,
+      "gpuSelected": 763,
+      "cpuSelected": 763,
+      "missing": 0,
+      "extra": 0,
+      "bucketCountMismatch": 0,
+      "parentChildConflicts": 0,
+      "conflictSamples": [],
+      "selectedGroupCount": 120,
+      "cpu": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "gpu": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 233530,
+          "pixels": 1209600,
+          "coveredPixels": 161703,
+          "overdrawRatio": 0.19306382275132275,
+          "overdrawOfCovered": 1.444190893180708
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 16251,
+          "partialTiles": 250,
+          "fullTiles": 2399,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 2649,
+          "coveredPixels": 161703,
+          "emptyPixels": 1047897
+        },
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        }
+      },
+      "gpuIndirectBucketCounts": [
+        63,
+        10,
+        34,
+        656
+      ],
+      "occlusion": {
+        "pass": true,
+        "gpuSelected": 763,
+        "cpuSelected": 763,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "phase1OccludedMismatch": 0,
+        "phase2OccludedMismatch": 0,
+        "phase2RescuedMismatch": 0,
+        "missingSamples": [],
+        "extraSamples": [],
+        "cpu": {
+          "bucketCounts": [
+            63,
+            10,
+            34,
+            656
+          ],
+          "selectedClusters": 763,
+          "visibleTriangles": 88727,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            583,
+            180,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            63,
+            10,
+            34,
+            656
+          ],
+          "selectedClusters": 763,
+          "selectedClustersSum": 763,
+          "visibleTriangles": 88727,
+          "frustumCulled": 0,
+          "backfaceCulled": 160,
+          "parentGateCulled": 762,
+          "ownFinerCulled": 1429,
+          "lodHistogram": [
+            583,
+            180,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            63,
+            0,
+            0,
+            0,
+            252,
+            10,
+            0,
+            512,
+            0,
+            336,
+            34,
+            0,
+            1024,
+            0,
+            384,
+            656,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.7832386363636363,
+          "occlusion": {
+            "phase1Occluded": 406,
+            "phase2Occluded": 406,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 406,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 233530,
+            "pixels": 1209600,
+            "coveredPixels": 161703,
+            "overdrawRatio": 0.19306382275132275,
+            "overdrawOfCovered": 1.444190893180708
+          },
+          "visibility": {
+            "enabled": true,
+            "tilesX": 180,
+            "tilesY": 105,
+            "paddedWidth": 1440,
+            "paddedHeight": 840,
+            "emptyTiles": 16251,
+            "partialTiles": 250,
+            "fullTiles": 2399,
+            "boundaryTiles": 0,
+            "nonEmptyTiles": 2649,
+            "coveredPixels": 161703,
+            "emptyPixels": 1047897
+          },
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "gpuIndirectBucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "phase1": {
+          "gpuOccluded": 406,
+          "cpuOccluded": 406,
+          "gpuTested": true
+        },
+        "phase2": {
+          "gpuOccluded": 406,
+          "cpuOccluded": 406,
+          "gpuRescued": 0,
+          "cpuRescued": 0
+        },
+        "hizMipCount": 12
+      }
+    },
+    "verify-near": {
+      "pass": true,
+      "gpuSelected": 49,
+      "cpuSelected": 49,
+      "missing": 0,
+      "extra": 0,
+      "bucketCountMismatch": 0,
+      "parentChildConflicts": 0,
+      "conflictSamples": [],
+      "selectedGroupCount": 15,
+      "cpu": {
+        "bucketCounts": [
+          4,
+          0,
+          1,
+          44
+        ],
+        "selectedClusters": 49,
+        "visibleTriangles": 5760,
+        "frustumCulled": 865,
+        "backfaceCulled": 303,
+        "parentGateCulled": 0,
+        "ownFinerCulled": 1860,
+        "lodHistogram": [
+          49,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "gpu": {
+        "bucketCounts": [
+          4,
+          0,
+          1,
+          44
+        ],
+        "selectedClusters": 49,
+        "selectedClustersSum": 49,
+        "visibleTriangles": 5760,
+        "frustumCulled": 865,
+        "backfaceCulled": 303,
+        "parentGateCulled": 0,
+        "ownFinerCulled": 1860,
+        "lodHistogram": [
+          49,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          4,
+          0,
+          0,
+          0,
+          252,
+          0,
+          0,
+          512,
+          0,
+          336,
+          1,
+          0,
+          1024,
+          0,
+          384,
+          44,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.9860795454545455,
+        "occlusion": {
+          "phase1Occluded": 443,
+          "phase2Occluded": 443,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 443,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 1385619,
+          "pixels": 1209600,
+          "coveredPixels": 1209600,
+          "overdrawRatio": 1.1455183531746032,
+          "overdrawOfCovered": 1.1455183531746032
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 0,
+          "partialTiles": 0,
+          "fullTiles": 18900,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 18900,
+          "coveredPixels": 1209600,
+          "emptyPixels": 0
+        },
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        }
+      },
+      "gpuIndirectBucketCounts": [
+        4,
+        0,
+        1,
+        44
+      ],
+      "occlusion": {
+        "pass": true,
+        "gpuSelected": 49,
+        "cpuSelected": 49,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "phase1OccludedMismatch": 0,
+        "phase2OccludedMismatch": 0,
+        "phase2RescuedMismatch": 0,
+        "missingSamples": [],
+        "extraSamples": [],
+        "cpu": {
+          "bucketCounts": [
+            4,
+            0,
+            1,
+            44
+          ],
+          "selectedClusters": 49,
+          "visibleTriangles": 5760,
+          "frustumCulled": 865,
+          "backfaceCulled": 303,
+          "parentGateCulled": 0,
+          "ownFinerCulled": 1860,
+          "lodHistogram": [
+            49,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            4,
+            0,
+            1,
+            44
+          ],
+          "selectedClusters": 49,
+          "selectedClustersSum": 49,
+          "visibleTriangles": 5760,
+          "frustumCulled": 865,
+          "backfaceCulled": 303,
+          "parentGateCulled": 0,
+          "ownFinerCulled": 1860,
+          "lodHistogram": [
+            49,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            4,
+            0,
+            0,
+            0,
+            252,
+            0,
+            0,
+            512,
+            0,
+            336,
+            1,
+            0,
+            1024,
+            0,
+            384,
+            44,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.9860795454545455,
+          "occlusion": {
+            "phase1Occluded": 443,
+            "phase2Occluded": 443,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 443,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 1385619,
+            "pixels": 1209600,
+            "coveredPixels": 1209600,
+            "overdrawRatio": 1.1455183531746032,
+            "overdrawOfCovered": 1.1455183531746032
+          },
+          "visibility": {
+            "enabled": true,
+            "tilesX": 180,
+            "tilesY": 105,
+            "paddedWidth": 1440,
+            "paddedHeight": 840,
+            "emptyTiles": 0,
+            "partialTiles": 0,
+            "fullTiles": 18900,
+            "boundaryTiles": 0,
+            "nonEmptyTiles": 18900,
+            "coveredPixels": 1209600,
+            "emptyPixels": 0
+          },
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "gpuIndirectBucketCounts": [
+          4,
+          0,
+          1,
+          44
+        ],
+        "phase1": {
+          "gpuOccluded": 443,
+          "cpuOccluded": 443,
+          "gpuTested": true
+        },
+        "phase2": {
+          "gpuOccluded": 443,
+          "cpuOccluded": 443,
+          "gpuRescued": 0,
+          "cpuRescued": 0
+        },
+        "hizMipCount": 12
+      }
+    },
+    "verify-mid": {
+      "pass": true,
+      "gpuSelected": 695,
+      "cpuSelected": 695,
+      "missing": 0,
+      "extra": 0,
+      "bucketCountMismatch": 0,
+      "parentChildConflicts": 0,
+      "conflictSamples": [],
+      "selectedGroupCount": 111,
+      "cpu": {
+        "bucketCounts": [
+          58,
+          6,
+          2,
+          629
+        ],
+        "selectedClusters": 695,
+        "visibleTriangles": 81839,
+        "frustumCulled": 0,
+        "backfaceCulled": 258,
+        "parentGateCulled": 80,
+        "ownFinerCulled": 1817,
+        "lodHistogram": [
+          695,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "gpu": {
+        "bucketCounts": [
+          58,
+          6,
+          2,
+          629
+        ],
+        "selectedClusters": 695,
+        "selectedClustersSum": 695,
+        "visibleTriangles": 81839,
+        "frustumCulled": 0,
+        "backfaceCulled": 258,
+        "parentGateCulled": 80,
+        "ownFinerCulled": 1817,
+        "lodHistogram": [
+          695,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          58,
+          0,
+          0,
+          0,
+          252,
+          6,
+          0,
+          512,
+          0,
+          336,
+          2,
+          0,
+          1024,
+          0,
+          384,
+          629,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.8025568181818181,
+        "occlusion": {
+          "phase1Occluded": 670,
+          "phase2Occluded": 670,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 670,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 676507,
+          "pixels": 1209600,
+          "coveredPixels": 475633,
+          "overdrawRatio": 0.5592815806878307,
+          "overdrawOfCovered": 1.422329821522056
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 11251,
+          "partialTiles": 436,
+          "fullTiles": 7213,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 7649,
+          "coveredPixels": 475633,
+          "emptyPixels": 733967
+        },
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        }
+      },
+      "gpuIndirectBucketCounts": [
+        58,
+        6,
+        2,
+        629
+      ],
+      "occlusion": {
+        "pass": true,
+        "gpuSelected": 695,
+        "cpuSelected": 695,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "phase1OccludedMismatch": 0,
+        "phase2OccludedMismatch": 0,
+        "phase2RescuedMismatch": 0,
+        "missingSamples": [],
+        "extraSamples": [],
+        "cpu": {
+          "bucketCounts": [
+            58,
+            6,
+            2,
+            629
+          ],
+          "selectedClusters": 695,
+          "visibleTriangles": 81839,
+          "frustumCulled": 0,
+          "backfaceCulled": 258,
+          "parentGateCulled": 80,
+          "ownFinerCulled": 1817,
+          "lodHistogram": [
+            695,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            58,
+            6,
+            2,
+            629
+          ],
+          "selectedClusters": 695,
+          "selectedClustersSum": 695,
+          "visibleTriangles": 81839,
+          "frustumCulled": 0,
+          "backfaceCulled": 258,
+          "parentGateCulled": 80,
+          "ownFinerCulled": 1817,
+          "lodHistogram": [
+            695,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            58,
+            0,
+            0,
+            0,
+            252,
+            6,
+            0,
+            512,
+            0,
+            336,
+            2,
+            0,
+            1024,
+            0,
+            384,
+            629,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.8025568181818181,
+          "occlusion": {
+            "phase1Occluded": 670,
+            "phase2Occluded": 670,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 670,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 676507,
+            "pixels": 1209600,
+            "coveredPixels": 475633,
+            "overdrawRatio": 0.5592815806878307,
+            "overdrawOfCovered": 1.422329821522056
+          },
+          "visibility": {
+            "enabled": true,
+            "tilesX": 180,
+            "tilesY": 105,
+            "paddedWidth": 1440,
+            "paddedHeight": 840,
+            "emptyTiles": 11251,
+            "partialTiles": 436,
+            "fullTiles": 7213,
+            "boundaryTiles": 0,
+            "nonEmptyTiles": 7649,
+            "coveredPixels": 475633,
+            "emptyPixels": 733967
+          },
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "gpuIndirectBucketCounts": [
+          58,
+          6,
+          2,
+          629
+        ],
+        "phase1": {
+          "gpuOccluded": 670,
+          "cpuOccluded": 670,
+          "gpuTested": true
+        },
+        "phase2": {
+          "gpuOccluded": 670,
+          "cpuOccluded": 670,
+          "gpuRescued": 0,
+          "cpuRescued": 0
+        },
+        "hizMipCount": 12
+      }
+    },
+    "verify-far": {
+      "pass": true,
+      "gpuSelected": 754,
+      "cpuSelected": 754,
+      "missing": 0,
+      "extra": 0,
+      "bucketCountMismatch": 0,
+      "parentChildConflicts": 0,
+      "conflictSamples": [],
+      "selectedGroupCount": 119,
+      "cpu": {
+        "bucketCounts": [
+          75,
+          10,
+          87,
+          582
+        ],
+        "selectedClusters": 754,
+        "visibleTriangles": 84734,
+        "frustumCulled": 0,
+        "backfaceCulled": 81,
+        "parentGateCulled": 1326,
+        "ownFinerCulled": 1123,
+        "lodHistogram": [
+          451,
+          261,
+          42,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "gpu": {
+        "bucketCounts": [
+          75,
+          10,
+          87,
+          582
+        ],
+        "selectedClusters": 754,
+        "selectedClustersSum": 754,
+        "visibleTriangles": 84734,
+        "frustumCulled": 0,
+        "backfaceCulled": 81,
+        "parentGateCulled": 1326,
+        "ownFinerCulled": 1123,
+        "lodHistogram": [
+          451,
+          261,
+          42,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          75,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          87,
+          0,
+          1024,
+          0,
+          384,
+          582,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7857954545454545,
+        "occlusion": {
+          "phase1Occluded": 236,
+          "phase2Occluded": 236,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 236,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 40583,
+          "pixels": 1209600,
+          "coveredPixels": 28232,
+          "overdrawRatio": 0.033550760582010584,
+          "overdrawOfCovered": 1.4374822896004533
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 18410,
+          "partialTiles": 101,
+          "fullTiles": 389,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 490,
+          "coveredPixels": 28232,
+          "emptyPixels": 1181368
+        },
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        }
+      },
+      "gpuIndirectBucketCounts": [
+        75,
+        10,
+        87,
+        582
+      ],
+      "occlusion": {
+        "pass": true,
+        "gpuSelected": 754,
+        "cpuSelected": 754,
+        "missing": 0,
+        "extra": 0,
+        "bucketCountMismatch": 0,
+        "parentChildConflicts": 0,
+        "phase1OccludedMismatch": 0,
+        "phase2OccludedMismatch": 0,
+        "phase2RescuedMismatch": 0,
+        "missingSamples": [],
+        "extraSamples": [],
+        "cpu": {
+          "bucketCounts": [
+            75,
+            10,
+            87,
+            582
+          ],
+          "selectedClusters": 754,
+          "visibleTriangles": 84734,
+          "frustumCulled": 0,
+          "backfaceCulled": 81,
+          "parentGateCulled": 1326,
+          "ownFinerCulled": 1123,
+          "lodHistogram": [
+            451,
+            261,
+            42,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "gpu": {
+          "bucketCounts": [
+            75,
+            10,
+            87,
+            582
+          ],
+          "selectedClusters": 754,
+          "selectedClustersSum": 754,
+          "visibleTriangles": 84734,
+          "frustumCulled": 0,
+          "backfaceCulled": 81,
+          "parentGateCulled": 1326,
+          "ownFinerCulled": 1123,
+          "lodHistogram": [
+            451,
+            261,
+            42,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            75,
+            0,
+            0,
+            0,
+            252,
+            10,
+            0,
+            512,
+            0,
+            336,
+            87,
+            0,
+            1024,
+            0,
+            384,
+            582,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.7857954545454545,
+          "occlusion": {
+            "phase1Occluded": 236,
+            "phase2Occluded": 236,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 236,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 40583,
+            "pixels": 1209600,
+            "coveredPixels": 28232,
+            "overdrawRatio": 0.033550760582010584,
+            "overdrawOfCovered": 1.4374822896004533
+          },
+          "visibility": {
+            "enabled": true,
+            "tilesX": 180,
+            "tilesY": 105,
+            "paddedWidth": 1440,
+            "paddedHeight": 840,
+            "emptyTiles": 18410,
+            "partialTiles": 101,
+            "fullTiles": 389,
+            "boundaryTiles": 0,
+            "nonEmptyTiles": 490,
+            "coveredPixels": 28232,
+            "emptyPixels": 1181368
+          },
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "gpuIndirectBucketCounts": [
+          75,
+          10,
+          87,
+          582
+        ],
+        "phase1": {
+          "gpuOccluded": 236,
+          "cpuOccluded": 236,
+          "gpuTested": true
+        },
+        "phase2": {
+          "gpuOccluded": 236,
+          "cpuOccluded": 236,
+          "gpuRescued": 0,
+          "cpuRescued": 0
+        },
+        "hizMipCount": 12
+      }
+    },
+    "poses": [
+      {
+        "pose": "default",
+        "selectedClusters": 763,
+        "visibleTriangles": 88727,
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "cullRate": 0.7832386363636363,
+        "phase1Occluded": 406,
+        "phase2Rescued": 0,
+        "occlusionCulled": 406,
+        "hizApplied": true,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 16251,
+          "partialTiles": 250,
+          "fullTiles": 2399,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 2649,
+          "coveredPixels": 161703,
+          "emptyPixels": 1047897
+        },
+        "overdraw": {
+          "fragmentInvocations": 233530,
+          "pixels": 1209600,
+          "coveredPixels": 161703,
+          "overdrawRatio": 0.19306382275132275,
+          "overdrawOfCovered": 1.444190893180708
+        },
+        "cpuVerifyPass": true
+      },
+      {
+        "pose": "near",
+        "selectedClusters": 49,
+        "visibleTriangles": 5760,
+        "bucketCounts": [
+          4,
+          0,
+          1,
+          44
+        ],
+        "cullRate": 0.9860795454545455,
+        "phase1Occluded": 443,
+        "phase2Rescued": 0,
+        "occlusionCulled": 443,
+        "hizApplied": true,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 0,
+          "partialTiles": 0,
+          "fullTiles": 18900,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 18900,
+          "coveredPixels": 1209600,
+          "emptyPixels": 0
+        },
+        "overdraw": {
+          "fragmentInvocations": 1385619,
+          "pixels": 1209600,
+          "coveredPixels": 1209600,
+          "overdrawRatio": 1.1455183531746032,
+          "overdrawOfCovered": 1.1455183531746032
+        },
+        "cpuVerifyPass": true
+      },
+      {
+        "pose": "mid",
+        "selectedClusters": 695,
+        "visibleTriangles": 81839,
+        "bucketCounts": [
+          58,
+          6,
+          2,
+          629
+        ],
+        "cullRate": 0.8025568181818181,
+        "phase1Occluded": 670,
+        "phase2Rescued": 0,
+        "occlusionCulled": 670,
+        "hizApplied": true,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 11251,
+          "partialTiles": 436,
+          "fullTiles": 7213,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 7649,
+          "coveredPixels": 475633,
+          "emptyPixels": 733967
+        },
+        "overdraw": {
+          "fragmentInvocations": 676507,
+          "pixels": 1209600,
+          "coveredPixels": 475633,
+          "overdrawRatio": 0.5592815806878307,
+          "overdrawOfCovered": 1.422329821522056
+        },
+        "cpuVerifyPass": true
+      },
+      {
+        "pose": "far",
+        "selectedClusters": 754,
+        "visibleTriangles": 84734,
+        "bucketCounts": [
+          75,
+          10,
+          87,
+          582
+        ],
+        "cullRate": 0.7857954545454545,
+        "phase1Occluded": 236,
+        "phase2Rescued": 0,
+        "occlusionCulled": 236,
+        "hizApplied": true,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "visibility": {
+          "enabled": true,
+          "tilesX": 180,
+          "tilesY": 105,
+          "paddedWidth": 1440,
+          "paddedHeight": 840,
+          "emptyTiles": 18410,
+          "partialTiles": 101,
+          "fullTiles": 389,
+          "boundaryTiles": 0,
+          "nonEmptyTiles": 490,
+          "coveredPixels": 28232,
+          "emptyPixels": 1181368
+        },
+        "overdraw": {
+          "fragmentInvocations": 40583,
+          "pixels": 1209600,
+          "coveredPixels": 28232,
+          "overdrawRatio": 0.033550760582010584,
+          "overdrawOfCovered": 1.4374822896004533
+        },
+        "cpuVerifyPass": true
+      }
+    ],
+    "occlusionCompare": {
+      "on": {
+        "stats": {
+          "bucketCounts": [
+            58,
+            6,
+            2,
+            629
+          ],
+          "selectedClusters": 695,
+          "selectedClustersSum": 695,
+          "visibleTriangles": 81839,
+          "frustumCulled": 0,
+          "backfaceCulled": 258,
+          "parentGateCulled": 80,
+          "ownFinerCulled": 1817,
+          "lodHistogram": [
+            695,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            58,
+            0,
+            0,
+            0,
+            252,
+            6,
+            0,
+            512,
+            0,
+            336,
+            2,
+            0,
+            1024,
+            0,
+            384,
+            629,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.8025568181818181,
+          "occlusion": {
+            "phase1Occluded": 670,
+            "phase2Occluded": 670,
+            "phase2Rescued": 0,
+            "hizApplied": true,
+            "occlusionCulled": 670,
+            "enabled": true
+          },
+          "overdraw": {
+            "fragmentInvocations": 676507,
+            "pixels": 1209600,
+            "coveredPixels": 475633,
+            "overdrawRatio": 0.5592815806878307,
+            "overdrawOfCovered": 1.422329821522056
+          },
+          "visibility": {
+            "enabled": true,
+            "tilesX": 180,
+            "tilesY": 105,
+            "paddedWidth": 1440,
+            "paddedHeight": 840,
+            "emptyTiles": 11251,
+            "partialTiles": 436,
+            "fullTiles": 7213,
+            "boundaryTiles": 0,
+            "nonEmptyTiles": 7649,
+            "coveredPixels": 475633,
+            "emptyPixels": 733967
+          },
+          "hiz": {
+            "width": 1440,
+            "height": 840,
+            "mipCount": 12
+          }
+        },
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 467248,
+          "brightRatio": 0.3863,
+          "nonBgPixels": 475633,
+          "nonBgRatio": 0.3932,
+          "mean": 35.55
+        },
+        "verifyPass": true
+      },
+      "off": {
+        "stats": {
+          "bucketCounts": [
+            82,
+            9,
+            9,
+            1265
+          ],
+          "selectedClusters": 1365,
+          "selectedClustersSum": 1365,
+          "visibleTriangles": 164487,
+          "frustumCulled": 0,
+          "backfaceCulled": 258,
+          "parentGateCulled": 80,
+          "ownFinerCulled": 1817,
+          "lodHistogram": [
+            1355,
+            10,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "indirectArgs": [
+            144,
+            82,
+            0,
+            0,
+            0,
+            252,
+            9,
+            0,
+            512,
+            0,
+            336,
+            9,
+            0,
+            1024,
+            0,
+            384,
+            1265,
+            0,
+            1536,
+            0
+          ],
+          "cullRate": 0.6122159090909092,
+          "occlusion": {
+            "phase1Occluded": 0,
+            "phase2Occluded": 0,
+            "phase2Rescued": 0,
+            "hizApplied": false,
+            "occlusionCulled": 0,
+            "enabled": false
+          },
+          "overdraw": {
+            "fragmentInvocations": 734236,
+            "pixels": 1209600,
+            "coveredPixels": 475633,
+            "overdrawRatio": 0.6070072751322751,
+            "overdrawOfCovered": 1.5437028128830421
+          },
+          "visibility": {
+            "enabled": true,
+            "tilesX": 180,
+            "tilesY": 105,
+            "paddedWidth": 1440,
+            "paddedHeight": 840,
+            "emptyTiles": 11251,
+            "partialTiles": 436,
+            "fullTiles": 7213,
+            "boundaryTiles": 0,
+            "nonEmptyTiles": 7649,
+            "coveredPixels": 475633,
+            "emptyPixels": 733967
+          },
+          "hiz": null
+        },
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 467248,
+          "brightRatio": 0.3863,
+          "nonBgPixels": 475633,
+          "nonBgRatio": 0.3932,
+          "mean": 35.55
+        },
+        "verifyPass": true
+      },
+      "visibilityBufferDiffPixels": 0,
+      "onCoveredPixels": 475633,
+      "offCoveredPixels": 475633,
+      "canvasDiff": {
+        "pixels": 1209600,
+        "diffPixels": 0,
+        "diffRatio": 0,
+        "strongDiffPixels": 0,
+        "strongDiffRatio": 0,
+        "maxDiff": 0,
+        "meanAbsDiff": 0
+      },
+      "selectedOn": 695,
+      "selectedOff": 1365,
+      "occlusionCulled": 670
+    },
+    "visibilityVerify": {
+      "pass": true,
+      "width": 1440,
+      "height": 840,
+      "paddedWidth": 1440,
+      "paddedHeight": 840,
+      "tilesX": 180,
+      "tilesY": 105,
+      "classificationMatch": true,
+      "tileWordMismatches": 0,
+      "coveredPixels": 475633,
+      "nonEmptyTiles": 7649,
+      "emptyTiles": 11251,
+      "boundaryTiles": 0,
+      "resolved": {
+        "pass": true,
+        "comparedPixels": 475633,
+        "mismatchPixels": 0,
+        "zeroMismatchPixels": 0,
+        "maxAbsDiff": [
+          0.00189971923828125,
+          0.001287553459405899,
+          2.980232238769531e-7,
+          0.0003929734230041504,
+          0.0005485713481903076,
+          0.000585019588470459,
+          0.0008704662322998047,
+          0,
+          0.00005112588405609131,
+          0.00011204835027456284,
+          0,
+          0
+        ],
+        "maxAbsDiffOverall": 0.00189971923828125
+      },
+      "gpuTileSummary": {
+        "enabled": true,
+        "tilesX": 180,
+        "tilesY": 105,
+        "paddedWidth": 1440,
+        "paddedHeight": 840,
+        "emptyTiles": 11251,
+        "partialTiles": 436,
+        "fullTiles": 7213,
+        "boundaryTiles": 0,
+        "nonEmptyTiles": 7649,
+        "coveredPixels": 475633,
+        "emptyPixels": 733967
+      }
+    },
+    "boundaryTiles": {
+      "visibility": {
+        "enabled": true,
+        "tilesX": 179,
+        "tilesY": 104,
+        "paddedWidth": 1432,
+        "paddedHeight": 832,
+        "emptyTiles": 11152,
+        "partialTiles": 412,
+        "fullTiles": 7052,
+        "boundaryTiles": 282,
+        "nonEmptyTiles": 7464,
+        "coveredPixels": 464388,
+        "emptyPixels": 722512
+      },
+      "verify": {
+        "pass": true,
+        "zeroMismatchPixels": 0,
+        "mismatchPixels": 0,
+        "classificationMatch": true
+      }
+    },
+    "scales": [
+      {
+        "scale": 0.1,
+        "selectedClusters": 763,
+        "visibleTriangles": 88727,
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "occlusionCulled": 406,
+        "phase1Occluded": 406,
+        "verifyPass": true,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 223673,
+          "brightRatio": 0.1849,
+          "nonBgPixels": 271815,
+          "nonBgRatio": 0.2247,
+          "mean": 28.15
+        }
+      },
+      {
+        "scale": 1,
+        "selectedClusters": 764,
+        "visibleTriangles": 88855,
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          657
+        ],
+        "occlusionCulled": 405,
+        "phase1Occluded": 405,
+        "verifyPass": true,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 223369,
+          "brightRatio": 0.1847,
+          "nonBgPixels": 271727,
+          "nonBgRatio": 0.2246,
+          "mean": 28.13
+        }
+      },
+      {
+        "scale": 10,
+        "selectedClusters": 764,
+        "visibleTriangles": 88855,
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          657
+        ],
+        "occlusionCulled": 405,
+        "phase1Occluded": 405,
+        "verifyPass": true,
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 223524,
+          "brightRatio": 0.1848,
+          "nonBgPixels": 271820,
+          "nonBgRatio": 0.2247,
+          "mean": 28.14
+        }
+      }
+    ],
+    "occlusionDebugFrame": {
+      "occlusion": {
+        "phase1Occluded": 848,
+        "phase2Occluded": 64,
+        "phase2Rescued": 784,
+        "hizApplied": true,
+        "occlusionCulled": 64,
+        "enabled": true
+      },
+      "canvas": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 28232,
+        "brightRatio": 0.0233,
+        "nonBgPixels": 28232,
+        "nonBgRatio": 0.0233,
+        "mean": 12.33
+      },
+      "full": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 96371,
+        "brightRatio": 0.0797,
+        "nonBgPixels": 138815,
+        "nonBgRatio": 0.1148,
+        "mean": 22.13
+      }
+    },
+    "qualityCompare": {
+      "virtualCanvas": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 156104,
+        "brightRatio": 0.1291,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 18.38
+      },
+      "staticBaselineCanvas": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 156831,
+        "brightRatio": 0.1297,
+        "nonBgPixels": 161709,
+        "nonBgRatio": 0.1337,
+        "mean": 18.24
+      },
+      "diff": {
+        "pixels": 1209600,
+        "diffPixels": 111919,
+        "diffRatio": 0.0925,
+        "strongDiffPixels": 3818,
+        "strongDiffRatio": 0.0032,
+        "maxDiff": 72,
+        "meanAbsDiff": 0.305643
+      },
+      "hud": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 223649,
+        "brightRatio": 0.1849,
+        "nonBgPixels": 272031,
+        "nonBgRatio": 0.2249,
+        "mean": 28.16
+      }
+    },
+    "mobileCompat": {
+      "checks": [
+        {
+          "id": "canvas-bgra8unorm-storage",
+          "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+          "status": "pass",
+          "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+          "recommendation": "保持现状；跨平台矩阵中记录该特性"
+        },
+        {
+          "id": "timestamp-query-optional",
+          "title": "GPU timestamp 为可选能力",
+          "status": "pass",
+          "detail": "支持 timestamp-query，可采集 GPU 耗时",
+          "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+        },
+        {
+          "id": "storage-buffers-per-stage",
+          "title": "每 stage storage buffer 上限（本仓峰值 5）",
+          "status": "pass",
+          "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+          "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+        },
+        {
+          "id": "storage-binding-size",
+          "title": "大几何缓冲与 maxStorageBufferBindingSize",
+          "status": "pass",
+          "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+          "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+        },
+        {
+          "id": "cpu-decode-memory",
+          "title": "主线程整包解码内存峰值",
+          "status": "pass",
+          "detail": "源三角形 196608（中小资产）",
+          "recommendation": "可接受"
+        },
+        {
+          "id": "hiz-visbuffer-formats",
+          "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+          "status": "pass",
+          "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+          "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+        },
+        {
+          "id": "precision",
+          "title": "精度与法线/UV 约定",
+          "status": "pass",
+          "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+          "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+        },
+        {
+          "id": "android-vm-issue-7",
+          "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+          "status": "warn",
+          "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+          "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+        },
+        {
+          "id": "pipeline-bypass",
+          "title": "与 feng3d 阴影/后处理/天空盒统一",
+          "status": "warn",
+          "detail": "Visibility Buffer 延迟解析（Phase A 最小闭环）当前独立于 ForwardRenderer 主 pass：不参与 feng3d 阴影贴图/后处理/天空盒，示例中虚拟几何 pass 在 main 之后独立渲染",
+          "recommendation": "Phase A 文档明确旁路边界（docs/virtual-mesh-quality.md §4）；完整统一（阴影/后处理/天空盒/材质）留 #1061 Phase B"
+        }
+      ],
+      "pass": 7,
+      "warn": 2,
+      "fail": 0,
+      "overall": "warn"
+    },
+    "staticSubmitTest": {
+      "frames": 60,
+      "submitBefore": 47,
+      "submitAfter": 47,
+      "versionBefore": 7129,
+      "versionAfter": 7129,
+      "skippedBefore": 885,
+      "skippedAfter": 945,
+      "pass": true
+    },
+    "fallbackNoWebGpu": {
+      "canvas": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 11508,
+        "brightRatio": 0.0095,
+        "nonBgPixels": 12147,
+        "nonBgRatio": 0.01,
+        "mean": 11.82
+      },
+      "consoleErrors": []
+    },
+    "fallbackMissingAsset": {
+      "canvas": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 224095,
+        "brightRatio": 0.1853,
+        "nonBgPixels": 1072608,
+        "nonBgRatio": 0.8867,
+        "mean": 36.72
+      },
+      "consoleErrors": []
+    },
+    "finalDiagnostics": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "adapterInfo": "nvidia / ampere /  / ",
+      "adapterFeatures": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "texture-formats-tier1",
+        "bgra8unorm-storage",
+        "chromium-experimental-multi-draw-indirect",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "chromium-experimental-sampling-resource-table",
+        "chromium-experimental-timestamp-query-inside-passes",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "clip-distances",
+        "shader-f16",
+        "timestamp-query",
+        "texture-formats-tier2",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "deviceFeatures": [
+        "core-features-and-limits",
+        "bgra8unorm-storage",
+        "timestamp-query"
+      ],
+      "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+      "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+    },
+    "memory": {
+      "geometryBytes": {
+        "vertexPos": 4406848,
+        "vertexNormal": 1101712,
+        "indices": 2354736,
+        "clusters": 281600,
+        "selectedClusters": 14080,
+        "countersIndirectStats": 464,
+        "total": 8159440
+      },
+      "baselineBytes": 7527736,
+      "pagePoolCapacityBytes": 3276800,
+      "pagePoolDecodedBytes": 2751088,
+      "assetBytes": 2470327,
+      "bytesPerSourceTriangle": 12.564732869466146,
+      "textureMemory": 19353600,
+      "textureCount": 4,
+      "deviceBufferMemory": 226167196,
+      "deviceTotalMemory": 245520796,
+      "bufferCount": 129,
+      "qualityBytes": {
+        "hizPyramids": 12903904,
+        "visibilityTextures": 9676800,
+        "visibilityBuffers": 58150640,
+        "total": 80731344
+      }
+    },
+    "screenshots": [
+      {
+        "mode": "shaded",
+        "file": "1061-debug-shaded.png",
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 156104,
+          "brightRatio": 0.1291,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 18.38
+        }
+      },
+      {
+        "mode": "hiz",
+        "file": "1061-debug-hiz.png",
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 161703,
+          "brightRatio": 0.1337,
+          "nonBgPixels": 1209600,
+          "nonBgRatio": 1,
+          "mean": 39.61
+        }
+      },
+      {
+        "mode": "visbuffer",
+        "file": "1061-debug-visbuffer.png",
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 161703,
+          "brightRatio": 0.1337,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 30.44
+        }
+      },
+      {
+        "mode": "tiles",
+        "file": "1061-debug-tiles.png",
+        "canvas": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 169536,
+          "brightRatio": 0.1402,
+          "nonBgPixels": 169536,
+          "nonBgRatio": 0.1402,
+          "mean": 21.96
+        }
+      }
+    ]
+  },
+  "summary": {
+    "total": 50,
+    "passed": 50,
+    "failed": 0
+  }
+}
