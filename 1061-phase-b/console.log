@@ -1,0 +1,63 @@
+[phaseb-128-lambert][console.debug] [vite] connecting...
+[phaseb-128-lambert][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-lambert][console.debug] [vite] connected.
+[phaseb-128-lambert][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-lambert][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr][console.debug] [vite] connecting...
+[phaseb-128-pbr][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-pbr][console.debug] [vite] connected.
+[phaseb-128-pbr][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-postoff][console.debug] [vite] connecting...
+[phaseb-128-pbr-postoff][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-pbr-postoff][console.debug] [vite] connected.
+[phaseb-128-pbr-postoff][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-postoff][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-shadow][console.debug] [vite] connecting...
+[phaseb-128-pbr-shadow][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-pbr-shadow][console.debug] [vite] connected.
+[phaseb-128-pbr-shadow][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-shadow][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-tricull][console.debug] [vite] connecting...
+[phaseb-128-pbr-tricull][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-pbr-tricull][console.debug] [vite] connected.
+[phaseb-128-pbr-tricull][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-tricull][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-tricull-px0][console.debug] [vite] connecting...
+[phaseb-128-pbr-tricull-px0][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-pbr-tricull-px0][console.debug] [vite] connected.
+[phaseb-128-pbr-tricull-px0][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-tricull-px0][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-shadow-tricull][console.debug] [vite] connecting...
+[phaseb-128-pbr-shadow-tricull][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-pbr-shadow-tricull][console.debug] [vite] connected.
+[phaseb-128-pbr-shadow-tricull][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-pbr-shadow-tricull][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-128-nowebgpu][console.debug] [vite] connecting...
+[phaseb-128-nowebgpu][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-128-nowebgpu][console.debug] [vite] connected.
+[phaseb-10m-lambert][console.debug] [vite] connecting...
+[phaseb-10m-lambert][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-10m-lambert][console.debug] [vite] connected.
+[phaseb-10m-lambert][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-lambert][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr][console.debug] [vite] connecting...
+[phaseb-10m-pbr][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-10m-pbr][console.debug] [vite] connected.
+[phaseb-10m-pbr][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr-shadow][console.debug] [vite] connecting...
+[phaseb-10m-pbr-shadow][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-10m-pbr-shadow][console.debug] [vite] connected.
+[phaseb-10m-pbr-shadow][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr-shadow][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr-noocclusion][console.debug] [vite] connecting...
+[phaseb-10m-pbr-noocclusion][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-10m-pbr-noocclusion][console.debug] [vite] connected.
+[phaseb-10m-pbr-noocclusion][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr-noocclusion][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr-tricull][console.debug] [vite] connecting...
+[phaseb-10m-pbr-tricull][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phaseb-10m-pbr-tricull][console.debug] [vite] connected.
+[phaseb-10m-pbr-tricull][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phaseb-10m-pbr-tricull][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
