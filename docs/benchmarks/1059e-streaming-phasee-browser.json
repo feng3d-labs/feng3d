@@ -1,0 +1,122 @@
+{
+  "format": "f3d-vm-streaming-phasee-summary/1",
+  "note": "跨运行稳定字段摘要（无本机绝对路径）；逐次 Range 计数/合并 span/耗时/像素/相机哈希与 meta.gitHead/workingTreeDirty 见 pinned report（pr-screenshots 分支 1059e/report.json，commit-pinned 链接见 PR 正文）。",
+  "environment": {
+    "platform": "win32/x64",
+    "node": "v22.24.0",
+    "browser": "Chrome 159.0.8154.60 headless (Playwright)",
+    "viewportWorld": "1440x840 DPR=1",
+    "viewportLarge": "1280x720 DPR=1",
+    "adapter": "nvidia/ampere (vendor/architecture only; 不写具体型号/驱动)",
+    "workers": 4,
+    "evalWorld": {
+      "fileName": "world_eval.vwp1",
+      "bytes": 5976512,
+      "sha256": "3216698ad3f51246ee3246f3700780490d3988b28c4d57720aaddbb3ef459476",
+      "assets": 3,
+      "instances": 4,
+      "textures": 4,
+      "note": "citadel_128 x2（同资产不同变换）+ citadel_256 + small_16 + 4x128² 程序化 VTC1；本地临时打包/复制，测后删除，不入库"
+    },
+    "evalRealWorld": {
+      "fileName": "world_real_eval.vwp1",
+      "bytes": 15963968,
+      "sha256": "b825362bcae642ccad3605b0d36a478a772e3904cf166789b37073111f0cfdb3",
+      "assets": 2,
+      "instances": 2,
+      "textures": 4,
+      "textureBytes": 14680320,
+      "license": "Khronos DamagedHelmet（CC-BY-4.0，作者 ctxwing / theblueturtle_，本地离线转 VTC1 2K，不入库不随仓库分发）",
+      "note": "真实 2K PBR 四通道 VTC1 + citadel_128/small_16；本地评估，测后删除，不入库"
+    },
+    "largeAsset": {
+      "fileName": "citadel_1024.vgc",
+      "bytes": 62818296,
+      "sha256": "d003add933b248654c49a90f4c02e98a3a14b2beda2afc3bf3576512c06c6e73",
+      "sourceTriangles": 12582912,
+      "pages": 11708,
+      "clusters": 226443,
+      "storage": "本地临时复制，测后删除，不入库"
+    }
+  },
+  "summary": {
+    "totalChecks": 78,
+    "passed": 78,
+    "failed": 0,
+    "result": "PASS"
+  },
+  "scenarios": {
+    "worldEvalShared": {
+      "budgetMB": 64,
+      "runtimes": 4,
+      "converged": true,
+      "rangeAll206": true,
+      "rangeFull200": 0,
+      "rangeFailed": 0,
+      "workerFetchFallbacks": 0,
+      "mainThreadDecodeMs": 0,
+      "decodeWorkers": 4,
+      "gapPlannerAdaptive": true,
+      "gapPlannerMode": "h2-parallel",
+      "gapPlannerLowLatencyMaxGapBytes": 64,
+      "sharedGpuPoolOwners": 4,
+      "sharedGpuPoolResidentPages": 327,
+      "sharedGpuPoolUsedBytes": 21404672,
+      "screenshotStaticNonBackgroundPixels": 319873,
+      "screenshotStaticNonBackgroundRatio": 0.2644,
+      "note": "网络 Range 约 40–44 次（全部 206）、wire 约 3.0–3.2 MB、合并约 18–22 span / 90–96 slice、Worker fetch 约 28–32×206；逐次计数/耗时以 pinned report 为准"
+    },
+    "worldEvalUnshared": {
+      "budgetMB": 64,
+      "runtimes": 4,
+      "converged": true,
+      "note": "?shareAssets=0 回退每实例独立流式资产副本；网络 Range 约 44–48 次 / wire 约 3.1–3.3 MB（逐次以 pinned report 为准）"
+    },
+    "instanceShare": {
+      "sharedRangeRequests": 42,
+      "unsharedRangeRequests": 46,
+      "sharedWireBytes": 3053226,
+      "unsharedWireBytes": 3145969,
+      "savedRangeRequests": 4,
+      "savedWireBytes": 92743,
+      "savedWirePercent": 2.95,
+      "sameCameraViewProjection": true,
+      "renderStrongDiffPixels": 0,
+      "renderStrongDiffRatio": 0,
+      "sharedGpuResidentPagesBothPaths": 327,
+      "sharedGpuUsedBytesBothPaths": 21404672,
+      "boundary": "同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码去重）；实例变换仍各自 CPU 解包并上传 GPU 页，不同变换的 GPU 页/上传去重未做（#1059 carry-over）",
+      "note": "网络计数取自浏览器实际 .vwp1 请求（含世界引导/贴图）；共享/副本两路径 GPU 池已用字节与驻留页一致（画面强差异 0 px）"
+    },
+    "realWorldEval": {
+      "budgetMB": 64,
+      "runtimes": 2,
+      "converged": true,
+      "texturesLoaded": 4,
+      "textureRangeRequests": 4,
+      "textureRangeBytes": 14680320,
+      "texturePeakConcurrent": 4,
+      "textureLoadMsApprox": "约 0.5 s 量级（含 4 张 2K VTC1 解码 + Range；逐次以 pinned report 为准）",
+      "workerFetchFallbacks": 0,
+      "mainThreadDecodeMs": 0,
+      "decodeWorkers": 4,
+      "screenshotStaticNonBackgroundPixels": 117911,
+      "screenshotStaticNonBackgroundRatio": 0.0975,
+      "boundary": "VWP1 贴图容器为 VTC1（真实 2K PBR 四通道由 AVIF/PNG 离线转换）；世界贴图 decodeVtc1 仍主线程；AVIF 直存 VWP1 / BC 直传世界贴图未做（#1059/#1060 后续）"
+    },
+    "largeStreamingRegression": {
+      "note": "10M+ citadel_1024 96/32/36 MB 对照、世界回归与画质检查沿用 Phase C/D 口径；PASS，精确逐次数字见 pinned report 与 1059d 稳定摘要"
+    }
+  },
+  "checks": {
+    "phaseE": [
+      "resolveRangeGapPolicy 档位/显式覆盖（单测）",
+      "planWorldSliceSpans 去重/优先级/跨 slice 合并/按资产策略（单测）",
+      "slice-source 低/高 RTT 桥接间隙缓存与 0 Range 命中（单测）",
+      "world.fetchDecodePages 跨 slice 合并 + Worker 内 fetch + 主线程 0 ms + 回退（单测）",
+      "evalWorld.convergedAndErrors / rangeAll206 / gapPlannerMerged / workerFetchMain0 / sharedGpuPool / screenshotNonBg",
+      "evalWorld.instanceShareDedup / instanceShareRenderUnchanged",
+      "realWorld.convergedAndErrors / textureStreamingRange206 / workerFetchMain0 / screenshotNonBg"
+    ]
+  }
+}

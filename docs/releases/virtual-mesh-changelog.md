@@ -12,6 +12,21 @@
 
 ---
 
+## [Unreleased] M2 #1059 Phase E（核心冲刺 D）— 2026-12-18（base `1332e16ec`；Refs #1059 / #1060，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
+
+> 状态：Phase E 主体交付（**#1059/#1060 保持 OPEN**：剩余不同资产单 span 合并/资产引导合并、更深 GPU 虚拟地址/显存与同资产不同变换 GPU 页/上传去重、AVIF 直存 VWP1/全通道 BC 直传世界贴图、真实素材托管/AVIF 默认、跨 GPU·移动端矩阵等见 [streaming.md](../virtual-mesh-streaming.md) §9.4.4 与 §10）。
+> 证据：浏览器 `docs/benchmarks/1059e-streaming-phasee-browser.json`（78/78 PASS：Phase C/D 回归 + 10M+ 96/32/36 MB 对照 + 世界评估包/同资产多实例 A/B/真实 2K PBR 世界包 15 项）；截图仅在本机 `tmp/vm-streaming-phasee/`（不提交仓库，PR 记录/上传 `pr-screenshots`）。
+
+### 流式/世界路径 Phase E（#1059 Phase E + #1060 衔接，本批）
+
+- **HTTP/2 gap planner（RTT 自适应）**：新增 `streaming/range-gap-policy.ts`（`resolveRangeGapPolicy`：低延迟 `h2-parallel` gap≤64 B/max 192 KiB、中延迟 8 KiB/320 KiB、高延迟 24 KiB/384 KiB；显式 `rangeMergeGapBytes` 覆盖为静态 256 B/8/512 KiB）与 `slice-source` EWMA RTT 记录（主线程 + Worker `noteFetchMs`）；统计 `rangeRttMs/rangeRttSamples/maxGapBytes/maxBytes/gapPolicyMode/gapRttTier/gapPolicyAdaptive`；`openVwp1StreamingWorld` 默认开启（显式 gap 时自动静态）、`openVgcStreamingAsset`/`VirtualMeshStreamingOptions` 可选 `rangeGapAdaptive`、WorldDemo `?rangeGap=0` 静态回退。
+- **桥接间隙缓存**：合并 span 内未请求的完整间隙 slice 随 206 响应写入 slice LRU（`bridgedSlices/gapBytesFetched/bridgedCacheHits`），后续 0 Range 命中；200 整包回退不桥接。
+- **世界级跨 slice 缺口规划**：新增 `streaming/range-gap-planner.ts`（`planWorldSliceSpans`：按 `(assetId, sliceIndex)` 去重、首次请求顺序优先级、逐资产 span 合并、全局优先级排序）；`world.fetchDecodePages` 改用世界级规划（缓存/根页任务在前、跨 slice 合并任务经 Worker 内 fetch/main 回退），`Vwp1WorldDecodeResult` 与 `Vwp1WorldStreamingStats` 新增 `plannedSpans/mergedSpans/mergedSlices/gapBytes/dedupedPages/requestedPages/requestedSlices/world*` 等字段。
+- **同资产多实例共享流式资产**：`VirtualMeshStreamingOptions.disposeAssetOnDispose`（默认 true）；WorldDemo 默认同资产多实例复用同一流式资产（共享 slice LRU/解码页缓存/Worker 解码/在途去重，世界统一释放；`?shareAssets=0` 回退每实例副本）；同资产不同变换实例的 GPU 页/上传去重仍未做（实例变换在 CPU 解包烘焙，如实标边界）。
+- **真实 2K PBR 经 VWP1/world streaming 评估**：本地 DamagedHelmet（CC-BY-4.0）2K 四通道转 VTC1 打包 `world_real_eval.vwp1`（不入库）：世界贴图 4×206 / 14,680,320 B / 峰值并发 4 / `textureLoadMs` 约 0.5 s 量级；边界：VWP1 仍为 VTC1 通道、世界贴图 `decodeVtc1` 仍主线程、AVIF 直存/BC 直传未做。
+- **量化与测试**：世界多 slice 评估包（`citadel_128`×2 + `citadel_256` + `small_16`，64 MB）4 runtime 收敛 / 网络 42×206 / 合并 20 span 93 slice / Worker 30×206 0 回退 / 主线程解码 0 ms；同资产多实例 A/B 网络 46→42 次、−92,743 B（−2.95%）、静态帧强差异 0 px、GPU 池 327 页/21,404,672 B 一致；新增 `streamingPhaseE.spec.ts` 5 条；`verify-virtual-mesh-streaming-phasec.mjs` 新增 `--eval-world/--eval-real-world` 与 15 项检查（78/78 PASS）；`virtual-mesh` **49 文件（45 passed + 4 skipped）/ 361 passed + 4 skipped**，全仓 **490 文件（486 passed + 4 skipped）/ 5,242 passed + 5 skipped（5,247）**（本机 Windows 全量，CI Linux 以实际 run 为准）。
+- **文档/许可**：更新 [streaming.md](../virtual-mesh-streaming.md) §9.4/§10/§11、[world.md](../virtual-mesh-world.md)、[user-guide.md](../virtual-mesh-user-guide.md)、[tests.md](../virtual-mesh-tests.md)、[CI.md](../CI.md)、[benchmarks/README.md](../benchmarks/README.md)；本地评估世界包与真实素材不入库，DamagedHelmet CC-BY-4.0 署名注明。
+
 ## [Unreleased] M2 #1059 Phase D — 2026-12-17（base `2fed6f6d8`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
 
 > 状态：Phase D 主体交付（**#1059 保持 OPEN**：剩余更深 GPU 虚拟地址/显存、同资产不同变换页面去重、真实 1K/2K 素材/AVIF 默认、world 跨 slice 合并/HTTP/2 gap planner、跨 GPU·移动端矩阵等见 [streaming.md](../virtual-mesh-streaming.md) §9.3.4 与 §10）。
