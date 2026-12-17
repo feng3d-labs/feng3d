@@ -21,6 +21,8 @@ import { encodeVgc1, verifyVgc1Structure } from '../tools/vgm-offline/vgc-codec.
 import { encodeVmr3, decodeVmr3, verifyVmr3Structure, vmr3Crc32 } from '../tools/vgm-offline/vmr3-codec.mjs';
 import { encodeVtc1, decodeVtc1, verifyVtc1Structure, vtc1Crc32 } from '../tools/vgm-offline/vtc1.mjs';
 import { buildVwp1, verifyVwp1Structure } from '../tools/vgm-offline/vwp1-codec.mjs';
+import { buildWtx1Bundle, verifyWtx1Structure } from '../tools/vgm-offline/wtx1.mjs';
+import { decodePng, encodePng } from '../tools/vgm-offline/avif-interop.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -87,6 +89,11 @@ function buildSeeds()
         materials: [{ id: 'mat', baseColorTexture: 'tex' }],
         instances: [{ name: 'inst', asset: 'cube', material: 'mat' }],
     }).buffer;
+    const png = encodePng(rgba, 11, 9);
+    const wtx1 = buildWtx1Bundle([
+        { url: 'tex/base.vtc1', mime: 'application/x-vtc1', bytes: vtc1 },
+        { url: 'tex/base.png', mime: 'image/png', bytes: png },
+    ]).buffer;
 
     return [
         {
@@ -133,6 +140,36 @@ function buildSeeds()
             run: (b) => verifyVwp1Structure(b, { decodeEmbedded: false }),
             isRejected: (result) => result && result.ok === false,
             fixHeader: (b) => b.writeUInt32LE(crc32(b, 0, 248), 248),
+        },
+        {
+            // Phase C：WTX1 世界贴图包（无文件 CRC；结构/边界/UTF-8/重复 url 校验）
+            name: 'WTX1',
+            buffer: wtx1,
+            prefix: /WTX1/,
+            run: (b) => verifyWtx1Structure(b),
+            isRejected: (result) => result && result.ok === false,
+            fixHeader: () => {},
+        },
+        {
+            // Phase C：PNG 互转编解码（magic/chunk 截断/CRC/IHDR/IDAT 解压/filter）
+            name: 'PNG',
+            buffer: png,
+            prefix: /PNG/,
+            run: (b) =>
+            {
+                try
+                {
+                    const d = decodePng(b);
+
+                    return { ok: d.width > 0 && d.height > 0 && d.rgba.length === d.width * d.height * 4 };
+                }
+                catch (err)
+                {
+                    return { ok: false, errors: [err instanceof Error ? err.message : String(err)] };
+                }
+            },
+            isRejected: (result) => result.ok === false,
+            fixHeader: () => {},
         },
     ];
 }
@@ -197,6 +234,20 @@ function mutate(target, iter)
             b.writeUInt32LE(next() & 0x7fffffff, 8 + (next() % 4) * 4);
             target.fixHeader(b);
         }
+        else if (target.name === 'WTX1')
+        {
+            // 头 count/reserved 或首个条目头字段（urlLen/mimeCode/dataLen）
+            const off = [4, 8, 12, 14, 16][next() % 5];
+
+            if (off + 4 <= b.length) b.writeUInt32LE(next() & 0x7fffffff, off);
+        }
+        else if (target.name === 'PNG')
+        {
+            // 篡改 IHDR 宽度/高度/位深或 IDAT 长度（绕过/触发 CRC 失败）
+            const off = [16, 20, 24, 25][next() % 4];
+
+            b[off] ^= 1 << (next() % 8);
+        }
         else if (target.name === 'VMR3')
         {
             b.writeUInt32LE(next() & 0x7fffffff, 8 + (next() % 4) * 4);
@@ -255,7 +306,7 @@ for (let iter = 0; iter < iterations; iter++)
         {
             const msg = String((result.errors || []).join('; ') || 'rejected');
 
-            if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference/.test(msg))
+            if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|WTX1|PNG|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference|IEND|IHDR|IDAT|filter|chunk/.test(msg))
             {
                 failures.push({ iter, target: target.name, reason: `拒绝原因未命中可预期格式：${msg.slice(0, 160)}` });
             }
@@ -279,7 +330,7 @@ for (let iter = 0; iter < iterations; iter++)
         {
             failures.push({ iter, target: target.name, reason: `抛出非 Error：${msg.slice(0, 160)}` });
         }
-        else if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference/.test(msg))
+        else if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|WTX1|PNG|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference|IEND|IHDR|IDAT|filter|chunk/.test(msg))
         {
             failures.push({ iter, target: target.name, reason: `异常信息未命中可预期格式：${msg.slice(0, 160)}` });
         }

@@ -108,6 +108,7 @@ async function main()
         title: spec.title,
         description: spec.description,
         pagesPerSlice,
+        dedupeTextures: spec.dedupeTextures,
         assets,
         textures,
         materials: spec.materials || [],
@@ -159,6 +160,7 @@ async function main()
 
     console.log(`[pack-vwp1] ${spec.worldId}: ${stats.bytes} B, assets=${stats.assets}, textures=${stats.textures}, materials=${stats.materials}, instances=${stats.instances}, sha256=${stats.sha256}`);
     console.log(`  breakdown: header=${stats.breakdown.header} manifest=${stats.breakdown.manifest} assetTable=${stats.breakdown.assetTable} textureTable=${stats.breakdown.textureTable} materialTable=${stats.breakdown.materialTable} instanceTable=${stats.breakdown.instanceTable} assets=${stats.breakdown.assetsBytes} textures=${stats.breakdown.texturesBytes} padding=${stats.breakdown.alignmentPadding}`);
+    if (stats.dedupe && stats.dedupe.savedBytes > 0) console.log(`  dedupe: logicalTextures=${stats.dedupe.logicalBytes} uniqueTextures=${stats.dedupe.storedBytes} saved=${stats.dedupe.savedBytes} B (${stats.dedupe.textureEntries} entries → ${stats.dedupe.uniqueTextures} blobs)`);
     console.log(`  pack: ${packMs.toFixed(2)} ms total wall=${(performance.now() - t0).toFixed(2)} ms`);
     console.log(`  output: ${outPath}`);
 }

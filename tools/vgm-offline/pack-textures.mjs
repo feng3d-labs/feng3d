@@ -63,7 +63,7 @@ async function main()
     const prefix = args.prefix || 'pbr';
     const size = args.size ? Number(args.size) : 128;
 
-    if (!Number.isInteger(size) || size < 8 || size > 1024) throw new Error(`非法 --size：${size}（8..1024）`);
+    if (!Number.isInteger(size) || size < 8 || size > 2048) throw new Error(`非法 --size：${size}（8..2048）`);
     const tGen = performance.now();
     const maps = generatePbrSet(size);
     const genMs = performance.now() - tGen;

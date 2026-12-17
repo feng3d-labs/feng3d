@@ -974,6 +974,7 @@ export function encodeVgc1(input, options = {})
     let metadataCodec;
     let metadataVmt3Bytes = 0;
     let metadataMinorVersion = 0;
+    let metadataVmr3BlockSize = null;
 
     try
     {
@@ -996,13 +997,15 @@ export function encodeVgc1(input, options = {})
         }
         else
         {
-            const vmr3 = encodeVmr3(vmt3Payload);
+            const vmr3BlockSize = options.vmr3BlockSize;
+            const vmr3 = encodeVmr3(vmt3Payload, vmr3BlockSize !== undefined ? { blockSize: vmr3BlockSize } : undefined);
 
             if (requestedMetaCodec === 'vmr3' || vmr3.buffer.length < vmt3Payload.length)
             {
                 metadataPayload = vmr3.buffer;
                 metadataCodec = VGC1_META_VMT3_RANS;
                 metadataMinorVersion = 1;
+                metadataVmr3BlockSize = vmr3.stats.blockSize;
             }
             else
             {
@@ -1463,6 +1466,7 @@ export function encodeVgc1(input, options = {})
             metadataCodec: metadataCodec === VGC1_META_VMT3 ? 'VMT3' : metadataCodec === VGC1_META_VMT3_RANS ? 'VMR3' : 'RAW_PREFIX',
             metadataStoredBytes: metadataPayload.length,
             metadataVmt3Bytes,
+            metadataVmr3BlockSize,
             metadataCrc32: crc32(metadataPayload),
             codebookBlobBytes: codebookBlob.length,
             totalCompressedPageBytes,
