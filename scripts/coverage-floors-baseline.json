@@ -134,10 +134,10 @@
             "lines": 79.92
         },
         "virtual-mesh": {
-            "statements": 78.7,
-            "branches": 74.28,
-            "functions": 86.62,
-            "lines": 81.08
+            "statements": 80.34,
+            "branches": 74.64,
+            "functions": 87.38,
+            "lines": 82.96
         },
         "vscode-3dviewer": {
             "statements": 81.61,
@@ -159,6 +159,16 @@
         }
     },
     "history": [
+        {
+            "at": "2026-12-17T05:10:45.576Z",
+            "reason": "issue #1059 Phase B 新增共享 4KB 池/世界流式/多资产 DAG/ghost bypass/feedback 降频测试（streamingPhaseB.spec.ts 12 条），virtual-mesh 四项覆盖率按本机实测上调",
+            "changes": [
+                "virtual-mesh.语句 78.70 → 80.34",
+                "virtual-mesh.分支 74.28 → 74.64",
+                "virtual-mesh.函数 86.62 → 87.38",
+                "virtual-mesh.行 81.08 → 82.96"
+            ]
+        },
         {
             "at": "2026-12-17T03:48:34.090Z",
             "reason": "#1065 Phase B 新增 63 条边界/集成/CLI 测试，virtual-mesh 与 editor 按本机 test:coverage 实测上调地板（其余包读数由已合并批次保持，本批不改）",

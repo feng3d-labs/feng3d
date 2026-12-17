@@ -174,7 +174,8 @@ BlobRegion（assets .vgc + textures .vtc1，按顺序逐个 64 B 对齐；文件
 - **内嵌 VGC1 字节不变**：每个 `.vgc` 按原始字节嵌入（VGC1 Header/码本/元数据/PageDir/SliceDir/PhysOrder/RootData/Slices
   及其内部相对偏移、CRC、`pagesPerSlice` 均不变）。因此页边界（逻辑 pageId/RootData）与 slice 边界（4 页/slice、64 B 对齐）
   与 #1059 完全一致；`asset.offset` 均 64 B 对齐。
-- **Range 引导**：
+- **Range 引导（#1059 Phase B 已实现于 `world-streaming.ts`）**：
+  0. `openVwp1StreamingWorld({ url })`：`Range 0-255` → `parseVwp1Header` 得表段末尾 → `Range 256..tablesEnd-1` → `parseVwp1Prefix`；逐资产 `Range asset.offset..+255` + 引导前缀其余段 → `parseVgcStreaming`；slice/贴图世界绝对偏移 Range；单资产失败隔离/取消/回退；`rangePlan()` 给出世界前缀/资产引导/RootData/slice/贴图区间映射；
   1. 世界前缀（Header + Manifest + 4 张表，覆盖 `[0, blobRegionOffset)` 或到各表末尾）→ `parseVwp1Prefix(prefixBytes, fileBytes)`；
   2. 取某资产前 256 B（世界绝对 `asset.offset`）→ `getVwp1AssetBootstrapRange(parsed, assetId, header256)` 得到该资产引导前缀
      （Header+码本+元数据+PageDir/SliceDir/PhysOrder+RootData）的世界绝对字节段；
@@ -282,7 +283,8 @@ node tools/vgm-offline/verify-vwp1.mjs <world.vwp1>
 - UI：HUD（世界包分项/加载分项/源三角形/页/簇/贴图体积与解码比率/实例行/诊断 0 error）、右上 VTC1 4 通道解码预览、
   视角按钮（默认/近景/远景）、自动旋转、鼠标拖拽旋转/滚轮缩放；
 - URL：`?world=<url>`、`?fallback=<单资产>`（默认 `citadel_128.vgm`，传空禁用）、`?no-webgpu=1`；
-- 调试 API：`window.__vmWorld`（`isReady/isFallback/getSnapshot/setView/setAutoRotate/setHudVisible/requestRender`）；
+  **#1059 Phase B 流式模式**：`?streaming=1`（VWP1 多资产并发 Range 流式，每实例 `streamingAsset + instanceTransform` 装配流式 runtime）、`?budget=8`、`?workers=`、`?feedbackInterval=2`、`?feedbackThrottle=adaptive`；单资产打开失败隔离跳过该实例继续渲染其余资产；流式不可用/失败回退整包静态 VWP1 或 `fallback` 单资产；
+- 调试 API：`window.__vmWorld`（`isReady/isFallback/getSnapshot/setView/setAutoRotate/setHudVisible/requestRender`，Phase B 新增 `getStreamingSnapshot()/waitStreamingConverged()`）；
 - 验收：`node scripts/verify-virtual-mesh-world-demo.mjs --out tmp/vm-world-evidence`（Node 22 + Playwright headless Chrome：
   默认世界 20/20 检查、默认/近景截图、单资产回退、`?no-webgpu=1`、0 console/page/validation/requestFailed error）；
   截图证据记录见下方与 PR（不入库；`pr-screenshots/1060b/`，合并后公开预览 URL：
@@ -371,7 +373,7 @@ node scripts/bench-virtual-mesh-assets.mjs \
 | 贴图容器/压缩 | `compress-textures.py`：AVIF 4:4:4（BT.709 Cb-null 2 通道）+ `WTX1` 打包（url→mime→bytes 简单索引） | 自研 `VTC1`：BC1/BC5/BC4x3/RAW 块量化 + 通道打包 + semantic/colorSpace/flags + CRC | VM 依赖外部 `avifenc`/PIL，偏离线网站资产；VTC1 无外部依赖、同步 CPU 解码、可 BC1 直传 GPU；素材为 128×128 程序化而非 1K/2K 真实照片，**压缩率/PSNR 不能直接横比**（VM 42.92→20.95 MB、−51.2%、37.5–40 dB、法线 1.91° 为真实世界 AVIF 结果；本批 262,144→57,600 B、21.97%、PSNR 34–44 dB、法线 1.11°） |
 | 多资产世界包 | `WMT1`：`magic+assetCount` + 每资产 id + 整段 `VMS1`（元数据/码本/索引，gzip 后 `.wmeta.gz`），资产数据在独立 `.vgs` 文件；贴图在独立 `.wtex`（`WTX1`） | 自研 `VWP1`：单文件内嵌完整 `.vgc` 字节 + `.vtc1` 贴图 + manifest JSON + 资产/贴图/材质/实例表 + 绝对偏移/CRC/SHA-256；64 B 对齐，slice 绝对 Range 兼容 #1059 | WMT1 是「元数据捆绑 + 外部载荷文件」，依赖 `.gz`/外部 URL；VWP1 自包含单文件且保留 VGC1 slice 契约（可 Range 按需取 slice）；材质/实例/确定性 manifest 更完整；未做 VM 格式互转（§10） |
 | 元数据 | `VMT3` 列式量化（gzip 在 `.vmt3.gz` 外层）/ WMT1 外层 gzip | VGC1 内 `metadataCodec=3 VMR3`：VMT3 payload 分块 rANS4 熵压缩（无 gzip 依赖、同步解码） | 压缩率 citadel_1024 元数据 3.62 MB → 2.45 MB（67.5%），接近 deflate 参考 2.39 MB（约 +2.2%）；VM 侧 gzip 由浏览器/Node 解压；格式版本 VGC1 v1.1 记录兼容策略 |
-| 流式/页边界 | 4 页/VMS1 slice + Range | VGC1 4 页/slice + 64 B 对齐 + VSL1 自描述；VWP1 世界绝对偏移 = asset.offset + slice.byteOffset；稀疏前缀解析/引导 Range/独立 slice 解码 API 与测试 | 与 #1059 契约一致；多资产**同时**流式 page pool / 跨资产共享 4 KB arena 仍留 #1059 Phase B（本批静态整包/每 runtime 独立页池 + 世界级 Range 规划 API） |
+| 流式/页边界 | 4 页/VMS1 slice + Range | VGC1 4 页/slice + 64 B 对齐 + VSL1 自描述；VWP1 世界绝对偏移 = asset.offset + slice.byteOffset；稀疏前缀解析/引导 Range/独立 slice 解码 API 与测试；#1059 Phase B `openVwp1StreamingWorld` 多资产并发 Range 流式 + 共享 4 KB 池逻辑层（153 页 vs 固定 129 @8MB） | 与 #1059 契约一致；跨 runtime 统一 GPU 4 KB 缓冲区装配/共享 decode pool 仍留 #1059 Phase C（本批每资产/每实例独立 GPU arena + 逻辑共享池/多实例引用计数） |
 | 运行时/示例 | VM demo 5 个世界，真实 PBR 贴图 + 多资产场景 | `VirtualMeshWorldDemo`（3 资产同屏、triplanar PBR 4 通道、VTC1 预览、回退提示、调试 API）；多 runtime 共享 View | VM 在线 demo 含阴影/GTAO/后处理/真实世界素材；本批只做最小带纹理 PBR 虚拟几何（简化金属度-粗糙度光照，triplanar 而非 UV，无阴影/后处理/完整延迟材质解析）→ #1061 |
 
 ---
@@ -381,7 +383,7 @@ node scripts/bench-virtual-mesh-assets.mjs \
 | AC / Phase B 要求 | 交付与证据 | 状态 |
 |---|---|---|
 | 贴图压缩 + PBR 资产管线（通道/离线打包/压缩率/解码上传开销/GPU 兼容/文档与 VM 对照） | VTC1 格式 + `tools/vgm-offline/{vtc1.mjs,pack-textures.mjs,pbr-procedural.mjs}` + 运行时 `format/vtc1.ts` / `GPU/texture-upload.ts` / `logic/VirtualMeshPbr.ts` + 测试（`vtc1.spec.ts` / `pbr.spec.ts`）；4 通道 128×128：262,144→57,600 B（21.97%，4.55×），PSNR 34.24/41.68/44.35/35.17 dB，法线角 1.11°；§2.3/§8 | ✅（程序化小型素材；真实 1K/2K/AVIF 互转与直传 BC5/BC4 留 Phase C） |
-| 多资产/世界包（格式 + 离线 packer/verify + 运行时加载 + 流式/Range 兼容 + 静态回退 + 示例） | VWP1 规格 §3；`tools/vgm-offline/{vwp1-codec.mjs,pack-vwp1.mjs,verify-vwp1.mjs,make-world-demo.mjs}`；运行时 `world/{vwp1-format.ts,virtual-world-loader.ts}`；`vwp1.spec.ts`（解析/加载/Range/回退/损坏）；`VirtualMeshWorldDemo.{html,ts}` + `verify-virtual-mesh-world-demo.mjs` 20/20 + 截图；示例世界 92,480 B（基准口径 92,096 B） | ✅（最小闭环；多资产同时流式页池/共享 arena 留 #1059 Phase B） |
+| 多资产/世界包（格式 + 离线 packer/verify + 运行时加载 + 流式/Range 兼容 + 静态回退 + 示例） | VWP1 规格 §3；`tools/vgm-offline/{vwp1-codec.mjs,pack-vwp1.mjs,verify-vwp1.mjs,make-world-demo.mjs}`；运行时 `world/{vwp1-format.ts,virtual-world-loader.ts}`；`vwp1.spec.ts`（解析/加载/Range/回退/损坏）；`VirtualMeshWorldDemo.{html,ts}` + `verify-virtual-mesh-world-demo.mjs` 20/20 + 截图；示例世界 92,480 B（基准口径 92,096 B）；**#1059 Phase B**：`streaming/world-streaming.ts`（世界绝对偏移 Range 并发流式）、`VirtualMeshWorldDemo ?streaming=1`、`verify-virtual-mesh-streaming-phaseb.mjs` 40/40（世界流式 13×206/Range 映射/错误隔离/回退 + 10M+ 实测）；共享 4 KB 池逻辑层量化（8 MB 153 页 vs 固定 129，同页省 15.24%） | ✅（Phase B 多资产并发 Range 流式/共享池逻辑层/错误隔离已交付；跨 runtime 统一 GPU 4 KB 缓冲区装配/32MB churn 抑制/ring 自适应留 #1059 Phase C） |
 | 元数据熵压缩/优化（收益量化、随机访问/分片/位精确、与 Phase A 兼容/版本策略） | VGC1 v1.1 `metadataCodec=3 VMR3`（`tools/vgm-offline/vmr3-codec.mjs` + `format/vmr3-decoder.ts`）；`vgc-codec.spec.ts` 兼容/损坏测试；`vmr3-edge.spec.ts`；citadel_1024 元数据 −32.47%、总包 41.50%→40.74%、相对 M1 偏差 +3.05%→+1.16%、逐页 bit-exact 11,708/11,708；v1.0 输出 sha 保持不变 | ✅（免重组直解/scratch 复用/跨块 LUT 留 Phase C） |
 | fuzz/边缘（编码/解码/纹理/多资产损坏、截断、非法输入、极端尺寸） | `scripts/fuzz-virtual-mesh-codec.mjs`（300 次确定性，0 failure）+ 运行时 `vmr3-edge.spec.ts`（160 次）/ `vtc1.spec.ts`（120 次）+ 各损坏/截断/非法头/极端尺寸/空数据用例；fuzz 暴露的离线校验器/解码器边界已修 | ✅（10M+ 大资产 CI 端到端编码/跨平台矩阵留 #1063 / #1065） |
 | 量化/测试/证据/交付（基准/AC 表/干净 clone/链接核对/风险→后续/Draft PR） | `docs/benchmarks/1060b-assets-bench.{json,csv,svg}` + `scripts/bench-virtual-mesh-assets.mjs`；测试/覆盖率/门禁/CI（见 PR 正文与本报告）；Draft PR `Refs #1060`；截图/证据 `pr-screenshots/1060b/` | ✅（PR/CI 状态以最终回报为准） |
@@ -401,8 +403,7 @@ node scripts/bench-virtual-mesh-assets.mjs \
 3. **多资产**：示例用「每个实例一个 runtime + 独立 GPU 页池 + 独立深度附件」；同屏实例不相交时正确（靠 `shadeOverlay` 保留颜色），
    重叠时后渲染实例覆盖前实例（无跨 runtime 深度合并），跨资产共享 arena/统一页池/单场景实例矩阵/GPU 页池 LRU 留 #1059 Phase B；
    实例变换的旋转/非均匀缩放未支持（仅平移+均匀缩放）；多实例同资产多次加载（演示世界每资产 1 实例）。
-4. **世界包流式**：提供世界前缀稀疏解析、资产引导 Range、slice 绝对 Range 解析 API 与单测；尚未接 #1059 `StreamingController`
-   自动消费 VWP1（当前 #1059 控制器按单 `.vgc` URL 打开，示例页走整包静态加载）；端到端多资产 Range 流式 demo 留 #1059 Phase B。
+4. **世界包流式**（#1059 Phase B 更新）：已提供 `openVwp1StreamingWorld` 多资产并发 Range 流式（世界前缀/资产引导/RootData/slice/贴图世界绝对偏移 206、并发调度/取消/错误隔离/回退、`rangePlan`/`rangeLog`/`stats`）与 `VirtualMeshWorldDemo ?streaming=1`（3 资产/4 贴图/3 实例全部流式，浏览器 40/40 检查 PASS；10M+ `citadel_1024` 96 MB 收敛/32 MB 压力如实不收敛，见 [streaming.md](./virtual-mesh-streaming.md) §8）。**限制**：GPU 侧仍每实例独立 runtime/arena（共享 4 KB 池为逻辑分配/引用计数/量化，统一 GPU 缓冲区跨 runtime 装配留 Phase C）；`VirtualMeshWorldDemo` 同资产多实例在流式模式下每个实例再打开一份流式资产副本；大场景需配置 `ringSize`（默认 2048 截断）。
 5. **VMR3**：块级 Order-0 静态模型；比 deflate 参考大 ~2.2%；解压耗时 `citadel_1024` +25 ms parse（约 0.4% 整包 decode）；
    `citadel_128` 解析耗时受主机波动干扰（多次采样见 JSON）；压缩比上限守卫对极端合法资产（压缩比 >64× 且 >1 MiB 原文）会拒绝，
    当前 VMT3 元数据远低于此阈值，如未来元数据格式变化需同步调整。
