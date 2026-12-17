@@ -4,7 +4,7 @@
 [feng3d-editor] 配置层：内置默认 → 命令行覆盖 → 生效 port=3193 host=127.0.0.1
 [feng3d-editor] 宿主方法：18 个（host.build.cancel, host.build.run, host.build.status, host.project.meta, host.project.new, host.project.recent, host.publish.run, host.workspace.exists, host.workspace.info, host.workspace.isDirectory, host.workspace.list, host.workspace.mkdir, host.workspace.readBinary, host.workspace.readMany, host.workspace.readText, host.workspace.remove, host.workspace.writeBinary, host.workspace.writeText）
 [feng3d-editor] 插件树：0 个宿主插件
-[feng3d-editor] 桥接一次性 token：ldK6Zk6zp1ffbduRh-zGPAQ9la956Q-F（本地工具用；页面由 bootScript 注入）
+[feng3d-editor] 桥接一次性 token：tM510Aj-0MZlU9K2_DOT2hzhgLCVK2Wh（本地工具用；页面由 bootScript 注入）
 [feng3d-editor] 已启动：http://127.0.0.1:3193/（feng3d-editor/0.6.0 node/22.24.0 win32-x64）
 [feng3d-editor] 静态根目录：D:\orca\workspaces\feng3d\vm-1062b-editor\packages\editor\public
 [feng3d-editor] 按 Ctrl+C 停止

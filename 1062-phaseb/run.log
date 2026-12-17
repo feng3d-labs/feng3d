@@ -1,10 +1,10 @@
 == 1. 宿主 HTTP Range 206 与 `/virtual-mesh/*` ==
   PASS  宿主返回 206 Partial Content — status=206
   PASS  Accept-Ranges: bytes — bytes
-  PASS  Content-Range 指向 total 长度 — bytes 0-15/1265377
+  PASS  Content-Range 指向 total 长度 — bytes 0-15/1254817
   PASS  Range 响应体为 16 字节 — bytes=16
   PASS  ?r=start-end 返回 206 + 100 字节 — status=206 bytes=100
-  PASS  越界 Range 返回 416 + bytes */total — status=416 bytes */1265377
+  PASS  越界 Range 返回 416 + bytes */total — status=416 bytes */1254817
   PASS  HEAD + Range 返回 206 且 Content-Length=4 — status=206 len=4
   PASS  manifest.json 列出内置 citadel_128.vgm — ["citadel_128.vgm"]
   PASS  缺失虚拟几何资产返回 404（不回落 index.html） — status=404
@@ -17,7 +17,7 @@
   PASS  面板挂载 VirtualMeshRenderer — {"objectName":"VirtualMesh","componentType":"VirtualMeshRenderer"}
   PASS  主视口虚拟几何条目进入 active（有 pass + 渲染帧） — [{"status":"active","passCount":32,"frames":1,"error":null}]
   PASS  主视口 passTypes 含 ComputePass 与 RenderPass — ["ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","RenderPass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","RenderPass"]
-  PASS  主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9） — {"assetUrl":"virtual-mesh/citadel_128.vgm","assetBytes":2470327,"assetSha256":"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646","fetchMs":171.8999999994412,"parseMs":0.40000000037252903,"decodeMs":78.20000000018626,"unpackMs":19.399999999441206,"baselineMs":12.099999999627471,"hashMs":5.7999999998137355,"sourceTriangles":196608,"sourceVertices":98306,"dagTriangles":392182,"pageSizeBytes":16384,"totalClusters":3520,"totalPages":200,"totalGroups":405,"maxLodLevel":9,"totalVertices":275428,"totalTriangles":392182,"totalIndexWords":588684,"totalDecodedBytes":2751088,"aabbMin":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],"aabbMax":[3.7469513416290283,5.6841721534729,3.893076181411743],"decodedAabbMin":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],"decodedAabbMax":[3.7393372443207946,5.676138426047763,3.8868644602066036],"bucketBases":[0,264,339,1211],"bucketCaps":[264,75,872,2309],"baselineVertexCount":129211,"baselineTriangleCount":196608}
+  PASS  主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9） — {"assetUrl":"virtual-mesh/citadel_128.vgm","assetBytes":2470327,"assetSha256":"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646","fetchMs":167.69999999925494,"parseMs":0.5,"decodeMs":77.90000000037253,"unpackMs":19.600000000558794,"baselineMs":12.399999999441206,"hashMs":5.5,"sourceTriangles":196608,"sourceVertices":98306,"dagTriangles":392182,"pageSizeBytes":16384,"totalClusters":3520,"totalPages":200,"totalGroups":405,"maxLodLevel":9,"totalVertices":275428,"totalTriangles":392182,"totalIndexWords":588684,"totalDecodedBytes":2751088,"aabbMin":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],"aabbMax":[3.7469513416290283,5.6841721534729,3.893076181411743],"decodedAabbMin":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],"decodedAabbMax":[3.7393372443207946,5.676138426047763,3.8868644602066036],"bucketBases":[0,264,339,1211],"bucketCaps":[264,75,872,2309],"baselineVertexCount":129211,"baselineTriangleCount":196608}
   PASS  主视口条目读取显存统计 > 0 — 23929645.666666664
   PASS  主视口条目无错误 — null
   PASS  主视口画面在虚拟几何接管后发生变化（像素差异 > 1%） — {"pixels":590226,"diffPixels":150971,"diffRatio":0.2558,"meanAbsDiff":11.4539}

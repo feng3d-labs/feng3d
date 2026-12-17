@@ -1,13 +1,13 @@
 {
   "title": "feng3d 虚拟几何编辑器集成 Phase B 无头验收（#1062）",
-  "generatedAt": "2026-12-17T04:47:28.922Z",
+  "generatedAt": "2026-12-17T04:54:49.616Z",
   "git": {
-    "commit": "6540d715e79798b448fda7e483eed78630e9e48b",
+    "commit": "6a84bfef5a72f964aadb4d9e9672b2325daa1c1b",
     "branch": "feat/virtual-mesh-m2p2-editor",
     "worktreeDirty": false
   },
   "env": {
-    "commit": "6540d715e79798b448fda7e483eed78630e9e48b",
+    "commit": "6a84bfef5a72f964aadb4d9e9672b2325daa1c1b",
     "branch": "feat/virtual-mesh-m2p2-editor",
     "worktreeDirty": false,
     "node": "v22.24.0",
@@ -28,7 +28,7 @@
     {
       "title": "Content-Range 指向 total 长度",
       "ok": true,
-      "detail": "bytes 0-15/1265377"
+      "detail": "bytes 0-15/1254817"
     },
     {
       "title": "Range 响应体为 16 字节",
@@ -43,7 +43,7 @@
     {
       "title": "越界 Range 返回 416 + bytes */total",
       "ok": true,
-      "detail": "status=416 bytes */1265377"
+      "detail": "status=416 bytes */1254817"
     },
     {
       "title": "HEAD + Range 返回 206 且 Content-Length=4",
@@ -88,7 +88,7 @@
     {
       "title": "主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9）",
       "ok": true,
-      "detail": "{\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"assetBytes\":2470327,\"assetSha256\":\"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646\",\"fetchMs\":171.8999999994412,\"parseMs\":0.40000000037252903,\"decodeMs\":78.20000000018626,\"unpackMs\":19.399999999441206,\"baselineMs\":12.099999999627471,\"hashMs\":5.7999999998137355,\"sourceTriangles\":196608,\"sourceVertices\":98306,\"dagTriangles\":392182,\"pageSizeBytes\":16384,\"totalClusters\":3520,\"totalPages\":200,\"totalGroups\":405,\"maxLodLevel\":9,\"totalVertices\":275428,\"totalTriangles\":392182,\"totalIndexWords\":588684,\"totalDecodedBytes\":2751088,\"aabbMin\":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],\"aabbMax\":[3.7469513416290283,5.6841721534729,3.893076181411743],\"decodedAabbMin\":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],\"decodedAabbMax\":[3.7393372443207946,5.676138426047763,3.8868644602066036],\"bucketBases\":[0,264,339,1211],\"bucketCaps\":[264,75,872,2309],\"baselineVertexCount\":129211,\"baselineTriangleCount\":196608}"
+      "detail": "{\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"assetBytes\":2470327,\"assetSha256\":\"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646\",\"fetchMs\":167.69999999925494,\"parseMs\":0.5,\"decodeMs\":77.90000000037253,\"unpackMs\":19.600000000558794,\"baselineMs\":12.399999999441206,\"hashMs\":5.5,\"sourceTriangles\":196608,\"sourceVertices\":98306,\"dagTriangles\":392182,\"pageSizeBytes\":16384,\"totalClusters\":3520,\"totalPages\":200,\"totalGroups\":405,\"maxLodLevel\":9,\"totalVertices\":275428,\"totalTriangles\":392182,\"totalIndexWords\":588684,\"totalDecodedBytes\":2751088,\"aabbMin\":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],\"aabbMax\":[3.7469513416290283,5.6841721534729,3.893076181411743],\"decodedAabbMin\":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],\"decodedAabbMax\":[3.7393372443207946,5.676138426047763,3.8868644602066036],\"bucketBases\":[0,264,339,1211],\"bucketCaps\":[264,75,872,2309],\"baselineVertexCount\":129211,\"baselineTriangleCount\":196608}"
     },
     {
       "title": "主视口条目读取显存统计 > 0",
@@ -304,7 +304,7 @@
   "data": {
     "hostRange": {
       "partialBytes": 16,
-      "contentRange": "bytes 0-15/1265377",
+      "contentRange": "bytes 0-15/1254817",
       "manifest": [
         "citadel_128.vgm"
       ]
@@ -456,7 +456,7 @@
       },
       "viewportEntry": {
         "status": "active",
-        "frames": 141
+        "frames": 142
       }
     },
     "multiComponent": {
@@ -633,16 +633,16 @@
       "file": "phaseb-editor-panel.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 248442,
-      "nonBgPixels": 1087847,
+      "bytes": 248370,
+      "nonBgPixels": 1087885,
       "nonBgRatio": 0.6799,
-      "meanLuma": 39.69
+      "meanLuma": 39.68
     },
     {
       "file": "phaseb-editor-main-viewport.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 423182,
+      "bytes": 423127,
       "nonBgPixels": 1164364,
       "nonBgRatio": 0.7277,
       "meanLuma": 41.86
@@ -678,7 +678,7 @@
       "file": "phaseb-editor-multi.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 532007,
+      "bytes": 531930,
       "nonBgPixels": 1207759,
       "nonBgRatio": 0.7548,
       "meanLuma": 42.89
@@ -687,8 +687,8 @@
       "file": "phaseb-editor-reloaded.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 175219,
-      "nonBgPixels": 1206377,
+      "bytes": 175276,
+      "nonBgPixels": 1206378,
       "nonBgRatio": 0.754,
       "meanLuma": 66.17
     },
@@ -696,7 +696,7 @@
       "file": "phaseb-editor-picked.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 201786,
+      "bytes": 201742,
       "nonBgPixels": 990086,
       "nonBgRatio": 0.6188,
       "meanLuma": 36.9
@@ -705,19 +705,19 @@
       "file": "phaseb-editor-inspector.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 175402,
+      "bytes": 175337,
       "nonBgPixels": 866774,
       "nonBgRatio": 0.5417,
-      "meanLuma": 35.56
+      "meanLuma": 35.57
     },
     {
       "file": "phaseb-editor-import-ui.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 202283,
+      "bytes": 202257,
       "nonBgPixels": 1007481,
       "nonBgRatio": 0.6297,
-      "meanLuma": 39.46
+      "meanLuma": 39.47
     },
     {
       "file": "phaseb-main-before.png",
@@ -741,7 +741,7 @@
       "file": "phaseb-editor-inspector-project-asset.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 113465,
+      "bytes": 113459,
       "nonBgPixels": 1079704,
       "nonBgRatio": 0.6748,
       "meanLuma": 70.26
@@ -759,7 +759,7 @@
       "file": "phaseb-editor-removed.png",
       "width": 1600,
       "height": 1000,
-      "bytes": 145247,
+      "bytes": 145136,
       "nonBgPixels": 1029583,
       "nonBgRatio": 0.6435,
       "meanLuma": 34.65
@@ -773,10 +773,10 @@
     "== 1. 宿主 HTTP Range 206 与 `/virtual-mesh/*` ==",
     "  PASS  宿主返回 206 Partial Content — status=206",
     "  PASS  Accept-Ranges: bytes — bytes",
-    "  PASS  Content-Range 指向 total 长度 — bytes 0-15/1265377",
+    "  PASS  Content-Range 指向 total 长度 — bytes 0-15/1254817",
     "  PASS  Range 响应体为 16 字节 — bytes=16",
     "  PASS  ?r=start-end 返回 206 + 100 字节 — status=206 bytes=100",
-    "  PASS  越界 Range 返回 416 + bytes */total — status=416 bytes */1265377",
+    "  PASS  越界 Range 返回 416 + bytes */total — status=416 bytes */1254817",
     "  PASS  HEAD + Range 返回 206 且 Content-Length=4 — status=206 len=4",
     "  PASS  manifest.json 列出内置 citadel_128.vgm — [\"citadel_128.vgm\"]",
     "  PASS  缺失虚拟几何资产返回 404（不回落 index.html） — status=404",
@@ -787,7 +787,7 @@
     "  PASS  面板挂载 VirtualMeshRenderer — {\"objectName\":\"VirtualMesh\",\"componentType\":\"VirtualMeshRenderer\"}",
     "  PASS  主视口虚拟几何条目进入 active（有 pass + 渲染帧） — [{\"status\":\"active\",\"passCount\":32,\"frames\":1,\"error\":null}]",
     "  PASS  主视口 passTypes 含 ComputePass 与 RenderPass — [\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"RenderPass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"RenderPass\"]",
-    "  PASS  主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9） — {\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"assetBytes\":2470327,\"assetSha256\":\"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646\",\"fetchMs\":171.8999999994412,\"parseMs\":0.40000000037252903,\"decodeMs\":78.20000000018626,\"unpackMs\":19.399999999441206,\"baselineMs\":12.099999999627471,\"hashMs\":5.7999999998137355,\"sourceTriangles\":196608,\"sourceVertices\":98306,\"dagTriangles\":392182,\"pageSizeBytes\":16384,\"totalClusters\":3520,\"totalPages\":200,\"totalGroups\":405,\"maxLodLevel\":9,\"totalVertices\":275428,\"totalTriangles\":392182,\"totalIndexWords\":588684,\"totalDecodedBytes\":2751088,\"aabbMin\":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],\"aabbMax\":[3.7469513416290283,5.6841721534729,3.893076181411743],\"decodedAabbMin\":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],\"decodedAabbMax\":[3.7393372443207946,5.676138426047763,3.8868644602066036],\"bucketBases\":[0,264,339,1211],\"bucketCaps\":[264,75,872,2309],\"baselineVertexCount\":129211,\"baselineTriangleCount\":196608}",
+    "  PASS  主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9） — {\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"assetBytes\":2470327,\"assetSha256\":\"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646\",\"fetchMs\":167.69999999925494,\"parseMs\":0.5,\"decodeMs\":77.90000000037253,\"unpackMs\":19.600000000558794,\"baselineMs\":12.399999999441206,\"hashMs\":5.5,\"sourceTriangles\":196608,\"sourceVertices\":98306,\"dagTriangles\":392182,\"pageSizeBytes\":16384,\"totalClusters\":3520,\"totalPages\":200,\"totalGroups\":405,\"maxLodLevel\":9,\"totalVertices\":275428,\"totalTriangles\":392182,\"totalIndexWords\":588684,\"totalDecodedBytes\":2751088,\"aabbMin\":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],\"aabbMax\":[3.7469513416290283,5.6841721534729,3.893076181411743],\"decodedAabbMin\":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],\"decodedAabbMax\":[3.7393372443207946,5.676138426047763,3.8868644602066036],\"bucketBases\":[0,264,339,1211],\"bucketCaps\":[264,75,872,2309],\"baselineVertexCount\":129211,\"baselineTriangleCount\":196608}",
     "  PASS  主视口条目读取显存统计 > 0 — 23929645.666666664",
     "  PASS  主视口条目无错误 — null",
     "  PASS  主视口画面在虚拟几何接管后发生变化（像素差异 > 1%） — {\"pixels\":590226,\"diffPixels\":150971,\"diffRatio\":0.2558,\"meanAbsDiff\":11.4539}",
