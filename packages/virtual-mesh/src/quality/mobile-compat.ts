@@ -234,9 +234,9 @@ export function assessMobileCompatibility(input: MobileCompatInput): MobileCompa
         title: '方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）',
         status: 'pass',
         detail: input.shadows
-            ? '已启用虚拟几何自阴影：1024×1024 depth32float 阴影贴图（4 MiB）+ sampler_comparison 3×3 PCF；偏置按纹素世界尺寸归一化（0.1×/1×/10× 尺度一致）'
+            ? '已启用虚拟几何自阴影：2048×2048 depth32float 阴影贴图（16 MiB；scene.shadowMapSize 可回退 1024²/4 MiB）+ sampler_comparison 3×3 PCF（对齐 VM 单方向光 2048² PCF）；偏置按纹素世界尺寸归一化（0.1×/1×/10× 尺度一致）'
             : '未启用（scene.shadows=false）；depth32float 与 comparison sampler 均为 WebGPU 1.0 Core 必需能力',
-        recommendation: '低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C',
+        recommendation: '低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享主场景阴影图最小统一已提供（单方向光）',
     });
 
     checks.push({
@@ -277,14 +277,14 @@ export function assessMobileCompatibility(input: MobileCompatInput): MobileCompa
 
     checks.push({
         id: 'phase-c-ssao',
-        title: '屏幕空间 AO / 接触遮蔽（深度 12 方向采样）',
+        title: 'GTAO 屏幕空间环境遮蔽（法线重建 + horizon 积分 + 双边去噪）',
         status: 'pass',
         detail: input.ssao
             ? (antiAliasing === 'msaa4'
-                ? '已配置 AO，但 MSAA 4× 时自动关闭（多重采样深度附件不参与后处理 depth 采样）'
-                : '已启用：后处理片元读 depth32float，12 方向黄金角螺旋采样比较视空间深度差；半径 = 模型对角 × 0.015（随 modelScale 归一化），核心渲染格式，无额外纹理/噪声')
-            : '未启用（scene.ssao=false）；深度格式为 WebGPU 1.0 Core 必需；ON/OFF 对比与成本见 docs/virtual-mesh-quality.md Phase C',
-        recommendation: '低端可关闭 AO（省 12 次深度 textureLoad/像素）；与 MSAA 4× 互斥（MSAA 时自动关闭）',
+                ? '已配置 AO，但 MSAA 4× 时自动关闭（多重采样深度附件不参与 AO pass 深度读取）'
+                : '已启用：半分辨率 GTAO 两 pass（AO 重建法线 + 6 方向 × 4 步 horizon 积分；5×5 深度双边去噪），全屏后处理线性采样乘到 HDR 颜色；半径 = 模型对角 × 0.015（随 modelScale 归一化），两张半分辨率 rgba8unorm 目标（1440×840 约 2.4 MB），无额外特性依赖')
+            : '未启用（scene.ssao=false）；深度格式与 rgba8unorm 均为 WebGPU 1.0 Core 必需；ON/OFF 对比与成本见 docs/virtual-mesh-quality.md 核心冲刺 A',
+        recommendation: '低端可关闭 AO（省 29 次深度 textureLoad/半分辨率像素 + 2 张半分辨率目标）；与 MSAA 4× 互斥（MSAA 时自动关闭）',
     });
 
     checks.push({
@@ -366,8 +366,8 @@ export interface MobileQualityProfile
  *
  * - low：缺少 `bgra8unorm-storage`、每 stage storage < 8、或 10M+ 且未流式 / storage binding ≤ 128 MiB；
  *   关闭可见性缓冲/阴影/后处理/mipmap，保留 Hi-Z 遮挡与逐三角形剔除，强制/建议流式与 16 MB 页池；
- * - medium：storage binding < 512 MiB 或 10M+ 资产（已流式）；阴影 1024、后处理开、贴图 mipmap 开、页池 24 MB；
- * - high：其余（桌面高端）；全部画质功能开启、页池 48 MB。
+ * - medium：storage binding < 512 MiB 或 10M+ 资产（已流式）；阴影 1024（回退档）、后处理开、贴图 mipmap 开、页池 24 MB；
+ * - high：其余（桌面高端）；全部画质功能开启、阴影 2048（对齐 VM）、页池 48 MB。
  */
 export function recommendQualityProfile(input: MobileCompatInput): MobileQualityProfile
 {
@@ -446,7 +446,7 @@ export function recommendQualityProfile(input: MobileCompatInput): MobileQuality
         pbrTextures: 'full',
         generateMipmaps: true,
         shadows: true,
-        shadowMapSize: 1024,
+        shadowMapSize: 2048,
         postProcess: true,
         triangleCulling: true,
         triCullMinPixels: TRI_CULL_DEFAULT_MIN_PIXELS,

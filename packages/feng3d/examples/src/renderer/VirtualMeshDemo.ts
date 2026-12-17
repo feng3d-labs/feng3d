@@ -29,7 +29,10 @@ import {
     createVirtualMeshRuntime,
     createVirtualMeshScene,
     decodeVtc1,
+    loadPbrMaterialFromUrls,
     parseAntiAliasing,
+    parsePbrTexturePreference,
+    parsePbrTextureResolution,
     VIRTUAL_MESH_BACKGROUND,
     type VirtualMeshAntiAliasing,
     type VirtualMeshDebugMode,
@@ -37,6 +40,8 @@ import {
     type VirtualMeshLoadStats,
     type VirtualMeshMemoryStats,
     type VirtualMeshPbrMaterial,
+    type VirtualMeshPbrTextureLoadStats,
+    type VirtualMeshPbrTexturePreference,
     type VirtualMeshPhaseCState,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
@@ -147,11 +152,22 @@ const initialAntiAliasing: VirtualMeshAntiAliasing = parseAntiAliasing(params.ge
 const initialIbl = params.get('ibl') === '1';
 const initialSsao = params.get('ssao') === '1';
 const initialSharedShadow = params.get('sharedshadow') === '1';
+// 核心冲刺 A：真实 PBR 素材（AVIF/PNG/VTC1 可切换、默认程序化 VTC1；真实素材本地放置不入库，缺失自动回退）
+const initialAssetMat: 'procedural' | 'real' = params.get('assetmat') === 'real' ? 'real' : 'procedural';
+const initialTexPreference: VirtualMeshPbrTexturePreference = parsePbrTexturePreference(params.get('texfmt') ?? 'auto');
+const initialTexResolution = parsePbrTextureResolution(params.get('texres') ?? '2k');
+const initialShadowMapSize = (() =>
+{
+    const raw = Number(params.get('shadowmap') ?? '2048');
+
+    return Number.isFinite(raw) ? Math.max(256, Math.min(4096, Math.floor(raw))) : 2048;
+})();
 // 10M+ 大资产/流式场景可跳过静态基线网格构建（ForwardRenderer 对比用；?baseline=0）
 const initialBuildBaseline = params.get('baseline') !== '0';
 // 10M+ 逐三角形剔除可见表容量覆盖（u32 条数；缺省 DAG 三角形总数）
 const initialTriCullCapacity = params.get('tricullcap') !== null ? Math.max(1, Number(params.get('tricullcap'))) : undefined;
 const PBR_TEXTURE_BASE = '../../virtual-mesh/world/';
+const PBR_REAL_BASE = '../../virtual-mesh/real/';
 const PBR_TEXTURE_FILES = {
     baseColor: 'pbr_baseColor.vtc1',
     normal: 'pbr_normal.vtc1',
@@ -162,6 +178,14 @@ const PBR_TEXTURE_FILES = {
 let pbrMaterial: VirtualMeshPbrMaterial | null = null;
 let pbrEnabled = initialPbr;
 let pbrTextureStats: { loaded: number; bytes: number; fallback: number } = { loaded: 0, bytes: 0, fallback: 0 };
+let materialSource: 'procedural' | 'real' = initialAssetMat;
+let texturePreference: VirtualMeshPbrTexturePreference = initialTexPreference;
+let textureResolution = initialTexResolution;
+const pbrRealMaterialStats: { source: 'procedural' | 'real' | 'fallback-procedural'; real: VirtualMeshPbrTextureLoadStats | null; notice: string } = {
+    source: initialAssetMat,
+    real: null,
+    notice: '',
+};
 let lastTriCullVerification: VirtualMeshTriCullVerification | null = null;
 let lastTriCullVerificationError = '';
 let lastQualityProfile: MobileQualityProfile | null = null;
@@ -172,8 +196,8 @@ let sharedShadowEnabled = initialSharedShadow;
 let sharedShadowApplied = false;
 let lastPhaseCState: VirtualMeshPhaseCState | null = null;
 
-/** #1061 Phase B：从示例资源目录加载 4 张 VTC1 PBR 贴图（缺失通道回退 1×1 纯色）。 */
-async function loadPbrMaterialFromVtc1(): Promise<VirtualMeshPbrMaterial>
+/** #1061 Phase B：程序化 VTC1 PBR 贴图（随仓库发布，缺失通道回退 1×1 纯色）。 */
+async function loadProceduralPbrMaterial(): Promise<VirtualMeshPbrMaterial>
 {
     const textures = new Map<string, ReturnType<typeof decodeVtc1>>();
     let loaded = 0;
@@ -211,12 +235,83 @@ async function loadPbrMaterialFromVtc1(): Promise<VirtualMeshPbrMaterial>
     }, textures);
 }
 
+/**
+ * 核心冲刺 A：按当前选择加载 PBR 材质（real = 真实照片 PBR 的 AVIF/PNG/VTC1 候选；缺失/解码失败自动回退程序化 VTC1）。
+ */
+async function loadSelectedPbrMaterial(): Promise<VirtualMeshPbrMaterial>
+{
+    if (materialSource === 'real')
+    {
+        try
+        {
+            const loaded = await loadPbrMaterialFromUrls({
+                baseUrl: PBR_REAL_BASE,
+                resolution: textureResolution,
+                format: texturePreference,
+            });
+
+            pbrTextureStats = { loaded: loaded.stats.loaded, bytes: loaded.stats.bytes, fallback: loaded.stats.fallback };
+            pbrRealMaterialStats.source = 'real';
+            pbrRealMaterialStats.real = loaded.stats;
+            pbrRealMaterialStats.notice = '';
+
+            return loaded.material;
+        }
+        catch (err)
+        {
+            const notice = `真实 PBR 贴图不可用，已回退程序化 VTC1（${err instanceof Error ? err.message : String(err)}）`;
+            const material = await loadProceduralPbrMaterial();
+
+            pbrRealMaterialStats.source = 'fallback-procedural';
+            pbrRealMaterialStats.real = null;
+            pbrRealMaterialStats.notice = notice;
+
+            return material;
+        }
+    }
+    const material = await loadProceduralPbrMaterial();
+
+    pbrRealMaterialStats.source = 'procedural';
+    pbrRealMaterialStats.real = null;
+    pbrRealMaterialStats.notice = '';
+
+    return material;
+}
+
+/** 重载当前选择的 PBR 材质并应用到运行时（切换真实/程序化、格式、分辨率共用）。 */
+async function reloadPbrMaterial(): Promise<{
+    pbr: boolean;
+    materialSource: 'procedural' | 'real';
+    texturePreference: VirtualMeshPbrTexturePreference;
+    textureResolution: string;
+    textures: { loaded: number; bytes: number; fallback: number };
+    real: VirtualMeshPbrTextureLoadStats | null;
+    notice: string;
+}>
+{
+    if (!vmRuntime || !vmSceneData) throw new Error('runtime 未就绪');
+    pbrMaterial = await loadSelectedPbrMaterial();
+    vmRuntime.setPbrMaterial(pbrEnabled ? pbrMaterial : null);
+    reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+    updateHud(performance.now() + 1000);
+
+    return {
+        pbr: pbrEnabled,
+        materialSource: materialSource === 'real' ? 'real' : 'procedural',
+        texturePreference,
+        textureResolution,
+        textures: { ...pbrTextureStats },
+        real: pbrRealMaterialStats.real,
+        notice: pbrRealMaterialStats.notice,
+    };
+}
+
 /** #1061 Phase B：动态开关 PBR 材质（保留无贴图 Lambert 回退路径）。 */
 async function setPbrEnabled(on: boolean): Promise<{ pbr: boolean; textures: { loaded: number; bytes: number; fallback: number } }>
 {
     if (!vmRuntime || !vmSceneData) throw new Error('runtime 未就绪');
 
-    if (on && !pbrMaterial) pbrMaterial = await loadPbrMaterialFromVtc1();
+    if (on && !pbrMaterial) pbrMaterial = await loadSelectedPbrMaterial();
     vmRuntime.setPbrMaterial(on ? pbrMaterial : null);
     pbrEnabled = on;
     reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
@@ -224,7 +319,63 @@ async function setPbrEnabled(on: boolean): Promise<{ pbr: boolean; textures: { l
     return { pbr: on, textures: { ...pbrTextureStats } };
 }
 
-function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels' | 'antiAliasing' | 'ibl' | 'ssao' | 'ssaoIntensity' | 'ssaoRadius'>(key: K, value: VirtualMeshScene[K]): void
+/** 核心冲刺 A：切换 PBR 材质来源（`procedural` 程序化 VTC1 / `real` 真实照片 PBR）。 */
+async function setMaterialSource(source: string): Promise<ReturnType<typeof reloadPbrMaterial>>
+{
+    materialSource = source === 'real' ? 'real' : 'procedural';
+    const sel = document.getElementById('asset-mat') as HTMLSelectElement | null;
+
+    if (sel) sel.value = materialSource;
+
+    return reloadPbrMaterial();
+}
+
+/** 核心冲刺 A：切换贴图格式偏好（auto/avif/png/vtc1，均保留后续回退）。 */
+async function setTextureFormat(format: string): Promise<ReturnType<typeof reloadPbrMaterial>>
+{
+    texturePreference = parsePbrTexturePreference(format);
+    const sel = document.getElementById('tex-fmt') as HTMLSelectElement | null;
+
+    if (sel) sel.value = texturePreference;
+
+    return reloadPbrMaterial();
+}
+
+/** 核心冲刺 A：切换真实贴图分辨率（1k/2k）。 */
+async function setTextureResolution(res: string): Promise<ReturnType<typeof reloadPbrMaterial>>
+{
+    textureResolution = parsePbrTextureResolution(res);
+    const sel = document.getElementById('tex-res') as HTMLSelectElement | null;
+
+    if (sel) sel.value = textureResolution;
+
+    return reloadPbrMaterial();
+}
+
+/** 核心冲刺 A：设置阴影贴图边长（默认 2048² 对齐 VM；1024² 回退对照）。 */
+function setShadowMapSize(size: number): number
+{
+    const next = Math.max(256, Math.min(4096, Math.floor(Number.isFinite(size) ? size : 2048)));
+
+    if (vmSceneData) setSceneField('shadowMapSize', next);
+    if (shadowLightComponent)
+    {
+        reactive(shadowLightComponent).shadowMapSize = { x: next, y: next };
+    }
+    if (sharedShadowApplied)
+    {
+        // 重新解析共享阴影源（读取新的 mapSize）
+        setSharedShadow(true);
+    }
+    const sel = document.getElementById('shadow-map-size') as HTMLSelectElement | null;
+
+    if (sel) sel.value = String(next);
+    updateHud(performance.now() + 1000);
+
+    return next;
+}
+
+function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels' | 'antiAliasing' | 'ibl' | 'ssao' | 'ssaoIntensity' | 'ssaoRadius' | 'shadowMapSize'>(key: K, value: VirtualMeshScene[K]): void
 {
     if (!vmSceneData) return;
     reactive(vmSceneData as unknown as Record<string, unknown>)[key] = value;
@@ -844,11 +995,14 @@ async function main(): Promise<void>
             antiAliasing: initialAntiAliasing,
             ibl: initialIbl,
             ssao: initialSsao,
+            shadowMapSize: initialShadowMapSize,
         });
         if (initialPbr)
         {
-            setStatus('加载 PBR 贴图（VTC1 baseColor/normal/orm/emissive）…');
-            pbrMaterial = await loadPbrMaterialFromVtc1();
+            setStatus(materialSource === 'real'
+                ? `加载真实 PBR 贴图（${textureResolution}/${texturePreference}：AVIF→PNG→VTC1 回退）…`
+                : '加载 PBR 贴图（VTC1 baseColor/normal/orm/emissive）…');
+            pbrMaterial = await loadSelectedPbrMaterial();
             pbrEnabled = true;
         }
         const camObj: Object3D = {
@@ -868,6 +1022,8 @@ async function main(): Promise<void>
                 intensity: 2.6,
                 color: { __type__: 'Color3', r: 1, g: 1, b: 1 },
                 shadowType: initialSharedShadow ? 1 : 0,
+                // 核心冲刺 A：共享主场景阴影对齐 VM 单方向光 2048²（可经 ?shadowmap=1024 回退）
+                shadowMapSize: { x: initialShadowMapSize, y: initialShadowMapSize },
             }],
         };
         shadowLightComponent = lightObject.components![0] as unknown as { __type__: 'DirectionalLight'; [key: string]: unknown };
@@ -1213,7 +1369,13 @@ function updateHud(now: number): void
             push(`<span class="dim">Visibility Buffer 未启用（勾选或 ?vis=1）</span>`);
         }
         // #1061 Phase B：PBR / 阴影 / 后处理 / 逐三角形剔除
-        push(`<span class="sec">PBR 材质</span> ${gs.material.pbr ? `贴图开启（${pbrTextureStats.loaded}/4 通道 · ${fmt(pbrTextureStats.bytes)} B 存储 · 回退 ${pbrTextureStats.fallback}）` : '关闭（Lambert 无贴图基线）'} · 后处理 ${gs.material.postProcess ? `HDR→ACES/曝光 ${gs.material.exposure}（${gs.material.toneMap}）` : '关'}`);
+        const realInfo = pbrRealMaterialStats.real;
+        const matInfo = realInfo
+            ? `真实 PBR · ${realInfo.resolution} · ${realInfo.format} · ${realInfo.loaded}/4 通道 · ${fmt(realInfo.bytes)} B · 加载 ${realInfo.loadMs.toFixed(1)} ms`
+            : (pbrRealMaterialStats.source === 'fallback-procedural'
+                ? `程序化 VTC1（真实素材回退：${pbrRealMaterialStats.notice}）`
+                : '程序化 VTC1（128²）');
+        push(`<span class="sec">PBR 材质</span> ${gs.material.pbr ? `贴图开启（${matInfo} · ${pbrTextureStats.loaded}/4 通道 · ${fmt(pbrTextureStats.bytes)} B 存储 · 回退 ${pbrTextureStats.fallback}）` : '关闭（Lambert 无贴图基线）'} · 后处理 ${gs.material.postProcess ? `HDR→ACES/曝光 ${gs.material.exposure}（${gs.material.toneMap}）` : '关'}`);
         push(`<span class="sec">阴影贴图</span> ${gs.shadow.enabled ? `开（${gs.shadow.mapSize}² ${gs.shadow.mode === 'shared' ? '共享主场景阴影图' : 'depth32float 自有'} · 纹素 ${gs.shadow.texelWorldSize.toFixed(4)} · 偏置 ${gs.shadow.depthBias.toExponential(2)} · PCF3×3）` : '关'}`);
         if (gs.triCull)
         {
@@ -1227,7 +1389,7 @@ function updateHud(now: number): void
         const phaseC = vmRuntime.getPhaseCState();
 
         lastPhaseCState = phaseC;
-        push(`<span class="sec">Phase C 画质</span> 抗锯齿 ${phaseC.antiAliasing}${phaseC.fxaa ? '（FXAA）' : ''}${phaseC.msaa.enabled ? `（MSAA ${phaseC.msaa.sampleCount}×）` : ''} · cubemap IBL ${phaseC.ibl ? `开（${phaseC.environmentCube.external ? '外部' : '程序化'} ${phaseC.environmentCube.faceSize}²×6）` : '关'} · 深度 SSAO ${phaseC.ssao.enabled ? `开（强度 ${phaseC.ssao.intensity} · 半径 ${phaseC.ssao.radiusWorld.toFixed(3)}）` : '关'}`);
+        push(`<span class="sec">Phase C 画质</span> 抗锯齿 ${phaseC.antiAliasing}${phaseC.fxaa ? '（FXAA）' : ''}${phaseC.msaa.enabled ? `（MSAA ${phaseC.msaa.sampleCount}×）` : ''} · cubemap IBL ${phaseC.ibl ? `开（${phaseC.environmentCube.external ? '外部' : '程序化'} ${phaseC.environmentCube.faceSize}²×6）` : '关'} · GTAO 环境遮蔽 ${phaseC.gtao.enabled ? `开（强度 ${phaseC.ssao.intensity} · 半径 ${phaseC.gtao.radiusWorld.toFixed(3)} · 6 方向×4 步 + 5×5 双边去噪）` : '关'}`);
         if (gs.indirectDispatch)
         {
             const cd = gs.indirectDispatch.cullDispatch;
@@ -1283,7 +1445,7 @@ function updateHud(now: number): void
     if (lastTriCullVerification) diag.push(`逐三角形剔除校验: ${lastTriCullVerification.pass ? 'PASS' : 'FAIL'} (counts=${lastTriCullVerification.countsMatch}, records=${lastTriCullVerification.recordsMatch}, missing=${lastTriCullVerification.missingCount}, extra=${lastTriCullVerification.extraCount})`);
     else if (lastTriCullVerificationError) diag.push(`逐三角形剔除校验: ${lastTriCullVerificationError}`);
     if (lastQualityProfile) diag.push(`推荐画质档位: ${lastQualityProfile.name}（${lastQualityProfile.reasons.join('；')}）`);
-    if (lastPhaseCState) diag.push(`Phase C: aa=${lastPhaseCState.antiAliasing} fxaa=${lastPhaseCState.fxaa} msaa=${lastPhaseCState.msaa.enabled ? lastPhaseCState.msaa.sampleCount + 'x' : 'off'} ibl=${lastPhaseCState.ibl}（${lastPhaseCState.environmentCube.external ? '外部' : '程序化'}） ssao=${lastPhaseCState.ssao.enabled ? 'on' : 'off'} shadow=${lastPhaseCState.sharedShadow.mode}${lastPhaseCState.sharedShadow.mapSize ? `(${lastPhaseCState.sharedShadow.mapSize.join('x')},write=${lastPhaseCState.sharedShadow.writeIntoSharedMap})` : ''}`);
+    if (lastPhaseCState) diag.push(`Phase C: aa=${lastPhaseCState.antiAliasing} fxaa=${lastPhaseCState.fxaa} msaa=${lastPhaseCState.msaa.enabled ? lastPhaseCState.msaa.sampleCount + 'x' : 'off'} ibl=${lastPhaseCState.ibl}（${lastPhaseCState.environmentCube.external ? '外部' : '程序化'}） ssao=${lastPhaseCState.ssao.enabled ? 'on' : 'off'} gtao=${lastPhaseCState.gtao.enabled ? `on(strength=${lastPhaseCState.gtao.strength.toFixed(2)},radius=${lastPhaseCState.gtao.radiusWorld.toFixed(3)})` : 'off'} shadow=${lastPhaseCState.sharedShadow.mode}${lastPhaseCState.sharedShadow.mapSize ? `(${lastPhaseCState.sharedShadow.mapSize.join('x')},write=${lastPhaseCState.sharedShadow.writeIntoSharedMap})` : ''}`);
     if (consoleErrors.length > 0) diag.push(`last console.error: ${consoleErrors[consoleErrors.length - 1].slice(0, 200)}`);
     if (pageErrors.length > 0) diag.push(`last pageerror: ${pageErrors[pageErrors.length - 1].slice(0, 200)}`);
     if (validationErrors.length > 0) diag.push(`last validation: ${validationErrors[validationErrors.length - 1].slice(0, 200)}`);
@@ -1356,6 +1518,15 @@ byId<HTMLInputElement>('vis-buffer').addEventListener('change', (ev) =>
 {
     setSharedShadow((ev.target as HTMLInputElement).checked);
 });
+// 核心冲刺 A：真实 PBR 素材/贴图格式/分辨率/阴影贴图尺寸控件
+const assetMatEl = document.getElementById('asset-mat') as HTMLSelectElement | null;
+if (assetMatEl) assetMatEl.addEventListener('change', (ev) => { void setMaterialSource((ev.target as HTMLSelectElement).value); });
+const texFmtEl = document.getElementById('tex-fmt') as HTMLSelectElement | null;
+if (texFmtEl) texFmtEl.addEventListener('change', (ev) => { void setTextureFormat((ev.target as HTMLSelectElement).value); });
+const texResEl = document.getElementById('tex-res') as HTMLSelectElement | null;
+if (texResEl) texResEl.addEventListener('change', (ev) => { void setTextureResolution((ev.target as HTMLSelectElement).value); });
+const shadowMapSizeEl = document.getElementById('shadow-map-size') as HTMLSelectElement | null;
+if (shadowMapSizeEl) shadowMapSizeEl.addEventListener('change', (ev) => { setShadowMapSize(Number((ev.target as HTMLSelectElement).value)); });
 byId('btn-verify-vis').addEventListener('click', async () =>
 {
     if (!vmRuntime) return;
@@ -1601,6 +1772,26 @@ const api = {
 
         return lastPhaseCState;
     },
+    // 核心冲刺 A：真实 PBR 素材 / AVIF 运行时 / 阴影 2048² 可切换/可观测
+    setMaterialSource: async (source: string) => setMaterialSource(source),
+    setTextureFormat: async (format: string) => setTextureFormat(format),
+    setTextureResolution: async (res: string) => setTextureResolution(res),
+    setShadowMapSize: (size: number) => setShadowMapSize(size),
+    getMaterialInfo: () => ({
+        materialSource,
+        texturePreference,
+        textureResolution,
+        source: pbrRealMaterialStats.source,
+        notice: pbrRealMaterialStats.notice,
+        real: pbrRealMaterialStats.real,
+        textures: { ...pbrTextureStats },
+    }),
+    getGtaoState: () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+
+        return vmRuntime.getPhaseCState().gtao;
+    },
     getPbrState: () => ({ enabled: pbrEnabled, material: pbrMaterial ? {
         baseColorFactor: pbrMaterial.baseColorFactor,
         metallicFactor: pbrMaterial.metallicFactor,
@@ -1610,7 +1801,7 @@ const api = {
         occlusionStrength: pbrMaterial.occlusionStrength,
         uvScale: pbrMaterial.uvScale,
         uvOffset: pbrMaterial.uvOffset,
-    } : null, textures: { ...pbrTextureStats } }),
+    } : null, textures: { ...pbrTextureStats }, materialSource: pbrRealMaterialStats.source, real: pbrRealMaterialStats.real }),
     getTriangleCullingState: () => ({
         enabled: vmSceneData?.triangleCulling === true,
         minPixels: vmSceneData?.triCullMinPixels,
@@ -1653,6 +1844,22 @@ const api = {
             submitDurations = [];
         }
     },
+    resetPerf: () =>
+    {
+        frameDts = [];
+        submitDurations = [];
+
+        return true;
+    },
+    getPerfWindow: () => ({
+        frameDts: frameDts.slice(),
+        submitDurations: submitDurations.slice(),
+        lastGpuMs,
+        gpuTimeSamples,
+        gpuTimeMs: vmRuntime ? vmRuntime.getGpuTimeMs() ?? null : null,
+        renderedFrames,
+        submitCount: webgpu?.submitCount ?? 0,
+    }),
     waitFrames,
     waitIdle,
     readGpuStats: async () =>
@@ -1733,6 +1940,14 @@ const ssaoEl = document.getElementById('ssao') as HTMLInputElement | null;
 if (ssaoEl) ssaoEl.checked = initialSsao;
 const sharedShadowEl = document.getElementById('shared-shadow') as HTMLInputElement | null;
 if (sharedShadowEl) sharedShadowEl.checked = initialSharedShadow;
+const assetMatSelEl = document.getElementById('asset-mat') as HTMLSelectElement | null;
+if (assetMatSelEl) assetMatSelEl.value = materialSource;
+const texFmtSelEl = document.getElementById('tex-fmt') as HTMLSelectElement | null;
+if (texFmtSelEl) texFmtSelEl.value = texturePreference;
+const texResSelEl = document.getElementById('tex-res') as HTMLSelectElement | null;
+if (texResSelEl) texResSelEl.value = textureResolution;
+const shadowMapSizeSelEl = document.getElementById('shadow-map-size') as HTMLSelectElement | null;
+if (shadowMapSizeSelEl) shadowMapSizeSelEl.value = String(initialShadowMapSize);
 
 // 暴露 mutation count 以便静止提交测试（不影响任何运行时行为）
 (window as unknown as { __vmMutation: () => number }).__vmMutation = getMutationCount;

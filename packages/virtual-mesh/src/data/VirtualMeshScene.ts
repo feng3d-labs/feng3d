@@ -103,6 +103,11 @@ export interface VirtualMeshScene
     readonly ssaoIntensity?: number;
     /** AO 半径系数（模型世界对角尺寸的比例；缺省 0.015，随 modelScale 尺度归一化） */
     readonly ssaoRadius?: number;
+    /**
+     * 自有阴影贴图边长（像素；缺省 2048²，对齐 VM 单方向光 2048² PCF；低端/回退可设 1024）。
+     * 共享主场景阴影源时以光源 `shadowMapSize` 为准；非法/非有限值回退默认 2048。
+     */
+    readonly shadowMapSize?: number;
     /** 任意变更版本号（HUD/调试/基准连续渲染用；运行时 uniform computed 读取它，变更即触发重提交） */
     readonly revision: number;
 }
@@ -132,6 +137,7 @@ export function createVirtualMeshScene(options: Partial<Omit<VirtualMeshScene, '
         ssao: options.ssao ?? false,
         ssaoIntensity: options.ssaoIntensity ?? 0.75,
         ssaoRadius: options.ssaoRadius ?? 0.015,
+        shadowMapSize: options.shadowMapSize ?? 2048,
         revision: options.revision ?? 0,
     };
 }

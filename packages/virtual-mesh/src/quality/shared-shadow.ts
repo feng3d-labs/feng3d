@@ -4,7 +4,7 @@
  * 目标：让虚拟几何既能**接收**主场景方向光阴影图（feng3d `DirectionalLight.shadowDepthTexture` /
  * `shadowViewProjection`，`ShadowRenderer` 每帧写入），也能在显式开启 `writeIntoSharedMap` 时
  * 把虚拟几何的深度**写入同一张共享阴影图**（`depthLoadOp:'load'`），从而与静态网格共用一张阴影图，
- * 而不是两个互不可见的 1024² 阴影贴图。
+ * 而不是两个互不可见的 2048²（可回退 1024²）阴影贴图。
  *
  * 边界：
  * - 共享阴影图由外部渲染器（feng3d `ShadowRenderer`）拥有与清理；本运行时只按需 load/store 追加写入，
@@ -118,7 +118,7 @@ export function extractShadowViewProj(viewProj: VirtualMeshShadowViewProj | null
     return anyFinite ? out : null;
 }
 
-/** 归一化阴影图尺寸（支持数字 / [w,h] / {x,y}；非法回退 1024×1024） */
+/** 归一化阴影图尺寸（支持数字 / [w,h] / {x,y}；非法回退 `VM_SHADOW_MAP_SIZE`，默认 2048×2048） */
 export function normalizeShadowMapSize(
     size: VirtualMeshShadowMapSizeInput | null | undefined,
     fallback = VM_SHADOW_MAP_SIZE,

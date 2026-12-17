@@ -10,8 +10,23 @@
  *   共享阴影图集/cubemap IBL 留后续（见 docs/virtual-mesh-quality.md Phase B 边界）。
  */
 
-/** 默认阴影贴图尺寸（1024×1024，depth32float） */
-export const VM_SHADOW_MAP_SIZE = 1024;
+/** 默认阴影贴图尺寸（2048×2048，depth32float；对齐 VM 单方向光 2048² PCF 口径） */
+export const VM_SHADOW_MAP_SIZE = 2048;
+
+/** 低端/回退阴影贴图尺寸（原 Phase B/C 1024²；可通过 `scene.shadowMapSize` 或共享光源尺寸回退） */
+export const VM_SHADOW_MAP_SIZE_FALLBACK = 1024;
+
+/** 阴影贴图允许范围（像素；1..4096 内取整，非法值回退默认） */
+export const VM_SHADOW_MAP_SIZE_MIN = 256;
+export const VM_SHADOW_MAP_SIZE_MAX = 4096;
+
+/** 归一化阴影贴图边长（非法/非有限回退默认 2048；钳制到 [256, 4096]） */
+export function resolveShadowMapSize(size: unknown, fallback = VM_SHADOW_MAP_SIZE): number
+{
+    if (typeof size !== 'number' || !Number.isFinite(size) || size < 1) return fallback;
+
+    return Math.max(VM_SHADOW_MAP_SIZE_MIN, Math.min(VM_SHADOW_MAP_SIZE_MAX, Math.floor(size)));
+}
 
 /** 深度比较偏置（单位：阴影贴图纹素） */
 export const VM_SHADOW_BIAS_TEXELS = 1.5;
@@ -47,7 +62,7 @@ export interface ShadowLightCamera
  * @param aabbMin 世界空间 AABB 最小角
  * @param aabbMax 世界空间 AABB 最大角（无效/退化时按至少 1 单位立方体处理）
  * @param lightDir 世界空间光源方向（从表面指向光源；零向量回退 (0,1,0)）
- * @param mapSize 阴影贴图边长（默认 1024）
+ * @param mapSize 阴影贴图边长（默认 2048；低端/回退可传 1024）
  */
 export function buildDirectionalShadowCamera(
     aabbMin: readonly [number, number, number],

@@ -5,7 +5,7 @@
  *   （depthBias / normalBiasWorld / shadowStrength / modelScale；由 CPU `quality/shadow.ts`
  *   按 AABB 与阴影贴图纹素尺寸归一化计算，0.1×/1×/10× 尺度一致）；
  * - 顶点着色器复用与 shade/depth prepass 相同的簇/桶/索引解码，只输出光空间 `gl_Position`；
- * - 阴影贴图为 1024×1024 `depth32float`（深度测试写最近片元），由 PBR 片元用
+ * - 阴影贴图默认 2048×2048 `depth32float`（可回退 1024×1024；深度测试写最近片元），由 PBR 片元用
  *   `sampler_comparison` + `textureSampleCompare` 做 3×3 PCF。
  */
 import { builtin, float, gl_Position, if_, let_, mat4, select, storageBuffer, struct, uint, uniform, uvec4, vec4, vertex } from '@feng3d/tsl';
