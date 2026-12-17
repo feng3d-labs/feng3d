@@ -37,6 +37,10 @@ const SKIP_PATHS = [
     // 官网静态快照：文档里的链接是 docsify 路由（含 `/_images/...` 这种站点根路径），
     // 不是仓库内相对路径，按仓库相对解析必然误报（见 packages/feng3d.com/README.md）
     'packages/feng3d.com',
+    // 文档站源（docs-site/）：首页/_sidebar/_navbar/_coverpage 的链接是 docsify 根相对路由
+    // （构建时由 scripts/build-docs-site.mjs 按 docs/ 单一来源重写），不是仓库相对路径；
+    // 其站内链接由 scripts/check-docs-site.mjs 在构建产物上校验
+    'docs-site',
 ];
 
 function isSkipped(abs)

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>feng3d 虚拟几何文档站</title>
+  <meta name="description" content="feng3d 虚拟几何（@feng3d/virtual-mesh）文档站：用户指南、迁移回退、流式/编码/世界包/画质/编辑器/测试/CI/基准/发布说明与变更记录。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e293b'/%3E%3Cpath d='M7 9h18v4H7zm0 7h12v4H7zm0 7h8v4H7z' fill='%2360a5fa'/%3E%3C/svg%3E" />
+  <!-- 浅色主题（默认）与深色主题切换：由 assets/docs-site.js 的 themeToggle 插件按钮切换 -->
+  <link rel="stylesheet" href="libs/docsify/lib/themes/vue.css" title="vue" />
+  <link rel="stylesheet" href="libs/docsify/lib/themes/dark.css" title="dark" disabled />
+  <link rel="stylesheet" href="assets/docs-site.css" />
+</head>
+
+<body>
+  <div id="app">正在加载 feng3d 虚拟几何文档…</div>
+  <script src="assets/docs-site.js"></script>
+  <script>
+    window.$docsify = {
+      name: 'feng3d 虚拟几何文档',
+      repo: 'https://github.com/feng3d-labs/feng3d',
+      // 文档内容由 scripts/build-docs-site.mjs 从仓库 docs/ 单一来源同步到 docs/，不要手工复制；
+      // 站点首页固定为 docs/README.md（仓库 docs/README.md 同步为 docs/docs-center.md）
+      basePath: './docs',
+      loadSidebar: true,
+      loadNavbar: true,
+      coverpage: true,
+      mergeNavbar: true,
+      // 关闭 docsify 的 GitHub emoji CDN 图片（assets-cdn.github.com 已不可用，避免外链图片 4xx/console error）
+      noEmoji: true,
+      auto2top: true,
+      maxLevel: 4,
+      subMaxLevel: 2,
+      notFoundPage: {
+        '/_404': '页面不存在，请从侧边栏选择文档。'
+      },
+      search: {
+        maxAge: 86400000,
+        paths: 'auto',
+        placeholder: '搜索文档（用户指南 / 流式 / 编码 / 编辑器 / 发布说明…）',
+        noData: '没有找到相关内容',
+        depth: 2
+      },
+      plugins: [
+        window.feng3dDocsSite.themeToggle,
+        window.feng3dDocsSite.pageNav,
+        window.feng3dDocsSite.footer
+      ]
+    };
+  </script>
+  <script src="libs/docsify/lib/docsify.min.js"></script>
+  <script src="libs/docsify/lib/plugins/search.min.js"></script>
+  <script src="libs/prismjs/components/prism-bash.min.js"></script>
+  <script src="libs/prismjs/components/prism-markdown.min.js"></script>
+  <script src="libs/prismjs/components/prism-nginx.min.js"></script>
+</body>
+
+</html>

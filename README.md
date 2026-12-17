@@ -153,6 +153,7 @@ npm run test:e2e          # e2e 视觉回归（playwright，基线在 .verify/�
 npm run lint              # 代码检查（含 eslint-plugin-feng3d 响应式纪律规则）
 npm run ci                # quality job 的一个子集（不含 lint:examples 与 R1/R2/R3/R5/R6/R9/R11 的独立脚本，见 docs/CI.md §2.1 与 §7）
 npm run release:dry-run -- --force   # 发布预演（构建 + 打包校验，不发布）
+node scripts/build-docs-site.mjs && node scripts/check-docs-site.mjs   # 文档站本地构建 + 静态校验（不部署、不发布）
 ```
 
 > 提交规范、代码风格、响应式使用规则等**开发规范的唯一权威来源是 [AGENTS.md](./AGENTS.md)**。
@@ -174,6 +175,7 @@ npm run release:dry-run -- --force   # 发布预演（构建 + 打包校验，�
 | [docs/CI.md](./docs/CI.md) | **CI 与发布**：质量门禁、推 tag 发 npm 包、打包内容校验、已知缺口 |
 | [docs/virtual-mesh-user-guide.md](./docs/virtual-mesh-user-guide.md) | 虚拟几何用户指南与文档索引（接入/资产构建/示例/编辑器/流式/调试开关/FAQ） |
 | [docs/virtual-mesh-release.md](./docs/virtual-mesh-release.md) | 虚拟几何发布与文档站点：包打包验证、版本策略/发布清单、站点与 Range 206 核验、已知限制/Phase B |
+| [docs/virtual-mesh-docs-site.md](./docs/virtual-mesh-docs-site.md) | 虚拟几何文档站（docsify 源）：站点结构、单一来源构建/校验脚本、本地 headless 验证与示例链接核对、发布就绪但不对外发布 |
 | [packages/webgpu/README.md](packages/webgpu/README.md) | webgpu 库文档（架构速览 + 用法示例） |
 
 ---

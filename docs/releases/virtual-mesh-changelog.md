@@ -25,6 +25,19 @@
 - **共享 decode pool**：`createSharedWorkerDecodePool`（`createWorkerDecodePool` 超集）+ worker 协议/运行时按 `assetId` 多资产状态 + `bindAsset(assetId)` 句柄；`openVwp1StreamingWorld` 缺省世界级共享池（3 资产共享 4 Worker，比较独立 3×4=12 −66.7%）、`sharedWorkerPool` 跨世界/重复实例复用、句柄释放不销毁池、Worker 不可用/初始化失败降级主线程；世界统计 `decodePoolShared/Mode/WorkerCount/AssetCount/TotalJobs`。Worker 内 fetch 未做（carry-over）。
 - **世界贴图并行 Range**：`OpenVwp1StreamingOptions.textureConcurrency`（默认 4；1 顺序兼容）并行 `loadAllTextures` 并发受控/失败收敛/统计 `textureLoadMs/texturePeakConcurrent/textureConcurrency`；浏览器实测并发 4 峰值 4 / 请求 4 / 字节 57,600 / 10.8 ms vs 顺序峰值 1 / 同请求字节 / 15.9 ms（本地小贴图仅量级参考）；`VirtualMeshWorldDemo ?texConcurrency=`。
 - **测试/证据/文档**：新增 `packages/virtual-mesh/test/streamingPhaseC.spec.ts` 9 条 + `streamingPhaseCEdge.spec.ts` 12 条（共 21 条常规测试）+ 默认 skip `streamingPhaseCBench.spec.ts`；新增 `scripts/verify-virtual-mesh-streaming-phasec.mjs`（42/42 PASS，报告 meta 含 `gitHead/workingTreeDirty/命令/环境/adapter`）、`scripts/bench-virtual-mesh-streaming-phasec.mjs`、`docs/benchmarks/1059c-streaming-phasec-browser.json`/`1059c-streaming-phasec.{json,csv}`；Phase B 浏览器脚本回归 35/35 PASS（无大资产）；更新 `virtual-mesh-streaming.md` §9.2/§10/§11、`virtual-mesh-world.md`、`virtual-mesh-user-guide.md` §7/§12、`virtual-mesh-tests.md` §13。
+## [Unreleased] M2 #1064 Phase B — 2026-12-17（base `adecce56e`；PR Refs #1064，Draft/发布就绪、未对外发布）
+
+> 状态：**docsify 文档站源内容与配置就绪（发布就绪、未对外发布）**；#1064 **保持 OPEN**（负责人 2026-12-17 决定暂不发布 npm/不推 tag/不做外部站点发布）；`@feng3d/virtual-mesh` 仓库版本仍 `0.1.0` 未发布 npm；`packages/feng3d.com` 2020 快照与 `pages.yml` 未改。
+
+### 文档站（#1064 Phase B，本批）
+- **docsify 文档站源 `docs-site/`**：`index.html`（`basePath: './docs'`、`loadSidebar`/`loadNavbar`/`coverpage`/`mergeNavbar`/`auto2top`/`noEmoji: true`、搜索 `paths:'auto'` + placeholder/noData/maxAge/depth、浅色 `vue.css` + 深色 `dark.css`、三插件）、`_sidebar.md`（40 链接，覆盖快速开始/用户指南/迁移/流式/编码/世界/画质/编辑器/测试/CI/CI 矩阵/基准/阈值/发布说明/文档站/changelog/架构/示例）、`_navbar.md`、`_coverpage.md`、首页 `README.md`（快速开始/运行示例/本地构建预览校验/测试命令/6 个公开示例链接/Phase B/C 已合并能力/已知边界与 Phase C 剩余/发布流程不发布）、`assets/docs-site.js`（深色主题切换 + 上一页/下一页分页 + 页脚）、`assets/docs-site.css`（封面/导航/主题/分页/深色适配）。
+- **单一来源构建 `scripts/build-docs-site.mjs`**：从仓库 `docs/**` 同步到产物 `docs/`（58 源 Markdown 页面 → 产物 59 页 + 104 资产；`docs/README.md` 输出为 `docs-center.md`，站点首页由 `docs-site/README.md` 生成）；确定性链接改写（docs 树内 `.md` → docs 根相对路由、图片保留相对路径、仓库其他文件/非 md/目录 → GitHub blob/tree URL；本次重写 632、外链化 279）；复用 `packages/feng3d.com/libs` docsify 运行时；生成子目录 `_sidebar.md`/`_navbar.md` 副本消除嵌套路由 404；产物 `tmp/docs-site-dist/` 不入库、不部署。
+- **校验 `scripts/check-docs-site.mjs`**：静态（必需产物/配置/同步/manifest/站内链接/导航覆盖/首页章节/6 示例链接/D 盘路径 0）、`--browser`（本地 127.0.0.1 静态服务 + headless：封面/首页/18 关键页/侧边栏 40 链接/6 DOM 示例链接/搜索/深色主题/分页/0 console·page·failed 请求/6 张 1440×900 截图）、`--online`（6 个 GitHub Pages 公开示例地址 GET 200）、`--serve`、`--report-json`、`--screenshots`。本机实测 **静态 PASS + headless PASS（18/18）+ 示例链接 6/6 200**。
+- **内容同步**：新增 [virtual-mesh-docs-site.md](../virtual-mesh-docs-site.md)；更新 [virtual-mesh-user-guide.md](../virtual-mesh-user-guide.md)（发布/文档边界、文档站入口与索引）、[virtual-mesh-migration.md](../virtual-mesh-migration.md)（Phase B/C 已合并边界：编辑器主视口虚拟几何/共享深度光照阴影/宿主 Range 206/导入到项目/资源浏览器；§5.1–§5.3 标注为 Phase A 历史复跑，当前 36 文件/251 通过 + 3 skip）、[virtual-mesh-release.md](../virtual-mesh-release.md) §12、[docs/README.md](../README.md)、根 `README.md`。
+- **CI/门禁**：`.github/workflows/ci.yml` 的 `virtual-mesh-e2e` job 新增文档站静态 + headless 构建校验步骤（复用已安装 Playwright chromium；不访问外部示例链接、不部署/不发布）；`pages.yml` 未改；`scripts/check-docs-links.mjs` `SKIP_PATHS` 增加 `docs-site`（docsify 根相对路由由 `check-docs-site.mjs` 校验）。
+- **证据/边界**：headless 截图 6 张 + 报告上传 `pr-screenshots/1064b/`（PR 正文 commit-pinned raw 内嵌）；无运行时/测试/许可文件/发布字段改动；**未 npm publish/未推 tag/未对外部署文档站**（待授权）。
+
+---
 
 ## [Unreleased] M2 #1060 Phase C — 2026-12-17（base `8aa96d820`；PR #1095 Refs #1060，审核修订后 OPEN/Ready）
 
@@ -189,7 +202,7 @@
 | [#1061](https://github.com/feng3d-labs/feng3d/issues/1061) | OPEN | 逐三角形剔除/间接 dispatch、阴影/后处理/天空盒统一、PBR 材质、Android 真机/画布 usage |
 | [#1062](https://github.com/feng3d-labs/feng3d/issues/1062) | OPEN | 主视口 VM pass、完整导入 UI、检查器控件、预览设备统一、宿主 Range |
 | [#1063](https://github.com/feng3d-labs/feng3d/issues/1063) | OPEN | 自托管 GPU 像素/基准门禁、跨平台全矩阵、10M+ 基准、更多视觉基线 |
-| [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) | OPEN | Phase A 文档/发布就绪已交付；待维护者授权实际 npm 发布与许可声明决策、合并后 Pages 复验、官方文档站同步 |
+| [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) | OPEN | Phase A 发布就绪/文档整合 + Phase B docsify 文档站源与本地构建/校验已就绪；待负责人授权：实际 npm 发布/推 tag、对外部署文档站（接入 `pages.yml`）、发布包许可/第三方声明与 `dist` 决策 |
 | [#1065](https://github.com/feng3d-labs/feng3d/issues/1065) | OPEN | 随机 fuzz/属性测试、更多边界夹具组合、新功能持续边缘覆盖与缺口收口 |
 
 > 历史阶段文档：`docs/virtual-mesh-prototype.md`（#1052）、`docs/virtual-mesh-offline-pipeline.md`（#1053）、`docs/virtual-mesh-webgpu-spike.md`（#1054）、`docs/virtual-mesh-runtime.md`（#1055）、`docs/virtual-mesh-benchmarks.md`（#1056）、`docs/virtual-mesh-compliance.md`（#1057）、`docs/virtual-mesh-sprint-report.md`（#1058）、`docs/virtual-mesh-streaming.md`（#1059）、`docs/virtual-mesh-codec.md`（#1060）、`docs/virtual-mesh-quality.md`（#1061）、`docs/virtual-mesh-editor.md`（#1062）、`docs/virtual-mesh-ci-matrix.md` + `docs/virtual-mesh-benchmark-thresholds.md`（#1063）、`docs/virtual-mesh-same-asset.md`（#1075）、`docs/virtual-mesh-tests.md`（#1065）。索引见 [virtual-mesh-user-guide.md](../virtual-mesh-user-guide.md) §11。

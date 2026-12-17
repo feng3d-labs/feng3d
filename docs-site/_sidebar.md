@@ -1,0 +1,48 @@
+* [首页](README.md)
+* [全仓文档中心](docs-center.md)
+
+* 快速开始
+  * [快速开始与运行示例](README.md#快速开始)
+  * [用户指南](virtual-mesh-user-guide.md)
+  * [迁移与回退](virtual-mesh-migration.md)
+  * [发布说明（发布就绪，未发布）](virtual-mesh-release.md)
+  * [文档站说明](virtual-mesh-docs-site.md)
+
+* 虚拟几何
+  * [用户指南与文档索引](virtual-mesh-user-guide.md)
+  * [迁移与回退](virtual-mesh-migration.md)
+  * [运行时（#1055）](virtual-mesh-runtime.md)
+  * [流式加载与页缓存](virtual-mesh-streaming.md)
+  * [编码与压缩（VGC1）](virtual-mesh-codec.md)
+  * [世界包与 PBR 贴图](virtual-mesh-world.md)
+  * [画质进阶（Hi-Z / VisBuffer / PBR）](virtual-mesh-quality.md)
+  * [编辑器集成](virtual-mesh-editor.md)
+  * [离线资产管线](virtual-mesh-offline-pipeline.md)
+  * [WebGPU 能力 spike](virtual-mesh-webgpu-spike.md)
+  * [基准与量化指标](virtual-mesh-benchmarks.md)
+  * [基准阈值（M2）](virtual-mesh-benchmark-thresholds.md)
+  * [测试与边缘覆盖](virtual-mesh-tests.md)
+  * [同资产同相机 1:1 对比](virtual-mesh-same-asset.md)
+  * [M1 阶段报告](virtual-mesh-sprint-report.md)
+  * [合规与许可现状](virtual-mesh-compliance.md)
+  * [原型与 VM 复用映射](virtual-mesh-prototype.md)
+
+* 工程与发布
+  * [CI 与发布流程](CI.md)
+  * [虚拟几何 CI 矩阵](virtual-mesh-ci-matrix.md)
+  * [发布说明](virtual-mesh-release.md)
+  * [文档站说明](virtual-mesh-docs-site.md)
+  * [变更记录（changelog）](releases/virtual-mesh-changelog.md)
+  * [架构规划 ARCHITECTURE_V2](ARCHITECTURE_V2.md)
+  * [代码审查标准](CODE_REVIEW.md)
+  * [定位与方向](POSITIONING.md)
+  * [数据结构选型](DATA_STRUCTURE_SELECTION.md)
+  * [基准基线](BENCHMARK_BASELINE.md)
+
+* 示例（GitHub Pages 公开）
+  * [验收入口](https://feng3d-labs.github.io/feng3d/preview/)
+  * [VirtualMeshDemo](https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html)
+  * [VirtualMeshMetricsDemo](https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html)
+  * [VirtualMeshStreamingDemo](https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshStreamingDemo.html)
+  * [VirtualMeshWorldDemo](https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshWorldDemo.html)
+  * [编辑器只读预览](https://feng3d-labs.github.io/feng3d/preview/editor/)
