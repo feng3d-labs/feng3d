@@ -6,7 +6,7 @@
  * 校验是否为最新（CI 门禁）：`node scripts/gen-objectview-schema.mjs --check`
  *
  * 来源：packages/feng3d 里所有自带 `readonly __type__: '<字面量>'` 的导出 interface
- * （共 124 个类型 / 734 个字段）。判据是接口自己声明的 `__type__`——
+ * （共 128 个类型 / 785 个字段）。判据是接口自己声明的 `__type__`——
  * 新增组件按范式写接口，本表自动跟随，面板无需改代码。
  */
 import type { DataTypeFieldSchema } from '../dataTypeSchema';
@@ -988,6 +988,65 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'root', type: 'Object3D', control: 'Object', readonly: true, typeNames: ['Object3D'] },
         { name: 'passes', type: 'string[]', control: 'Array', optional: true, readonly: true, itemControl: 'String' },
         { name: 'renderObjects', type: 'string[]', control: 'Array', optional: true, readonly: true, itemControl: 'String' },
+    ],
+    'VirtualMeshAsset': [
+        { name: 'assetUrl', type: 'string', control: 'String', readonly: true },
+        { name: 'format', type: 'VirtualMeshAssetFormat', control: 'Enum', optional: true, readonly: true, values: ['auto', 'vgm', 'vgc'] },
+        { name: 'name', type: 'string', control: 'String', optional: true, readonly: true },
+        { name: 'sourceBytes', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'sha256', type: 'string', control: 'String', optional: true, readonly: true },
+        { name: 'sourceTriangles', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'totalClusters', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'totalPages', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'totalGroups', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'maxLodLevel', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'thumbnail', type: 'string', control: 'String', optional: true, readonly: true },
+        { name: 'assetId', type: 'string', control: 'String', optional: true, readonly: true },
+    ],
+    'VirtualMeshBaselineGeometry': [
+        { name: 'positions', type: 'Float32Array<ArrayBufferLike>', control: 'Object', readonly: true },
+        { name: 'normals', type: 'Float32Array<ArrayBufferLike>', control: 'Object', readonly: true },
+        { name: 'colors', type: 'Float32Array<ArrayBufferLike>', control: 'Object', readonly: true },
+        { name: 'indices', type: 'Uint32Array<ArrayBufferLike>', control: 'Object', readonly: true },
+        { name: 'boundsMin', type: '[number, number, number]', control: 'Object', readonly: true },
+        { name: 'boundsMax', type: '[number, number, number]', control: 'Object', readonly: true },
+    ],
+    'VirtualMeshRenderer': [
+        { name: 'asset', type: 'VirtualMeshAsset', control: 'Object', readonly: true, typeNames: ['VirtualMeshAsset'] },
+        { name: 'enabled', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'errorThresholdPx', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'modelScale', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'debugMode', type: 'VirtualMeshDebugMode', control: 'Enum', optional: true, readonly: true, values: ['tiles', 'shaded', 'cluster', 'lod', 'wireframe', 'normal', 'cavity', 'occlusion', 'hiz', 'visbuffer'] },
+        { name: 'mode', type: 'VirtualMeshRenderMode', control: 'Enum', optional: true, readonly: true, values: ['virtual', 'static'] },
+        { name: 'frustumCulling', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'backfaceCulling', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'occlusionCulling', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'visibilityBuffer', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'materialCount', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'streaming', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'memoryBudgetMB', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'workerCount', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'feedbackMode', type: '"gpu" | "cpu"', control: 'Enum', optional: true, readonly: true, values: ['gpu', 'cpu'] },
+        { name: 'geometry', type: 'Geometrys', control: 'Object', optional: true, readonly: true, typeNames: ['CustomGeometry', 'PointGeometry', 'SegmentGeometry', 'CapsuleGeometry', 'CylinderGeometry', 'ConeGeometry', 'CubeGeometry', 'PlaneGeometry', 'QuadGeometry', 'SphereGeometry', 'TorusGeometry', 'TerrainGeometry'] },
+        { name: 'material', type: 'Materials', control: 'Object', optional: true, readonly: true, typeNames: ['ColorMaterial', 'DebugShadowMapMaterial', 'NormalMaterial', 'ParticleMaterial', 'PointMaterial', 'ProjectedShadowMaterial', 'SegmentMaterial', 'StandardMaterial', 'TextureMaterial', 'ToonMaterial', 'ToonOutlineMaterial', 'WaterMaterial', 'TerrainMaterial'] },
+        { name: 'castShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'receiveShadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'renderWhenLoaded', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'morphWeights', type: 'number[]', control: 'Array', optional: true, readonly: true, itemControl: 'number' },
+        { name: 'runEnvironment', type: 'RunEnvironment', control: 'Enum', optional: true, readonly: true, values: ['feng3d', 'editor', 'all'], numeric: true },
+    ],
+    'VirtualMeshScene': [
+        { name: 'assetUrl', type: 'string', control: 'String', readonly: true },
+        { name: 'errorThresholdPx', type: 'number', control: 'number', readonly: true },
+        { name: 'modelScale', type: 'number', control: 'number', readonly: true },
+        { name: 'debugMode', type: 'VirtualMeshDebugMode', control: 'Enum', readonly: true, values: ['tiles', 'shaded', 'cluster', 'lod', 'wireframe', 'normal', 'cavity', 'occlusion', 'hiz', 'visbuffer'] },
+        { name: 'mode', type: 'VirtualMeshRenderMode', control: 'Enum', readonly: true, values: ['virtual', 'static'] },
+        { name: 'frustumCulling', type: 'boolean', control: 'Boolean', readonly: true },
+        { name: 'backfaceCulling', type: 'boolean', control: 'Boolean', readonly: true },
+        { name: 'occlusionCulling', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'visibilityBuffer', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'materialCount', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'revision', type: 'number', control: 'number', readonly: true },
     ],
     'WaterMaterial': [
         { name: 'uniforms', type: 'WaterUniforms', control: 'Object', optional: true, readonly: true },

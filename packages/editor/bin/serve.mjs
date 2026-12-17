@@ -466,6 +466,8 @@ const staticServer = new StaticServer(ctx, {
     token: bridgeToken,
     // token 脚本与入口图**一起**从这同一个出口注入（不会出现"漏注入一个"）
     bootScript: () => `${bridgeTokenScript(bridgeToken)}\n${pluginPackages.bootScript()}`,
+    // #1062 Phase B：`/virtual-mesh/*` 映射到打开项目的 Assets/virtual-mesh（支持 Range 206）
+    projectRoot: () => (workspace && workspace.isOpen ? workspace.root : null),
 });
 
 console.log(`[feng3d-editor] 桥接一次性 token：${bridgeToken}（本地工具用；页面由 bootScript 注入）`);

@@ -7,6 +7,13 @@ import type { ReadPixels, Submit } from '@feng3d/webgpu';
 import type { EditorComponent } from './EditorComponent';
 import { setActiveEditorView } from './editorViewRegistry';
 import { hierarchy } from './hierarchy/Hierarchy';
+import type { VirtualMeshRenderer } from '@feng3d/virtual-mesh';
+import { resolveVirtualMeshRuntimeReference } from '../assets/virtualMeshProject';
+import {
+    createVirtualMeshViewportController,
+    type VirtualMeshViewportController,
+    type VirtualMeshViewportSnapshot,
+} from './virtualMeshViewport';
 
 /** 角度 → 弧度 */
 const DEG2RAD = Math.PI / 180;
@@ -95,6 +102,12 @@ export class EditorView
     /** 设备不可用的降级提示是否已记录（恢复后复位，避免每帧刷屏） */
     #deviceLostLogged = false;
 
+    /** 主视口虚拟几何控制器（懒创建；随视图销毁释放） */
+    #vmViewport: VirtualMeshViewportController | null = null;
+
+    /** 组合提交对象（主视口 pass + 各虚拟几何组件 pass；引用稳定供按需呈现版本比较） */
+    #compositeSubmit: Submit | null = null;
+
     /**
      * @param canvas 宿主画布
      */
@@ -145,6 +158,50 @@ export class EditorView
     get viewScene(): Scene | null
     {
         return getLogicOrThrow(this.root).getComponent<Scene>('Scene') ?? null;
+    }
+
+    /** 主视口虚拟几何控制器（按需创建；场景中无 `VirtualMeshRenderer` 时零渲染开销） */
+    get virtualMeshViewport(): VirtualMeshViewportController
+    {
+        if (!this.#vmViewport)
+        {
+            const canvas = this.canvas;
+            const isElement = typeof canvas !== 'string';
+            const canvasElement = isElement
+                ? canvas as HTMLCanvasElement
+                : (document.getElementById(canvas) as HTMLCanvasElement);
+            this.#vmViewport = createVirtualMeshViewportController({
+                canvas: canvasElement,
+                getMainCamera: () => this.camera,
+                getScene: () => this.scene,
+                resolveAssetUrl: (assetUrl) => resolveVirtualMeshRuntimeReference(assetUrl),
+            });
+        }
+
+        return this.#vmViewport;
+    }
+
+    /** 读取主视口虚拟几何状态快照（面板/调试/验收） */
+    getVirtualMeshViewportSnapshot(): VirtualMeshViewportSnapshot
+    {
+        if (!this.#vmViewport) return { webgpuAvailable: Boolean(this.#webgpu?.device), active: false, entries: [], passCount: 0, passTypes: [], lastError: null };
+
+        return this.#vmViewport.getSnapshot();
+    }
+
+    /** 等待指定虚拟几何组件在主视口加载完成（验收/调试） */
+    waitForVirtualMeshComponent(component: VirtualMeshRenderer, timeoutMs?: number): Promise<boolean>
+    {
+        return this.#vmViewport ? this.#vmViewport.waitForComponent(component, timeoutMs) : Promise.resolve(false);
+    }
+
+    /** 释放主视口虚拟几何运行时与渲染循环（宿主/场景视图卸载时调用，幂等） */
+    dispose(): void
+    {
+        this.stop();
+        this.#vmViewport?.dispose();
+        this.#vmViewport = null;
+        this.#compositeSubmit = null;
     }
 
     /**
@@ -270,7 +327,23 @@ export class EditorView
             }
             this.#deviceLostLogged = false;
 
-            webgpu.submit(this.viewLogic.submit);
+            const mainSubmit = this.viewLogic.submit;
+            const vmViewport = this.#vmViewport ?? (this.scene && typeof document !== 'undefined' ? this.virtualMeshViewport : null);
+            const overlayPasses = vmViewport ? vmViewport.collectPassEncoders(webgpu) : [];
+
+            if (overlayPasses.length > 0)
+            {
+                // 主视口 pass 之后追加各虚拟几何组件的 cull/shade（运行时 overlay 模式 loadOp:'load' 叠加）
+                const composite = this.#getCompositeSubmit();
+                const mainPasses = mainSubmit.commandEncoders[0]?.passEncoders ?? [];
+                composite.commandEncoders[0]!.passEncoders = [...mainPasses, ...overlayPasses];
+                composite.version = mainSubmit.version;
+                webgpu.submit(composite);
+            }
+            else
+            {
+                webgpu.submit(mainSubmit);
+            }
         }
         catch (e)
         {
@@ -331,7 +404,23 @@ export class EditorView
         if (!width || !height) throw new Error('场景画布尺寸为 0（视图尚未完成布局？）');
 
         markMutation();
-        this.#webgpu.submit(this.viewLogic.submit);
+        const mainSubmit = this.viewLogic.submit;
+        const vmViewport = this.#vmViewport ?? (this.scene && typeof document !== 'undefined' ? this.virtualMeshViewport : null);
+        const overlayPasses = vmViewport ? vmViewport.collectPassEncoders(this.#webgpu) : [];
+
+        if (overlayPasses.length > 0)
+        {
+            const composite = this.#getCompositeSubmit();
+            const mainPasses = mainSubmit.commandEncoders[0]?.passEncoders ?? [];
+
+            composite.commandEncoders[0]!.passEncoders = [...mainPasses, ...overlayPasses];
+            composite.version = undefined;
+            this.#webgpu.submit(composite);
+        }
+        else
+        {
+            this.#webgpu.submit(mainSubmit);
+        }
 
         const readPixels: ReadPixels = { origin: [0, 0], copySize: [width, height] };
         await this.#webgpu.readPixels(readPixels);
@@ -494,6 +583,17 @@ export class EditorView
         const gy = -((clientY - rect.y) * 2 - rect.height) / rect.height;
 
         return getLogicOrThrow(camera).getRay3D(gx, gy);
+    }
+
+    /** 组合提交对象（主视口 pass + 虚拟几何叠加 pass；单命令编码器） */
+    #getCompositeSubmit(): Submit
+    {
+        if (!this.#compositeSubmit)
+        {
+            this.#compositeSubmit = { commandEncoders: [{ passEncoders: [] }] };
+        }
+
+        return this.#compositeSubmit;
     }
 
     /** 层级树（同步 `rootObject3D`） */

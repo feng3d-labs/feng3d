@@ -98,12 +98,12 @@
 | Worker 不可用 / 初始化失败 / 崩溃 | `workerCount=0` 或 `Worker` 不存在 → 主线程解码（`workerMode='main'`，记录 `fallbackReason`）；初始化/重建失败且允许降级（默认）→ 全池降级主线程；`allowMainThreadDecodeFallback:false` → 抛错 | 统计/HUD 显示 `workerMode` 与 `fallbackReason` | [streaming.md](./virtual-mesh-streaming.md) §4；单测 `streamingWorkerPool.spec.ts`（6 条：主线程降级/禁止降级/崩溃恢复） |
 | 页池预算小于常驻根页 | 构造即抛明确错误（不静默降级） | 抛出错误 | 单测 `streamingPagePool.spec.ts`（预算/槽位/参数校验与根页预算不足错误） |
 | 页池预算不足（运行时） | 只发起可容纳页请求并计 `deferred`，安装失败计 `rejected`，`converged` 保持 `false`（不虚报收敛、不崩溃）；淘汰后同一页可重新请求 | HUD/统计如实显示 | [streaming.md](./virtual-mesh-streaming.md) §5.2、§8；单测 `streamingPagePool.spec.ts`、`streamingController.spec.ts`；2 MB 实测（2.36 MiB 资产） |
-| `VirtualMeshRenderer.enabled=false`（或面板关闭虚拟几何） | 组件以回退 `geometry`/`material` 走现有网格渲染（`fallbackActive=true`）；编辑器面板预览切回退网格视图 + 状态 `FALLBACK` + 原因；`enabled` 改回 `true` 恢复 | 明确提示 | [editor.md](./virtual-mesh-editor.md) §5；单测 `editorAsset.spec.ts`（回退几何/材质、`fallbackActive` 响应式、序列化往返）；headless 验收 #1062（51/51，含 `vm-editor-fallback.png`） |
+| `VirtualMeshRenderer.enabled=false`（或面板关闭虚拟几何） | 组件以回退 `geometry`/`material` 走现有网格渲染（`fallbackActive=true`；Phase B 修正：主视口释放虚拟几何运行时并恢复回退网格可见）；编辑器面板预览切回退网格视图 + 状态 `FALLBACK` + 原因；`enabled` 改回 `true` 恢复 | 明确提示 | [editor.md](./virtual-mesh-editor.md) §5；单测 `editorAsset.spec.ts` / `phaseBComponent.spec.ts`（回退几何/材质、`fallbackActive`、回退抑制、序列化往返）；headless 验收 #1062 Phase A（51/51）/ Phase B（57/57，含 `phaseb-editor-removed.png`） |
 | `mode='static'` | 同模型静态网格基线（`ForwardRenderer`）；虚拟几何 pass 返回空 pass；示例页通过 `Enabled=false/true` 切换基线 `MeshRenderer` | 无错误；HUD 显示模式 | [runtime.md](./virtual-mesh-runtime.md) §4；本次复跑 `StreamingDemo?streaming=0` 为静态整包（§5.2）；单测/示例 `virtualMeshVerify.mjs` |
 | `occlusionCulling=false` | 回 M1 基线 cull/finalize/shade 路径（不建 Hi-Z/深度预通道）；CPU 参考/画质 diff=0 | 无错误 | [quality.md](./virtual-mesh-quality.md) §14；单测 `quality.spec.ts`（阶段一无效退化为基线、两阶段/回退分支）；50/50 headless 验收覆盖默认/关闭 |
 | `visibilityBuffer=false` | 不运行 vis/classify/resolve pass（`VirtualMeshScene` 默认） | 无错误 | [quality.md](./virtual-mesh-quality.md) §14；单测 `quality.spec.ts` |
 | 编辑器只读预览（`/preview/editor/`） | 无 Node 宿主：可浏览默认场景/面板与内存挂载预览；不可项目保存/加载、导入导出、宿主构建、AI 桥接；刷新恢复内置场景 | 页面跳过宿主探测/桥接请求，不把正常降级显示成 4xx | [editor.md](./virtual-mesh-editor.md) §4.1、§5；[feng3d.com/README.md](../packages/feng3d.com/README.md) §编辑器只读预览 |
-| 编辑器 Node 宿主静态服务（非 dev/preview） | 不支持 HTTP Range：面板流式区块回退整包静态加载并显示回退原因（不报错） | 统计显示 `fallback.reason` | [editor.md](./virtual-mesh-editor.md) §7；Phase B 宿主支持 Range |
+| 编辑器 Node 宿主静态服务（非 dev/preview） | **Phase B 已支持 HTTP Range 206**（`/virtual-mesh/*` 优先项目 `Assets/virtual-mesh` 或构建产物，`Range`/`?r=`/HEAD/416、manifest 合并）；仍保留不支持 Range 的静态托管整包回退（`fallback.reason`） | 统计显示 `fallback.reason`（如遇 200 整包） | [editor.md](./virtual-mesh-editor.md) §2.4/§6.3；`scripts/test/editorHostRange.spec.ts`；GitHub Pages 实测 206 见 §6.4 |
 | `timestamp-query` 不可用 / 未启用 `enableTimestamp` | 不量 GPU timestamp（HUD N/A），不影响渲染 | — | [quality.md](./virtual-mesh-quality.md) §8.2；[runtime.md](./virtual-mesh-runtime.md) §3 |
 
 ---
@@ -155,7 +155,7 @@ npx vitest run packages/virtual-mesh
 | M1 `virtualMeshVerify.mjs`（#1055） | 21/21 PASS（RTX 3070 / Chrome 159 headless） | `?no-webgpu=1` 明确提示、`?asset=/virtual-mesh/__missing__.vgm` 回退现有网格（截图 `1055-08-fallback-nowebgpu.png` / `1055-08b-fallback-mesh.png`，0 pageerror/0 console error） | [runtime.md](./virtual-mesh-runtime.md) §5.2、§5.4 |
 | #1059 `virtual-mesh-streaming-demo.mjs` | 28/28 PASS | Range 206/query、200 整包回退、非 VGC 回退、`missing-asset`、`no-webgpu=1`、2 MB 低预算 `converged=false` 不崩溃、`?streaming=0` 静态对照 | [streaming.md](./virtual-mesh-streaming.md) §8 |
 | #1061 `virtualMeshQualityVerify.mjs` | 50/50 PASS | Hi-Z 开启/关闭、VisBuffer 开/关、无 WebGPU/缺资产回退、静止 60 rAF 提交、静态基线 | [quality.md](./virtual-mesh-quality.md) §10–§11 |
-| #1062 编辑器 headless 验收 | 51/51 PASS | `enabled=false` → 回退网格（`FALLBACK`）、`?vm-nowebgpu=1` → `NOWEBGPU`、流式 VGC1 收敛、场景保存/加载往返 | [editor.md](./virtual-mesh-editor.md) §6.2 |
+| #1062 编辑器 headless 验收 | Phase A 51/51 + Phase B 57/57 PASS | Phase A：`enabled=false` → 回退网格（`FALLBACK`）、`?vm-nowebgpu=1` → `NOWEBGPU`、流式 VGC1 收敛、场景保存/加载往返；Phase B：宿主 Range 206、主视口虚拟几何 pass/变换/多组件/拾取、检查器专属控件、项目导入/引用解析/缩略图、保存/重载/删除生命周期与 0 error | [editor.md](./virtual-mesh-editor.md) §6.2/§6.3 |
 
 ---
 

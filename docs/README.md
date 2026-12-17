@@ -117,7 +117,7 @@
 | [virtual-mesh-webgpu-spike.md](./virtual-mesh-webgpu-spike.md) | 理解者/执行者 | #1054 @feng3d/webgpu 能力适配 spike：动态 storage ≤8 / indirect draw / indirect compute / 生命周期 / 单 submit / timestamp 结论与 #1055 约束 |
 | [virtual-mesh-compliance.md](./virtual-mesh-compliance.md) | 决策者/执行者/审核者 | #1057 许可与合规说明：Apache-2.0 义务履行、逐文件归属与许可映射、商标/本地路径/资产检查、审计缺口修复与复检步骤 |
 | [virtual-mesh-runtime.md](./virtual-mesh-runtime.md) | 执行者 | 虚拟几何运行时最小闭环（#1055）：`@feng3d/virtual-mesh` 结构/缓冲布局/选层公式与父子互斥/AC-1..AC-6 实测数据/VM 对照与许可合规 |
-| [virtual-mesh-editor.md](./virtual-mesh-editor.md) | 执行者/审核者 | 虚拟几何编辑器集成（#1062 Phase A）：`VirtualMeshAsset`/`VirtualMeshRenderer` 纯数据与回退网格、导入导出校验 CLI、编辑器面板与预览控制器、场景保存加载往返、回退语义、单元测试/headless 验收 51 项与截图数据、Phase B 映射 |
+| [virtual-mesh-editor.md](./virtual-mesh-editor.md) | 执行者/审核者 | 虚拟几何编辑器集成（#1062 Phase A + Phase B）：`VirtualMeshAsset`/`VirtualMeshRenderer` 纯数据与回退网格、导入导出校验 CLI、编辑器面板与预览控制器、场景保存加载往返、回退语义、Phase A 51 项验收；Phase B 主视口虚拟几何 pass/等价相机变换/多组件/拾取、项目导入 UI/引用解析/缩略图、检查器专属资产控件、宿主 `/virtual-mesh/*` Range 206、Pages Range 实测、57 项 headless 验收与截图数据、Phase C 剩余 |
 | [virtual-mesh-benchmarks.md](./virtual-mesh-benchmarks.md) | 执行者/审核者 | 虚拟几何示例页与量化指标（#1056）：`VirtualMeshMetricsDemo` 能力、`scripts/bench-virtual-mesh.mjs` 采集口径、加载/帧时/显存/簇与 LOD 数据表、VM 口径对照与复现步骤 |
 | [virtual-mesh-tests.md](./virtual-mesh-tests.md) | 执行者/审核者 | 虚拟几何单元测试与边缘覆盖（#1065 Phase A + 合并 #1060 Phase A VGC1 13 条 + #1059 Phase A 流式 8 文件 36 条）：17 个常规测试文件 / 105 条用例（另 1 个默认 skip 基准 spec）清单、确定性夹具与 manifest、离线 DAG 不变量校验器与变异测试、流式/Range/Worker/页池/反馈/DAG/解包测试、边界用例与覆盖缺口、CI 接入与 #1063 分工 |
 | [virtual-mesh-sprint-report.md](./virtual-mesh-sprint-report.md) | 决策者/审核者/执行者 | 虚拟几何原型冲刺阶段报告（#1058）：①–⑥ 结果整合、demo 复现步骤、量化结果、冲刺目标自评/AC 闭合、独立 VM 总体对照（含 #1075 同资源同相机 1:1）、风险、遗留→M2 映射与「继续」阶段结论 |

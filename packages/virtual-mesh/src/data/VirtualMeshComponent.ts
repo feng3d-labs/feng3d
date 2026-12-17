@@ -9,9 +9,14 @@
  * （导入 `@feng3d/virtual-mesh` 即完成注册；不依赖编辑器才能使用）。
  */
 import {
+    box3ApplyMatrix,
+    box3Clone,
+    box3Init,
     createRenderableLogicBase,
+    logicOrThrow as getLogicOrThrow,
     registerComponentType,
     Renderable,
+    type Box3,
     type Geometrys,
     type Materials,
     type RenderableLogic,
@@ -144,6 +149,118 @@ export function createVirtualMeshSceneFromRenderer(renderer: VirtualMeshRenderer
     });
 }
 
+/**
+ * 虚拟几何组件运行时附加状态（#1062 Phase B，编辑器主视口用）。
+ *
+ * 引擎/组件层不直接依赖编辑器：由主视口控制器在运行时加载成功后调用
+ * {@link setVirtualMeshFallbackSuppressed} 隐藏回退网格，并可选注入资产真实包围盒
+ * （{@link setVirtualMeshRendererRuntimeBounds}）供拾取/聚焦使用。
+ * 状态放在 lazy-init 的闭包容器里（R2：模块顶层不创建缓存），用响应式版本号驱动 computed 失效。
+ */
+interface VirtualMeshRuntimeAttachState
+{
+    version: number;
+}
+
+let runtimeAttachState: VirtualMeshRuntimeAttachState | null = null;
+let fallbackSuppressedSet: WeakSet<VirtualMeshRenderer> | null = null;
+let runtimeBoundsMap: WeakMap<VirtualMeshRenderer, VirtualMeshRuntimeBounds> | null = null;
+
+function getRuntimeAttachState(): VirtualMeshRuntimeAttachState
+{
+    if (!runtimeAttachState) runtimeAttachState = { version: 0 };
+
+    return runtimeAttachState;
+}
+
+function getFallbackSuppressedSet(): WeakSet<VirtualMeshRenderer>
+{
+    if (!fallbackSuppressedSet) fallbackSuppressedSet = new WeakSet();
+
+    return fallbackSuppressedSet;
+}
+
+function getRuntimeBoundsMap(): WeakMap<VirtualMeshRenderer, VirtualMeshRuntimeBounds>
+{
+    if (!runtimeBoundsMap) runtimeBoundsMap = new WeakMap();
+
+    return runtimeBoundsMap;
+}
+
+function bumpRuntimeAttachState(): void
+{
+    const state = getRuntimeAttachState();
+
+    reactive(state).version = state.version + 1;
+}
+
+/**
+ * 设置/清除「回退网格抑制」：主视口虚拟几何运行时成功接管渲染时抑制回退网格，
+ * 关闭/失败/无 WebGPU 时清除以回退到现有 `MeshRenderer`/ForwardRenderer 路径。
+ *
+ * @param renderer 组件数据
+ * @param suppressed 是否由虚拟几何接管（true 隐藏回退网格）
+ */
+export function setVirtualMeshFallbackSuppressed(renderer: VirtualMeshRenderer, suppressed: boolean): void
+{
+    const set = getFallbackSuppressedSet();
+    const current = set.has(renderer);
+
+    if (current === suppressed) return;
+    if (suppressed) set.add(renderer);
+    else set.delete(renderer);
+    bumpRuntimeAttachState();
+}
+
+/** 回退网格是否被虚拟几何接管抑制（未设置时 false） */
+export function isVirtualMeshFallbackSuppressed(renderer: VirtualMeshRenderer): boolean
+{
+    return getFallbackSuppressedSet().has(renderer);
+}
+
+/** 资产真实包围盒（局部空间，组件 `modelScale` 之外的原始 AABB） */
+export interface VirtualMeshRuntimeBounds
+{
+    readonly min: readonly [number, number, number];
+    readonly max: readonly [number, number, number];
+}
+
+/**
+ * 注入/清除组件运行时资产包围盒（模型局部空间，供 `selfLocalBounds`/`selfWorldBounds`、
+ * 相机聚焦与拾取使用；缺省回退到回退几何的包围盒）。
+ *
+ * @param renderer 组件数据
+ * @param bounds 资产 AABB；null 清除
+ */
+export function setVirtualMeshRendererRuntimeBounds(renderer: VirtualMeshRenderer, bounds: VirtualMeshRuntimeBounds | null): void
+{
+    const map = getRuntimeBoundsMap();
+    const previous = map.get(renderer);
+
+    if (bounds === null)
+    {
+        if (!previous) return;
+        map.delete(renderer);
+        bumpRuntimeAttachState();
+
+        return;
+    }
+    if (previous
+        && previous.min[0] === bounds.min[0] && previous.min[1] === bounds.min[1] && previous.min[2] === bounds.min[2]
+        && previous.max[0] === bounds.max[0] && previous.max[1] === bounds.max[1] && previous.max[2] === bounds.max[2]) return;
+    map.set(renderer, {
+        min: [bounds.min[0], bounds.min[1], bounds.min[2]],
+        max: [bounds.max[0], bounds.max[1], bounds.max[2]],
+    });
+    bumpRuntimeAttachState();
+}
+
+/** 读取组件当前注入的资产包围盒（未注入返回 null） */
+export function getVirtualMeshRendererRuntimeBounds(renderer: VirtualMeshRenderer): VirtualMeshRuntimeBounds | null
+{
+    return getRuntimeBoundsMap().get(renderer) ?? null;
+}
+
 /** 默认回退几何（虚拟几何关闭/不可用时走现有网格渲染：CubeGeometry） */
 export function createVirtualMeshFallbackGeometry(): Geometrys
 {
@@ -238,14 +355,63 @@ export function virtualMeshRendererLogic(data: VirtualMeshRenderer): VirtualMesh
         return createVirtualMeshSceneFromRenderer(r_renderer);
     });
 
+    // 回退网格可见性：被主视口虚拟几何接管（抑制）时隐藏回退网格；`enabled=false` 是「关闭虚拟几何
+    // 走回退网格」的开关，不应把回退网格一起隐藏——因此只按节点 activeSelf 与抑制状态判定。
+    // 读响应式版本号建立依赖，抑制开关变化即失效。
+    const isVisibleAndEnabled = computed<boolean>(() =>
+    {
+        const state = getRuntimeAttachState();
+        const r_state = reactive(state);
+
+        void r_state.version;
+        const entity = members.entity;
+
+        if (!entity) return false;
+
+        return getLogicOrThrow(entity).activeSelf && !isVirtualMeshFallbackSuppressed(data);
+    });
+
+    // 包围盒：注入运行时资产 AABB 后替代回退几何包围盒（局部空间；世界空间按宿主变换换算）
+    const baseSelfLocalBounds = members.selfLocalBounds;
+    const selfLocalBounds = computed<Box3>(() =>
+    {
+        const state = getRuntimeAttachState();
+        const r_state = reactive(state);
+
+        void r_state.version;
+        const bounds = getVirtualMeshRendererRuntimeBounds(data);
+
+        if (!bounds) return baseSelfLocalBounds.value;
+
+        return {
+            __type__: 'Box3',
+            ...box3Init(
+                { x: bounds.min[0], y: bounds.min[1], z: bounds.min[2] },
+                { x: bounds.max[0], y: bounds.max[1], z: bounds.max[2] },
+            ),
+        };
+    });
+    const selfWorldBounds = computed<Box3>(() =>
+    {
+        const worldBounds: Box3 = { __type__: 'Box3', ...box3Clone(selfLocalBounds.value) };
+        const entity = members.entity;
+
+        if (entity)
+        {
+            box3ApplyMatrix(worldBounds, getLogicOrThrow(entity).local2world, worldBounds);
+        }
+
+        return worldBounds;
+    });
+
     const logic: VirtualMeshRendererLogic = {
         get component() { return members.component; },
         get entity() { return members.entity; },
-        get isVisibleAndEnabled() { return members.isVisibleAndEnabled; },
+        get isVisibleAndEnabled() { return isVisibleAndEnabled; },
         get lightPicker() { return members.lightPicker; },
         get renderObject() { return members.renderObject; },
-        get selfLocalBounds() { return members.selfLocalBounds; },
-        get selfWorldBounds() { return members.selfWorldBounds; },
+        get selfLocalBounds() { return selfLocalBounds; },
+        get selfWorldBounds() { return selfWorldBounds; },
         get isLoaded() { return members.isLoaded; },
         get asset() { return reactive(data).asset as VirtualMeshAsset; },
         get virtualMeshScene() { return virtualMeshScene; },
