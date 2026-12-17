@@ -245,14 +245,15 @@ node scripts/verify-virtual-mesh-asset-handoff.mjs --cleanup
 - **证据脱敏做法**：
   - `scripts/vm-asset-pipeline.mjs` 在写 `report.json`/`run.log` 前把 `<repo>`、驱动/临时绝对路径替换为占位符；
   - `scripts/verify-virtual-mesh-asset-handoff.mjs` 断言 artifact 报告/日志无 Windows 盘符或 POSIX 用户/临时目录绝对路径；
-  - 上传到 pr-screenshots 的 `1063b/` 证据文件在提交前统一脱敏（`tmp/authoritative/*.json` 的本地端口/路径替换为 `<local-port>`/`<local-path>`，不保留 `D:\`/`C:\Users`）。
+  - 上传到 pr-screenshots 的 `1063b/` 证据文件在提交前统一脱敏（`tmp/authoritative/*.json` 的本地端口/路径替换为 `<local-port>`/`<local-path>`，不保留 Windows 盘符或用户目录绝对路径）。
 - **链接可达性核对表（URL / 状态 / 时间；2026-12-17 14:36 CST 实测）**：
 
 | 链接/资源 | URL | 状态 | 核对时间 |
 |---|---|---|---|
 | Draft PR #1092 | https://github.com/feng3d-labs/feng3d/pull/1092 | OPEN / Draft / MERGEABLE（`gh pr view`） | 2026-12-17 14:36 CST |
 | Issue #1063 | https://github.com/feng3d-labs/feng3d/issues/1063 | OPEN（Phase B 交付后仍保持 OPEN，剩余 Phase C；PR 仅 `Refs #1063` 不关闭） | 2026-12-17 14:36 CST |
-| CI run（head `5a3507077`） | https://github.com/feng3d-labs/feng3d/actions/runs/49992194765 | completed / success（5 job 全绿） | 2026-12-17 14:36 CST |
+| CI run（head `5a3507077`，实现+合并提交） | https://github.com/feng3d-labs/feng3d/actions/runs/49992194765 | completed / success（5 job 全绿：质量门禁 6m39s、资产 16 s、e2e 2m27s、编辑器 43 s、编辑器 e2e 3m45s） | 2026-12-17 14:36 CST |
+| CI run（head `4634e30c8`，CI 回填提交） | https://github.com/feng3d-labs/feng3d/actions/runs/49993527839 | completed / success（5 job 全绿：质量门禁 6m33s、资产 32 s、e2e 2m52s、编辑器 49 s、编辑器 e2e 3m28s） | 2026-12-17 14:44 CST |
 | PR preview workflow | https://github.com/feng3d-labs/feng3d/actions/runs/49992194737 | success（未打 `preview` label → 预览构建 skipped，如实注明；不以 localhost 代替） | 2026-12-17 14:36 CST |
 | Deploy pages（PR event） | https://github.com/feng3d-labs/feng3d/actions/runs/49992194898 | success（PR 只构建不部署，预览构建 skipped） | 2026-12-17 14:36 CST |
 | `pr-screenshots@877fa8f6` `1063b/` 证据 | https://github.com/feng3d-labs/feng3d/tree/877fa8f60591365d1eb5e0b50fff32bc1fea028d/1063b | 存在（Contents API 校验 `README.md` 5,073 B；40 文件）；commit-pinned raw 链接见 PR 正文（本地 raw TLS 受限时以 GitHub API/渲染为准，如实记录） | 2026-12-17 14:36 CST |
