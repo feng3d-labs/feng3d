@@ -12,20 +12,19 @@
  * - HUD：世界包字节/分项、资产/贴图/材质/实例计数、各实例三角形/簇/页/几何显存、VTC1 贴图体积与
  *   解码比率、诊断（console/page/validation error 0）；`window.__vmWorld` 调试 API 供 headless 验收驱动。
  */
-import { WebGPU, type Texture } from '@feng3d/webgpu';
+import { WebGPU } from '@feng3d/webgpu';
 import {
     VIRTUAL_MESH_BACKGROUND,
     buildWorldAssetUrl,
+    createPbrMaterialFromTextures,
     createVirtualMeshRuntime,
     createVirtualMeshScene,
-    createVtc1TextureData,
     createWorldAssetFetcher,
     loadVirtualMeshAsset,
     loadVirtualWorldWithFallback,
     transformLoadedVirtualMeshAsset,
     type LoadedVirtualWorld,
     type VirtualMeshPbrMaterial,
-    type VirtualMeshPbrTextures,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
 } from '@feng3d/virtual-mesh';
@@ -88,6 +87,9 @@ const FALLBACK_ASSET_PATH = '../../virtual-mesh/citadel_128.vgm';
 const worldUrl = params.get('world') || DEFAULT_WORLD_PATH;
 const fallbackAssetUrl = params.get('fallback') ?? FALLBACK_ASSET_PATH;
 const DISABLE_WEBGPU = params.get('no-webgpu') === '1';
+// #1061 Phase B：阴影默认开启（?shadows=0 关闭）；逐三角形剔除默认关闭（?tricull=1 开启）
+const SHADOWS_ENABLED = params.get('shadows') !== '0';
+const TRIANGLE_CULLING_ENABLED = params.get('tricull') === '1';
 
 const canvas = byId<HTMLCanvasElement>('webgpu');
 let webgpu: WebGPU | null = null;
@@ -178,42 +180,14 @@ function requestRender(): void
     }
 }
 
-function makeSolidTextureData(r: number, g: number, b: number, a: number): Texture
+/** #1061 Phase B：按实例的 materialId 解析 VWP1 材质与 VTC1 贴图（缺省通道回退 1×1 纯色）。 */
+function buildInstancePbrMaterial(world: LoadedVirtualWorld, materialId: string | null): VirtualMeshPbrMaterial
 {
-    const data = new Uint8Array([r, g, b, a]);
+    const material = (materialId ? world.materials.get(materialId) : undefined)
+        ?? world.materials.values().next().value
+        ?? null;
 
-    return {
-        descriptor: { label: 'SolidFallback', size: [1, 1, 1], format: 'rgba8unorm' },
-        sources: [{ __type__: 'TextureDataSource', data, dataLayout: { width: 1, height: 1 }, size: [1, 1, 1] }],
-    };
-}
-
-function buildPbrMaterial(world: LoadedVirtualWorld): VirtualMeshPbrMaterial
-{
-    const material = world.materials.values().next().value;
-    const tex = (id: string | null, solid: [number, number, number, number]): Texture =>
-    {
-        if (!id) return makeSolidTextureData(...solid);
-        const decoded = world.textures.get(id);
-
-        if (!decoded) return makeSolidTextureData(...solid);
-
-        return createVtc1TextureData(decoded, id);
-    };
-    const textures: VirtualMeshPbrTextures = {
-        baseColor: tex(material?.baseColorTexture ?? null, [180, 170, 160, 255]),
-        normal: tex(material?.normalTexture ?? null, [128, 128, 255, 255]),
-        orm: tex(material?.ormTexture ?? null, [255, 180, 30, 255]),
-        emissive: tex(material?.emissiveTexture ?? null, [0, 0, 0, 255]),
-    };
-
-    return {
-        textures,
-        baseColorFactor: material?.baseColorFactor ?? [1, 1, 1, 1],
-        metallicFactor: material?.metallicFactor ?? 1,
-        roughnessFactor: material?.roughnessFactor ?? 1,
-        emissiveStrength: material?.emissiveStrength ?? 0.8,
-    };
+    return createPbrMaterialFromTextures(material as never, world.textures);
 }
 
 function drawTexturePreviews(world: LoadedVirtualWorld): void
@@ -433,7 +407,6 @@ async function main(): Promise<void>
 
             worldState = world;
             drawTexturePreviews(world);
-            const pbrMaterial = buildPbrMaterial(world);
             const usedAssets = new Set<string>();
             const worldFetcher = createWorldAssetFetcher(world.world);
             const instanceRowsLocal: typeof instanceRows = [];
@@ -458,6 +431,7 @@ async function main(): Promise<void>
                     translation: [inst.translation[0], inst.translation[1], inst.translation[2]],
                     scale,
                 });
+                const pbrMaterial = buildInstancePbrMaterial(world, inst.materialId);
                 const scene = createVirtualMeshScene({
                     assetUrl,
                     errorThresholdPx: 1.5,
@@ -465,6 +439,9 @@ async function main(): Promise<void>
                     visibilityBuffer: false,
                     frustumCulling: true,
                     backfaceCulling: true,
+                    shadows: SHADOWS_ENABLED,
+                    postProcess: true,
+                    triangleCulling: TRIANGLE_CULLING_ENABLED,
                 });
                 const runtime = await createVirtualMeshRuntime({
                     webgpu,
@@ -477,6 +454,17 @@ async function main(): Promise<void>
                         stats: loaded.stats,
                     },
                     pbrMaterial,
+                    lighting: {
+                        lightDirection: [0, 1, 0],
+                        lightColor: [1, 1, 1],
+                        lightIntensity: 2.4,
+                        ambientSkyColor: [0.55, 0.60, 0.68],
+                        ambientSkyIntensity: 0.8,
+                        ambientGroundColor: [0.12, 0.13, 0.15],
+                        ambientGroundIntensity: 0.4,
+                        exposure: 1.0,
+                        toneMap: 'aces',
+                    },
                     shadeOverlay: runtimeList.length > 0,
                     buildBaseline: false,
                     onProgress: (stage) => setStatus(`加载实例 ${inst.name}（${stage}）…`),
@@ -637,6 +625,8 @@ const api = {
             instances: worldState.world.instances,
         } : null,
         instances: instanceRows,
+        shadows: SHADOWS_ENABLED,
+        triangleCulling: TRIANGLE_CULLING_ENABLED,
         runtimes: runtimeList.length,
         renderedFrames,
         skippedStaticFrames,
