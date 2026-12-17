@@ -91,8 +91,8 @@ export function sampleProceduralEnvironment(
     const ground = options.groundColor ?? DEFAULT_ENV_GROUND;
     const sunColor = options.sunColor ?? DEFAULT_ENV_SUN;
     const sunDir = normalizeDir(...(options.sunDirection ?? [0, 1, 0]));
-    const sharpness = Math.max(1, options.sunSharpness ?? 24);
-    const sunIntensity = Math.max(0, options.sunIntensity ?? 1.4);
+    const sharpness = Number.isFinite(options.sunSharpness) ? Math.max(1, options.sunSharpness as number) : 24;
+    const sunIntensity = Number.isFinite(options.sunIntensity) ? Math.max(0, options.sunIntensity as number) : 1.4;
     // 上半球：地平线→天顶渐变；下半球：地平线→地面渐变
     const up = Math.max(0, dir[1]);
     const down = Math.max(0, -dir[1]);

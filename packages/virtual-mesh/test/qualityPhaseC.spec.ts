@@ -39,6 +39,13 @@ import {
     VM_SHARED_SHADOW_DEPTH_BIAS,
 } from '../src/quality/shared-shadow';
 import {
+    evaluatePhaseCBigThresholds,
+    evaluatePhaseCStandardThresholds,
+    validatePhaseCSummary,
+    validatePhaseCThresholds,
+    type PhaseCThresholdsFile,
+} from '../src/quality/thresholds';
+import {
     computeClusterCullDispatchArgs,
     computeDispatchWorkgroupCount,
     computePhaseCMemoryBytes,
@@ -661,5 +668,289 @@ describe('#1061 Phase C 场景默认值、移动端评估与画质档位', () =>
         expect(low.antiAliasing).toBe('none');
         expect(low.ssao).toBe(false);
         expect(low.ibl).toBe(false);
+    });
+});
+
+describe('#1061 Phase C 边界分支补充（阈值校验/共享源/环境/SSAO/移动端）', () =>
+{
+    it('共享阴影源：getter 函数（有效/抛错/返回 null）+ 部分 mapSize 字段 + 可选覆盖项', () =>
+    {
+        expect(Array.from(extractShadowViewProj(() => identity16) ?? [])).toEqual(Array.from(identity16));
+        expect(extractShadowViewProj(() => { throw new Error('boom'); })).toBeNull();
+        expect(extractShadowViewProj(() => null as never)).toBeNull();
+        expect(extractShadowViewProj({ elements: new Float32Array(2) })).toBeNull();
+        // mapSize 仅给 x 或仅给 y / 非数组对象 / 负值
+        expect(normalizeShadowMapSize([512])).toEqual([512, 512]);
+        expect(normalizeShadowMapSize({ x: 256 } as never)).toEqual([256, 256]);
+        expect(normalizeShadowMapSize({ y: 128 } as never)).toEqual([128, 128]);
+        expect(normalizeShadowMapSize({} as never)).toEqual([1024, 1024]);
+        expect(normalizeShadowMapSize([Number.NaN, Number.NaN])).toEqual([1024, 1024]);
+        // 缺省 fallbackStrength / 显式 strength / 非有限偏置走默认
+        const res = resolveSharedShadowSource({ texture: fakeTexture, viewProj: identity16, mapSize: 1024, strength: Number.NaN });
+
+        expect(res!.strength).toBe(1);
+        expect(res!).toMatchObject({ depthBias: VM_SHARED_SHADOW_DEPTH_BIAS, normalBiasWorld: 0 });
+        expect(resolveSharedShadowSource({ texture: fakeTexture, viewProj: identity16, mapSize: 1024 }, { fallbackStrength: 0.3 })!.strength).toBeCloseTo(0.3, 6);
+        // createSharedShadowSourceFromLight：无 shadowMapSize 走默认；可选覆盖项（strength/depthBias/normalBiasWorld）与 viewProj getter
+        const minLight = { shadowDepthTexture: fakeTexture, shadowViewProjection: identity16 };
+        const s1 = createSharedShadowSourceFromLight(minLight);
+        const s2 = createSharedShadowSourceFromLight(minLight, {
+            strength: 0.7,
+            depthBias: 0.002,
+            normalBiasWorld: 0.05,
+            viewProj: () => identity16,
+            writeIntoSharedMap: false,
+        });
+        const s3 = createSharedShadowSourceFromLight({ shadowDepthTexture: fakeTexture, shadowMapSize: { x: 512, y: 256 } }, { viewProj: identity16 });
+
+        expect(s1!.mapSize).toEqual([1024, 1024]);
+        expect(s1!.writeIntoSharedMap).toBeUndefined();
+        expect(s2).toMatchObject({ strength: 0.7, depthBias: 0.002, normalBiasWorld: 0.05, writeIntoSharedMap: false });
+        expect(s3!.mapSize).toEqual([512, 256]);
+        expect(s3!.viewProj).toBe(identity16);
+    });
+
+    it('环境 cubemap：极暗颜色走 sRGB 线性段 + 面方向非法输入回退', () =>
+    {
+        const dark = createProceduralEnvironmentCube({
+            size: 2,
+            skyColor: [0, 0, 0],
+            horizonColor: [0, 0, 0],
+            groundColor: [0, 0, 0],
+            sunColor: [0, 0, 0],
+            sunIntensity: 0,
+        });
+        const data = (dark.sources![0] as unknown as { data: Uint8Array }).data;
+
+        expect(data[0]).toBe(0);
+        expect(data[1]).toBe(0);
+        expect(data[2]).toBe(0);
+        expect(data[3]).toBe(255);
+        const dir = environmentFaceDirection(Number.NaN, 0.5, 0.5);
+
+        expect(dir.every((v) => Number.isFinite(v))).toBe(true);
+        // 自定义 sunDirection 非法零向量回退 +Y；锐度/强度非有限安全
+        const col = sampleProceduralEnvironment([0, 1, 0], {
+            sunDirection: [0, 0, 0],
+            sunSharpness: 0,
+            sunIntensity: Number.NaN,
+        });
+
+        expect(col.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)).toBe(true);
+    });
+
+    it('SSAO 边界：非法 radiusFactor/near/far、投影矩阵退化、AO 参数非法值', () =>
+    {
+        expect(computeSsaoRadiusWorld(100, Number.NaN)).toBeCloseTo(1.5, 6);
+        expect(computeSsaoRadiusWorld(100, Number.POSITIVE_INFINITY)).toBeCloseTo(1.5, 6);
+        expect(linearizeViewDepth(0.5, Number.NaN, Number.NaN)).toBeGreaterThan(0);
+        expect(linearizeViewDepth(0.5, 10, 5)).toBeGreaterThan(0);
+        expect(linearizeViewDepth(2, 0.05, 2000)).toBeGreaterThan(0);
+        const proj = new Float32Array(16);
+
+        proj[10] = 1;
+        proj[14] = 5;
+        expect(extractPerspectiveNearFar(proj)).toEqual([0.1, 1000]);
+        const badA = new Float32Array(16);
+
+        badA[10] = Number.NaN;
+        badA[14] = 1;
+        expect(extractPerspectiveNearFar(badA)).toEqual([0.1, 1000]);
+        const aPlusOne = new Float32Array(16);
+
+        aPlusOne[10] = -1;
+        aPlusOne[14] = -5;
+        expect(extractPerspectiveNearFar(aPlusOne)).toEqual([0.1, 1000]);
+        const ssao = buildSsaoUniformParams({ enabled: true, modelDiagonalWorld: 100, intensity: Number.NaN, biasWorld: Number.NaN });
+
+        expect(ssao.params[1]).toBeCloseTo(VM_SSAO_DEFAULT_INTENSITY, 6);
+        expect(ssao.params[3]).toBeCloseTo(0.0025, 6);
+        expect(computeDepthSsaoReference({
+            centerViewZ: 10,
+            neighborViewZ: [8.6],
+            radiusWorld: 1.5,
+            biasWorld: 0.0025,
+            intensity: 1,
+        })).toBeLessThan(1);
+    });
+
+    it('阈值文件/摘要校验错误分支：缺字段、非法 format/issue/phase/commit/时间/verify/metrics', () =>
+    {
+        expect(validatePhaseCThresholds(null).ok).toBe(false);
+        expect(validatePhaseCThresholds({}).ok).toBe(false);
+        const t0 = validatePhaseCThresholds({ format: 'f3d-vm-1061c-quality-thresholds/1', standard: {}, big: {} });
+
+        expect(t0.ok).toBe(false);
+        expect(t0.errors.length).toBeGreaterThan(10);
+        expect(validatePhaseCSummary(null).ok).toBe(false);
+        expect(validatePhaseCSummary({}).ok).toBe(false);
+        const bad = {
+            format: 'x',
+            issue: '#1',
+            phase: 'A',
+            commit: 'zzz',
+            measuredAt: 'not-a-date',
+            verify: { passed: 0, failed: 1, total: 1, zeroErrors: false },
+            environment: null,
+            assets: null,
+            metrics: { standard: {}, big: {} },
+        };
+        const res = validatePhaseCSummary(bad);
+
+        expect(res.ok).toBe(false);
+        expect(res.errors.length).toBeGreaterThan(15);
+        // 摘要 verify 字段存在但缺 environment/assets/metrics 等分支
+        const partial = validatePhaseCSummary({
+            format: 'f3d-vm-1061c-quality-summary/1',
+            issue: '#1061',
+            phase: 'C',
+            commit: '0097343c2',
+            measuredAt: new Date().toISOString(),
+            verify: { passed: 1, failed: 0, total: 1, zeroErrors: false },
+            environment: {},
+            assets: {},
+            metrics: null,
+        });
+
+        expect(partial.ok).toBe(false);
+        expect(partial.errors.some((e) => e.includes('verify'))).toBe(true);
+        expect(partial.errors.some((e) => e.includes('metrics.standard'))).toBe(true);
+        expect(partial.errors.some((e) => e.includes('metrics.big'))).toBe(true);
+        // 非法 viewport 与非法 indirect args 数组
+        const shape = validatePhaseCSummary({
+            format: 'f3d-vm-1061c-quality-summary/1',
+            issue: '#1061',
+            phase: 'C',
+            commit: '0097343c2',
+            measuredAt: new Date().toISOString(),
+            verify: { passed: 1, failed: 0, total: 1, zeroErrors: true },
+            environment: {},
+            assets: {},
+            metrics: {
+                standard: {
+                    viewport: [1], indirectCullArgs: [1, 2], indirectTriArgs: null,
+                    sourceTriangles: 196608, totalClusters: 3520, selectedClusters: 763, baseNonBgPixels: 1,
+                    fxaaDiffStrongRatio: 0.01, fxaaDiffRatio: 0.01, fxaaEdgeBaseMean: 1, fxaaEdgeStrongMean: 1,
+                    msaaStrongDiffRatio: 0.01, msaaDiffRatio: 0.01, msaaEdgeStrongMean: 1, msaaMemoryBytes: 1,
+                    iblStrongDiffRatio: 0.01, iblMeanAbsDiff: 1, ssaoMeanAbsDiff: 1, ssaoDarkenedPixels: 1,
+                    ssaoRadiusWorld1x: 1, ssaoRadiusPxRatio: 1, sharedShadowDiffPixels: 1, sharedShadowStrongDiffRatio: 0.01,
+                    triCullInput: 1, triCullVisible: 1, triCullBackface: 1, triCullSmall: 1,
+                    triCullOverflow: 0, triGpuCpuMissing: 0, triGpuCpuExtra: 0, submitP95Base: 1, submitP95AllOn: 1,
+                    mobileChecks: 20, mobileFail: 0,
+                },
+                big: {
+                    sourceTriangles: 1, totalClusters: 1, totalPages: 1, firstFrameMs: 1, deviceTotalMB: 1,
+                    qualityTotalBytes: 1, selectedClusters: 1, triCullInput: 1, triCullVisible: 1, triCullOverflow: 0,
+                    indirectCullArgs: [1, 1], indirectTriArgs: 'bad', gpuCpuVisibleDelta: 0, gpuCpuMissingPlusExtra: 0,
+                    phaseCFxaa: true, phaseCIbl: true, phaseCSsao: true, shadowMode: 'shared',
+                },
+            },
+        });
+
+        expect(shape.ok).toBe(false);
+        expect(shape.errors.some((e) => e.includes('viewport'))).toBe(true);
+        expect(shape.errors.some((e) => e.includes('indirectCullArgs'))).toBe(true);
+        expect(shape.errors.some((e) => e.includes('triCullOverflow'))).toBe(false);
+    });
+
+    it('阈值评测：缺省阈值回退（?? 右侧）+ 失败分支（边缘/IBL/MSAA 显存/SSAO/间接分发/移动端）', () =>
+    {
+        const minimal = {
+            format: 'f3d-vm-1061c-quality-thresholds/1',
+            standard: { assetSourceTriangles: 196608 },
+            big: { sourceTriangles: 12582912, totalClusters: 226443 },
+        } as PhaseCThresholdsFile;
+        const std = {
+            viewport: [1440, 840] as [number, number],
+            sourceTriangles: 196608,
+            totalClusters: 3520,
+            selectedClusters: 763,
+            baseNonBgPixels: 166337,
+            fxaaDiffStrongRatio: 0.01,
+            fxaaDiffRatio: 0.05,
+            fxaaEdgeBaseMean: 45,
+            fxaaEdgeStrongMean: 40,
+            msaaStrongDiffRatio: 0.01,
+            msaaDiffRatio: 0.05,
+            msaaEdgeStrongMean: 44,
+            msaaMemoryBytes: 1440 * 840 * 12 * 4,
+            iblStrongDiffRatio: 0.05,
+            iblMeanAbsDiff: 2,
+            ssaoMeanAbsDiff: 0.5,
+            ssaoDarkenedPixels: 1000,
+            ssaoRadiusWorld1x: 0.2,
+            ssaoRadiusPxRatio: 0.01,
+            sharedShadowDiffPixels: 500,
+            sharedShadowStrongDiffRatio: 0.02,
+            triCullInput: 88727,
+            triCullVisible: 49371,
+            triCullBackface: 37530,
+            triCullSmall: 1826,
+            triCullOverflow: 0,
+            indirectCullArgs: [55, 1, 1] as [number, number, number],
+            indirectTriArgs: [12, 1, 1] as [number, number, number],
+            triGpuCpuMissing: 0,
+            triGpuCpuExtra: 0,
+            submitP95Base: 1,
+            submitP95AllOn: 2,
+            mobileChecks: 20,
+            mobileFail: 0,
+        };
+        const ok = evaluatePhaseCStandardThresholds(minimal, std);
+
+        expect(ok.ok, JSON.stringify(ok.checks.filter((c) => !c.pass))).toBe(true);
+        // 各失败分支
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, fxaaEdgeStrongMean: 45 }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, msaaEdgeStrongMean: 46 }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, msaaMemoryBytes: 1 }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, iblStrongDiffRatio: 0 }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, ssaoDarkenedPixels: 0 }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, sharedShadowDiffPixels: 0 }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, indirectTriArgs: [99, 1, 1] }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, submitP95AllOn: 999 }).ok).toBe(false);
+        expect(evaluatePhaseCStandardThresholds(minimal, { ...std, mobileChecks: 15 }).ok).toBe(false);
+        const big = {
+            sourceTriangles: 12582912,
+            totalClusters: 226443,
+            totalPages: 11708,
+            firstFrameMs: 1000,
+            deviceTotalMB: 500,
+            qualityTotalBytes: 1024,
+            selectedClusters: 9785,
+            triCullInput: 1,
+            triCullVisible: 1,
+            triCullOverflow: 0,
+            indirectCullArgs: [3539, 1, 1] as [number, number, number],
+            indirectTriArgs: [153, 1, 1] as [number, number, number],
+            gpuCpuVisibleDelta: 2,
+            gpuCpuMissingPlusExtra: 4,
+            phaseCFxaa: true,
+            phaseCIbl: true,
+            phaseCSsao: true,
+            shadowMode: 'shared',
+        };
+
+        expect(evaluatePhaseCBigThresholds(minimal, big).ok).toBe(true);
+        expect(evaluatePhaseCBigThresholds(minimal, { ...big, sourceTriangles: 1 }).ok).toBe(false);
+        expect(evaluatePhaseCBigThresholds(minimal, { ...big, totalClusters: 1 }).ok).toBe(false);
+        expect(evaluatePhaseCBigThresholds(minimal, { ...big, deviceTotalMB: 99999 }).ok).toBe(false);
+        expect(evaluatePhaseCBigThresholds(minimal, { ...big, qualityTotalBytes: 999999999 }).ok).toBe(false);
+        expect(evaluatePhaseCBigThresholds(minimal, { ...big, triCullOverflow: 1 }).ok).toBe(false);
+        expect(evaluatePhaseCBigThresholds(minimal, { ...big, shadowMode: 'self' }).ok).toBe(false);
+        expect(evaluatePhaseCBigThresholds(minimal, { ...big, indirectTriArgs: [1, 1, 1] }).ok).toBe(false);
+    });
+
+    it('移动端 medium 档位 streaming=false 分支', () =>
+    {
+        const medium = recommendQualityProfile({
+            features: ['bgra8unorm-storage'],
+            limits: { maxStorageBuffersPerShaderStage: 8, maxStorageBufferBindingSize: 256 * 1024 * 1024, maxBufferSize: 512 * 1024 * 1024 },
+            sourceTriangles: 1000,
+            streaming: false,
+        });
+
+        expect(medium.name).toBe('medium');
+        expect(medium.streaming).toBe(false);
+        expect(medium.antiAliasing).toBe('fxaa');
     });
 });
