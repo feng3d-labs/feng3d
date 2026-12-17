@@ -125,12 +125,12 @@ node scripts/check-docs-site.mjs --serve --port 8080
 
 | 文件 | 画面 | 尺寸 | 非背景像素占比 | 平均亮度 |
 |---|---|---|---:|---:|
-| `docs-01-cover.png` | 文档站封面页（深色渐变 + 标识 + 4 入口按钮 + 顶部导航） | 1440×900 | 96.43% | 53.69 |
-| `docs-02-home.png` | 首页内容（侧边栏 + 快速开始/安装/示例命令 + 搜索框） | 1440×900 | 6.56% | 247.89 |
-| `docs-03-user-guide.png` | 用户指南页（导航/正文/页脚渲染） | 1440×900 | 9.44% | 245.45 |
-| `docs-04-release.png` | 发布说明页（Phase A 发布就绪/发布清单，当前为未发布会话） | 1440×900 | 10.10% | 244.68 |
-| `docs-05-search.png` | 搜索「虚拟几何」结果面板（结果链接列表） | 1440×900 | 7.53% | 245.84 |
-| `docs-06-home-dark.png` | 深色主题首页（dark.css + 主题按钮切换态） | 1440×900 | 38.22% | 60.26 |
+| `docs-01-cover.png` | 文档站封面页（深色渐变 + 标识 + 4 入口按钮 + 顶部导航） | 1440×900 | 96.43% | 53.84 |
+| `docs-02-home.png` | 首页内容（侧边栏 + 快速开始/安装/示例命令 + 搜索框） | 1440×900 | 6.25% | 247.84 |
+| `docs-03-user-guide.png` | 用户指南页（导航/正文/页脚渲染） | 1440×900 | 9.26% | 245.30 |
+| `docs-04-release.png` | 发布说明页（Phase A 发布就绪/发布清单，当前为未发布会话） | 1440×900 | 10.09% | 244.31 |
+| `docs-05-search.png` | 搜索「虚拟几何」结果面板（结果链接列表） | 1440×900 | 6.97% | 245.89 |
+| `docs-06-home-dark.png` | 深色主题首页（dark.css + 主题按钮切换态） | 1440×900 | 37.93% | 60.03 |
 
 > 截图证据存放于 `pr-screenshots` 分支 `1064b/` 目录（commit-pinned raw 链接嵌入 PR 正文），**不提交进源码分支**（AGENTS.md §18.2）；本地截图在 `tmp/docs-site-screens/` 仅用于生成与核对。
 
@@ -140,7 +140,7 @@ node scripts/check-docs-site.mjs --serve --port 8080
 
 ### 5.1 文档站指向的公开示例地址（主站 GitHub Pages）
 
-| 入口 | URL | 本次实测（2026-12-17T10:29:51Z–10:29:52Z UTC，Node 22 fetch GET） |
+| 入口 | URL | 本次实测（2026-12-17T10:35:39Z UTC，Node 22 fetch GET） |
 |---|---|---|
 | 预览验收入口 | <https://feng3d-labs.github.io/feng3d/preview/> | **200**（1,329 B） |
 | `VirtualMeshDemo` | <https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html> | **200**（6,316 B） |
