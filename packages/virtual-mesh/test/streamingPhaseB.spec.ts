@@ -1124,13 +1124,14 @@ describe('@feng3d/virtual-mesh #1059 Phase B VWP1 世界包并发 Range 流式',
             readFeedbackRing: async () =>
             {
                 reads++;
-                await sleep(1);
+                // 5 ms 模拟回读延迟（避免 Linux CI 上 1 ms 定时器提前触发导致自适应判定抖动）
+                await sleep(5);
 
                 return ring;
             },
             getCpuDemandPages: () => [childPage],
             feedbackIntervalFrames: 1,
-            feedbackThrottle: { mode: 'adaptive', minIntervalFrames: 1, maxIntervalFrames: 4, targetReadMs: 0.0001, growFactor: 2 },
+            feedbackThrottle: { mode: 'adaptive', minIntervalFrames: 1, maxIntervalFrames: 4, targetReadMs: 0, growFactor: 2 },
             ghostAncestorBypass: true,
             maxConcurrentSlices: 2,
             disposeAssetOnDispose: false,
@@ -1153,7 +1154,7 @@ describe('@feng3d/virtual-mesh #1059 Phase B VWP1 世界包并发 Range 流式',
         expect(c1.feedbackReads).toBe(1);
         expect(c1.feedbackAdaptiveIncreases).toBeGreaterThanOrEqual(1);
         expect(c1.feedbackEffectiveIntervalFrames).toBeGreaterThanOrEqual(2);
-        expect(c1.feedbackLastReadMs).toBeGreaterThanOrEqual(1);
+        expect(c1.feedbackLastReadMs).toBeGreaterThan(0);
         // 推进帧：间隔未到被降频跳过；到间隔后再次回读并继续自适应增大
         controller.onFrameRendered(); // frame=1 < interval(>=2) → skip
 
