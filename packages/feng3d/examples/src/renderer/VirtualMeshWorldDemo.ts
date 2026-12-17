@@ -101,6 +101,9 @@ let runtimeList: VirtualMeshRuntime[] = [];
 let sceneList: VirtualMeshScene[] = [];
 let instanceRows: Array<{ name: string; assetId: string; triangles: number; pages: number; clusters: number; geometryBytes: number }> = [];
 let ready = false;
+let adapterInfoText = 'N/A';
+let adapterIsFallback = false;
+let hasTimestampQuery = false;
 let autoRotate = false;
 let hudVisible = true;
 let lastHudAt = 0;
@@ -355,6 +358,9 @@ async function main(): Promise<void>
 
         return info ? `${info.vendor ?? '?'} / ${info.architecture ?? '?'} / ${info.device ?? '?'} / ${info.description ?? ''}` : 'N/A';
     })();
+    adapterInfoText = adapterInfo;
+    adapterIsFallback = (adapter as unknown as { isFallbackAdapter?: boolean }).isFallbackAdapter === true;
+    hasTimestampQuery = features.includes('timestamp-query');
     const hasBgraStorage = features.includes('bgra8unorm-storage');
 
     if (!hasBgraStorage)
@@ -624,6 +630,21 @@ byId<HTMLInputElement>('auto-rotate').addEventListener('change', (ev) =>
 const api = {
     isReady: () => ready,
     isFallback: () => fallbackState !== null,
+    getInfo: () => ({
+        assetUrl: fallbackState ? fallbackState.assetUrl : worldUrl,
+        worldUrl,
+        fallbackAssetUrl,
+        adapterInfo: adapterInfoText,
+        isFallbackAdapter: adapterIsFallback,
+        hasTimestampQuery,
+        canvas: { width: canvas.width, height: canvas.height, clientWidth: canvas.clientWidth, clientHeight: canvas.clientHeight, dpr: devicePixelRatio },
+    }),
+    getDiagnostics: () => ({ consoleErrors: [...consoleErrors], pageErrors: [...pageErrors], validationErrors: [...validationErrors] }),
+    waitIdle: async () =>
+    {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        if (device) await device.queue.onSubmittedWorkDone();
+    },
     getSnapshot: () => ({
         ready,
         fallback: fallbackState,

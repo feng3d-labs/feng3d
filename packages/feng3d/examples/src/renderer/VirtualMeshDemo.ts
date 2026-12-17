@@ -262,6 +262,7 @@ let lastVisVerificationError = '';
 let lastHizVerification: VirtualMeshHizConsistencyVerification | null = null;
 let lastMobileReport: MobileCompatReport | null = null;
 let adapterInfoText = 'N/A';
+let adapterIsFallback = false;
 let adapterFeatures: string[] = [];
 let deviceFeatures: string[] = [];
 let deviceLimitsText = '';
@@ -550,6 +551,7 @@ async function main(): Promise<void>
             ? `${info.vendor ?? '?'} / ${info.architecture ?? '?'} / ${info.device ?? '?'} / ${info.description ?? ''}`
             : 'N/A';
     })();
+    adapterIsFallback = (adapter as unknown as { isFallbackAdapter?: boolean }).isFallbackAdapter === true;
     const hasBgraStorage = adapterFeatures.includes('bgra8unorm-storage');
 
     hasTimestampQuery = adapterFeatures.includes('timestamp-query');
@@ -1231,6 +1233,7 @@ const api = {
         assetNotice,
         loadStats,
         adapterInfo: adapterInfoText,
+        isFallbackAdapter: adapterIsFallback,
         adapterFeatures,
         deviceFeatures,
         adapterLimits: adapterLimitsText,

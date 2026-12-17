@@ -119,6 +119,7 @@ let lastVerification: VirtualMeshCpuVerification | null = null;
 let lastMemoryStats: VirtualMeshMemoryStats | null = null;
 let lastStatsError = '';
 let adapterInfoText = 'N/A';
+let adapterIsFallback = false;
 let hasTimestampQuery = false;
 
 function byIdText(id: string, text: string): void
@@ -379,6 +380,7 @@ async function main(): Promise<void>
 
         return info ? `${info.vendor ?? '?'} / ${info.architecture ?? '?'} / ${info.device ?? '?'} / ${info.description ?? ''}` : 'N/A';
     })();
+    adapterIsFallback = (adapter as unknown as { isFallbackAdapter?: boolean }).isFallbackAdapter === true;
     const features = Array.from(adapter.features ?? []);
     const hasBgraStorage = features.includes('bgra8unorm-storage');
 
@@ -747,6 +749,7 @@ const api = {
         feedbackIntervalFrames,
         workersParam,
         adapterInfo: adapterInfoText,
+        isFallbackAdapter: adapterIsFallback,
         hasTimestampQuery,
         canvas: { width: canvas.width, height: canvas.height, clientWidth: canvas.clientWidth, clientHeight: canvas.clientHeight, dpr: devicePixelRatio },
         loadElapsedMs,

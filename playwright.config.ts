@@ -3,6 +3,9 @@ import { fileURLToPath } from 'node:url';
 
 // ESM 下没有 __dirname，手动构造
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
+// 可选：本机并行工作树/调试时指定 dev server 端口与基址（默认 3000 不变，CI 不设置）
+const DEV_PORT = process.env.PLAYWRIGHT_DEV_PORT || '3000';
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
 
 /**
  * Playwright 视觉回归测试配置。
@@ -30,7 +33,7 @@ export default defineConfig({
 
     use: {
         // dev server 基址（配合 webServer 配置），测试里用相对路径 goto
-        baseURL: 'http://localhost:3000',
+        baseURL: BASE_URL,
         // WebGPU 需要稳定视口，固定尺寸保证像素可复现
         viewport: { width: 800, height: 600 },
         // WebGPU 在某些系统下 headless 不可用，默认 headed；CI 可设 PLAYWRIGHT_HEADLESS=1
@@ -79,8 +82,8 @@ export default defineConfig({
 
     // 自动启动 examples dev server
     webServer: {
-        command: 'npm --prefix packages/feng3d/examples run dev',
-        url: 'http://localhost:3000',
+        command: `npm --prefix packages/feng3d/examples run dev -- --host 127.0.0.1 --port ${DEV_PORT} --strictPort`,
+        url: BASE_URL,
         reuseExistingServer: true,
         timeout: 120_000,
         cwd: __dirname,
