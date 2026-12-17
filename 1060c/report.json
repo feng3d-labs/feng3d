@@ -1,6 +1,20 @@
 {
-  "format": "f3d-vm-phasec-textures-gpu-verify/1",
-  "date": "2026-12-17T08:20:21.959Z",
+  "format": "f3d-vm-phasec-textures-gpu-verify/2",
+  "runId": "1060c-gpu-2026-12-17T09:10:25.824Z",
+  "measuredAt": "2026-12-17T09:10:25.824Z",
+  "date": "2026-12-17T09:10:25.824Z",
+  "measuredCodeCommit": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+  "gitHead": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+  "workingTreeDirtyAtRun": false,
+  "dirtyEntries": [],
+  "command": "node scripts/verify-virtual-mesh-textures-phasec.mjs --out tmp/vm-texture-evidence",
+  "env": {
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "osRelease": "Windows_NT 10.0.19045",
+    "osVersion": "Windows 10 Pro"
+  },
   "size": 1024,
   "checks": [
     {
@@ -140,6 +154,9 @@
     }
   ],
   "scenarios": {
+    "browser": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+    },
     "adapter": {
       "hasBc": true,
       "features": [
@@ -158,10 +175,10 @@
         "float32-blendable",
         "depth-clip-control",
         "texture-compression-bc-sliced-3d",
-        "shader-f16",
         "clip-distances",
-        "texture-formats-tier2",
+        "shader-f16",
         "timestamp-query",
+        "texture-formats-tier2",
         "primitive-index",
         "texture-component-swizzle",
         "subgroups"
@@ -195,16 +212,16 @@
         },
         "runs": [
           {
-            "uploadMs": 78.19999999925494,
-            "mipMs": 77.10000000149012
+            "uploadMs": 82.39999999850988,
+            "mipMs": 81.20000000298023
           },
           {
-            "uploadMs": 64.30000000074506,
-            "mipMs": 63.80000000074506
+            "uploadMs": 63.80000000074506,
+            "mipMs": 63.30000000074506
           },
           {
-            "uploadMs": 64.80000000074506,
-            "mipMs": 64.30000000074506
+            "uploadMs": 63.5,
+            "mipMs": 63.099999997764826
           }
         ]
       },
@@ -225,16 +242,16 @@
         },
         "runs": [
           {
-            "uploadMs": 116,
-            "mipMs": 114.89999999850988
+            "uploadMs": 111.90000000223517,
+            "mipMs": 110.90000000223517
           },
           {
-            "uploadMs": 96.60000000149012,
-            "mipMs": 95.69999999925494
+            "uploadMs": 92,
+            "mipMs": 91.30000000074506
           },
           {
-            "uploadMs": 94.5,
-            "mipMs": 93.5
+            "uploadMs": 92.60000000149012,
+            "mipMs": 91.69999999925494
           }
         ]
       },
@@ -257,16 +274,16 @@
         },
         "runs": [
           {
-            "uploadMs": 104.79999999701977,
-            "mipMs": 90.69999999925494
+            "uploadMs": 102.5,
+            "mipMs": 88.5
+          },
+          {
+            "uploadMs": 91,
+            "mipMs": 79.29999999701977
           },
           {
             "uploadMs": 88.60000000149012,
-            "mipMs": 76.39999999850988
-          },
-          {
-            "uploadMs": 88.80000000074506,
-            "mipMs": 76.60000000149012
+            "mipMs": 76.5
           }
         ]
       },
@@ -287,16 +304,16 @@
         },
         "runs": [
           {
-            "uploadMs": 61.19999999925494,
-            "mipMs": 60
+            "uploadMs": 60.30000000074506,
+            "mipMs": 59
           },
           {
-            "uploadMs": 51.599999997764826,
-            "mipMs": 50.900000002235174
+            "uploadMs": 50.30000000074506,
+            "mipMs": 49.899999998509884
           },
           {
-            "uploadMs": 51.70000000298023,
-            "mipMs": 51.20000000298023
+            "uploadMs": 51.19999999925494,
+            "mipMs": 50.79999999701977
           }
         ]
       }
@@ -319,16 +336,16 @@
         },
         "runs": [
           {
-            "uploadMs": 56.69999999925494,
+            "uploadMs": 56.900000002235174,
+            "mipMs": 36.30000000074506
+          },
+          {
+            "uploadMs": 56.099999997764826,
             "mipMs": 36.5
           },
           {
-            "uploadMs": 55.899999998509884,
-            "mipMs": 36.399999998509884
-          },
-          {
-            "uploadMs": 56.19999999925494,
-            "mipMs": 36.399999998509884
+            "uploadMs": 55.600000001490116,
+            "mipMs": 36.19999999925494
           }
         ]
       },
@@ -349,16 +366,16 @@
         },
         "runs": [
           {
-            "uploadMs": 82.80000000074506,
-            "mipMs": 31.199999999254942
+            "uploadMs": 82,
+            "mipMs": 30.5
+          },
+          {
+            "uploadMs": 73.80000000074506,
+            "mipMs": 30.199999999254942
           },
           {
             "uploadMs": 74.80000000074506,
-            "mipMs": 30.900000002235174
-          },
-          {
-            "uploadMs": 75.69999999925494,
-            "mipMs": 31.300000000745058
+            "mipMs": 31
           }
         ]
       },
@@ -379,16 +396,16 @@
         },
         "runs": [
           {
-            "uploadMs": 66,
-            "mipMs": 14.099999997764826
+            "uploadMs": 65.5,
+            "mipMs": 13.800000000745058
           },
           {
-            "uploadMs": 54.399999998509884,
-            "mipMs": 13.899999998509884
+            "uploadMs": 55.900000002235174,
+            "mipMs": 14.799999997019768
           },
           {
-            "uploadMs": 61.30000000074506,
-            "mipMs": 14.099999997764826
+            "uploadMs": 64.19999999925494,
+            "mipMs": 15.100000001490116
           }
         ]
       },
@@ -409,25 +426,25 @@
         },
         "runs": [
           {
-            "uploadMs": 44.399999998509884,
-            "mipMs": 24.900000002235174
+            "uploadMs": 60,
+            "mipMs": 31.699999999254942
           },
           {
-            "uploadMs": 44,
-            "mipMs": 25
+            "uploadMs": 56.70000000298023,
+            "mipMs": 36
           },
           {
-            "uploadMs": 52.70000000298023,
-            "mipMs": 33.30000000074506
+            "uploadMs": 56.399999998509884,
+            "mipMs": 32.80000000074506
           }
         ]
       }
     },
     "timing": {
-      "directUploadMsTotal": 301.90000000596046,
-      "directMipMsTotal": 287.80000000447035,
-      "fallbackUploadMsTotal": 237.59999999776483,
-      "fallbackMipMsTotal": 106.69999999552965,
+      "directUploadMsTotal": 298.6000000014901,
+      "directMipMsTotal": 285.09999999403954,
+      "fallbackUploadMsTotal": 251.80000000074506,
+      "fallbackMipMsTotal": 114.39999999850988,
       "directGpuBytesTotal": 4893448,
       "directBaseGpuBytesTotal": 3670016,
       "fallbackGpuBytesTotal": 22369616,
@@ -520,13 +537,14 @@
     "emissive": 524352
   },
   "chrome": {
-    "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "version": "159.0.8154.60",
     "headless": true,
     "viewport": {
-      "width": 1024,
-      "height": 768
+      "width": 1440,
+      "height": 840
     },
-    "deviceScaleFactor": 1
+    "deviceScaleFactor": 1,
+    "executable": "chrome.exe"
   },
   "consoleErrors": [],
   "pageErrors": []
