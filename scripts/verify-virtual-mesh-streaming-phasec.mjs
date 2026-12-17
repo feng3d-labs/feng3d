@@ -353,6 +353,9 @@ function simplifyRuntime(s)
         memory: s.memory,
         pool: s.pool,
         controller: s.controller,
+        pageFetcher: s.pageFetcher ?? null,
+        worldPlanner: s.worldPlanner ?? null,
+        assetBootstrap: s.assetBootstrap ?? null,
         worker: s.asset?.worker ?? null,
         range: s.asset?.range ?? null,
         fallback: s.fallback,
@@ -582,6 +585,11 @@ async function main()
         addCheck('worldShared.admissionDefaultOn', admissionOn, JSON.stringify(active.map((r) => ({ owner: r.sharedGpuOwnerId, admission: r.controller?.admissionEnabled, admitted: r.controller?.admissionAdmitted, deferred: r.controller?.admissionDeferred, coverage: r.controller?.lastDemandCoverage }))));
         addCheck('worldShared.leakRelease', leakOk, JSON.stringify({ poolAfterDispose: after.pool ? { residentPages: after.pool.residentPages, owners: after.pool.owners, vertexUsed: after.pool.vertex.usedBlocks, indicesUsed: after.pool.indices.usedBlocks, payloadUsed: after.pool.payload.usedBlocks, usedBytes: after.pool.usedBytes } : null, deviceBefore: { bufferMemory: deviceBefore?.bufferMemory, bufferCount: deviceBefore?.buffer?.count }, deviceAfter: { bufferMemory: after.device?.bufferMemory, bufferCount: after.device?.buffer?.count }, deviceBoundary: '共享池释放自身持有并回收全部页块；device bufferMemory 剩余部分由 feng3d View 管线/绑定组缓存持有到后续重建/GC' }));
         addCheck('worldShared.screenshotNonBg', hudShot.nonBackgroundRatio > 0.02, `nonBg=${(hudShot.nonBackgroundRatio * 100).toFixed(2)}%`);
+        addCheck('worldShared.worldPlannerRuntime', worldSt?.worldPlanCalls > 0 && worldSt?.worldPlannedSpans > 0 && worldSt?.worldRequestedPages > 0
+            && active.length === 3 && active.every((r) => r.pageFetcher === 'world'),
+            JSON.stringify({ worldPlanCalls: worldSt?.worldPlanCalls, worldPlannedSpans: worldSt?.worldPlannedSpans, worldMergedSpans: worldSt?.worldMergedSpans, worldMergedSlices: worldSt?.worldMergedSlices, worldCrossAssetSpans: worldSt?.worldCrossAssetSpans, worldDedupedPages: worldSt?.worldDedupedPages, worldRequestedPages: worldSt?.worldRequestedPages, worldRequestedSlices: worldSt?.worldRequestedSlices, pageFetchers: active.map((r) => r.pageFetcher), note: 'world_demo 小资产多为根页，世界级合并/去重收益在 evalWorld 场景量化（本场景断言运行时已走 world.fetchDecodePages/planWorldSliceSpans）' }));
+        addCheck('worldShared.assetBootstrapMerge', worldSt?.assetBootstrapMergedAssets === 3 && worldSt?.assetBootstrapMergedRangeRequests === 1 && (worldSt?.assetBootstrapMergeSavedRequests ?? 0) >= 3,
+            JSON.stringify({ mergedAssets: worldSt?.assetBootstrapMergedAssets, mergedRangeRequests: worldSt?.assetBootstrapMergedRangeRequests, mergedBytes: worldSt?.assetBootstrapMergedBytes, savedRequests: worldSt?.assetBootstrapMergeSavedRequests, rangeRequestsTotal: worldSt?.rangeRequestsTotal }));
 
         const scenario = {
             converged: conv,
@@ -591,6 +599,21 @@ async function main()
             layouts: layoutsInfo,
             runtimeSummaries: runtimes.map(simplifyRuntime),
             rangePlan: st.world?.rangePlan ?? null,
+            worldPlan: {
+                worldPlanCalls: worldSt?.worldPlanCalls,
+                worldPlannedSpans: worldSt?.worldPlannedSpans,
+                worldMergedSpans: worldSt?.worldMergedSpans,
+                worldMergedSlices: worldSt?.worldMergedSlices,
+                worldCrossAssetSpans: worldSt?.worldCrossAssetSpans,
+                worldCrossAssetSlices: worldSt?.worldCrossAssetSlices,
+                worldDedupedPages: worldSt?.worldDedupedPages,
+                worldRequestedPages: worldSt?.worldRequestedPages,
+                worldRequestedSlices: worldSt?.worldRequestedSlices,
+                assetBootstrapMergedAssets: worldSt?.assetBootstrapMergedAssets,
+                assetBootstrapMergedRangeRequests: worldSt?.assetBootstrapMergedRangeRequests,
+                assetBootstrapMergedBytes: worldSt?.assetBootstrapMergedBytes,
+                assetBootstrapMergeSavedRequests: worldSt?.assetBootstrapMergeSavedRequests,
+            },
             dispose: { poolAfter: after.pool, deviceBefore: { bufferMemory: deviceBefore?.bufferMemory, buffercount: deviceBefore?.buffer?.count }, deviceAfter: { bufferMemory: after.device?.bufferMemory, bufferCount: after.device?.buffer?.count } },
             network: { requests: s.state.worldRequests.length, responses: s.state.worldResponses.slice(0, 40) },
         };
@@ -690,6 +713,25 @@ async function main()
             await s.page.evaluate(() => window.__vmWorld.setHudVisible(false));
             await s.page.evaluate(async () => { await window.__vmWorld.waitIdle(); });
             const staticShot = await shot(s.page, shots.static, { scenario: name, converged: conv, cameraViewProjectionSha256: camera?.viewProjectionSha256 ?? null, cameraOrbit: camera?.orbit ?? null });
+            const sharedDedupe = !extraQuery.includes('dedupeDecoded=0')
+                ? await s.page.evaluate(async () =>
+                {
+                    const owners = ['citadel_128#0', 'citadel_128#1'];
+                    const layouts = {};
+
+                    for (const o of owners) layouts[o] = window.__vmWorld.getSharedGpuPageLayout(o, 0);
+                    const content = [];
+
+                    for (const o of owners) content.push({ owner: o, ...(await window.__vmWorld.verifySharedGpuPageContent(o, 0)) });
+
+                    return {
+                        owners,
+                        layouts,
+                        content,
+                        pool: window.__vmWorld.getSharedGpuPoolStats(),
+                    };
+                })
+                : null;
             const network = summarizeWorldNetwork(s.state.worldResponses);
             const active = (snap.streaming.runtimes ?? []).filter((r) => r.active);
             const errors = s.state.consoleErrors.length === 0 && s.state.pageErrors.length === 0 && s.state.requestFailures.length === 0 && snap.world.diagnostics.validationErrors.length === 0;
@@ -733,7 +775,7 @@ async function main()
 
             await s.context.close();
 
-            return { conv, snap, camera, hudShot, staticShot, network, active, errors, state, extraWorldsStats, worldStatsReconciliation };
+            return { conv, snap, camera, hudShot, staticShot, sharedDedupe, network, active, errors, state, extraWorldsStats, worldStatsReconciliation };
         };
         const shared = await runEvalWorld('eval-world-shared-instances', '', { hud: '1059e-world-eval-shared-hud.png', static: '1059e-world-eval-shared-static.png' });
         const sharedSt = shared.snap.streaming.world?.stats ?? null;
@@ -753,6 +795,9 @@ async function main()
             JSON.stringify(sharedPool ? { owners: sharedPool.owners, gpuBufferBytes: sharedPool.gpuBufferBytes, budgetBytes: sharedPool.budgetBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages, installs: sharedPool.installs, evictions: sharedPool.evictions } : null));
         addCheck('evalWorld.screenshotNonBg', shared.hudShot.nonBackgroundRatio > 0.02 && shared.staticShot.nonBackgroundRatio > 0.02,
             JSON.stringify({ hud: { px: shared.hudShot.nonBackground, ratio: shared.hudShot.nonBackgroundRatio }, static: { px: shared.staticShot.nonBackground, ratio: shared.staticShot.nonBackgroundRatio } }));
+        addCheck('evalWorld.worldPlannerRuntime', sharedSt?.worldPlanCalls > 0 && sharedSt?.worldPlannedSpans > 0 && sharedSt?.worldMergedSpans > 0 && sharedSt?.worldRequestedPages > 0 && (sharedSt?.worldDedupedPages ?? 0) > 0
+            && sharedRuntimes.filter((r) => r.active).length === 4 && sharedRuntimes.filter((r) => r.active).every((r) => r.pageFetcher === 'world'),
+            JSON.stringify({ worldPlanCalls: sharedSt?.worldPlanCalls, worldPlannedSpans: sharedSt?.worldPlannedSpans, worldMergedSpans: sharedSt?.worldMergedSpans, worldMergedSlices: sharedSt?.worldMergedSlices, worldCrossAssetSpans: sharedSt?.worldCrossAssetSpans, worldCrossAssetSlices: sharedSt?.worldCrossAssetSlices, worldDedupedPages: sharedSt?.worldDedupedPages, worldRequestedPages: sharedSt?.worldRequestedPages, worldRequestedSlices: sharedSt?.worldRequestedSlices, plannerStats: shared.snap.streaming.worldPageScheduler ?? null, pageFetchers: sharedRuntimes.filter((r) => r.active).map((r) => r.pageFetcher) }));
 
         // E2：同资产多实例回退为每实例独立流式资产副本（?shareAssets=0）—— 对照 Range/字节/Worker 去重与画面一致
         const unshared = await runEvalWorld('eval-world-unshared-instances', '&shareAssets=0', { hud: '1059e-world-eval-unshared-hud.png', static: '1059e-world-eval-unshared-static.png' });
@@ -769,10 +814,55 @@ async function main()
         addCheck('evalWorld.instanceShareRenderUnchanged', instanceDiff.strongDiffRatio <= 0.001,
             JSON.stringify({ compare: instanceDiff, sharedGpu: sharedPool ? { gpuBufferBytes: sharedPool.gpuBufferBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages } : null, unsharedGpu: unsharedPool ? { gpuBufferBytes: unsharedPool.gpuBufferBytes, usedBytes: unsharedPool.usedBytes, residentPages: unsharedPool.residentPages } : null, boundary: '同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码去重），实例变换仍各自解包上传 GPU 页（GPU 上传去重仍留 #1059 carry-over）' }));
 
+        // E3：世界级 planner 回退对照（?worldPlanner=0 → 控制器直调 asset.fetchDecodePages）
+        const plannerOff = await runEvalWorld('eval-world-world-planner-off', '&worldPlanner=0', { hud: '1059f-world-eval-planner-off-hud.png', static: '1059f-world-eval-planner-off-static.png' });
+        const plannerOffSt = plannerOff.snap.streaming.world?.stats ?? null;
+        const plannerOffActive = (plannerOff.snap.streaming.runtimes ?? []).filter((r) => r.active);
+        const plannerOffNetwork = plannerOff.network;
+        const plannerSavedRequests = plannerOffNetwork.requests - shared.network.requests;
+        const plannerSavedBytes = plannerOffNetwork.bytes - shared.network.bytes;
+
+        addCheck('evalWorld.worldPlannerFallback', plannerOff.errors && plannerOff.conv.every((v) => v === true) && plannerOffActive.length === 4
+            && plannerOffSt?.worldPlanCalls === 0 && plannerOffActive.every((r) => r.pageFetcher === 'asset')
+            && plannerOff.worldStatsReconciliation.matchesNetwork,
+            JSON.stringify({ conv: plannerOff.conv, active: plannerOffActive.length, worldPlanCalls: plannerOffSt?.worldPlanCalls, pageFetchers: plannerOffActive.map((r) => r.pageFetcher), network: plannerOffNetwork, reconciliation: plannerOff.worldStatsReconciliation }));
+        addCheck('evalWorld.worldPlannerRuntimeCompare', plannerOff.errors && shared.errors && plannerOff.conv.every((v) => v === true) && shared.conv.every((v) => v === true)
+            && sharedSt?.worldPlanCalls > 0 && (sharedSt?.worldDedupedPages ?? 0) > 0 && plannerSavedRequests >= 0 && plannerSavedBytes >= 0
+            && shared.worldStatsReconciliation.matchesNetwork,
+            JSON.stringify({ authoritativeScope: 'network/plannerA-B（同一评估世界与相机，worldPlanner 默认 vs ?worldPlanner=0）', worldPlannerOn: { networkRequests: shared.network.requests, networkBytes: shared.network.bytes, worldPlanCalls: sharedSt?.worldPlanCalls, worldPlannedSpans: sharedSt?.worldPlannedSpans, worldMergedSpans: sharedSt?.worldMergedSpans, worldDedupedPages: sharedSt?.worldDedupedPages, worldRequestedPages: sharedSt?.worldRequestedPages, planner: shared.snap.streaming.worldPageScheduler ?? null }, worldPlannerOff: { networkRequests: plannerOffNetwork.requests, networkBytes: plannerOffNetwork.bytes, worldPlanCalls: plannerOffSt?.worldPlanCalls, planner: plannerOff.snap.streaming.worldPageScheduler ?? null }, savedRequests: plannerSavedRequests, savedBytes: plannerSavedBytes, savedPercent: plannerOffNetwork.bytes > 0 ? Number((plannerSavedBytes / plannerOffNetwork.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === plannerOff.camera?.viewProjectionSha256 }));
+
+        // E4：同资产不同变换实例 GPU 解码流去重（?dedupeDecoded=0 对照）
+        const dedupeOff = await runEvalWorld('eval-world-dedupe-off', '&dedupeDecoded=0', { hud: '1059f-world-eval-dedupe-off-hud.png', static: '1059f-world-eval-dedupe-off-static.png' });
+        const dedupeOffPool = dedupeOff.snap.streaming.sharedGpuPool ?? null;
+        const dedupeLayouts = shared.sharedDedupe?.layouts ?? {};
+        const dedupeContent = shared.sharedDedupe?.content ?? [];
+        const dedupeL0 = dedupeLayouts['citadel_128#0'];
+        const dedupeL1 = dedupeLayouts['citadel_128#1'];
+        const dedupeContentOk = dedupeContent.length === 2 && dedupeContent.every((c) => c.ok && Object.values(c.diffs ?? {}).every((d) => d.mismatches === 0));
+        const dedupeLayoutOk = !!dedupeL0 && !!dedupeL1 && dedupeL0.indexBlockStart === dedupeL1.indexBlockStart
+            && dedupeL0.payloadBlockStart === dedupeL1.payloadBlockStart
+            && (dedupeL0.sharedIndices === true || dedupeL1.sharedIndices === true)
+            && (dedupeL0.sharedPayload === true || dedupeL1.sharedPayload === true);
+        const dedupeSavedBytes = (dedupeOffPool?.usedBytes ?? 0) - (sharedPool?.usedBytes ?? 0);
+        const dedupeUploadSaved = (dedupeOffPool?.uploadBytes ?? 0) - (sharedPool?.uploadBytes ?? 0);
+        const dedupeRenderDiff = dedupeOff.staticShot && shared.staticShot
+            ? compareImages(readPng(join(outDir, shared.staticShot.file)), readPng(join(outDir, dedupeOff.staticShot.file)))
+            : null;
+
+        addCheck('evalWorld.gpuDecodedDedupe', shared.errors && dedupeOff.errors && shared.conv.every((v) => v === true) && dedupeOff.conv.every((v) => v === true)
+            && (sharedPool?.sharedStreamHits ?? 0) > 0 && (sharedPool?.sharedStreamBlocksSaved ?? 0) > 0 && (sharedPool?.sharedStreamBytesSaved ?? 0) > 0
+            && dedupeLayoutOk && dedupeContentOk && dedupeSavedBytes > 0 && dedupeUploadSaved > 0
+            && (dedupeOffPool?.sharedStreamPages ?? 0) === 0,
+            JSON.stringify({ authoritativeScope: '浏览器真实共享 GPU 池（同一评估世界与相机，默认 vs ?dedupeDecoded=0）', dedupeOn: sharedPool ? { usedBytes: sharedPool.usedBytes, uploadBytes: sharedPool.uploadBytes, installs: sharedPool.installs, residentPages: sharedPool.residentPages, sharedStreamPages: sharedPool.sharedStreamPages, sharedStreamHits: sharedPool.sharedStreamHits, sharedStreamBlocksSaved: sharedPool.sharedStreamBlocksSaved, sharedStreamBytesSaved: sharedPool.sharedStreamBytesSaved, sharedStreamActiveKeys: sharedPool.sharedStreamActiveKeys } : null, dedupeOff: dedupeOffPool ? { usedBytes: dedupeOffPool.usedBytes, uploadBytes: dedupeOffPool.uploadBytes, installs: dedupeOffPool.installs, residentPages: dedupeOffPool.residentPages, sharedStreamPages: dedupeOffPool.sharedStreamPages } : null, savedBytes: dedupeSavedBytes, uploadBytesSaved: dedupeUploadSaved, layouts: { owner0: dedupeL0, owner1: dedupeL1 }, content: dedupeContent.map((c) => ({ owner: c.owner, ok: c.ok, diffs: c.diffs })), renderCompare: dedupeRenderDiff }));
+
         report.scenarios.worldEval = {
             worldFile: report.meta.evalWorld,
-            shared: { converged: shared.conv, worldStats: sharedSt, worldStatsScope: 'primaryStreamingWorldOnly', extraWorldsStats: shared.extraWorldsStats, worldStatsReconciliation: shared.worldStatsReconciliation, sharedGpuPool: sharedPool, runtimeSummaries: sharedRuntimes.map(simplifyRuntime), camera: shared.camera, network: shared.network, screenshots: { hud: shared.hudShot, static: shared.staticShot }, rangeLogSample: shared.snap.streaming.world?.rangeLog?.slice(-20) ?? [] },
+            shared: { converged: shared.conv, worldStats: sharedSt, worldStatsScope: 'primaryStreamingWorldOnly', worldPlanner: shared.snap.streaming.worldPlanner ?? null, worldPageScheduler: shared.snap.streaming.worldPageScheduler ?? null, extraWorldsStats: shared.extraWorldsStats, worldStatsReconciliation: shared.worldStatsReconciliation, sharedGpuPool: sharedPool, runtimeSummaries: sharedRuntimes.map(simplifyRuntime), camera: shared.camera, network: shared.network, screenshots: { hud: shared.hudShot, static: shared.staticShot }, rangeLogSample: shared.snap.streaming.world?.rangeLog?.slice(-20) ?? [] },
             unshared: { converged: unshared.conv, worldStats: unsharedSt, worldStatsScope: 'primaryStreamingWorldOnly', extraWorldsStats: unshared.extraWorldsStats, worldStatsReconciliation: unshared.worldStatsReconciliation, sharedGpuPool: unsharedPool, runtimeSummaries: (unshared.snap.streaming.runtimes ?? []).map(simplifyRuntime), camera: unshared.camera, network: unshared.network, screenshots: { hud: unshared.hudShot, static: unshared.staticShot } },
+            plannerOff: { converged: plannerOff.conv, worldStats: plannerOffSt, worldPageScheduler: plannerOff.snap.streaming.worldPageScheduler ?? null, runtimeSummaries: plannerOffActive.map(simplifyRuntime), camera: plannerOff.camera, network: plannerOffNetwork, worldStatsReconciliation: plannerOff.worldStatsReconciliation, screenshots: { hud: plannerOff.hudShot, static: plannerOff.staticShot } },
+            dedupeOff: { converged: dedupeOff.conv, sharedGpuPool: dedupeOffPool, runtimeSummaries: (dedupeOff.snap.streaming.runtimes ?? []).filter((r) => r.active).map(simplifyRuntime), camera: dedupeOff.camera, network: dedupeOff.network, screenshots: { hud: dedupeOff.hudShot, static: dedupeOff.staticShot } },
+            gpuDecodedDedupe: { dedupeOn: sharedPool, dedupeOff: dedupeOffPool, layouts: { owner0: dedupeL0, owner1: dedupeL1 }, content: dedupeContent.map((c) => ({ owner: c.owner, ok: c.ok, diffs: c.diffs })), savedBytes: dedupeSavedBytes, uploadBytesSaved: dedupeUploadSaved, renderCompare: dedupeRenderDiff },
+            worldPlannerCompare: { authoritativeScope: 'network/plannerA-B（同一评估世界与相机，worldPlanner 默认 vs ?worldPlanner=0）', on: { networkRequests: shared.network.requests, networkBytes: shared.network.bytes, worldPlanCalls: sharedSt?.worldPlanCalls, worldPlannedSpans: sharedSt?.worldPlannedSpans, worldMergedSpans: sharedSt?.worldMergedSpans, worldDedupedPages: sharedSt?.worldDedupedPages, worldRequestedPages: sharedSt?.worldRequestedPages }, off: { networkRequests: plannerOffNetwork.requests, networkBytes: plannerOffNetwork.bytes, worldPlanCalls: plannerOffSt?.worldPlanCalls }, savedRequests: plannerSavedRequests, savedBytes: plannerSavedBytes, savedPercent: plannerOffNetwork.bytes > 0 ? Number((plannerSavedBytes / plannerOffNetwork.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === plannerOff.camera?.viewProjectionSha256 },
             instanceShare: { authoritativeScope: 'network/instanceShare（浏览器 .vwp1 实际请求/字节；worldStats 仅主 streamingWorld，不含 extraStreamingWorlds）', savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, renderCompare: instanceDiff, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256, worldStatsReconciliation: { shared: shared.worldStatsReconciliation, unshared: unshared.worldStatsReconciliation } },
         };
     }
@@ -941,6 +1031,11 @@ async function main()
 
                 return { frameDtP50: hud.frameDtP50, frameDtP95: hud.frameDtP95, submitP50: hud.submitP50, submitP95: hud.submitP95, renderedFrames: hud.renderedFrames };
             }, framesToWait);
+            if (expectConverged)
+            {
+                // 自动旋转后相机/需求已变化：等待闭环收敛到稳定态再快照（避免旋转末帧新缺页导致检查抖动）
+                await s.page.evaluate(async () => { await window.__vmStream.waitForConverged({ maxIterations: 40, timeoutMs: 6000 }); });
+            }
             const snap = await s.page.evaluate(() =>
             {
                 const st = window.__vmStream.getStreamingStats();

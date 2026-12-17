@@ -102,6 +102,13 @@ export interface SharedGpuPagePoolOptions
     readonly streamShares?: SharedGpuStreamBudgetShares;
     /** 是否在共享 GPU 缓冲中留存解码页载荷（默认 true；false 时只存可渲染流） */
     readonly retainPayload?: boolean;
+    /**
+     * #1059 Phase E2：同资产不同变换实例的解码数据流去重（默认 false）。
+     * 提供 `shareKey`（同一 assetId#pageId）时，indices 与 payload 与实例变换无关，
+     * 后续 owner 复用已分配块（不重复占显存/不重复上传）；vertexPos/vertexNormal 仍按实例独立
+     * （实例平移/缩放只烘焙进 vertexPos）。引用计数为零时释放共享块。
+     */
+    readonly dedupeDecodedStreams?: boolean;
     readonly onUpload?: (event: SharedGpuPageUploadEvent) => void;
     readonly onEvict?: (event: SharedGpuPageEvictEvent) => void;
 }
@@ -131,6 +138,10 @@ export interface SharedGpuPageLayout
     readonly vertexCount: number;
     readonly indexWordCount: number;
     readonly byteSize: number;
+    /** #1059 Phase E2：indices 流复用自同 shareKey 的其它实例（无需重复上传，布局偏移相同） */
+    readonly sharedIndices?: boolean;
+    /** #1059 Phase E2：payload 流复用自同 shareKey 的其它实例（无需重复上传，布局偏移相同） */
+    readonly sharedPayload?: boolean;
 }
 
 export interface SharedGpuPageUploadEvent
@@ -202,6 +213,12 @@ export interface SharedGpuPagePoolStats
     readonly budgetExhausted: number;
     readonly deferred: number;
     readonly sharedPageHits: number;
+    /** #1059 Phase E2：解码数据流（indices/payload）跨实例共享统计 */
+    readonly sharedStreamPages: number;
+    readonly sharedStreamHits: number;
+    readonly sharedStreamBlocksSaved: number;
+    readonly sharedStreamBytesSaved: number;
+    readonly sharedStreamActiveKeys: number;
     readonly owners: number;
     readonly perOwner: Readonly<Record<string, SharedGpuOwnerStats>>;
     readonly gpuBuffers: {
@@ -220,6 +237,8 @@ export interface SharedGpuOwnerHooks
     readonly estimatePageExtent?: (pageId: number) => SharedGpuPageExtent | null;
     readonly onUpload?: (event: SharedGpuPageUploadEvent) => void;
     readonly onEvict?: (event: SharedGpuPageEvictEvent) => void;
+    /** #1059 Phase E2：页的解码数据共享键（同资产同页 → 同键；缺省按 owner 隔离） */
+    readonly shareKeyForPage?: (pageId: number) => string;
 }
 
 export interface SharedGpuResidencyPlanResult
@@ -241,6 +260,8 @@ export interface SharedGpuPageInstallInfo
     readonly pinned?: boolean;
     /** 本 owner 的本地保护页（在途/当前需求），不会被淘汰 */
     readonly protectedPages?: ReadonlySet<number>;
+    /** #1059 Phase E2：解码数据共享键（缺省用 owner 的 shareKeyForPage(pageId)） */
+    readonly shareKey?: string;
 }
 
 export interface SharedGpuPageInstallResult
@@ -322,6 +343,7 @@ interface OwnerState
     estimatePageExtent?: (pageId: number) => SharedGpuPageExtent | null;
     onUpload?: (event: SharedGpuPageUploadEvent) => void;
     onEvict?: (event: SharedGpuPageEvictEvent) => void;
+    shareKeyForPage?: (pageId: number) => string;
     resident: number;
     peakResident: number;
     installs: number;
@@ -348,6 +370,19 @@ interface ResidentEntry
     readonly pinned: boolean;
     lastTouchFrame: number;
     touchCount: number;
+    /** #1059 Phase E2：该页引用的解码数据共享记录键（indices/payload） */
+    sharedStreamKey?: string;
+}
+
+interface SharedStreamRecord
+{
+    readonly shareKey: string;
+    readonly indexBlockStart: number;
+    readonly indexBlockCount: number;
+    readonly payloadBlockStart: number;
+    readonly payloadBlockCount: number;
+    readonly payloadBytes: number;
+    readonly refs: Set<string>;
 }
 
 interface GpuBufferHolder
@@ -365,6 +400,7 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
         ? Math.floor(options.memoryBudgetBytes)
         : Math.floor((options.memoryBudgetMB ?? 8) * 1024 * 1024);
     const retainPayload = options.retainPayload !== false;
+    const dedupeDecodedStreams = options.dedupeDecodedStreams === true;
 
     if (!Number.isFinite(blockBytes) || blockBytes <= 0 || blockBytes % 16 !== 0)
     {
@@ -471,6 +507,11 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
     let budgetExhausted = 0;
     let deferred = 0;
     let sharedPageHits = 0;
+    let sharedStreamPages = 0;
+    let sharedStreamHits = 0;
+    let sharedStreamBlocksSaved = 0;
+    let sharedStreamBytesSaved = 0;
+    const sharedStreams = new Map<string, SharedStreamRecord>();
     let disposed = false;
     const evictionReasons: Record<SharedGpuPageEvictReason, number> = { lru: 0, budget: 0, manual: 0, reset: 0 };
 
@@ -572,8 +613,26 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
     {
         resident.delete(entry.key);
         if (entry.layout.vertexBlockCount > 0) vertexArena.free(entry.layout.vertexBlockStart, entry.layout.vertexBlockCount);
-        if (entry.layout.indexBlockCount > 0 && indicesBytes > 0) indexArena.free(entry.layout.indexBlockStart, entry.layout.indexBlockCount);
-        if (entry.layout.payloadBlockCount > 0 && payloadBytesCap > 0) payloadArena.free(entry.layout.payloadBlockStart, entry.layout.payloadBlockCount);
+        const sharedRec = entry.sharedStreamKey ? sharedStreams.get(entry.sharedStreamKey) : undefined;
+        let releaseIndices = entry.layout.indexBlockCount > 0 && indicesBytes > 0;
+        let releasePayload = entry.layout.payloadBlockCount > 0 && payloadBytesCap > 0;
+
+        if (sharedRec)
+        {
+            sharedRec.refs.delete(entry.key);
+            if (sharedRec.refs.size > 0)
+            {
+                // 仍有其它实例引用共享 indices/payload 块：只释放本实例的 vertex 块
+                releaseIndices = false;
+                releasePayload = false;
+            }
+            else
+            {
+                sharedStreams.delete(sharedRec.shareKey);
+            }
+        }
+        if (releaseIndices) indexArena.free(entry.layout.indexBlockStart, entry.layout.indexBlockCount);
+        if (releasePayload) payloadArena.free(entry.layout.payloadBlockStart, entry.layout.payloadBlockCount);
         const owner = requireOwner(entry.ownerId);
 
         owner.resident--;
@@ -667,6 +726,15 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
         return null;
     }
 
+    function resolveShareKey(ownerId: string, pageId: number, explicit?: string): string
+    {
+        if (!dedupeDecodedStreams) return '';
+        if (explicit) return explicit;
+        const owner = owners.get(ownerId);
+
+        return owner?.shareKeyForPage?.(pageId) ?? '';
+    }
+
     function planAndEvict(
         ownerId: string,
         demandPages: readonly number[],
@@ -686,6 +754,7 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             vBlocks: number;
             iBlocks: number;
             pBlocks: number;
+            shareKey: string;
         }
         const missing: Need[] = [];
         let deferredCount = 0;
@@ -712,6 +781,12 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             const vBlocks = blocksForVertex(extent.vertexCount);
             const iBlocks = blocksForIndices(extent.indexWordCount);
             const pBlocks = blocksForPayload(extent.payloadBytes ?? maxPageBytes);
+            const shareKey = resolveShareKey(ownerId, pageId);
+            const existingShared = shareKey ? sharedStreams.get(shareKey) : undefined;
+            const sharedMatch = !!existingShared
+                && existingShared.indexBlockCount === iBlocks
+                && existingShared.payloadBlockCount === pBlocks
+                && existingShared.payloadBytes === (extent.payloadBytes ?? maxPageBytes);
 
             if (vBlocks > vertexBlocks || iBlocks > (indicesBytes > 0 ? indicesBytes / blockBytes : 0) || pBlocks > payloadBytesCap / blockBytes)
             {
@@ -719,7 +794,14 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
 
                 continue;
             }
-            missing.push({ pageId, key, vBlocks, iBlocks, pBlocks });
+            missing.push({
+                pageId,
+                key,
+                vBlocks,
+                iBlocks: sharedMatch ? 0 : iBlocks,
+                pBlocks: sharedMatch ? 0 : pBlocks,
+                shareKey,
+            });
         }
         const requests: number[] = [];
         const evictionsLocal: string[] = [];
@@ -756,6 +838,7 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             reserved.i += need.iBlocks;
             reserved.p += need.pBlocks;
             requests.push(need.pageId);
+            void need.shareKey;
         }
         deferred += deferredCount;
         // 统计按 owner 口径（其它 owner 被淘汰仅记录全局 + 回调）
@@ -803,6 +886,16 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
         const vBlocks = blocksForVertex(vertexCount);
         const iBlocks = blocksForIndices(indexWordCount);
         const pBlocks = blocksForPayload(decodedPayloadBytes);
+        const shareKey = resolveShareKey(ownerId, pageId, info.shareKey);
+        let sharedRec = shareKey ? sharedStreams.get(shareKey) : undefined;
+        const canShare = !!sharedRec
+            && sharedRec.indexBlockCount === iBlocks
+            && sharedRec.payloadBlockCount === pBlocks
+            && sharedRec.payloadBytes === decodedPayloadBytes;
+        const reuseIndices = canShare && iBlocks > 0;
+        const reusePayload = canShare && pBlocks > 0;
+        const needIBlocks = reuseIndices ? 0 : iBlocks;
+        const needPBlocks = reusePayload ? 0 : pBlocks;
 
         if (vBlocks > vertexBlocks || iBlocks > (indicesBytes > 0 ? indicesBytes / blockBytes : 0) || pBlocks > payloadBytesCap / blockBytes)
         {
@@ -818,8 +911,8 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
         const canAlloc = (arena: SharedPageArena, bytes: number): boolean => bytes <= 0 || arena.canAllocate(bytes);
         const canFit = (): boolean =>
             canAlloc(vertexArena, vertexCount * 16)
-            && canAlloc(indexArena, indexWordCount * 4)
-            && canAlloc(payloadArena, pBlocks > 0 ? decodedPayloadBytes : 0);
+            && (needIBlocks === 0 || canAlloc(indexArena, indexWordCount * 4))
+            && (needPBlocks === 0 || canAlloc(payloadArena, pBlocks > 0 ? decodedPayloadBytes : 0));
 
         while (!canFit())
         {
@@ -833,12 +926,24 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             }
             doEvict(victim, 'lru', info.frame);
             evicted.push(victim.key);
+            // 伙伴页可能已被淘汰并释放共享记录：重新解析
+            sharedRec = shareKey ? sharedStreams.get(shareKey) : undefined;
+            const canShareNow = !!sharedRec
+                && sharedRec.indexBlockCount === iBlocks
+                && sharedRec.payloadBlockCount === pBlocks
+                && sharedRec.payloadBytes === decodedPayloadBytes;
+
+            if (!canShareNow && (reuseIndices || reusePayload))
+            {
+                // 共享块已释放：改为完整分配（canFit 将按未共享需求重新检查）
+                return installPage(ownerId, pageId, payload, { ...info, shareKey: undefined });
+            }
         }
         const vAlloc = vBlocks > 0 ? vertexArena.allocate(vertexCount * 16) : null;
-        const iAlloc = iBlocks > 0 ? indexArena.allocate(indexWordCount * 4) : null;
-        const pAlloc = pBlocks > 0 ? payloadArena.allocate(decodedPayloadBytes) : null;
+        const iAlloc = needIBlocks > 0 ? indexArena.allocate(indexWordCount * 4) : null;
+        const pAlloc = needPBlocks > 0 ? payloadArena.allocate(decodedPayloadBytes) : null;
 
-        if ((vBlocks > 0 && !vAlloc) || (iBlocks > 0 && !iAlloc) || (pBlocks > 0 && !pAlloc))
+        if ((vBlocks > 0 && !vAlloc) || (needIBlocks > 0 && !iAlloc) || (needPBlocks > 0 && !pAlloc))
         {
             if (vAlloc) vertexArena.free(vAlloc.blockStart, vAlloc.blockCount);
             if (iAlloc) indexArena.free(iAlloc.blockStart, iAlloc.blockCount);
@@ -848,8 +953,10 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             return { ok: false, key, layout: null, evicted, reused: false, reason: 'budget-exhausted' };
         }
         const vertexBlockStart = vAlloc?.blockStart ?? 0;
-        const indexBlockStart = iAlloc?.blockStart ?? 0;
-        const payloadBlockStart = pAlloc?.blockStart ?? 0;
+        const indexBlockStart = reuseIndices ? sharedRec!.indexBlockStart : (iAlloc?.blockStart ?? 0);
+        const indexBlockCount = reuseIndices ? sharedRec!.indexBlockCount : (iAlloc?.blockCount ?? 0);
+        const payloadBlockStart = reusePayload ? sharedRec!.payloadBlockStart : (pAlloc?.blockStart ?? 0);
+        const payloadBlockCount = reusePayload ? sharedRec!.payloadBlockCount : (pAlloc?.blockCount ?? 0);
         const layout: SharedGpuPageLayout = {
             vertexBlockStart,
             vertexBlockCount: vAlloc?.blockCount ?? 0,
@@ -857,19 +964,52 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             vertexNormalByteOffset: vertexBlockStart * (blockBytes / 4),
             vertBase: vertexBlockStart * (blockBytes / 16),
             indexBlockStart,
-            indexBlockCount: iAlloc?.blockCount ?? 0,
+            indexBlockCount,
             indicesByteOffset: indexBlockStart * blockBytes,
             indexBaseWord: indexBlockStart * (blockBytes / 4),
             payloadBlockStart,
-            payloadBlockCount: pAlloc?.blockCount ?? 0,
+            payloadBlockCount,
             payloadByteOffset: payloadBlockStart * blockBytes,
             payloadBytes: decodedPayloadBytes,
             vertexCount,
             indexWordCount,
             byteSize: (vAlloc?.blockCount ?? 0) * (blockBytes + blockBytes / 4)
-                + (iAlloc?.blockCount ?? 0) * blockBytes
-                + (pAlloc?.blockCount ?? 0) * blockBytes,
+                + (reuseIndices ? 0 : indexBlockCount * blockBytes)
+                + (reusePayload ? 0 : payloadBlockCount * blockBytes),
+            sharedIndices: reuseIndices,
+            sharedPayload: reusePayload,
         };
+        let sharedStreamKey: string | undefined;
+
+        if (shareKey && (iBlocks > 0 || pBlocks > 0))
+        {
+            if (canShare && sharedRec)
+            {
+                sharedRec.refs.add(key);
+                sharedStreamKey = shareKey;
+                sharedStreamHits++;
+                sharedStreamPages++;
+                const savedBlocks = (reuseIndices ? iBlocks : 0) + (reusePayload ? pBlocks : 0);
+
+                sharedStreamBlocksSaved += savedBlocks;
+                sharedStreamBytesSaved += savedBlocks * blockBytes;
+            }
+            else if (!sharedRec)
+            {
+                const rec: SharedStreamRecord = {
+                    shareKey,
+                    indexBlockStart,
+                    indexBlockCount,
+                    payloadBlockStart,
+                    payloadBlockCount,
+                    payloadBytes: decodedPayloadBytes,
+                    refs: new Set([key]),
+                };
+
+                sharedStreams.set(shareKey, rec);
+                sharedStreamKey = shareKey;
+            }
+        }
         const renderBytes = vertexCount * 20 + indexWordCount * 4;
         const entry: ResidentEntry = {
             key,
@@ -886,6 +1026,7 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             pinned: !!info.pinned || owner.pinnedPages.has(pageId),
             lastTouchFrame: info.frame,
             touchCount: 1,
+            sharedStreamKey,
         };
 
         resident.set(key, entry);
@@ -1010,6 +1151,7 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
         owner.estimatePageExtent = hooks.estimatePageExtent;
         owner.onUpload = hooks.onUpload;
         owner.onEvict = hooks.onEvict;
+        owner.shareKeyForPage = hooks.shareKeyForPage;
     }
 
     function unregisterOwner(ownerId: string): void
@@ -1025,6 +1167,7 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             owner.onUpload = undefined;
             owner.onEvict = undefined;
             owner.estimatePageExtent = undefined;
+            owner.shareKeyForPage = undefined;
         }
         for (const [key, set] of Array.from(refOwners.entries()))
         {
@@ -1091,6 +1234,11 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
             budgetExhausted,
             deferred,
             sharedPageHits,
+            sharedStreamPages,
+            sharedStreamHits,
+            sharedStreamBlocksSaved,
+            sharedStreamBytesSaved,
+            sharedStreamActiveKeys: sharedStreams.size,
             owners: owners.size,
             perOwner,
             gpuBuffers: {
@@ -1109,6 +1257,7 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
         const entries = Array.from(resident.values());
 
         for (const entry of entries) doEvict(entry, 'reset', 0);
+        sharedStreams.clear();
         vertexArena.reset();
         indexArena.reset();
         payloadArena.reset();
@@ -1232,6 +1381,11 @@ export interface SharedGpuAdapterOptions
     readonly slotBytes?: number;
     readonly maxPageBytes?: number;
     readonly pinnedSlotCount?: number;
+    /**
+     * #1059 Phase E2：同资产不同变换实例的解码流共享键前缀（通常为 assetId）。
+     * 提供时本 owner 的页 shareKey = `${prefix}#${pageId}`（indices/payload 跨实例共享；vertexPos 独立）。
+     */
+    readonly shareKeyPrefix?: string;
 }
 
 let adapterSeq = 0;
@@ -1254,6 +1408,7 @@ export function createSharedGpuPagePoolAdapter(
         estimatePageExtent: options.estimatePageExtent,
         onUpload: options.onUpload,
         onEvict: options.onEvict,
+        shareKeyForPage: options.shareKeyPrefix ? (pageId: number) => `${options.shareKeyPrefix}#${pageId}` : undefined,
     });
 
     const capacitySlots = Math.max(1, Math.floor(shared.gpuBufferBytes / slotBytes));
@@ -1322,6 +1477,7 @@ export function createSharedGpuPagePoolAdapter(
                 payloadBytes: payload.byteLength,
                 pinned: info.pinned,
                 protectedPages: info.protectedPages,
+                shareKey: options.shareKeyPrefix ? `${options.shareKeyPrefix}#${pageId}` : undefined,
             });
             const evicted = mapLocalEvictions(r.evicted);
 

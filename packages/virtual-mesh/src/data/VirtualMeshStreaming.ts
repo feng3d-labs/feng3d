@@ -5,7 +5,7 @@
  */
 import type { StreamingPagePool, StreamingPagePoolStats } from '../GPU/streaming-page-pool';
 import type { RangeRequestLogEntry } from '../streaming/range-source';
-import type { VgcStreamingAsset, VgcStreamingAssetStats, VgcStreamingIntegrity } from '../streaming/streaming-loader';
+import type { FetchDecodePagesOptions, FetchDecodePagesResult, VgcStreamingAsset, VgcStreamingAssetStats, VgcStreamingIntegrity } from '../streaming/streaming-loader';
 import type { StreamingAdmissionControlOptions, StreamingBudgetLodOptions, VirtualMeshStreamingController, VirtualMeshStreamingControllerStats } from '../streaming/streaming-controller';
 import type { SharedGpuPagePool } from '../GPU/shared-gpu-page-pool';
 import type { WorkerPort } from '../streaming/worker-decode-pool';
@@ -51,6 +51,12 @@ export interface VirtualMeshStreamingOptions
     readonly rangeGapAdaptive?: boolean;
     /** #1059 Phase E：runtime dispose 时是否同时 dispose 传入/打开的流式资产（默认 true；同资产多实例共享资产时由世界统一释放设为 false） */
     readonly disposeAssetOnDispose?: boolean;
+    /**
+     * #1059 Phase E2：页面取回入口（缺省 `asset.fetchDecodePages`）。
+     * 世界运行时传入 `createWorldPageFetchScheduler(world).forAsset(assetId).fetchDecodePages`，
+     * 使浏览器运行时控制器接入 `world.fetchDecodePages` / `planWorldSliceSpans` 世界级 planner。
+     */
+    readonly fetchDecodePages?: (pageIds: readonly number[], options?: FetchDecodePagesOptions) => Promise<FetchDecodePagesResult>;
     /** 并发 slice 取回上限（默认 2） */
     readonly maxConcurrentSlices?: number;
     /** 流式不可用/失败时回退整包静态加载（默认 true） */
@@ -86,6 +92,12 @@ export interface VirtualMeshStreamingOptions
     readonly sharedGpuPool?: SharedGpuPagePool;
     /** #1059 Phase C：共享 GPU 页池中的 owner 命名空间（缺省自动生成唯一 id） */
     readonly sharedGpuOwnerId?: string;
+    /**
+     * #1059 Phase E2：共享 GPU 页池解码流去重键前缀（同资产不同变换实例传 assetId）。
+     * 提供且池启用 `dedupeDecodedStreams` 时，同资产同页的 indices/payload 跨实例复用块与上传，
+     * vertexPos/vertexNormal 仍按实例独立（实例变换烘焙进 vertexPos）。
+     */
+    readonly sharedGpuDecodedShareKey?: string;
     /**
      * #1059 Phase B 可选实例变换（世界包多实例流式：平移 + 均匀缩放）。
      * 仅影响流式渲染几何与 CPU 兜底选层的簇球/误差；不修改共享资产元数据（多实例可各自独立）。
@@ -165,6 +177,8 @@ export interface VirtualMeshStreamingStats
     readonly elapsedMs: number;
     readonly pool: StreamingPagePoolStats | null;
     readonly controller: VirtualMeshStreamingControllerStats | null;
+    /** #1059 Phase E2：页面取回路径（asset=直调资产；world=经世界级调度器/planner） */
+    readonly pageFetcher?: 'asset' | 'world';
     readonly asset: VgcStreamingAssetStats | null;
     readonly integrity: VgcStreamingIntegrity | null;
     readonly memory: VirtualMeshStreamingMemoryBreakdown | null;

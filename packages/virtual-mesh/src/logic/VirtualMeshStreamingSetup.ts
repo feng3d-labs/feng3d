@@ -350,11 +350,11 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             sharedPool.writeStream('vertexPos', sharedLayout.vertexPosByteOffset, unpacked.vertexPos.subarray(0, unpacked.vertexCount * 4));
             sharedPool.writeStream('vertexNormal', sharedLayout.vertexNormalByteOffset, unpacked.vertexNormal.subarray(0, unpacked.vertexCount));
         }
-        if (layout.indexWordCount > 0 && sharedLayout.indexBlockCount > 0)
+        if (layout.indexWordCount > 0 && sharedLayout.indexBlockCount > 0 && !sharedLayout.sharedIndices)
         {
             sharedPool.writeStream('indices', sharedLayout.indicesByteOffset, unpacked.indices.subarray(0, layout.indexWordCount));
         }
-        if (sharedLayout.payloadBlockCount > 0)
+        if (sharedLayout.payloadBlockCount > 0 && !sharedLayout.sharedPayload)
         {
             sharedPool.writeStream('payload', sharedLayout.payloadByteOffset, event.payload);
         }
@@ -368,7 +368,9 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             clusterU32[f + 13] = sharedLayout.indexBaseWord + unpacked.clusterLocalIndexBase[i];
         }
         writeClusterGeomRange(layout.clusterStart, layout.clusterCount);
-        arenaUploadBytes += event.payload.byteLength + unpacked.vertexPos.byteLength + unpacked.vertexNormal.byteLength + unpacked.indices.byteLength;
+        arenaUploadBytes += (sharedLayout.sharedPayload ? 0 : event.payload.byteLength)
+            + unpacked.vertexPos.byteLength + unpacked.vertexNormal.byteLength
+            + (sharedLayout.sharedIndices ? 0 : unpacked.indices.byteLength);
         if (event.pageId >= rootPageCount && firstPageInstallMs === 0)
         {
             firstPageInstallMs = performance.now() - deps.startedAt;
@@ -411,6 +413,7 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             },
             onUpload: handleSharedPageUpload,
             onEvict: handleSharedPageEvict,
+            shareKeyPrefix: options.sharedGpuDecodedShareKey,
         }))
         : createStreamingPagePool({
             memoryBudgetMB: budgetMB,
@@ -576,6 +579,7 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
     const controller = createVirtualMeshStreamingController({
         asset,
         pool,
+        fetchDecodePages: options.fetchDecodePages,
         readFeedbackRing: feedbackPassEnabled ? readFeedbackRing : undefined,
         getFeedbackRingSize: () => ringSize,
         getFeedbackRingCapacity: () => ringCapacity,
@@ -731,6 +735,7 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             elapsedMs: now - startedAt,
             pool: poolStats,
             controller: controllerStats,
+            pageFetcher: options.fetchDecodePages ? 'world' : 'asset',
             asset: assetStats,
             integrity: asset.integrity,
             memory,

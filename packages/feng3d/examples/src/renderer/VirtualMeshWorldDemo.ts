@@ -30,6 +30,7 @@ import {
     createVirtualMeshRuntime,
     createVirtualMeshScene,
     createWorldAssetFetcher,
+    createWorldPageFetchScheduler,
     decodeVgcRootPage,
     loadVirtualMeshAsset,
     loadVirtualWorldWithFallback,
@@ -45,6 +46,7 @@ import {
     type VirtualMeshScene,
     type VirtualMeshStreamingOptions,
     type Vwp1StreamingWorld,
+    type WorldPageFetchScheduler,
 } from '@feng3d/virtual-mesh';
 import {
     logic,
@@ -94,6 +96,20 @@ function fmtBytes(n: number): string
     return `${n} B`;
 }
 
+function ensureWorldPageScheduler(world: Vwp1StreamingWorld): WorldPageFetchScheduler | null
+{
+    if (!STREAMING_WORLD_PLANNER) return null;
+    let scheduler = worldPageSchedulers.get(world);
+
+    if (!scheduler)
+    {
+        scheduler = createWorldPageFetchScheduler(world, { batchWindowMs: STREAMING_WORLD_PLAN_BATCH_MS });
+        worldPageSchedulers.set(world, scheduler);
+    }
+
+    return scheduler;
+}
+
 function disposeSharedStreamingResources(): void
 {
     if (sharedGpuPool)
@@ -129,6 +145,14 @@ const STREAMING_REQUESTED = params.get('streaming') === '1';
 const STREAMING_SHARE_INSTANCES = params.get('shareAssets') !== '0';
 // #1059 Phase E：世界流式 RTT 自适应 HTTP/2 gap planner（默认开；?rangeGap=0 回退静态 256B/512KiB）
 const STREAMING_RANGE_GAP_ADAPTIVE = params.get('rangeGap') !== '0';
+// #1059 Phase E2：世界运行时走世界级 planner（默认开；?worldPlanner=0 回退控制器直调 asset.fetchDecodePages）
+const STREAMING_WORLD_PLANNER = params.get('worldPlanner') !== '0';
+// 跨 runtime 页面请求聚合窗口（ms；默认 4，?worldPlanBatchMs= 可调）
+const STREAMING_WORLD_PLAN_BATCH_MS = Math.max(0, Number(params.get('worldPlanBatchMs') ?? '4') || 0);
+// #1059 Phase E2：小世界资产引导合并（默认开 64 KiB 上限；?bootstrapMerge=0 回退逐资产引导）
+const STREAMING_BOOTSTRAP_MERGE = params.get('bootstrapMerge') !== '0';
+// #1059 Phase E2：同资产不同变换实例解码流去重（indices/payload 共享 GPU 块/上传；?dedupeDecoded=0 回退）
+const STREAMING_DEDUPE_DECODED = params.get('dedupeDecoded') !== '0';
 const STREAMING_BUDGET_MB = Math.max(1, Number(params.get('budget') ?? '8') || 8);
 const STREAMING_FEEDBACK_INTERVAL = Math.max(1, Number(params.get('feedbackInterval') ?? '2') || 2);
 const STREAMING_ADAPTIVE = params.get('feedbackThrottle') === 'adaptive';
@@ -167,6 +191,7 @@ let streamingWorld: Vwp1StreamingWorld | null = null;
 let streamingFallbackReason: string | null = null;
 let sharedGpuPool: SharedGpuPagePool | null = null;
 let sharedDecodePool: SharedWorkerDecodePool | null = null;
+const worldPageSchedulers = new Map<Vwp1StreamingWorld, WorldPageFetchScheduler>();
 let lastDisposedSharedGpuPoolStats: ReturnType<SharedGpuPagePool['stats']> | null = null;
 const extraStreamingWorlds: Vwp1StreamingWorld[] = [];
 const runtimeOwnerInfo: Array<{ ownerId: string; assetId: string; instanceIndex: number }> = [];
@@ -399,11 +424,13 @@ function updateHud(force = false): void
             lines.push('<span class="sec">VWP1 多资产流式（Range 206 + 共享 Worker + 统一 GPU 4 KB 页池/反馈/ghost 旁路）</span>');
             lines.push(`  Range ${ss.rangeRequests206}×206 / ${ss.rangeRequestsTotal} 次 · ${fmtBytes(ss.rangeBytesFetched)} · 失败 ${ss.rangeRequestsFailed} · 200 整包 ${ss.rangeRequestsFull200}`);
             lines.push(`  资产 ${ss.openedAssetCount}/${ss.assetCount} · 并发峰值 ${ss.peakConcurrentSlices} · 贴图 Range ${ss.textureRangeRequests} 次 / 并发峰值 ${ss.texturePeakConcurrent} / ${ss.textureLoadMs.toFixed(1)} ms · 共享 Worker ${ss.decodePoolMode}/${ss.decodePoolWorkerCount}w 资产 ${ss.decodePoolAssetCount} 任务 ${ss.workerJobs} / 解码 ${ss.workerDecodeMs.toFixed(1)} ms / 主线程解码 ${ss.mainThreadDecodeMs.toFixed(1)} ms`);
+            lines.push(`  世界级 planner：调用 ${ss.worldPlanCalls} · span ${ss.worldPlannedSpans}（合并 ${ss.worldMergedSpans} / ${ss.worldMergedSlices} slice · 跨资产 ${ss.worldCrossAssetSpans} span / ${ss.worldCrossAssetSlices} slice / fetch ${ss.worldCrossAssetFetches} 次 ${fmtBytes(ss.worldCrossAssetFetchedBytes)}）· 去重页 ${ss.worldDedupedPages} · 请求页 ${ss.worldRequestedPages}（${STREAMING_WORLD_PLANNER ? 'world.fetchDecodePages' : '?worldPlanner=0 回退 asset.fetchDecodePages'}）`);
+            lines.push(`  资产引导合并：${ss.assetBootstrapMergedAssets} 资产 / ${ss.assetBootstrapMergedRangeRequests} 次 Range ${fmtBytes(ss.assetBootstrapMergedBytes)} · 省 ${ss.assetBootstrapMergeSavedRequests} 次请求`);
             if (sharedGpuPool)
             {
                 const gp = sharedGpuPool.stats();
 
-                lines.push(`  统一 GPU 4 KB 页池：缓冲 ${fmtBytes(gp.gpuBufferBytes)}（pos ${fmtBytes(gp.gpuBuffers.vertexPosBytes)} / normal ${fmtBytes(gp.gpuBuffers.vertexNormalBytes)} / idx ${fmtBytes(gp.gpuBuffers.indicesBytes)} / payload ${fmtBytes(gp.gpuBuffers.payloadBytes)}）· 已用 ${fmtBytes(gp.usedBytes)} 峰值 ${fmtBytes(gp.peakUsedBytes)} · 页 ${gp.residentPages} · owner ${gp.owners} · 安装 ${gp.installs} · 淘汰 ${gp.evictions} · 块复用失败 ${gp.budgetExhausted}`);
+                lines.push(`  统一 GPU 4 KB 页池：缓冲 ${fmtBytes(gp.gpuBufferBytes)}（pos ${fmtBytes(gp.gpuBuffers.vertexPosBytes)} / normal ${fmtBytes(gp.gpuBuffers.vertexNormalBytes)} / idx ${fmtBytes(gp.gpuBuffers.indicesBytes)} / payload ${fmtBytes(gp.gpuBuffers.payloadBytes)}）· 已用 ${fmtBytes(gp.usedBytes)} 峰值 ${fmtBytes(gp.peakUsedBytes)} · 页 ${gp.residentPages} · owner ${gp.owners} · 安装 ${gp.installs} · 淘汰 ${gp.evictions} · 块复用失败 ${gp.budgetExhausted} · 解码流共享 ${gp.sharedStreamPages} 页/命中 ${gp.sharedStreamHits}/省 ${gp.sharedStreamBlocksSaved} 块 ${fmtBytes(gp.sharedStreamBytesSaved)}`);
             }
             for (const r of runtimeList)
             {
@@ -560,6 +587,7 @@ async function main(): Promise<void>
                     workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
                     rangeMergeMaxSlices: 8,
                     rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
+                    bootstrapMergeMaxBytes: STREAMING_BOOTSTRAP_MERGE ? 64 * 1024 : 0,
                     onProgress: (stage) => setStatus(`流式世界包（${stage}）…`),
                 });
 
@@ -675,6 +703,7 @@ async function main(): Promise<void>
                         memoryBudgetMB: STREAMING_BUDGET_MB,
                         maxPageBytes: 16384,
                         streamShares: recommendSharedGpuStreamShares(extents),
+                        dedupeDecodedStreams: STREAMING_DEDUPE_DECODED,
                     });
                 }
                 // #1059 Phase B：每个实例复用流式资产（VWP1 内嵌 VGC1 经世界绝对偏移 Range 打开）装配流式运行时
@@ -685,6 +714,7 @@ async function main(): Promise<void>
                     const inst = world.instances[i];
                     const assetUrl = buildWorldAssetUrl(worldUrl, inst.assetId);
                     let asset = streamingWorld.getAsset(inst.assetId);
+                    let assetWorld: Vwp1StreamingWorld = streamingWorld;
 
                     if (!asset)
                     {
@@ -716,6 +746,7 @@ async function main(): Promise<void>
                             workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
                             rangeMergeMaxSlices: 8,
                             rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
+                            bootstrapMergeMaxBytes: STREAMING_BOOTSTRAP_MERGE ? 64 * 1024 : 0,
                         });
 
                         if (dup.kind !== 'streaming') throw new Error(`流式重复实例资产 ${inst.assetId} 打开失败`);
@@ -724,9 +755,12 @@ async function main(): Promise<void>
 
                         if (!dupAsset) throw new Error(`流式重复实例资产 ${inst.assetId} 缺少`);
                         asset = dupAsset;
+                        assetWorld = dup.world;
                     }
                     usedStreamingAssets.add(inst.assetId);
                     const scale = (inst.scale[0] + inst.scale[1] + inst.scale[2]) / 3;
+                    const pageScheduler = ensureWorldPageScheduler(assetWorld);
+                    const pageFetcher = pageScheduler ? pageScheduler.forAsset(inst.assetId).fetchDecodePages : undefined;
                     const scene = createVirtualMeshScene({
                         assetUrl,
                         ...WORLD_SCENE_OPTIONS,
@@ -759,6 +793,10 @@ async function main(): Promise<void>
                         fallbackToStatic: false,
                         // #1059 Phase E：同资产多实例共享流式资产（Range/解码去重）时由世界统一释放；回退路径保持每 runtime 自释放
                         disposeAssetOnDispose: !STREAMING_SHARE_INSTANCES,
+                        // #1059 Phase E2：控制器页面取回走世界级调度器 → world.fetchDecodePages / planWorldSliceSpans
+                        fetchDecodePages: pageFetcher,
+                        // #1059 Phase E2：同资产不同变换实例共享 indices/payload GPU 块与上传（vertexPos 独立）
+                        sharedGpuDecodedShareKey: STREAMING_DEDUPE_DECODED ? inst.assetId : undefined,
                     };
                     const pbrMaterial = buildInstancePbrMaterial(world, inst.materialId);
                     const runtime = await createVirtualMeshRuntime({
@@ -1128,9 +1166,13 @@ const api = {
             // #1059 Phase E 口径：world.stats() 仅汇总主 streamingWorld；同资产多实例回退（?shareAssets=0）时
             // 额外打开的 extraStreamingWorlds 单独列出，供验收脚本与浏览器 network 计数对账。
             worldStatsScope: 'primaryStreamingWorldOnly',
+            worldPlanner: STREAMING_WORLD_PLANNER,
+            worldPlanBatchMs: STREAMING_WORLD_PLAN_BATCH_MS,
+            worldPageScheduler: world ? (worldPageSchedulers.get(world)?.stats() ?? null) : null,
             extraWorlds: extraStreamingWorlds.map((w) => ({
                 stats: w.stats(),
                 rangeLog: w.rangeLog().slice(-200),
+                pageScheduler: worldPageSchedulers.get(w)?.stats() ?? null,
             })),
             sharedGpuPool: sharedGpuPool?.stats() ?? null,
             sharedDecodePool: sharedDecodePool?.stats() ?? null,
@@ -1162,6 +1204,7 @@ const api = {
                     firstConvergedMs: s.firstConvergedMs,
                     pool: s.pool,
                     controller: s.controller,
+                    pageFetcher: s.pageFetcher ?? 'asset',
                     memory: s.memory,
                     integrity: s.integrity,
                     worker: s.asset?.worker ?? null,
@@ -1275,6 +1318,8 @@ const api = {
         for (const runtime of runtimeList) runtime.dispose();
         runtimeList = [];
         sceneList = [];
+        for (const scheduler of worldPageSchedulers.values()) scheduler.dispose();
+        worldPageSchedulers.clear();
         streamingWorld?.dispose();
         streamingWorld = null;
         for (const w of extraStreamingWorlds) w.dispose();
@@ -1284,15 +1329,10 @@ const api = {
     },
     waitStreamingConverged: async (options?: { maxIterations?: number; timeoutMs?: number; pollIntervalMs?: number }): Promise<boolean[]> =>
     {
-        const results: boolean[] = [];
-
-        for (const runtime of runtimeList)
+        // #1059 Phase E2：并发驱动全部 runtime 收敛（同一批请求进入世界级调度器，产生真实去重/跨资产合并）
+        const results = await Promise.all(runtimeList.map(async (runtime) =>
         {
-            if (!runtime.streaming)
-            {
-                results.push(false);
-                continue;
-            }
+            if (!runtime.streaming) return false;
             let ok = false;
 
             for (let round = 0; round < 12 && !ok; round++)
@@ -1305,8 +1345,10 @@ const api = {
                     pollIntervalMs: options?.pollIntervalMs ?? 20,
                 });
             }
-            results.push(ok || (runtime.streaming.stats().controller?.converged ?? false));
-        }
+
+            return ok || (runtime.streaming.stats().controller?.converged ?? false);
+        }));
+
         updateHud(true);
 
         return results;
