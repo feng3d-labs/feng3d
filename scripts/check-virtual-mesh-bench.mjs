@@ -86,9 +86,14 @@ export function validateBaseline(baseline)
 
     if (!baseline || typeof baseline !== 'object') return { ok: false, errors: ['基线不是 JSON 对象'] };
     if (baseline.format !== BASELINE_FORMAT) push(`format 必须为 ${BASELINE_FORMAT}（实际 ${String(baseline.format)}）`);
+    // #1063 Phase B 加固：基线必须声明为权威基线（干净 head 重跑），拒绝 Phase A 式「脏工作树参考运行」冒充
+    if (baseline.baselineKind !== 'authoritative') push('baselineKind 必须为 authoritative（Phase B 干净 head 权威基线；参考运行留档见文档）');
 
     const ref = baseline.referenceRun;
     if (!ref || typeof ref !== 'object') push('缺少 referenceRun');
+    if (!/^[0-9a-f]{40}$/.test(String(ref?.gitHeadAtRun ?? ''))) push('referenceRun.gitHeadAtRun 必须为 40 位小写 commit sha（权威基线须绑定实际干净 head）');
+    if (ref?.workingTreeDirtyAtRun !== false) push('referenceRun.workingTreeDirtyAtRun 必须为 false（权威基线须在干净工作树上重跑）');
+    if (typeof ref?.measuredAt !== 'string' || Number.isNaN(Date.parse(ref.measuredAt))) push('referenceRun.measuredAt 必须是有效 ISO 时间');
     const env = ref?.environment;
     if (!env || typeof env !== 'object') push('缺少 referenceRun.environment');
     else
