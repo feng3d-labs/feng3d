@@ -16,6 +16,7 @@ import { decodeFeedbackRing, growFeedbackRingSize, type FeedbackRingReadback } f
 import { createFeedbackThrottle, type FeedbackThrottleOptions } from './feedback-throttle';
 import { computeGhostAncestorBypass, createGhostAncestorTracker } from './dag-residency';
 import { isDecodeAbortError } from './worker-decode-pool';
+import { planSliceSpans } from './slice-source';
 
 /** #1059 Phase C：低预算准入/背压/可见集保护（32MB 等需求超过容量的场景抑制 churn）。 */
 export interface StreamingAdmissionControlOptions
@@ -29,6 +30,29 @@ export interface StreamingAdmissionControlOptions
     readonly evictionCooldownFrames?: number;
     /** 缺页准入优先级（默认 'cluster-count'） */
     readonly prioritize?: 'none' | 'cluster-count' | 'page-id';
+}
+
+/**
+ * #1059 Phase D：预算感知 LOD / 阈值降级（紧预算下让选层需求页数收敛到容量内）。
+ *
+ * 控制器每轮 pump 读取需求后，用 `estimateDemandPagesForScale(scale)` 估算增大屏幕误差阈值后
+ * 的页需求；若超过 `capacitySlots * targetFill`，逐步提高阈值倍率（仅升到刚好可容纳的最小倍率），
+ * 并将本轮 (旧阈值的) 缺页请求延后到下一次渲染反馈，避免为即将过时的需求浪费 Range 带宽。
+ * 当需求长期显著低于容量时按 `shrinkStableFrames` 缓慢回落（带回差防抖）。
+ */
+export interface StreamingBudgetLodOptions
+{
+    readonly enabled?: boolean;
+    /** 目标占用率（需求页数 ≤ capacitySlots * targetFill；默认 0.9） */
+    readonly targetFill?: number;
+    /** 最大阈值倍率（默认 16） */
+    readonly maxScale?: number;
+    /** 每次外推/探测倍率（默认 1.5） */
+    readonly growFactor?: number;
+    /** 回落倍率（默认 1.25） */
+    readonly shrinkFactor?: number;
+    /** 需求连续低于 targetFill * 0.6 的 pump 次数后才回落（默认 60，防抖） */
+    readonly shrinkStableFrames?: number;
 }
 
 export interface VirtualMeshStreamingControllerOptions
@@ -59,6 +83,18 @@ export interface VirtualMeshStreamingControllerOptions
     readonly ghostAncestorBypass?: boolean;
     /** #1059 Phase C：低预算准入控制/背压/可见集保护（默认关闭；低预算压力场景显式启用） */
     readonly admissionControl?: StreamingAdmissionControlOptions;
+    /** #1059 Phase D：预算感知 LOD / 阈值降级（默认关闭；与准入控制协同时显式启用） */
+    readonly budgetLod?: StreamingBudgetLodOptions;
+    /** #1059 Phase D：读取当前生效的误差阈值倍率（运行时 cull uniform = 场景阈值 × 倍率） */
+    readonly getBudgetLodScale?: () => number;
+    /** #1059 Phase D：应用新的误差阈值倍率（运行时递增响应式 tick 触发重选层） */
+    readonly applyBudgetLodScale?: (scale: number) => void;
+    /** #1059 Phase D：CPU 参考估算给定阈值倍率下的需求页数（返回 0/缺省表示不可用） */
+    readonly estimateDemandPagesForScale?: (scale: number) => number;
+    /** #1059 Phase D：多段合并 Range 参数（相邻 slice 合并为一次请求） */
+    readonly rangeMergeGapBytes?: number;
+    readonly rangeMergeMaxSlices?: number;
+    readonly rangeMergeMaxBytes?: number;
 }
 
 export type StreamingDemandSource = 'gpu-feedback' | 'cpu-fallback' | null;
@@ -134,6 +170,15 @@ export interface VirtualMeshStreamingControllerStats
     readonly admissionRejectedNoSlot: number;
     readonly lastDemandResidentPages: number;
     readonly lastDemandCoverage: number;
+    /** #1059 Phase D：预算感知 LOD / 阈值降级统计 */
+    readonly budgetLodEnabled: boolean;
+    readonly budgetLodScale: number;
+    readonly budgetLodTargetPages: number;
+    readonly budgetLodEstimatedPages: number;
+    readonly budgetLodUpgrades: number;
+    readonly budgetLodDowngrades: number;
+    readonly budgetLodFrames: number;
+    readonly budgetLodAwaitingFrame: number;
 }
 
 export interface WaitForConvergedOptions
@@ -188,6 +233,12 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
     const ghostTracker = options.ghostAncestorBypass ? createGhostAncestorTracker(asset.dag) : null;
     const admissionEnabled = !!options.admissionControl?.enabled;
     const admissionCooldown = Math.max(0, Math.floor(options.admissionControl?.evictionCooldownFrames ?? 30));
+    const budgetLodEnabled = !!options.budgetLod?.enabled;
+    const budgetLodTargetFill = Math.min(1, Math.max(0.05, options.budgetLod?.targetFill ?? 0.9));
+    const budgetLodMaxScale = Math.max(1, options.budgetLod?.maxScale ?? 16);
+    const budgetLodGrowFactor = Math.max(1.05, options.budgetLod?.growFactor ?? 1.5);
+    const budgetLodShrinkFactor = Math.max(1.02, options.budgetLod?.shrinkFactor ?? 1.25);
+    const budgetLodShrinkStableFrames = Math.max(1, Math.floor(options.budgetLod?.shrinkStableFrames ?? 60));
     const evictedFrameByPage = new Map<number, number>();
     const inFlightPages = new Set<number>();
     let frame = 0;
@@ -203,7 +254,14 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
     let converged = false;
     let lastReadEmpty = false;
     let currentRingCapacity = options.getFeedbackRingSize ? options.getFeedbackRingSize() : 0;
+    let budgetLodChangedAtFrame = -1;
+    let budgetLodStableUnder = 0;
+    let budgetLodEstimatedPages = 0;
     const stats = {
+        budgetLodFrames: 0,
+        budgetLodUpgrades: 0,
+        budgetLodDowngrades: 0,
+        budgetLodAwaitingFrame: 0,
         feedbackReadMsLast: 0,
         feedbackSkippedReads: 0,
         feedbackIdleSkips: 0,
@@ -492,6 +550,58 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         return Array.from(bySlice.entries()).sort((a, b) => a[0] - b[0]);
     }
 
+    /** #1059 Phase D：把待取页按 slice 分组后，再按字节相邻关系合并成多 slice 批次（一次 Range span）。 */
+    function groupPagesBySliceBatches(pages: readonly number[]): Array<[number, number[]]>
+    {
+        const bySlice = new Map<number, number[]>();
+        const sliceRanges = new Map<number, { start: number; endInclusive: number; byteLength: number }>();
+        const sliceSource = (asset as { sliceSource?: { sliceRange?: (sliceIndex: number) => { start: number; endInclusive: number; byteLength: number } } }).sliceSource;
+
+        if (!sliceSource?.sliceRange) return groupPagesBySlice(pages);
+        for (const page of pages)
+        {
+            const entry = pageEntries[page];
+
+            if (!entry || entry.isRoot) continue;
+            const rank = vgc.pidToPhysRank[page];
+
+            if (rank < 0) continue;
+            const sliceIndex = Math.floor(rank / vgc.header.pagesPerSlice);
+            const list = bySlice.get(sliceIndex);
+
+            if (list) list.push(page);
+            else bySlice.set(sliceIndex, [page]);
+        }
+        if (bySlice.size <= 1) return Array.from(bySlice.entries()).sort((a, b) => a[0] - b[0]);
+        for (const sliceIndex of bySlice.keys())
+        {
+            try
+            {
+                sliceRanges.set(sliceIndex, sliceSource.sliceRange(sliceIndex));
+            }
+            catch
+            {
+                return Array.from(bySlice.entries()).sort((a, b) => a[0] - b[0]);
+            }
+        }
+        const spans = planSliceSpans([...bySlice.keys()], (s) => sliceRanges.get(s)!, {
+            maxGapBytes: options.rangeMergeGapBytes ?? 256,
+            maxSlices: options.rangeMergeMaxSlices ?? 8,
+            maxBytes: options.rangeMergeMaxBytes ?? 512 * 1024,
+        });
+        const batches: Array<[number, number[]]> = [];
+
+        for (const span of spans)
+        {
+            const batchPages: number[] = [];
+
+            for (const sliceIndex of span.sliceIndexes) batchPages.push(...(bySlice.get(sliceIndex) ?? []));
+            if (batchPages.length > 0) batches.push([span.sliceIndexes[0], batchPages]);
+        }
+
+        return batches;
+    }
+
     async function runLimited<T>(items: readonly T[], limit: number, worker: (item: T) => Promise<void>): Promise<void>
     {
         let cursor = 0;
@@ -550,6 +660,87 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             recomputeConvergence();
 
             return;
+        }
+
+        // #1059 Phase D：预算感知 LOD / 阈值降级——需求超过容量目标时提高误差阈值倍率，
+        // 让 GPU 选层切到更深/更粗 LOD，使需求页数收敛到容量内；阈值倍率变更后的本轮不发起旧需求请求。
+        let budgetLodChangedThisPump = false;
+
+        if (budgetLodEnabled)
+        {
+            stats.budgetLodFrames++;
+            const capacity = Math.max(1, pool.capacitySlots);
+            const targetPages = Math.max(1, Math.floor(capacity * budgetLodTargetFill));
+            const currentScale = Math.max(1, options.getBudgetLodScale ? options.getBudgetLodScale() : 1);
+            const estimated = options.estimateDemandPagesForScale ? options.estimateDemandPagesForScale(currentScale) : 0;
+
+            budgetLodEstimatedPages = Math.max(0, Math.floor(estimated || 0));
+            const demandFresh = !options.readFeedbackRing || budgetLodChangedAtFrame < 0 || lastFeedbackFrame > budgetLodChangedAtFrame;
+            const pressurePages = demandFresh
+                ? Math.max(demand.length, budgetLodEstimatedPages)
+                : budgetLodEstimatedPages;
+
+            if (pressurePages > targetPages && currentScale < budgetLodMaxScale - 1e-6 && options.applyBudgetLodScale)
+            {
+                let nextScale = Math.min(budgetLodMaxScale, currentScale * Math.max(budgetLodGrowFactor, pressurePages / targetPages));
+
+                if (options.estimateDemandPagesForScale)
+                {
+                    // 先用几何步进找到可容纳的倍率，再二分收紧，避免不必要的画质降级
+                    let low = currentScale;
+                    let high = Math.max(currentScale * budgetLodGrowFactor, nextScale);
+                    let guard = 0;
+
+                    while (high < budgetLodMaxScale && options.estimateDemandPagesForScale(high) > targetPages && guard++ < 12)
+                    {
+                        low = high;
+                        high = Math.min(budgetLodMaxScale, high * budgetLodGrowFactor);
+                    }
+                    if (options.estimateDemandPagesForScale(high) > targetPages) high = budgetLodMaxScale;
+                    for (let i = 0; i < 6; i++)
+                    {
+                        const mid = (low + high) * 0.5;
+
+                        if (options.estimateDemandPagesForScale(mid) <= targetPages) high = mid;
+                        else low = mid;
+                    }
+                    nextScale = high;
+                }
+                if (nextScale > currentScale + 1e-4)
+                {
+                    options.applyBudgetLodScale(nextScale);
+                    stats.budgetLodUpgrades++;
+                    budgetLodChangedThisPump = true;
+                    budgetLodChangedAtFrame = frame;
+                    budgetLodStableUnder = 0;
+                }
+            }
+            else if (demandFresh && currentScale > 1 + 1e-4 && demand.length <= Math.floor(targetPages * 0.6))
+            {
+                budgetLodStableUnder++;
+                if (budgetLodStableUnder >= budgetLodShrinkStableFrames && options.applyBudgetLodScale)
+                {
+                    const nextScale = Math.max(1, currentScale / budgetLodShrinkFactor);
+
+                    options.applyBudgetLodScale(nextScale);
+                    stats.budgetLodDowngrades++;
+                    budgetLodChangedThisPump = true;
+                    budgetLodChangedAtFrame = frame;
+                    budgetLodStableUnder = 0;
+                }
+            }
+            else
+            {
+                budgetLodStableUnder = 0;
+            }
+            if (budgetLodChangedThisPump && options.readFeedbackRing)
+            {
+                // 阈值倍率刚变更：等待下一帧渲染后的新反馈，再按新需求准入/请求（避免为过时需求消耗 Range）
+                stats.budgetLodAwaitingFrame++;
+                converged = false;
+
+                return;
+            }
         }
         const applied = pool.applyFeedback(demand, frame);
         let planDemand: readonly number[] = applied.touched;
@@ -650,7 +841,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         }
         if (toFetch.length > 0)
         {
-            const groups = groupPagesBySlice(toFetch);
+            const groups = groupPagesBySliceBatches(toFetch);
 
             await runLimited(groups, maxConcurrentSlices, async ([, pages]) =>
             {
@@ -886,6 +1077,16 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             admissionRejectedNoSlot: stats.admissionRejectedNoSlot,
             lastDemandResidentPages: residentDemand,
             lastDemandCoverage: lastDemand.length > 0 ? residentDemand / lastDemand.length : 0,
+            budgetLodEnabled,
+            budgetLodScale: budgetLodEnabled
+                ? Math.max(1, options.getBudgetLodScale ? options.getBudgetLodScale() : 1)
+                : 1,
+            budgetLodTargetPages: Math.max(1, Math.floor(Math.max(1, pool.capacitySlots) * budgetLodTargetFill)),
+            budgetLodEstimatedPages,
+            budgetLodUpgrades: stats.budgetLodUpgrades,
+            budgetLodDowngrades: stats.budgetLodDowngrades,
+            budgetLodFrames: stats.budgetLodFrames,
+            budgetLodAwaitingFrame: stats.budgetLodAwaitingFrame,
         };
     }
 

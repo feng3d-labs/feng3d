@@ -499,7 +499,8 @@ async function main()
         const bootstrapInLog = !!plan && plan.assets.every((a) => mappedRange(a.bootstrap));
         const rootDataInLog = !!plan && plan.assets.every((a) => mappedRange(a.rootData));
         const textureInLog = !!plan && plan.textures.every((t) => mappedRange(t.range));
-        const sliceLogs = rangeLog.filter((e) => !!plan && plan.assets.some((a) => a.slices.some((sl) => e.rangeStart === sl.worldByteOffset && e.rangeEnd === sl.endInclusive)));
+        // Phase D：Worker 内 fetch 可能把相邻/近邻 slice 合并为一个 Range span，按区间覆盖判定
+        const sliceLogs = rangeLog.filter((e) => !!plan && plan.assets.some((a) => a.slices.some((sl) => e.rangeStart <= sl.worldByteOffset && e.rangeEnd >= sl.endInclusive && e.status === 206)));
 
         addCheck('world.ready', snap.world.ready === true, 'isReady');
         addCheck('world.streamingActive', st.active === true && worldSt?.openedAssetCount === 3 && worldSt?.failedAssetCount === 0, JSON.stringify({ active: st.active, opened: worldSt?.openedAssetCount, failed: worldSt?.failedAssetCount }));

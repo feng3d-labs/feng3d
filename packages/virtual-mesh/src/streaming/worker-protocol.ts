@@ -9,6 +9,7 @@
  * - 错误统一为 `{ type: 'error', jobId, message }`，不抛出未捕获异常。
  */
 import type { VgcHeader, VgcPageEntry, VgcParsed, VgcSliceEntry } from '../format/vgc-format';
+import type { RangeRequestLogEntry } from './range-source';
 
 /** 可结构化克隆的 VGC1 解码所需元数据（不含函数/Map）。 */
 export interface SerializedVgcDecodeInfo
@@ -28,6 +29,8 @@ export interface DecodeWorkerInitRequest
     readonly jobId: number;
     /** #1059 Phase C：跨资产共享 Worker 池的资产键（缺省沿用单资产默认槽） */
     readonly assetId?: string;
+    /** #1059 Phase D：探测 Worker 是否支持 Worker 内 fetch（为 true 时 ready 响应带 supportsFetch） */
+    readonly probeFetch?: boolean;
     readonly info: SerializedVgcDecodeInfo;
 }
 
@@ -49,12 +52,42 @@ export interface DecodeWorkerRootRequest
     readonly pageId: number;
 }
 
-export type DecodeWorkerRequest = DecodeWorkerInitRequest | DecodeWorkerSliceRequest | DecodeWorkerRootRequest;
+/** #1059 Phase D：Worker 内 fetch + 合并 span 解码的 slice 描述（相对本次 Range 起始的偏移）。 */
+export interface DecodeWorkerSliceSpanItem
+{
+    readonly sliceIndex: number;
+    /** 该 slice 绝对起始字节相对本次 Range `rangeStart` 的偏移 */
+    readonly relativeOffset: number;
+    readonly byteLength: number;
+}
+
+export interface DecodeWorkerFetchSlicesRequest
+{
+    readonly type: 'fetch-decode-slices';
+    readonly jobId: number;
+    readonly assetId?: string;
+    readonly url: string;
+    readonly rangeMode?: 'header' | 'query';
+    readonly maxRetries?: number;
+    readonly retryDelayMs?: number;
+    readonly timeoutMs?: number;
+    /** 期望的文件总字节数（206 Content-Range total 校验） */
+    readonly expectedTotal: number;
+    /** 合并 Range 的绝对起始字节（含） */
+    readonly rangeStart: number;
+    /** 合并 Range 的绝对结束字节（含） */
+    readonly rangeEnd: number;
+    readonly slices: readonly DecodeWorkerSliceSpanItem[];
+}
+
+export type DecodeWorkerRequest = DecodeWorkerInitRequest | DecodeWorkerSliceRequest | DecodeWorkerRootRequest | DecodeWorkerFetchSlicesRequest;
 
 export interface DecodeWorkerReadyResponse
 {
     readonly type: 'ready';
     readonly jobId: number;
+    /** #1059 Phase D：真实 Worker 支持在 Worker 内 fetch Range + 解码 */
+    readonly supportsFetch?: boolean;
 }
 
 export interface DecodeWorkerSliceResponse
@@ -77,17 +110,38 @@ export interface DecodeWorkerRootResponse
     readonly decodeMs: number;
 }
 
+/** Worker 内 fetch + 解码一个合并 Range span 的结果（页载荷均为 Transferable ArrayBuffer）。 */
+export interface DecodeWorkerFetchedSlicesResponse
+{
+    readonly type: 'decoded-fetched-slices';
+    readonly jobId: number;
+    readonly slices: Array<{ readonly sliceIndex: number; readonly pages: Array<{ readonly pageId: number; readonly payload: ArrayBuffer }> }>;
+    /** Worker 内 Range 拉取耗时（ms，含重试） */
+    readonly fetchMs: number;
+    /** Worker 内解码耗时（ms） */
+    readonly decodeMs: number;
+    /** Worker 内 Range 请求日志（每次尝试一条，主线程用于请求统计/demo 日志） */
+    readonly requests: readonly RangeRequestLogEntry[];
+    /** 本次响应字节数（wire bytes） */
+    readonly wireBytes: number;
+    /** 服务端忽略 Range 返回 200 整包（从整包切出 span） */
+    readonly fullResponse: boolean;
+}
+
 export interface DecodeWorkerErrorResponse
 {
     readonly type: 'error';
     readonly jobId: number;
     readonly message: string;
+    /** #1059 Phase D：可选错误类别（如 worker-fetch-unsupported） */
+    readonly code?: string;
 }
 
 export type DecodeWorkerResponse =
     | DecodeWorkerReadyResponse
     | DecodeWorkerSliceResponse
     | DecodeWorkerRootResponse
+    | DecodeWorkerFetchedSlicesResponse
     | DecodeWorkerErrorResponse;
 
 /** Worker 全局作用域最小接口（不依赖 WebWorker lib，便于 Node/TS 类型检查）。 */

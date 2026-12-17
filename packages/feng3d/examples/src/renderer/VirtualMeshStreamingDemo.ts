@@ -93,6 +93,15 @@ const admissionParam = params.get('admission');
 const admissionEnabled = admissionParam === '1' || (admissionParam !== '0' && budgetMB >= 16 && budgetMB <= 48);
 const admissionCooldownFrames = Math.max(0, Number(params.get('admissionCooldown') ?? '30') || 30);
 const admissionMaxRequests = params.get('admissionMaxRequests') ? Math.max(1, Math.floor(Number(params.get('admissionMaxRequests')) || 0)) : undefined;
+// #1059 Phase D：预算感知 LOD / 阈值降级默认在紧预算（≤48 MB 且准入开启）启用；?budgetLod=1 强制开、=0 关闭
+const budgetLodParam = params.get('budgetLod');
+const budgetLodEnabled = budgetLodParam === '1' || (budgetLodParam !== '0' && admissionEnabled && budgetMB <= 48);
+const budgetLodMaxScale = params.get('budgetLodMaxScale') ? Math.max(1, Number(params.get('budgetLodMaxScale')) || 16) : undefined;
+// #1059 Phase D：Worker 内 fetch / 多段合并 Range（默认开；?workerFetch=0 或 ?merge=0 回退主线程/单 slice）
+const workerFetchEnabled = params.get('workerFetch') !== '0';
+const rangeMergeEnabled = params.get('merge') !== '0';
+const rangeMergeMaxSlices = params.get('mergeMaxSlices') ? Math.max(1, Math.floor(Number(params.get('mergeMaxSlices')) || 8)) : undefined;
+const rangeMergeGapBytes = params.get('mergeGapBytes') !== null ? Math.max(0, Math.floor(Number(params.get('mergeGapBytes')) || 0)) : undefined;
 const initialThreshold = Number(params.get('threshold') ?? '1.0');
 const simulateNoWebGpu = params.get('no-webgpu') === '1';
 
@@ -246,8 +255,8 @@ function updateHud(): void
     {
         const a = s.asset;
         lines.push(`<span class="sec">HTTP Range（${rangeMode === 'query' ? '?r=start-end' : 'Range 头'}）</span>`);
-        lines.push(`请求 ${a.range.requests}（206=${a.range.rangeRequests}，200 整包=${a.range.fullResponses}，重试=${a.range.retries}，失败=${a.range.failures}）`);
-        lines.push(`分片取回：slice 请求 ${a.slices.sliceRequests}（缓存命中 ${a.slices.cacheHits}，在途合并 ${a.slices.inflightDedup}，未命中 ${a.slices.cacheMisses}），wire ${a.range.bytesFetched} B / ${mb(a.range.bytesFetched)}`);
+        lines.push(`请求 ${a.range.requests}（206=${a.range.rangeRequests}，200 整包=${a.range.fullResponses}，重试=${a.range.retries}，失败=${a.range.failures}）；Worker fetch ${a.workerFetchRequests}（206=${a.workerFetch206}，回退=${a.workerFetchFallbacks}，${fmt(a.workerFetchMs, 1)} ms）`);
+        lines.push(`分片取回：slice 请求 ${a.slices.sliceRequests}（缓存命中 ${a.slices.cacheHits}，在途合并 ${a.slices.inflightDedup}，未命中 ${a.slices.cacheMisses}），合计请求 ${s.rangeRequestsTotal} / wire ${s.rangeBytesFetched} B / ${mb(s.rangeBytesFetched)}（主线程 ${s.rangeRequestsFromMainThread ?? a.range.requests} 次 / Worker ${a.workerFetchRequests} 次）；合并 span ${s.rangeSpansRequested ?? 0}（多 slice 合并 ${s.mergedRangeRequests ?? 0}，合并 slice ${s.mergedSlices ?? 0}）`);
         lines.push(`解码页缓存：${a.cache.entries} 页 / ${mb(a.cache.bytes)}（命中 ${a.cache.hits}，未命中 ${a.cache.misses}，淘汰 ${a.cache.evictions}）`);
         lines.push('');
         lines.push(`<span class="sec">Worker 解码池</span>`);
@@ -273,6 +282,7 @@ function updateHud(): void
         lines.push(`ring ${s.feedbackRingSize}/${s.feedbackRingCapacity} 槽（${s.feedbackRingAdaptive ? '自适应' : '固定'}，${s.feedbackPassEnabled ? 'GPU compute pass' : 'CPU 参考模式'}）；回读 ${s.feedbackReadbackCount} 次 / ${fmt(s.feedbackReadbackMs, 1)} ms；touched ${c.feedbackTouches}，GPU 反馈帧 ${c.gpuFeedbackFrames}，CPU 兜底帧 ${c.cpuFallbackDemandFrames}；截断帧 ${c.feedbackRingOverflowFrames}，扩容 ${c.feedbackRingExpansions}，最大计数 ${c.feedbackMaxFeedbackCount}`);
         lines.push(`pump ${c.pumpCalls}：需求 ${c.lastDemandPages} 页，未解决 ${c.lastUnresolvedPages}，计划请求 ${c.plannedRequests}（延迟 ${c.deferredRequests}），slice 任务 ${c.slicesCompleted}/${c.slicesRequested} 失败 ${c.slicesFailed}，缓存直装 ${c.cacheFastInstalls}，淘汰 ${c.planEvictions}`);
         lines.push(`准入=${c.admissionEnabled ? '开' : '关'}：准入 ${c.admissionAdmitted} / 延迟 ${c.admissionDeferred} / 冷却跳过 ${c.admissionCooldownSkipped} / 无槽拒绝 ${c.admissionRejectedNoSlot}；需求驻留 ${c.lastDemandResidentPages}/${c.lastDemandPages}（覆盖 ${(c.lastDemandCoverage * 100).toFixed(1)}%）`);
+        lines.push(`预算感知 LOD=${c.budgetLodEnabled ? '开' : '关'}：阈值倍率 ${fmt(c.budgetLodScale, 2)}×（目标 ≤ ${c.budgetLodTargetPages} 页，估算 ${c.budgetLodEstimatedPages} 页），升级 ${c.budgetLodUpgrades} / 回落 ${c.budgetLodDowngrades} / 等帧 ${c.budgetLodAwaitingFrame}`);
         lines.push(`收敛=${c.converged ? '<span class="ok">true</span>' : '<span class="bad">false</span>'}  源=${c.lastDemandSource ?? '-'}  最后错误：${c.lastError || '-'}`);
         lines.push(`时间分项：worker 解码总 ${fmt(c.decodeMsTotal, 1)} ms，主线程解码总 ${fmt(c.mainThreadDecodeMsTotal, 2)} ms，往返总 ${fmt(c.roundTripMsTotal, 1)} ms，安装 ${fmt(c.installMsTotal, 1)} ms`);
     }
@@ -481,6 +491,15 @@ async function main(): Promise<void>
                     prioritize: 'cluster-count',
                 }
                 : undefined,
+            budgetLod: budgetLodEnabled
+                ? {
+                    enabled: true,
+                    maxScale: budgetLodMaxScale,
+                }
+                : { enabled: false },
+            workerFetch: workerFetchEnabled,
+            rangeMergeMaxSlices: rangeMergeEnabled ? rangeMergeMaxSlices : 1,
+            rangeMergeGapBytes: rangeMergeEnabled ? rangeMergeGapBytes : 0,
             onRangeRequest: (entry) =>
             {
                 if (rangeLog.length < MAX_RANGE_LOG) rangeLog.push(entry);
@@ -783,6 +802,12 @@ const api = {
         admissionEnabled,
         admissionCooldownFrames,
         admissionMaxRequests: admissionMaxRequests ?? null,
+        budgetLodEnabled,
+        budgetLodMaxScale: budgetLodMaxScale ?? 16,
+        workerFetchEnabled,
+        rangeMergeEnabled,
+        rangeMergeMaxSlices: rangeMergeMaxSlices ?? 8,
+        rangeMergeGapBytes: rangeMergeGapBytes ?? 256,
         workersParam,
         adapterInfo: adapterInfoText,
         isFallbackAdapter: adapterIsFallback,

@@ -17,11 +17,14 @@ import type { Vgs1CodebookSet } from '../format/vgs1-decoder';
 import {
     copyToTransferable,
     serializeVgcDecodeInfo,
+    type DecodeWorkerFetchSlicesRequest,
     type DecodeWorkerInitRequest,
     type DecodeWorkerRequest,
     type DecodeWorkerResponse,
+    type DecodeWorkerSliceSpanItem,
     type SerializedVgcDecodeInfo,
 } from './worker-protocol';
+import type { RangeRequestLogEntry } from './range-source';
 
 /** Worker 最小端口接口（浏览器 Worker 或测试替身）。 */
 export interface WorkerPort
@@ -50,6 +53,34 @@ export interface DecodedPagePayload
     readonly payload: Uint8Array;
 }
 
+export interface WorkerFetchDecodeSpanRequest
+{
+    readonly url: string;
+    readonly rangeMode?: 'header' | 'query';
+    readonly maxRetries?: number;
+    readonly retryDelayMs?: number;
+    readonly timeoutMs?: number;
+    readonly expectedTotal: number;
+    readonly rangeStart: number;
+    readonly rangeEnd: number;
+    readonly slices: readonly DecodeWorkerSliceSpanItem[];
+}
+
+export interface WorkerFetchDecodeSliceOutcome
+{
+    readonly sliceIndex: number;
+    readonly pages: readonly DecodedPagePayload[];
+}
+
+export interface WorkerFetchDecodeSpanDetails
+{
+    readonly slices: readonly WorkerFetchDecodeSliceOutcome[];
+    readonly fetchMs: number;
+    readonly requests: readonly RangeRequestLogEntry[];
+    readonly wireBytes: number;
+    readonly fullResponse: boolean;
+}
+
 export interface DecodeTaskResult
 {
     readonly pages: readonly DecodedPagePayload[];
@@ -60,6 +91,8 @@ export interface DecodeTaskResult
     /** 派发→返回往返耗时（Worker 模式，ms） */
     readonly roundTripMs: number;
     readonly attempts: number;
+    /** #1059 Phase D：Worker 内 fetch 合并 Range span 的附加结果（仅 fetchDecodeSliceSpan） */
+    readonly fetch?: WorkerFetchDecodeSpanDetails;
 }
 
 export interface WorkerDecodePoolStats
@@ -84,6 +117,13 @@ export interface WorkerDecodePoolStats
     readonly averageWorkerDecodeMs: number;
     readonly averageRoundTripMs: number;
     readonly perWorkerJobs: readonly number[];
+    /** #1059 Phase D：真实 Worker 支持 Worker 内 fetch（能力握手） */
+    readonly workerFetchSupported: boolean;
+    readonly workerFetchJobs: number;
+    readonly workerFetchRequests: number;
+    readonly workerFetchBytes: number;
+    readonly workerFetchMs: number;
+    readonly workerFetchFullResponses: number;
 }
 
 export interface DecodeCallOptions
@@ -98,6 +138,10 @@ export interface WorkerDecodePool
     readonly initAsset: (vgc: VgcParsed) => Promise<void>;
     readonly decodeSlice: (sliceIndex: number, sliceBytes: Uint8Array, options?: DecodeCallOptions) => Promise<DecodeTaskResult>;
     readonly decodeRootPage: (rootDataBytes: Uint8Array, pageId: number, options?: DecodeCallOptions) => Promise<DecodeTaskResult>;
+    /** #1059 Phase D：Worker 内 fetch 合并 Range 并解码多个 slice（仅真实 Worker 支持；否则抛 worker-fetch-unsupported） */
+    readonly fetchDecodeSliceSpan?: (request: WorkerFetchDecodeSpanRequest, options?: DecodeCallOptions) => Promise<DecodeTaskResult>;
+    /** #1059 Phase D：Worker 内 fetch 能力是否可用（Worker 初始化握手） */
+    readonly supportsWorkerFetch?: () => boolean;
     readonly stats: () => WorkerDecodePoolStats;
     readonly dispose: () => void;
     /** #1059 Phase C：共享池按 assetId 初始化（缺省池也实现） */
@@ -140,10 +184,11 @@ interface PendingTask
 {
     readonly id: number;
     readonly assetId: string;
-    readonly kind: 'slice' | 'root';
+    readonly kind: 'slice' | 'root' | 'fetch-slice';
     readonly sliceIndex: number;
     readonly pageId: number;
     readonly bytes: Uint8Array | null;
+    readonly fetch?: WorkerFetchDecodeSpanRequest;
     readonly signal?: AbortSignal;
     readonly resolve: (result: DecodeTaskResult) => void;
     readonly reject: (err: Error) => void;
@@ -209,6 +254,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
     let initPending = 0;
     let initResolvers: Array<() => void> = [];
     let initChain: Promise<void> = Promise.resolve();
+    let workerFetchSupported = false;
     const stats = {
         totalJobs: 0,
         workerJobs: 0,
@@ -220,6 +266,11 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
         workerDecodeMs: 0,
         mainThreadDecodeMs: 0,
         roundTripMs: 0,
+        workerFetchJobs: 0,
+        workerFetchRequests: 0,
+        workerFetchBytes: 0,
+        workerFetchMs: 0,
+        workerFetchFullResponses: 0,
     };
 
     const notify = (): void => { options.onStatsChange?.(); };
@@ -239,6 +290,15 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
             finishCancel(task);
             stats.cancelledJobs++;
             rejectTask(task, makeAbortError());
+            notify();
+
+            return;
+        }
+        if (task.kind === 'fetch-slice')
+        {
+            stats.failedJobs++;
+            cleanupTask(task);
+            rejectTask(task, Object.assign(new Error('worker-fetch-unsupported（主线程模式不支持 Worker 内 fetch）'), { code: 'worker-fetch-unsupported' }));
             notify();
 
             return;
@@ -358,7 +418,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
 
                 jobIds.push(jobId);
                 initJobs.set(jobId, { slotIndex: slot.index, assetKey: key, reject: fail });
-                const req: DecodeWorkerInitRequest = { type: 'init', jobId, info: asset.info };
+                const req: DecodeWorkerInitRequest = { type: 'init', jobId, probeFetch: true, info: asset.info };
                 const wireReq = req as { assetId?: string };
 
                 if (key !== '') wireReq.assetId = key;
@@ -434,6 +494,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
 
                 if (res.type === 'ready')
                 {
+                    if (res.supportsFetch === true) workerFetchSupported = true;
                     const resolver = initJobResolvers.get(res.jobId);
 
                     if (resolver)
@@ -653,10 +714,32 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
         }
         const roundTripMs = performance.now() - task.sentAt;
         let pages: DecodedPagePayload[];
+        let fetchDetails: WorkerFetchDecodeSpanDetails | undefined;
 
         if (res.type === 'decoded-slice')
         {
             pages = res.pages.map((p) => ({ pageId: p.pageId, payload: new Uint8Array(p.payload) }));
+        }
+        else if (res.type === 'decoded-fetched-slices')
+        {
+            const slices = res.slices.map((s) => ({
+                sliceIndex: s.sliceIndex,
+                pages: s.pages.map((p) => ({ pageId: p.pageId, payload: new Uint8Array(p.payload) })),
+            }));
+
+            fetchDetails = {
+                slices,
+                fetchMs: res.fetchMs,
+                requests: res.requests,
+                wireBytes: res.wireBytes,
+                fullResponse: res.fullResponse,
+            };
+            pages = slices.flatMap((s) => s.pages);
+            stats.workerFetchJobs++;
+            stats.workerFetchRequests += res.requests.length;
+            stats.workerFetchBytes += res.wireBytes;
+            stats.workerFetchMs += res.fetchMs;
+            if (res.fullResponse) stats.workerFetchFullResponses++;
         }
         else
         {
@@ -674,6 +757,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
             decodeMs: res.decodeMs,
             roundTripMs,
             attempts: task.attempts,
+            ...(fetchDetails ? { fetch: fetchDetails } : {}),
         });
         notify();
         dispatch();
@@ -731,6 +815,26 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
                     if (task.assetId !== '') (req as { assetId?: string }).assetId = task.assetId;
                     pickedSlot.port!.postMessage(req, [copy]);
                 }
+                else if (task.kind === 'fetch-slice')
+                {
+                    const f = task.fetch!;
+                    const fetchReq: DecodeWorkerFetchSlicesRequest = {
+                        type: 'fetch-decode-slices',
+                        jobId: task.id,
+                        url: f.url,
+                        rangeMode: f.rangeMode,
+                        maxRetries: f.maxRetries,
+                        retryDelayMs: f.retryDelayMs,
+                        timeoutMs: f.timeoutMs,
+                        expectedTotal: f.expectedTotal,
+                        rangeStart: f.rangeStart,
+                        rangeEnd: f.rangeEnd,
+                        slices: f.slices,
+                    };
+
+                    if (task.assetId !== '') (fetchReq as { assetId?: string }).assetId = task.assetId;
+                    pickedSlot.port!.postMessage(fetchReq);
+                }
                 else
                 {
                     const copy = copyToTransferable(task.bytes!);
@@ -751,12 +855,13 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
     }
 
     function createTask(
-        kind: 'slice' | 'root',
+        kind: 'slice' | 'root' | 'fetch-slice',
         sliceIndex: number,
         pageId: number,
-        bytes: Uint8Array,
+        bytes: Uint8Array | null,
         callOptions: DecodeCallOptions,
         assetId = '',
+        fetchRequest?: WorkerFetchDecodeSpanRequest,
     ): Promise<DecodeTaskResult>
     {
         if (disposed) return Promise.reject(new Error('解码池已释放'));
@@ -777,6 +882,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
                     sliceIndex,
                     pageId,
                     bytes,
+                    ...(fetchRequest ? { fetch: fetchRequest } : {}),
                     signal: callOptions.signal,
                     resolve,
                     reject,
@@ -801,6 +907,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
                 sliceIndex,
                 pageId,
                 bytes,
+                ...(fetchRequest ? { fetch: fetchRequest } : {}),
                 signal: callOptions.signal,
                 resolve,
                 reject,
@@ -876,6 +983,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
         initJobResolvers.clear();
         assets.clear();
         assets.set('', { key: '', vgc, info: serializeVgcDecodeInfo(vgc), codebooks: null });
+        workerFetchSupported = false;
         initialized = true;
         if (mode !== 'worker')
         {
@@ -1018,6 +1126,12 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
             averageWorkerDecodeMs: stats.workerJobs > 0 ? stats.workerDecodeMs / stats.workerJobs : 0,
             averageRoundTripMs: stats.workerJobs > 0 ? stats.roundTripMs / stats.workerJobs : 0,
             perWorkerJobs: slots.map((s) => (s ? s.jobsCompleted : 0)),
+            workerFetchSupported,
+            workerFetchJobs: stats.workerFetchJobs,
+            workerFetchRequests: stats.workerFetchRequests,
+            workerFetchBytes: stats.workerFetchBytes,
+            workerFetchMs: stats.workerFetchMs,
+            workerFetchFullResponses: stats.workerFetchFullResponses,
         };
     }
 
@@ -1050,6 +1164,20 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
         notify();
     }
 
+    function fetchDecodeSliceSpanFor(assetId: string)
+    {
+        return (request: WorkerFetchDecodeSpanRequest, callOptions: DecodeCallOptions = {}): Promise<DecodeTaskResult> =>
+        {
+            if (!initialized) return Promise.reject(new Error('解码池尚未初始化 VGC1 资产'));
+            if (!workerFetchSupported || mode !== 'worker')
+            {
+                return Promise.reject(Object.assign(new Error('worker-fetch-unsupported（当前 Worker 不支持 Worker 内 fetch）'), { code: 'worker-fetch-unsupported' }));
+            }
+
+            return createTask('fetch-slice', -1, -1, null, callOptions, assetId, request);
+        };
+    }
+
     const pool: SharedWorkerDecodePool = {
         mode: () => mode,
         initAsset,
@@ -1065,6 +1193,8 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
 
             return createTask('root', -1, pageId, rootDataBytes, callOptions, '');
         },
+        fetchDecodeSliceSpan: fetchDecodeSliceSpanFor(''),
+        supportsWorkerFetch: () => workerFetchSupported && mode === 'worker',
         stats: statsSnapshot,
         dispose,
         initAssetFor,
@@ -1084,6 +1214,8 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): S
 
                 return createTask('root', -1, pageId, rootDataBytes, callOptions, assetId);
             },
+            fetchDecodeSliceSpan: fetchDecodeSliceSpanFor(assetId),
+            supportsWorkerFetch: () => workerFetchSupported && mode === 'worker',
             stats: statsSnapshot,
             // 资产句柄释放不影响共享池（由池拥有者 dispose）
             dispose: () =>

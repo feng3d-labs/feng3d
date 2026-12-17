@@ -612,9 +612,11 @@ async function main()
     if (report.meta.largeAsset)
     {
         const largeFile = report.meta.largeAsset.fileName;
-        const runLarge = async ({ budgetMB, view, framesToWait, convergeTimeoutMs, convergeMaxIterations, prefix, name, expectConverged, admissionParam, ringParam }) =>
+        const runLarge = async ({ budgetMB, view, framesToWait, convergeTimeoutMs, convergeMaxIterations, prefix, name, expectConverged, admissionParam, ringParam, budgetLodParam }) =>
         {
-            const extra = `&admission=${admissionParam}` + (ringParam ? `&ringSize=${ringParam}` : '');
+            const extra = `&admission=${admissionParam}`
+                + (ringParam ? `&ringSize=${ringParam}` : '')
+                + (budgetLodParam !== undefined ? `&budgetLod=${budgetLodParam}` : '');
             const s = await openStreamingPage(
                 `asset=../../virtual-mesh/${largeFile}&streaming=1&budget=${budgetMB}&workers=4&feedbackInterval=4&feedbackThrottle=adaptive&ghost=1&view=${view}${extra}`,
                 name,
@@ -658,6 +660,8 @@ async function main()
                 window.__vmStream.requestRender();
                 await new Promise((resolve) => setTimeout(resolve, 1200));
             });
+            // 稳定后、自动旋转前抓同一相机角度截图（跨预算口径对照用：默认视角静止帧）
+            const staticShot = await shot(s.page, `1059c-${name}-static.png`, { scenario: name, asset: largeFile, budgetMB, view, stage: 'converged-default-view-static' });
             const frames = await s.page.evaluate(async (count) =>
             {
                 window.__vmStream.setAutoRotate(true);
@@ -686,7 +690,7 @@ async function main()
             const rangeFull = rangeLog.filter((e) => e.kind === 'full').length;
             const rangeErr = rangeLog.filter((e) => e.kind === 'error').length;
 
-            log(`[${name}] conv=${conv} ring=${st?.feedbackRingSize}/${st?.feedbackRingCapacity} resident=${pool?.residentSlots}/${pool?.capacitySlots} installs=${pool?.installs} evictions=${pool?.evictions} deferred=${c?.deferredRequests} admission=${c?.admissionAdmitted}/${c?.admissionDeferred}/coal=${c?.admissionCooldownSkipped} coverage=${c?.lastDemandCoverage} reqs=${st?.rangeRequestsTotal} bytes=${st?.rangeBytesFetched}`);
+            log(`[${name}] conv=${conv} ring=${st?.feedbackRingSize}/${st?.feedbackRingCapacity} resident=${pool?.residentSlots}/${pool?.capacitySlots} installs=${pool?.installs} evictions=${pool?.evictions} deferred=${c?.deferredRequests} admission=${c?.admissionAdmitted}/${c?.admissionDeferred}/coal=${c?.admissionCooldownSkipped} coverage=${c?.lastDemandCoverage} budgetLod=${c?.budgetLodEnabled}/${c?.budgetLodScale}/${c?.budgetLodUpgrades}/est=${c?.budgetLodEstimatedPages} reqs=${st?.rangeRequestsTotal} bytes=${st?.rangeBytesFetched} wf=${st?.workerFetch?.requests}/${st?.workerFetch?.bytes}/fb=${st?.workerFetch?.fallbacks} merged=${st?.mergedRangeRequests}/${st?.mergedSlices}/${st?.rangeSpansRequested}`);
             addCheck(`${prefix}.active`, st?.active === true && st?.assetKind === 'vgc-streaming' && (st?.totalPages ?? 0) >= 1000, JSON.stringify({ active: st?.active, kind: st?.assetKind, pages: st?.totalPages, bytes: st?.totalAssetBytes }));
             addCheck(`${prefix}.rangeAll206`, rangeLog.length > 0 && range206 > 0 && rangeFull === 0 && rangeErr === 0, JSON.stringify({ rangeLog: rangeLog.length, r206: range206, full: rangeFull, err: rangeErr, totalRequests: st?.rangeRequestsTotal, bytes: st?.rangeBytesFetched }));
             addCheck(`${prefix}.worker`, st?.workerMode === 'worker' && (st?.workerCount ?? 0) > 0 && (st?.asset?.worker?.workerJobs ?? 0) > 0 && (st?.asset?.mainThreadDecodeMs ?? -1) === 0, JSON.stringify({ mode: st?.workerMode, workers: st?.workerCount, jobs: st?.asset?.worker?.workerJobs, mainMs: st?.asset?.mainThreadDecodeMs }));
@@ -702,11 +706,13 @@ async function main()
                 view,
                 admissionParam,
                 ringParam: ringParam ?? null,
+                budgetLodParam: budgetLodParam ?? null,
                 expectConverged,
                 converged: conv === true,
                 convergeResult: conv,
                 initial,
                 frames,
+                staticShot,
                 stats: st,
                 sourceTriangles: snap.loadStats?.sourceTriangles ?? null,
                 runtimeSummary: simplifyRuntime(st),
@@ -735,7 +741,7 @@ async function main()
             admissionParam: 1,
             ringParam: null,
         });
-        // D2：32 MB 压力预算（admission=0 基线）
+        // D2：32 MB 压力预算（admission=0 基线，保持 Phase B/C 口径）
         report.scenarios.largeStreamingPressureBaseline = await runLarge({
             budgetMB: 32,
             view: 'default',
@@ -747,8 +753,9 @@ async function main()
             expectConverged: false,
             admissionParam: 0,
             ringParam: null,
+            budgetLodParam: 0,
         });
-        // D3：32 MB 压力预算（admission=1 准入/背压/可见集保护）
+        // D3：32 MB 压力预算（admission=1 准入/背压/可见集保护，budgetLod 关闭 = Phase C 对照）
         report.scenarios.largeStreamingPressureAdmission = await runLarge({
             budgetMB: 32,
             view: 'default',
@@ -760,9 +767,40 @@ async function main()
             expectConverged: false,
             admissionParam: 1,
             ringParam: null,
+            budgetLodParam: 0,
+        });
+        // D4：32 MB 压力预算（admission=1 + 预算感知 LOD/阈值降级 = Phase D 收敛路径）
+        report.scenarios.largeStreamingPressureBudgetLod = await runLarge({
+            budgetMB: 32,
+            view: 'default',
+            framesToWait: 60,
+            convergeTimeoutMs: 20000,
+            convergeMaxIterations: 150,
+            prefix: 'largePressureBudgetLod',
+            name: 'large-streaming-pressure-32mb-budget-lod-on',
+            expectConverged: true,
+            admissionParam: 1,
+            ringParam: null,
+            budgetLodParam: 1,
+        });
+        // D5：36 MB 紧预算（admission=1 + 预算感知 LOD）
+        report.scenarios.largeStreamingTight36BudgetLod = await runLarge({
+            budgetMB: 36,
+            view: 'default',
+            framesToWait: 60,
+            convergeTimeoutMs: 20000,
+            convergeMaxIterations: 150,
+            prefix: 'largeTight36BudgetLod',
+            name: 'large-streaming-tight-36mb-budget-lod-on',
+            expectConverged: true,
+            admissionParam: 1,
+            ringParam: null,
+            budgetLodParam: 1,
         });
         const base = report.scenarios.largeStreamingPressureBaseline?.stats;
         const adm = report.scenarios.largeStreamingPressureAdmission?.stats;
+        const lod = report.scenarios.largeStreamingPressureBudgetLod?.stats;
+        const lod36 = report.scenarios.largeStreamingTight36BudgetLod?.stats;
         const baseEv = base?.pool?.evictions ?? 0;
         const admEv = adm?.pool?.evictions ?? 0;
         const baseReq = base?.rangeRequestsTotal ?? 0;
@@ -771,7 +809,36 @@ async function main()
         addCheck('largePressureAdmission.churnReduced', baseEv > 0 && adm?.controller?.admissionEnabled === true && admEv < baseEv && admReq < baseReq,
             JSON.stringify({ baseline: { evictions: baseEv, installs: base?.pool?.installs, rangeRequests: baseReq, rangeBytes: base?.rangeBytesFetched, deferred: base?.controller?.deferredRequests, coverage: base?.controller?.lastDemandCoverage }, admission: { evictions: admEv, installs: adm?.pool?.installs, rangeRequests: admReq, rangeBytes: adm?.rangeBytesFetched, deferred: adm?.controller?.deferredRequests, admitted: adm?.controller?.admissionAdmitted, cooldownSkipped: adm?.controller?.admissionCooldownSkipped, coverage: adm?.controller?.lastDemandCoverage }, evictionReductionPercent: baseEv > 0 ? Number(((baseEv - admEv) / baseEv * 100).toFixed(2)) : null, rangeReductionPercent: baseReq > 0 ? Number(((baseReq - admReq) / baseReq * 100).toFixed(2)) : null }));
         addCheck('largePressureAdmission.honestNotConverged', base?.controller?.converged === false && adm?.controller?.converged === false && (adm?.controller?.lastDemandResidentPages ?? 0) > 0,
-            JSON.stringify({ baselineConverged: base?.controller?.converged, admissionConverged: adm?.controller?.converged, demand: adm?.controller?.lastDemandPages, residentDemand: adm?.controller?.lastDemandResidentPages, capacitySlots: adm?.pool?.capacitySlots, note: '需求 1,141 页 > 32 MB 容量 465 槽：预算内绝不虚报收敛；准入后保持稳定可见子集（低 churn）' }));
+            JSON.stringify({ baselineConverged: base?.controller?.converged, admissionConverged: adm?.controller?.converged, demand: adm?.controller?.lastDemandPages, residentDemand: adm?.controller?.lastDemandResidentPages, capacitySlots: adm?.pool?.capacitySlots, note: 'budgetLod=0 对照：需求 > 32 MB 容量时准入抑制 churn 但如实不虚报收敛' }));
+        addCheck('largePressureBudgetLod.converged', lod?.controller?.converged === true && lod?.controller?.budgetLodEnabled === true && (lod?.controller?.budgetLodScale ?? 1) > 1 && (lod?.controller?.lastDemandPages ?? 0) > 0 && (lod?.controller?.lastUnresolvedPages ?? 1) === 0 && (lod?.pool?.residentSlots ?? 0) <= (lod?.pool?.capacitySlots ?? 0),
+            JSON.stringify({ converged: lod?.controller?.converged, budgetLodEnabled: lod?.controller?.budgetLodEnabled, scale: lod?.controller?.budgetLodScale, upgrades: lod?.controller?.budgetLodUpgrades, estimated: lod?.controller?.budgetLodEstimatedPages, target: lod?.controller?.budgetLodTargetPages, demand: lod?.controller?.lastDemandPages, unresolved: lod?.controller?.lastUnresolvedPages, capacitySlots: lod?.pool?.capacitySlots, resident: lod?.pool?.residentSlots, evictions: lod?.pool?.evictions, rangeRequests: lod?.rangeRequestsTotal, rangeBytes: lod?.rangeBytesFetched, workerFetch: lod?.workerFetch, mergedRangeRequests: lod?.mergedRangeRequests, mergedSlices: lod?.mergedSlices, firstConvergedMs: lod?.firstConvergedMs, mainThreadDecodeMs: lod?.asset?.mainThreadDecodeMs }));
+        addCheck('largePressureBudgetLod.reducedVsAdmissionOnly', lod?.controller?.budgetLodEnabled === true && (lod?.pool?.evictions ?? 0) <= admEv && (lod?.controller?.lastDemandPages ?? 0) <= (lod?.pool?.capacitySlots ?? 0),
+            JSON.stringify({ admissionOnly: { evictions: admEv, demand: adm?.controller?.lastDemandPages, rangeRequests: admReq, rangeBytes: adm?.rangeBytesFetched, converged: adm?.controller?.converged }, budgetLod: { evictions: lod?.pool?.evictions, demand: lod?.controller?.lastDemandPages, rangeRequests: lod?.rangeRequestsTotal, rangeBytes: lod?.rangeBytesFetched, converged: lod?.controller?.converged } }));
+        addCheck('largeTight36BudgetLod.converged', lod36?.controller?.converged === true && lod36?.controller?.budgetLodEnabled === true && (lod36?.controller?.lastUnresolvedPages ?? 1) === 0 && (lod36?.pool?.residentSlots ?? 0) <= (lod36?.pool?.capacitySlots ?? 0),
+            JSON.stringify({ converged: lod36?.controller?.converged, scale: lod36?.controller?.budgetLodScale, demand: lod36?.controller?.lastDemandPages, capacitySlots: lod36?.pool?.capacitySlots, resident: lod36?.pool?.residentSlots, evictions: lod36?.pool?.evictions, rangeRequests: lod36?.rangeRequestsTotal, rangeBytes: lod36?.rangeBytesFetched, firstConvergedMs: lod36?.firstConvergedMs, workerFetch: lod36?.workerFetch, mergedRangeRequests: lod36?.mergedRangeRequests }));
+        const large96 = report.scenarios.largeStreaming?.stats;
+
+        addCheck('largeWorkerFetch.active', large96?.workerFetch?.enabled === true && (large96?.workerFetch?.requests ?? 0) > 0 && (large96?.workerFetch?.status206 ?? 0) > 0 && (lod?.workerFetch?.requests ?? 0) > 0,
+            JSON.stringify({ budget96: large96?.workerFetch, budget32: lod?.workerFetch, budget36: lod36?.workerFetch, merged96: { requests: large96?.mergedRangeRequests, slices: large96?.mergedSlices, spans: large96?.rangeSpansRequested }, merged32: { requests: lod?.mergedRangeRequests, slices: lod?.mergedSlices, spans: lod?.rangeSpansRequested } }));
+
+        // 画质对照：32/36 MB 预算感知 LOD 静止帧 vs 96 MB 参考（默认视角、同相机；粗 LOD 画质回退量化）
+        const shotFile = (name) => report.screenshots.find((x) => x.name === name)?.file ?? null;
+        const refShotFile = shotFile('1059c-large-streaming-converged-96mb-adaptive-ring-static.png');
+        const lod32ShotFile = shotFile('1059c-large-streaming-pressure-32mb-budget-lod-on-static.png');
+        const lod36ShotFile = shotFile('1059c-large-streaming-tight-36mb-budget-lod-on-static.png');
+        const cmp32vs96 = refShotFile && lod32ShotFile ? compareImages(readPng(join(outDir, refShotFile)), readPng(join(outDir, lod32ShotFile))) : null;
+        const cmp36vs96 = refShotFile && lod36ShotFile ? compareImages(readPng(join(outDir, refShotFile)), readPng(join(outDir, lod36ShotFile))) : null;
+
+        report.scenarios.largeQualityCompare = {
+            ref96: refShotFile,
+            budgetLod32: lod32ShotFile,
+            budgetLod36: lod36ShotFile,
+            budgetLod32Vs96: cmp32vs96,
+            budgetLod36Vs96: cmp36vs96,
+            note: '默认视角静止帧（同相机）；32/36 MB 预算感知 LOD 阈值倍率约 3.1–3.5×，几何更粗但保留完整可见集/无错误',
+        };
+        addCheck('largePressureBudgetLod.qualityAcceptable', !!cmp32vs96 && cmp32vs96.strongDiffRatio < 0.25 && lod32ShotFile && report.screenshots.find((x) => x.name === lod32ShotFile).nonBackgroundRatio > 0.15,
+            JSON.stringify({ compare32Vs96: cmp32vs96, compare36Vs96: cmp36vs96, nonBg32: lod32ShotFile ? report.screenshots.find((x) => x.name === lod32ShotFile).nonBackgroundRatio : null, nonBg96: refShotFile ? report.screenshots.find((x) => x.name === refShotFile).nonBackgroundRatio : null }));
     }
     else
     {

@@ -6,7 +6,7 @@
 import type { StreamingPagePool, StreamingPagePoolStats } from '../GPU/streaming-page-pool';
 import type { RangeRequestLogEntry } from '../streaming/range-source';
 import type { VgcStreamingAsset, VgcStreamingAssetStats, VgcStreamingIntegrity } from '../streaming/streaming-loader';
-import type { StreamingAdmissionControlOptions, VirtualMeshStreamingController, VirtualMeshStreamingControllerStats } from '../streaming/streaming-controller';
+import type { StreamingAdmissionControlOptions, StreamingBudgetLodOptions, VirtualMeshStreamingController, VirtualMeshStreamingControllerStats } from '../streaming/streaming-controller';
 import type { SharedGpuPagePool } from '../GPU/shared-gpu-page-pool';
 import type { WorkerPort } from '../streaming/worker-decode-pool';
 import type { FeedbackThrottleOptions } from '../streaming/feedback-throttle';
@@ -34,6 +34,19 @@ export interface VirtualMeshStreamingOptions
     readonly ghostAncestorBypass?: boolean;
     /** #1059 Phase C：低预算准入控制/背压/可见集保护（32MB 等需求超过容量场景抑制 churn） */
     readonly admissionControl?: StreamingAdmissionControlOptions;
+    /**
+     * #1059 Phase D：预算感知 LOD / 阈值降级（紧预算下提高屏幕误差阈值倍率，使选层需求页数收敛到容量内）。
+     * 未显式提供时：准入控制开启则默认启用（与准入协同），否则关闭。
+     */
+    readonly budgetLod?: StreamingBudgetLodOptions;
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时自动回退主线程拉取） */
+    readonly workerFetch?: boolean;
+    /** #1059 Phase D：Worker 内 fetch 失败时回退主线程拉取（默认 true） */
+    readonly workerFetchFallback?: boolean;
+    /** #1059 Phase D：多段合并 Range 参数 */
+    readonly rangeMergeGapBytes?: number;
+    readonly rangeMergeMaxSlices?: number;
+    readonly rangeMergeMaxBytes?: number;
     /** 并发 slice 取回上限（默认 2） */
     readonly maxConcurrentSlices?: number;
     /** 流式不可用/失败时回退整包静态加载（默认 true） */
@@ -124,6 +137,9 @@ export interface VirtualMeshStreamingStats
     readonly bootstrapRangeRequests: number;
     readonly rangeRequestsTotal: number;
     readonly rangeBytesFetched: number;
+    /** #1059 Phase D：主线程发起的 Range 请求数/字节（其余为 Worker 内 fetch） */
+    readonly rangeRequestsFromMainThread?: number;
+    readonly rangeBytesFromMainThread?: number;
     readonly decodedPagesTotal: number;
     readonly feedbackRingSize: number;
     /** #1059 Phase C：feedback ring 着色器/缓冲区容量上限（自适应模式可运行期扩容到该值） */
@@ -150,6 +166,21 @@ export interface VirtualMeshStreamingStats
     readonly memory: VirtualMeshStreamingMemoryBreakdown | null;
     /** #1059 Phase C：共享 GPU 页池 owner 命名空间（未接入共享池时为 null/空） */
     readonly sharedGpuOwnerId?: string | null;
+    /** #1059 Phase D：Worker 内 fetch / 合并 Range 统计 */
+    readonly workerFetch?: {
+        readonly enabled: boolean;
+        readonly requests: number;
+        readonly bytes: number;
+        readonly status206: number;
+        readonly fullResponses: number;
+        readonly failures: number;
+        readonly fallbacks: number;
+        readonly fetchMs: number;
+        readonly lastError?: string;
+    };
+    readonly rangeSpansRequested?: number;
+    readonly mergedRangeRequests?: number;
+    readonly mergedSlices?: number;
 }
 
 export interface VirtualMeshStreamingRuntimeHandle

@@ -11,6 +11,7 @@
 import type { VgcParsed, VgcHeader } from '../format/vgc-format';
 import { decodeVgcRootPage, decodeVgcSliceRange } from '../format/vgc-decode';
 import { parseVgs1Codebooks, type Vgs1CodebookSet } from '../format/vgs1-decoder';
+import { createHttpRangeSource } from './range-source';
 import {
     copyToTransferable,
     rebuildVgcForDecode,
@@ -56,7 +57,7 @@ export function startDecodeWorker(scope: DecodeWorkerScope): void
         return state.codebooks;
     }
 
-    function handleRequest(req: DecodeWorkerRequest): void
+    async function handleRequest(req: DecodeWorkerRequest): Promise<void>
     {
         try
         {
@@ -66,11 +67,67 @@ export function startDecodeWorker(scope: DecodeWorkerScope): void
                 const vgc = rebuildVgcForDecode(info);
 
                 states.set(req.assetId ?? DEFAULT_ASSET_KEY, { vgc, header: info.header, codebooks: null });
-                scope.postMessage({ type: 'ready', jobId: req.jobId });
+                scope.postMessage({ type: 'ready', jobId: req.jobId, ...(req.probeFetch ? { supportsFetch: true } : {}) });
 
                 return;
             }
             const state = stateOf(req);
+
+            if (req.type === 'fetch-decode-slices')
+            {
+                // #1059 Phase D：Worker 内 fetch 合并 Range + 解码（主线程不接触网络/解码）
+                const codebooks = getCodebooks(state);
+                const fetchT0 = performance.now();
+                const rangeSource = createHttpRangeSource({
+                    rangeMode: req.rangeMode,
+                    maxRetries: req.maxRetries,
+                    retryDelayMs: req.retryDelayMs,
+                    timeoutMs: req.timeoutMs,
+                });
+                const response = await rangeSource.fetchRange(req.url, req.rangeStart, req.rangeEnd, {
+                    expectedTotal: req.expectedTotal,
+                });
+                const fetchMs = performance.now() - fetchT0;
+                const baseOffset = response.kind === 'partial' ? req.rangeStart : 0;
+                const outSlices: Array<{ sliceIndex: number; pages: Array<{ pageId: number; payload: ArrayBuffer }> }> = [];
+                let decodeMs = 0;
+
+                for (const item of req.slices)
+                {
+                    const absStart = req.rangeStart + item.relativeOffset;
+                    const startInResponse = absStart - baseOffset;
+                    const endInResponse = startInResponse + item.byteLength;
+
+                    if (startInResponse < 0 || endInResponse > response.bytes.byteLength)
+                    {
+                        throw new Error(`Worker fetch 响应不覆盖 slice ${item.sliceIndex}：响应 ${response.bytes.byteLength} B，需要 [${startInResponse}, ${endInResponse})`);
+                    }
+                    const sliceBytes = response.bytes.subarray(startInResponse, endInResponse);
+                    const t0 = performance.now();
+                    const pages = decodeVgcSliceRange(state.vgc, item.sliceIndex, sliceBytes, codebooks);
+
+                    decodeMs += performance.now() - t0;
+                    outSlices.push({
+                        sliceIndex: item.sliceIndex,
+                        pages: pages.map((p) => ({ pageId: p.pageId, payload: copyToTransferable(p.payload) })),
+                    });
+                }
+                const transfers: Transferable[] = [];
+
+                for (const s of outSlices) for (const p of s.pages) transfers.push(p.payload);
+                scope.postMessage({
+                    type: 'decoded-fetched-slices',
+                    jobId: req.jobId,
+                    slices: outSlices,
+                    fetchMs,
+                    decodeMs,
+                    requests: rangeSource.log().slice(),
+                    wireBytes: response.bytes.byteLength,
+                    fullResponse: response.kind === 'full',
+                }, transfers);
+
+                return;
+            }
 
             if (req.type === 'decode-slice')
             {
@@ -105,6 +162,6 @@ export function startDecodeWorker(scope: DecodeWorkerScope): void
 
     scope.onmessage = (ev: { data: DecodeWorkerRequest }) =>
     {
-        handleRequest(ev.data);
+        void handleRequest(ev.data);
     };
 }

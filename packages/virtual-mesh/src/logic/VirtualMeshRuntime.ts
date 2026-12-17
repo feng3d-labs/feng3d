@@ -891,6 +891,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     };
     // cull uniform 快照引用（供水面 CPU 兜底需求回调读取；在 ensureUniforms 里更新）
     const cullParamsRef: { current: VmCullParams | null } = { current: null };
+    // #1059 Phase D：预算感知 LOD / 阈值降级倍率（运行时 cull 阈值 = scene.errorThresholdPx × budgetLodScale）
+    let budgetLodScale = 1;
 
     if (streamingRequested)
     {
@@ -912,6 +914,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     workerCount: streamingRequested.workerCount,
                     createWorker: streamingRequested.workerFactory,
                     allowMainThreadFallback: streamingRequested.allowMainThreadDecodeFallback,
+                    workerFetch: streamingRequested.workerFetch !== false,
+                    workerFetchFallback: streamingRequested.workerFetchFallback,
+                    rangeMergeGapBytes: streamingRequested.rangeMergeGapBytes,
+                    rangeMergeMaxSlices: streamingRequested.rangeMergeMaxSlices,
+                    rangeMergeMaxBytes: streamingRequested.rangeMergeMaxBytes,
                     onProgress,
                     onRequest: streamingRequested.onRangeRequest,
                 });
@@ -925,6 +932,14 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     options: streamingRequested,
                     onResidencyChange: bumpStreamingTick,
                     getCullParams: () => cullParamsRef.current,
+                    getBaseErrorThresholdPx: () => data.errorThresholdPx,
+                    getBudgetLodScale: () => budgetLodScale,
+                    applyBudgetLodScale: (scale: number) =>
+                    {
+                        if (budgetLodScale === scale) return;
+                        budgetLodScale = scale;
+                        bumpStreamingTick();
+                    },
                     onProgress,
                     startedAt: streamingStartedAt,
                 });
@@ -1395,7 +1410,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 planes.push(new Float32Array(frustumPlaneScratch.subarray(i * 4, i * 4 + 4)));
             }
 
-            const errorThresholdPx = r_scene.errorThresholdPx;
+            const errorThresholdPx = r_scene.errorThresholdPx * budgetLodScale;
             const modelScale = r_scene.modelScale;
             const frustumEnabled = r_scene.frustumCulling;
             const backfaceEnabled = r_scene.backfaceCulling;
@@ -2570,7 +2585,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             occlusionEnabled,
             prevCamera,
             curCamera,
-            errorThresholdPx: r_scene.errorThresholdPx,
+            errorThresholdPx: r_scene.errorThresholdPx * budgetLodScale,
             modelScale: r_scene.modelScale,
             frustumEnabled: r_scene.frustumCulling,
             backfaceEnabled: r_scene.backfaceCulling,

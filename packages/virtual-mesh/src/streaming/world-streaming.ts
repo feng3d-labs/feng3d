@@ -76,6 +76,13 @@ export interface OpenVwp1StreamingOptions
      * 提供时本世界不拥有该池（dispose 不销毁），缺省自建一个世界级共享池（跨资产共享）。
      */
     readonly sharedWorkerPool?: SharedWorkerDecodePool;
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时回退主线程拉取） */
+    readonly workerFetch?: boolean;
+    readonly workerFetchFallback?: boolean;
+    /** #1059 Phase D：多段合并 Range 参数 */
+    readonly rangeMergeGapBytes?: number;
+    readonly rangeMergeMaxSlices?: number;
+    readonly rangeMergeMaxBytes?: number;
     readonly signal?: AbortSignal;
     readonly onProgress?: (stage: string) => void;
     readonly onRequest?: (entry: RangeRequestLogEntry) => void;
@@ -182,6 +189,15 @@ export interface Vwp1WorldStreamingStats
     readonly cancelledAssets: number;
     readonly fetchErrorCount: number;
     readonly lastError: string;
+    /** #1059 Phase D：Worker 内 fetch / 合并 Range 统计（跨资产生成汇总） */
+    readonly workerFetchRequests: number;
+    readonly workerFetchBytes: number;
+    readonly workerFetch206: number;
+    readonly workerFetchFallbacks: number;
+    readonly workerFetchMs: number;
+    readonly rangeSpansRequested: number;
+    readonly mergedRangeRequests: number;
+    readonly mergedSlices: number;
 }
 
 export interface Vwp1WorldDecodeRequest
@@ -299,17 +315,18 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 {
     const url = options.url;
     const rangeLog: RangeRequestLogEntry[] = [];
+    const recordRequest = (entry: RangeRequestLogEntry): void =>
+    {
+        rangeLog.push(entry);
+        options.onRequest?.(entry);
+    };
     const source: HttpRangeSource = createHttpRangeSource({
         fetchImpl: options.fetchImpl,
         rangeMode: options.rangeMode,
         maxRetries: options.maxRetries,
         retryDelayMs: options.retryDelayMs,
         timeoutMs: options.timeoutMs,
-        onRequest: (entry) =>
-        {
-            rangeLog.push(entry);
-            options.onRequest?.(entry);
-        },
+        onRequest: recordRequest,
     });
     const t0 = performance.now();
     const worldSignal = options.signal;
@@ -556,6 +573,9 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
                 maxCacheBytes: options.sliceCacheBytes,
                 resolveSliceRange: sliceResolution,
                 expectedTotal: fileBytes,
+                mergeGapBytes: options.rangeMergeGapBytes,
+                mergeMaxSlices: options.rangeMergeMaxSlices,
+                mergeMaxBytes: options.rangeMergeMaxBytes,
             });
             const core = await createVgcStreamingAssetFromVgc({
                 url: buildWorldAssetUrl(url, assetId),
@@ -580,6 +600,18 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
                 workerPool: sharedPool.bindAsset(assetId),
                 decodedCacheBytes: options.decodedCacheBytes,
                 onProgress: options.onProgress,
+                fetchUrl: url,
+                fetchExpectedTotal: fileBytes,
+                rangeMode: options.rangeMode,
+                maxRetries: options.maxRetries,
+                retryDelayMs: options.retryDelayMs,
+                timeoutMs: options.timeoutMs,
+                workerFetch: options.workerFetch,
+                workerFetchFallback: options.workerFetchFallback,
+                rangeMergeGapBytes: options.rangeMergeGapBytes,
+                rangeMergeMaxSlices: options.rangeMergeMaxSlices,
+                rangeMergeMaxBytes: options.rangeMergeMaxBytes,
+                onRangeRequest: recordRequest,
             });
             const asset: Vwp1WorldStreamingAsset = {
                 ...core,
@@ -681,6 +713,15 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         let slicesDecodedByWorkers = 0;
         let sliceRequests = 0;
         let sliceRequestsFailed = 0;
+        let workerFetchRequests = 0;
+        let workerFetchBytes = 0;
+        let workerFetch206 = 0;
+        let workerFetchFailures = 0;
+        let workerFetchFallbacks = 0;
+        let workerFetchMs = 0;
+        let rangeSpansRequested = 0;
+        let mergedRangeRequests = 0;
+        let mergedSlices = 0;
 
         for (const asset of assets.values())
         {
@@ -691,6 +732,15 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             slicesDecodedByWorkers += a.decodedSliceRequests;
             sliceRequests += a.slices.sliceRequests;
             sliceRequestsFailed += a.slices.failedFetches;
+            workerFetchRequests += a.workerFetchRequests;
+            workerFetchBytes += a.workerFetchBytes;
+            workerFetch206 += a.workerFetch206;
+            workerFetchFailures += a.workerFetchFailures;
+            workerFetchFallbacks += a.workerFetchFallbacks;
+            workerFetchMs += a.workerFetchMs;
+            rangeSpansRequested += a.rangeSpansRequested;
+            mergedRangeRequests += a.mergedRangeRequests;
+            mergedSlices += a.mergedSlices;
         }
         // #1059 Phase C：共享池统计按池口径取一次（不再按资产重复累计）
         const poolStats = sharedPool.stats();
@@ -715,11 +765,11 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             failedAssets,
             assetOpenMs: { ...assetOpenMs },
             assetBootstrapBytes: { ...assetBootstrapBytes },
-            rangeRequestsTotal: range.requests,
-            rangeRequests206: range.rangeRequests,
+            rangeRequestsTotal: range.requests + workerFetchRequests,
+            rangeRequests206: range.rangeRequests + workerFetch206,
             rangeRequestsFull200: range.fullResponses,
-            rangeRequestsFailed: range.failures,
-            rangeBytesFetched: range.bytesFetched,
+            rangeRequestsFailed: range.failures + workerFetchFailures,
+            rangeBytesFetched: range.bytesFetched + workerFetchBytes,
             sliceRequests,
             sliceRequestsFailed,
             slicesDecodedByWorkers,
@@ -743,6 +793,14 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             cancelledAssets,
             fetchErrorCount,
             lastError,
+            workerFetchRequests,
+            workerFetchBytes,
+            workerFetch206,
+            workerFetchFallbacks,
+            workerFetchMs,
+            rangeSpansRequested,
+            mergedRangeRequests,
+            mergedSlices,
         };
     }
 
@@ -1119,7 +1177,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         loadTexture,
         loadAllTextures,
         rangePlan: buildRangePlan,
-        rangeLog: () => source.log(),
+        rangeLog: () => rangeLog.slice(),
         workerPool: sharedPool,
         stats,
         cancelAsset: (assetId: string) =>
