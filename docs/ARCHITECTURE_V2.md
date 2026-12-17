@@ -323,7 +323,7 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 >
 > <!-- stale-doc-assertions:begin -->
 > - `schema-types`：**128**
-> - `schema-fields`：**795**
+> - `schema-fields`：**796**
 > - `effect-points`：**71**
 > - `effect-files`：**39**
 > <!-- stale-doc-assertions:end -->
