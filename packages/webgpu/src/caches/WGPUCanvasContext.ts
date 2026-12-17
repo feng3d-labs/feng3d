@@ -1,6 +1,7 @@
 import { Computed, computed, reactive } from '@feng3d/reactivity';
 import { CanvasContext } from '../data/CanvasContext';
 import { ChainMap } from '../utils/ChainMap';
+import { resolveCanvasUsage } from '../utils/canvasUsage';
 import { watcher } from '@feng3d/watcher';
 
 import '../data/CanvasContext';
@@ -191,13 +192,19 @@ export class WGPUCanvasContext extends ReactiveObject
             // 获取纹理格式，默认使用设备首选格式
             const format = configuration?.format ?? navigator.gpu.getPreferredCanvasFormat();
 
-            // 构建纹理用途标志，确保包含所有必要的用途
-            const usage = (configuration?.usage ?? 0)
-                | GPUTextureUsage.COPY_SRC        // 复制源
-                | GPUTextureUsage.COPY_DST        // 复制目标
-                | GPUTextureUsage.TEXTURE_BINDING // 纹理绑定
-                | GPUTextureUsage.STORAGE_BINDING // 存储绑定
-                | GPUTextureUsage.RENDER_ATTACHMENT; // 渲染附件
+            // 按需生成纹理用途标志（#1061 Phase C）：基础用途固定保留，STORAGE_BINDING 仅在显式请求
+            // 且格式/设备特性允许时加入（bgra8unorm 依赖可选特性 bgra8unorm-storage，移动端常不支持）
+            const resolvedUsage = resolveCanvasUsage({
+                format,
+                features: device.features,
+                requestedUsage: configuration?.usage,
+            });
+            const usage = resolvedUsage.usage;
+
+            if (resolvedUsage.warnings.length > 0)
+            {
+                console.warn(`[WGPUCanvasContext] ${resolvedUsage.warnings.join('；')}`);
+            }
 
             // 创建GPU画布配置对象
             const gpuCanvasConfiguration: GPUCanvasConfiguration = {

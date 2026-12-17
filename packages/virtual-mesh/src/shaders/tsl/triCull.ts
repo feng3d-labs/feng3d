@@ -43,6 +43,8 @@ export interface VmTriCullShaderSet
     readonly reset: string;
     readonly cull: string;
     readonly finalize: string;
+    /** Phase C：按 4 桶选中簇数写 DispatchIndirect 参数 `[ceil(selected/64), 1, 1, 0]` */
+    readonly dispatchArgs: string;
 }
 
 /** 逐三角形剔除统计下标（与 runtime `triStatsU32` / CPU 参考字段一一对应） */
@@ -280,6 +282,45 @@ export function buildVmTriCullFinalizeShader(workgroupSize = 64): string
     }).toWGSL();
 }
 
+/**
+ * 构建逐三角形剔除的间接分发参数 shader（Phase C；1 workgroup）：
+ * 在 `finalize` 之后由 GPU 读 4 桶计数写 `triDispatchArgs = [ceil(selectedClusters/64), 1, 1, 0]`，
+ * 随后 `triCull.cull` 通过 `dispatchWorkgroupsIndirect` 读取该缓冲（严格 GPU-driven 分发）。
+ * 绑定（group 0）：0 counters（read）/ 1 triDispatchArgs（read_write，4×u32）。
+ */
+export function buildVmTriCullDispatchArgsShader(workgroupSize = 64): string
+{
+    const counters = storageBuffer('counters', { elementType: uint, access: 'read', group: 0, binding: 0, length: 32 });
+    const dispatch = storageBuffer('triDispatchArgs', {
+        elementType: uint,
+        access: 'read_write',
+        group: 0,
+        binding: 1,
+        length: 4,
+    });
+    const grid = uvec3(builtin('global_invocation_id'));
+
+    return compute('main', [workgroupSize], () =>
+    {
+        if_(grid.x.equals(uint(0)), () =>
+        {
+            const selected = let_(
+                'tcDispSelected',
+                (counters.index(uint(0)) as any)
+                    .add(counters.index(uint(1)) as any)
+                    .add(counters.index(uint(2)) as any)
+                    .add(counters.index(uint(3)) as any) as any,
+            ) as any;
+            const groups = let_('tcDispGroups', selected.add(uint(63)).shiftRight(6) as any) as any;
+
+            assign(dispatch.index(uint(0)) as never, groups as never);
+            assign(dispatch.index(uint(1)) as never, uint(1));
+            assign(dispatch.index(uint(2)) as never, uint(1));
+            assign(dispatch.index(uint(3)) as never, uint(0));
+        });
+    }).toWGSL();
+}
+
 /** 构建全部逐三角形剔除着色器。 */
 export function buildVmTriCullShaders(workgroupSize = 64): VmTriCullShaderSet
 {
@@ -287,5 +328,6 @@ export function buildVmTriCullShaders(workgroupSize = 64): VmTriCullShaderSet
         reset: buildVmTriCullResetShader(workgroupSize),
         cull: buildVmTriCullShader(workgroupSize),
         finalize: buildVmTriCullFinalizeShader(workgroupSize),
+        dispatchArgs: buildVmTriCullDispatchArgsShader(workgroupSize),
     };
 }

@@ -11,13 +11,14 @@
 import { builtin, float, gl_Position, if_, let_, mat4, select, storageBuffer, struct, uint, uniform, uvec4, vec4, vertex } from '@feng3d/tsl';
 import type { StructMembers, StructType } from '@feng3d/tsl';
 
-/** 阴影 uniform 结构体（112 B）：光空间 viewProj + bucketBase + (depthBias, normalBiasWorld, shadowStrength, modelScale)。 */
+/** 阴影 uniform 结构体（128 B）：光空间 viewProj + bucketBase + (depthBias, normalBiasWorld, shadowStrength, modelScale) + params2(1/mapW, 1/mapH, mode, 0)。 */
 export function vmShadowUniformsStruct(): StructType<StructMembers>
 {
     return struct('VmShadowUniforms', {
         lightViewProj: mat4,
         bucketBase: uvec4,
         params: vec4,
+        params2: vec4,
     });
 }
 

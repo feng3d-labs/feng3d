@@ -43,6 +43,7 @@
         "bench:virtual-mesh:textures-phasec": "node scripts/bench-virtual-mesh-textures-phasec.mjs",
         "verify:virtual-mesh:textures-phasec": "node scripts/verify-virtual-mesh-textures-phasec.mjs",
         "check:virtual-mesh-bench": "node scripts/check-virtual-mesh-bench.mjs --check-baseline",
+        "check:virtual-mesh-quality-thresholds": "node scripts/check-virtual-mesh-quality-thresholds.mjs",
         "verify:virtual-mesh-assets": "node scripts/vm-asset-pipeline.mjs",
         "verify:virtual-mesh-handoff": "node scripts/verify-virtual-mesh-asset-handoff.mjs",
         "fuzz:virtual-mesh-codec": "node scripts/fuzz-virtual-mesh-codec.mjs",

@@ -62,6 +62,9 @@ describe('@feng3d/virtual-mesh TSL 着色器（WGSL 生成 + 反射 + ≤8 stora
             ['triCull.reset', shaders.triCull.reset, 1],
             ['triCull.cull', shaders.triCull.cull, 7],
             ['triCull.finalize', shaders.triCull.finalize, 2],
+            // #1061 Phase C：GPU 写出 DispatchIndirect 参数（簇 cull + 逐三角形 cull）
+            ['clusterDispatchArgs', shaders.clusterDispatchArgs, 1],
+            ['triCull.dispatchArgs', shaders.triCull.dispatchArgs, 2],
         ];
 
         for (const [name, code, expectedStorage] of modules)

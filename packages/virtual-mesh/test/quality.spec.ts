@@ -985,7 +985,9 @@ describe('小物体尺度常量与移动端兼容评估（#1061 Phase A）', () 
             streaming: false,
         });
 
-        expect(mobile.checks.find((c) => c.id === 'canvas-bgra8unorm-storage')!.status).toBe('warn');
+        // #1061 Phase C：画布 usage 条件生成不再依赖 bgra8unorm-storage（该检查恒 pass；仍保留 storage 绑定/内存风险项）
+        expect(mobile.checks.find((c) => c.id === 'canvas-bgra8unorm-storage')!.status).toBe('pass');
+        expect(mobile.checks.find((c) => c.id === 'canvas-usage-conditional')!.status).toBe('pass');
         expect(mobile.checks.find((c) => c.id === 'timestamp-query-optional')!.status).toBe('warn');
         expect(mobile.checks.find((c) => c.id === 'storage-binding-size')!.status).toBe('fail');
         expect(mobile.checks.find((c) => c.id === 'cpu-decode-memory')!.status).toBe('warn');
@@ -1014,10 +1016,10 @@ describe('小物体尺度常量与移动端兼容评估（#1061 Phase A）', () 
         expect(lowStorage.checks.find((c) => c.id === 'storage-buffers-per-stage')!.status).toBe('fail');
         expect(lowStorage.overall).toBe('fail');
 
-        // 默认输入（未提供 features/limits/资产规模）：按保守默认给出完整 15 项评估（Phase A 9 + Phase B 6），不崩溃
+        // 默认输入（未提供 features/limits/资产规模）：按保守默认给出完整 20 项评估（Phase A 9 + Phase B 6 + Phase C 5），不崩溃
         const defaults = assessMobileCompatibility({});
 
-        expect(defaults.checks.length).toBe(15);
+        expect(defaults.checks.length).toBe(20);
         expect(defaults.fail).toBe(0);
         expect(defaults.warn).toBeGreaterThan(0);
         expect(defaults.overall).toBe('warn');

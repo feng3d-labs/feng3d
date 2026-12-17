@@ -222,6 +222,8 @@ export interface ShadowStatsSnapshot
     readonly depthBias: number;
     readonly lightDirection: readonly [number, number, number];
     readonly strength: number;
+    /** 阴影来源模式（Phase C）：`self` = 运行时自有阴影贴图；`shared` = 共享主场景阴影图 */
+    readonly mode: 'self' | 'shared';
 }
 
 /** 阴影通道 uniform 数据（与 `vmShadowUniformsStruct` 对应）+ 统计快照 */
@@ -230,6 +232,8 @@ export interface ShadowUniformValues
     readonly lightViewProj: Float32Array;
     readonly bucketBase: Uint32Array;
     readonly params: Float32Array;
+    /** Phase C：`[1/mapW, 1/mapH, mode(0=self/1=shared), 0]`（PCF 纹素偏移，取代着色器硬编码 1/1024） */
+    readonly params2: Float32Array;
     readonly stats: ShadowStatsSnapshot;
 }
 
@@ -318,6 +322,7 @@ export function buildShadowUniformValues(input: {
             input.shadowStrength,
             input.modelScale,
         ]),
+        params2: new Float32Array([1 / mapSize, 1 / mapSize, 0, 0]),
         stats: {
             enabled: input.enabled,
             mapSize,
@@ -326,6 +331,7 @@ export function buildShadowUniformValues(input: {
             depthBias: cam.depthBias,
             lightDirection: [cam.lightDir[0], cam.lightDir[1], cam.lightDir[2]],
             strength: input.shadowStrength,
+            mode: 'self',
         },
     };
 }

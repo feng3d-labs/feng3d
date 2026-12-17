@@ -589,3 +589,8 @@ jobs:
             /tmp/vm-dev-server.log
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Phase C 画质阈值/摘要证据校验（离线，无 GPU）
+        # #1061 Phase C：校验 docs/benchmarks/1061c-quality-{thresholds,summary}.json 结构、verify 全通过、
+        # 无本机绝对路径/localhost、10M+ 标记不入库；逐项数值门禁由 qualityThresholds.spec.ts 在单测 job 覆盖。
+        run: npm run check:virtual-mesh-quality-thresholds

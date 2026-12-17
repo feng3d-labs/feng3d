@@ -414,12 +414,12 @@ check('组合场景（PBR + 阴影 + 后处理 + 逐三角形剔除）0 error + 
 { shadow: allOn.entry.stats?.shadow, tri: allOn.entry.stats?.triCull, errors: allOn.entry.errors });
 await allOn.context.close();
 
-// 移动端/Android 兼容评估（桌面实测 15 项 + 推荐画质档位；使用全链路开启场景）
+// 移动端/Android 兼容评估（桌面实测 20 项 = Phase A 9 + Phase B 6 + Phase C 5；使用全链路开启场景）
 const mobileChecks = allOn.entry.mobile?.checks ?? [];
 const phaseBIds = ['texture-compression-bc', 'pbr-texture-pipeline', 'shadow-map', 'postprocess-hdr', 'triangle-culling', 'mobile-quality-profile'];
 
-check('移动端/Android 兼容评估：15 项（Phase A 9 + Phase B 6），0 fail，Phase A 9 项 + Phase B 6 项齐全', allOn.entry.mobile?.fail === 0
-    && mobileChecks.length === 15
+check('移动端/Android 兼容评估：20 项（Phase A 9 + Phase B 6 + Phase C 5），0 fail，Phase B 6 项齐全', allOn.entry.mobile?.fail === 0
+    && mobileChecks.length === 20
     && phaseBIds.every((id) => mobileChecks.some((c) => c.id === id))
     && mobileChecks.find((c) => c.id === 'pipeline-bypass')?.status === 'pass'
     && mobileChecks.find((c) => c.id === 'shadow-map')?.detail?.includes('已启用')

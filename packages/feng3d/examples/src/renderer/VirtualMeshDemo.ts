@@ -25,15 +25,19 @@ import { WebGPU } from '@feng3d/webgpu';
 import { getMutationCount } from '@feng3d/reactivity';
 import {
     createPbrMaterialFromTextures,
+    createSharedShadowSourceFromLight,
     createVirtualMeshRuntime,
     createVirtualMeshScene,
     decodeVtc1,
+    parseAntiAliasing,
     VIRTUAL_MESH_BACKGROUND,
+    type VirtualMeshAntiAliasing,
     type VirtualMeshDebugMode,
     type VirtualMeshGpuStats,
     type VirtualMeshLoadStats,
     type VirtualMeshMemoryStats,
     type VirtualMeshPbrMaterial,
+    type VirtualMeshPhaseCState,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
     type VirtualMeshCpuVerification,
@@ -138,6 +142,11 @@ const initialTriangleCulling = params.get('tricull') === '1';
 const initialPostProcess = params.get('post') !== '0';
 const initialPreserveBackground = params.get('preservebg') === '1';
 const initialTriCullMinPixels = params.get('tricullpx') !== null ? Number(params.get('tricullpx')) : 0.25;
+// #1061 Phase C：抗锯齿 / cubemap IBL / 深度屏幕空间 AO / 共享主场景阴影图（默认保持 Phase B 基线）
+const initialAntiAliasing: VirtualMeshAntiAliasing = parseAntiAliasing(params.get('aa') ?? 'none');
+const initialIbl = params.get('ibl') === '1';
+const initialSsao = params.get('ssao') === '1';
+const initialSharedShadow = params.get('sharedshadow') === '1';
 // 10M+ 大资产/流式场景可跳过静态基线网格构建（ForwardRenderer 对比用；?baseline=0）
 const initialBuildBaseline = params.get('baseline') !== '0';
 // 10M+ 逐三角形剔除可见表容量覆盖（u32 条数；缺省 DAG 三角形总数）
@@ -156,6 +165,12 @@ let pbrTextureStats: { loaded: number; bytes: number; fallback: number } = { loa
 let lastTriCullVerification: VirtualMeshTriCullVerification | null = null;
 let lastTriCullVerificationError = '';
 let lastQualityProfile: MobileQualityProfile | null = null;
+// #1061 Phase C 状态
+let shadowLightComponent: { __type__: 'DirectionalLight'; [key: string]: unknown } | null = null;
+let shadowCasterObject: Object3D | null = null;
+let sharedShadowEnabled = initialSharedShadow;
+let sharedShadowApplied = false;
+let lastPhaseCState: VirtualMeshPhaseCState | null = null;
 
 /** #1061 Phase B：从示例资源目录加载 4 张 VTC1 PBR 贴图（缺失通道回退 1×1 纯色）。 */
 async function loadPbrMaterialFromVtc1(): Promise<VirtualMeshPbrMaterial>
@@ -209,11 +224,63 @@ async function setPbrEnabled(on: boolean): Promise<{ pbr: boolean; textures: { l
     return { pbr: on, textures: { ...pbrTextureStats } };
 }
 
-function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels'>(key: K, value: VirtualMeshScene[K]): void
+function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels' | 'antiAliasing' | 'ibl' | 'ssao' | 'ssaoIntensity' | 'ssaoRadius'>(key: K, value: VirtualMeshScene[K]): void
 {
     if (!vmSceneData) return;
     reactive(vmSceneData as unknown as Record<string, unknown>)[key] = value;
     reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+}
+
+/** #1061 Phase C：启用/关闭共享主场景方向光阴影图（真实 ForwardRenderer 阴影图 + VM 追加写入/采样）。 */
+function setSharedShadow(enabled: boolean): void
+{
+    sharedShadowEnabled = enabled;
+
+    if (!vmRuntime || !vmSceneData || !shadowLightComponent)
+    {
+        return;
+    }
+    const lightData = shadowLightComponent;
+    const lightLogic = logic(lightData as never) as unknown as {
+        readonly shadowDepthTexture?: unknown;
+        readonly shadowViewProjection?: { readonly elements: ArrayLike<number> };
+        readonly shadowMapSize?: { readonly x: number; readonly y: number };
+    };
+
+    reactive(lightData).shadowType = enabled ? 1 : 0;
+    if (shadowCasterObject)
+    {
+        reactive(shadowCasterObject).activeSelf = enabled;
+    }
+    if (enabled)
+    {
+        const source = createSharedShadowSourceFromLight(lightLogic as never, {
+            writeIntoSharedMap: true,
+            viewProj: () => lightLogic.shadowViewProjection?.elements ?? new Float32Array(16),
+        });
+
+        vmRuntime.setSharedShadowSource(source);
+    }
+    else
+    {
+        vmRuntime.setSharedShadowSource(null);
+    }
+    sharedShadowApplied = enabled;
+    reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+    lastPhaseCState = vmRuntime.getPhaseCState();
+}
+
+/** #1061 Phase C：抗锯齿模式（none/fxaa/msaa4）；MSAA 4× 自动关闭 SSAO。 */
+function setAntiAliasing(mode: string): VirtualMeshAntiAliasing
+{
+    const parsed = parseAntiAliasing(mode);
+
+    setSceneField('antiAliasing', parsed);
+    const select = document.getElementById('aa') as HTMLSelectElement | null;
+
+    if (select) select.value = parsed;
+
+    return parsed;
 }
 
 // ---------------------------------------------------------------------------
@@ -774,6 +841,9 @@ async function main(): Promise<void>
             preserveBackground: initialPreserveBackground,
             triangleCulling: initialTriangleCulling,
             triCullMinPixels: initialTriCullMinPixels,
+            antiAliasing: initialAntiAliasing,
+            ibl: initialIbl,
+            ssao: initialSsao,
         });
         if (initialPbr)
         {
@@ -791,14 +861,16 @@ async function main(): Promise<void>
         const lightObject: Object3D = {
             __type__: 'Object3D',
             name: 'Sun',
-            rotation: { x: Math.PI / 2, y: 0, z: 0 },
+            position: { x: 0, y: 20, z: 0 },
+            rotation: { x: -Math.PI / 2, y: 0, z: 0 },
             components: [{
                 __type__: 'DirectionalLight',
                 intensity: 2.6,
                 color: { __type__: 'Color3', r: 1, g: 1, b: 1 },
-                shadowType: 0,
+                shadowType: initialSharedShadow ? 1 : 0,
             }],
         };
+        shadowLightComponent = lightObject.components![0] as unknown as { __type__: 'DirectionalLight'; [key: string]: unknown };
         const root: Object3D = {
             __type__: 'Object3D',
             name: 'VirtualMeshDemo',
@@ -813,8 +885,8 @@ async function main(): Promise<void>
             __type__: 'View',
             canvas,
             root,
-            // 显式声明 pass 序列：Cull（compute）→ main（清屏/静态基线）→ Shade（间接绘制）
-            passes: ['VirtualMeshCull', 'main', 'VirtualMeshShade'],
+            // 显式声明 pass 序列：Shadow（主场景方向光阴影图，仅在光源启用阴影时产出 pass）→ Cull（compute）→ main → Shade
+            passes: ['Shadow', 'VirtualMeshCull', 'main', 'VirtualMeshShade'],
         };
 
         // 1) 加载/解码/解包（纯 CPU）+ 注册 pass 贡献者与运行时
@@ -861,7 +933,7 @@ async function main(): Promise<void>
                     u_diffuseInput: { __type__: 'Color4', r: 1, g: 1, b: 1, a: 1 },
                 },
             },
-            castShadows: false,
+            castShadows: initialSharedShadow,
             enabled: false,
         };
         baselineObject = {
@@ -871,6 +943,51 @@ async function main(): Promise<void>
             components: [baselineMeshRenderer as never],
         };
         (root.children as Object3D[]).push(baselineObject);
+
+        // #1061 Phase C：共享主场景阴影图演示——显式阴影视锥覆盖模型 + 一个真实静态投影物体（立方体），
+        // 其深度由 ForwardRenderer ShadowRenderer 写入同一张 DirectionalLight.shadowDepthTexture，
+        // 虚拟几何再向同一张图追加写入自身深度并采样（共享阴影图集最小统一）。
+        if (shadowLightComponent)
+        {
+            const min = loadStats.aabbMin;
+            const max = loadStats.aabbMax;
+            const cx = (min[0] + max[0]) * 0.5;
+            const cy = (min[1] + max[1]) * 0.5;
+            const cz = (min[2] + max[2]) * 0.5;
+            const halfX = Math.max(0.5, (max[0] - min[0]) * 0.5);
+            const halfY = Math.max(0.5, (max[1] - min[1]) * 0.5);
+            const halfZ = Math.max(0.5, (max[2] - min[2]) * 0.5);
+            const margin = Math.max(1.5, Math.max(halfX, halfZ) * 0.15);
+            const lightHeight = halfY * 2 + 8;
+
+            reactive(lightObject).position = { x: cx, y: cy + lightHeight, z: cz };
+            reactive(lightObject).rotation = { x: -Math.PI / 2, y: 0, z: 0 };
+            reactive(shadowLightComponent).shadowCameraLeft = -(halfZ + margin);
+            reactive(shadowLightComponent).shadowCameraRight = halfZ + margin;
+            reactive(shadowLightComponent).shadowCameraBottom = -(halfX + margin);
+            reactive(shadowLightComponent).shadowCameraTop = halfX + margin;
+            reactive(shadowLightComponent).shadowCameraNear = 0.1;
+            reactive(shadowLightComponent).shadowCameraFar = lightHeight + halfY * 2 + 8;
+            const casterSize = Math.max(0.8, Math.min(halfX, halfZ) * 0.35);
+
+            shadowCasterObject = {
+                __type__: 'Object3D',
+                name: 'SharedShadowCaster',
+                position: { x: cx + halfX * 0.35, y: max[1] + 2.4, z: cz },
+                scale: { x: casterSize, y: 0.5, z: casterSize },
+                activeSelf: initialSharedShadow,
+                components: [{
+                    __type__: 'MeshRenderer',
+                    geometry: { __type__: 'CubeGeometry' },
+                    material: {
+                        __type__: 'ColorMaterial',
+                        uniforms: { u_diffuseInput: { __type__: 'Color4', r: 0.82, g: 0.55, b: 0.32, a: 1 } },
+                    },
+                    castShadows: true,
+                }],
+            };
+            (root.children as Object3D[]).push(shadowCasterObject);
+        }
 
         // 3) 创建 ViewLogic（此后所有渲染统一走 webgpu.submit(viewLogic.submit)）
         const viewLogic = logic(view);
@@ -933,6 +1050,11 @@ async function main(): Promise<void>
             }
             maybeReadStats(now);
             updateHud(now);
+            // #1061 Phase C：首帧后接入共享主场景阴影图（此时 ShadowRenderer 已更新 light.shadowViewProjection）
+            if (sharedShadowEnabled && !sharedShadowApplied && vmRuntime && shadowLightComponent)
+            {
+                setSharedShadow(true);
+            }
         });
 
         readyResolve?.();
@@ -1092,7 +1214,7 @@ function updateHud(now: number): void
         }
         // #1061 Phase B：PBR / 阴影 / 后处理 / 逐三角形剔除
         push(`<span class="sec">PBR 材质</span> ${gs.material.pbr ? `贴图开启（${pbrTextureStats.loaded}/4 通道 · ${fmt(pbrTextureStats.bytes)} B 存储 · 回退 ${pbrTextureStats.fallback}）` : '关闭（Lambert 无贴图基线）'} · 后处理 ${gs.material.postProcess ? `HDR→ACES/曝光 ${gs.material.exposure}（${gs.material.toneMap}）` : '关'}`);
-        push(`<span class="sec">阴影贴图</span> ${gs.shadow.enabled ? `开（${gs.shadow.mapSize}² depth32float · 纹素 ${gs.shadow.texelWorldSize.toFixed(4)} · 偏置 ${gs.shadow.depthBias.toExponential(2)} · PCF3×3）` : '关'}`);
+        push(`<span class="sec">阴影贴图</span> ${gs.shadow.enabled ? `开（${gs.shadow.mapSize}² ${gs.shadow.mode === 'shared' ? '共享主场景阴影图' : 'depth32float 自有'} · 纹素 ${gs.shadow.texelWorldSize.toFixed(4)} · 偏置 ${gs.shadow.depthBias.toExponential(2)} · PCF3×3）` : '关'}`);
         if (gs.triCull)
         {
             push(`<span class="sec">逐三角形剔除</span> 输入 ${fmt(gs.triCull.inputTriangles)} · 可见 ${fmt(gs.triCull.visibleTriangles)} · 背面 ${fmt(gs.triCull.culledBackface)} · 退化 ${fmt(gs.triCull.culledDegenerate)} · 微三角 ${fmt(gs.triCull.culledSmall)} · 近平面保留 ${fmt(gs.triCull.keptNearClip)} · DrawIndirect [${gs.triCull.drawArgs.join(',')}]`);
@@ -1100,6 +1222,18 @@ function updateHud(now: number): void
         else
         {
             push(`<span class="dim">逐三角形剔除未启用（?tricull=1 且 PBR 开启）</span>`);
+        }
+        // #1061 Phase C：抗锯齿 / cubemap IBL / SSAO / 共享阴影 / GPU 写 DispatchIndirect
+        const phaseC = vmRuntime.getPhaseCState();
+
+        lastPhaseCState = phaseC;
+        push(`<span class="sec">Phase C 画质</span> 抗锯齿 ${phaseC.antiAliasing}${phaseC.fxaa ? '（FXAA）' : ''}${phaseC.msaa.enabled ? `（MSAA ${phaseC.msaa.sampleCount}×）` : ''} · cubemap IBL ${phaseC.ibl ? `开（${phaseC.environmentCube.external ? '外部' : '程序化'} ${phaseC.environmentCube.faceSize}²×6）` : '关'} · 深度 SSAO ${phaseC.ssao.enabled ? `开（强度 ${phaseC.ssao.intensity} · 半径 ${phaseC.ssao.radiusWorld.toFixed(3)}）` : '关'}`);
+        if (gs.indirectDispatch)
+        {
+            const cd = gs.indirectDispatch.cullDispatch;
+            const td = gs.indirectDispatch.triDispatch;
+
+            push(`<span class="sec">DispatchIndirect</span> 簇 cull [${cd.actual.join(',')}] ${cd.pass ? 'PASS' : 'FAIL'}${td ? ` · 逐三角形 cull [${td.actual.join(',')}] ${td.pass ? 'PASS' : 'FAIL'}` : ''}（GPU 写参数 / dispatchWorkgroupsIndirect）`);
         }
     }
     else
@@ -1149,6 +1283,7 @@ function updateHud(now: number): void
     if (lastTriCullVerification) diag.push(`逐三角形剔除校验: ${lastTriCullVerification.pass ? 'PASS' : 'FAIL'} (counts=${lastTriCullVerification.countsMatch}, records=${lastTriCullVerification.recordsMatch}, missing=${lastTriCullVerification.missingCount}, extra=${lastTriCullVerification.extraCount})`);
     else if (lastTriCullVerificationError) diag.push(`逐三角形剔除校验: ${lastTriCullVerificationError}`);
     if (lastQualityProfile) diag.push(`推荐画质档位: ${lastQualityProfile.name}（${lastQualityProfile.reasons.join('；')}）`);
+    if (lastPhaseCState) diag.push(`Phase C: aa=${lastPhaseCState.antiAliasing} fxaa=${lastPhaseCState.fxaa} msaa=${lastPhaseCState.msaa.enabled ? lastPhaseCState.msaa.sampleCount + 'x' : 'off'} ibl=${lastPhaseCState.ibl}（${lastPhaseCState.environmentCube.external ? '外部' : '程序化'}） ssao=${lastPhaseCState.ssao.enabled ? 'on' : 'off'} shadow=${lastPhaseCState.sharedShadow.mode}${lastPhaseCState.sharedShadow.mapSize ? `(${lastPhaseCState.sharedShadow.mapSize.join('x')},write=${lastPhaseCState.sharedShadow.writeIntoSharedMap})` : ''}`);
     if (consoleErrors.length > 0) diag.push(`last console.error: ${consoleErrors[consoleErrors.length - 1].slice(0, 200)}`);
     if (pageErrors.length > 0) diag.push(`last pageerror: ${pageErrors[pageErrors.length - 1].slice(0, 200)}`);
     if (validationErrors.length > 0) diag.push(`last validation: ${validationErrors[validationErrors.length - 1].slice(0, 200)}`);
@@ -1203,6 +1338,23 @@ byId<HTMLInputElement>('occlusion-cull').addEventListener('change', (ev) =>
 byId<HTMLInputElement>('vis-buffer').addEventListener('change', (ev) =>
 {
     setVisibilityBuffer((ev.target as HTMLInputElement).checked);
+});
+// #1061 Phase C 控件
+(byId<HTMLSelectElement>('aa')).addEventListener('change', (ev) =>
+{
+    setAntiAliasing((ev.target as HTMLSelectElement).value);
+});
+(byId<HTMLInputElement>('ibl')).addEventListener('change', (ev) =>
+{
+    setSceneField('ibl', (ev.target as HTMLInputElement).checked);
+});
+(byId<HTMLInputElement>('ssao')).addEventListener('change', (ev) =>
+{
+    setSceneField('ssao', (ev.target as HTMLInputElement).checked);
+});
+(byId<HTMLInputElement>('shared-shadow')).addEventListener('change', (ev) =>
+{
+    setSharedShadow((ev.target as HTMLInputElement).checked);
 });
 byId('btn-verify-vis').addEventListener('click', async () =>
 {
@@ -1423,6 +1575,32 @@ const api = {
     setPreserveBackground: (enabled: boolean) => setSceneField('preserveBackground', enabled),
     setTriangleCulling: (enabled: boolean) => setSceneField('triangleCulling', enabled),
     setTriCullMinPixels: (px: number) => setSceneField('triCullMinPixels', px),
+    // #1061 Phase C：抗锯齿 / cubemap IBL / 深度屏幕空间 AO / 共享主场景阴影图
+    setAntiAliasing: (mode: string) => setAntiAliasing(mode),
+    setIbl: (enabled: boolean) =>
+    {
+        setSceneField('ibl', enabled);
+        const el = document.getElementById('ibl') as HTMLInputElement | null;
+
+        if (el) el.checked = enabled;
+    },
+    setSsao: (enabled: boolean) =>
+    {
+        setSceneField('ssao', enabled);
+        const el = document.getElementById('ssao') as HTMLInputElement | null;
+
+        if (el) el.checked = enabled;
+    },
+    setSsaoIntensity: (value: number) => setSceneField('ssaoIntensity', Math.max(0, Math.min(1, Number(value) || 0))),
+    setSsaoRadius: (value: number) => setSceneField('ssaoRadius', Math.max(0, Number(value) || 0)),
+    setSharedShadow: (enabled: boolean) => setSharedShadow(enabled),
+    getPhaseCState: () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+        lastPhaseCState = vmRuntime.getPhaseCState();
+
+        return lastPhaseCState;
+    },
     getPbrState: () => ({ enabled: pbrEnabled, material: pbrMaterial ? {
         baseColorFactor: pbrMaterial.baseColorFactor,
         metallicFactor: pbrMaterial.metallicFactor,
@@ -1430,6 +1608,8 @@ const api = {
         emissiveStrength: pbrMaterial.emissiveStrength,
         normalScale: pbrMaterial.normalScale,
         occlusionStrength: pbrMaterial.occlusionStrength,
+        uvScale: pbrMaterial.uvScale,
+        uvOffset: pbrMaterial.uvOffset,
     } : null, textures: { ...pbrTextureStats } }),
     getTriangleCullingState: () => ({
         enabled: vmSceneData?.triangleCulling === true,
@@ -1545,6 +1725,14 @@ const api = {
 // 初始开关状态与 URL 参数一致（避免仅 UI 显示错误）
 (byId<HTMLInputElement>('occlusion-cull')).checked = initialOcclusion;
 (byId<HTMLInputElement>('vis-buffer')).checked = initialVisibilityBuffer;
+const aaSelectEl = document.getElementById('aa') as HTMLSelectElement | null;
+if (aaSelectEl) aaSelectEl.value = initialAntiAliasing;
+const iblEl = document.getElementById('ibl') as HTMLInputElement | null;
+if (iblEl) iblEl.checked = initialIbl;
+const ssaoEl = document.getElementById('ssao') as HTMLInputElement | null;
+if (ssaoEl) ssaoEl.checked = initialSsao;
+const sharedShadowEl = document.getElementById('shared-shadow') as HTMLInputElement | null;
+if (sharedShadowEl) sharedShadowEl.checked = initialSharedShadow;
 
 // 暴露 mutation count 以便静止提交测试（不影响任何运行时行为）
 (window as unknown as { __vmMutation: () => number }).__vmMutation = getMutationCount;

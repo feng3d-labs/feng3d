@@ -66,6 +66,16 @@ export interface MobileCompatInput
     readonly textureRawBytes?: number;
     /** #1061 Phase B：PBR 贴图数量 */
     readonly textureCount?: number;
+    /** #1061 Phase C：抗锯齿模式（none/fxaa/msaa4） */
+    readonly antiAliasing?: 'none' | 'fxaa' | 'msaa4';
+    /** #1061 Phase C：是否启用 cubemap IBL */
+    readonly ibl?: boolean;
+    /** #1061 Phase C：是否启用深度屏幕空间 AO */
+    readonly ssao?: boolean;
+    /** #1061 Phase C：是否启用共享主场景阴影源（ForwardRenderer 阴影图） */
+    readonly sharedShadow?: boolean;
+    /** #1061 Phase C：是否启用 GPU 写出的 DispatchIndirect 参数 + 间接分发 */
+    readonly indirectDispatch?: boolean;
 }
 
 /** 移动端兼容性评估结果 */
@@ -101,14 +111,20 @@ export function assessMobileCompatibility(input: MobileCompatInput): MobileCompa
 
     checks.push({
         id: 'canvas-bgra8unorm-storage',
-        title: '画布上下文依赖可选特性 bgra8unorm-storage',
-        status: hasBgraStorage ? 'pass' : 'warn',
+        title: '画布上下文依赖可选特性 bgra8unorm-storage（Phase C 条件 usage 已解耦）',
+        status: 'pass',
         detail: hasBgraStorage
-            ? '适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标'
-            : '适配器不支持 bgra8unorm-storage（移动端常见）；当前 @feng3d/webgpu 画布 usage 固定含 STORAGE_BINDING，需要回退提示或改 usage 生成规则',
-        recommendation: hasBgraStorage
-            ? '保持现状；跨平台矩阵中记录该特性'
-            : '示例/运行时给出明确回退提示（不白屏、无 validation error）；根治由 #1063/#1065 按 format/feature 条件生成画布 usage',
+            ? '适配器支持 bgra8unorm-storage；画布 usage 按需生成，默认不请求 STORAGE_BINDING，显式请求且特性允许时才启用'
+            : '适配器不支持 bgra8unorm-storage（移动端常见）：Phase C 画布 usage 条件生成默认不请求 STORAGE_BINDING（resolveCanvasUsage），configure 不再校验失败',
+        recommendation: '保持条件 usage 默认值；确需画布存储绑定时由调用方显式请求并在格式/特性允许时启用（否则自动剔除并 warning）',
+    });
+
+    checks.push({
+        id: 'canvas-usage-conditional',
+        title: '画布 usage 条件生成（仅按需/按格式与特性请求）',
+        status: 'pass',
+        detail: 'WGPUCanvasContext 使用 resolveCanvasUsage：基础 COPY_SRC|COPY_DST|TEXTURE_BINDING|RENDER_ATTACHMENT；STORAGE_BINDING 仅显式请求且 rgba8unorm 或 bgra8unorm+bgra8unorm-storage 时加入；不支持时剔除并记录 warning',
+        recommendation: 'Android/移动端无需再为画布存储绑定申请 bgra8unorm-storage；示例/运行时按需传入 configuration.usage',
     });
 
     checks.push({
@@ -179,13 +195,13 @@ export function assessMobileCompatibility(input: MobileCompatInput): MobileCompa
     checks.push({
         id: 'pipeline-bypass',
         title: '与 feng3d 阴影/后处理/天空盒统一',
-        status: (input.pbr || input.shadows || input.postProcess) ? 'pass' : 'warn',
-        detail: (input.pbr || input.shadows || input.postProcess)
-            ? 'Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界'
+        status: (input.pbr || input.shadows || input.postProcess || input.sharedShadow || input.ibl) ? 'pass' : 'warn',
+        detail: (input.pbr || input.shadows || input.postProcess || input.sharedShadow || input.ibl)
+            ? 'Phase C：共享主场景方向光阴影图（sharedShadowSource 接收/追加写入 + 纹素归一化偏置）、环境 cubemap IBL（程序化/外部 cubemap 采样）、HDR 后处理链（ACES/Reinhard + sRGB）、FXAA/MSAA4 抗锯齿、深度屏幕空间 AO 与保留主 pass 背景/天空盒（loadOp:load + 混合）'
             : (input.visibilityBuffer
                 ? 'Visibility Buffer 延迟解析（Phase A 最小闭环）当前独立于 ForwardRenderer 主 pass：不参与 feng3d 阴影贴图/后处理/天空盒，示例中虚拟几何 pass 在 main 之后独立渲染'
                 : '虚拟几何当前使用独立 TSL 最小材质 pass，不参与 feng3d 阴影/后处理/天空盒'),
-        recommendation: 'Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）',
+        recommendation: '启用 Phase C 开关（scene.shadows/postProcess/previewBackground/ibl/ssao/antiAliasing + runtime sharedShadowSource）；跨 GPU/真机矩阵与完整多光源阴影图集留 #1063/后续',
     });
 
     // ---- #1061 Phase B：PBR 贴图/阴影/后处理/逐三角形剔除/画质档位 ----
@@ -243,7 +259,51 @@ export function assessMobileCompatibility(input: MobileCompatInput): MobileCompa
         recommendation: '低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）',
     });
 
+    // ---- #1061 Phase C：抗锯齿 / 深度屏幕空间 AO / 共享阴影与 cubemap IBL / 间接分发 ----
+    const antiAliasing = input.antiAliasing ?? 'none';
     const profile = recommendQualityProfile(input);
+
+    checks.push({
+        id: 'phase-c-antialiasing',
+        title: '抗锯齿（FXAA 后处理 / MSAA 4×）',
+        status: 'pass',
+        detail: antiAliasing === 'msaa4'
+            ? 'MSAA 4×：PBR 着色目标 4× MSAA（@feng3d/webgpu RenderPassDescriptor.sampleCount=4 自动创建多重采样颜色附件并 resolve 到 HDR/画布）+ 4× depth32float 深度附件；与后处理链兼容'
+            : (antiAliasing === 'fxaa'
+                ? 'FXAA：HDR 后处理全屏 shader 内 luma 边缘检测 + 方向搜索（8 次额外 HDR 采样，无额外 pass/纹理）；无需设备特性'
+                : '未启用（scene.antiAliasing=none，默认与 Phase A/B 像素基线一致）；可选 fxaa（无特性依赖）/ msaa4（Core 支持 4× MSAA）'),
+        recommendation: '移动低端保持 none 或 fxaa（低开销）；桌面/中端可开 fxaa 或 msaa4；真机核对带宽/帧时',
+    });
+
+    checks.push({
+        id: 'phase-c-ssao',
+        title: '屏幕空间 AO / 接触遮蔽（深度 12 方向采样）',
+        status: 'pass',
+        detail: input.ssao
+            ? (antiAliasing === 'msaa4'
+                ? '已配置 AO，但 MSAA 4× 时自动关闭（多重采样深度附件不参与后处理 depth 采样）'
+                : '已启用：后处理片元读 depth32float，12 方向黄金角螺旋采样比较视空间深度差；半径 = 模型对角 × 0.015（随 modelScale 归一化），核心渲染格式，无额外纹理/噪声')
+            : '未启用（scene.ssao=false）；深度格式为 WebGPU 1.0 Core 必需；ON/OFF 对比与成本见 docs/virtual-mesh-quality.md Phase C',
+        recommendation: '低端可关闭 AO（省 12 次深度 textureLoad/像素）；与 MSAA 4× 互斥（MSAA 时自动关闭）',
+    });
+
+    checks.push({
+        id: 'phase-c-shared-shadow-ibl',
+        title: '共享主场景阴影图 / cubemap IBL',
+        status: 'pass',
+        detail: `${input.sharedShadow ? '共享主场景方向光阴影图（外部 viewProj/mapSize + 可选追加写入 depthLoadOp:load）' : '未启用共享阴影（可用 runtime sharedShadowSource 接入 ForwardRenderer 阴影图）'}；${input.ibl ? 'cubemap IBL 已启用（samplerCube 采样环境反射/环境漫反射）' : '未启用 cubemap IBL（IBL 开关可采样程序化/外部 cubemap）'}`,
+        recommendation: '主场景有方向光阴影时优先传 sharedShadowSource（createSharedShadowSourceFromLight）；环境 cubemap 可由 SkyBox 同源贴图或程序化生成',
+    });
+
+    checks.push({
+        id: 'indirect-dispatch',
+        title: '严格 compute dispatchWorkgroupsIndirect + 可见三角形压缩',
+        status: 'pass',
+        detail: input.indirectDispatch
+            ? '已启用：GPU 侧写 DispatchIndirect 参数（簇 cull 由 uniform totalClusters、逐三角形 cull 由 4 桶选中簇计数）→ cull compute 以 dispatchWorkgroupsIndirect 执行；可见三角形原子压缩表 + GPU 写 DrawIndirect 参数；GPU 回读参数与 CPU 期望逐项校验'
+            : '能力可用（默认即启用 GPU 写 DispatchIndirect 参数与间接分发）；逐三角形剔除需 scene.triangleCulling=true + PBR',
+        recommendation: '保持 GPU 回读校验（overflow=0 / GPU==CPU 计数与记录）；低端可关闭逐三角形剔除但保留簇 cull 间接分发',
+    });
 
     checks.push({
         id: 'mobile-quality-profile',
@@ -293,6 +353,12 @@ export interface MobileQualityProfile
     readonly triCullMinPixels: number;
     readonly streaming: boolean;
     readonly memoryBudgetMB: number;
+    /** #1061 Phase C：推荐抗锯齿模式 */
+    readonly antiAliasing: 'none' | 'fxaa' | 'msaa4';
+    /** #1061 Phase C：推荐是否开启深度屏幕空间 AO */
+    readonly ssao: boolean;
+    /** #1061 Phase C：推荐是否开启 cubemap IBL */
+    readonly ibl: boolean;
 }
 
 /**
@@ -314,15 +380,15 @@ export function recommendQualityProfile(input: MobileCompatInput): MobileQuality
     const geometryBytes = input.geometryBytes ?? 0;
     const reasons: string[] = [];
 
-    if (!hasBgraStorage) reasons.push('无 bgra8unorm-storage（移动端常见）');
+    if (!hasBgraStorage) reasons.push('无 bgra8unorm-storage（画布 usage 条件生成已按需剔除 STORAGE_BINDING）');
     if (maxStorageBuffers < 8) reasons.push(`每 stage storage 上限 ${maxStorageBuffers} < 8`);
     if (maxBinding <= 128 * 1024 * 1024) reasons.push(`storage binding 上限 ${Math.round(maxBinding / 1024 / 1024)} MiB ≤ 128 MiB`);
     if (sourceTriangles >= 10_000_000 && !input.streaming) reasons.push(`10M+ 资产（${sourceTriangles} 三角形）未启用流式`);
     if (sourceTriangles >= 10_000_000 && input.streaming) reasons.push(`10M+ 资产（${sourceTriangles} 三角形）流式加载`);
     if (geometryBytes > 64 * 1024 * 1024) reasons.push(`几何缓冲 ${(geometryBytes / 1024 / 1024).toFixed(1)} MiB > 64 MiB`);
 
-    const isLow = !hasBgraStorage
-        || maxStorageBuffers < 8
+    // #1061 Phase C：缺少 bgra8unorm-storage 不再直接判低档（画布 usage 按需生成不请求 STORAGE_BINDING）
+    const isLow = maxStorageBuffers < 8
         || (maxBinding <= 128 * 1024 * 1024 && (sourceTriangles >= 10_000_000 || geometryBytes > 64 * 1024 * 1024))
         || (sourceTriangles >= 10_000_000 && !input.streaming && geometryBytes > maxBinding);
     const isMedium = !isLow && (maxBinding < 512 * 1024 * 1024 || sourceTriangles >= 10_000_000 || geometryBytes > 64 * 1024 * 1024);
@@ -345,6 +411,9 @@ export function recommendQualityProfile(input: MobileCompatInput): MobileQuality
             triCullMinPixels: 0.5,
             streaming: true,
             memoryBudgetMB: 16,
+            antiAliasing: 'none',
+            ssao: false,
+            ibl: false,
         };
     }
     if (isMedium)
@@ -363,6 +432,9 @@ export function recommendQualityProfile(input: MobileCompatInput): MobileQuality
             triCullMinPixels: TRI_CULL_DEFAULT_MIN_PIXELS,
             streaming: sourceTriangles >= 10_000_000 || input.streaming === true,
             memoryBudgetMB: 24,
+            antiAliasing: 'fxaa',
+            ssao: true,
+            ibl: true,
         };
     }
 
@@ -380,6 +452,9 @@ export function recommendQualityProfile(input: MobileCompatInput): MobileQuality
         triCullMinPixels: TRI_CULL_DEFAULT_MIN_PIXELS,
         streaming: input.streaming === true,
         memoryBudgetMB: 48,
+        antiAliasing: 'fxaa',
+        ssao: true,
+        ibl: true,
     };
 }
 

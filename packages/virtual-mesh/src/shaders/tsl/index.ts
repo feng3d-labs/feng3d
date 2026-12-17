@@ -1,12 +1,12 @@
 /**
  * 虚拟几何运行时着色器入口：懒构建 + 缓存全部 TSL 生成的 WGSL（R2：模块 import 期零副作用）。
  */
-import { buildVmCullShaders, type VmCullShaderSet } from './cull';
+import { buildVmClusterDispatchArgsShader, buildVmCullShaders, type VmCullShaderSet } from './cull';
 import { buildVmRenderShaders, type VmRenderShaderSet } from './material';
 import { buildVmPbrShaders, buildVmPbrTriangleShaders } from './pbr';
 import { buildVmPostShaders, type VmPostShaderSet } from './postprocess';
 import { buildVmShadowVertexShader } from './shadow';
-import { buildVmTriCullShaders, type VmTriCullShaderSet } from './triCull';
+import { buildVmTriCullDispatchArgsShader, buildVmTriCullShaders, type VmTriCullShaderSet } from './triCull';
 import { buildVmFeedbackShaders, type VmFeedbackShaderSet } from './feedback';
 import { buildVmHizShaders, type VmHizShaderSet } from './hiz';
 import { buildVmVisibilityShaders, type VmVisibilityShaderSet } from './visibility';
@@ -19,6 +19,8 @@ export interface VirtualMeshShaderSet
     readonly finalizeP1: string;
     readonly phase2: string;
     readonly updateOcclusionState: string;
+    /** Phase C：簇 cull 的 DispatchIndirect 参数写入（GPU-driven） */
+    readonly clusterDispatchArgs: string;
     readonly shade: VmRenderShaderSet;
     readonly pbr: VmRenderShaderSet;
     /** #1061 Phase B：逐三角形剔除路径的 PBR 着色器（DrawIndirect 3 顶点 × 可见三角形数） */
@@ -49,6 +51,7 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
             finalizeP1: cullSet.finalizeP1,
             phase2: cullSet.phase2,
             updateOcclusionState: cullSet.updateOcclusionState,
+            clusterDispatchArgs: buildVmClusterDispatchArgsShader(),
             shade: buildVmRenderShaders(),
             pbr: buildVmPbrShaders(),
             pbrTri: buildVmPbrTriangleShaders(),
@@ -63,7 +66,7 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
     return cachedShaders;
 }
 
-export { buildVmCullShaders, buildVmRenderShaders, buildVmPbrShaders, buildVmPbrTriangleShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders, buildVmShadowVertexShader, buildVmPostShaders, buildVmTriCullShaders };
+export { buildVmCullShaders, buildVmClusterDispatchArgsShader, buildVmRenderShaders, buildVmPbrShaders, buildVmPbrTriangleShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders, buildVmShadowVertexShader, buildVmPostShaders, buildVmTriCullShaders, buildVmTriCullDispatchArgsShader };
 export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet, VmHizShaderSet, VmVisibilityShaderSet, VmPostShaderSet, VmTriCullShaderSet };
 export { COUNTER, INVALID_GROUP_ID, RESCUED_CLUSTER_BIT, vmClusterStruct, vmCullUniformsStruct } from './cull';
 export { vmRenderUniformsStruct } from './material';

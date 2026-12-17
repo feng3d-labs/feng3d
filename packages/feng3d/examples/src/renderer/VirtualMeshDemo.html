@@ -78,6 +78,13 @@
             <label><input type="checkbox" id="vis-buffer" checked> Visibility Buffer/延迟解析</label>
         </div>
         <div class="row">
+            <span class="dim">Phase C 画质：</span>
+            <label>抗锯齿 <select id="aa"><option value="none">关闭</option><option value="fxaa">FXAA</option><option value="msaa4">MSAA 4×</option></select></label>
+            <label><input type="checkbox" id="ibl"> cubemap IBL</label>
+            <label><input type="checkbox" id="ssao"> 深度 SSAO</label>
+            <label><input type="checkbox" id="shared-shadow"> 共享主场景阴影图</label>
+        </div>
+        <div class="row">
             <button id="btn-stats">回读 GPU 统计</button>
             <button id="btn-verify">CPU 参考校验（含父子互斥/两阶段遮挡）</button>
             <button id="btn-verify-vis">VisBuffer/Tile/解析校验</button>

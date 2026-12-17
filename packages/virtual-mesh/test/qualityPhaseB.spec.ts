@@ -362,7 +362,7 @@ describe('#1061 Phase B 移动端兼容与画质档位（quality/mobile-compat�
     {
         const desktop = assessMobileCompatibility(desktopInput);
 
-        expect(desktop.checks.length).toBe(15);
+        expect(desktop.checks.length).toBe(20);
         expect(desktop.fail).toBe(0);
         expect(desktop.checks.find((c) => c.id === 'texture-compression-bc')!.status).toBe('pass');
         expect(desktop.checks.find((c) => c.id === 'pbr-texture-pipeline')!.status).toBe('pass');
@@ -396,7 +396,7 @@ describe('#1061 Phase B 移动端兼容与画质档位（quality/mobile-compat�
         expect(high.triangleCulling).toBe(true);
         expect(high.memoryBudgetMB).toBe(48);
 
-        // 移动端默认限制 + 无 bgra8unorm-storage → low
+        // 移动端默认限制 + 10M+ 非流式 + binding 128 MiB → low
         const low = recommendQualityProfile({
             features: [],
             limits: { maxStorageBuffersPerShaderStage: 8, maxStorageBufferBindingSize: 128 * 1024 * 1024, maxBufferSize: 256 * 1024 * 1024 },
