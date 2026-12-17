@@ -75,6 +75,8 @@ export interface VirtualMeshEditorDebugApi
     readonly waitForConverged: () => Promise<boolean>;
     readonly getRuntime: () => ReturnType<VirtualMeshPreviewController['getRuntime']>;
     readonly getWebGPU: () => ReturnType<VirtualMeshPreviewController['getWebGPU']>;
+    /** Phase C：预览设备来源（editor / own / none） */
+    readonly getDeviceSource: () => VirtualMeshPreviewSnapshot['deviceSource'];
     /** 项目导入/引用解析/缩略图/主视口状态（Phase B） */
     readonly refreshProjectAssets: () => Promise<void>;
     readonly resolveReference: (assetUrl?: string) => Promise<string>;
@@ -113,7 +115,7 @@ export interface VirtualMeshPanelState
     readonly mounted: { readonly objectName: string; readonly componentType: string } | null;
     /** Phase B：宿主/项目/引用解析/缩略图/主视口状态 */
     readonly hostAvailable: boolean;
-    readonly projectAssets: readonly { readonly descriptorPath: string; readonly name: string; readonly runtimeUrl: string; readonly source: string }[];
+    readonly projectAssets: readonly { readonly descriptorPath: string; readonly name: string; readonly runtimeUrl: string; readonly source: string; readonly assetId?: string | null }[];
     readonly resolvedReference: string;
     readonly thumbnailDataUrl: string;
     readonly viewportSnapshot: VirtualMeshViewportSnapshot | null;
@@ -238,12 +240,18 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
             assetOptions: assetOptions.value.slice(),
             mounted: mountedInfo.value,
             hostAvailable: hostAvailable.value,
-            projectAssets: projectAssets.value.map((entry) => ({
-                descriptorPath: entry.descriptorPath,
-                name: entry.asset.name ?? entry.descriptorPath,
-                runtimeUrl: entry.runtimeUrl,
-                source: entry.source,
-            })),
+            projectAssets: projectAssets.value.map((entry) =>
+            {
+                const assetId = entry.asset.assetId ?? entry.assetId ?? null;
+
+                return {
+                    descriptorPath: entry.descriptorPath,
+                    name: entry.asset.name ?? entry.descriptorPath,
+                    runtimeUrl: entry.runtimeUrl,
+                    source: entry.source,
+                    ...(assetId ? { assetId } : {}),
+                };
+            }),
             resolvedReference: resolvedReference.value,
             thumbnailDataUrl: thumbnailDataUrl.value,
             viewportSnapshot: viewportSnapshot.value,
@@ -277,8 +285,13 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
 
         if (raw === '') return '';
         const resolved = await resolveVirtualMeshRuntimeReference(raw);
+        const rawAssetId = raw.startsWith('assetId:') ? raw.slice('assetId:'.length).trim() : raw;
         const matched = projectAssets.value.find((entry) =>
-            entry.descriptorPath === raw || entry.asset.assetUrl === raw || entry.runtimeUrl === resolved);
+            entry.descriptorPath === raw
+            || entry.asset.assetUrl === raw
+            || entry.runtimeUrl === resolved
+            || Boolean(entry.asset.assetId && (entry.asset.assetId === raw || entry.asset.assetId === rawAssetId))
+            || Boolean(entry.assetId && (entry.assetId === raw || entry.assetId === rawAssetId)));
 
         resolvedReference.value = resolvePreviewAssetUrl(resolved);
         if (matched)
@@ -300,8 +313,12 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
     async function prepareAsset(rawUrl: string): Promise<VirtualMeshAsset>
     {
         const raw = rawUrl.trim();
+        const rawAssetId = raw.startsWith('assetId:') ? raw.slice('assetId:'.length).trim() : raw;
         const matched = projectAssets.value.find((entry) =>
-            entry.descriptorPath === raw || entry.asset.assetUrl === raw);
+            entry.descriptorPath === raw
+            || entry.asset.assetUrl === raw
+            || Boolean(entry.asset.assetId && (entry.asset.assetId === raw || entry.asset.assetId === rawAssetId))
+            || Boolean(entry.assetId && (entry.assetId === raw || entry.assetId === rawAssetId)));
 
         if (matched)
         {
@@ -405,9 +422,18 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
         const raw = assetUrlDraft.value.trim();
 
         if (raw === '') return false;
-        const asset = await prepareAsset(raw);
+        try
+        {
+            const asset = await prepareAsset(raw);
 
-        return controller.loadAsset(asset, nextParams ?? collectParams());
+            return controller.loadAsset(asset, nextParams ?? collectParams());
+        }
+        catch (err)
+        {
+            feedbackMessage.value = `资产引用解析失败：${err instanceof Error ? err.message : String(err)}`;
+
+            return false;
+        }
     }
 
     async function reload(): Promise<boolean>
@@ -784,6 +810,7 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
             waitForConverged: async () => controller?.waitForConverged() ?? false,
             getRuntime: () => controller?.getRuntime() ?? null,
             getWebGPU: () => controller?.getWebGPU() ?? null,
+            getDeviceSource: () => controller?.getSnapshot().deviceSource ?? 'none',
         };
 
         (window as unknown as { __vmEditor?: VirtualMeshEditorDebugApi }).__vmEditor = api;

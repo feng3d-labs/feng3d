@@ -10,6 +10,8 @@ import { AssetNode } from './AssetNode';
 import { isPureDataAssetFile, object3DToAssetFileData } from './Object3DAssetFile';
 import { VirtualMeshAssetFile } from '../../assets/VirtualMeshAssetFile';
 import { createVirtualMeshAsset } from '@feng3d/virtual-mesh';
+import { invalidateAssettree } from '../../vue-app/views/ProjectViewAdapter';
+import { importVirtualMeshFilesToProject, type VirtualMeshImportFilesResult } from './virtualMeshImport';
 
 export class EditorAsset
 {
@@ -383,6 +385,15 @@ export class EditorAsset
                     }, enable: assetNode.isDirectory,
                 },
                 {
+                    label: '导入虚拟几何资产 (.vgm/.vgc)...', click: () =>
+                    {
+                        this.rs.selectFile((fileList: FileList) =>
+                        {
+                            void this.importVirtualMeshFiles(fileList);
+                        });
+                    }, enable: assetNode.isDirectory,
+                },
+                {
                     label: 'Export Package...', click: () =>
                     {
                         assetNode.export();
@@ -438,6 +449,80 @@ export class EditorAsset
         const assetNode = await this.createAsset(this.showFloder.asset.assetPath, Object3DAsset, object.name, { data });
 
         return assetNode;
+    }
+
+    /**
+     * 导入虚拟几何资产（#1062 Phase C：资源浏览器右键/菜单导入）。
+     *
+     * 写 `Assets/virtual-mesh/` 的源资产/描述/缩略图（`importVirtualMeshToProject`），并尝试把描述
+     * 登记进编辑器资源树（`VirtualMeshAssetFile`，生成 `.meta` 持久化 assetId）；失败不抛，
+     * 由返回值 `errors` 汇报。导入完成后刷新资源树/缩略图网格。
+     *
+     * @param files 浏览器 FileList / File 数组
+     */
+    async importVirtualMeshFiles(files: FileList | readonly File[]): Promise<VirtualMeshImportFilesResult>
+    {
+        const list: File[] = [];
+
+        for (let i = 0; i < files.length; i++)
+        {
+            list.push(files[i] as File);
+        }
+        const result = await importVirtualMeshFilesToProject(list);
+
+        for (const imported of result.imported)
+        {
+            try
+            {
+                await this.registerImportedVirtualMesh(imported);
+            }
+            catch (err)
+            {
+                console.warn('[EditorAsset] 登记虚拟几何资产到资源树失败', err);
+            }
+        }
+        invalidateAssettree();
+
+        return result;
+    }
+
+    /** 确保资源树中存在项目文件夹（不存在则逐级创建；根不在树中时返回 null） */
+    private async ensureAssetFolder(projectPath: string): Promise<AssetNode | null>
+    {
+        const existing = this.getAssetByPath(projectPath);
+
+        if (existing?.isDirectory) return existing;
+        const parts = projectPath.split('/').filter((part) => part !== '');
+        let currentPath = '';
+
+        for (let i = 0; i < parts.length; i++)
+        {
+            const parentPath = currentPath;
+
+            currentPath = currentPath ? `${currentPath}/${parts[i]}` : parts[i];
+            if (this.getAssetByPath(currentPath)) continue;
+            if (!parentPath || !this.getAssetByPath(parentPath)) return null;
+            await this.createAsset(parentPath, FolderAsset, parts[i]);
+        }
+
+        return this.getAssetByPath(projectPath) ?? null;
+    }
+
+    /** 把导入的 `.virtualmesh.json` 描述登记为编辑器资源（VirtualMeshAssetFile + .meta 持久化 assetId） */
+    private async registerImportedVirtualMesh(imported: { descriptorPath: string; asset: unknown }): Promise<void>
+    {
+        if (this.getAssetByPath(imported.descriptorPath)) return;
+        const slash = imported.descriptorPath.lastIndexOf('/');
+        const folderPath = slash > 0 ? imported.descriptorPath.slice(0, slash) : '';
+        const fileName = slash >= 0 ? imported.descriptorPath.slice(slash + 1) : imported.descriptorPath;
+        const baseName = fileName.replace(/\.virtualmesh\.json$/i, '');
+
+        if (!folderPath || baseName === '') return;
+        const folderNode = await this.ensureAssetFolder(folderPath);
+
+        if (!folderNode) return;
+        if (this.getAssetByPath(imported.descriptorPath)) return;
+        await this.createAsset(folderPath, VirtualMeshAssetFile, baseName, { data: imported.asset as never });
     }
 
     /**

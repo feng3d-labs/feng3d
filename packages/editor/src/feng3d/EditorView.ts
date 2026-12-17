@@ -1,14 +1,14 @@
-import { box3GetCenter, box3GetSize } from 'feng3d';
+import { box3GetCenter, box3GetSize, ReadRS } from 'feng3d';
 import type { ComponentLogic } from 'feng3d';
 import type { Camera, Color4, Object3D, PerspectiveCamera, Ray3, Scene, Stats, View, ViewLogic } from 'feng3d';
 import { logic, logicOrThrow as getLogicOrThrow, markMutation, mat4Identity, mat4SetRotation, mat4TransformVector3, reactive, ticker, Vector3 } from 'feng3d';
-import { WebGPU } from '@feng3d/webgpu';
-import type { ReadPixels, Submit } from '@feng3d/webgpu';
+import { initEditorWebGPU } from './editorWebGPU';
+import type { ReadPixels, Submit, TextureView, WebGPU } from '@feng3d/webgpu';
 import type { EditorComponent } from './EditorComponent';
 import { setActiveEditorView } from './editorViewRegistry';
 import { hierarchy } from './hierarchy/Hierarchy';
-import type { VirtualMeshRenderer } from '@feng3d/virtual-mesh';
-import { resolveVirtualMeshRuntimeReference } from '../assets/virtualMeshProject';
+import type { VirtualMeshAsset, VirtualMeshRenderer } from '@feng3d/virtual-mesh';
+import { resolveVirtualMeshAssetReference } from '../assets/virtualMeshProject';
 import {
     createVirtualMeshViewportController,
     type VirtualMeshViewportController,
@@ -93,8 +93,14 @@ export class EditorView
     /** WebGPU 实例（初始化完成前为 null，`render()` 跳过提交） */
     #webgpu: WebGPU | null = null;
 
-    /** WebGPU 初始化 Promise（去重，避免每帧重复创建设备） */
+    /** WebGPU 初始化 Promise（去重，避免每帧重复创建设备；resolve 后仍可通过 #webgpu 读取结果） */
     #webgpuInit: Promise<void> | null = null;
+
+    /** WebGPU 初始化失败原因（成功后为 null） */
+    #webgpuError: string | null = null;
+
+    /** 主场景共享深度附件（懒创建，随视图销毁重置） */
+    #overlayDepthTarget: { readonly view: TextureView; readonly hasStencil: boolean } | null = null;
 
     /** 每帧渲染回调（`start()` / `stop()` 配对） */
     #frame: (() => void) | null = null;
@@ -174,17 +180,49 @@ export class EditorView
                 canvas: canvasElement,
                 getMainCamera: () => this.camera,
                 getScene: () => this.scene,
-                resolveAssetUrl: (assetUrl) => resolveVirtualMeshRuntimeReference(assetUrl),
+                resolveAssetUrl: (assetUrl) => resolveVirtualMeshAssetReference({ __type__: 'VirtualMeshAsset', assetUrl }).then((r) => r.runtimeUrl),
+                // Phase C：支持 assetId 间接引用（编辑器资源系统 → 描述 .meta/描述内 assetId 回退）
+                resolveAssetReference: (asset) => resolveVirtualMeshAssetReference(asset, undefined, { resolveAssetById: resolveEditorVirtualMeshAssetById }),
+                // Phase C：与主场景主 pass 共享深度附件（depth24plus-stencil8，load 复用，不清理场景深度）
+                getOverlayDepth: () => this.#getOverlayDepthTarget(),
             });
         }
 
         return this.#vmViewport;
     }
 
+    /** 主场景共享深度附件（懒创建；同一深度纹理数据对象 → 同一 GPU 深度纹理） */
+    #getOverlayDepthTarget(): { readonly view: TextureView; readonly hasStencil: boolean }
+    {
+        if (!this.#overlayDepthTarget)
+        {
+            this.#overlayDepthTarget = {
+                view: { texture: this.viewLogic.depthTexture },
+                hasStencil: true,
+            };
+        }
+
+        return this.#overlayDepthTarget;
+    }
+
     /** 读取主视口虚拟几何状态快照（面板/调试/验收） */
     getVirtualMeshViewportSnapshot(): VirtualMeshViewportSnapshot
     {
-        if (!this.#vmViewport) return { webgpuAvailable: Boolean(this.#webgpu?.device), active: false, entries: [], passCount: 0, passTypes: [], lastError: null };
+        if (!this.#vmViewport)
+        {
+            return {
+                webgpuAvailable: Boolean(this.#webgpu?.device),
+                active: false,
+                entries: [],
+                passCount: 0,
+                passTypes: [],
+                lastError: null,
+                sharedAssetCache: null,
+                sceneLighting: null,
+                sharedTextureCount: 0,
+                gpuStatsReadbacks: 0,
+            };
+        }
 
         return this.#vmViewport.getSnapshot();
     }
@@ -202,6 +240,7 @@ export class EditorView
         this.#vmViewport?.dispose();
         this.#vmViewport = null;
         this.#compositeSubmit = null;
+        this.#overlayDepthTarget = null;
     }
 
     /**
@@ -241,6 +280,46 @@ export class EditorView
         this.canvas.style.height = `${height}px`;
     }
 
+    /** WebGPU 初始化失败原因（成功后为 null；无 WebGPU 环境下有可读说明） */
+    get webgpuError(): string | null
+    {
+        return this.#webgpuError;
+    }
+
+    /**
+     * 等待主视图 WebGPU 设备初始化完成（供预览等附属视图复用同一设备）。
+     *
+     * 初始化尚未开始时启动它；设备就绪返回实例，无 WebGPU/初始化失败/超时返回 null。
+     *
+     * @param timeoutMs 超时毫秒（缺省 5000；<= 0 表示不设超时）
+     */
+    waitForWebGPU(timeoutMs = 5000): Promise<WebGPU | null>
+    {
+        this.#ensureWebGPU();
+        const ready = () => (this.#webgpu && this.#webgpu.device && !this.#webgpu.deviceLost ? this.#webgpu : null);
+        const current = ready();
+
+        if (current) return Promise.resolve(current);
+        const init = this.#webgpuInit;
+
+        if (!init) return Promise.resolve(null);
+        if (timeoutMs <= 0) return init.then(ready);
+        return new Promise<WebGPU | null>((resolve) =>
+        {
+            let settled = false;
+            const finish = (value: WebGPU | null) =>
+            {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(value);
+            };
+            const timer = setTimeout(() => finish(ready()), timeoutMs);
+
+            init.then(() => finish(ready()), () => finish(null));
+        });
+    }
+
     /** 启动渲染循环（每帧提交一次视图） */
     start(): void
     {
@@ -261,20 +340,23 @@ export class EditorView
         this.#frame = null;
     }
 
-    /** WebGPU 懒初始化（失败只记录一次；渲染循环继续运行但不提交） */
+    /** WebGPU 懒初始化（统一走 editorWebGPU；失败只记录一次；渲染循环继续运行但不提交） */
     #ensureWebGPU(): void
     {
         if (this.#webgpuInit) return;
 
-        this.#webgpuInit = new WebGPU({ canvasId: this.canvas }).init()
-            .then((webgpu) =>
+        this.#webgpuInit = initEditorWebGPU({ canvasId: this.canvas }).then((result) =>
+        {
+            if (result.ok && result.webgpu)
             {
-                this.#webgpu = webgpu;
-            })
-            .catch((e) =>
-            {
-                console.error('[EditorView] WebGPU 初始化失败：', e);
-            });
+                this.#webgpu = result.webgpu;
+                this.#webgpuError = null;
+
+                return;
+            }
+            this.#webgpuError = result.message ?? 'WebGPU 初始化失败';
+            console.error('[EditorView] WebGPU 初始化失败：', this.#webgpuError);
+        });
     }
 
     /**
@@ -601,4 +683,34 @@ export class EditorView
     {
         return hierarchy;
     }
+}
+
+/**
+ * 编辑器资源系统按 assetId 查虚拟几何资产描述（`ReadRS.rs` 全局槽位；#1062 Phase C）。
+ *
+ * `VirtualMeshAssetFile.data` 即 `VirtualMeshAsset` 纯数据（`ObjectAsset` 读写时附带 assetId）。
+ * 资源系统未初始化/查无此 id/类型不符时返回 null（调用方继续宿主 `.meta` 扫描或路径回退）。
+ */
+function resolveEditorVirtualMeshAssetById(assetId: string): VirtualMeshAsset | null
+{
+    try
+    {
+        const rs = ReadRS.rs as unknown as {
+            getAssetByIdOrNull?: (id: string) => unknown;
+            getAssetById?: (id: string) => unknown;
+        };
+        const file = (rs.getAssetByIdOrNull ? rs.getAssetByIdOrNull(assetId) : undefined) ?? rs.getAssetById?.(assetId);
+        const data = (file as { data?: unknown } | null | undefined)?.data;
+
+        if (data && typeof data === 'object' && (data as { __type__?: unknown }).__type__ === 'VirtualMeshAsset')
+        {
+            return data as VirtualMeshAsset;
+        }
+    }
+    catch
+    {
+        // 资源系统不可用 → null（回退其它解析途径）
+    }
+
+    return null;
 }

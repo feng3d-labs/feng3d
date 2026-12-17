@@ -14,11 +14,14 @@
  *   `SceneView.pickNearestObject` 与 `EditorView.focusOn` 使用真实包围盒；
  * - 面板/验收：暴露 `getSnapshot()`（组件/状态/簇/LOD/流式/显存/错误）供面板与 headless 脚本读取。
  */
-import type { PassEncoder, WebGPU } from '@feng3d/webgpu';
+import type { PassEncoder, TextureView, WebGPU } from '@feng3d/webgpu';
 import {
     createVirtualMeshRuntime,
+    getVirtualMeshAssetCacheStats,
     setVirtualMeshFallbackSuppressed,
     setVirtualMeshRendererRuntimeBounds,
+    type VirtualMeshAsset,
+    type VirtualMeshAssetCacheStats,
     type VirtualMeshAssetFetcher,
     type VirtualMeshDebugMode,
     type VirtualMeshGpuStats,
@@ -28,6 +31,7 @@ import {
     type VirtualMeshRenderer,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
+    type VirtualMeshSharedAssetInfo,
     type VirtualMeshStreamingOptions,
     type VirtualMeshStreamingStats,
 } from '@feng3d/virtual-mesh';
@@ -48,6 +52,14 @@ import {
     type View,
     type ViewLogic,
 } from 'feng3d';
+import {
+    extractVirtualMeshSceneLighting,
+    getDefaultEditorVirtualMeshMaterial,
+    getDefaultEditorVirtualMeshTextureCount,
+    resolveEditorVirtualMeshLighting,
+    type VirtualMeshSceneLightSnapshot,
+} from './virtualMeshSceneLighting';
+import type { VirtualMeshAssetReferenceResolution } from '../assets/virtualMeshProject';
 
 /** 主视口虚拟几何组件状态 */
 export type VirtualMeshViewportEntryStatus = 'loading' | 'active' | 'fallback' | 'error';
@@ -59,13 +71,28 @@ export interface VirtualMeshViewportEntrySnapshot
     readonly entity: Object3D;
     readonly entityName: string;
     readonly assetUrl: string;
+    readonly assetId: string | null;
     readonly resolvedAssetUrl: string;
+    readonly resolvedVia: VirtualMeshAssetReferenceResolution['resolvedVia'] | null;
+    readonly resolutionWarning: string | null;
     readonly status: VirtualMeshViewportEntryStatus;
     readonly error: string | null;
     readonly loadStats: VirtualMeshLoadStats | null;
     readonly memoryStats: VirtualMeshMemoryStats | null;
     readonly streamingStats: VirtualMeshStreamingStats | null;
     readonly gpuStats: VirtualMeshGpuStats | null;
+    /** 主视口异步 GPU 统计回读时间（performance.now()；尚未回读为 null） */
+    readonly gpuStatsAt: number | null;
+    /** 是否正在异步回读 GPU 统计 */
+    readonly gpuStatsPending: boolean;
+    /** 最近一次 GPU timestamp 帧耗时（ms；未启用/未产生样本为 null） */
+    readonly gpuTimeMs: number | null;
+    /** 共享资产实例信息（启用共享资产缓存时为缓存键/引用数/复用标记） */
+    readonly sharedAsset: VirtualMeshSharedAssetInfo | null;
+    /** 是否与主场景共享深度（overlay 深度统一） */
+    readonly overlayDepthShared: boolean;
+    /** 是否开启场景阴影接收 */
+    readonly shadows: boolean;
     readonly modelScale: number;
     readonly errorThresholdPx: number;
     readonly debugMode: VirtualMeshDebugMode;
@@ -75,6 +102,8 @@ export interface VirtualMeshViewportEntrySnapshot
     readonly streaming: boolean;
     readonly passCount: number;
     readonly renderedFrames: number;
+    /** 主视口收集帧间隔指数移动平均（ms；Phase C 帧时统计） */
+    readonly frameMs: number;
 }
 
 /** 主视口虚拟几何快照 */
@@ -91,6 +120,14 @@ export interface VirtualMeshViewportSnapshot
     readonly passTypes: readonly string[];
     /** 最近错误（加载/运行时失败；无错误为 null） */
     readonly lastError: string | null;
+    /** 共享资产实例缓存统计（Phase C；多组件共享页池/实例缓存量化） */
+    readonly sharedAssetCache: VirtualMeshAssetCacheStats | null;
+    /** 场景光照快照（Phase C；世界空间方向光/环境色/阴影开关） */
+    readonly sceneLighting: VirtualMeshSceneLightSnapshot | null;
+    /** 默认 PBR 材质共享纹理数（纹理缓存） */
+    readonly sharedTextureCount: number;
+    /** 异步 GPU 统计回读次数（累计） */
+    readonly gpuStatsReadbacks: number;
 }
 
 /** 主视口虚拟几何控制器 */
@@ -125,16 +162,25 @@ export interface CreateVirtualMeshViewportControllerOptions
     readonly getScene: () => Scene | null;
     /** 资产引用解析（组件相对路径 → 运行时可 fetch 的 URL）；缺省原样使用 */
     readonly resolveAssetUrl?: (assetUrl: string) => Promise<string> | string;
+    /** #1062 Phase C：完整资产引用解析（支持 assetId 间接引用/重命名/缺失回退）；缺省走 `resolveAssetUrl` */
+    readonly resolveAssetReference?: (asset: VirtualMeshAsset) => Promise<VirtualMeshAssetReferenceResolution> | VirtualMeshAssetReferenceResolution;
     /** 自定义资产获取（测试/特殊宿主）；缺省运行时 `fetch` */
     readonly fetchAsset?: VirtualMeshAssetFetcher;
     /** 运行时/加载错误回调（默认 console.warn） */
     readonly onError?: (message: string, error?: unknown) => void;
+    /**
+     * 与主场景共享深度附件（Phase C：主视口 overlay 深度统一）。返回 null/未提供时使用运行时自有深度。
+     */
+    readonly getOverlayDepth?: () => { readonly view: TextureView; readonly hasStencil?: boolean } | null;
+    /** 异步 GPU 统计回读节流间隔（ms，默认 500） */
+    readonly gpuStatsIntervalMs?: number;
 }
 
 /** 需要触发运行时重建的字段集合（其余参数实时写入场景数据） */
 interface ReloadKeyFields
 {
     readonly assetUrl: string;
+    readonly assetId: string;
     readonly streaming: boolean;
     readonly memoryBudgetMB: number;
     readonly workerCount: number | undefined;
@@ -154,13 +200,23 @@ interface InternalEntry
     status: VirtualMeshViewportEntryStatus;
     error: string | null;
     resolvedAssetUrl: string;
+    resolvedAssetId: string | null;
+    resolvedVia: VirtualMeshAssetReferenceResolution['resolvedVia'] | null;
+    resolutionWarning: string | null;
     reloadKey: string;
     generation: number;
     loading: boolean;
     gpuStats: VirtualMeshGpuStats | null;
+    gpuStatsAt: number | null;
     lastStatsAt: number;
     statsBusy: boolean;
     renderedFrames: number;
+    lightingKey: string;
+    shadowsEnabled: boolean;
+    overlayDepthShared: boolean;
+    lastCollectAt: number;
+    frameMs: number;
+    lastEntryPassCount: number;
 }
 
 /** 组件数据（raw）→ 重建键 */
@@ -168,6 +224,7 @@ function getReloadKey(renderer: VirtualMeshRenderer): { key: string; fields: Rel
 {
     const fields: ReloadKeyFields = {
         assetUrl: renderer.asset?.assetUrl ?? '',
+        assetId: renderer.asset?.assetId ?? '',
         streaming: renderer.streaming === true,
         memoryBudgetMB: renderer.memoryBudgetMB ?? 8,
         workerCount: renderer.workerCount,
@@ -205,6 +262,9 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
     let lastPassCount = 0;
     let lastPassTypes: string[] = [];
     let lastError: string | null = null;
+    let sceneLighting: VirtualMeshSceneLightSnapshot | null = null;
+    let gpuStatsReadbacks = 0;
+    const statsIntervalMs = options.gpuStatsIntervalMs ?? 500;
     const reportError = options.onError ?? ((message: string, error?: unknown) => console.warn(message, error));
 
     /** 释放运行时 + 辅助视图 + 恢复回退网格/包围盒 */
@@ -225,9 +285,18 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
         entry.cameraObject = null;
         entry.cameraData = null;
         entry.sceneData = null;
+        entry.resolvedVia = null;
+        entry.resolutionWarning = null;
         entry.gpuStats = null;
+        entry.gpuStatsAt = null;
+        entry.statsBusy = false;
+        entry.lightingKey = '';
+        entry.overlayDepthShared = false;
         entry.status = 'fallback';
         entry.renderedFrames = 0;
+        entry.lastCollectAt = 0;
+        entry.frameMs = 0;
+        entry.lastEntryPassCount = 0;
     }
 
     /** 创建辅助视图（相机稍后由等价相机每帧写入；显式 passes 仅虚拟几何 cull/shade） */
@@ -293,12 +362,34 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
         entry.cameraData = null;
         entry.sceneData = null;
         entry.gpuStats = null;
+        entry.gpuStatsAt = null;
+        entry.statsBusy = false;
+        entry.lightingKey = '';
+        entry.overlayDepthShared = false;
         createHelperView(entry);
         const sceneData = createVirtualMeshSceneFromRendererForViewport(entry.component);
         const view = entry.helperView!;
-        const sceneRequest: VirtualMeshScene = { ...sceneData, assetUrl: resolvedUrl };
+        // #1062 Phase C：场景光照/阴影/共享深度/共享资产/默认 PBR 材质
+        const sceneForLighting = options.getScene();
+        const lightSnapshot = extractVirtualMeshSceneLighting(sceneForLighting);
+        const componentWorld = safeCall(() => logicOrThrow(entry.entity).local2world, null);
+        const resolvedLighting = resolveEditorVirtualMeshLighting(
+            lightSnapshot,
+            componentWorld ?? { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+        );
+        const overlayDepthTarget = options.getOverlayDepth?.() ?? null;
+        const sceneRequest: VirtualMeshScene = {
+            ...sceneData,
+            assetUrl: resolvedUrl,
+            shadows: resolvedLighting.shadowsEnabled,
+            postProcess: true,
+            preserveBackground: true,
+        };
 
         entry.sceneData = sceneRequest;
+        entry.lightingKey = resolvedLighting.key;
+        entry.shadowsEnabled = resolvedLighting.shadowsEnabled;
+        entry.overlayDepthShared = Boolean(overlayDepthTarget);
         const streamingOptions: VirtualMeshStreamingOptions | undefined = fields.streaming
             ? {
                 memoryBudgetMB: fields.memoryBudgetMB,
@@ -313,6 +404,12 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
             data: sceneRequest,
             buildBaseline: false,
             overlay: true,
+            // Phase C：与主场景共享深度（overlayDepth）+ 共享资产实例缓存 + 场景光照/阴影 + 共享默认 PBR 材质
+            ...(overlayDepthTarget ? { overlayDepth: overlayDepthTarget } : {}),
+            sharedAssetCache: true,
+            sharedAssetKey: resolvedUrl,
+            pbrMaterial: getDefaultEditorVirtualMeshMaterial(),
+            lighting: resolvedLighting.lighting,
             ...(options.fetchAsset ? { fetchAsset: options.fetchAsset } : {}),
             ...(streamingOptions ? { streaming: streamingOptions } : {}),
         }).then((runtime) =>
@@ -450,6 +547,75 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
         }
     }
 
+    /** 同步场景光照/阴影到运行时（组件旋转或场景灯光变化时调用 `runtime.setLighting`） */
+    function syncSceneLighting(entry: InternalEntry, snapshot: VirtualMeshSceneLightSnapshot): void
+    {
+        const data = entry.sceneData;
+
+        if (!data) return;
+        const componentWorld = safeCall(() => logicOrThrow(entry.entity).local2world, null);
+
+        if (!componentWorld) return;
+        const resolved = resolveEditorVirtualMeshLighting(snapshot, componentWorld);
+
+        if (entry.lightingKey === resolved.key) return;
+        entry.lightingKey = resolved.key;
+        entry.shadowsEnabled = resolved.shadowsEnabled;
+        let changed = false;
+
+        if ((data.shadows === true) !== resolved.shadowsEnabled)
+        {
+            (reactive(data) as { shadows: boolean }).shadows = resolved.shadowsEnabled;
+            changed = true;
+        }
+        const runtime = entry.runtime;
+
+        if (runtime && typeof runtime.setLighting === 'function')
+        {
+            try
+            {
+                runtime.setLighting(resolved.lighting);
+                changed = false;
+            }
+            catch (err)
+            {
+                reportError('[VirtualMeshViewport] 场景光照同步失败：', err);
+            }
+        }
+        if (changed)
+        {
+            (reactive(data) as { revision: number }).revision = data.revision + 1;
+        }
+    }
+
+    /** 异步节流回读 GPU 统计（不阻塞主线程/提交） */
+    function scheduleGpuStats(entry: InternalEntry, runtime: VirtualMeshRuntime): void
+    {
+        if (entry.statsBusy || typeof runtime.readGpuStats !== 'function') return;
+        const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+        // 首次立即回读；其后按节流间隔
+        if (entry.lastStatsAt > 0 && now - entry.lastStatsAt < statsIntervalMs) return;
+        entry.lastStatsAt = now;
+        entry.statsBusy = true;
+        const myGeneration = entry.generation;
+
+        void runtime.readGpuStats().then((stats) =>
+        {
+            if (disposed || entry.generation !== myGeneration || entry.runtime !== runtime) return;
+            entry.gpuStats = stats;
+            entry.gpuStatsAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+            gpuStatsReadbacks++;
+        }).catch((err) =>
+        {
+            if (disposed || entry.generation !== myGeneration) return;
+            reportError('[VirtualMeshViewport] GPU 统计回读失败：', err);
+        }).finally(() =>
+        {
+            if (entry.runtime === runtime) entry.statsBusy = false;
+        });
+    }
+
     function collectPassEncoders(webgpu: WebGPU | null): readonly PassEncoder[]
     {
         if (disposed) return [];
@@ -478,6 +644,9 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
         const root = scene ? logicOrThrow(scene).entity as Object3D | null : null;
         const components = root ? logicOrThrow(root).getComponentsInChildren<VirtualMeshRenderer>('VirtualMeshRenderer', true).map((c) => toRaw(c) as VirtualMeshRenderer) : [];
         const present = new Set<VirtualMeshRenderer>(components);
+        const lightingSnapshot = extractVirtualMeshSceneLighting(scene);
+
+        sceneLighting = lightingSnapshot;
         const mainCamera = options.getMainCamera();
         const mainCameraEntity = mainCamera ? getCameraEntity(mainCamera) : null;
         const mainCameraActive = Boolean(mainCameraEntity && logicOrThrow(mainCameraEntity).activeSelf);
@@ -498,8 +667,7 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
             const entity = getComponentEntity(component);
             if (!entity) continue;
             const active = component.enabled !== false
-                && typeof component.asset?.assetUrl === 'string'
-                && component.asset.assetUrl.trim() !== ''
+                && hasAssetReference(component.asset)
                 && logicOrThrow(entity).activeSelf
                 && mainCameraActive;
 
@@ -519,13 +687,23 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
                     status: active ? 'loading' : 'fallback',
                     error: null,
                     resolvedAssetUrl: '',
+                    resolvedAssetId: null,
+                    resolvedVia: null,
+                    resolutionWarning: null,
                     reloadKey: '',
                     generation: 0,
                     loading: false,
                     gpuStats: null,
+                    gpuStatsAt: null,
                     lastStatsAt: 0,
                     statsBusy: false,
                     renderedFrames: 0,
+                    lightingKey: '',
+                    shadowsEnabled: false,
+                    overlayDepthShared: false,
+                    lastCollectAt: 0,
+                    frameMs: 0,
+                    lastEntryPassCount: 0,
                 };
                 entries.set(component, entry);
             }
@@ -541,6 +719,9 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
                 entry.error = null;
                 entry.reloadKey = '';
                 entry.resolvedAssetUrl = '';
+                entry.resolvedAssetId = null;
+                entry.resolvedVia = null;
+                entry.resolutionWarning = null;
                 continue;
             }
 
@@ -566,6 +747,8 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
             }
             // 新增或重建键变化 → 解析资产地址后加载；失败后同一重建键不自动重试（等待组件变化）
             if (entry.status === 'error' && entry.reloadKey === key) continue;
+            // 重新尝试加载时清除该条目上次错误对应的全局 lastError（失败会再次写入）
+            if (lastError && entry.error && lastError === entry.error) lastError = null;
             entry.reloadKey = key;
             entry.status = 'loading';
             entry.loading = false;
@@ -574,24 +757,70 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
             const resolveGeneration = entry.generation;
             const wg = webgpu as WebGPU;
 
-            void resolveUrl(fields.assetUrl).then((resolved) =>
+            const assetRef = component.asset ?? { __type__: 'VirtualMeshAsset' as const, assetUrl: fields.assetUrl, ...(fields.assetId ? { assetId: fields.assetId } : {}) };
+            const onResolution = (resolution: VirtualMeshAssetReferenceResolution): void =>
             {
                 if (disposed || entry!.generation !== resolveGeneration || entries.get(component) !== entry)
                 {
                     return;
                 }
-                startLoad(entry!, wg, resolved, fields);
+                if (resolution.runtimeUrl.trim() === '')
+                {
+                    entry!.loading = false;
+                    entry!.status = 'error';
+                    entry!.error = resolution.warning ?? '资产引用解析为空';
+                    entry!.resolvedAssetUrl = '';
+                    entry!.resolvedAssetId = resolution.assetId;
+                    entry!.resolvedVia = resolution.resolvedVia;
+                    entry!.resolutionWarning = resolution.warning;
+                    lastError = entry!.error;
+                    reportError(`[VirtualMeshViewport] 资产引用无法解析（assetId=${resolution.assetId ?? '-'}，assetUrl=${fields.assetUrl}）：${entry!.error}`);
+                    markMutation();
+
+                    return;
+                }
+                entry!.resolvedAssetId = resolution.assetId;
+                entry!.resolvedVia = resolution.resolvedVia;
+                entry!.resolutionWarning = resolution.warning;
+                if (resolution.warning) reportError(`[VirtualMeshViewport] ${resolution.warning}`);
+                startLoad(entry!, wg, resolution.runtimeUrl, fields);
                 markMutation();
-            }).catch((err) =>
+            };
+            const onRejected = (err: unknown): void =>
             {
                 if (disposed || entry!.generation !== resolveGeneration || entries.get(component) !== entry) return;
                 entry!.loading = false;
                 entry!.status = 'error';
                 entry!.error = err instanceof Error ? err.message : String(err);
                 lastError = entry!.error;
-                reportError(`[VirtualMeshViewport] 资产引用解析失败（${fields.assetUrl}）：`, err);
+                reportError(`[VirtualMeshViewport] 资产引用解析失败（${fields.assetId || fields.assetUrl}）：`, err);
                 markMutation();
-            });
+            };
+
+            if (options.resolveAssetReference)
+            {
+                // 完整引用解析（assetId 间接引用/重命名/缺失回退）
+                try
+                {
+                    void Promise.resolve(options.resolveAssetReference(assetRef)).then(onResolution, onRejected);
+                }
+                catch (err)
+                {
+                    onRejected(err);
+                }
+            }
+            else
+            {
+                // 兼容路径：仅解析 URL（与 Phase B 相同微任务时序）
+                void resolveUrl(fields.assetUrl || assetRef.assetUrl || '').then((runtimeUrl) => onResolution({
+                    runtimeUrl,
+                    asset: assetRef,
+                    resolvedVia: runtimeUrl.trim() === '' ? 'missing' : (fields.assetUrl.endsWith('.virtualmesh.json') ? 'descriptor' : 'path'),
+                    assetId: fields.assetId || null,
+                    warning: null,
+                    fallbackToUrl: false,
+                }), onRejected);
+            }
         }
 
         // 3) 更新相机 + 收集 pass
@@ -605,6 +834,7 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
                 releaseEntry(entry);
                 continue;
             }
+            syncSceneLighting(entry, lightingSnapshot);
             syncLiveParams(entry);
             updateDerivedCamera(entry, mainCamera);
             let submit;
@@ -632,17 +862,23 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
                 }
             }
             entry.renderedFrames++;
+            entry.lastEntryPassCount = count;
+            // 帧间隔 EMA（CPU 主循环帧时；GPU timestamp 在设备支持时另经 gpuTimeMs 提供）
+            {
+                const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
+                if (entry.lastCollectAt > 0)
+                {
+                    const delta = nowMs - entry.lastCollectAt;
+
+                    if (delta > 0 && delta < 10000) entry.frameMs = entry.frameMs > 0 ? entry.frameMs * 0.8 + delta * 0.2 : delta;
+                }
+                entry.lastCollectAt = nowMs;
+            }
             if (count > 0 && entry.runtime.getRenderedFrames() > 0)
             {
-                // 轻量统计回读（节流）：供面板主视口区块展示
-                const now = performance.now();
-                // 注意：不在此处直接 readGpuStats（异步、会与预览控制器抢回读），留显式 API；
-                // 这里仅缓存 memory/streaming 同步数据（每次读取成本低）
-                entry.gpuStats = entry.gpuStats ?? null;
-                if (!entry.statsBusy && now - entry.lastStatsAt > 1000)
-                {
-                    entry.lastStatsAt = now;
-                }
+                // Phase C：异步节流 GPU 统计回读（帧时/选层/簇/LOD/遮挡/阴影等，不阻塞主线程与提交）
+                scheduleGpuStats(entry, entry.runtime);
             }
         }
 
@@ -662,19 +898,34 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
             const streamingStats = runtime ? safeCall(() => runtime.getStreamingStats(), null) : null;
             const memoryStats = runtime ? safeCall(() => runtime.getMemoryStats(), null) : null;
             const gpuStats = entry.gpuStats;
+            const gpuTime = runtime && typeof runtime.getGpuTimeMs === 'function'
+                ? safeCall(() => runtime.getGpuTimeMs() ?? null, null)
+                : null;
+            const sharedAsset = runtime && typeof runtime.getSharedAssetInfo === 'function'
+                ? safeCall(() => runtime.getSharedAssetInfo(), null)
+                : null;
 
             list.push({
                 component: entry.component,
                 entity: entry.entity,
                 entityName: entry.entity.name ?? '(未命名)',
                 assetUrl: entry.component.asset?.assetUrl ?? '',
+                assetId: entry.resolvedAssetId ?? (entry.component.asset?.assetId ?? null),
                 resolvedAssetUrl: entry.resolvedAssetUrl,
+                resolvedVia: entry.resolvedVia,
+                resolutionWarning: entry.resolutionWarning,
                 status: entry.status,
                 error: entry.error,
                 loadStats: runtime ? runtime.loadStats : null,
                 memoryStats,
                 streamingStats,
                 gpuStats,
+                gpuStatsAt: entry.gpuStatsAt,
+                gpuStatsPending: entry.statsBusy,
+                gpuTimeMs: typeof gpuTime === 'number' && Number.isFinite(gpuTime) ? gpuTime : null,
+                sharedAsset,
+                overlayDepthShared: entry.overlayDepthShared,
+                shadows: entry.shadowsEnabled,
                 modelScale: entry.component.modelScale ?? 1,
                 errorThresholdPx: entry.component.errorThresholdPx ?? 1.0,
                 debugMode: (entry.component.debugMode ?? 'shaded') as VirtualMeshDebugMode,
@@ -682,8 +933,9 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
                 occlusionCulling: entry.component.occlusionCulling !== false,
                 visibilityBuffer: entry.component.visibilityBuffer === true,
                 streaming: entry.component.streaming === true,
-                passCount: entry.status === 'active' ? lastPassCount : 0,
+                passCount: entry.status === 'active' ? entry.lastEntryPassCount : 0,
                 renderedFrames: entry.renderedFrames,
+                frameMs: Math.round(entry.frameMs * 100) / 100,
             });
         }
 
@@ -694,6 +946,10 @@ export function createVirtualMeshViewportController(options: CreateVirtualMeshVi
             passCount: lastPassCount,
             passTypes: lastPassTypes.slice(),
             lastError,
+            sharedAssetCache: safeCall(() => getVirtualMeshAssetCacheStats(), null),
+            sceneLighting,
+            sharedTextureCount: getDefaultEditorVirtualMeshTextureCount(),
+            gpuStatsReadbacks,
         };
     }
 
@@ -777,6 +1033,16 @@ function createVirtualMeshSceneFromRendererForViewport(renderer: VirtualMeshRend
         materialCount: renderer.materialCount ?? 1,
         revision: 0,
     };
+}
+
+/** 组件/资产引用是否具备可用引用（assetUrl 或 assetId 任一非空） */
+function hasAssetReference(asset: { readonly assetUrl?: string; readonly assetId?: string } | null | undefined): boolean
+{
+    if (!asset) return false;
+    const urlOk = typeof asset.assetUrl === 'string' && asset.assetUrl.trim() !== '';
+    const idOk = typeof asset.assetId === 'string' && asset.assetId.trim() !== '';
+
+    return urlOk || idOk;
 }
 
 function safeCall<T>(fn: () => T, fallback: T): T
