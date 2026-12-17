@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+/**
+ * 离线 VWP1 世界包打包 CLI（feng3d 原创，MIT）。
+ *
+ * Usage:
+ *   node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1>
+ *        [--verify] [--manifest <path>] [--stats <path>]
+ *
+ * spec JSON（路径相对 spec 文件所在目录）：
+ * {
+ *   "worldId": "feng3d_demo_world", "title": "...", "description": "...",
+ *   "assets": [{ "id": "cube", "vgm": "cube.vgm" } | { "id": "x", "vgc": "x.vgc" }],
+ *   "textures": [{ "id": "pbr_baseColor", "vtc1": "pbr_baseColor.vtc1" }],
+ *   "materials": [{ "id": "stone", "baseColorTexture": "pbr_baseColor", ... }],
+ *   "instances": [{ "name": "...", "asset": "cube", "material": "stone", "translation": [0,0,0], ... }]
+ * }
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { encodeVgc1, verifyVgc1Structure } from './vgc-codec.mjs';
+import { buildVwp1, verifyVwp1Structure } from './vwp1-codec.mjs';
+
+function parseArgs(argv)
+{
+    const args = {};
+
+    for (let i = 2; i < argv.length; i++)
+    {
+        const a = argv[i];
+
+        if (a === '--verify')
+        {
+            args.verify = true;
+            continue;
+        }
+        if (!a.startsWith('--')) throw new Error(`Unexpected positional argument: ${a}`);
+        const key = a.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        const val = argv[++i];
+
+        if (val === undefined) throw new Error(`Missing value for ${a}`);
+        args[key] = val;
+    }
+
+    return args;
+}
+
+const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--manifest <path>] [--stats <path>]';
+
+async function main()
+{
+    const t0 = performance.now();
+    const args = parseArgs(process.argv);
+
+    if (!args.spec || !args.out)
+    {
+        console.error(USAGE);
+        process.exit(2);
+    }
+    const specPath = path.resolve(args.spec);
+    const specDir = path.dirname(specPath);
+    const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
+    const outPath = path.resolve(args.out);
+    const assets = [];
+    const assetStats = [];
+    const pagesPerSlice = spec.pagesPerSlice ?? 4;
+
+    for (const a of spec.assets || [])
+    {
+        let bytes;
+        let source;
+
+        if (a.vgc)
+        {
+            const p = path.resolve(specDir, a.vgc);
+
+            bytes = fs.readFileSync(p);
+            const vr = verifyVgc1Structure(bytes);
+
+            if (!vr.ok) throw new Error(`资产 ${a.id} VGC1 校验失败：${vr.errors.slice(0, 3).join('; ')}`);
+            source = { kind: 'vgc', file: path.basename(p), bytes: bytes.length };
+        }
+        else if (a.vgm)
+        {
+            const p = path.resolve(specDir, a.vgm);
+            const vgm = fs.readFileSync(p);
+            const enc = encodeVgc1(vgm, { pagesPerSlice: a.pagesPerSlice ?? pagesPerSlice });
+
+            bytes = enc.buffer;
+            source = { kind: 'vgm', file: path.basename(p), bytes: vgm.length, sha256: enc.stats.input.sha256 };
+            assetStats.push({ id: a.id, vgcBytes: bytes.length, metadataCodec: enc.stats.output.metadataCodec, timingsMs: enc.stats.timingsMs });
+        }
+        else
+        {
+            throw new Error(`资产 ${a.id} 需指定 vgm 或 vgc 路径`);
+        }
+        assets.push({ id: a.id, bytes, source });
+    }
+    const textures = (spec.textures || []).map((t) =>
+    {
+        if (!t.vtc1) throw new Error(`贴图 ${t.id} 需指定 vtc1 路径`);
+        const p = path.resolve(specDir, t.vtc1);
+
+        return { id: t.id, bytes: fs.readFileSync(p) };
+    });
+    const tPack = performance.now();
+    const { buffer, manifest, stats } = buildVwp1({
+        worldId: spec.worldId,
+        title: spec.title,
+        description: spec.description,
+        pagesPerSlice,
+        assets,
+        textures,
+        materials: spec.materials || [],
+        instances: spec.instances || [],
+    });
+    const packMs = performance.now() - tPack;
+
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, buffer);
+
+    if (args.verify)
+    {
+        const vr = verifyVwp1Structure(buffer, { decodeEmbedded: true });
+
+        if (!vr.ok)
+        {
+            for (const e of vr.errors) console.error(`ERROR: ${e}`);
+            throw new Error(`VWP1 校验失败（${vr.errors.length} 项）`);
+        }
+    }
+    if (args.manifest)
+    {
+        fs.mkdirSync(path.dirname(path.resolve(args.manifest)), { recursive: true });
+        fs.writeFileSync(path.resolve(args.manifest), JSON.stringify(manifest, null, 2) + '\n');
+    }
+    if (args.stats)
+    {
+        const os = await import('node:os');
+        const mem = process.memoryUsage();
+        const ru = process.resourceUsage();
+
+        fs.mkdirSync(path.dirname(path.resolve(args.stats)), { recursive: true });
+        fs.writeFileSync(path.resolve(args.stats), JSON.stringify({
+            ...stats,
+            timingsMs: { total: performance.now() - t0, pack: packMs },
+            env: {
+                node: process.version,
+                platform: process.platform,
+                arch: process.arch,
+                cpu: os.cpus()[0]?.model,
+                cpuCount: os.cpus().length,
+                totalMemMB: Math.round(os.totalmem() / 1048576),
+                rssBytes: mem.rss,
+                heapUsedBytes: mem.heapUsed,
+                maxRssKb: ru.maxRSS,
+            },
+        }, null, 2) + '\n');
+    }
+
+    console.log(`[pack-vwp1] ${spec.worldId}: ${stats.bytes} B, assets=${stats.assets}, textures=${stats.textures}, materials=${stats.materials}, instances=${stats.instances}, sha256=${stats.sha256}`);
+    console.log(`  breakdown: header=${stats.breakdown.header} manifest=${stats.breakdown.manifest} assetTable=${stats.breakdown.assetTable} textureTable=${stats.breakdown.textureTable} materialTable=${stats.breakdown.materialTable} instanceTable=${stats.breakdown.instanceTable} assets=${stats.breakdown.assetsBytes} textures=${stats.breakdown.texturesBytes} padding=${stats.breakdown.alignmentPadding}`);
+    console.log(`  pack: ${packMs.toFixed(2)} ms total wall=${(performance.now() - t0).toFixed(2)} ms`);
+    console.log(`  output: ${outPath}`);
+}
+
+main().catch((err) =>
+{
+    console.error(err);
+    process.exit(1);
+});

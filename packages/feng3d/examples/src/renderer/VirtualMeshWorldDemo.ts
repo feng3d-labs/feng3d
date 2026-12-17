@@ -1,0 +1,667 @@
+/**
+ * 虚拟几何多资产 PBR 世界包示例（M2 #1060 Phase B 最小闭环）。
+ *
+ * - URL 参数：`?world=`（默认 `../../virtual-mesh/world/world_demo.vwp1`；相对示例页路径解析，
+ *   dev/Pages 子路径均可；资源由 `tools/vgm-offline/make-world-demo.mjs` 确定性生成并随仓库跟踪）、
+ *   `?no-webgpu=1`（模拟无 WebGPU 回退提示）、`?fallback=<单资产 .vgc/.vgm>`（世界包不可用时的静态回退）。
+ * - 加载：`loadVirtualWorldWithFallback` 解析 VWP1（manifest/Asset/Texture/Material/Instance 表）
+ *   + 逐资产 VGC1 解码 + VTC1 贴图解码；世界包损坏/缺失时回退单资产静态加载（Lambert 着色）。
+ * - 渲染：每个世界实例创建一个 `VirtualMeshRuntime`（预加载变换后的虚拟几何 + VTC1 PBR 贴图数据对象，
+ *   共享同一 View：`VirtualMeshCull`/`VirtualMeshShade` 贡献者按注册顺序拼接，后续实例 `shadeOverlay`
+ *   保留前序颜色；最小 triplanar PBR 着色：albedo/normal/orm/emissive）。
+ * - HUD：世界包字节/分项、资产/贴图/材质/实例计数、各实例三角形/簇/页/几何显存、VTC1 贴图体积与
+ *   解码比率、诊断（console/page/validation error 0）；`window.__vmWorld` 调试 API 供 headless 验收驱动。
+ */
+import { WebGPU, type Texture } from '@feng3d/webgpu';
+import {
+    VIRTUAL_MESH_BACKGROUND,
+    buildWorldAssetUrl,
+    createVirtualMeshRuntime,
+    createVirtualMeshScene,
+    createVtc1TextureData,
+    createWorldAssetFetcher,
+    loadVirtualMeshAsset,
+    loadVirtualWorldWithFallback,
+    transformLoadedVirtualMeshAsset,
+    type LoadedVirtualWorld,
+    type VirtualMeshPbrMaterial,
+    type VirtualMeshPbrTextures,
+    type VirtualMeshRuntime,
+    type VirtualMeshScene,
+} from '@feng3d/virtual-mesh';
+import {
+    logic,
+    reactive,
+    ticker,
+    type Camera,
+    type Object3D,
+    type View,
+} from 'feng3d';
+
+function byId<T extends HTMLElement = HTMLElement>(id: string): T
+{
+    const el = document.getElementById(id);
+
+    if (!el) throw new Error(`#${id} 不存在`);
+
+    return el as T;
+}
+
+function byIdText(id: string, text: string): void
+{
+    byId(id).textContent = text;
+}
+
+function setStatus(text: string): void
+{
+    byIdText('status', `状态：${text}`);
+}
+
+function hideProgress(): void
+{
+    byId('progress').style.display = 'none';
+}
+
+function showBanner(title: string, detail: string): void
+{
+    byIdText('banner-title', title);
+    byIdText('banner-detail', detail);
+    byId('banner').style.display = 'block';
+}
+
+function fmtBytes(n: number): string
+{
+    if (n >= 1048576) return `${(n / 1048576).toFixed(2)} MiB`;
+    if (n >= 1024) return `${(n / 1024).toFixed(1)} KiB`;
+
+    return `${n} B`;
+}
+
+function setHudVisible(visible: boolean): void
+{
+    byId('hud').style.display = visible ? 'block' : 'none';
+}
+
+const params = new URLSearchParams(window.location.search);
+const DEFAULT_WORLD_PATH = '../../virtual-mesh/world/world_demo.vwp1';
+const FALLBACK_ASSET_PATH = '../../virtual-mesh/citadel_128.vgm';
+const worldUrl = params.get('world') || DEFAULT_WORLD_PATH;
+const fallbackAssetUrl = params.get('fallback') ?? FALLBACK_ASSET_PATH;
+const DISABLE_WEBGPU = params.get('no-webgpu') === '1';
+
+const canvas = byId<HTMLCanvasElement>('webgpu');
+let webgpu: WebGPU | null = null;
+let device: GPUDevice | null = null;
+let cameraObject: Object3D | null = null;
+let cameraData: Camera | null = null;
+let viewLogic: ReturnType<typeof logic> | null = null;
+let worldState: LoadedVirtualWorld | null = null;
+let fallbackState: { reason: string; assetUrl: string; triangles: number; pages: number } | null = null;
+let runtimeList: VirtualMeshRuntime[] = [];
+let sceneList: VirtualMeshScene[] = [];
+let instanceRows: Array<{ name: string; assetId: string; triangles: number; pages: number; clusters: number; geometryBytes: number }> = [];
+let ready = false;
+let autoRotate = false;
+let hudVisible = true;
+let lastHudAt = 0;
+let renderedFrames = 0;
+let skippedStaticFrames = 0;
+let rafFrames = 0;
+let submitCountAtLastHud = 0;
+const validationErrors: string[] = [];
+const consoleErrors: string[] = [];
+const pageErrors: string[] = [];
+const orbit = { target: [0.6, 1.3, 0.0] as [number, number, number], theta: 0.72, phi: 1.2, radius: 18 };
+
+window.addEventListener('error', (ev) =>
+{
+    if (consoleErrors.length < 16) consoleErrors.push(String(ev.message));
+});
+window.addEventListener('unhandledrejection', (ev) =>
+{
+    if (pageErrors.length < 16) pageErrors.push(String(ev.reason));
+});
+
+function applyCamera(): void
+{
+    if (!cameraObject || !cameraData) return;
+    const sinPhi = Math.sin(orbit.phi);
+    const pos = {
+        x: orbit.target[0] + orbit.radius * sinPhi * Math.sin(orbit.theta),
+        y: orbit.target[1] + orbit.radius * Math.cos(orbit.phi),
+        z: orbit.target[2] + orbit.radius * sinPhi * Math.cos(orbit.theta),
+    };
+
+    reactive(cameraObject).position = pos;
+    logic(cameraObject)!.lookAt({ x: orbit.target[0], y: orbit.target[1], z: orbit.target[2] });
+}
+
+function setViewPreset(name: string): void
+{
+    if (name === 'close')
+    {
+        orbit.target = [0.0, 1.6, 0.0];
+        orbit.theta = 0.62;
+        orbit.phi = 1.28;
+        orbit.radius = 10.5;
+    }
+    else if (name === 'far')
+    {
+        orbit.target = [0.6, 1.3, 0.0];
+        orbit.theta = 0.95;
+        orbit.phi = 1.05;
+        orbit.radius = 28;
+    }
+    else
+    {
+        orbit.target = [0.6, 1.3, 0.0];
+        orbit.theta = 0.72;
+        orbit.phi = 1.2;
+        orbit.radius = 18;
+    }
+    document.querySelectorAll<HTMLButtonElement>('#controls button[data-view]').forEach((b) =>
+    {
+        b.classList.toggle('active', b.dataset.view === name);
+    });
+    applyCamera();
+    requestRender();
+}
+
+function requestRender(): void
+{
+    if (!worldState && !fallbackState) return;
+    for (const scene of sceneList)
+    {
+        const r = reactive(scene) as { revision: number };
+
+        r.revision = scene.revision + 1;
+    }
+}
+
+function makeSolidTextureData(r: number, g: number, b: number, a: number): Texture
+{
+    const data = new Uint8Array([r, g, b, a]);
+
+    return {
+        descriptor: { label: 'SolidFallback', size: [1, 1, 1], format: 'rgba8unorm' },
+        sources: [{ __type__: 'TextureDataSource', data, dataLayout: { width: 1, height: 1 }, size: [1, 1, 1] }],
+    };
+}
+
+function buildPbrMaterial(world: LoadedVirtualWorld): VirtualMeshPbrMaterial
+{
+    const material = world.materials.values().next().value;
+    const tex = (id: string | null, solid: [number, number, number, number]): Texture =>
+    {
+        if (!id) return makeSolidTextureData(...solid);
+        const decoded = world.textures.get(id);
+
+        if (!decoded) return makeSolidTextureData(...solid);
+
+        return createVtc1TextureData(decoded, id);
+    };
+    const textures: VirtualMeshPbrTextures = {
+        baseColor: tex(material?.baseColorTexture ?? null, [180, 170, 160, 255]),
+        normal: tex(material?.normalTexture ?? null, [128, 128, 255, 255]),
+        orm: tex(material?.ormTexture ?? null, [255, 180, 30, 255]),
+        emissive: tex(material?.emissiveTexture ?? null, [0, 0, 0, 255]),
+    };
+
+    return {
+        textures,
+        baseColorFactor: material?.baseColorFactor ?? [1, 1, 1, 1],
+        metallicFactor: material?.metallicFactor ?? 1,
+        roughnessFactor: material?.roughnessFactor ?? 1,
+        emissiveStrength: material?.emissiveStrength ?? 0.8,
+    };
+}
+
+function drawTexturePreviews(world: LoadedVirtualWorld): void
+{
+    const pairs: Array<[string, string]> = [
+        ['tex-baseColor', 'pbr_baseColor'],
+        ['tex-normal', 'pbr_normal'],
+        ['tex-orm', 'pbr_orm'],
+        ['tex-emissive', 'pbr_emissive'],
+    ];
+
+    for (const [canvasId, textureId] of pairs)
+    {
+        const tex = world.textures.get(textureId);
+
+        if (!tex) continue;
+        const el = byId<HTMLCanvasElement>(canvasId);
+        const ctx = el.getContext('2d');
+
+        if (!ctx) continue;
+        if (el.width !== tex.width) el.width = tex.width;
+        if (el.height !== tex.height) el.height = tex.height;
+        const image = new ImageData(new Uint8ClampedArray(tex.rgba), tex.width, tex.height);
+
+        ctx.putImageData(image, 0, 0);
+    }
+}
+
+function updateHud(force = false): void
+{
+    const now = performance.now();
+
+    if (!force && now - lastHudAt < 250) return;
+    lastHudAt = now;
+    const lines: string[] = [];
+
+    lines.push('<span class="title">VirtualMeshWorldDemo · VWP1 多资产 PBR 世界包</span>');
+
+    if (worldState)
+    {
+        const s = worldState.stats;
+        const world = worldState.world;
+        const manifest = world.manifest as unknown as {
+            worldId: string; title: string; description: string;
+        };
+
+        lines.push(`<span class="dim">世界</span> ${manifest.worldId} · ${manifest.title}`);
+        lines.push(`<span class="dim">包体</span> ${fmtBytes(s.worldBytes)}（world ${world.assets.length} 资产 / ${world.textures.length} 贴图 / ${world.materials.length} 材质 / ${world.instances.length} 实例）`);
+        lines.push(`<span class="dim">加载</span> fetch ${s.fetchMs.toFixed(1)} ms / parse ${s.parseMs.toFixed(1)} ms / assets ${s.assetsMs.toFixed(1)} ms / textures ${s.texturesMs.toFixed(1)} ms / total ${s.totalMs.toFixed(1)} ms`);
+        lines.push(`<span class="dim">几何</span> 源三角形 ${s.sourceTriangles.toLocaleString()} · 页 ${s.totalPages} · 簇 ${s.totalClusters.toLocaleString()}`);
+        lines.push(`<span class="dim">贴图</span> 存储 ${fmtBytes(s.textureStoredBytes)} → 解码 RGBA8 ${fmtBytes(s.textureRawBytes)}（${(s.textureStoredBytes / Math.max(1, s.textureRawBytes) * 100).toFixed(1)}%，${(s.textureRawBytes / Math.max(1, s.textureStoredBytes)).toFixed(2)}×，解码 ${s.textureDecodeMs.toFixed(2)} ms）`);
+        lines.push('<span class="sec">实例渲染（多 runtime 共享同一 View）</span>');
+        for (const row of instanceRows)
+        {
+            lines.push(`  ${row.name} · ${row.assetId} · 源三角 ${row.triangles.toLocaleString()} · 页 ${row.pages} · 簇 ${row.clusters.toLocaleString()} · 几何 ${fmtBytes(row.geometryBytes)}`);
+        }
+        lines.push('<span class="sec">VTC1 贴图（VWP1 内嵌）</span>');
+        for (const t of world.textures)
+        {
+            const ratio = t.rawBytes > 0 ? (t.length / t.rawBytes * 100).toFixed(1) : '?';
+
+            lines.push(`  ${t.id} · ${t.width}x${t.height} · enc=${t.encoding} sem=${t.semantic} · ${t.length} B / ${t.rawBytes} B = ${ratio}%`);
+        }
+    }
+    else if (fallbackState)
+    {
+        lines.push('<span class="bad">回退模式：世界包不可用，已回退单资产静态加载（Lambert 着色）</span>');
+        lines.push(`  <span class="dim">原因</span> ${fallbackState.reason}`);
+        lines.push(`  <span class="dim">回退资产</span> ${fallbackState.assetUrl}`);
+        lines.push(`  <span class="dim">源三角形</span> ${fallbackState.triangles.toLocaleString()} · 页 ${fallbackState.pages}`);
+    }
+    else
+    {
+        lines.push('<span class="dim">加载中…</span>');
+    }
+
+    lines.push(`<span class="dim">帧</span> rAF ${rafFrames} · 渲染 ${renderedFrames} · 跳过静止帧 ${skippedStaticFrames} · 提交 ${webgpu?.submitCount ?? 0}`);
+    const errCount = consoleErrors.length + pageErrors.length + validationErrors.length;
+
+    lines.push(`<span class="${errCount === 0 ? 'ok' : 'bad'}">诊断</span> console error=${consoleErrors.length} · page error=${pageErrors.length} · validation error=${validationErrors.length}`);
+    byId('hud').innerHTML = lines.join('\n');
+}
+
+function updateDiagnostics(adapterInfo: string, features: string[]): void
+{
+    const errCount = consoleErrors.length + pageErrors.length + validationErrors.length;
+    const lines = [
+        `adapter: ${adapterInfo}`,
+        `features: ${features.length} 项（texture-compression-bc=${features.includes('texture-compression-bc') ? '有' : '无'}，timestamp-query=${features.includes('timestamp-query') ? '有' : '无'}）`,
+        `world: ${worldState ? 'VWP1' : fallbackState ? 'fallback' : 'none'} · runtimes=${runtimeList.length}`,
+        `errors: console=${consoleErrors.length} page=${pageErrors.length} validation=${validationErrors.length}`,
+    ];
+
+    if (errCount > 0)
+    {
+        for (const e of [...validationErrors, ...consoleErrors, ...pageErrors].slice(0, 4)) lines.push(`  ${e}`);
+    }
+    byIdText('diagnostics', lines.join('\n'));
+}
+
+async function main(): Promise<void>
+{
+    if (DISABLE_WEBGPU)
+    {
+        setStatus('回退：无可用 WebGPU（?no-webgpu=1）');
+        showBanner('WebGPU 不可用', '当前页面以 ?no-webgpu=1 模拟无 WebGPU 环境：不创建渲染输出，仅展示回退提示。');
+        hideProgress();
+        byIdText('hud', '回退：无可用 WebGPU（?no-webgpu=1）');
+        byId('controls').style.display = 'none';
+
+        return;
+    }
+    if (typeof navigator === 'undefined' || !navigator.gpu)
+    {
+        setStatus('回退：浏览器不支持 WebGPU');
+        showBanner('WebGPU 不可用', '当前浏览器/环境不支持 navigator.gpu：无法渲染虚拟几何，仅展示提示。');
+        hideProgress();
+        byIdText('hud', '回退：浏览器不支持 WebGPU');
+        byId('controls').style.display = 'none';
+
+        return;
+    }
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+
+    if (!adapter)
+    {
+        setStatus('回退：未获取到 WebGPU 适配器');
+        showBanner('WebGPU 适配器不可用', 'requestAdapter() 返回 null：无法创建设备。');
+        hideProgress();
+        byIdText('hud', '回退：未获取到 WebGPU 适配器');
+        byId('controls').style.display = 'none';
+
+        return;
+    }
+    const features = Array.from(adapter.features ?? []);
+    const adapterInfo = (() =>
+    {
+        const info = (adapter as unknown as { info?: { vendor?: string; architecture?: string; device?: string; description?: string } }).info;
+
+        return info ? `${info.vendor ?? '?'} / ${info.architecture ?? '?'} / ${info.device ?? '?'} / ${info.description ?? ''}` : 'N/A';
+    })();
+    const hasBgraStorage = features.includes('bgra8unorm-storage');
+
+    if (!hasBgraStorage)
+    {
+        setStatus('回退：适配器不支持 bgra8unorm-storage');
+        showBanner('WebGPU 能力不足', '适配器不支持 bgra8unorm-storage（@feng3d/webgpu 画布呈现要求）。');
+        hideProgress();
+        byIdText('hud', '回退：适配器不支持 bgra8unorm-storage');
+        byId('controls').style.display = 'none';
+
+        return;
+    }
+    const requestFeatures: GPUFeatureName[] = ['bgra8unorm-storage'];
+
+    if (features.includes('timestamp-query')) requestFeatures.push('timestamp-query');
+    setStatus('初始化 @feng3d/webgpu（独占 device）…');
+    webgpu = await new WebGPU().init({ powerPreference: 'high-performance' }, {
+        requiredFeatures: requestFeatures,
+        requiredLimits: {
+            maxStorageBufferBindingSize: Math.min(adapter.limits.maxStorageBufferBindingSize, 512 * 1024 * 1024),
+            maxBufferSize: Math.min(adapter.limits.maxBufferSize, 512 * 1024 * 1024),
+        },
+    });
+    device = webgpu.device!;
+    device.addEventListener('uncapturederror', (ev) =>
+    {
+        validationErrors.push((ev as GPUUncapturedErrorEvent).error.message);
+    });
+
+    try
+    {
+        setStatus('加载 VWP1 世界包（manifest/资产/贴图）…');
+        const result = await loadVirtualWorldWithFallback(worldUrl, {
+            fallbackAssetUrl: fallbackAssetUrl || undefined,
+            onProgress: (stage) => setStatus(`加载世界包（${stage}）…`),
+        });
+        const camObj: Object3D = {
+            __type__: 'Object3D',
+            name: 'Main Camera',
+            position: { x: 0, y: 4, z: 16 },
+            components: [{ __type__: 'PerspectiveCamera', fov: 50, near: 0.05, far: 2000, aspect: 1 }],
+        };
+
+        cameraObject = camObj;
+        const lightObject: Object3D = {
+            __type__: 'Object3D',
+            name: 'Sun',
+            rotation: { x: Math.PI / 2.2, y: 0.4, z: 0 },
+            components: [{
+                __type__: 'DirectionalLight',
+                intensity: 2.4,
+                color: { __type__: 'Color3', r: 1, g: 1, b: 1 },
+                shadowType: 0,
+            }],
+        };
+        const root: Object3D = {
+            __type__: 'Object3D',
+            name: 'VirtualMeshWorldDemo',
+            components: [{
+                __type__: 'Scene',
+                background: { __type__: 'Color4', r: VIRTUAL_MESH_BACKGROUND[0], g: VIRTUAL_MESH_BACKGROUND[1], b: VIRTUAL_MESH_BACKGROUND[2], a: 1 },
+                ambientColor: { __type__: 'Color4', r: 0.55, g: 0.60, b: 0.68, a: 0.35 },
+            }],
+            children: [camObj, lightObject],
+        };
+        const view: View = {
+            __type__: 'View',
+            canvas,
+            root,
+            passes: ['VirtualMeshCull', 'main', 'VirtualMeshShade'],
+        };
+
+        if (result.kind === 'world')
+        {
+            const world = result.world;
+
+            worldState = world;
+            drawTexturePreviews(world);
+            const pbrMaterial = buildPbrMaterial(world);
+            const usedAssets = new Set<string>();
+            const worldFetcher = createWorldAssetFetcher(world.world);
+            const instanceRowsLocal: typeof instanceRows = [];
+
+            for (let i = 0; i < world.instances.length; i++)
+            {
+                const inst = world.instances[i];
+                const assetUrl = buildWorldAssetUrl(worldUrl, inst.assetId);
+                let loaded = world.assets.get(inst.assetId)?.loaded;
+
+                if (!loaded) throw new Error(`世界包缺少已加载资产 ${inst.assetId}`);
+
+                if (usedAssets.has(inst.assetId))
+                {
+                    // 同一资产多实例：重新加载一份独立副本，避免变换互相覆盖
+                    loaded = await loadVirtualMeshAsset(assetUrl, undefined, worldFetcher);
+                }
+                usedAssets.add(inst.assetId);
+                const scale = (inst.scale[0] + inst.scale[1] + inst.scale[2]) / 3;
+
+                transformLoadedVirtualMeshAsset(loaded, {
+                    translation: [inst.translation[0], inst.translation[1], inst.translation[2]],
+                    scale,
+                });
+                const scene = createVirtualMeshScene({
+                    assetUrl,
+                    errorThresholdPx: 1.5,
+                    occlusionCulling: false,
+                    visibilityBuffer: false,
+                    frustumCulling: true,
+                    backfaceCulling: true,
+                });
+                const runtime = await createVirtualMeshRuntime({
+                    webgpu,
+                    view,
+                    data: scene,
+                    preloaded: {
+                        parsed: loaded.parsed,
+                        geometry: loaded.geometry,
+                        baseline: loaded.baseline,
+                        stats: loaded.stats,
+                    },
+                    pbrMaterial,
+                    shadeOverlay: runtimeList.length > 0,
+                    buildBaseline: false,
+                    onProgress: (stage) => setStatus(`加载实例 ${inst.name}（${stage}）…`),
+                });
+
+                runtimeList.push(runtime);
+                sceneList.push(scene);
+                const ls = runtime.loadStats;
+                const geometryBytes = loaded.geometry.vertexPos.byteLength + loaded.geometry.vertexNormal.byteLength
+                    + loaded.geometry.indices.byteLength + loaded.geometry.clusterU32.byteLength;
+
+                instanceRowsLocal.push({
+                    name: inst.name,
+                    assetId: inst.assetId,
+                    triangles: ls.sourceTriangles,
+                    pages: ls.totalPages,
+                    clusters: ls.totalClusters,
+                    geometryBytes,
+                });
+            }
+            instanceRows = instanceRowsLocal;
+            setStatus(`就绪（VWP1 世界包：${world.assets.size} 资产 / ${world.textures.size} 贴图 / ${world.instances.length} 实例，PBR 渲染）`);
+        }
+        else
+        {
+            fallbackState = {
+                reason: result.reason,
+                assetUrl: result.assetUrl,
+                triangles: result.loaded.stats.sourceTriangles,
+                pages: result.loaded.stats.totalPages,
+            };
+            const scene = createVirtualMeshScene({
+                assetUrl: result.assetUrl,
+                errorThresholdPx: 1.5,
+                occlusionCulling: false,
+                visibilityBuffer: false,
+            });
+            const runtime = await createVirtualMeshRuntime({
+                webgpu,
+                view,
+                data: scene,
+                preloaded: {
+                    parsed: result.loaded.parsed,
+                    geometry: result.loaded.geometry,
+                    baseline: result.loaded.baseline,
+                    stats: result.loaded.stats,
+                },
+                buildBaseline: false,
+            });
+
+            runtimeList.push(runtime);
+            sceneList.push(scene);
+            setViewPreset('close');
+            showBanner('世界包不可用，已回退单资产静态加载', result.reason);
+            setStatus(`就绪（回退单资产：${result.assetUrl}）`);
+        }
+
+        viewLogic = logic(view);
+        cameraData = camObj.components![0] as unknown as Camera;
+        if (!fallbackState) setViewPreset('default');
+        applyCamera();
+        updateHud(true);
+        updateDiagnostics(adapterInfo, features);
+        hideProgress();
+        ready = true;
+
+        ticker.onframe(() =>
+        {
+            rafFrames++;
+            if (autoRotate)
+            {
+                orbit.theta += 0.008;
+                applyCamera();
+            }
+            if (!webgpu || !viewLogic) return;
+            const before = webgpu.submitCount;
+
+            webgpu.submit(viewLogic.submit);
+            if (webgpu.submitCount > before) renderedFrames++;
+            else skippedStaticFrames++;
+            if (rafFrames % 10 === 0) updateHud();
+            if (webgpu.submitCount !== submitCountAtLastHud)
+            {
+                submitCountAtLastHud = webgpu.submitCount;
+                updateDiagnostics(adapterInfo, features);
+            }
+        });
+
+        ticker.onframe(() => { /* 保持 ticker 回调存在，确保 requestAnimationFrame 循环启动 */ });
+    }
+    catch (err)
+    {
+        const msg = err instanceof Error ? err.message : String(err);
+
+        console.warn('[VirtualMeshWorldDemo] 初始化失败：', err);
+        setStatus(`回退：初始化失败（${msg.slice(0, 80)}）`);
+        showBanner('初始化失败', msg);
+        hideProgress();
+        updateDiagnostics(adapterInfo, features);
+    }
+}
+
+// 交互：指针拖拽旋转 + 滚轮缩放
+canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+canvas.addEventListener('pointerdown', (ev) =>
+{
+    canvas.classList.add('dragging');
+    canvas.setPointerCapture(ev.pointerId);
+    let lastX = ev.clientX;
+    let lastY = ev.clientY;
+
+    const move = (me: PointerEvent): void =>
+    {
+        orbit.theta -= (me.clientX - lastX) * 0.006;
+        orbit.phi = Math.max(0.15, Math.min(Math.PI - 0.15, orbit.phi - (me.clientY - lastY) * 0.006));
+        lastX = me.clientX;
+        lastY = me.clientY;
+        applyCamera();
+    };
+    const up = (): void =>
+    {
+        canvas.classList.remove('dragging');
+        canvas.removeEventListener('pointermove', move);
+        canvas.removeEventListener('pointerup', up);
+    };
+
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+});
+canvas.addEventListener('wheel', (ev) =>
+{
+    ev.preventDefault();
+    orbit.radius = Math.max(2, Math.min(80, orbit.radius * Math.exp(ev.deltaY * 0.0012)));
+    applyCamera();
+}, { passive: false });
+document.querySelectorAll<HTMLButtonElement>('#controls button[data-view]').forEach((btn) =>
+{
+    btn.addEventListener('click', () => setViewPreset(btn.dataset.view ?? 'default'));
+});
+byId<HTMLInputElement>('auto-rotate').addEventListener('change', (ev) =>
+{
+    autoRotate = (ev.target as HTMLInputElement).checked;
+});
+
+const api = {
+    isReady: () => ready,
+    isFallback: () => fallbackState !== null,
+    getSnapshot: () => ({
+        ready,
+        fallback: fallbackState,
+        world: worldState ? {
+            worldId: (worldState.manifest as unknown as { worldId: string }).worldId,
+            title: (worldState.manifest as unknown as { title: string }).title,
+            stats: worldState.stats,
+            assets: worldState.world.assets.map((a) => ({ id: a.id, length: a.length, sliceCount: a.sliceCount, totalPages: a.totalPages, sourceTriangles: a.sourceTriangles })),
+            textures: worldState.world.textures.map((t) => ({ id: t.id, length: t.length, rawBytes: t.rawBytes, encoding: t.encoding, semantic: t.semantic, width: t.width, height: t.height })),
+            materials: worldState.world.materials.map((m) => ({ id: m.id, baseColorTexture: m.baseColorTexture, normalTexture: m.normalTexture, ormTexture: m.ormTexture, emissiveTexture: m.emissiveTexture })),
+            instances: worldState.world.instances,
+        } : null,
+        instances: instanceRows,
+        runtimes: runtimeList.length,
+        renderedFrames,
+        skippedStaticFrames,
+        rafFrames,
+        submitCount: webgpu?.submitCount ?? 0,
+        orbit: { target: [...orbit.target], theta: orbit.theta, phi: orbit.phi, radius: orbit.radius },
+        diagnostics: { consoleErrors: [...consoleErrors], pageErrors: [...pageErrors], validationErrors: [...validationErrors] },
+    }),
+    setView: (name: string) => setViewPreset(name),
+    setAutoRotate: (on: boolean) =>
+    {
+        autoRotate = on;
+        byId<HTMLInputElement>('auto-rotate').checked = on;
+    },
+    setHudVisible,
+    requestRender,
+};
+
+(window as unknown as { __vmWorld: typeof api }).__vmWorld = api;
+
+setHudVisible(hudVisible);
+setViewPreset('default');
+main().catch((err) =>
+{
+    console.warn('[VirtualMeshWorldDemo] 顶层异常：', err);
+    showBanner('初始化异常', String(err));
+    hideProgress();
+});

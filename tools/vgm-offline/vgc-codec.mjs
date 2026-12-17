@@ -14,15 +14,18 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { buildVmt3MetaBuffer } from './vgm-meta.mjs';
+import { encodeVmr3, decodeVmr3 } from './vmr3-codec.mjs';
 
 export const VGC1_MAGIC = 0x31434756; // "VGC1"
 export const VGC1_MAJOR = 1;
-export const VGC1_MINOR = 0;
+/** 解码器支持的最高次版本：1.0 = Phase A；1.1 = 新增元数据 codec 3（VMT3 + VMR3 熵压缩）。 */
+export const VGC1_MINOR = 1;
 export const VGC1_HEADER_BYTES = 256;
 export const VGC1_ALIGNMENT = 64;
 export const VGC1_PAGE_RECORD_VGS1 = 1;
 export const VGC1_META_VMT3 = 1;
 export const VGC1_META_RAW_PREFIX = 2;
+export const VGC1_META_VMT3_RANS = 3;
 
 export const VGM_MAGIC = 0x334d4756; // "VGM3"
 export const VMZ8_MAGIC = 0x385a4d56; // "VMZ8"
@@ -960,10 +963,17 @@ export function encodeVgc1(input, options = {})
     const parseMs = performance.now() - tParse;
 
     // 1. 元数据：优先 VMT3（去掉尾部的根页 rawSlice，根页另存 RootData section）；失败时回退 RAW prefix。
+    //    Phase B（v1.1）：默认再用 VMR3 对 VMT3 payload 做分块静态 rANS4 熵压缩（metadataCodec=3；
+    //    压缩后不小于原文时保留 VMT3 codec=1，输出仍为 v1.0 兼容）。可传 metadataCodec:'vmt3' 强制旧口径。
     onProgress?.('metadata');
     const tMeta = performance.now();
+    const requestedMetaCodec = options.metadataCodec ?? 'auto';
+
+    if (!['auto', 'vmt3', 'vmr3'].includes(requestedMetaCodec)) throw new Error(`非法 metadataCodec 选项：${requestedMetaCodec}`);
     let metadataPayload;
     let metadataCodec;
+    let metadataVmt3Bytes = 0;
+    let metadataMinorVersion = 0;
 
     try
     {
@@ -976,13 +986,36 @@ export function encodeVgc1(input, options = {})
         {
             throw new Error(`VMT3 根页区不一致：${rootTotalBytes} != ${expectedRootBytes}`);
         }
-        metadataPayload = vmt3Full.subarray(0, vmt3Full.length - rootTotalBytes);
-        metadataCodec = VGC1_META_VMT3;
+        const vmt3Payload = vmt3Full.subarray(0, vmt3Full.length - rootTotalBytes);
+
+        metadataVmt3Bytes = vmt3Payload.length;
+        if (requestedMetaCodec === 'vmt3')
+        {
+            metadataPayload = vmt3Payload;
+            metadataCodec = VGC1_META_VMT3;
+        }
+        else
+        {
+            const vmr3 = encodeVmr3(vmt3Payload);
+
+            if (requestedMetaCodec === 'vmr3' || vmr3.buffer.length < vmt3Payload.length)
+            {
+                metadataPayload = vmr3.buffer;
+                metadataCodec = VGC1_META_VMT3_RANS;
+                metadataMinorVersion = 1;
+            }
+            else
+            {
+                metadataPayload = vmt3Payload;
+                metadataCodec = VGC1_META_VMT3;
+            }
+        }
     }
     catch (err)
     {
+        if (requestedMetaCodec === 'vmr3') throw err;
         // VMT3 对极小/仅根页资产（如 cube.vgm 的根组球超出 0.87*maxExt 量化范围）无法表示：
-        // 无损回退为原始 `.vgm` 元数据前缀，运行时解析器同时支持两种 codec。
+        // 无损回退为原始 `.vgm` 元数据前缀，运行时解析器同时支持 codec 1/2/3。
         metadataPayload = vgmPrefix;
         metadataCodec = VGC1_META_RAW_PREFIX;
     }
@@ -1293,7 +1326,7 @@ export function encodeVgc1(input, options = {})
 
     writeU32(h, 0, VGC1_MAGIC);
     h.writeUInt16LE(VGC1_MAJOR, 4);
-    h.writeUInt16LE(VGC1_MINOR, 6);
+    h.writeUInt16LE(metadataMinorVersion, 6);
     writeU32(h, 8, vgsFlags | (vgm.flags & 0x1f00));
     writeU32(h, 12, N);
     writeU32(h, 16, P);
@@ -1409,7 +1442,7 @@ export function encodeVgc1(input, options = {})
 
     const stats = {
         format: 'VGC1',
-        version: `${VGC1_MAJOR}.${VGC1_MINOR}`,
+        version: `${VGC1_MAJOR}.${metadataMinorVersion}`,
         input: {
             bytes: buf.length,
             sha256: sha256Hex(buf),
@@ -1421,13 +1454,15 @@ export function encodeVgc1(input, options = {})
         output: {
             bytes: fileBytes,
             sha256: sha256Hex(out),
+            minorVersion: metadataMinorVersion,
             pagesPerSlice,
             sliceCount,
             nonRootPages: nonRoot,
             rootPages: R,
             numCodebooks: cbs.length,
-            metadataCodec: metadataCodec === VGC1_META_VMT3 ? 'VMT3' : 'RAW_PREFIX',
+            metadataCodec: metadataCodec === VGC1_META_VMT3 ? 'VMT3' : metadataCodec === VGC1_META_VMT3_RANS ? 'VMR3' : 'RAW_PREFIX',
             metadataStoredBytes: metadataPayload.length,
+            metadataVmt3Bytes,
             metadataCrc32: crc32(metadataPayload),
             codebookBlobBytes: codebookBlob.length,
             totalCompressedPageBytes,
@@ -1440,6 +1475,7 @@ export function encodeVgc1(input, options = {})
             pageRecordsVsRawNonRootPages: totalCompressedPageBytes / vgmRawNonRootPageBytes,
             pageRecordsPct: (totalCompressedPageBytes / vgmRawNonRootPageBytes) * 100,
             metadataVsRawPrefix: metadataPayload.length / vgm.pageDataOffset,
+            metadataVsVmt3Pct: metadataVmt3Bytes > 0 ? (metadataPayload.length / metadataVmt3Bytes) * 100 : 0,
             bytesPerSourceTriangle: fileBytes / Math.max(1, vgm.sourceTriangleCount),
         },
         firstPageCompressedBytes: nonRoot > 0 ? physRecords[0].length : 0,
@@ -1480,13 +1516,16 @@ export function verifyVgc1Structure(input)
 
     check(magic === VGC1_MAGIC, `bad magic 0x${magic.toString(16)}`);
     check(dv.getUint16(4, true) === VGC1_MAJOR, `bad major version ${dv.getUint16(4, true)}`);
+    const minorVersion = dv.getUint16(6, true);
+
+    check(minorVersion <= VGC1_MINOR, `bad minor version ${minorVersion}`);
     const storedHeaderCrc = readU32(dv, 248);
     const calcHeaderCrc = crc32(buf, 0, 248);
 
-    check(storedHeaderCrc === calcHeaderCrc, `header crc mismatch stored=0x${storedHeaderCrc.toString(16)} calc=0x${calcHeaderCrc.toString(16)}`);
+    if (!check(storedHeaderCrc === calcHeaderCrc, `header crc mismatch stored=0x${storedHeaderCrc.toString(16)} calc=0x${calcHeaderCrc.toString(16)}`)) return { ok: false, errors };
     const fileBytes = readU64(dv, 64);
 
-    check(fileBytes === buf.length, `fileBytes ${fileBytes} != actual ${buf.length}`);
+    if (!check(fileBytes === buf.length, `fileBytes ${fileBytes} != actual ${buf.length}`)) return { ok: false, errors };
     const N = readU32(dv, 12);
     const P = readU32(dv, 16);
     const R = readU32(dv, 20);
@@ -1513,6 +1552,11 @@ export function verifyVgc1Structure(input)
     check(headerBytes === VGC1_HEADER_BYTES, `headerBytes=${headerBytes}`);
     check(alignment === VGC1_ALIGNMENT, `alignment=${alignment}`);
     check(R <= P && P > 0, `rootPages ${R} / totalPages ${P}`);
+    // 计数与文件大小上限（防损坏头/伪造计数导致巨量循环或越界；正常资产页/簇远小于此）
+    check(P <= Math.floor(buf.length / PAGE_ENTRY_BYTES) && P <= 0x1000000, `totalPages ${P} out of range`);
+    check(N <= buf.length && R <= P, `totalClusters/rootPages out of range (N=${N}, R=${R})`);
+    check(sliceCount <= Math.floor(buf.length / SLICE_ENTRY_BYTES) && pagesPerSlice >= 1 && pagesPerSlice <= 0xffff, `sliceCount/pagesPerSlice out of range`);
+    if (errors.length > 0) return { ok: false, errors };
     check([codebookOffset, metadataOffset, pageDirOffset, sliceDirOffset, physOrderOffset, rootDataOffset].every((o) => o % VGC1_ALIGNMENT === 0), 'section offset not 64B aligned');
     check(codebookOffset + codebookBlobBytes <= buf.length, 'codebook section out of range');
     check(metadataOffset + metadataStoredBytes <= buf.length, 'metadata section out of range');
@@ -1523,7 +1567,9 @@ export function verifyVgc1Structure(input)
     check(physOrderBytes === nonRoot * 4, `physOrderBytes ${physOrderBytes} != ${nonRoot * 4}`);
     check(sliceCount === (nonRoot === 0 ? 0 : Math.ceil(nonRoot / pagesPerSlice)), `sliceCount ${sliceCount} inconsistent`);
     check(numCodebooks === 0 ? codebookBlobBytes === 0 : codebookBlobBytes > 0, 'codebook count/blob mismatch');
-    check(metadataCodec === VGC1_META_VMT3 || metadataCodec === VGC1_META_RAW_PREFIX, `metadataCodec ${metadataCodec}`);
+    check(metadataCodec === VGC1_META_VMT3 || metadataCodec === VGC1_META_RAW_PREFIX || metadataCodec === VGC1_META_VMT3_RANS, `metadataCodec ${metadataCodec}`);
+    check(metadataCodec !== VGC1_META_VMT3_RANS || minorVersion >= 1, `metadataCodec 3 requires minor >= 1 (got ${minorVersion})`);
+    if (errors.length > 0) return { ok: false, errors };
 
     const secCrc = (label, off, len, stored) =>
     {
@@ -1538,6 +1584,7 @@ export function verifyVgc1Structure(input)
     secCrc('pageDir', pageDirOffset, P * PAGE_ENTRY_BYTES, readU32(dv, 144));
     secCrc('rootData', rootDataOffset, rootDataBytes, readU32(dv, 148));
     secCrc('physOrder', physOrderOffset, physOrderBytes, readU32(dv, 220));
+    if (errors.length > 0) return { ok: false, errors };
 
     // physOrder 唯一性
     const seenPid = new Set();
@@ -1576,7 +1623,8 @@ export function verifyVgc1Structure(input)
         {
             check(byteOffset === rootDataOffset + rootCursor, `root page ${p} offset inconsistent`);
             rootCursor += compressedBytes;
-            check(compressedBytes >= 92 && readU32(dv, byteOffset) === VMZ8_MAGIC, `root page ${p} VMZ8 magic missing`);
+            check(byteOffset + compressedBytes <= buf.length, `root page ${p} out of range`);
+            check(compressedBytes >= 92 && byteOffset + 4 <= buf.length && readU32(dv, byteOffset) === VMZ8_MAGIC, `root page ${p} VMZ8 magic missing`);
         }
         else
         {
@@ -1589,6 +1637,7 @@ export function verifyVgc1Structure(input)
     check(rootCursor === rootDataBytes, `root pages sum ${rootCursor} != rootDataBytes ${rootDataBytes}`);
     check(compressedSum === readU64(dv, 192), `compressed page sum ${compressedSum} != header ${readU64(dv, 192)}`);
     check(decodedSum === readU64(dv, 200), `decoded page sum ${decodedSum} != header ${readU64(dv, 200)}`);
+    if (errors.length > 0) return { ok: false, errors };
 
     // sliceDir + slice headers + payload 覆盖
     const covered = new Array(nonRoot).fill(false);
@@ -1604,6 +1653,7 @@ export function verifyVgc1Structure(input)
 
         check(byteOffset % VGC1_ALIGNMENT === 0, `slice ${s} offset not aligned`);
         check(byteOffset + byteLength <= buf.length, `slice ${s} out of range`);
+        if (byteOffset + byteLength > buf.length || byteLength < SLICE_HEADER_BYTES) continue;
         check(crc32(buf, byteOffset, byteOffset + byteLength) === crc, `slice ${s} crc mismatch`);
         check(readU32(dv, byteOffset) === VSL1_MAGIC, `slice ${s} VSL1 magic missing`);
         check(readU32(dv, byteOffset + 8) === s, `slice ${s} header index mismatch`);
@@ -1644,6 +1694,24 @@ export function verifyVgc1Structure(input)
     else if (metadataCodec === VGC1_META_RAW_PREFIX)
     {
         check(metadataStoredBytes >= VGM_HEADER_BYTES && readU32(dv, metadataOffset) === VGM_MAGIC, 'RAW prefix VGM3 magic missing');
+    }
+    else if (metadataCodec === VGC1_META_VMT3_RANS)
+    {
+        try
+        {
+            const stored = buf.subarray(metadataOffset, metadataOffset + metadataStoredBytes);
+            const { raw } = decodeVmr3(stored);
+
+            check(raw.length >= VMT3_HEADER_BYTES && raw.readUInt32LE(0) === VMT3_MAGIC, 'VMR3 解开后 VMT3 magic missing');
+            if (raw.length >= VMT3_HEADER_BYTES)
+            {
+                check(raw.readUInt32LE(4) === rootDataBytes, `VMR3 解开后 VMT3 rootTotalBytes ${raw.readUInt32LE(4)} != rootDataBytes ${rootDataBytes}`);
+            }
+        }
+        catch (err)
+        {
+            check(false, `VMR3 decode failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
     }
 
     if (errors.length === 0) return { ok: true, errors: [], summary: { bytes: buf.length, totalPages: P, rootPages: R, nonRootPages: nonRoot, sliceCount, pagesPerSlice, numCodebooks, metadataCodec } };

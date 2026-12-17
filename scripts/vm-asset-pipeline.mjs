@@ -64,8 +64,12 @@ const SMALL_VGC = join(assetDir, `${SMALL_NAME}.vgc`);
 const CITADEL_VGM = join(ROOT, 'packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm');
 const CITADEL_VGC = join(assetDir, 'citadel_128.vgc');
 const EXPECTED_CITADEL_VGM_SHA256 = '7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646';
-const EXPECTED_CITADEL_VGC_BYTES = 1265377;
-const EXPECTED_CITADEL_VGC_SHA256 = '1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b';
+// #1060 Phase B（VGC1 v1.1，默认 metadataCodec=auto → VMR3 元数据熵压缩）citadel_128 期望产物；
+// Phase A v1.0（metadataCodec=vmt3）另保留兼容性回归校验（--metadata-codec vmt3）。
+const EXPECTED_CITADEL_VGC_BYTES = 1254817;
+const EXPECTED_CITADEL_VGC_SHA256 = '9dcca53a7cc0737feaca54aca6ba29d3321f79faa17faccf371211919f0f2750';
+const EXPECTED_CITADEL_VGC_V10_BYTES = 1265377;
+const EXPECTED_CITADEL_VGC_V10_SHA256 = '1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b';
 
 const logLines = [];
 const commands = [];
@@ -234,6 +238,21 @@ if (!skipCitadel)
         const citadelVgcSha = sha256File(CITADEL_VGC);
         check('citadel128.vgc.bytes', citadelVgcBytes === EXPECTED_CITADEL_VGC_BYTES, `bytes=${citadelVgcBytes} expected=${EXPECTED_CITADEL_VGC_BYTES}`);
         check('citadel128.vgc.sha256', citadelVgcSha === EXPECTED_CITADEL_VGC_SHA256, `sha256=${citadelVgcSha}`);
+
+        // #1060 Phase B 兼容性：--metadata-codec vmt3 仍输出 Phase A v1.0 逐字节一致产物
+        const citadelV10 = join(assetDir, 'citadel_128_v10.vgc');
+        const citadelV10Manifest = join(assetDir, 'citadel_128_v10.vgc.manifest.json');
+
+        run(process.execPath, [
+            join(ROOT, 'tools/vgm-offline/pack-vgc1.mjs'),
+            '--vgm', CITADEL_VGM, '--out', citadelV10, '--id', 'citadel_128',
+            '--pages-per-slice', '4', '--metadata-codec', 'vmt3', '--manifest', citadelV10Manifest,
+        ], 'pack-vgc1-citadel128-v10');
+        const citadelV10Bytes = statSync(citadelV10).size;
+        const citadelV10Sha = sha256File(citadelV10);
+
+        check('citadel128.v10.bytes', citadelV10Bytes === EXPECTED_CITADEL_VGC_V10_BYTES, `bytes=${citadelV10Bytes} expected=${EXPECTED_CITADEL_VGC_V10_BYTES}`);
+        check('citadel128.v10.sha256', citadelV10Sha === EXPECTED_CITADEL_VGC_V10_SHA256, `sha256=${citadelV10Sha}`);
 
         const citadelVerifyMs0 = performance.now();
         const citadelVerify = run(process.execPath, [

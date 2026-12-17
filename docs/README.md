@@ -111,7 +111,8 @@
 | [BENCHMARK_BASELINE.md](./BENCHMARK_BASELINE.md) | 决策者 | 性能基线 |
 | [virtual-mesh-prototype.md](./virtual-mesh-prototype.md) | 决策者/执行者 | 虚拟几何原型：VM 复用清单、架构映射、M1 里程碑与验收、许可与合规（§5，#1057 已落地） |
 | [virtual-mesh-offline-pipeline.md](./virtual-mesh-offline-pipeline.md) | 执行者 | 虚拟几何离线资产管线（#1053）：vgm-builder 编译与 10M+ 构建、VGS1/VMS1/WMT1/WTX1 最小打包、解析校验、VM 同口径对照与许可合规 |
-| [virtual-mesh-codec.md](./virtual-mesh-codec.md) | 执行者/审核者 | 虚拟几何 VGC1 压缩分片容器与编解码契约（#1060 Phase A）：格式规范/对齐/校验/版本/错误处理、VGS1+rANS 页记录与 VMT3/RAW 元数据、与 #1059 的 Range/页缓存分片契约、离线编码器/运行时解码 API、压缩率与解码耗时量化、AC 闭合与 M2 后续拆分 |
+| [virtual-mesh-codec.md](./virtual-mesh-codec.md) | 执行者/审核者 | 虚拟几何 VGC1 压缩分片容器与编解码契约（#1060 Phase A + Phase B v1.1 VMR3 元数据熵压缩）：格式规范/对齐/校验/版本/错误处理、VGS1+rANS 页记录与 VMT3/RAW/VMR3 元数据、与 #1059 的 Range/页缓存分片契约、离线编码器/运行时解码 API、压缩率与解码耗时量化、AC 闭合与 M2 后续拆分 |
+| [virtual-mesh-world.md](./virtual-mesh-world.md) | 执行者/审核者 | 虚拟几何 PBR 贴图压缩与多资产世界包（#1060 Phase B）：VTC1 贴图容器（BC1/BC5/BC4x3/RAW + CPU 解码/BC1 直传）、VWP1 世界包（内嵌 VGC1 + VTC1 + 材质/实例/manifest + Range/静态回退）、`VirtualMeshWorldDemo` 示例页与 headless 验收、VMR3 元数据收益、量化基准、VM WTX1/WMT1 对照与 AC 闭合（Phase B 部分） |
 | [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) | 执行者/审核者 | 虚拟几何流式加载与页缓存（#1059 Phase A）：HTTP Range 206 分片引导/切片与服务端要求、Worker 解码池、GPU 页池/LRU 淘汰/feedback ring 反馈、页级 DAG 驻留、静态回退、可重复 demo/28 项验收与量化数据、AC 闭合、VM 参考对照与 Phase B 映射 |
 | [virtual-mesh-webgpu-spike.md](./virtual-mesh-webgpu-spike.md) | 理解者/执行者 | #1054 @feng3d/webgpu 能力适配 spike：动态 storage ≤8 / indirect draw / indirect compute / 生命周期 / 单 submit / timestamp 结论与 #1055 约束 |
 | [virtual-mesh-compliance.md](./virtual-mesh-compliance.md) | 决策者/执行者/审核者 | #1057 许可与合规说明：Apache-2.0 义务履行、逐文件归属与许可映射、商标/本地路径/资产检查、审计缺口修复与复检步骤 |

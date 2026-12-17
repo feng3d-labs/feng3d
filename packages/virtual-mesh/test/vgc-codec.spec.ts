@@ -37,9 +37,9 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer
     return copy.buffer;
 }
 
-function encode(bytes: Buffer, pagesPerSlice = 4, verify = false): { buffer: Buffer; stats: any }
+function encode(bytes: Buffer, pagesPerSlice = 4, verify = false, metadataCodec?: 'auto' | 'vmt3' | 'vmr3'): { buffer: Buffer; stats: any }
 {
-    return encodeVgc1(bytes, { pagesPerSlice, verify });
+    return encodeVgc1(bytes, { pagesPerSlice, verify, ...(metadataCodec ? { metadataCodec } : {}) });
 }
 
 /** 改写头字段后同步刷新 header CRC（测试特定判据）。 */
@@ -172,14 +172,17 @@ describe('@feng3d/virtual-mesh VGC1 编解码（#1060 Phase A）', () =>
         });
     });
 
-    describe('citadel_128.vgm（199 非根页 + 1 根页，VMT3 元数据 codec，4 页/slice）', () =>
+    describe('citadel_128.vgm（199 非根页 + 1 根页，VMT3 + VMR3 元数据 codec，4 页/slice）', () =>
     {
         it('容器结构/分项统计/确定性/离线全页 bit-exact 回环', () =>
         {
             const e1 = getCitadelEncoded();
             const e2 = encode(citadelBytes, 4, true);
 
-            expect(e1.stats.output.metadataCodec).toBe('VMT3');
+            expect(e1.stats.output.metadataCodec).toBe('VMR3');
+            expect(e1.stats.version).toBe('1.1');
+            expect(e1.stats.output.minorVersion).toBe(1);
+            expect(e1.stats.output.metadataStoredBytes).toBeLessThan(e1.stats.output.metadataVmt3Bytes);
             expect(e1.stats.output.nonRootPages).toBe(199);
             expect(e1.stats.output.sliceCount).toBe(50);
             expect(e1.stats.verify.bitExact).toBe(true);
@@ -193,9 +196,115 @@ describe('@feng3d/virtual-mesh VGC1 编解码（#1060 Phase A）', () =>
             expect(verifyVgc1Structure(e1.buffer).ok).toBe(true);
             const vgc = parseVgc(toArrayBuffer(e1.buffer));
 
+            expect(vgc.header.metadataCodec).toBe(3);
+            expect(vgc.header.minorVersion).toBe(1);
             expect(vgc.header.totalPages).toBe(citadelVgmParsed.header.totalPages);
             expect(vgc.header.fileBytes).toBe(e1.buffer.length);
             expectHeaderSemanticsEqual(citadelVgmParsed.header, vgc.parsed.header);
+        });
+
+        it('Phase B 兼容：metadataCodec=vmt3 仍输出 Phase A v1.0 逐字节一致（sha256 1841d6c9…）', () =>
+        {
+            const legacy = encode(citadelBytes, 4, false, 'vmt3');
+
+            expect(legacy.stats.version).toBe('1.0');
+            expect(legacy.stats.output.metadataCodec).toBe('VMT3');
+            expect(legacy.stats.output.minorVersion).toBe(0);
+            expect(legacy.stats.output.sha256).toBe('1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b');
+            expect(verifyVgc1Structure(legacy.buffer).ok).toBe(true);
+            const vgc = parseVgc(toArrayBuffer(legacy.buffer));
+
+            expect(vgc.header.metadataCodec).toBe(1);
+            expect(vgc.header.minorVersion).toBe(0);
+            // 旧解码器（v1.0）会拒绝 minor=1；新解码器同时接受 1.0/1.1
+            expect(vgc.parsed.clusters.count).toBe(citadelVgmParsed.clusters.count);
+        });
+
+        it('VMR3 与 VMT3 解码结果 bit-exact 等价（元数据表/页/组/簇全部一致）', () =>
+        {
+            const vmr3 = parseVgc(toArrayBuffer(getCitadelEncoded().buffer));
+            const vmt3 = parseVgc(toArrayBuffer(encode(citadelBytes, 4, false, 'vmt3').buffer));
+
+            for (const key of ['cullSphere', 'ownSphere', 'parentSphere', 'ownError', 'parentError', 'conePacked', 'pageId', 'childPageId', 'childGroupId', 'clusterDataOff', 'vertCount', 'triCount', 'lod', 'groupId'] as const)
+            {
+                expectArraysEqual(vmr3.parsed.clusters[key] as ArrayLike<number>, vmt3.parsed.clusters[key] as ArrayLike<number>);
+            }
+            expect(vmr3.parsed.groups).toEqual(vmt3.parsed.groups);
+            expect(vmr3.parsed.pages.length).toBe(vmt3.parsed.pages.length);
+            for (let p = 0; p < vmt3.parsed.pages.length; p++)
+            {
+                const a = vmt3.parsed.pages[p];
+                const b = vmr3.parsed.pages[p];
+
+                expect(b.decodedByteSize).toBe(a.decodedByteSize);
+                expect(b.clusterStart).toBe(a.clusterStart);
+                expect(b.clusterCount).toBe(a.clusterCount);
+                expect(b.lodLevel).toBe(a.lodLevel);
+                expect(b.pageFlags).toBe(a.pageFlags);
+                expect(b.hasUvs).toBe(a.hasUvs);
+                expect(b.isPos15).toBe(a.isPos15);
+            }
+            expectHeaderSemanticsEqual(vmt3.parsed.header, vmr3.parsed.header);
+        });
+
+        it('VMR3 元数据损坏/截断/版本不一致/尾随字节均抛 VGC1/VMR3 错误', () =>
+        {
+            const base = getCitadelEncoded().buffer;
+            const vgcBase = parseVgc(toArrayBuffer(base));
+            const h = vgcBase.header;
+
+            // 1) 存储段单字节翻转（不更新段 CRC）→ 段 CRC 拒绝
+            {
+                const b = Buffer.from(base);
+
+                b[h.metadataOffset + 20] ^= 0x55;
+                expect(() => parseVgc(toArrayBuffer(b))).toThrow(/CRC/);
+            }
+            // 2) 同时更新段 CRC 与头 CRC → VMR3 头/块解码拒绝（不崩溃）
+            {
+                const b = Buffer.from(base);
+                const bad = Buffer.from(base.subarray(h.metadataOffset, h.metadataOffset + h.metadataStoredBytes));
+
+                bad[10] ^= 0x01; // rawCrc32/rawBytes 区域附近（头 CRC 也会失败）
+                b.set(bad, h.metadataOffset);
+                b.writeUInt32LE(crc32(b, h.metadataOffset, h.metadataOffset + h.metadataStoredBytes), 132);
+                fixHeaderCrc(b);
+                expect(() => parseVgc(toArrayBuffer(b))).toThrow(/VGC1 VMR3/);
+            }
+            // 3) 仅翻转压缩载荷中段并重算 wrapper? 段 CRC 一致但 VMR3 块/CRC 拒绝
+            {
+                const b = Buffer.from(base);
+                const mid = h.metadataOffset + Math.floor(h.metadataStoredBytes / 2);
+
+                b[mid] ^= 0x10;
+                b.writeUInt32LE(crc32(b, h.metadataOffset, h.metadataOffset + h.metadataStoredBytes), 132);
+                fixHeaderCrc(b);
+                expect(() => parseVgc(toArrayBuffer(b))).toThrow(/VGC1 VMR3/);
+            }
+            // 4) codec=3 但 minor=0 → 版本一致性拒绝
+            {
+                const b = Buffer.from(base);
+
+                b.writeUInt16LE(0, 6);
+                fixHeaderCrc(b);
+                expect(() => parseVgc(toArrayBuffer(b))).toThrow(/minorVersion/);
+            }
+            // 5) minor=2 → 不支持版本拒绝
+            {
+                const b = Buffer.from(base);
+
+                b.writeUInt16LE(2, 6);
+                fixHeaderCrc(b);
+                expect(() => parseVgc(toArrayBuffer(b))).toThrow(/次版本/);
+            }
+            // 6) 元数据段声称更长（越界）→ 拒绝
+            {
+                const b = Buffer.from(base);
+
+                b.writeUInt32LE(h.metadataStoredBytes + 64, 80);
+                fixHeaderCrc(b);
+                expect(() => parseVgc(toArrayBuffer(b))).toThrow(/VGC1/);
+            }
         });
 
         it('还原的表语义：页/组/簇精确字段一致，簇包围球与误差按量化容差等价', () =>
@@ -454,7 +563,7 @@ describe('@feng3d/virtual-mesh VGC1 编解码（#1060 Phase A）', () =>
             {
                 const b = Buffer.from(base);
 
-                b.writeUInt16LE(1, 6);
+                b.writeUInt16LE(2, 6);
                 fixHeaderCrc(b);
                 expect(() => parseVgc(toArrayBuffer(b))).toThrow(/次版本/);
             }
