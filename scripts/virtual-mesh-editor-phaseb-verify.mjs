@@ -502,7 +502,8 @@ try
     {
         const s = window.__vmEditor.getViewportSnapshot();
 
-        return Boolean(s && s.entries?.length === 2 && s.entries.every((e) => e.status === 'active'));
+        // 共享资产缓存命中时第二组件加载极快：需等到两个条目都至少提交过一帧（pass 收集完成）再断言 pass 数
+        return Boolean(s && s.entries?.length === 2 && s.entries.every((e) => e.status === 'active' && e.renderedFrames > 0));
     }, 120000);
 
     check('主视口同时渲染两个虚拟几何组件（多组件实例）', active2, JSON.stringify((await getViewportSnapshot(page))?.entries?.map((e) => ({ name: e.entityName, status: e.status }))));
