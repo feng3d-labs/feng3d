@@ -96,8 +96,8 @@ describe('#1061 Phase C 共享阴影源（quality/shared-shadow）', () =>
         expect(normalizeShadowMapSize(512)).toEqual([512, 512]);
         expect(normalizeShadowMapSize([2048, 1024])).toEqual([2048, 1024]);
         expect(normalizeShadowMapSize({ x: 256, y: 128 })).toEqual([256, 128]);
-        expect(normalizeShadowMapSize(undefined)).toEqual([1024, 1024]);
-        expect(normalizeShadowMapSize({ x: 0, y: -1 })).toEqual([1024, 1024]);
+        expect(normalizeShadowMapSize(undefined)).toEqual([2048, 2048]);
+        expect(normalizeShadowMapSize({ x: 0, y: -1 })).toEqual([2048, 2048]);
         expect(normalizeShadowMapSize(12.9)).toEqual([12, 12]);
     });
 
@@ -565,14 +565,22 @@ describe('#1061 Phase C 着色器生成（FXAA / SSAO / cubemap IBL / 共享阴�
     {
         const frag = shaders.post.fragment;
 
-        expect(frag).toContain('texture_depth_2d');
-        expect(frag).toContain('depthTexture_texture');
-        expect(frag).toContain('textureLoad');
+        expect(frag).toContain('aoTexture_texture');
         expect(frag).toContain('postLumaRange');
         expect(frag).toContain('postFxaaRgb');
-        expect(frag).toContain('postAODepthS11');
+        expect(frag).toContain('postAoSample');
         expect(frag).toContain('vmPostUniforms.params3.x');
         expect(frag).toContain('pow(clamp(postColor');
+        // 核心冲刺 A：GTAO 两 pass（AO 读 depth32float textureLoad + 双边去噪读 AO 纹理）
+        const gtao = shaders.gtao;
+
+        expect(gtao.aoFragment).toContain('texture_depth_2d');
+        expect(gtao.aoFragment).toContain('depthTexture_texture');
+        expect(gtao.aoFragment).toContain('textureLoad');
+        expect(gtao.aoFragment).toContain('gtaoOccSum');
+        expect(gtao.aoFragment).toContain('gtaoN');
+        expect(gtao.blurFragment).toContain('aoSrc_texture');
+        expect(gtao.blurFragment).toContain('gtaoBAccAo');
     });
 
     it('簇/逐三角形间接分发参数 shader：GPU 写 [ceil(count/64),1,1,0]', () =>
@@ -683,8 +691,8 @@ describe('#1061 Phase C 边界分支补充（阈值校验/共享源/环境/SSAO/
         expect(normalizeShadowMapSize([512])).toEqual([512, 512]);
         expect(normalizeShadowMapSize({ x: 256 } as never)).toEqual([256, 256]);
         expect(normalizeShadowMapSize({ y: 128 } as never)).toEqual([128, 128]);
-        expect(normalizeShadowMapSize({} as never)).toEqual([1024, 1024]);
-        expect(normalizeShadowMapSize([Number.NaN, Number.NaN])).toEqual([1024, 1024]);
+        expect(normalizeShadowMapSize({} as never)).toEqual([2048, 2048]);
+        expect(normalizeShadowMapSize([Number.NaN, Number.NaN])).toEqual([2048, 2048]);
         // 缺省 fallbackStrength / 显式 strength / 非有限偏置走默认
         const res = resolveSharedShadowSource({ texture: fakeTexture, viewProj: identity16, mapSize: 1024, strength: Number.NaN });
 
@@ -703,7 +711,7 @@ describe('#1061 Phase C 边界分支补充（阈值校验/共享源/环境/SSAO/
         });
         const s3 = createSharedShadowSourceFromLight({ shadowDepthTexture: fakeTexture, shadowMapSize: { x: 512, y: 256 } }, { viewProj: identity16 });
 
-        expect(s1!.mapSize).toEqual([1024, 1024]);
+        expect(s1!.mapSize).toEqual([2048, 2048]);
         expect(s1!.writeIntoSharedMap).toBeUndefined();
         expect(s2).toMatchObject({ strength: 0.7, depthBias: 0.002, normalBiasWorld: 0.05, writeIntoSharedMap: false });
         expect(s3!.mapSize).toEqual([512, 256]);

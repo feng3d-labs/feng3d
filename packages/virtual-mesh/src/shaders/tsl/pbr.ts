@@ -7,7 +7,7 @@
  * - 贴图通道：VTC1 baseColor（sRGB 硬件解码）/ normal（切线空间 XY+重建 Z，triplanar 白化混合）/
  *   orm（R=AO, G=roughness, B=metallic）/ emissive；linear + mipmap + 各向异性 4 采样器；
  * - 金属度-粗糙度 BRDF：GGX NDF + Smith-Schlick G + Schlick Fresnel（能量守恒近似）；
- * - 阴影：方向光 1024² depth32float 阴影贴图 + sampler_comparison 3×3 PCF，
+ * - 阴影：方向光 2048²（可回退 1024²）depth32float 阴影贴图 + sampler_comparison 3×3 PCF，
  *   偏置按纹素世界尺寸归一化（`quality/shadow.ts`，修复 VM #9 世界绝对偏移尺度风险）；
  * - 环境光/最小 IBL：天空/地面半球环境漫反射 + 反射方向环境高光近似（Fresnel 粗糙度）；
  * - 输出：`postProcess` 开启时输出线性 HDR 到 rgba16float 目标（由后处理全屏 pass 做 ACES + sRGB）；
@@ -55,8 +55,8 @@ import { vmRenderUniformsStruct, type VmRenderShaderSet } from './material';
 import { vmShadowUniformsStruct } from './shadow';
 import { acesToneMapVec3, srgbEncodeVec3 } from './tonemap';
 
-/** 阴影贴图尺寸（与 `quality/shadow.ts` `VM_SHADOW_MAP_SIZE` 一致） */
-export const VM_PBR_SHADOW_MAP_SIZE = 1024;
+/** 阴影贴图尺寸（与 `quality/shadow.ts` `VM_SHADOW_MAP_SIZE` 一致：默认 2048²，可回退 1024²） */
+export const VM_PBR_SHADOW_MAP_SIZE = 2048;
 
 /** PBR 材质 uniform 结构体（160 B）：材质参数 + 光照/环境色 + 输出/阴影开关 + Phase C 材质变换/IBL。 */
 export function vmPbrMaterialUniformsStruct(): StructType<StructMembers>

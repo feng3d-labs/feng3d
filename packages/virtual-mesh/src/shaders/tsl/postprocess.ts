@@ -1,21 +1,20 @@
 /**
- * 虚拟几何 HDR 后处理链（TSL；M2 #1061 Phase B 最小统一 + Phase C 抗锯齿/屏幕空间 AO）。
+ * 虚拟几何 HDR 后处理链（TSL；M2 #1061 Phase B 最小统一 + Phase C 抗锯齿 + 核心冲刺 A GTAO）。
  *
  * 流程：PBR 着色写 `rgba16float` HDR 场景目标 → 本全屏 pass 读取 HDR →
- * 可选 FXAA（luma 边缘检测 + 方向搜索，采样 HDR 纹理）→ 可选深度屏幕空间 AO（读 depth32float 深度，
- * 12 方向邻域比较视空间深度）→ 曝光 + 色调映射（0=线性 / 1=Reinhard / 2=ACES）+ gamma 2.2 编码 →
- * 以 `src-alpha / one-minus-src-alpha` 混合写回画布：
+ * 可选 FXAA（luma 边缘检测 + 方向搜索，采样 HDR 纹理）→ 可选 GTAO（采样前置 GTAO + 双边去噪 pass 输出的
+ * 半分辨率 AO 纹理，按 `params3.x` 开关；AO 计算/去噪见 `shaders/tsl/gtao.ts`）→ 曝光 + 色调映射
+ * （0=线性 / 1=Reinhard / 2=ACES）+ gamma 2.2 编码 → 以 `src-alpha / one-minus-src-alpha` 混合写回画布：
  * - 保留主 pass 背景/天空盒：画布 `loadOp:'load'`，几何（alpha=1）覆盖，透明区域保留主 pass 已绘制背景/天空盒；
  * - 不保留背景：画布 `loadOp:'clear'`（`VIRTUAL_MESH_BACKGROUND`），透明区域保留背景色。
  *
- * 绑定（group 0）：0 vmPostUniforms / 2-3 hdrTexture（sampler2D）/ 4 depthTexture（depthSampler，textureLoad 裸深度）。
- * MSAA 4× 时 AO 自动关闭（深度附件为多重采样纹理，不参与后处理采样）。
+ * 绑定（group 0）：0 vmPostUniforms / 2-3 hdrTexture（sampler2D）/ 5-6 aoTexture（sampler2D，线性采样模糊后 AO）。
+ * MSAA 4× 或 overlay 共享深度时 AO 自动关闭（AO pass 读自有 depth32float）。
  */
 import {
     abs,
     builtin,
     clamp,
-    depthSampler,
     dot,
     float,
     fragment,
@@ -88,7 +87,7 @@ export function buildVmPostShaders(): VmPostShaderSet
     const PostUniforms = vmPostUniformsStruct();
     const u = PostUniforms(uniform('vmPostUniforms', 0, 0)) as any;
     const hdrTex = sampler2D(uniform('hdrTexture', 0, 2));
-    const depthTex = depthSampler(uniform('depthTexture', 0, 4));
+    const aoTex = sampler2D(uniform('aoTexture', 0, 5));
     const uv = vec2(varying('vmPostUv', 0));
     const lumaW = vec3(float(0.299), float(0.587), float(0.114));
 
@@ -195,73 +194,13 @@ export function buildVmPostShaders(): VmPostShaderSet
             hdrColor.assign(vec4(fxaaRgb, hdrColor.w) as any);
         });
 
-        // ---- 深度屏幕空间 AO / 接触遮蔽（Phase C；MSAA 4× 或 overlay 场景禁用） ----
+        // ---- GTAO（Phase C 深度 SSAO 升级：前置 GTAO pass + 双边去噪 pass 已写入半分辨率 AO 纹理） ----
+        // WGSL 要求 textureSample 处于均匀控制流：无条件采样 AO 纹理，if 内仅做加权（关闭时 AO 纹理写 1，不改变画面）
+        const aoSample = let_('postAoSample', texture(aoTex, uv) as any) as any;
         if_(u.params3.x.greaterThan(float(0.5)), () =>
         {
-            const near = let_('postAONear', u.params4.x as any) as any;
-            const far = let_('postAOFar', u.params4.y as any) as any;
-            const projScale = let_('postAOProj', u.params4.z as any) as any;
-            const aoRadius = let_('postAORadius', u.params3.z as any) as any;
-            const aoBias = let_('postAOBias', u.params3.w as any) as any;
-            const aoIntensity = let_('postAOIntensity', u.params3.y as any) as any;
-            const depthRaw = texture(depthTex, uv) as any;
-            const depthC = let_('postAODepth', depthRaw.r as any) as any;
-            const farMinusNear = let_('postAOFarMinusNear', far.subtract(near) as any) as any;
-            const denomC = let_(
-                'postAODenomC',
-                max(far.subtract(depthC.multiply(farMinusNear)) as any, float(1e-6)) as any,
-            ) as any;
-            const viewZC = let_('postAOViewZC', near.multiply(far).divide(denomC) as any) as any;
-            const radiusPx = let_(
-                'postAORadiusPx',
-                clamp(aoRadius.multiply(projScale).divide(max(viewZC, float(1e-4))) as any, float(1.0), float(48.0)) as any,
-            ) as any;
-            const occlusion = var_('postAOOcclusion', float(0.0)) as any;
-            const sampleCount = 12;
-
-            for (let i = 0; i < sampleCount; i++)
-            {
-                // 黄金角螺旋 12 方向（固定常量，无噪声纹理/抖动）
-                const angle = i * 2.399963229728653;
-                const radiusT = Math.sqrt((i + 0.5) / sampleCount);
-                const dx = Math.cos(angle) * radiusT;
-                const dy = Math.sin(angle) * radiusT;
-                const sampleUv = let_(
-                    `postAOUv${i}`,
-                    vec2(
-                        clamp(uv.x.add(invSize.x.multiply(radiusPx).multiply(float(dx)) as any) as any, float(0.0), float(1.0)) as any,
-                        clamp(uv.y.add(invSize.y.multiply(radiusPx).multiply(float(dy)) as any) as any, float(0.0), float(1.0)) as any,
-                    ) as any,
-                ) as any;
-                const sampleRaw = texture(depthTex, sampleUv) as any;
-                const depthS = let_(`postAODepthS${i}`, sampleRaw.r as any) as any;
-                const denomS = let_(
-                    `postAODenomS${i}`,
-                    max(far.subtract(depthS.multiply(farMinusNear)) as any, float(1e-6)) as any,
-                ) as any;
-                const viewZS = let_(`postAOViewZS${i}`, near.multiply(far).divide(denomS) as any) as any;
-                const closer = let_(`postAOCloser${i}`, viewZC.subtract(viewZS) as any) as any;
-                const contrib = let_(
-                    `postAOContrib${i}`,
-                    clamp(closer.subtract(aoBias).divide(max(aoRadius, float(1e-6))) as any, float(0.0), float(1.0))
-                        .multiply(float(1 - 0.5 * radiusT)) as any,
-                ) as any;
-                const valid = let_(
-                    `postAOSampleValid${i}`,
-                    depthS.lessThan(float(0.99999)).and(depthC.lessThan(float(0.99999))) as any,
-                ) as any;
-                const contribution = let_(
-                    `postAOSampleContrib${i}`,
-                    select(valid, contrib, float(0.0)) as any,
-                ) as any;
-
-                occlusion.assign(occlusion.add(contribution));
-            }
-            const ao = let_(
-                'postAO',
-                clamp(float(1.0).subtract(occlusion.multiply(aoIntensity).divide(float(sampleCount)) as any), float(0.0), float(1.0)) as any,
-            ) as any;
-            const aoRgb = let_('postAoRgb', hdrColor.xyz.multiply(ao) as any) as any;
+            const aoMul = let_('postAoMul', clamp(aoSample.r as any, float(0.0), float(1.0)) as any) as any;
+            const aoRgb = let_('postAoRgb', hdrColor.xyz.multiply(aoMul) as any) as any;
 
             hdrColor.assign(vec4(aoRgb, hdrColor.w) as any);
         });
