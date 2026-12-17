@@ -75,6 +75,7 @@
    （0 console/page/validation error；真实回退场景预期 404 网络日志不计入应用错误）；新增单测 **16 条**
    （`qualityParity.spec.ts` 8 + `textureLoaderParity.spec.ts` 8）；`vitest run packages/virtual-mesh`
    **43 files passed + 4 skipped（47）/ 351 passed + 4 skipped（355）**；`types:packages` 25 包通过；许可门禁 99 项 0 失败。
+   > 合并 #1101（流式 Phase D，+`streamingPhaseD.spec.ts` 5 条）后：`virtual-mesh` **44 files passed + 4 skipped（48）/ 356 passed + 4 skipped（360）**；全仓 **485 files passed + 4 skipped（489）/ 5,237 passed + 5 skipped（5,242）**；上文 43/351 为 #1102 合并前口径，保留不改。
 
 ---
 
