@@ -68,6 +68,7 @@ export * from './types/VertexFormat';
 
 // 工具
 export * from './utils/ChainMap';
+export * from './utils/canvasUsage';
 export * from './utils/unreadonly';
 export * from './utils/GPUDeviceStats';
 export * from './utils/GpuResourceReleaser';
