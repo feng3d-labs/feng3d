@@ -21,6 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import {
@@ -63,6 +64,7 @@ function parseArgs(argv)
 
 const args = parseArgs(process.argv);
 const outJson = path.resolve(args.out || path.join(repoRoot, 'docs/benchmarks/1060c-assets-bench.json'));
+const outCsv = outJson.replace(/\.json$/, '.csv');
 const iterations = Math.max(1, Number(args.iterations || 3));
 const sizes = String(args.sizes || '1024,2048').split(',').map((s) => Number(s.trim())).filter((n) => Number.isInteger(n) && n >= 64 && n <= 2048);
 const workDir = path.resolve(args.workDir || path.join(repoRoot, 'tmp/bench-assets/phasec'));
@@ -75,6 +77,62 @@ const median = (arr) =>
 
     return s[Math.floor(s.length / 2)];
 };
+
+/** 证据路径脱敏（入库 JSON/CSV 与 PR 证据不保留本机绝对路径）。 */
+function sanitizeText(text)
+{
+    let s = String(text);
+
+    s = s.split(repoRoot).join('<repo>');
+    s = s.replace(/(?<![A-Za-z])[A-Za-z]:[\\/][^\s"'`,;)]*/g, '<local-path>');
+    s = s.replace(/(?<![A-Za-z0-9_.-])\/(?:home|Users|tmp|var|mnt|private)\/[^\s"'`,;)]*/g, '<local-path>');
+
+    return s;
+}
+
+function sanitizeValue(value)
+{
+    if (typeof value === 'string') return sanitizeText(value);
+    if (Array.isArray(value)) return value.map((v) => sanitizeValue(v));
+    if (value && typeof value === 'object')
+    {
+        const out = {};
+
+        for (const [k, v] of Object.entries(value)) out[k] = sanitizeValue(v);
+
+        return out;
+    }
+
+    return value;
+}
+
+/** git 绑定：HEAD + 工作树是否脏（排除本脚本输出文件，其他任何 tracked 改动都算 dirty）。 */
+function gitBinding(excludeRelPaths)
+{
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' });
+    const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: repoRoot, encoding: 'utf8' });
+    const gitHead = head.status === 0 ? head.stdout.trim() : null;
+    const dirtyEntries = [];
+
+    if (status.status === 0)
+    {
+        for (const line of status.stdout.split('\n'))
+        {
+            const t = line.trim();
+
+            if (!t) continue;
+            const rel = t.slice(3).trim().replace(/\\/g, '/').replace(/^"|"$/g, '');
+
+            if (excludeRelPaths.includes(rel)) continue;
+            dirtyEntries.push(rel);
+        }
+    }
+
+    return { gitHead, workingTreeDirtyAtRun: dirtyEntries.length > 0, dirtyEntries, excludedPaths: excludeRelPaths };
+}
+
+const relOf = (abs) => path.relative(repoRoot, abs).replace(/\\/g, '/');
+const gitInfo = gitBinding([relOf(outJson), relOf(outCsv)]);
 
 const TEX_DEFS = [
     { name: 'baseColor', semantic: VTC1_SEM_BASE_COLOR, encoding: VTC1_ENC_BC1_RGB, colorSpace: VTC1_COLOR_SRGB, key: 'baseColor' },
@@ -144,15 +202,25 @@ async function main()
     fs.mkdirSync(workDir, { recursive: true });
     fs.mkdirSync(browserDir, { recursive: true });
     const tStart = performance.now();
+    const measuredAt = new Date().toISOString();
     const report = {
-        format: 'f3d-vm-1060c-assets-bench/1',
+        format: 'f3d-vm-1060c-assets-bench/2',
         issue: 1060,
         phase: 'C',
-        measuredAt: new Date().toISOString(),
+        runId: `1060c-${measuredAt}`,
+        measuredAt,
+        measuredCodeCommit: gitInfo.gitHead,
+        gitHead: gitInfo.gitHead,
+        workingTreeDirtyAtRun: gitInfo.workingTreeDirtyAtRun,
+        dirtyEntries: gitInfo.dirtyEntries,
+        dirtyCheckExcludedPaths: gitInfo.excludedPaths,
+        command: sanitizeText(`node scripts/bench-virtual-mesh-textures-phasec.mjs ${process.argv.slice(2).join(' ')}`.trim()),
         env: {
             node: process.version,
             platform: process.platform,
             arch: process.arch,
+            osRelease: `${os.type()} ${os.release()}`,
+            osVersion: typeof os.version === 'function' ? os.version() : null,
             cpu: os.cpus()[0]?.model,
             cpuCount: os.cpus().length,
             totalMemMB: Math.round(os.totalmem() / 1048576),
@@ -165,6 +233,7 @@ async function main()
             note: 'Node/CPU 口径（无浏览器/GPU）；共享主机负载会放大绝对耗时，字节数/比率确定可复现。GPU 上传/mip/显存见 browser 节（headless Chrome 实测）。',
         },
         textures: {},
+        prototypeComparison: null,
         wtx1: null,
         vwp1: null,
         vmr3: null,
@@ -595,6 +664,10 @@ async function main()
             vmr3DecodeMedianMs: round(median(vmr3DecodeTimes)),
             runtimeDecodeVmr3MedianMs: round(median(runtimeDecodeTimes)),
             decoderSpeedupVsOfflineLoop: round(median(vmr3DecodeTimes) / Math.max(1e-6, median(runtimeDecodeTimes)), 2),
+            decodeMedianIterations: decodeIters,
+            vmr3DecodeRawMs: vmr3DecodeTimes.map((v) => round(v)),
+            runtimeDecodeVmr3RawMs: runtimeDecodeTimes.map((v) => round(v)),
+            parseMedianIterations: parseIters,
             runtimeParseMedianMs: {
                 vmt3: round(median(parseTimes.vmt3)),
                 vmr3: round(median(parseTimes.vmr3)),
@@ -606,9 +679,74 @@ async function main()
         console.log(`[bench] VMR3 ${asset.name}: meta ${eVmt.stats.output.metadataStoredBytes}→${storedDef} B (auto→${storedAuto} B, saved ${storedDef - storedAuto} B), parse vmt3=${report.vmr3.assets[asset.name].runtimeParseMedianMs.vmt3} ms / vmr3=${report.vmr3.assets[asset.name].runtimeParseMedianMs.vmr3} ms, decode old=${report.vmr3.assets[asset.name].vmr3DecodeMedianMs} ms / new=${report.vmr3.assets[asset.name].runtimeDecodeVmr3MedianMs} ms (${report.vmr3.assets[asset.name].decoderSpeedupVsOfflineLoop}x)`);
     }
 
-    // -----------------------------------------------------------------------
-    // 6) 合并浏览器 GPU 证据（可选）
-    // -----------------------------------------------------------------------
+    // 6) 相对原型格式/口径对照（AC-1 证据：VGC1 vs .vgm / M1 VGS1+VMS1(gzip)；VTC1 vs RGBA8/PNG/AVIF）
+    const M1_CITADEL1024_GZIP_REF = { bytes: 62099119, pctOfVgm: 40.3, source: 'docs/virtual-mesh-codec.md §5（M1 VGS1+VMS1(gzip) 参考体积）' };
+    const protoTextures = {};
+
+    for (const sizeEntry of Object.values(report.textures))
+    {
+        const key = String(sizeEntry.size);
+
+        protoTextures[key] = {
+            rawRgbaBytes: sizeEntry.rawRgbaBytes,
+            vtc1Bytes: sizeEntry.totals.vtc1Bytes,
+            vtc1PctOfRaw: sizeEntry.totals.vtc1RatioPct,
+            vtc1CompressionRatio: sizeEntry.totals.vtc1CompressionRatio,
+            pngBytes: sizeEntry.totals.pngBytes,
+            pngPctOfRaw: round(sizeEntry.totals.pngBytes / sizeEntry.rawRgbaBytes * 100, 3),
+            vtc1VsPngSizeRatio: round(sizeEntry.totals.vtc1Bytes / sizeEntry.totals.pngBytes, 3),
+            avifBytes: sizeEntry.totals.avifBytes,
+            avifPctOfRaw: sizeEntry.totals.avifRatioPct,
+            vtc1VsAvifSizeRatio: sizeEntry.totals.vtc1VsAvifSizeRatio,
+            vtc1DecodeMs: sizeEntry.totals.vtc1DecodeMs,
+            avifDecodeMs: sizeEntry.totals.avifDecodeMs,
+            vtc1VsAvifDecodeRatio: sizeEntry.totals.avifDecodeMs ? round(sizeEntry.totals.avifDecodeMs / Math.max(1e-6, sizeEntry.totals.vtc1DecodeMs), 2) : null,
+            gpuDirectFullMipBytes: sizeEntry.gpuBytes.directBcFullMip,
+            gpuFallbackRgbaFullMipBytes: sizeEntry.gpuBytes.fallbackRgbaFullMip,
+            gpuDirectVsFallbackRatio: sizeEntry.gpuBytes.directVsRgbaFullMipRatio,
+        };
+    }
+    const protoVgc = {};
+
+    for (const [name, a] of Object.entries(report.vmr3.assets))
+    {
+        const entry = {
+            inputVgmBytes: a.inputBytes,
+            vmt3TotalBytes: a.vmt3.totalBytes,
+            vmr3DefaultTotalBytes: a.vmr3Default.totalBytes,
+            vmr3DefaultPctOfVgm: a.vmr3Default.totalRatioPct,
+            vmr3DefaultMetadataBytes: a.vmr3Default.metadataBytes,
+            vmt3MetadataBytes: a.vmt3.metadataBytes,
+            metadataVsVmt3Pct: a.vmr3Default.metadataRatioPct,
+            vmr3AutoTotalBytes: a.vmr3Auto.totalBytes,
+            vmr3AutoBlockSize: a.vmr3Auto.blockSize,
+            vmr3AutoSavedBytes: a.vmr3Auto.savedVsDefaultBytes,
+            parseVmt3Ms: a.runtimeParseMedianMs.vmt3,
+            parseVmr3Ms: a.runtimeParseMedianMs.vmr3,
+            parseVmr3OverheadMs: a.runtimeParseMedianMs.vmr3OverheadMs,
+        };
+
+        if (name === 'citadel_1024')
+        {
+            entry.m1Vgs1Vms1GzipRefBytes = M1_CITADEL1024_GZIP_REF.bytes;
+            entry.m1Vgs1Vms1GzipRefPctOfVgm = M1_CITADEL1024_GZIP_REF.pctOfVgm;
+            entry.m1RefSource = M1_CITADEL1024_GZIP_REF.source;
+            entry.vmr3DeltaVsM1Pct = round((a.vmr3Default.totalBytes - M1_CITADEL1024_GZIP_REF.bytes) / M1_CITADEL1024_GZIP_REF.bytes * 100, 2);
+            entry.vmr3DeltaVsM1Bytes = a.vmr3Default.totalBytes - M1_CITADEL1024_GZIP_REF.bytes;
+        }
+        protoVgc[name] = entry;
+    }
+    report.prototypeComparison = {
+        levels: {
+            directlyComparable: '同输入/同环境/同口径的开关或编码对照（VGC1 VMT3 vs VMR3 vs auto；VTC1 vs RGBA8/PNG；VWP1 去重开关；直传 BC vs RGBA8 回退）',
+            magnitudeOnly: '同源程序化内容但编码器/路径不同的体积/质量对照（VTC1 vs AVIF 4:4:4；Phase B 128² vs Phase C 1K/2K）；VM 公开 AVIF 数字仅作量级参考',
+            notComparable: 'VM 真实照片级素材 AVIF 数字（42.92→20.95 MB / −51.2% / 37.5–40 dB / 法线 1.91°）与本批程序化素材、不同编码器/分辨率/硬件计时不可直接横比',
+        },
+        textures: protoTextures,
+        vgc: protoVgc,
+    };
+
+    // 7) 合并浏览器 GPU 证据（可选）
     if (args.browserReport && fs.existsSync(args.browserReport))
     {
         try
@@ -624,8 +762,10 @@ async function main()
     }
 
     report.totalWallMs = round(performance.now() - tStart);
+    const finalReport = sanitizeValue(report);
+
     fs.mkdirSync(path.dirname(outJson), { recursive: true });
-    fs.writeFileSync(outJson, JSON.stringify(report, null, 2) + '\n');
+    fs.writeFileSync(outJson, JSON.stringify(finalReport, null, 2) + '\n');
 
     // CSV 摘要
     const csvRows = [['section', 'item', 'width', 'height', 'rawBytes', 'vtc1Bytes', 'ratioPct', 'avifBytes', 'avifQuality', 'psnrDb', 'avifPsnrDb', 'normalAngMeanDeg', 'avifNormalAngDeg', 'vtc1EncodeMs', 'vtc1DecodeMs', 'avifEncodeMs', 'avifDecodeMs', 'gpuDirectBaseBytes', 'gpuDirectFullMipBytes', 'gpuFallbackRgbaFullMipBytes']];
@@ -653,10 +793,8 @@ async function main()
         csvRows.push(['vmr3', name, '', '', a.vmt3.metadataBytes, a.vmr3Default.metadataBytes, a.vmr3Default.metadataRatioPct, '', '', '', '', '', '', a.vmr3Default.encodeMs, a.vmr3DecodeMedianMs, '', '', '', '', '']);
         csvRows.push(['vmr3-auto', name, '', '', a.vmt3.metadataBytes, a.vmr3Auto.metadataBytes, a.vmr3Auto.metadataRatioPct, '', '', '', '', '', '', a.vmr3Auto.encodeMs, a.vmr3DecodeMedianMs, '', '', '', '', '']);
     }
-    const csvPath = outJson.replace(/\.json$/, '.csv');
-
-    fs.writeFileSync(csvPath, csvRows.map((r) => r.map((v) => (typeof v === 'string' && v.includes(',') ? `"${v}"` : v)).join(',')).join('\n') + '\n');
-    console.log(`[bench] wrote ${outJson} (${fs.statSync(outJson).size} B) and ${csvPath}`);
+    fs.writeFileSync(outCsv, csvRows.map((r) => r.map((v) => (typeof v === 'string' && v.includes(',') ? `"${v}"` : v)).join(',')).join('\n') + '\n');
+    console.log(`[bench] wrote ${outJson} (${fs.statSync(outJson).size} B) and ${outCsv}`);
     console.log(`RESULT=OK totalWallMs=${report.totalWallMs}`);
 }
 

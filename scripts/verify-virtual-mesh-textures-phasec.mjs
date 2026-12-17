@@ -16,7 +16,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import http from 'node:http';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { generatePbrSet } from '../tools/vgm-offline/pbr-procedural.mjs';
@@ -54,9 +56,64 @@ function parseArgs(argv)
 const args = parseArgs(process.argv);
 const outDir = path.resolve(args.out || path.join(repoRoot, 'tmp/vm-texture-evidence'));
 const size = Number(args.size || 1024);
+const VIEWPORT = { width: 1440, height: 840 };
+
+function sanitizeText(text)
+{
+    let s = String(text);
+
+    s = s.split(repoRoot).join('<repo>');
+    s = s.replace(/(?<![A-Za-z])[A-Za-z]:[\\/][^\s"'`,;)]*/g, '<local-path>');
+    s = s.replace(/(?<![A-Za-z0-9_.-])\/(?:home|Users|tmp|var|mnt|private)\/[^\s"'`,;)]*/g, '<local-path>');
+
+    return s;
+}
+
+function sanitizeValue(value)
+{
+    if (typeof value === 'string') return sanitizeText(value);
+    if (Array.isArray(value)) return value.map((v) => sanitizeValue(v));
+    if (value && typeof value === 'object')
+    {
+        const out = {};
+
+        for (const [k, v] of Object.entries(value)) out[k] = sanitizeValue(v);
+
+        return out;
+    }
+
+    return value;
+}
+
+function gitBinding()
+{
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' });
+    const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: repoRoot, encoding: 'utf8' });
+    const gitHead = head.status === 0 ? head.stdout.trim() : null;
+    const dirtyEntries = status.status === 0 ? status.stdout.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.slice(3).trim()) : [];
+
+    return { gitHead, workingTreeDirtyAtRun: dirtyEntries.length > 0, dirtyEntries };
+}
+
+const gitInfo = gitBinding();
+const measuredAt = new Date().toISOString();
 const report = {
-    format: 'f3d-vm-phasec-textures-gpu-verify/1',
-    date: new Date().toISOString(),
+    format: 'f3d-vm-phasec-textures-gpu-verify/2',
+    runId: `1060c-gpu-${measuredAt}`,
+    measuredAt,
+    date: measuredAt,
+    measuredCodeCommit: gitInfo.gitHead,
+    gitHead: gitInfo.gitHead,
+    workingTreeDirtyAtRun: gitInfo.workingTreeDirtyAtRun,
+    dirtyEntries: gitInfo.dirtyEntries,
+    command: sanitizeText(`node scripts/verify-virtual-mesh-textures-phasec.mjs ${process.argv.slice(2).join(' ')}`.trim()),
+    env: {
+        node: process.version,
+        platform: process.platform,
+        arch: process.arch,
+        osRelease: `${os.type()} ${os.release()}`,
+        osVersion: typeof os.version === 'function' ? os.version() : null,
+    },
     size,
     checks: [],
     scenarios: {},
@@ -309,6 +366,7 @@ fn litFrom(base: vec3f, N: vec3f, orm: vec3f, em: vec3f) -> vec3f {
   }
   window.__run = async function () {
     const errors = [];
+    report.scenarios.browser = { userAgent: navigator.userAgent };
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('无 WebGPU adapter');
     const hasBc = adapter.features.has('texture-compression-bc');
@@ -468,7 +526,7 @@ fn litFrom(base: vec3f, N: vec3f, orm: vec3f, em: vec3f) -> vec3f {
         executablePath: chromePath,
         args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan,WebGPU', '--ignore-gpu-blocklist', '--disable-gpu-sandbox', '--no-sandbox', '--disable-dev-shm-usage'],
     });
-    const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 });
+    const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
     const consoleErrors = [];
     const pageErrors = [];
 
@@ -489,10 +547,12 @@ fn litFrom(base: vec3f, N: vec3f, orm: vec3f, em: vec3f) -> vec3f {
         return window.__run();
     });
 
+    const browserVersion = browser.version();
+
     await browser.close();
     server.close();
 
-    report.chrome = { path: chromePath, headless: true, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 };
+    report.chrome = { version: browserVersion, headless: true, viewport: { ...VIEWPORT }, deviceScaleFactor: 1, executable: path.basename(chromePath) };
     report.consoleErrors = consoleErrors;
     report.pageErrors = pageErrors;
 
@@ -556,8 +616,10 @@ fn litFrom(base: vec3f, N: vec3f, orm: vec3f, em: vec3f) -> vec3f {
     check('pageErrors0', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
     check('uploadPaths', result.scenarios.uploadChecks.directAllCompressed === true && result.scenarios.uploadChecks.fallbackNoneCompressed === true, JSON.stringify(result.scenarios.uploadChecks));
 
+    const finalReport = sanitizeValue(report);
+
     fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+    fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(finalReport, null, 2) + '\n');
     const failed = report.checks.filter((c) => !c.pass);
 
     log(`report: ${path.join(outDir, 'report.json')}（${report.checks.length - failed.length}/${report.checks.length} pass）`);
