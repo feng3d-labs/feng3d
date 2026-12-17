@@ -749,20 +749,22 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
 | 性能阈值仅同机 CPU 提交口径 + 部分 pass GPU timestamp | 不构成跨机 GPU 性能承诺 | 阈值宽松防结构性回归；不引用 VM 数字；跨机权威基准留 #1063 |
 | 许可 | 新增代码/着色器/脚本/文档均为 feng3d 原创 MIT；未复制 VM 代码/素材 | `node scripts/check-license-compliance.mjs` 99/99 PASS；无本机绝对路径；无大资产入库 |
 
+
 ---
 
 ## 27. 核心冲刺 A（#1061）：渲染 / 素材 / 画质对齐 webgpu-virtual-mesh（2026-12-18）
 
-> 状态：**现行（2026-12-18）**。Phase C 历史记录（§22–§26、`1061c-quality-summary.json` / `1061c-quality-thresholds.json`）保留不改；
-> 本批为负责人「尽快与 VM 齐平」的核心冲刺 A，详细数据/开关/复跑/证据清单见 [`virtual-mesh-parity-render.md`](./virtual-mesh-parity-render.md)，
-> 唯一入库量化数据 [`benchmarks/1061d-parity-metrics.json`](./benchmarks/1061d-parity-metrics.json)。
+> 状态：**现行（2026-12-18）**。Phase A/B/C 历史记录（§1–§26、`1061c-quality-summary.json` / `1061c-quality-thresholds.json`）保留不改，
+> 其中的历史数字/回归为历史归档或作者本地自述、未在本 PR 以 pinned 复跑（非本轮独立验证）；本批为负责人「尽快与 VM 齐平」的核心冲刺 A，
+> 详细数据/开关/复跑/证据清单见 [`virtual-mesh-parity-render.md`](./virtual-mesh-parity-render.md)，
+> 唯一入库量化数据 [`benchmarks/1061d-parity-metrics.json`](./benchmarks/1061d-parity-metrics.json)（v2：`expected` 确定性指标 + `timingBounds` 验收区间 + 资产/相机哈希）。
+> 证据绑定：clean checkout 采集的 pinned `report.json` 须满足 `meta.gitHead`=最终待审 head、`meta.workingTreeDirty=false`、
+> `canonicalCheck.expectedMatch=true` 且 `timingBoundsPass=true`；截图/报告在 `pr-screenshots` 分支 `1061-parity/`（15 张 PNG + report/run.log/离线基准，commit-pinned 链接见 PR 正文）。
 
-- **GTAO 替代深度 SSAO**：`scene.ssao=true`（`?ssao=1`）升级为 2-pass 半分辨率 GTAO（法线重建 + 6 方向×4 步 horizon + 5×5 双边深度去噪）；128 场景开/关前景 diff **161,578 px（13.36%）**、强差异 130,131 px（10.76%，全部变暗）、meanAbsDiff **2.190/255**、PSNR 22.22 dB / SSIM 0.92525；尺度 0.1×/1×/10× 屏幕像素半径恒定（ratio 0.0141528）；2 张半分辨率 rgba8unorm 显存 **2,419,200 B**；关闭开关 / MSAA 4× / overlay 自动回 Phase B/C 基线。
-- **阴影默认 2048²（可回退 1024²）**：`VM_SHADOW_MAP_SIZE=2048`、`scene.shadowMapSize`（缺省 2048，合法 256..4096）、示例共享主场景 `DirectionalLight.shadowMapSize=2048`、`?shadowmap=1024` 与面板回退；2048 vs 1024 强差异 804 px（0.067%）、PSNR 45.28 dB / SSIM 0.99753，阴影显存 16 MiB vs 4 MiB；PCF 保持 3×3（9 tap）；`recommendQualityProfile` high/medium/low = 2048/1024/512。
-- **真实照片级 PBR 素材 + AVIF 运行时/默认/回退**：Khronos DamagedHelmet（CC-BY-4.0，2K/1K，本地不入库）4 通道；运行时 `VirtualMeshTextureLoader` 用浏览器 `createImageBitmap` 解码 AVIF/PNG（无额外依赖）+ VTC1 同步解码，默认 `auto = AVIF → PNG → VTC1`，示例 `?assetmat=real|procedural`（默认 procedural）/ `?texfmt=auto|avif|png|vtc1` / `?texres=1k|2k`，缺失/失败回退程序化 VTC1 并 HUD 提示。2K 4 通道体积：AVIF **1,127,042 B**（PNG 20,358,519 的 5.54%、VTC1 14,680,320 的 7.68%）；运行时加载 AVIF 260–299 ms / VTC1 546–568 ms / PNG 321–393 ms；渲染 AVIF vs PNG 强差异 **3 px**、平均绝对差 0.034、PSNR **53.46 dB** / SSIM **0.99988**；1K AVIF 338,333 B / 58–73 ms。
-- **10M+（本地 `citadel_1024.vgm` 12,582,912 源三角，不入库）**：全开（真实 2K AVIF + 共享 2048² 阴影 + GTAO + IBL + FXAA + 逐三角形剔除 + 共享主场景阴影）加载 **7,381 ms**、选中簇 9,700 / 绘制三角形 1,009,043（剔除率 95.72%）、Hi-Z 最终剔除 11,406、逐三角形剔除 1,009,043→可见 **419,796（58.40%，overflow 0）**、质量显存分项 **50,783,356 B（48.43 MiB）**、设备总显存 **694,040,893 B（661.9 MiB，含 2K 贴图 mip 纹理 128 MB）**、submit p50/p95 0.9/3.2 ms、rAF p50/p95 17.6/18.4 ms、0 error。
-- **验证**：`virtualMeshParityVerify.mjs --big` **10/10 PASS**（0 console/page/validation error；真实缺失回退仅预期 404 网络日志）；新增单测 15 条（`qualityParity.spec.ts` 6 + `textureLoaderParity.spec.ts` 9），`vitest run packages/virtual-mesh` 43 files / 351 passed + 4 skipped；`types:packages` 25 包通过；许可门禁 99 项 0 失败。
+- **GTAO 替代深度 SSAO**：`scene.ssao=true`（`?ssao=1`）升级为 2-pass 半分辨率 GTAO（法线重建 + 6 方向×4 步 horizon + 5×5 双边深度去噪）；128 场景开/关前景 diff **161,578 px（13.358%）**、强差异 130,131 px（10.758%，全部变暗）、meanAbsDiff **2.190/255**、PSNR 22.22 dB / SSIM 0.92525；尺度 0.1×/1×/10× 屏幕像素半径恒定（ratio 0.014152782）；2 张半分辨率 rgba8unorm 显存 **2,419,200 B**（质量分项 39,447,824→41,867,024 B）；关闭开关 / MSAA 4× / overlay 自动回 Phase B/C 基线。
+- **阴影默认 2048²（可回退 1024²）**：`VM_SHADOW_MAP_SIZE=2048`、`scene.shadowMapSize`（缺省 2048，合法 256..4096）、示例共享主场景 `DirectionalLight.shadowMapSize=2048`、`?shadowmap=1024` 与面板回退；2048 vs 1024 强差异 804 px（0.066%）、PSNR 45.28 dB / SSIM 0.99753，阴影显存 16,777,216 vs 4,194,304 B；PCF 保持 3×3（9 tap）；`recommendQualityProfile` high/medium/low = 2048/1024/512。
+- **真实照片级 PBR 素材 + AVIF 运行时/默认/回退**：Khronos DamagedHelmet（CC-BY-4.0，作者 ctxwing / theblueturtle_；2K/1K，本地 `.gitignore` 忽略不入库）4 通道；运行时 `VirtualMeshTextureLoader` 用浏览器 `createImageBitmap` 解码 AVIF/PNG（无额外依赖）+ VTC1 同步解码，默认 `auto = AVIF → PNG → VTC1`，示例 `?assetmat=real|procedural`（默认 procedural）/ `?texfmt=auto|avif|png|vtc1` / `?texres=1k|2k`，缺失/失败回退程序化 VTC1 并 HUD 提示。2K 4 通道体积：AVIF **1,127,042 B**（PNG 20,358,519 的 5.54%、VTC1 14,680,320 的 7.68%）；材质加载验收区间 AVIF 2K 150–500 ms / VTC1 350–900 ms / PNG 200–600 ms / 1K AVIF 30–150 ms（pinned 原始值见 report）；渲染 AVIF vs PNG 强差异 **3 px（0%）**、平均绝对差 0.034、PSNR **53.46 dB** / SSIM **0.99988**；1K AVIF 338,333 B；真实 2K 贴图使设备总显存 58,795,973 → 149,134,613 B（纹理 128,053,077 B）。
+- **10M+（本地 `citadel_1024.vgm` 154,191,370 B / 12,582,912 源三角，不入库）**：全开（真实 2K AVIF + 共享 2048² 阴影 + GTAO + IBL + FXAA + 逐三角形剔除 + 共享主场景阴影）整页加载 **6.5–9.0 s 区间**、选中簇 9,700 / 绘制三角形 1,009,043（剔除率 95.72%）、Hi-Z 最终剔除 11,406、逐三角形剔除 1,009,043→可见 **419,796（58.40%，overflow 0）**、质量显存分项 **50,783,356 B（48.43 MiB）**、设备总显存 **694,040,893 B（661.9 MiB，含 2K 贴图 mip 纹理 144,830,293 B）**、submit p50/p95 0.4–1.2 / 0.5–6 ms、rAF p50/p95 15–21 / 16–22 ms（验收区间，pinned 原始值见 report）、0 error。
+- **验证**：`virtualMeshParityVerify.mjs --big --require-clean --canonical ...` **10/10 PASS**（0 console/page/validation error；真实缺失回退仅预期 404 网络日志；canonicalCheck expectedMatch/timingBoundsPass 通过）；新增单测 **16 条**（`qualityParity.spec.ts` 8 + `textureLoaderParity.spec.ts` 8），`vitest run packages/virtual-mesh` 43 files passed + 4 skipped / 351 passed + 4 skipped；`types:packages` 25 包通过；许可门禁 99 项 0 失败。
 - **更新后的 VM 对比（要点）**：环境遮蔽从「无 G-Buffer 深度 SSAO」→ 半分辨率 GTAO（逼近 VM XeGTAO，仍差 2-Mip 线性深度/LDS 去噪的带宽优化）；阴影从 1024² → **2048² + 3×3 PCF**（对齐 VM 2048²/5-tap rotated 的量级）；真实素材/AVIF 从「程序化 128² + 离线评估」→ **真实 2K/1K PBR + AVIF 运行时加载/默认/回退 + 体积/加载/渲染对比**（仍差 Cb-null 2 通道/BC 直传/素材入库托管）；10M+ 仍为单资产本地验收（跨机/同条件对比留 #1063）。VM 数字（commit `563e2b04`）未修改、仅参考、不直接横比。
 - **剩余/后续**：真实素材入库/托管与 AVIF 默认策略（#1060 决策）、Cb-null/BC5/BC4x3 GPU 直传与 mip、GTAO 2-Mip/LDS 优化、Phase C 10M+ 历史阈值（≤40 MiB，早于 2048²+GTAO）迁移（#1063）、多光源阴影/图集、预过滤 cubemap IBL/BRDF LUT、完整 TAA、跨机/自托管 GPU 基准（#1063）、编辑器跨空间共享阴影（按负责人决定暂不排期）。#1061 保持 OPEN。
-
-
