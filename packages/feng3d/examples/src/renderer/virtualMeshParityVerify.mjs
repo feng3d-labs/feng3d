@@ -21,7 +21,8 @@
  * 许可：本脚本为 feng3d 原创（MIT）；真实素材来源/许可见 docs/virtual-mesh-parity-render.md。
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -76,13 +77,86 @@ const bigAssetRel = args.bigasset
     ? String(args.bigasset)
     : (existsSync(bigVgc) ? '../../virtual-mesh/citadel_1024.vgc' : (existsSync(bigVgm) ? '../../virtual-mesh/citadel_1024.vgm' : ''));
 const bigAvailable = wantBig && bigAssetRel !== '';
-let commit = String(args.commit || process.env.VM_EVIDENCE_COMMIT || '');
+const repoRoot = resolve(__dirname, '../../../../..');
 
-if (!commit)
+function git(gitArgs)
 {
-    try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); }
-    catch { commit = ''; }
+    try { return execFileSync('git', gitArgs, { encoding: 'utf8', cwd: repoRoot }).trim(); }
+    catch { return ''; }
 }
+
+function sha256Buffer(buf)
+{
+    return createHash('sha256').update(buf).digest('hex');
+}
+
+function sha256File(file)
+{
+    return sha256Buffer(readFileSync(file));
+}
+
+function listFilesRecursive(dir, base = dir)
+{
+    if (!existsSync(dir)) return [];
+    const out = [];
+
+    for (const name of readdirSync(dir).sort())
+    {
+        const p = join(dir, name);
+        const st = statSync(p);
+
+        if (st.isDirectory()) out.push(...listFilesRecursive(p, base));
+        else out.push({ path: p.slice(base.length + 1).replace(/\\/g, '/'), bytes: st.size, sha256: sha256File(p) });
+    }
+
+    return out;
+}
+
+const commitArg = String(args.commit || process.env.VM_EVIDENCE_COMMIT || '');
+const collectedAt = new Date().toISOString();
+const gitHead = commitArg || git(['rev-parse', 'HEAD']);
+const gitBranch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+const workingTreeStatus = git(['status', '--porcelain']);
+const workingTreeDirty = workingTreeStatus.length > 0;
+const requireClean = args['require-clean'] === true || args['require-clean'] === '1';
+let canonicalSpec = null;
+
+if (args.canonical)
+{
+    const canonicalPath = resolve(String(args.canonical));
+
+    if (existsSync(canonicalPath)) canonicalSpec = JSON.parse(readFileSync(canonicalPath, 'utf8'));
+}
+
+if (requireClean && workingTreeDirty)
+{
+    console.error(`[parity-verify] 工作树不干净（--require-clean 拒绝采集）：\n${workingTreeStatus}`);
+
+    process.exit(2);
+}
+
+const realFiles = listFilesRecursive(resolve(resourcesDir, 'real'));
+const bigFileAbs = bigAvailable ? resolve(resourcesDir, bigAssetRel.replace(/^\.\.\/\.\.\/virtual-mesh\//, '')) : null;
+const assetsSha256 = {
+    citadel128: existsSync(resolve(resourcesDir, 'citadel_128.vgm'))
+        ? { name: 'citadel_128.vgm', bytes: statSync(resolve(resourcesDir, 'citadel_128.vgm')).size, sha256: sha256File(resolve(resourcesDir, 'citadel_128.vgm')), inRepo: true }
+        : null,
+    big: bigFileAbs && existsSync(bigFileAbs)
+        ? { name: bigFileAbs.split(/[\\/]/).pop(), bytes: statSync(bigFileAbs).size, sha256: sha256File(bigFileAbs), inRepo: false, ignoredByGit: true }
+        : null,
+    realPbr: realFiles,
+};
+const offlineMetricsPath = args['offline-metrics'] ? resolve(String(args['offline-metrics'])) : null;
+const offlineRealAssets = offlineMetricsPath && existsSync(offlineMetricsPath)
+    ? (() =>
+    {
+        const m = JSON.parse(readFileSync(offlineMetricsPath, 'utf8'));
+
+        if (m.avifToolchain && m.avifToolchain.dir) delete m.avifToolchain.dir;
+
+        return m;
+    })()
+    : null;
 
 mkdirSync(outDir, { recursive: true });
 mkdirSync(shotDir, { recursive: true });
@@ -301,8 +375,10 @@ function comparePng(aBuf, bBuf, options = {})
         pixels: px,
         diffPixels,
         diffRatio: +(diffPixels / px).toFixed(4),
+        diffRatioPct: +(diffPixels / px * 100).toFixed(3),
         strongDiffPixels,
         strongDiffRatio: +(strongDiffPixels / px).toFixed(4),
+        strongDiffRatioPct: +(strongDiffPixels / px * 100).toFixed(3),
         meanAbsDiff: +(meanAbsDiff / px).toFixed(3),
         maxDiff,
         darkenedPixels: darkened,
@@ -432,8 +508,10 @@ async function openCase(name, query, options = {})
     const shotFile = `${name}-canvas.png`;
 
     writeFileSync(join(shotDir, shotFile), shotBuf);
+    const shotSha256 = sha256Buffer(shotBuf);
     // HUD 整页截图（保留面板；重新载入面板显示）
     let hudFile = null;
+    let hudSha256 = null;
 
     if (options.hudShot)
     {
@@ -449,7 +527,10 @@ async function openCase(name, query, options = {})
         });
         await page.waitForTimeout(1600);
         hudFile = `${name}-hud.png`;
-        writeFileSync(join(shotDir, hudFile), await page.screenshot());
+        const hudBuf = await page.screenshot();
+
+        writeFileSync(join(shotDir, hudFile), hudBuf);
+        hudSha256 = sha256Buffer(hudBuf);
     }
     const info = await page.evaluate(async () =>
     {
@@ -472,6 +553,7 @@ async function openCase(name, query, options = {})
             memory: hud.memoryStats,
             loadStats: hud.loadStats,
             diagnostics: vm.getDiagnostics(),
+            camera: vm.getCameraState?.() ?? null,
             scaleRatios: null,
         };
     });
@@ -535,34 +617,53 @@ async function openCase(name, query, options = {})
         shotBuf,
         shotFile,
         hudFile,
+        shotSha256,
+        hudSha256,
         shotStats: pngStats(shotBuf),
         query,
     };
 }
 
 const report = {
-    format: 'f3d-vm-parity-render/1',
-    runId: `parity-${new Date().toISOString()}`,
-    measuredAt: new Date().toISOString(),
-    commit,
-    environment: {
+    format: 'f3d-vm-parity-render/2',
+    runId: `parity-${collectedAt}`,
+    measuredAt: collectedAt,
+    meta: {
+        gitHead,
+        gitBranch,
+        collectedAt,
+        workingTreeDirty,
+        trackedDirty: git(['status', '--porcelain', '--untracked-files=no']).length > 0,
+        workingTreeStatus,
+        requireCleanRun: requireClean,
+        cleanBindingNote: workingTreeDirty
+            ? '本次采集工作树非干净（不可作为待审 head 的 clean 证据）'
+            : '本次采集于 clean checkout（git status --porcelain 为空；本地真实素材/10M+ 资产由 .gitignore 忽略、不入库）',
         node: process.version,
         chrome: chromeVersion,
         viewport: [viewportW, viewportH],
         headless: true,
         adapter: null,
-        localAssets: { realPbr: realAssetsPresent, big: bigAvailable ? bigAssetRel : null },
+        cameraDefaults: { preset: 'default', fov: 50, near: 0.05, far: 2000, initialPosition: [6, 6, 9] },
+        localAssets: { realPbr: realAssetsPresent, big: bigAvailable ? bigAssetRel : null, ignoredByGit: true },
+        assetsSha256,
+        canonicalCheck: null,
     },
     assets: {
+        citadel128: assetsSha256.citadel128,
+        big: assetsSha256.big,
         realPbr: {
             name: 'DamagedHelmet',
             source: 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet',
             license: 'CC-BY-4.0',
+            attribution: 'ctxwing / theblueturtle_ (Khronos glTF Sample Assets)',
             inRepo: false,
             resolution: ['2k (2048²)', '1k (1024²)'],
             channels: ['baseColor', 'normal', 'orm', 'emissive'],
-            note: '真实照片级 PBR 素材仅本地放置（tmp/ 与临时 resources/virtual-mesh/real/，验证后删除，不入库）',
+            files: realFiles,
+            note: '真实照片级 PBR 素材仅本地放置（tmp/ 与 resources/virtual-mesh/real/，.gitignore 忽略，验证后删除，不入库）',
         },
+        offlineRealAssets,
     },
     checks,
     metrics: {},
@@ -573,7 +674,7 @@ const report = {
 async function main()
 {
     const base = await openCase('parity-128-base', {}, { perf: true, hudShot: true });
-    report.environment.adapter = base.info.diagnostics.adapterInfo;
+    report.meta.adapter = base.info.diagnostics.adapterInfo;
     check('128 基线（PBR + 2048² 阴影，无 GTAO/AA/IBL）0 error 且 ready', base.zeroErrors && base.info.shadow.enabled === true && base.info.shadow.mapSize === 2048 && base.info.shadow.mode === 'self' && base.info.phaseC.gtao.enabled === false, { shadow: base.info.shadow, material: base.info.material, perf: base.perf });
 
     const gtao = await openCase('parity-128-gtao', { ssao: '1' }, { perf: true, hudShot: true, scaleTest: true });
@@ -591,6 +692,11 @@ async function main()
     let realPng = null;
     let real1k = null;
     let realFallback = null;
+    let avifVsPng = null;
+    let avifVsVtc1 = null;
+    let vtc1VsPng = null;
+    let resDiff = null;
+    let bigBaseCase = null;
 
     if (realAssetsPresent)
     {
@@ -598,10 +704,10 @@ async function main()
         realVtc1 = await openCase('parity-real-2k-vtc1', { ssao: '1', assetmat: 'real', texfmt: 'vtc1', texres: '2k' }, { perf: true });
         realPng = await openCase('parity-real-2k-png', { ssao: '1', assetmat: 'real', texfmt: 'png', texres: '2k' }, { perf: true });
         real1k = await openCase('parity-real-1k-avif', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '1k' }, { perf: true });
-        const avifVsPng = comparePng(realPng.shotBuf, realAvif.shotBuf, { foregroundOnly: true });
-        const avifVsVtc1 = comparePng(realVtc1.shotBuf, realAvif.shotBuf, { foregroundOnly: true });
-        const vtc1VsPng = comparePng(realPng.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
-        const resDiff = comparePng(realAvif.shotBuf, real1k.shotBuf, { foregroundOnly: true });
+        avifVsPng = comparePng(realPng.shotBuf, realAvif.shotBuf, { foregroundOnly: true });
+        avifVsVtc1 = comparePng(realVtc1.shotBuf, realAvif.shotBuf, { foregroundOnly: true });
+        vtc1VsPng = comparePng(realPng.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
+        resDiff = comparePng(realAvif.shotBuf, real1k.shotBuf, { foregroundOnly: true });
         const s0 = realAvif.info.materialInfo?.real;
 
         check('真实照片级 2K PBR 素材（DamagedHelmet/CC-BY-4.0）：AVIF 运行时加载 4/4 通道 0 error', realAvif.zeroErrors && realAvif.info.materialInfo?.source === 'real' && s0?.format === 'avif' && s0?.loaded === 4 && s0?.bytes === 1127042 && s0?.channels.every((c) => c.width === 2048 && c.height === 2048), { stats: s0, perf: realAvif.perf });
@@ -648,6 +754,8 @@ async function main()
         const bigAll = await openCase('parity-10m-all', bigQuery, { perf: true, hudShot: true });
         const bigBase = await openCase('parity-10m-base', { asset: bigAssetRel, ibl: '0', aa: 'none' }, { perf: true });
 
+        bigBaseCase = bigBase;
+
         big = bigAll;
         bigMetrics = {
             loadMs: bigAll.loadMs,
@@ -692,10 +800,10 @@ async function main()
                 png: { stats: realPng.info.materialInfo?.real, perf: realPng.perf, shotFile: realPng.shotFile, zeroErrors: realPng.zeroErrors },
                 avif1k: { stats: real1k.info.materialInfo?.real, perf: real1k.perf, shotFile: real1k.shotFile, zeroErrors: real1k.zeroErrors },
                 fallback: { materialInfo: realFallback.info.materialInfo, zeroErrors: realFallback.zeroErrors, expectedNetwork404: true, pageErrors: realFallback.info.diagnostics.pageErrors, validationErrors: realFallback.info.diagnostics.validationErrors, consoleErrors: realFallback.info.diagnostics.consoleErrors },
-                avifVsPng: comparePng(realPng.shotBuf, realAvif.shotBuf, { foregroundOnly: true }),
-                avifVsVtc1: comparePng(realVtc1.shotBuf, realAvif.shotBuf, { foregroundOnly: true }),
-                vtc1VsPng: comparePng(realPng.shotBuf, realVtc1.shotBuf, { foregroundOnly: true }),
-                res1kVs2k: comparePng(realAvif.shotBuf, real1k.shotBuf, { foregroundOnly: true }),
+                avifVsPng,
+                avifVsVtc1,
+                vtc1VsPng,
+                res1kVs2k: resDiff,
             } : null,
             switch: { sw, swVtc1, sw1k, swShadow, zeroErrors: switchCase.zeroErrors },
         },
@@ -706,17 +814,237 @@ async function main()
         },
     };
 
-    report.screenshots = [base, gtao, shadow1024, realAvif, realVtc1, realPng, real1k, realFallback, switchCase, big]
-        .filter(Boolean)
-        .map((c) => ({ name: c.name, shotFile: c.shotFile, hudFile: c.hudFile, shotStats: c.shotStats, width: viewportW, height: viewportH }));
+    const allCases = [base, gtao, shadow1024, realAvif, realVtc1, realPng, real1k, realFallback, switchCase, big, bigBaseCase].filter(Boolean);
+    const cases128 = [base, gtao, shadow1024, realAvif, realVtc1, realPng, real1k, realFallback, switchCase].filter(Boolean);
+    const casesBig = [big, bigBaseCase].filter(Boolean);
+    const cameraSha = (c) => (c.info.camera ? sha256Buffer(JSON.stringify(c.info.camera)) : null);
+    const viewModelBase = {};
+    const cameraBaseHash = cameraSha(base);
+    const cameraBigHash = big ? cameraSha(big) : null;
+    const cameraConsistent128 = cases128.every((c) => cameraSha(c) === cameraBaseHash);
+    const cameraConsistentBig = !big || casesBig.every((c) => cameraSha(c) === cameraBigHash);
+
+    for (const c of allCases)
+    {
+        viewModelBase[c.name] = { camera: c.info.camera, cameraSha256: cameraSha(c), loadMs: +c.loadMs.toFixed(1), zeroErrors: c.zeroErrors, query: c.query };
+    }
+    report.screenshots = allCases.map((c) => ({
+        name: c.name,
+        shotFile: c.shotFile,
+        shotSha256: c.shotSha256,
+        hudFile: c.hudFile,
+        hudSha256: c.hudSha256,
+        shotStats: c.shotStats,
+        cameraSha256: cameraSha(c),
+        width: viewportW,
+        height: viewportH,
+    }));
+    report.cases = viewModelBase;
     report.checks = checks;
     report.summary = { total: checks.length, passed: checks.filter((c) => c.pass).length, failed: checks.filter((c) => !c.pass).length };
 
+    const pickDiff = (d) => (d ? {
+        width: d.width, height: d.height, pixels: d.pixels,
+        diffPixels: d.diffPixels, diffRatio: d.diffRatio, diffRatioPct: d.diffRatioPct,
+        strongDiffPixels: d.strongDiffPixels, strongDiffRatio: d.strongDiffRatio, strongDiffRatioPct: d.strongDiffRatioPct,
+        meanAbsDiff: d.meanAbsDiff, maxDiff: d.maxDiff,
+        darkenedPixels: d.darkenedPixels, brightenedPixels: d.brightenedPixels, psnrDb: d.psnrDb, ssim: d.ssim,
+    } : null);
+    const actualCanonical = {
+        checks: { total: report.summary.total, passed: report.summary.passed, failed: report.summary.failed },
+        cameraBaseHash,
+        cameraBase: base.info.camera,
+        cameraBigHash,
+        cameraBig: big?.info.camera ?? null,
+        cameraConsistent128,
+        cameraConsistentBig,
+        cameraConsistent: cameraConsistent128 && cameraConsistentBig,
+        gtao: {
+            enabled: gtao.info.phaseC.gtao.enabled,
+            radiusWorld1x: +gtao.info.phaseC.gtao.radiusWorld.toFixed(9),
+            strength: +gtao.info.phaseC.gtao.strength.toFixed(6),
+            scaleRatio: gtaoScale ? +gtaoScale['1'].ratio.toFixed(9) : null,
+            diff: pickDiff(gtaoDiff),
+            quality: {
+                gtaoTargetsBytes: gtao.info.memory.qualityBytes.gtaoTargets,
+                gtaoTargetsMiB: +(gtao.info.memory.qualityBytes.gtaoTargets / 1048576).toFixed(2),
+                baseTotalBytes: base.info.memory.qualityBytes.total,
+                gtaoTotalBytes: gtao.info.memory.qualityBytes.total,
+                deltaBytes: gtao.info.memory.qualityBytes.total - base.info.memory.qualityBytes.total,
+            },
+            deviceTotalBytes: { base: Math.round(base.info.memory.deviceTotalMemory), gtao: Math.round(gtao.info.memory.deviceTotalMemory) },
+        },
+        shadow: {
+            defaultMapSize: base.info.shadow.mapSize,
+            fallbackMapSize: shadow1024.info.shadow.mapSize,
+            mapBytes2048: base.info.memory.qualityBytes.shadowMap,
+            mapBytes1024: shadow1024.info.memory.qualityBytes.shadowMap,
+            diff: pickDiff(shadowDiff),
+        },
+        real: realAvif ? {
+            avif2kBytes: realAvif.info.materialInfo.real.bytes,
+            vtc1Bytes: realVtc1.info.materialInfo.real.bytes,
+            pngBytes: realPng.info.materialInfo.real.bytes,
+            avif1kBytes: real1k.info.materialInfo.real.bytes,
+            avif2kChannels: realAvif.info.materialInfo.real.channels.map((c) => ({ channel: c.channel, bytes: c.bytes, width: c.width, height: c.height })),
+            avifVsPng: pickDiff(avifVsPng),
+            avifVsVtc1: pickDiff(avifVsVtc1),
+            vtc1VsPng: pickDiff(vtc1VsPng),
+            res1kVs2k: pickDiff(resDiff),
+            fallbackSource: realFallback.info.materialInfo.source,
+            fallbackLoaded: realFallback.info.materialInfo.textures.loaded,
+            fallbackNoticeHasBack: /回退/.test(realFallback.info.materialInfo.notice ?? ''),
+            deviceTotalBytesBase: Math.round(base.info.memory.deviceTotalMemory),
+            deviceTotalBytesReal: Math.round(realAvif.info.memory.deviceTotalMemory),
+            textureMemoryBytesReal: Math.round(realAvif.info.memory.textureMemory),
+            offlineTotals: offlineRealAssets ? { '2k': offlineRealAssets.resolutions['2k'].totals, '1k': offlineRealAssets.resolutions['1k'].totals } : null,
+        } : null,
+        big: bigMetrics ? {
+            sourceTriangles: bigMetrics.sourceTriangles,
+            assetBytes: bigMetrics.assetBytes,
+            selectedClusters: bigMetrics.selectedClusters,
+            visibleTriangles: bigMetrics.visibleTriangles,
+            cullRate: +bigMetrics.cullRate.toFixed(4),
+            occlusion: {
+                phase1Occluded: bigMetrics.occlusion.phase1Occluded,
+                phase2Rescued: bigMetrics.occlusion.phase2Rescued,
+                occlusionCulled: bigMetrics.occlusion.occlusionCulled,
+            },
+            triCull: {
+                inputTriangles: bigMetrics.triCull.inputTriangles,
+                visibleTriangles: bigMetrics.triCull.visibleTriangles,
+                storedTriangles: bigMetrics.triCull.storedTriangles,
+                overflow: bigMetrics.triCull.overflow,
+                cullRate: +bigMetrics.triCull.cullRate.toFixed(4),
+                drawArgs: bigMetrics.triCull.drawArgs,
+            },
+            shadowMapSize: bigMetrics.shadow.mapSize,
+            shadowMode: bigMetrics.shadow.mode,
+            gtaoEnabled: bigMetrics.gtao.enabled,
+            qualityBytes: bigMetrics.qualityBytes,
+            qualityTotalMiB: +(bigMetrics.qualityBytes.total / 1048576).toFixed(2),
+            deviceTotalBytes: Math.round(bigMetrics.deviceTotalMemory),
+            deviceTotalMiB: +(bigMetrics.deviceTotalMemory / 1048576).toFixed(1),
+            deviceBufferBytes: Math.round(bigMetrics.deviceBufferMemory),
+            textureMemoryBytes: Math.round(bigMetrics.textureMemory),
+            diffVsBase: pickDiff(bigMetrics.diffVsBase),
+            material: bigMetrics.materialInfo
+                ? { format: bigMetrics.materialInfo.format ?? null, bytes: bigMetrics.materialInfo.bytes ?? null }
+                : null,
+        } : null,
+        screenshots: report.screenshots.map((s) => ({ name: s.name, shotFile: s.shotFile, hudFile: s.hudFile, shotStats: s.shotStats })),
+    };
+    const timingActual = {
+        loadMs: {
+            // 贴图材质加载墙钟（4 通道并行；不含页面模块加载）；10M+ 为整页 goto→ready 墙钟
+            avif2k: realAvif?.info.materialInfo?.real?.loadMs ?? null,
+            vtc1: realVtc1?.info.materialInfo?.real?.loadMs ?? null,
+            png: realPng?.info.materialInfo?.real?.loadMs ?? null,
+            avif1k: real1k?.info.materialInfo?.real?.loadMs ?? null,
+            bigMaterial: bigMetrics?.materialInfo?.loadMs ?? null,
+            big: big?.loadMs ?? null,
+            bigBase: bigBaseCase?.loadMs ?? null,
+        },
+        perfMs: Object.fromEntries([
+            ['base', base], ['gtao', gtao], ['shadow1024', shadow1024], ['real2kAvif', realAvif], ['big', big], ['bigBase', bigBaseCase],
+        ].filter(([, c]) => !!c?.perf).map(([k, c]) => [k, {
+            submitP50: c.perf.submitMs.p50,
+            submitP95: c.perf.submitMs.p95,
+            rafP50: c.perf.rafMs.p50,
+            rafP95: c.perf.rafMs.p95,
+            gpuDoneP50: c.perf.gpuDoneWaitMs.p50,
+            gpuDoneP95: c.perf.gpuDoneWaitMs.p95,
+        }])),
+    };
+    const deepCompare = (expected, actual, path, out) =>
+    {
+        if (expected === null || typeof expected !== 'object')
+        {
+            if (typeof expected === 'number' && typeof actual === 'number')
+            {
+                const tol = Math.max(1e-6, Math.abs(expected) * 1e-6);
+
+                if (Math.abs(expected - actual) > tol) out.push(`${path}: expected ${expected}, actual ${actual}`);
+            }
+            else if (expected !== actual)
+            {
+                out.push(`${path}: expected ${JSON.stringify(expected)}, actual ${JSON.stringify(actual)}`);
+            }
+
+            return;
+        }
+        if (Array.isArray(expected))
+        {
+            if (!Array.isArray(actual) || actual.length !== expected.length)
+            {
+                out.push(`${path}: array length mismatch expected ${expected.length} actual ${Array.isArray(actual) ? actual.length : typeof actual}`);
+
+                return;
+            }
+            expected.forEach((v, i) => deepCompare(v, actual[i], `${path}[${i}]`, out));
+
+            return;
+        }
+        if (!actual || typeof actual !== 'object')
+        {
+            out.push(`${path}: expected object, actual ${JSON.stringify(actual)}`);
+
+            return;
+        }
+        for (const k of Object.keys(expected))
+        {
+            if (!(k in actual))
+            {
+                out.push(`${path}.${k}: missing in actual`);
+                continue;
+            }
+            deepCompare(expected[k], actual[k], `${path}.${k}`, out);
+        }
+    };
+    const mismatches = [];
+    const timingItems = [];
+
+    if (canonicalSpec?.expected)
+    {
+        deepCompare(canonicalSpec.expected, actualCanonical, 'expected', mismatches);
+    }
+    if (canonicalSpec?.timingBounds)
+    {
+        const bounds = canonicalSpec.timingBounds;
+        const checkBound = (scope, metric, actual, range) =>
+        {
+            const pass = typeof actual === 'number' && Number.isFinite(actual) && Array.isArray(range) && actual >= range[0] && actual <= range[1];
+
+            timingItems.push({ scope, metric, actual: typeof actual === 'number' ? +actual.toFixed(3) : actual, bounds: range, pass });
+        };
+
+        for (const [key, range] of Object.entries(bounds.loadMs ?? {})) checkBound('loadMs', key, timingActual.loadMs[key], range);
+        for (const [caseName, vals] of Object.entries(timingActual.perfMs))
+        {
+            for (const [metric, range] of Object.entries(bounds.perfMs ?? {})) checkBound(caseName, metric, vals[metric], range);
+        }
+    }
+    const timingBoundsPass = timingItems.every((i) => i.pass);
+    const expectedMatch = canonicalSpec?.expected ? mismatches.length === 0 : null;
+    const canonicalCheck = {
+        canonicalFile: args.canonical ? String(args.canonical).replace(/\\/g, '/') : null,
+        canonicalPresent: !!canonicalSpec,
+        expectedMatch,
+        mismatches,
+        timingBoundsPass: timingItems.length > 0 ? timingBoundsPass : null,
+        timingItems,
+    };
+    const canonicalFail = !!canonicalSpec && (expectedMatch === false || (timingItems.length > 0 && !timingBoundsPass));
+
+    report.canonicalActual = actualCanonical;
+    report.timingActual = timingActual;
+    report.meta.canonicalCheck = canonicalCheck;
+
     writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2));
     writeFileSync(join(outDir, 'run.log'), `${runLog.join('\n')}\n`);
-    log(`RESULT: ${report.summary.failed === 0 ? 'PASS' : 'FAIL'} (${report.summary.passed}/${report.summary.total} checks)`);
+    log(`RESULT: ${report.summary.failed === 0 && !canonicalFail ? 'PASS' : 'FAIL'} (${report.summary.passed}/${report.summary.total} checks; gitHead=${gitHead}; dirty=${workingTreeDirty}; canonical=${canonicalSpec ? `expectedMatch=${expectedMatch},timingBoundsPass=${timingItems.length > 0 ? timingBoundsPass : 'n/a'}` : 'not-checked'})`);
     await browser.close();
-    process.exitCode = report.summary.failed === 0 ? 0 : 1;
+    process.exitCode = report.summary.failed === 0 && !canonicalFail ? 0 : 1;
 }
 
 try

@@ -1786,6 +1786,28 @@ const api = {
         real: pbrRealMaterialStats.real,
         textures: { ...pbrTextureStats },
     }),
+    /** 核心冲刺 A：证据采集用相机/场景参数（固定视角复现口径；不含环境相关字段）。 */
+    getCameraState: () =>
+    {
+        const camPos = cameraObject
+            ? { x: cameraObject.position.x, y: cameraObject.position.y, z: cameraObject.position.z }
+            : null;
+
+        return {
+            preset: 'default',
+            fov: 50,
+            near: 0.05,
+            far: 2000,
+            orbit: { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, target: [orbit.target[0], orbit.target[1], orbit.target[2]] },
+            orbitScale,
+            cameraPosition: camPos,
+            modelScale: vmSceneData?.modelScale ?? 1,
+            errorThresholdPx: vmSceneData?.errorThresholdPx ?? 1,
+            mode: vmSceneData?.mode ?? 'virtual',
+            debugMode: vmSceneData?.debugMode ?? 'shaded',
+            viewport: [window.innerWidth, window.innerHeight],
+        };
+    },
     getGtaoState: () =>
     {
         if (!vmRuntime) throw new Error('runtime 未就绪');
