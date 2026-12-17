@@ -1,0 +1,467 @@
+{
+  "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/",
+  "expectedHeadSha": "a0fa7b303ea5157d92ccc7d76831c9d69b1452de",
+  "checkedAt": "2026-12-17T09:10:49.891Z",
+  "metaShaMatchesHead": true,
+  "meta": {
+    "pr": 1096,
+    "sha": "a0fa7b303ea5157d92ccc7d76831c9d69b1452de",
+    "title": "[M2][#1062 Phase C] 编辑器集成：主视口深度/阴影统一、共享资产缓存、资源浏览器缩略图/assetId、异步 GPU 统计与设备统一",
+    "builtAt": "2026-12-17T09:03:41Z",
+    "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/",
+    "apps": [
+      "engine",
+      "editor"
+    ],
+    "targets": [],
+    "generator": "feng3d/.github/workflows/pr-preview.yml"
+  },
+  "http": [
+    {
+      "name": "preview-root",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/",
+      "status": 200,
+      "ms": 82,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1212",
+      "bytes": 1945,
+      "text": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>PR #1096 预览 · feng3d</title>\n<style>\n    body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft YaHei\", sans-serif;\n           max-width: 760px; margin: 48px auto; padding: 0 16px; color: #222; line-height: 1.7; }\n    h1 { font-size: 22px; }\n    h2 { font-size: 17px; margin-top: 28px; }\n    code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; font-size: 13px; }\n    ul { padding-left: 20px; }\n    li { margin: 10px 0; }\n    .meta, .note { color: #666; font-size: 13px; }\n</style>\n</head>\n<body>\n    <h1>PR #1096 预览：[M2][#1062 Phase C] 编辑器集成：主视口深度/阴影统一、共享资产缓存、资源浏览器缩略图/assetId、异步 GPU 统计与设备统一</h1>\n    <p class=\"meta\">\n        提交 <code title=\"a0fa7b303ea5157d92ccc7d76831c9d69b1452de\">a0fa7b3</code>\n        · 构建时间 <code>2026-12-17T09:03:41Z</code>\n        · <a href=\"https://github.com/feng3d-labs/feng3d/pull/1096\">查看 PR</a>\n    </p>\n    <ul>\n        <li><a href=\"engine/\">引擎示例</a> —— packages/feng3d/examples（WebGL / WebGPU 引擎功能验收）</li>\n        <li><a href=\"editor/\">编辑器只读预览</a> —— packages/editor（内置默认场景，可浏览层级 / 属性 / 场景，不连接宿主、不保存项目）</li>\n    </ul>\n    <p class=\"note\">\n        本页与产物由 CI 生成（feng3d/.github/workflows/pr-preview.yml）。本次按预览目标只构建 / 更新请求的子站与示例页，\n        未重建的子站沿用上一次构建；开放 PR 不自动清理，合并 / 关闭后默认保留 30 天。\n    </p>\n    <p class=\"note\">预览入口：<a href=\"https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/\">https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/</a></p>\n</body>\n</html>\n"
+    },
+    {
+      "name": "meta",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/meta.json",
+      "status": 200,
+      "ms": 20,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "402",
+      "bytes": 499,
+      "text": "{\n    \"pr\": 1096,\n    \"sha\": \"a0fa7b303ea5157d92ccc7d76831c9d69b1452de\",\n    \"title\": \"[M2][#1062 Phase C] 编辑器集成：主视口深度/阴影统一、共享资产缓存、资源浏览器缩略图/assetId、异步 GPU 统计与设备统一\",\n    \"builtAt\": \"2026-12-17T09:03:41Z\",\n    \"url\": \"https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/\",\n    \"apps\": [\n        \"engine\",\n        \"editor\"\n    ],\n    \"targets\": [],\n    \"generator\": \"feng3d/.github/workflows/pr-preview.yml\"\n}\n"
+    },
+    {
+      "name": "editor-entry",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/",
+      "status": 200,
+      "ms": 21,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1193",
+      "bytes": 2390,
+      "text": "<!DOCTYPE html>\n<html>\n\n<head>\n\n\n\t<meta charset=\"UTF-8\">\n\t<title>feng3d-editor</title>\n\t<link rel=\"icon\" href=\"./assets/favicon-CTET5hVg.ico\" />\n\t<meta http-equiv=\"Access-Control-Allow-Origin\" content=\"*\" />\n\t<meta name=\"renderer\" content=\"webkit\">\n\t<meta name=\"viewport\"\n\t\tcontent=\"width=device-width,initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no\" />\n\t<meta name=\"apple-mobile-web-app-capable\" content=\"yes\" />\n\t<!-- 与上面的 apple-* 同义（Safari 已弃用后者，Chrome 要求这一条）；两条都留以兼容旧 WebKit -->\n\t<meta name=\"mobile-web-app-capable\" content=\"yes\" />\n\t<meta name=\"full-screen\" content=\"true\" />\n\t<meta name=\"screen-orientation\" content=\"portrait\" />\n\t<meta name=\"x5-fullscreen\" content=\"true\" />\n\t<meta name=\"360-fullscreen\" content=\"true\" />\n\n\t<style>\n\t\thtml,\n\t\tbody {\n\t\t\tbackground: var(--color-editor-bg); /* 使用设计系统颜色 */\n\t\t\tpadding: 0;\n\t\t\tborder: 0;\n\t\t\tmargin: 0;\n\t\t\twidth: 100%;\n\t\t\theight: 100%;\n\t\t\toverflow: hidden;\n\t\t\tcolor: var(--color-text-secondary); /* 使用设计系统颜色 */\n\t\t\tfont-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;\n\t\t\ttransition: background-color 0.2s ease, color 0.2s ease;\n\t\t}\n\n\t\t/* 暗色主题样式 */\n\t\thtml[data-theme=\"dark\"] body {\n\t\t\tbackground: var(--color-editor-bg);\n\t\t\tcolor: var(--color-text-primary);\n\t\t}\n\n\t\t/* 亮色主题样式 */\n\t\thtml[data-theme=\"light\"] body {\n\t\t\tbackground: var(--color-gray-50);\n\t\t\tcolor: var(--color-gray-900);\n\t\t}\n\t</style>\n\n\t<!-- feng3d  -->\n\t<!-- <script src=\"./node_modules/feng3d/dist/index.js\"></script> -->\n\t<!-- 合并js -->\n\t<!-- <script src=\"index.js\"></script> -->\n  <script type=\"importmap\">{\n    \"imports\": {}\n}</script>\n  <script type=\"module\" crossorigin src=\"./assets/index-Cx1KCHyl.js\"></script>\n  <link rel=\"modulepreload\" crossorigin href=\"./assets/FolderAsset-CEbvdsy9.js\">\n  <link rel=\"stylesheet\" crossorigin href=\"./assets/index-Y7b5qJpm.css\">\n</head>\n\n<body>\n\t<!-- Vue 应用挂载点 -->\n\t<div id=\"vue-app\" style=\"position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;\"></div>\n\t<div id=\"output\" style=\"position: absolute;display: none;top: 10px; right: 10px;z-index: 1000;background: white;padding: 10px;border-radius: 4px;box-shadow: 0 2px 8px rgba(0,0,0,0.3);\"></div>\n</body>\n\n</html>"
+    },
+    {
+      "name": "engine-entry",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/engine/",
+      "status": 200,
+      "ms": 18,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1507",
+      "bytes": 5709,
+      "text": "<!DOCTYPE html>\n<html lang=\"en\">\n\n<head>\n    <title>feng3d / examples</title>\n    <meta charset=\"utf-8\">\n\t<meta name=\"renderer\" content=\"webkit\">\n    <meta http-equiv=\"Pragma\" content=\"no-cache\" />\n    <meta http-equiv=\"Cache-Control\" content=\"no-cache\" />\n    <meta http-equiv=\"Expires\" content=\"0\" />\n    <meta name=\"viewport\" content=\"width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0\">\n    <style>\n        * {\n            box-sizing: border-box;\n        }\n\n        html {\n            height: 100%;\n        }\n\n        body {\n            background-color: #ffffff;\n            margin: 0px;\n            height: 100%;\n            color: #555;\n            font-family: 'inconsolata';\n            font-size: 15px;\n            line-height: 18px;\n            overflow: hidden;\n        }\n\n        h1 {\n            margin-top: 30px;\n            margin-bottom: 40px;\n            margin-left: 20px;\n            font-size: 25px;\n            font-weight: normal;\n        }\n\n        h2 {\n            font-size: 20px;\n            font-weight: normal;\n        }\n\n        a {\n            color: #2194CE;\n            text-decoration: none;\n        }\n\n        #panel {\n            position: fixed;\n            left: 0px;\n            width: 310px;\n            height: 100%;\n            overflow: auto;\n            background: #fafafa;\n        }\n\n        #panel #content {\n            padding: 0px 20px 20px 20px;\n        }\n\n        #panel #content .link {\n            color: #2194CE;\n            text-decoration: none;\n            cursor: pointer;\n            display: block;\n        }\n\n        #panel #content .selected {\n            color: #ff0000;\n        }\n\n        #panel #content .link:hover {\n            text-decoration: underline;\n        }\n\n        #viewer {\n            position: absolute;\n            border: 0px;\n            left: 310px;\n            width: calc(100% - 310px);\n            height: 100%;\n            overflow: auto;\n        }\n\n        #button {\n            position: fixed;\n            bottom: 20px;\n            right: 20px;\n            padding: 8px;\n            color: #fff;\n            background-color: #555;\n            opacity: 0.7;\n        }\n\n        #button:hover {\n            cursor: pointer;\n            opacity: 1;\n        }\n\n        .filterBlock {\n            margin: 20px;\n            position: relative;\n        }\n\n        .filterBlock p {\n            margin: 0;\n        }\n\n        #filterInput {\n            width: 100%;\n            padding: 5px;\n            font-family: inherit;\n            font-size: 15px;\n            outline: none;\n            border: 1px solid #dedede;\n        }\n\n        #filterInput:focus {\n            border: 1px solid #2194CE;\n        }\n\n        #clearFilterButton {\n            position: absolute;\n            right: 6px;\n            top: 50%;\n            margin-top: -8px;\n            width: 16px;\n            height: 16px;\n            font-size: 14px;\n            color: grey;\n            text-align: center;\n            line-height: 0;\n            padding-top: 7px;\n            opacity: .5;\n        }\n\n        #clearFilterButton:hover {\n            opacity: 1;\n        }\n\n        .filtered {\n            display: none !important;\n        }\n\n        #panel li b {\n            font-weight: bold;\n        }\n        /* mobile */\n\n        #expandButton {\n            display: none;\n            position: absolute;\n            right: 20px;\n            top: 12px;\n            width: 32px;\n            height: 32px;\n        }\n\n        #expandButton span {\n            height: 2px;\n            background-color: #2194CE;\n            width: 16px;\n            position: absolute;\n            left: 8px;\n            top: 10px;\n        }\n\n        #expandButton span:nth-child(1) {\n            top: 16px;\n        }\n\n        #expandButton span:nth-child(2) {\n            top: 22px;\n        }\n\n        @media all and ( max-width: 640px) {\n            h1 {\n                margin-top: 20px;\n                margin-bottom: 20px;\n            }\n            #panel {\n                position: absolute;\n                left: 0;\n                top: 0;\n                height: 480px;\n                width: 100%;\n                right: 0;\n                z-index: 100;\n                overflow: hidden;\n                border-bottom: 1px solid #dedede;\n            }\n            #content {\n                position: absolute;\n                left: 0;\n                top: 90px;\n                right: 0;\n                bottom: 0;\n                font-size: 17px;\n                line-height: 22px;\n                overflow: auto;\n            }\n            #viewer {\n                position: absolute;\n                left: 0;\n                top: 56px;\n                width: 100%;\n                height: calc(100% - 56px);\n            }\n            #expandButton {\n                display: block;\n            }\n            #panel.collapsed {\n                height: 56px;\n            }\n        }\n    </style>\n  <script type=\"module\" crossorigin src=\"./assets/index.html-_UDPbIFv.js\"></script>\n  <link rel=\"modulepreload\" crossorigin href=\"./assets/modulepreload-polyfill-B5Qt9EMX.js\">\n</head>\n\n<body>\n\n    <div id=\"panel\" class=\"collapsed\">\n        <h1><a href=\"http://www.feng3d.com\">feng3d</a> / examples</h1>\n        <a id=\"expandButton\" href=\"#\">\n\t\t\t\t<span></span>\n\t\t\t\t<span></span>\n\t\t\t\t<span></span>\n\t\t\t</a>\n        <div class=\"filterBlock\">\n            <input type=\"text\" id=\"filterInput\" placeholder=\"Type to filter\" />\n            <a href=\"#\" id=\"clearFilterButton\">x</a>\n        </div>\n        <div id=\"content\"></div>\n    </div>\n    <iframe id=\"viewer\" name=\"viewer\" allowfullscreen allowvr onmousewheel=\"\"></iframe>\n\n</body>\n\n</html>"
+    },
+    {
+      "name": "editor-manifest",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/virtual-mesh/manifest.json",
+      "status": 200,
+      "ms": 17,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "60",
+      "bytes": 60,
+      "text": "{\n  \"version\": 1,\n  \"assets\": [\n    \"citadel_128.vgm\"\n  ]\n}\n"
+    },
+    {
+      "name": "citadel-vgm",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/virtual-mesh/citadel_128.vgm",
+      "status": 200,
+      "ms": 151,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1474144",
+      "bytes": 2470327
+    },
+    {
+      "name": "citadel-vgc-range-0-15",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/virtual-mesh/citadel_128.vgc",
+      "status": 206,
+      "ms": 16,
+      "contentRange": "bytes 0-15/1254817",
+      "acceptRanges": "bytes",
+      "contentLength": "16",
+      "bytes": 16
+    },
+    {
+      "name": "world-vwp1",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/engine/virtual-mesh/world/world_demo.vwp1",
+      "status": 200,
+      "ms": 18,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "55785",
+      "bytes": 92480
+    },
+    {
+      "name": "world-manifest",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/engine/virtual-mesh/world/world_demo.manifest.json",
+      "status": 200,
+      "ms": 18,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1532",
+      "bytes": 4704,
+      "text": "{\n  \"format\": \"f3d-vwp1-manifest/1\",\n  \"worldId\": \"feng3d_pbr_demo_world\",\n  \"title\": \"feng3d PBR 虚拟几何多资产示例世界\",\n  \"description\": \"小型确定性程序化 PBR 贴图（VTC1）+ 3 个小型 VGC1 虚拟几何资产（cube / two_components / small_16）+ 材质/实例；用于 VWP1 世界包与带纹理 PBR 虚拟几何渲染示例。\",\n  \"generator\": \"feng3d-tools/vgm-offline/pack-vwp1@1.0\",\n  \"pagesPerSlice\": 4,\n  \"assets\": [\n    {\n      \"id\": \"cube\",\n      \"source\": {\n        \"kind\": \"vgm-fixture\",\n        \"file\": \"cube.vgm\",\n        \"bytes\": 439\n      },\n      \"bytes\": 768,\n      \"sha256\": \"f0d3f03a4a22848016dc8a3d4c02484dab047592366a041eb1d2da4892427ec0\",\n      \"crc32\": 3680859066,\n      \"sourceTriangles\": 12,\n      \"totalPages\": 1,\n      \"rootPageCount\": 1,\n      \"sliceCount\": 0,\n      \"pagesPerSlice\": 4,\n      \"metadataCodec\": 2,\n      \"offset\": 5888,\n      \"length\": 768\n    },\n    {\n      \"id\": \"two_components\",\n      \"source\": {\n        \"kind\": \"vgm-fixture\",\n        \"file\": \"two_components.vgm\",\n        \"bytes\": 4621\n      },\n      \"bytes\": 4608,\n      \"sha256\": \"eb0fca59406289989c85d4cdfc35c45b266cedb59fae58c921d53e2a30b5af1b\",\n      \"crc32\": 3137516612,\n      \"sourceTriangles\": 576,\n      \"totalPages\": 1,\n      \"rootPageCount\": 1,\n      \"sliceCount\": 0,\n      \"pagesPerSlice\": 4,\n      \"metadataCodec\": 1,\n      \"offset\": 6656,\n      \"length\": 4608\n    },\n    {\n      \"id\": \"small_16\",\n      \"source\": {\n        \"kind\": \"vgm-fixture\",\n        \"file\": \"small_16.vgm\",\n        \"bytes\": 36631\n      },\n      \"bytes\": 23557,\n      \"sha256\": \"8320c662dca1197482f5aaf5a94b08591b5d245a7db209118d801c3c982c209d\",\n      \"crc32\": 953057505,\n      \"sourceTriangles\": 3072,\n      \"totalPages\": 4,\n      \"rootPageCount\": 1,\n      \"sliceCount\": 1,\n      \"pagesPerSlice\": 4,\n      \"metadataCodec\": 1,\n      \"offset\": 11264,\n      \"length\": 23557\n    }\n  ],\n  \"textures\": [\n    {\n      \"id\": \"pbr_baseColor\",\n      \"bytes\": 8256,\n      \"sha256\": \"fb864d0cbafe02f6d770b216ca065f30ac8a4cddaac5c3dd33fd87cd44b0d8c6\",\n      \"crc32\": 613321035,\n      \"width\": 128,\n      \"height\": 128,\n      \"encoding\": 1,\n      \"semantic\": 0,\n      \"colorSpace\": 0,\n      \"rawBytes\": 65536,\n      \"offset\": 34880,\n      \"length\": 8256\n    },\n    {\n      \"id\": \"pbr_normal\",\n      \"bytes\": 16448,\n      \"sha256\": \"c86306bd6839642e922178aa255ea5d9bce5e11e5d7687db98f06ebf31ca222a\",\n      \"crc32\": 4097492544,\n      \"width\": 128,\n      \"height\": 128,\n      \"encoding\": 2,\n      \"semantic\": 1,\n      \"colorSpace\": 1,\n      \"rawBytes\": 65536,\n      \"offset\": 43136,\n      \"length\": 16448\n    },\n    {\n      \"id\": \"pbr_orm\",\n      \"bytes\": 24640,\n      \"sha256\": \"69d9d4c3e97ec5188bc4266f211b5551d4fa891730ba6132648cf64364f1e41a\",\n      \"crc32\": 158851886,\n      \"width\": 128,\n      \"height\": 128,\n      \"encoding\": 3,\n      \"semantic\": 2,\n      \"colorSpace\": 1,\n      \"rawBytes\": 65536,\n      \"offset\": 59584,\n      \"length\": 24640\n    },\n    {\n      \"id\": \"pbr_emissive\",\n      \"bytes\": 8256,\n      \"sha256\": \"e4aefe2621657bb65a7c6bba3d83b6340c3c7787cbc934bf0ad367cf1964aeda\",\n      \"crc32\": 3321339624,\n      \"width\": 128,\n      \"height\": 128,\n      \"encoding\": 1,\n      \"semantic\": 3,\n      \"colorSpace\": 0,\n      \"rawBytes\": 65536,\n      \"offset\": 84224,\n      \"length\": 8256\n    }\n  ],\n  \"materials\": [\n    {\n      \"id\": \"stone_pbr\",\n      \"baseColorTexture\": 0,\n      \"normalTexture\": 1,\n      \"ormTexture\": 2,\n      \"emissiveTexture\": 3,\n      \"baseColorFactor\": [\n        1,\n        1,\n        1,\n        1\n      ],\n      \"metallicFactor\": 1,\n      \"roughnessFactor\": 1,\n      \"emissiveStrength\": 0.8,\n      \"flags\": 0\n    }\n  ],\n  \"instances\": [\n    {\n      \"name\": \"small16_center\",\n      \"assetIndex\": 2,\n      \"materialIndex\": 0,\n      \"translation\": [\n        0,\n        0,\n        0\n      ],\n      \"rotation\": [\n        0,\n        0,\n        0,\n        1\n      ],\n      \"scale\": [\n        1,\n        1,\n        1\n      ]\n    },\n    {\n      \"name\": \"cube_left\",\n      \"assetIndex\": 0,\n      \"materialIndex\": 0,\n      \"translation\": [\n        -6,\n        0,\n        0\n      ],\n      \"rotation\": [\n        0,\n        0,\n        0,\n        1\n      ],\n      \"scale\": [\n        0.75,\n        0.75,\n        0.75\n      ]\n    },\n    {\n      \"name\": \"two_components_right\",\n      \"assetIndex\": 1,\n      \"materialIndex\": 0,\n      \"translation\": [\n        6,\n        0.8,\n        0\n      ],\n      \"rotation\": [\n        0,\n        0,\n        0,\n        1\n      ],\n      \"scale\": [\n        0.3,\n        0.3,\n        0.3\n      ]\n    }\n  ],\n  \"fallback\": {\n    \"mode\": \"static-full-file\",\n    \"rangeCompat\": \"vgc1-slice-unaligned-relative\"\n  },\n  \"blobRegionOffset\": 5888,\n  \"fileBytes\": 92480\n}\n"
+    },
+    {
+      "name": "world-demo-page",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/engine/src/renderer/VirtualMeshWorldDemo.html",
+      "status": 200,
+      "ms": 17,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "2062",
+      "bytes": 5407,
+      "text": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <meta charset=\"utf-8\" />\n    <title>VirtualMeshWorldDemo - feng3d 虚拟几何多资产 PBR 世界包示例</title>\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"icon\" href=\"data:,\">\n    <style>\n        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #080a0d; color: #dbe4ee; font: 12px/1.45 Consolas, \"Cascadia Mono\", \"SFMono-Regular\", Menlo, monospace; }\n        #webgpu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; }\n        #webgpu.dragging { cursor: grabbing; }\n        .panel { position: absolute; background: rgba(8, 12, 18, 0.82); border: 1px solid rgba(120, 160, 210, 0.28); border-radius: 6px; padding: 8px 10px; box-sizing: border-box; backdrop-filter: blur(3px); }\n        #hud { top: 8px; left: 8px; width: 540px; max-height: calc(100% - 16px); overflow: auto; white-space: pre-wrap; }\n        #hud .title { color: #8fd3ff; font-weight: bold; font-size: 13px; margin-bottom: 4px; }\n        #hud .sec { color: #ffd479; margin-top: 4px; }\n        #hud .ok { color: #7ee787; }\n        #hud .bad { color: #ff7b72; }\n        #hud .dim { color: #8b98a8; }\n        #controls { bottom: 8px; left: 8px; width: 700px; max-width: calc(100% - 260px); }\n        #controls .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }\n        #controls button { background: #131c28; color: #cfe3f7; border: 1px solid rgba(120, 160, 210, 0.35); border-radius: 4px; padding: 2px 7px; font: inherit; cursor: pointer; }\n        #controls button:hover { background: #1d2b3d; }\n        #controls button.active { background: #2b5d8f; border-color: #8fd3ff; color: #ffffff; }\n        #controls label { color: #9fb3c8; margin-left: 4px; }\n        #status { position: absolute; top: 8px; right: 8px; max-width: 440px; }\n        #diagnostics { position: absolute; right: 8px; bottom: 8px; width: 260px; white-space: pre-wrap; max-height: 26%; overflow: auto; }\n        #textures { position: absolute; right: 8px; bottom: 158px; width: 260px; white-space: pre-wrap; }\n        #textures .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 4px; }\n        #textures .cell { text-align: center; color: #9fb3c8; font-size: 11px; }\n        #textures canvas { width: 118px; height: 118px; image-rendering: pixelated; border: 1px solid rgba(120, 160, 210, 0.25); border-radius: 3px; display: block; margin: 0 auto 2px auto; }\n        #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 760px; text-align: center; padding: 18px 22px; display: none; z-index: 20; }\n        #banner h2 { margin: 0 0 8px 0; color: #ffd479; font-size: 16px; }\n        #banner pre { text-align: left; white-space: pre-wrap; color: #cfe3f7; }\n        #progress { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 16px; z-index: 10; }\n    </style>\n  <script type=\"module\" crossorigin src=\"../../assets/src/renderer/VirtualMeshWorldDemo.html-cCeDpgEF.js\"></script>\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/modulepreload-polyfill-B5Qt9EMX.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/color4Logic-DMwfVCV1.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/WebGPU-i4gEY42A.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/FolderAsset-BQdgD3BQ.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/VirtualMeshRuntime-CujCoJBI.js\">\n</head>\n<body>\n    <canvas id=\"webgpu\" tabindex=\"0\"></canvas>\n\n    <div id=\"progress\" class=\"panel\">初始化 WebGPU / 加载 VWP1 世界包…</div>\n    <div id=\"hud\" class=\"panel\"></div>\n    <div id=\"status\" class=\"panel\">状态：初始化…</div>\n    <div id=\"diagnostics\" class=\"panel\"></div>\n\n    <div id=\"textures\" class=\"panel\">\n        <div class=\"title\" style=\"color:#8fd3ff;font-weight:bold;\">VTC1 PBR 贴图（解码预览）</div>\n        <div class=\"grid\">\n            <div class=\"cell\"><canvas id=\"tex-baseColor\" width=\"128\" height=\"128\"></canvas>baseColor</div>\n            <div class=\"cell\"><canvas id=\"tex-normal\" width=\"128\" height=\"128\"></canvas>normal</div>\n            <div class=\"cell\"><canvas id=\"tex-orm\" width=\"128\" height=\"128\"></canvas>orm</div>\n            <div class=\"cell\"><canvas id=\"tex-emissive\" width=\"128\" height=\"128\"></canvas>emissive</div>\n        </div>\n    </div>\n\n    <div id=\"controls\" class=\"panel\">\n        <div class=\"row\">\n            <span class=\"dim\">视角：</span>\n            <button data-view=\"default\" class=\"active\">默认视角</button>\n            <button data-view=\"close\">近景</button>\n            <button data-view=\"far\">远景</button>\n            <label><input type=\"checkbox\" id=\"auto-rotate\"> 自动旋转</label>\n        </div>\n        <div class=\"row\">\n            <span class=\"dim\">说明：</span>\n            <span class=\"dim\">VWP1 内嵌 3 个 VGC1 资产 + 4 张 VTC1 PBR 贴图（程序化砖墙：albedo/normal/orm/emissive）；世界实例平移/缩放后以 triplanar PBR 虚拟几何着色渲染；Range/slice 契约见 docs/virtual-mesh-world.md。</span>\n        </div>\n    </div>\n\n    <div id=\"banner\" class=\"panel\">\n        <h2 id=\"banner-title\">回退提示</h2>\n        <pre id=\"banner-detail\"></pre>\n    </div>\n\n</body>\n</html>\n"
+    },
+    {
+      "name": "vm-demo-page",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/engine/src/renderer/VirtualMeshDemo.html",
+      "status": 200,
+      "ms": 17,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "2313",
+      "bytes": 6316,
+      "text": "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n    <meta charset=\"utf-8\" />\n    <title>VirtualMeshDemo - feng3d 虚拟几何示例（Hi-Z 遮挡剔除 / Visibility Buffer）</title>\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"icon\" href=\"data:,\">\n    <style>\n        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #080a0d; color: #dbe4ee; font: 12px/1.45 Consolas, \"Cascadia Mono\", \"SFMono-Regular\", Menlo, monospace; }\n        #webgpu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; }\n        #webgpu.dragging { cursor: grabbing; }\n        .panel { position: absolute; background: rgba(8, 12, 18, 0.82); border: 1px solid rgba(120, 160, 210, 0.28); border-radius: 6px; padding: 8px 10px; box-sizing: border-box; backdrop-filter: blur(3px); }\n        #hud { top: 8px; left: 8px; width: 430px; max-height: calc(100% - 16px); overflow: auto; white-space: pre-wrap; }\n        #hud .title { color: #8fd3ff; font-weight: bold; font-size: 13px; margin-bottom: 4px; }\n        #hud .sec { color: #ffd479; margin-top: 4px; }\n        #hud .ok { color: #7ee787; }\n        #hud .bad { color: #ff7b72; }\n        #hud .dim { color: #8b98a8; }\n        #controls { bottom: 8px; left: 8px; width: 640px; max-width: calc(100% - 16px); }\n        #controls .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }\n        #controls button, #controls select { background: #131c28; color: #cfe3f7; border: 1px solid rgba(120, 160, 210, 0.35); border-radius: 4px; padding: 2px 7px; font: inherit; cursor: pointer; }\n        #controls button:hover { background: #1d2b3d; }\n        #controls button.active { background: #2b5d8f; border-color: #8fd3ff; color: #ffffff; }\n        #controls label { color: #9fb3c8; margin-left: 4px; }\n        #controls input[type=range] { width: 96px; vertical-align: middle; }\n        #status { position: absolute; top: 8px; right: 8px; max-width: 420px; }\n        #diagnostics { position: absolute; right: 8px; bottom: 8px; width: 360px; white-space: pre-wrap; max-height: 32%; overflow: auto; }\n        #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 720px; text-align: center; padding: 18px 22px; display: none; z-index: 20; }\n        #banner h2 { margin: 0 0 8px 0; color: #ffd479; font-size: 16px; }\n        #banner pre { text-align: left; white-space: pre-wrap; color: #cfe3f7; }\n        #progress { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 16px; z-index: 10; }\n    </style>\n  <script type=\"module\" crossorigin src=\"../../assets/src/renderer/VirtualMeshDemo.html-BRibHw1k.js\"></script>\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/modulepreload-polyfill-B5Qt9EMX.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/color4Logic-DMwfVCV1.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/WebGPU-i4gEY42A.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/FolderAsset-BQdgD3BQ.js\">\n  <link rel=\"modulepreload\" crossorigin href=\"../../assets/VirtualMeshRuntime-CujCoJBI.js\">\n</head>\n<body>\n    <canvas id=\"webgpu\" tabindex=\"0\"></canvas>\n\n    <div id=\"progress\" class=\"panel\">初始化 WebGPU / 加载虚拟几何资产…</div>\n    <div id=\"hud\" class=\"panel\"></div>\n    <div id=\"status\" class=\"panel\">状态：初始化…</div>\n    <div id=\"diagnostics\" class=\"panel\"></div>\n\n    <div id=\"controls\" class=\"panel\">\n        <div class=\"row\">\n            <span class=\"dim\">视角：</span>\n            <button data-view=\"default\">默认视角</button>\n            <button data-view=\"near\">近景（细簇）</button>\n            <button data-view=\"mid\">中景</button>\n            <button data-view=\"far\">远景（粗簇）</button>\n            <label><input type=\"checkbox\" id=\"auto-rotate\"> 自动旋转</label>\n        </div>\n        <div class=\"row\">\n            <span class=\"dim\">调试：</span>\n            <button data-debug=\"shaded\" class=\"active\">着色</button>\n            <button data-debug=\"cluster\">簇色</button>\n            <button data-debug=\"lod\">LOD 色</button>\n            <button data-debug=\"wireframe\">线框</button>\n            <button data-debug=\"normal\">法线</button>\n            <button data-debug=\"cavity\">腔体</button>\n            <button data-debug=\"occlusion\">遮挡剔除</button>\n            <button data-debug=\"hiz\">Hi-Z</button>\n            <button data-debug=\"visbuffer\">VisBuffer</button>\n            <button data-debug=\"tiles\">8×8 Tile</button>\n        </div>\n        <div class=\"row\">\n            <span class=\"dim\">尺度：</span>\n            <button data-scale=\"0.1\">0.1×</button>\n            <button data-scale=\"1\" class=\"active\">1×</button>\n            <button data-scale=\"10\">10×</button>\n            <span class=\"dim\" style=\"margin-left:8px\">模式：</span>\n            <button data-mode=\"virtual\" class=\"active\">虚拟几何</button>\n            <button data-mode=\"static\">静态网格基线（ForwardRenderer）</button>\n        </div>\n        <div class=\"row\">\n            <label>误差阈值 τ <input type=\"range\" id=\"threshold\" min=\"0.25\" max=\"8\" step=\"0.25\" value=\"1\"> <span id=\"threshold-val\">1.00 px</span></label>\n            <label><input type=\"checkbox\" id=\"frustum-cull\" checked> 视锥剔除</label>\n            <label><input type=\"checkbox\" id=\"backface-cull\" checked> 法线锥背面剔除</label>\n            <label><input type=\"checkbox\" id=\"occlusion-cull\" checked> Hi-Z 两阶段遮挡剔除</label>\n            <label><input type=\"checkbox\" id=\"vis-buffer\" checked> Visibility Buffer/延迟解析</label>\n        </div>\n        <div class=\"row\">\n            <button id=\"btn-stats\">回读 GPU 统计</button>\n            <button id=\"btn-verify\">CPU 参考校验（含父子互斥/两阶段遮挡）</button>\n            <button id=\"btn-verify-vis\">VisBuffer/Tile/解析校验</button>\n            <button id=\"btn-mobile\">移动端兼容评估</button>\n            <button id=\"btn-static-test\">静止 60 rAF 提交测试</button>\n        </div>\n    </div>\n\n    <div id=\"banner\" class=\"panel\">\n        <h2 id=\"banner-title\">回退提示</h2>\n        <pre id=\"banner-detail\"></pre>\n    </div>\n\n</body>\n</html>\n\n"
+    },
+    {
+      "name": "old-pr-1095",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1095/",
+      "status": 200,
+      "ms": 17,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1116",
+      "bytes": 1836
+    },
+    {
+      "name": "old-pr-1094",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/",
+      "status": 200,
+      "ms": 16,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1108",
+      "bytes": 1821
+    },
+    {
+      "name": "old-pr-1090",
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1090/",
+      "status": 200,
+      "ms": 17,
+      "contentRange": null,
+      "acceptRanges": "bytes",
+      "contentLength": "1164",
+      "bytes": 1882
+    }
+  ],
+  "diag": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  },
+  "panelReady": true,
+  "previewMode": "virtual",
+  "panelBefore": {
+    "assetUrl": "virtual-mesh/citadel_128.vgm",
+    "hostAvailable": false,
+    "resolvedReference": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/virtual-mesh/citadel_128.vgm",
+    "projectAssets": 0
+  },
+  "device": {
+    "deviceSource": "editor",
+    "snapSource": "editor",
+    "hasWebGPU": true
+  },
+  "mountedSingle": {
+    "objectName": "VirtualMesh",
+    "componentType": "VirtualMeshRenderer"
+  },
+  "single": {
+    "passCount": 34,
+    "sharedTextureCount": 4,
+    "gpuStatsReadbacks": 2,
+    "sharedAssetCache": {
+      "entries": 1,
+      "loads": 1,
+      "hits": 0,
+      "misses": 1,
+      "inFlight": 0,
+      "uniqueGeometryBytes": 8144896,
+      "allocatedGeometryBytes": 8144896,
+      "savedGeometryBytes": 0,
+      "loadMsTotal": 341.5
+    },
+    "sceneLighting": {
+      "hasDirectionalLight": true,
+      "lightColor": [
+        1,
+        1,
+        1
+      ],
+      "lightIntensity": 1,
+      "lightDirectionWorld": [
+        -0.49999999999999994,
+        -0.6634139481689384,
+        0.5566703992264195
+      ],
+      "ambientColor": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "shadowsEnabled": true
+    },
+    "entry": {
+      "entityName": "VirtualMesh",
+      "status": "active",
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "resolvedAssetUrl": "virtual-mesh/citadel_128.vgm",
+      "error": null,
+      "passCount": 34,
+      "renderedFrames": 45,
+      "frameMs": 17.99,
+      "overlayDepthShared": true,
+      "shadows": true,
+      "sharedAsset": {
+        "key": "virtual-mesh/citadel_128.vgm",
+        "reused": false,
+        "refCount": 1,
+        "geometryBytes": 8144896,
+        "loadMs": 341.5
+      },
+      "gpuStatsPending": false,
+      "gpuStatsAt": 2484.800000000745,
+      "gpuTimeMs": null,
+      "gpuStats": {
+        "selectedClusters": 551,
+        "visibleTriangles": 65408,
+        "cullRate": 0.8434659090909091,
+        "lodHistogram": [
+          430,
+          121,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "shadow": {
+          "enabled": true,
+          "mapSize": 1024,
+          "texelWorldSize": 0.017046717241180013,
+          "depthRange": 17.78541520865927,
+          "depthBias": 0.0014376991237922067,
+          "lightDirection": [
+            -0.49999999999999994,
+            -0.6634139481689384,
+            0.5566703992264195
+          ],
+          "strength": 1
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        }
+      }
+    }
+  },
+  "hierarchyLabels": [
+    "Untitled",
+    "Main Camera",
+    "DirectionalLight",
+    "Plane",
+    "Cube",
+    "VirtualMesh"
+  ],
+  "rootClicked": true,
+  "mountedSecond": {
+    "objectName": "Untitled",
+    "componentType": "VirtualMeshRenderer"
+  },
+  "dual": {
+    "mountedSecond": {
+      "objectName": "Untitled",
+      "componentType": "VirtualMeshRenderer"
+    },
+    "entryCount": 2,
+    "passCount": 68,
+    "gpuStatsReadbacks": 7,
+    "sharedAssetCache": {
+      "entries": 1,
+      "loads": 1,
+      "hits": 1,
+      "misses": 1,
+      "inFlight": 0,
+      "uniqueGeometryBytes": 8144896,
+      "allocatedGeometryBytes": 16289792,
+      "savedGeometryBytes": 8144896,
+      "loadMsTotal": 341.5
+    },
+    "entries": [
+      {
+        "entityName": "VirtualMesh",
+        "status": "active",
+        "assetUrl": "virtual-mesh/citadel_128.vgm",
+        "error": null,
+        "passCount": 34,
+        "renderedFrames": 128,
+        "overlayDepthShared": true,
+        "shadows": true,
+        "sharedAsset": {
+          "key": "virtual-mesh/citadel_128.vgm",
+          "reused": false,
+          "refCount": 2,
+          "geometryBytes": 8144896,
+          "loadMs": 341.5
+        },
+        "gpuStatsPending": false,
+        "gpuStats": {
+          "selectedClusters": 551,
+          "visibleTriangles": 65408,
+          "shadow": {
+            "enabled": true,
+            "mapSize": 1024,
+            "texelWorldSize": 0.017046717241180013,
+            "depthRange": 17.78541520865927,
+            "depthBias": 0.0014376991237922067,
+            "lightDirection": [
+              -0.49999999999999994,
+              -0.6634139481689384,
+              0.5566703992264195
+            ],
+            "strength": 1
+          },
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        }
+      },
+      {
+        "entityName": "Untitled",
+        "status": "active",
+        "assetUrl": "virtual-mesh/citadel_128.vgm",
+        "error": null,
+        "passCount": 34,
+        "renderedFrames": 43,
+        "overlayDepthShared": true,
+        "shadows": true,
+        "sharedAsset": {
+          "key": "virtual-mesh/citadel_128.vgm",
+          "reused": true,
+          "refCount": 2,
+          "geometryBytes": 8144896,
+          "loadMs": 0
+        },
+        "gpuStatsPending": false,
+        "gpuStats": {
+          "selectedClusters": 551,
+          "visibleTriangles": 65408,
+          "shadow": {
+            "enabled": true,
+            "mapSize": 1024,
+            "texelWorldSize": 0.017046717241180013,
+            "depthRange": 17.78541520865927,
+            "depthBias": 0.0014376991237922067,
+            "lightDirection": [
+              -0.49999999999999994,
+              -0.6634139481689384,
+              0.5566703992264195
+            ],
+            "strength": 1
+          },
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        }
+      }
+    ]
+  },
+  "dualActive": true,
+  "browserReadOnly": {
+    "gridVisible": false,
+    "importButtonExists": true,
+    "importInputExists": true,
+    "gridToggleExists": true,
+    "listToggleExists": true,
+    "fileListVisible": true
+  },
+  "lastError": null,
+  "panelAfter": {
+    "hostAvailable": false,
+    "viewportActive": true,
+    "mounted": {
+      "objectName": "Untitled",
+      "componentType": "VirtualMeshRenderer"
+    }
+  },
+  "screenshots": [
+    {
+      "file": "screens/phasec-online-ready-single.png",
+      "stats": {
+        "width": 1600,
+        "height": 1000,
+        "bytes": 365314,
+        "nonBgPixels": 1186253,
+        "nonBgRatio": 0.7414,
+        "meanLuma": 52
+      },
+      "purpose": "线上最终 head：单组件主视口（共享深度/场景阴影/PBR/异步 GPU 统计 HUD）"
+    },
+    {
+      "file": "screens/phasec-online-ready-dual.png",
+      "stats": {
+        "width": 1600,
+        "height": 1000,
+        "bytes": 360580,
+        "nonBgPixels": 1186257,
+        "nonBgRatio": 0.7414,
+        "meanLuma": 51.89
+      },
+      "purpose": "线上最终 head：多组件共享资产实例缓存（层级根二次挂载，2 active 条目复用同缓存）"
+    },
+    {
+      "file": "screens/phasec-online-ready-browser-readonly.png",
+      "stats": {
+        "width": 1600,
+        "height": 1000,
+        "bytes": 360622,
+        "nonBgPixels": 1186257,
+        "nonBgRatio": 0.7414,
+        "meanLuma": 51.9
+      },
+      "purpose": "线上最终 head：资源浏览器只读限制（无宿主 → 缩略图网格为空，导入按钮/输入存在但不可写入）"
+    }
+  ]
+}
