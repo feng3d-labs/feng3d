@@ -1,0 +1,232 @@
+{
+  "preview": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1093/engine/",
+  "cases": {
+    "online-demo-pbr-shadow-tricull": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1093/engine/src/renderer/VirtualMeshDemo.html?pbr=1&shadows=1&tricull=1",
+      "readyMs": 2790,
+      "ready": true,
+      "loadStats": {
+        "sourceTriangles": 196608,
+        "assetUrl": "/feng3d-previews/preview/pr-1093/engine/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327
+      },
+      "frames": 2,
+      "pbr": {
+        "enabled": true,
+        "material": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 1,
+          "roughnessFactor": 1,
+          "emissiveStrength": 0.8,
+          "normalScale": 1,
+          "occlusionStrength": 1
+        },
+        "textures": {
+          "loaded": 4,
+          "bytes": 57600,
+          "fallback": 0
+        }
+      },
+      "material": {
+        "pbr": true,
+        "postProcess": true,
+        "exposure": 1,
+        "toneMap": "aces",
+        "hdrTarget": true
+      },
+      "shadow": {
+        "enabled": true,
+        "mapSize": 1024,
+        "texelWorldSize": 0.01022694610292092,
+        "depthRange": 10.539771187305451,
+        "depthBias": 0.0014554793345853687,
+        "lightDirection": [
+          0,
+          1,
+          0
+        ],
+        "strength": 1
+      },
+      "triCull": {
+        "enabled": true,
+        "capacity": 392182,
+        "inputTriangles": 88727,
+        "visibleTriangles": 49371,
+        "storedTriangles": 49371,
+        "culledBackface": 37530,
+        "culledDegenerate": 0,
+        "culledSmall": 1826,
+        "keptNearClip": 0,
+        "overflow": 0,
+        "cullRate": 0.4435628388202013,
+        "drawArgs": [
+          3,
+          49371,
+          0,
+          0
+        ]
+      },
+      "triVerify": {
+        "pass": true,
+        "counts": true,
+        "records": true
+      },
+      "diag": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "texture-formats-tier1",
+          "bgra8unorm-storage",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "texture-formats-tier2",
+          "shader-f16",
+          "timestamp-query",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "profile": "high",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "failed": [],
+      "responseCount": 10,
+      "zeroErrors": true
+    },
+    "online-demo-default": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1093/engine/src/renderer/VirtualMeshDemo.html",
+      "readyMs": 459,
+      "ready": true,
+      "loadStats": {
+        "sourceTriangles": 196608,
+        "assetUrl": "/feng3d-previews/preview/pr-1093/engine/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327
+      },
+      "frames": 2,
+      "pbr": {
+        "enabled": false,
+        "material": null,
+        "textures": {
+          "loaded": 0,
+          "bytes": 0,
+          "fallback": 0
+        }
+      },
+      "material": {
+        "pbr": false,
+        "postProcess": false,
+        "exposure": 1,
+        "toneMap": "aces",
+        "hdrTarget": false
+      },
+      "shadow": {
+        "enabled": false,
+        "mapSize": 1024,
+        "texelWorldSize": 0.01022694610292092,
+        "depthRange": 10.539771187305451,
+        "depthBias": 0.0014554793345853687,
+        "lightDirection": [
+          0,
+          1,
+          0
+        ],
+        "strength": 1
+      },
+      "triCull": null,
+      "triVerify": {},
+      "diag": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "texture-formats-tier1",
+          "bgra8unorm-storage",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "texture-formats-tier2",
+          "shader-f16",
+          "timestamp-query",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "profile": "high",
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "failed": [],
+      "responseCount": 6,
+      "zeroErrors": true
+    },
+    "online-world": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1093/engine/src/renderer/VirtualMeshWorldDemo.html",
+      "readyMs": 784,
+      "ready": true,
+      "fallback": false,
+      "runtimes": 3,
+      "shadows": true,
+      "tri": false,
+      "diag": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "frames": 1,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "validationErrors": [],
+      "failed": [],
+      "responseCount": 5,
+      "zeroErrors": true
+    }
+  }
+}
