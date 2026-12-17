@@ -12,6 +12,20 @@
 
 ---
 
+## [Unreleased] M2 #1061 Phase B — 2026-12-17（base `9dbfe57fc`；PR Refs #1061）
+
+> 状态：Phase B 主体交付，**#1061 保持 OPEN**（Phase C 剩余：共享 ForwardRenderer 阴影图集/cubemap IBL、MSAA/FXAA、间接 dispatch/可见表分块、Android 真机矩阵、10M+ 流式自动门禁）；`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布 npm。
+
+### 画质 Phase B（#1061 Phase B）
+- **PBR 材质/贴图完整整合**：`shaders/tsl/pbr.ts` 升级 Cook-Torrance 金属度-粗糙度 BRDF（GGX NDF + Smith-Schlick G + Schlick F）+ triplanar 法线（normalScale）+ alphaCutoff + occlusionStrength + 半球环境光/解析环境高光；`VirtualMeshPbr.ts` 新增 `createPbrMaterialFromTextures`/`createPbrTextureChannel`/`createSolidPbrTextureData`/`resolveVirtualMeshLighting`/`buildPbrUniformValues`/`buildPostUniformValues`/`summarizePbrTextureBytes`，`createVtc1TextureData` 默认生成 mip 链；运行时新增 `pbrMaterial` 动态切换 `setPbrMaterial`、光照配置 `lighting`、`getPbrMaterial`；`VirtualMeshWorldDemo` 按 VWP1 实例 `materialId` 解析各自材质。
+- **阴影/后处理/天空盒最小统一**：新增 `quality/shadow.ts` + `shaders/tsl/shadow.ts` + runtime `VirtualMeshShadow` pass（1024² depth32float + `sampler_comparison` PCF 3×3 + 纹素归一化偏置，修复 VM #9 世界绝对偏移；0.1×/1×/10× 尺度不变）；新增 `shaders/tsl/postprocess.ts` + `tonemap.ts` + runtime `VirtualMeshPostProcess` pass（`rgba16float` HDR 目标 → 曝光/ACES/Reinhard/sRGB + `src-alpha` 混合；`postProcess:false` 片元内联同公式，开/关 maxDiff ≤2/255）；`preserveBackground` 保留主 pass 背景/天空盒；边界：未共享 ForwardRenderer 阴影图集/cubemap IBL、无 MSAA/FXAA。
+- **逐三角形剔除 + 间接绘制**：新增 `shaders/tsl/triCull.ts`（reset/cull/finalize compute，7 storage）+ `quality/tri-cull.ts`（CPU 参考/统计解析/对比/uniform/显存纯函数）+ `pbrTri` 顶点路径（`DrawIndirect`：3 顶点 × 可见三角形数，`visibleTris` 记录 `clusterId<<7|triIndex`）；128 资产可见三角形 88,727→49,371（−44.36%，背面 37,530/微三角 1,826），阈值 0 画布 0 差异、0.25 px² 23 px（0.0019%）；10M+ 1,017,816→421,616（−58.58%，overflow 0）；10M+ GPU≈CPU（阈值边界 8 个舍入差/0.0008%）。
+- **移动端/Android 兼容**：`quality/mobile-compat.ts` 15 项检查（新增 BC 直传/回退、PBR 采样、阴影、后处理、逐三角形剔除、画质档位）+ `recommendQualityProfile()` low/medium/high 档位 + `selectTextureUploadPath()`；桌面全链路实测 pass 13/warn 2/fail 0、建议 `high`；无真机如实标注。
+- **10M+ 验收**：`citadel_1024.vgc`（62,818,296 B / 12,582,912 源三角形 / 226,443 簇 / 11,708 页，不入库）headless Chrome 静态加载 ~8.5–9.1 s；Lambert vs PBR 强差异 13.44%、阴影差异 2.81%、遮挡开/关选中簇差=最终剔除 11,323 且画布 1 px tie-break、逐三角形剔除 58.58%；0 error。
+- **测试/文档/验收**：新增 `test/qualityPhaseB.spec.ts` 21 条 + `shaders.spec.ts` 反射存储计数扩至 27 模块 + `quality.spec.ts` 移动端 15 项；`virtual-mesh`（合并 #1059 Phase B 后）34 文件 / 239 条（236 passed + 3 skipped 基准 spec），覆盖率 文件 57/60、语句 80.6 / 分支 74.7 / 函数 87.6 / 行 83.0（`docs/CI.md` §1.3）；新增 `virtualMeshQualityPhaseBVerify.mjs`（20/20 PASS，128 + 10M+）；Phase A 50/50、WorldDemo 20/20 回归；文档 `virtual-mesh-quality.md` §16–§21、`virtual-mesh-world.md` §12、`virtual-mesh-user-guide.md` §8、`virtual-mesh-tests.md`；示例 `VirtualMeshDemo` 新增 `?pbr=1&shadows=1&tricull=1&post=0&preservebg=1&baseline=0&tricullpx=&tricullcap=` 与 `__vm` 新 API；`VirtualMeshWorldDemo` 阴影默认开（`?shadows=0` 关）。
+
+---
+
 ## [Unreleased] M2 Phase A — 2026-12-17（合并基线 `79c7c422f`）
 
 > 状态：M2 Phase A 各功能已合并到 master（#1059/#1060/#1061/#1062/#1063/#1065、#1064 文档就绪），**#1059–#1065 均保持 OPEN**（Phase B/C 未完成）；`@feng3d/virtual-mesh` 仍为仓库版本 `0.1.0`、未发布到 npm。

@@ -427,3 +427,14 @@ node scripts/bench-virtual-mesh-assets.mjs \
   （M1 已在 `THIRD_PARTY_NOTICES.md`/`scripts/check-license-compliance.mjs` 登记），本批未新增复用文件/第三方素材。
 - 示例世界素材全部为程序化生成 + 仓库既有小型 `.vgm` 夹具（无外部大资产/贴图入库）；世界包与贴图资源合计 < 100 KiB 随仓库跟踪确定性生成，
   大资产（citadel_512/1024）仅本地/工作区使用不入库；文档/PR 无本机绝对路径（除验收记录中明确标注的本机截图路径按 §18.3 规则外）。
+
+---
+
+## 12. #1061 Phase B 衔接：PBR 材质/贴图完整整合与阴影/后处理
+
+> 本节记录 #1060 Phase B 的产物在 #1061 Phase B 的消费/升级方式（详细数据与边界见 [virtual-mesh-quality.md](./virtual-mesh-quality.md) §16–§21）。
+
+- **材质/贴图消费升级**：`logic/VirtualMeshPbr.ts` 新增 `createPbrMaterialFromTextures(material, textures, options)`（VWP1 `Vwp1Material` 的 4 贴图 id → `createVtc1TextureData`，缺省通道 1×1 纯色回退；`createVtc1TextureData` 默认 `generateMipmap: true`）与 `createPbrTextureChannel` / `createSolidPbrTextureData` / `createPbrMaterialFromTextures`；`shaders/tsl/pbr.ts` 由最小演示升级为金属度-粗糙度 Cook-Torrance BRDF（GGX + Smith-Schlick + Schlick Fresnel）+ 法线 triplanar（`normalScale`）+ alphaCutoff + occlusionStrength + 环境光/阴影参数；采样器改为 linear/linear/linear mipmap + repeat + maxAnisotropy 4。
+- **VWP1 实例材质**：`VirtualMeshWorldDemo` 不再让所有实例共用首个材质，而是按 `inst.materialId` → `world.materials.get(materialId)` → `createPbrMaterialFromTextures` 为每个实例构建各自材质（多材质世界包可直接生效；同一实例内多材质混合留 Phase C）。
+- **阴影/后处理/环境光**：WorldDemo 默认开启虚拟几何自阴影（`shadows: true`，`?shadows=0` 关闭）与 HDR 后处理（rgba16float → ACES + sRGB），并通过 `lighting` 传入示例场景方向光/环境色（`lightIntensity 2.4`、`ambientSkyColor/Intensity`、`ambientGroundColor/Intensity`）；`VirtualMeshWorldDemo` 20/20 headless 验收回归通过（多 runtime 共享 View + `shadeOverlay` 下各自 HDR/post 以 `src-alpha` 叠加）。
+- **边界**：VTC1 的 BC1 直传路径仍由 `uploadVtc1ToGpuTexture` 提供（需设备 `texture-compression-bc`）；PBR 数据对象走 CPU 解码 RGBA8 + mip（WebGPU 1.0 Core 必需格式，不依赖可选 BC 特性）；完整 cubemap IBL/ForwardRenderer 共享阴影图集留 Phase C。

@@ -51,6 +51,17 @@ describe('@feng3d/virtual-mesh TSL 着色器（WGSL 生成 + 反射 + ≤8 stora
             ['vis.resolve', shaders.visibility.resolve, 6],
             ['debug.vertex', shaders.visibility.debugVertex, 0],
             ['debug.fragment', shaders.visibility.debugFragment, 2],
+            // #1061 Phase B：PBR（簇/逐三角形）/ 阴影 / 后处理 / 逐三角形剔除
+            ['pbr.vertex', shaders.pbr.vertex, 5],
+            ['pbr.fragment', shaders.pbr.fragment, 0],
+            ['pbrTri.vertex', shaders.pbrTri.vertex, 5],
+            ['pbrTri.fragment', shaders.pbrTri.fragment, 0],
+            ['shadow.vertex', shaders.shadowVertex, 4],
+            ['post.vertex', shaders.post.vertex, 0],
+            ['post.fragment', shaders.post.fragment, 0],
+            ['triCull.reset', shaders.triCull.reset, 1],
+            ['triCull.cull', shaders.triCull.cull, 7],
+            ['triCull.finalize', shaders.triCull.finalize, 2],
         ];
 
         for (const [name, code, expectedStorage] of modules)

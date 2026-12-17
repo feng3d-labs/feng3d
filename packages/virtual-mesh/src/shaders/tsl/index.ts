@@ -3,7 +3,10 @@
  */
 import { buildVmCullShaders, type VmCullShaderSet } from './cull';
 import { buildVmRenderShaders, type VmRenderShaderSet } from './material';
-import { buildVmPbrShaders } from './pbr';
+import { buildVmPbrShaders, buildVmPbrTriangleShaders } from './pbr';
+import { buildVmPostShaders, type VmPostShaderSet } from './postprocess';
+import { buildVmShadowVertexShader } from './shadow';
+import { buildVmTriCullShaders, type VmTriCullShaderSet } from './triCull';
 import { buildVmFeedbackShaders, type VmFeedbackShaderSet } from './feedback';
 import { buildVmHizShaders, type VmHizShaderSet } from './hiz';
 import { buildVmVisibilityShaders, type VmVisibilityShaderSet } from './visibility';
@@ -18,13 +21,21 @@ export interface VirtualMeshShaderSet
     readonly updateOcclusionState: string;
     readonly shade: VmRenderShaderSet;
     readonly pbr: VmRenderShaderSet;
+    /** #1061 Phase B：逐三角形剔除路径的 PBR 着色器（DrawIndirect 3 顶点 × 可见三角形数） */
+    readonly pbrTri: VmRenderShaderSet;
+    /** #1061 Phase B：方向光阴影贴图深度顶点着色器（无 fragment） */
+    readonly shadowVertex: string;
+    /** #1061 Phase B：HDR 后处理全屏链（色调映射 + sRGB 编码 + 混合叠加） */
+    readonly post: VmPostShaderSet;
+    /** #1061 Phase B：逐三角形剔除 + 间接绘制参数 compute */
+    readonly triCull: VmTriCullShaderSet;
     readonly hiz: VmHizShaderSet;
     readonly visibility: VmVisibilityShaderSet;
 }
 
 let cachedShaders: VirtualMeshShaderSet | null = null;
 
-/** 获取全部虚拟几何 WGSL（cull/phase2/Hi-Z/VisBuffer/延迟解析/调试 + shade vertex/fragment）。 */
+/** 获取全部虚拟几何 WGSL（cull/phase2/Hi-Z/VisBuffer/延迟解析/调试 + PBR/阴影/后处理/逐三角形剔除/shade）。 */
 export function getVirtualMeshShaders(): VirtualMeshShaderSet
 {
     if (cachedShaders === null)
@@ -40,6 +51,10 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
             updateOcclusionState: cullSet.updateOcclusionState,
             shade: buildVmRenderShaders(),
             pbr: buildVmPbrShaders(),
+            pbrTri: buildVmPbrTriangleShaders(),
+            shadowVertex: buildVmShadowVertexShader(),
+            post: buildVmPostShaders(),
+            triCull: buildVmTriCullShaders(64),
             hiz: buildVmHizShaders(),
             visibility: buildVmVisibilityShaders(),
         };
@@ -48,13 +63,14 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
     return cachedShaders;
 }
 
-export { buildVmCullShaders, buildVmRenderShaders, buildVmPbrShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders };
-export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet, VmHizShaderSet, VmVisibilityShaderSet };
+export { buildVmCullShaders, buildVmRenderShaders, buildVmPbrShaders, buildVmPbrTriangleShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders, buildVmShadowVertexShader, buildVmPostShaders, buildVmTriCullShaders };
+export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet, VmHizShaderSet, VmVisibilityShaderSet, VmPostShaderSet, VmTriCullShaderSet };
 export { COUNTER, INVALID_GROUP_ID, RESCUED_CLUSTER_BIT, vmClusterStruct, vmCullUniformsStruct } from './cull';
 export { vmRenderUniformsStruct } from './material';
-export { vmPbrMaterialUniformsStruct } from './pbr';
+export { vmPbrMaterialUniformsStruct, VM_PBR_SHADOW_MAP_SIZE } from './pbr';
+export { vmShadowUniformsStruct } from './shadow';
+export { vmPostUniformsStruct } from './postprocess';
+export { vmTriCullUniformsStruct, TRI_CULL_STAT } from './triCull';
 export { vmFeedbackUniformsStruct } from './feedback';
 export { buildHizUniformStruct } from './hiz';
 export { vmVisResolveUniformsStruct, vmVisDebugUniformsStruct, vmVisClassifyUniformsStruct } from './visibility';
-
-
