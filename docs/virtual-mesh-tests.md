@@ -351,3 +351,12 @@ node scripts/build-docs-site.mjs --quiet && node scripts/check-docs-site.mjs
 - 10M+ 资产、Android/真机、跨机/跨浏览器/D3D12 GPU 矩阵与性能阈值/视觉基线归 #1063 / #1061C（本批不新增大基准、不改 e2e 基线）。
 - `VirtualMeshRuntime.ts` GPU pass/绑定/overlayDepth/共享缓冲上传、`VirtualMeshStreamingSetup.ts`、`streaming/decode-worker.ts` 仍非 Node 覆盖率主体（由 headless 脚本覆盖真实路径）；`virtualMeshViewport.ts`/`virtualMeshPreview.ts` 仍有少量防御性/异常组合分支未覆盖（不影响门禁与地板）。
 - `docs/CI.md` 中历史段落保留当时读数（不重写历史）；最新计数以 §1 基线行、§1.3 表/全局表与本 §14 为准。
+
+---
+
+## 15. 核心冲刺 E2 贴图上传/压缩测试（#1060/#1061 剩余，2026-12-18）
+
+- **新增单测**：`packages/virtual-mesh/test/textureWorkerPhaseE2.spec.ts` 5 条——VTCM 离线工具与运行时 `buildVtc1MipCache` 逐字节一致 / `parseVtc1MipCache` 还原链与 `generateVtc1MipChain` 一致 / magic/版本/源不匹配/截断/尾随/载荷翻转拒绝；贴图 Worker 池 `mipChain` 与主线程逐字节一致 + worker/main 统计 + `onerror` 回退主线程 + 1 层/maxMipLevels/非法输入；`decodeVtc1`/`decodeImage` Worker 协议（含注入 `createImageBitmap`/`OffscreenCanvas` 替身与错误路径）；`loadPbrMaterialFromUrls` Worker mip（4 通道全部与同步逐字节一致）/ pregen 命中（4/4、无 Worker 任务、主线程阻塞 0）/ pregen 未命中回退 Worker / `mip=sync` / 无 BC RGBA8 Worker 解码 / Worker 失败回退同步；`createPbrMaterialFromVtc1Bytes` 世界贴图全通道 BC 直传（ORM 拆分、4 通道 Worker mip、与 RGB 回退）与 `createPixelsTextureData(reuseBuffer)` 拷贝隔离。
+- **验收脚本**：`packages/feng3d/examples/src/renderer/virtualMeshParityVerify.mjs` 扩至 **16/16 checks**（新增 3 项 E2：Worker mip vs 同步、预生成 VTCM 命中/像素一致、AVIF Worker 解码 vs 主线程；新旧 expected 确定性字段 0 差异）；新增 `scripts/verify-virtual-mesh-upload-phasee2.mjs` **8/8 checks**（默认世界回归 + 真实 2K 世界包 RGBA8 Worker/主线程解码 A/B + BC 直传 Worker/同步 A/B + BC vs RGBA8 画质 + 流式 BC/RGBA8）。
+- **当前计数（本机实测）**：`vitest run packages/virtual-mesh` **46 passed files + 4 skipped（50）/ 369 passed + 4 skipped（373）**；新增 `scripts/verify-virtual-mesh-upload-phasee2.mjs` 与 `tools/vgm-offline/vtc1-mip-cache.mjs`（Node 侧工具由单测导入覆盖）。
+- **覆盖缺口**：`texture-worker.ts` 入口（Worker 线程入口，Node 覆盖率不计入，协议由 `texture-worker-runtime.ts` + 假 Worker 单测与真实浏览器验证覆盖）；Worker `decode-image` 真实浏览器路径由 Demo/世界验收覆盖；VWP1 世界贴图无离线 VTCM（边界见 [virtual-mesh-world.md](./virtual-mesh-world.md) §15）。
