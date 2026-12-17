@@ -60,9 +60,14 @@ export function recommendSharedGpuStreamShares(
 
     for (const e of extents)
     {
-        vertexBlocks += Math.ceil(Math.max(0, e.vertexCount) * 16 / blockBytes);
-        indexBlocks += Math.ceil(Math.max(0, e.indexWordCount) * 4 / blockBytes);
-        payloadBlocks += Math.ceil(Math.max(0, e.payloadBytes) / blockBytes);
+        // 非有限/负输入按 0 处理：避免 NaN 污染归一化结果（预算比例出现 NaN 会让后续容量计算全部失效）
+        const vertexCount = Number.isFinite(e.vertexCount) ? Math.max(0, e.vertexCount) : 0;
+        const indexWordCount = Number.isFinite(e.indexWordCount) ? Math.max(0, e.indexWordCount) : 0;
+        const payloadBytes = Number.isFinite(e.payloadBytes) ? Math.max(0, e.payloadBytes) : 0;
+
+        vertexBlocks += Math.ceil(vertexCount * 16 / blockBytes);
+        indexBlocks += Math.ceil(indexWordCount * 4 / blockBytes);
+        payloadBlocks += Math.ceil(payloadBytes / blockBytes);
     }
     const vBytes = vertexBlocks * (blockBytes + blockBytes / 4);
     const iBytes = indexBlocks * blockBytes;
@@ -395,7 +400,8 @@ export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}):
     const gpuBufferBytes = vertexPosBytes + vertexNormalBytes + indicesBytes + payloadBytesCap;
 
     const vertexArena = createSharedPageArena({ memoryBudgetBytes: vertexBlocks * blockBytes, blockBytes });
-    const indexArena = createSharedPageArena({ memoryBudgetBytes: indicesBytes, blockBytes });
+    // indices 份额为 0 时禁用索引流：仍保留 1 块占位（arena 不接受 0 预算），实际分配由 blocks/容量校验拒绝
+    const indexArena = createSharedPageArena({ memoryBudgetBytes: Math.max(blockBytes, indicesBytes), blockBytes });
     const payloadArena = createSharedPageArena({ memoryBudgetBytes: Math.max(blockBytes, payloadBytesCap), blockBytes });
     const dummyPayloadBlocks = payloadBytesCap > 0 ? 1 : 0;
 
