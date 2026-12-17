@@ -101,6 +101,96 @@ export function isFile(target)
 }
 
 /**
+ * 解析单段 `Range: bytes=start-end` 头（与 `tools/vgm-offline/range-server.mjs` 同口径）。
+ *
+ * @param {string | undefined | null} value Range 头
+ * @returns {null | 'invalid' | { start: number | null, end: number | null, suffix?: boolean }} 解析结果
+ */
+export function parseRangeHeader(value)
+{
+    if (value === undefined || value === null || value === '') return null;
+    const text = String(value).trim();
+
+    if (!text.toLowerCase().startsWith('bytes=')) return 'invalid';
+    const spec = text.slice(6).trim();
+
+    if (spec.includes(',')) return 'invalid';
+    const match = /^(\d*)-(\d*)$/.exec(spec);
+
+    if (!match) return 'invalid';
+    const startText = match[1];
+    const endText = match[2];
+
+    if (startText === '' && endText === '') return 'invalid';
+    if (startText === '')
+    {
+        const suffix = Number(endText);
+
+        if (!Number.isSafeInteger(suffix) || suffix <= 0) return 'invalid';
+
+        return { start: null, end: suffix, suffix: true };
+    }
+    const start = Number(startText);
+
+    if (!Number.isSafeInteger(start) || start < 0) return 'invalid';
+    if (endText === '') return { start, end: null };
+    const end = Number(endText);
+
+    if (!Number.isSafeInteger(end) || end < start) return 'invalid';
+
+    return { start, end };
+}
+
+/**
+ * 解析确定性查询参数 `?r=start-end`（与 Phase A dev 中间件 / 文档 §4.2 同口径）。
+ *
+ * @param {string | undefined | null} value 查询值
+ * @returns {null | 'invalid' | { start: number, end: number }} 解析结果
+ */
+export function parseRangeQuery(value)
+{
+    if (value === undefined || value === null || value === '') return null;
+    const match = /^(\d+)-(\d+)$/.exec(String(value).trim());
+
+    if (!match) return 'invalid';
+    const start = Number(match[1]);
+    const end = Number(match[2]);
+
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end < start) return 'invalid';
+
+    return { start, end };
+}
+
+/**
+ * 结合总字节数归一化请求区间（优先 Range 头，其次 `?r=`）。
+ *
+ * @param {number} total 文件总字节数
+ * @param {string | undefined | null} rangeHeader Range 头
+ * @param {string | undefined | null} rangeQuery `?r=` 值
+ * @returns {null | 'invalid' | { start: number, end: number }} `null` = 无范围请求；`'invalid'` = 416
+ */
+export function resolveByteRange(total, rangeHeader, rangeQuery)
+{
+    const parsed = parseRangeHeader(rangeHeader) ?? parseRangeQuery(rangeQuery);
+
+    if (parsed === null) return null;
+    if (parsed === 'invalid') return 'invalid';
+    if (parsed.suffix === true)
+    {
+        if (parsed.end <= 0 || total === 0) return 'invalid';
+        const start = Math.max(0, total - parsed.end);
+
+        return { start, end: total - 1 };
+    }
+    const start = parsed.start;
+    const end = parsed.end === null ? total - 1 : Math.min(parsed.end, total - 1);
+
+    if (start < 0 || start >= total || end < start) return 'invalid';
+
+    return { start, end };
+}
+
+/**
  * 用系统默认程序打开 URL（失败只提示，不影响服务）。
  *
  * @param {string} url 要打开的地址

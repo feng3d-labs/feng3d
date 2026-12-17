@@ -109,6 +109,56 @@ export const OBJECT_VIEW_CONFIG: ObjectViewConfigMap = {
     },
 
     // -----------------------------------------------------------------------
+    // 虚拟几何渲染器（#1062 Phase B）：专属资产控件 + 渲染/剔除/流式/回退分组
+    // -----------------------------------------------------------------------
+    VirtualMeshRenderer: {
+        blocks: [
+            { name: '虚拟几何资产' },
+            { name: '虚拟几何渲染' },
+            { name: '剔除与调试' },
+            { name: '流式加载' },
+            { name: '行为' },
+        ],
+        attributes: {
+            asset: { label: '虚拟几何资产', block: '虚拟几何资产', priority: 0, component: 'OAVVirtualMeshAsset' },
+            enabled: { label: '启用虚拟几何', block: '行为', priority: 0 },
+            errorThresholdPx: { label: '误差阈值 (px)', block: '虚拟几何渲染', priority: 0, componentParam: { minValue: 0.01, maxValue: 20, step: 0.05, stepDownup: 0.1 } },
+            modelScale: { label: '模型缩放', block: '虚拟几何渲染', priority: 1, componentParam: { minValue: 0.01, maxValue: 100, step: 0.1, stepDownup: 0.1 } },
+            mode: { label: '渲染模式', block: '虚拟几何渲染', priority: 2 },
+            materialCount: { label: '材质槽', block: '虚拟几何渲染', priority: 3, componentParam: { minValue: 1, maxValue: 64, step: 1, stepDownup: 1 } },
+            debugMode: { label: '调试视图', block: '剔除与调试', priority: 0 },
+            frustumCulling: { label: '视锥剔除', block: '剔除与调试', priority: 1 },
+            backfaceCulling: { label: '背面剔除', block: '剔除与调试', priority: 2 },
+            occlusionCulling: { label: '遮挡剔除 (Hi-Z)', block: '剔除与调试', priority: 3 },
+            visibilityBuffer: { label: 'Visibility Buffer', block: '剔除与调试', priority: 4 },
+            streaming: { label: '流式加载', block: '流式加载', priority: 0 },
+            memoryBudgetMB: { label: '显存预算 (MB)', block: '流式加载', priority: 1, componentParam: { minValue: 1, maxValue: 128, step: 1, stepDownup: 1 } },
+            workerCount: { label: 'Worker 数量', block: '流式加载', priority: 2, componentParam: { minValue: 0, maxValue: 16, step: 1, stepDownup: 1 } },
+            feedbackMode: { label: 'Feedback 模式', block: '流式加载', priority: 3 },
+        },
+    },
+    VirtualMeshAsset: {
+        blocks: [
+            { name: '资产引用' },
+            { name: '导入元数据' },
+        ],
+        attributes: {
+            assetUrl: { label: '资产地址', block: '资产引用', priority: 0 },
+            format: { label: '格式', block: '资产引用', priority: 1 },
+            name: { label: '名称', block: '资产引用', priority: 2 },
+            thumbnail: { label: '缩略图', block: '资产引用', priority: 3 },
+            sourceBytes: { label: '原始大小 (B)', block: '导入元数据', priority: 0 },
+            sha256: { label: 'SHA-256', block: '导入元数据', priority: 1 },
+            sourceTriangles: { label: '源三角形', block: '导入元数据', priority: 2 },
+            totalClusters: { label: '簇总数', block: '导入元数据', priority: 3 },
+            totalPages: { label: '页总数', block: '导入元数据', priority: 4 },
+            totalGroups: { label: '组总数', block: '导入元数据', priority: 5 },
+            maxLodLevel: { label: '最大 LOD', block: '导入元数据', priority: 6 },
+            assetId: { label: '资源编号', block: '导入元数据', priority: 7 },
+        },
+    },
+
+    // -----------------------------------------------------------------------
     // 相机
     // -----------------------------------------------------------------------
     PerspectiveCamera: {

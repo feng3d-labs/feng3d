@@ -24,6 +24,41 @@
             @change="onLocalFileSelected"
           />
         </label>
+        <el-button
+          size="small"
+          type="warning"
+          :disabled="!hostAvailable"
+          data-testid="vm-import-project"
+          @click="importCurrentToProject()"
+        >
+          导入到项目
+        </el-button>
+      </div>
+      <div class="vm-row vm-project-row">
+        <img v-if="thumbnailDataUrl" :src="thumbnailDataUrl" class="vm-thumb" data-testid="vm-thumb" alt="资产缩略图" />
+        <div class="vm-project-info">
+          <span class="vm-label" data-testid="vm-host-status">
+            {{ hostAvailable ? '宿主项目：Assets/virtual-mesh 可写（Range 206）' : '无宿主：仅本地预览（导入到项目不可用）' }}
+          </span>
+          <span v-if="resolvedReference" class="vm-resolved" data-testid="vm-resolved-ref">引用解析：{{ resolvedReference }}</span>
+          <span v-if="projectAssets.length > 0" class="vm-project-select-row">
+            <el-select
+              model-value=""
+              size="small"
+              placeholder="项目资产（Assets/virtual-mesh）"
+              class="vm-grow"
+              data-testid="vm-project-asset-select"
+              @change="onSelectProjectAsset"
+            >
+              <el-option
+                v-for="entry in projectAssets"
+                :key="entry.descriptorPath"
+                :label="`${entry.asset.name ?? entry.descriptorPath}（${entry.source === 'descriptor' ? '描述' : '原始'}）`"
+                :value="entry.descriptorPath"
+              />
+            </el-select>
+          </span>
+        </div>
       </div>
       <div v-if="assetOptions.length > 0" class="vm-row">
         <span class="vm-label">{{ t('virtualMesh.availableAssets') }}</span>
@@ -224,6 +259,28 @@
       </div>
     </div>
 
+    <div class="vm-section vm-viewport" data-testid="vm-viewport-stats">
+      <div class="vm-stats-title">主视口虚拟几何（Phase B）</div>
+      <template v-if="viewportSnapshot">
+        <div class="vm-kv"><span>WebGPU / 追加 pass</span><b data-testid="vm-viewport-pass-count">{{ viewportSnapshot.webgpuAvailable ? '可用' : '不可用' }} · {{ viewportSnapshot.passCount }} pass{{ viewportSnapshot.active ? ' · active' : '' }}</b></div>
+        <template v-if="viewportSnapshot.entries.length > 0">
+          <div v-for="entry in viewportSnapshot.entries" :key="entry.entityName + entry.assetUrl" class="vm-kv" data-testid="vm-viewport-entry">
+            <span>{{ entry.entityName }}</span>
+            <b>
+              {{ entry.status }} · {{ entry.assetUrl }}
+              <template v-if="entry.loadStats"> · {{ entry.loadStats.sourceTriangles.toLocaleString() }} tri / {{ entry.loadStats.totalClusters }} 簇 / LOD {{ entry.loadStats.maxLodLevel }}</template>
+              <template v-if="entry.memoryStats"> · 显存 {{ mb(entry.memoryStats.deviceTotalMemory) }}</template>
+              <template v-if="entry.streamingStats?.active"> · 流式 {{ entry.streamingStats.assetKind }} · Range {{ entry.streamingStats.rangeRequestsTotal }}</template>
+              <template v-if="entry.error"> · 错误 {{ entry.error }}</template>
+            </b>
+          </div>
+        </template>
+        <div v-else class="vm-dim">场景中没有启用的 VirtualMeshRenderer 组件（挂载后在此显示主视口状态）</div>
+        <div v-if="viewportSnapshot.lastError" class="vm-warn">{{ viewportSnapshot.lastError }}</div>
+      </template>
+      <div v-else class="vm-dim">主视口尚未就绪</div>
+    </div>
+
     <div class="vm-section vm-diagnostics" data-testid="vm-diagnostics">
       <span>{{ t('virtualMesh.diagnostics') }}：frames {{ snapshot?.renderedFrames ?? 0 }} / {{ snapshot?.frame ?? 0 }} · submit {{ snapshot?.submitCount ?? 0 }} · canvas {{ snapshot?.canvasSize?.[0] ?? 0 }}×{{ snapshot?.canvasSize?.[1] ?? 0 }} · validationErrors {{ diagnostics?.validationErrors.length ?? 0 }} · lastReadbackError {{ diagnostics?.lastReadbackError ?? '-' }}</span>
     </div>
@@ -249,6 +306,11 @@ const {
   selectedComponent,
   mountedInfo,
   feedbackMessage,
+  hostAvailable,
+  projectAssets,
+  resolvedReference,
+  thumbnailDataUrl,
+  viewportSnapshot,
   debugModes,
   budgetOptions,
   workerOptions,
@@ -265,6 +327,8 @@ const {
   applyParams,
   onSelectAssetOption,
   onLocalFileSelected,
+  importCurrentToProject,
+  onSelectProjectAsset,
   mountToScene,
   applyViewPreset,
   toggleAutoRotate,
@@ -488,5 +552,39 @@ function mb(bytes: number): string
   color: var(--description-foreground, #999999);
   font-size: 11px;
   word-break: break-all;
+}
+
+.vm-project-row {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.vm-thumb {
+  width: 96px;
+  height: 72px;
+  flex: 0 0 96px;
+  object-fit: contain;
+  border: 1px solid var(--editor-border, #3c3c3c);
+  border-radius: 3px;
+  background: #0d1118;
+}
+
+.vm-project-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vm-resolved {
+  color: #8bc34a;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.vm-project-select-row {
+  display: flex;
+  margin-top: 2px;
 }
 </style>
