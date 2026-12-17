@@ -119,6 +119,8 @@
 | [virtual-mesh-tests.md](./virtual-mesh-tests.md) | 执行者/审核者 | 虚拟几何单元测试与边缘覆盖（#1065 Phase A + 合并 #1060 Phase A VGC1 13 条 + #1059 Phase A 流式 8 文件 36 条）：17 个常规测试文件 / 105 条用例（另 1 个默认 skip 基准 spec）清单、确定性夹具与 manifest、离线 DAG 不变量校验器与变异测试、流式/Range/Worker/页池/反馈/DAG/解包测试、边界用例与覆盖缺口、CI 接入与 #1063 分工 |
 | [virtual-mesh-sprint-report.md](./virtual-mesh-sprint-report.md) | 决策者/审核者/执行者 | 虚拟几何原型冲刺阶段报告（#1058）：①–⑥ 结果整合、demo 复现步骤、量化结果、冲刺目标自评/AC 闭合、独立 VM 总体对照（含 #1075 同资源同相机 1:1）、风险、遗留→M2 映射与「继续」阶段结论 |
 | [virtual-mesh-same-asset.md](./virtual-mesh-same-asset.md) | 执行者/审核者 | 虚拟几何同资产同相机 1:1 对比（#1075）：VM Studio `basalt_citadel`/`obsidian_reliquary` ↔ feng3d `citadel_512`/`reliquary_1536` + A2 `citadel_1024` 本地最小静态包；官方 4+2 Studio 视角、资产对齐、并排截图、指标 JSON/CSV、复现与 #1056 口径关系 |
+| [virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md) | 执行者/审核者 | 虚拟几何 M2 工程化（#1063 Phase A）：跨 GPU/浏览器/Windows D3D12 验证矩阵、e2e 视觉基线（3 页 + 阈值/golden 门禁）、CI 离线资产构建/打包/验证链路、基准/阈值门禁衔接与 Phase B 映射 |
+| [virtual-mesh-benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md) | 执行者/审核者 | 虚拟几何 M2 轻量性能基准（`bench-virtual-mesh-m2.mjs`）协议、参考读数、22 项环境相关回归阈值与硬门禁、比较脚本与口径限制（不把 VM 数字当阈值） |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |
 | [../packages/editor/docs/](../packages/editor/docs/) | 理解者/执行者 | 编辑器专属：架构、插件、宿主、门禁全表 |

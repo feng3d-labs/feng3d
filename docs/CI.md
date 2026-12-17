@@ -22,7 +22,7 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `packages/*/test/**/*.spec.ts` | 其余各子包的测试（有 `test/` 目录的包，数字不写死，由 `check-package-counts.mjs` 对照实测） |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
-**当前基线：417 个测试文件 / 4768 个测试用例通过（另有 1 条 skip，合计 4769）**（vitest 5.0.3；补测试后请同步本行与 §2.1）。
+**当前基线：436 个测试文件 / 4900 个测试用例通过（另有 2 条 skip，合计 4902）**（vitest 5.0.3；2026-12-17 本机实测，含 #1063 Phase A 新增 `scripts/test/virtualMeshBenchThresholds.spec.ts` 9 条与 `gateExitCodesRoster.spec.ts` 扩充 2 条；补测试后请同步本行与 §2.1）。
 基线 347 / 3817+1 skip 取自 master `c3deba318` 的 CI 实测；#652 第二批新增 1 个测试文件
 （`gateCriteriaUnits.spec.ts` 27 条）+ `gateExitCodes.spec.ts` 14 条，按 1:1 计数得 348 / 3858+1 skip。
 本批 rebase 到 master `17f70ae61` 时基线为 354 / 3904；issue #125 新增
@@ -632,7 +632,7 @@ node scripts/coverage-by-package-floors.mjs --list   # 打印「实测 vs 门槛
 | 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
 | 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **417 个测试文件 / 4768 个测试用例通过（+1 skip，合计 4769）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **436 个测试文件 / 4900 个测试用例通过（+2 skip，合计 4902）**（与 §1 同步），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 15 | 类型检查 | `npm run types:packages` | R6 | **25 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）；同一命令还检查 `webgpu-examples` 与 `feng3d-examples`——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 25 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
@@ -654,7 +654,7 @@ node scripts/coverage-by-package-floors.mjs --list   # 打印「实测 vs 门槛
 | R5 effect 必须注解 | 1、3 | 规则 `feng3d/effect-annotation` + `check-effect-inventory.mjs` |
 | R6 可空性显式 | 9、10、14 | `check-strict-dirs.mjs`、`check-strict-packages.mjs`、`types:packages` |
 | R7 作用域守卫异常安全 | —— | **无执行者**：`batchRun` / `noMutationCount` 机制已有 `try/finally` 与 API 级回归，但 11 个生产调用点没有逐个异常用例 |
-| R8 视觉回归强度 | —— | **像素层未进 CI**（runner 无 GPU、基线与真实 GPU 不可比）；**行为层已进 CI**：`e2e/particlesystem.spec.ts` 挂在 `editor-e2e` job 上，逐个粒子示例校验「运行期无错误」，有 GPU 环境再加「渲染循环在提交帧」。容差在 `playwright.config.ts`（全局 0.01）、`e2e/examples.config.ts`（主集 **5 处**放宽，issue #72）与 `e2e/webgpuExamples.config.ts`（收敛到 0.01，仅 `worker` 为 0.1；`playwright.webgpu-examples.config.ts` 默认严格 0，issue #712）里，examples 视觉回归不在任一 workflow；`editor-e2e` 跑的是编辑器产物、不校验容差。**防漂移执行者**：`check-e2e-thresholds.mjs`（放宽项上限 / 中文理由 / 全局默认）+ `check-e2e-golden.mjs`（golden sha256 清单），均挂 `prelint:ci` |
+| R8 视觉回归强度 | —— | **像素层未进无 GPU 的托管 CI**（runner 无 GPU、基线与真实 GPU 不可比）；**行为层已进 CI**：`e2e/particlesystem.spec.ts` 挂在 `editor-e2e` job 上，逐个粒子示例校验「运行期无错误」，有 GPU 环境再加「渲染循环在提交帧」；**虚拟几何 e2e（#1063）**挂在 `virtual-mesh-e2e` job 上：软件 WebGPU 下校验 0 error / 非回退 / 资产 `citadel_128` / 流式收敛与页 CRC / 画布亮像素并跳过像素基线（annotation），真实 GPU 上再与 `.verify/virtualMesh.spec.ts/*.png` 比对基线（`e2e/virtualMesh.config.ts`，3 页，阈值 0.01 无放宽）。容差在 `playwright.config.ts`（全局 0.01）、`e2e/examples.config.ts`（主集 **5 处**放宽，issue #72）、`e2e/webgpuExamples.config.ts`（收敛到 0.01，仅 `worker` 为 0.1；`playwright.webgpu-examples.config.ts` 默认严格 0，issue #712）与 `e2e/virtualMesh.config.ts`（默认 0.01，放宽上限 1，issue #1063）里；`editor-e2e` 跑的是编辑器产物、不校验容差。**防漂移执行者**：`check-e2e-thresholds.mjs`（放宽项上限 / 中文理由 / 全局默认 / virtual-mesh 清单必须存在且登记页面）+ `check-e2e-golden.mjs`（golden sha256 清单，已含 3 张虚拟几何基线），均挂 `prelint:ci` |
 | R9 包体天花板 | 18 | `check-bundle-size.mjs` + `scripts/bundle-size-baseline.json` |
 | R10 覆盖率门禁 | 12、13、21 | `npm run test:coverage`（四项全局阈值 + `check-coverage-inflation.mjs` 虚高自检 + `coverage-by-package-floors.mjs` **按包地板**，见 §1.3.1）+ `coverage-by-package.mjs --check`（§1.3 表一致性）+ 上传 `coverage/` 产物（`if: always()`，定位摆动用，issue #642） |
 | R11 文档现状标签 | 6 | `check-doc-status-labels.mjs` |
@@ -1572,6 +1572,20 @@ CI 会以 `ERR_MODULE_NOT_FOUND: Cannot find module .../node_modules/eslint-plug
 `slotInstall.spec.ts`），**最后一段（`slots/changed` → 界面重算）只有真页面能验**
 ——注册表接错、界面还在读旧查询、订阅没建立，纯函数测试一个都发现不了。
 
+### 2.4 虚拟几何工程化 job（M2 #1063 Phase A）
+
+`ci.yml` 末尾新增两个并行 job（追加在既有 job 之后，不改动既有步骤行号/表格步骤号），覆盖的 issue 为
+[#1063](https://github.com/feng3d-labs/feng3d/issues/1063)。完整验证矩阵、口径与限制见
+[virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md)；基准/阈值口径见 [virtual-mesh-benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md)。
+
+| job | 触发/依赖 | 步骤与命令 | 判据/产物 |
+|---|---|---|---|
+| `virtual-mesh-assets` | 每次 CI（PR / master / dispatch）；**零 npm 依赖**（ubuntu-latest 自带 g++ + Node 22） | ① `actions/cache@v4` 缓存 `.ci-cache/vgm-builder`（key 绑定 `hashFiles('tools/vgm-builder/**')`）<br>② `node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --builder .ci-cache/vgm-builder --res 32`<br>③ `node scripts/check-virtual-mesh-bench.mjs --check-baseline`<br>④ 上传 `report.json` / `run.log` / manifest（`if: always()`，保留 14 天） | 编译/复用 `vgm-builder` → `small --res 32` 双次构建逐字节一致 → `verify-vgm` / `verify-vgm-invariants` → `pack-vgc1`（第二次打包比对 `.vgc` 确定性）→ `verify-vgc --decode --vgm` 逐页 bit-exact → 仓库内 `citadel_128.vgm` 全量打包并断言 `.vgc` 字节 `1,265,377` / sha256 `1841d6c9…dd9a8b` → `verify-vgc --decode`；本地 WSL g++ 13.3 实测冷编译 11.26 s、缓存命中 1.31 s（11/11 / 10/10 PASS）；基线文件 schema/常量/阈值脱节离线校验 |
+| `virtual-mesh-e2e` | 每次 CI；需要 `npm ci` + Playwright（与 `editor-e2e` 同样需 `npx playwright install --with-deps chromium`，root `playwright.config.ts` 用系统 Chrome） | ① 后台起 `npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000 --strictPort` 并轮询 `/index.html` 就绪<br>② `npm run test:e2e:virtual-mesh`（`e2e/virtualMesh.spec.ts` × 3 页面）<br>③ `node scripts/bench-virtual-mesh-m2.mjs --out tmp/vm-bench/bench.json --screenshots tmp/vm-1063-evidence/bench --allow-software`<br>④ `node scripts/check-virtual-mesh-bench.mjs --measured tmp/vm-bench/bench.json --json tmp/vm-bench/compare.json`<br>⑤ 上传基准/截图/日志（`if: always()`，保留 14 天） | runner 无 GPU → 页面由 Chrome 软件 WebGPU（SwiftShader）渲染：e2e 自动识别软件适配器后**跳过像素基线比对**（记 annotation），仍校验 0 error / 非回退 / 资产 `citadel_128` / 流式收敛与页 CRC / 画布亮像素（防黑屏）；基准仍强制 29 项硬门禁，比较器对软件环境**跳过 22 项性能阈值**并如实打印 `SKIP(software-renderer)`——不把 SwiftShader 耗时当性能证据。**像素基线在真实 GPU 上运行**（本地/自托管 GPU，`npm run test:e2e:virtual-mesh`），基线/阈值/golden 由 `check-e2e-thresholds`（已扫描 `e2e/virtualMesh.config.ts`）与 `check-e2e-golden`（201 个基线）守护 |
+
+- 新增/更新脚本：`scripts/bench-virtual-mesh-m2.mjs`、`scripts/check-virtual-mesh-bench.mjs`、`scripts/vm-asset-pipeline.mjs`、`scripts/test/virtualMeshBenchThresholds.spec.ts`（9 条比较器单测，随全量 vitest 运行）、`e2e/virtualMesh.config.ts`、`e2e/virtualMesh.spec.ts`；npm scripts：`test:e2e:virtual-mesh`、`test:e2e:virtual-mesh:update`、`bench:virtual-mesh:m2`、`check:virtual-mesh-bench`、`verify:virtual-mesh-assets`。
+- 本地/跨浏览器开关（只影响显式设置时，默认行为不变）：`PLAYWRIGHT_CHANNEL=msedge` 用 Edge 跑同一套 e2e；`VM_E2E_CHROME_ARGS="--use-webgpu-adapter=swiftshader|d3d12"` 追加 Chrome 启动参数（用于软件冒烟 / Windows D3D12 验证记录）。
+
 ---
 
 ## 3. 发布流程（`.github/workflows/release.yml`）
@@ -1855,7 +1869,7 @@ npx feng3d-editor --port 8080 --open
 | 源码发布策略的下游要求 | 发布包入口指向 `./src/index.ts`，`exports` 只有 `import` / `types`，无 `require` | 下游必须是能编译 `node_modules` 里 TS 源码的打包器（如 Vite）；纯 Node / 老 webpack 用不了 |
 | 编辑器包体积 | tarball 781 个文件（含 `src`、`projects`、`resource`） | 安装体积偏大；如需精简可收窄 `files` |
 | 各包版本号历史混乱 | `feng3d` 发过日期式版本号（如 `201810.3.0`），且本地版本普遍落后于 npm（本地 0.6.0 vs npm latest 0.9.0） | 版本号无法用来推断新旧；发布与打包校验都以 npm `latest` 标签为锚点（见 §3.2.1） |
-| e2e 未纳入 CI | `playwright.config.ts` 与 `e2e/` 存在，但 CI 只跑单元测试 | 视觉回归 / 端到端行为没有门禁 |
+| e2e 与像素基线 | 行为层已进 CI：`editor-e2e` job 跑 `e2e/particlesystem.spec.ts`；#1063 新增 `virtual-mesh-e2e` job（软件 WebGPU 跑虚拟几何 3 页 e2e 行为层 + 基准硬门禁）；**像素层仍只在真实 GPU 上运行**（托管 runner 无 GPU，软件渲染与真实 GPU 基线不可比；`e2e/examples.spec.ts` / `e2e/webgpuExamples.spec.ts` 像素套件未进 CI） | 托管 CI 发现不了像素级视觉回归；需自托管 GPU runner 或按环境分基线（Phase B） |
 | `EFFECT_INVENTORY.md` 一致性校验 | ✅ 已落地（#79）：`node scripts/check-effect-inventory.mjs` 进质量门禁 | 清单与代码脱节即失败 |
 
 ---
@@ -1904,6 +1918,13 @@ node scripts/check-duplicate-implementations.mjs  # 重复实现 / 孤儿副本�
 node scripts/check-package-counts.mjs     # 包数量写死数字（issue #593；无独立步骤，只在 prelint:ci 里跑）
 node scripts/check-license-compliance.mjs # #1057 许可与合规基础（无独立步骤，只在 prelint:ci 里跑；也可单跑 `npm run check:license`）
 node scripts/check-bundle-size.mjs        # R9（第 19 步）
+
+# 虚拟几何 M2 工程化（#1063 Phase A，见 §2.4 与 virtual-mesh-ci-matrix.md）
+node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --res 32   # 离线资产链路（Linux/WSL2 g++ + Node 22）
+npm run check:virtual-mesh-bench          # 离线校验性能基线文件 schema/常量/阈值
+PLAYWRIGHT_HEADLESS=1 npm run test:e2e:virtual-mesh   # 3 个虚拟几何示例页 e2e（真实 GPU 像素基线；无 GPU 自动降级行为层）
+npm run bench:virtual-mesh:m2 -- --out tmp/vm-bench/bench.json   # 轻量基准（需 dev server；软件渲染加 --adapter swiftshader --allow-software）
+node scripts/check-virtual-mesh-bench.mjs --measured tmp/vm-bench/bench.json   # 硬门禁 + 环境相关性能阈值比较
 
 # 发布预演（安全，不发布）
 npm run release:dry-run -- --force
