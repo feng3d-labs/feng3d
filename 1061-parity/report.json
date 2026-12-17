@@ -1,9 +1,16 @@
 {
-  "format": "f3d-vm-parity-render/1",
-  "runId": "parity-2026-12-17T18:52:09.589Z",
-  "measuredAt": "2026-12-17T18:52:09.589Z",
-  "commit": "4243868a6ee085df87162f9759bbb5b5c661086f",
-  "environment": {
+  "format": "f3d-vm-parity-render/2",
+  "runId": "parity-2026-12-17T19:32:07.755Z",
+  "measuredAt": "2026-12-17T19:32:07.755Z",
+  "meta": {
+    "gitHead": "40070407f8d59fa7df2378b9b4ab0a3238e77442",
+    "gitBranch": "feat/virtual-mesh-parity-render",
+    "collectedAt": "2026-12-17T19:32:07.755Z",
+    "workingTreeDirty": false,
+    "trackedDirty": false,
+    "workingTreeStatus": "",
+    "requireCleanRun": true,
+    "cleanBindingNote": "本次采集于 clean checkout（git status --porcelain 为空；本地真实素材/10M+ 资产由 .gitignore 忽略、不入库）",
     "node": "v22.24.0",
     "chrome": "159.0.8154.60",
     "viewport": [
@@ -12,16 +19,618 @@
     ],
     "headless": true,
     "adapter": "nvidia / ampere /  / ",
+    "cameraDefaults": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "initialPosition": [
+        6,
+        6,
+        9
+      ]
+    },
     "localAssets": {
       "realPbr": true,
-      "big": "../../virtual-mesh/citadel_1024.vgm"
+      "big": "../../virtual-mesh/citadel_1024.vgm",
+      "ignoredByGit": true
+    },
+    "assetsSha256": {
+      "citadel128": {
+        "name": "citadel_128.vgm",
+        "bytes": 2470327,
+        "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "inRepo": true
+      },
+      "big": {
+        "name": "citadel_1024.vgm",
+        "bytes": 154191370,
+        "sha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+        "inRepo": false,
+        "ignoredByGit": true
+      },
+      "realPbr": [
+        {
+          "path": "1k/avif/baseColor.avif",
+          "bytes": 131627,
+          "sha256": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d"
+        },
+        {
+          "path": "1k/avif/emissive.avif",
+          "bytes": 6768,
+          "sha256": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e"
+        },
+        {
+          "path": "1k/avif/normal.avif",
+          "bytes": 32380,
+          "sha256": "7fbf0c26711c0a3c5892bc5d9d16f67e84eb925b54b2616f78c6b952b477d72c"
+        },
+        {
+          "path": "1k/avif/orm.avif",
+          "bytes": 167558,
+          "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e"
+        },
+        {
+          "path": "1k/png/baseColor.png",
+          "bytes": 2039998,
+          "sha256": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960"
+        },
+        {
+          "path": "1k/png/emissive.png",
+          "bytes": 83115,
+          "sha256": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6"
+        },
+        {
+          "path": "1k/png/normal.png",
+          "bytes": 968813,
+          "sha256": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec"
+        },
+        {
+          "path": "1k/png/orm.png",
+          "bytes": 2724840,
+          "sha256": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493"
+        },
+        {
+          "path": "1k/vtc1/baseColor.vtc1",
+          "bytes": 524352,
+          "sha256": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+        },
+        {
+          "path": "1k/vtc1/emissive.vtc1",
+          "bytes": 524352,
+          "sha256": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+        },
+        {
+          "path": "1k/vtc1/normal.vtc1",
+          "bytes": 1048640,
+          "sha256": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+        },
+        {
+          "path": "1k/vtc1/orm.vtc1",
+          "bytes": 1572928,
+          "sha256": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+        },
+        {
+          "path": "2k/avif/baseColor.avif",
+          "bytes": 565194,
+          "sha256": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072"
+        },
+        {
+          "path": "2k/avif/emissive.avif",
+          "bytes": 19007,
+          "sha256": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999"
+        },
+        {
+          "path": "2k/avif/normal.avif",
+          "bytes": 113278,
+          "sha256": "1a21207b049c2ca4a0cd4da520b65e16e8b0a47744a788444c212c7782065f89"
+        },
+        {
+          "path": "2k/avif/orm.avif",
+          "bytes": 429563,
+          "sha256": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789"
+        },
+        {
+          "path": "2k/png/baseColor.png",
+          "bytes": 7013766,
+          "sha256": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2"
+        },
+        {
+          "path": "2k/png/emissive.png",
+          "bytes": 277752,
+          "sha256": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c"
+        },
+        {
+          "path": "2k/png/normal.png",
+          "bytes": 3062798,
+          "sha256": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794"
+        },
+        {
+          "path": "2k/png/orm.png",
+          "bytes": 10004203,
+          "sha256": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5"
+        },
+        {
+          "path": "2k/vtc1/baseColor.vtc1",
+          "bytes": 2097216,
+          "sha256": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+        },
+        {
+          "path": "2k/vtc1/emissive.vtc1",
+          "bytes": 2097216,
+          "sha256": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+        },
+        {
+          "path": "2k/vtc1/normal.vtc1",
+          "bytes": 4194368,
+          "sha256": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+        },
+        {
+          "path": "2k/vtc1/orm.vtc1",
+          "bytes": 6291520,
+          "sha256": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+        }
+      ]
+    },
+    "canonicalCheck": {
+      "canonicalFile": "docs/benchmarks/1061d-parity-metrics.json",
+      "canonicalPresent": true,
+      "expectedMatch": true,
+      "mismatches": [],
+      "timingBoundsPass": true,
+      "timingItems": [
+        {
+          "scope": "loadMs",
+          "metric": "avif2k",
+          "actual": 259.9,
+          "bounds": [
+            150,
+            500
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "vtc1",
+          "actual": 557.6,
+          "bounds": [
+            350,
+            900
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "png",
+          "actual": 315.2,
+          "bounds": [
+            200,
+            600
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "avif1k",
+          "actual": 58.1,
+          "bounds": [
+            30,
+            150
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "bigMaterial",
+          "actual": 225.8,
+          "bounds": [
+            100,
+            500
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "big",
+          "actual": 7355,
+          "bounds": [
+            6500,
+            9000
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "bigBase",
+          "actual": 7337,
+          "bounds": [
+            6500,
+            9000
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "submitP50",
+          "actual": 0.6,
+          "bounds": [
+            0.4,
+            1.2
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "submitP95",
+          "actual": 2.3,
+          "bounds": [
+            0.5,
+            6
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "rafP50",
+          "actual": 17.5,
+          "bounds": [
+            15,
+            21
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "rafP95",
+          "actual": 18.6,
+          "bounds": [
+            16,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "gpuDoneP50",
+          "actual": 3.8,
+          "bounds": [
+            2.5,
+            7
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "gpuDoneP95",
+          "actual": 5.2,
+          "bounds": [
+            3,
+            12
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "submitP50",
+          "actual": 0.7,
+          "bounds": [
+            0.4,
+            1.2
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "submitP95",
+          "actual": 2.4,
+          "bounds": [
+            0.5,
+            6
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "rafP50",
+          "actual": 17.8,
+          "bounds": [
+            15,
+            21
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "rafP95",
+          "actual": 18.4,
+          "bounds": [
+            16,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "gpuDoneP50",
+          "actual": 4.1,
+          "bounds": [
+            2.5,
+            7
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "gpuDoneP95",
+          "actual": 5,
+          "bounds": [
+            3,
+            12
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "submitP50",
+          "actual": 0.6,
+          "bounds": [
+            0.4,
+            1.2
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "submitP95",
+          "actual": 2.5,
+          "bounds": [
+            0.5,
+            6
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "rafP50",
+          "actual": 17.6,
+          "bounds": [
+            15,
+            21
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "rafP95",
+          "actual": 18.6,
+          "bounds": [
+            16,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "gpuDoneP50",
+          "actual": 4,
+          "bounds": [
+            2.5,
+            7
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "gpuDoneP95",
+          "actual": 5.6,
+          "bounds": [
+            3,
+            12
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "submitP50",
+          "actual": 0.7,
+          "bounds": [
+            0.4,
+            1.2
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "submitP95",
+          "actual": 2.4,
+          "bounds": [
+            0.5,
+            6
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "rafP50",
+          "actual": 17.6,
+          "bounds": [
+            15,
+            21
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "rafP95",
+          "actual": 18.7,
+          "bounds": [
+            16,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "gpuDoneP50",
+          "actual": 3.9,
+          "bounds": [
+            2.5,
+            7
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "gpuDoneP95",
+          "actual": 7.7,
+          "bounds": [
+            3,
+            12
+          ],
+          "pass": true
+        },
+        {
+          "scope": "big",
+          "metric": "submitP50",
+          "actual": 1,
+          "bounds": [
+            0.4,
+            1.2
+          ],
+          "pass": true
+        },
+        {
+          "scope": "big",
+          "metric": "submitP95",
+          "actual": 1.2,
+          "bounds": [
+            0.5,
+            6
+          ],
+          "pass": true
+        },
+        {
+          "scope": "big",
+          "metric": "rafP50",
+          "actual": 17.8,
+          "bounds": [
+            15,
+            21
+          ],
+          "pass": true
+        },
+        {
+          "scope": "big",
+          "metric": "rafP95",
+          "actual": 18.2,
+          "bounds": [
+            16,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "big",
+          "metric": "gpuDoneP50",
+          "actual": 4.3,
+          "bounds": [
+            2.5,
+            7
+          ],
+          "pass": true
+        },
+        {
+          "scope": "big",
+          "metric": "gpuDoneP95",
+          "actual": 5.4,
+          "bounds": [
+            3,
+            12
+          ],
+          "pass": true
+        },
+        {
+          "scope": "bigBase",
+          "metric": "submitP50",
+          "actual": 0.6,
+          "bounds": [
+            0.4,
+            1.2
+          ],
+          "pass": true
+        },
+        {
+          "scope": "bigBase",
+          "metric": "submitP95",
+          "actual": 0.7,
+          "bounds": [
+            0.5,
+            6
+          ],
+          "pass": true
+        },
+        {
+          "scope": "bigBase",
+          "metric": "rafP50",
+          "actual": 17.5,
+          "bounds": [
+            15,
+            21
+          ],
+          "pass": true
+        },
+        {
+          "scope": "bigBase",
+          "metric": "rafP95",
+          "actual": 18,
+          "bounds": [
+            16,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "bigBase",
+          "metric": "gpuDoneP50",
+          "actual": 3.8,
+          "bounds": [
+            2.5,
+            7
+          ],
+          "pass": true
+        },
+        {
+          "scope": "bigBase",
+          "metric": "gpuDoneP95",
+          "actual": 4.4,
+          "bounds": [
+            3,
+            12
+          ],
+          "pass": true
+        }
+      ]
     }
   },
   "assets": {
+    "citadel128": {
+      "name": "citadel_128.vgm",
+      "bytes": 2470327,
+      "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+      "inRepo": true
+    },
+    "big": {
+      "name": "citadel_1024.vgm",
+      "bytes": 154191370,
+      "sha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+      "inRepo": false,
+      "ignoredByGit": true
+    },
     "realPbr": {
       "name": "DamagedHelmet",
       "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet",
       "license": "CC-BY-4.0",
+      "attribution": "ctxwing / theblueturtle_ (Khronos glTF Sample Assets)",
       "inRepo": false,
       "resolution": [
         "2k (2048²)",
@@ -33,7 +642,362 @@
         "orm",
         "emissive"
       ],
-      "note": "真实照片级 PBR 素材仅本地放置（tmp/ 与临时 resources/virtual-mesh/real/，验证后删除，不入库）"
+      "files": [
+        {
+          "path": "1k/avif/baseColor.avif",
+          "bytes": 131627,
+          "sha256": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d"
+        },
+        {
+          "path": "1k/avif/emissive.avif",
+          "bytes": 6768,
+          "sha256": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e"
+        },
+        {
+          "path": "1k/avif/normal.avif",
+          "bytes": 32380,
+          "sha256": "7fbf0c26711c0a3c5892bc5d9d16f67e84eb925b54b2616f78c6b952b477d72c"
+        },
+        {
+          "path": "1k/avif/orm.avif",
+          "bytes": 167558,
+          "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e"
+        },
+        {
+          "path": "1k/png/baseColor.png",
+          "bytes": 2039998,
+          "sha256": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960"
+        },
+        {
+          "path": "1k/png/emissive.png",
+          "bytes": 83115,
+          "sha256": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6"
+        },
+        {
+          "path": "1k/png/normal.png",
+          "bytes": 968813,
+          "sha256": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec"
+        },
+        {
+          "path": "1k/png/orm.png",
+          "bytes": 2724840,
+          "sha256": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493"
+        },
+        {
+          "path": "1k/vtc1/baseColor.vtc1",
+          "bytes": 524352,
+          "sha256": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+        },
+        {
+          "path": "1k/vtc1/emissive.vtc1",
+          "bytes": 524352,
+          "sha256": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+        },
+        {
+          "path": "1k/vtc1/normal.vtc1",
+          "bytes": 1048640,
+          "sha256": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+        },
+        {
+          "path": "1k/vtc1/orm.vtc1",
+          "bytes": 1572928,
+          "sha256": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+        },
+        {
+          "path": "2k/avif/baseColor.avif",
+          "bytes": 565194,
+          "sha256": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072"
+        },
+        {
+          "path": "2k/avif/emissive.avif",
+          "bytes": 19007,
+          "sha256": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999"
+        },
+        {
+          "path": "2k/avif/normal.avif",
+          "bytes": 113278,
+          "sha256": "1a21207b049c2ca4a0cd4da520b65e16e8b0a47744a788444c212c7782065f89"
+        },
+        {
+          "path": "2k/avif/orm.avif",
+          "bytes": 429563,
+          "sha256": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789"
+        },
+        {
+          "path": "2k/png/baseColor.png",
+          "bytes": 7013766,
+          "sha256": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2"
+        },
+        {
+          "path": "2k/png/emissive.png",
+          "bytes": 277752,
+          "sha256": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c"
+        },
+        {
+          "path": "2k/png/normal.png",
+          "bytes": 3062798,
+          "sha256": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794"
+        },
+        {
+          "path": "2k/png/orm.png",
+          "bytes": 10004203,
+          "sha256": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5"
+        },
+        {
+          "path": "2k/vtc1/baseColor.vtc1",
+          "bytes": 2097216,
+          "sha256": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+        },
+        {
+          "path": "2k/vtc1/emissive.vtc1",
+          "bytes": 2097216,
+          "sha256": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+        },
+        {
+          "path": "2k/vtc1/normal.vtc1",
+          "bytes": 4194368,
+          "sha256": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+        },
+        {
+          "path": "2k/vtc1/orm.vtc1",
+          "bytes": 6291520,
+          "sha256": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+        }
+      ],
+      "note": "真实照片级 PBR 素材仅本地放置（tmp/ 与 resources/virtual-mesh/real/，.gitignore 忽略，验证后删除，不入库）"
+    },
+    "offlineRealAssets": {
+      "source": {
+        "name": "DamagedHelmet",
+        "license": "CC-BY-4.0",
+        "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet",
+        "files": [
+          {
+            "name": "Default_albedo.jpg",
+            "bytes": 935629
+          },
+          {
+            "name": "Default_AO.jpg",
+            "bytes": 361678
+          },
+          {
+            "name": "Default_emissive.jpg",
+            "bytes": 97499
+          },
+          {
+            "name": "Default_metalRoughness.jpg",
+            "bytes": 1300661
+          },
+          {
+            "name": "Default_normal.jpg",
+            "bytes": 517757
+          }
+        ]
+      },
+      "avifToolchain": {
+        "module": "@jsquash/avif",
+        "libavif": "1.0.1"
+      },
+      "resolutions": {
+        "2k": {
+          "width": 2048,
+          "height": 2048,
+          "channels": {
+            "baseColor": {
+              "pngBytes": 7013766,
+              "pngEncodeMs": 406.76,
+              "avifBytes": 565194,
+              "avifEncodeMs": 6764.49,
+              "avifDecodeMs": 761,
+              "avifPsnrDb": 39.64,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 2097216,
+              "vtc1EncodeMs": 389.7,
+              "vtc1DecodeMs": 81.33,
+              "vtc1PsnrDb": 35.21,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2",
+                "avif": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072",
+                "vtc1": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+              }
+            },
+            "normal": {
+              "pngBytes": 3062798,
+              "pngEncodeMs": 755.55,
+              "avifBytes": 113278,
+              "avifEncodeMs": 4858.59,
+              "avifDecodeMs": 309.35,
+              "avifPsnrDb": 44.67,
+              "avifNormalMeanDeg": 0.57,
+              "avifQuality": 66,
+              "vtc1Bytes": 4194368,
+              "vtc1EncodeMs": 505.25,
+              "vtc1DecodeMs": 199.7,
+              "vtc1PsnrDb": 53.09,
+              "vtc1NormalMeanDeg": 0.11,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794",
+                "avif": "1a21207b049c2ca4a0cd4da520b65e16e8b0a47744a788444c212c7782065f89",
+                "vtc1": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+              }
+            },
+            "orm": {
+              "pngBytes": 10004203,
+              "pngEncodeMs": 652.61,
+              "avifBytes": 429563,
+              "avifEncodeMs": 9491.24,
+              "avifDecodeMs": 670.78,
+              "avifPsnrDb": 37.71,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 58,
+              "vtc1Bytes": 6291520,
+              "vtc1EncodeMs": 733.79,
+              "vtc1DecodeMs": 196.26,
+              "vtc1PsnrDb": 45.48,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5",
+                "avif": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789",
+                "vtc1": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+              }
+            },
+            "emissive": {
+              "pngBytes": 277752,
+              "pngEncodeMs": 73.88,
+              "avifBytes": 19007,
+              "avifEncodeMs": 1304.35,
+              "avifDecodeMs": 130.48,
+              "avifPsnrDb": 52.38,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 2097216,
+              "vtc1EncodeMs": 239.82,
+              "vtc1DecodeMs": 84.43,
+              "vtc1PsnrDb": 45.77,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c",
+                "avif": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999",
+                "vtc1": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+              }
+            }
+          },
+          "totals": {
+            "rgbaBytes": 67108864,
+            "pngBytes": 20358519,
+            "avifBytes": 1127042,
+            "vtc1Bytes": 14680320,
+            "avifVsPngRatio": 0.0554,
+            "vtc1VsPngRatio": 0.7211,
+            "avifVsVtc1Ratio": 0.0768
+          }
+        },
+        "1k": {
+          "width": 1024,
+          "height": 1024,
+          "channels": {
+            "baseColor": {
+              "pngBytes": 2039998,
+              "pngEncodeMs": 119.86,
+              "avifBytes": 131627,
+              "avifEncodeMs": 2128.32,
+              "avifDecodeMs": 136.34,
+              "avifPsnrDb": 37.97,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 524352,
+              "vtc1EncodeMs": 77.15,
+              "vtc1DecodeMs": 20.53,
+              "vtc1PsnrDb": 34.39,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960",
+                "avif": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d",
+                "vtc1": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+              }
+            },
+            "normal": {
+              "pngBytes": 968813,
+              "pngEncodeMs": 272.09,
+              "avifBytes": 32380,
+              "avifEncodeMs": 1640.89,
+              "avifDecodeMs": 76.17,
+              "avifPsnrDb": 42.95,
+              "avifNormalMeanDeg": 0.69,
+              "avifQuality": 66,
+              "vtc1Bytes": 1048640,
+              "vtc1EncodeMs": 148.63,
+              "vtc1DecodeMs": 53.61,
+              "vtc1PsnrDb": 50.77,
+              "vtc1NormalMeanDeg": 0.15,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec",
+                "avif": "7fbf0c26711c0a3c5892bc5d9d16f67e84eb925b54b2616f78c6b952b477d72c",
+                "vtc1": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+              }
+            },
+            "orm": {
+              "pngBytes": 2724840,
+              "pngEncodeMs": 164.02,
+              "avifBytes": 167558,
+              "avifEncodeMs": 2922.76,
+              "avifDecodeMs": 176.5,
+              "avifPsnrDb": 35.89,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 58,
+              "vtc1Bytes": 1572928,
+              "vtc1EncodeMs": 178.86,
+              "vtc1DecodeMs": 44.29,
+              "vtc1PsnrDb": 42.63,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493",
+                "avif": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e",
+                "vtc1": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+              }
+            },
+            "emissive": {
+              "pngBytes": 83115,
+              "pngEncodeMs": 22.09,
+              "avifBytes": 6768,
+              "avifEncodeMs": 358.16,
+              "avifDecodeMs": 34.06,
+              "avifPsnrDb": 50.69,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 524352,
+              "vtc1EncodeMs": 58.3,
+              "vtc1DecodeMs": 19.94,
+              "vtc1PsnrDb": 45.27,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6",
+                "avif": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e",
+                "vtc1": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+              }
+            }
+          },
+          "totals": {
+            "rgbaBytes": 16777216,
+            "pngBytes": 5816766,
+            "avifBytes": 338333,
+            "vtc1Bytes": 3670272,
+            "avifVsPngRatio": 0.0582,
+            "vtc1VsPngRatio": 0.631,
+            "avifVsVtc1Ratio": 0.0922
+          }
+        }
+      }
     }
   },
   "checks": [
@@ -67,32 +1031,32 @@
           "submitMs": {
             "count": 105,
             "p50": 0.6,
-            "p95": 2.1,
-            "mean": 0.779,
+            "p95": 2.3,
+            "mean": 0.874,
             "min": 0.4,
             "max": 2.4
           },
           "rafMs": {
             "count": 105,
             "p50": 17.5,
-            "p95": 18.3,
-            "mean": 23.027,
-            "min": 16.5,
-            "max": 590.8
+            "p95": 18.6,
+            "mean": 22.999,
+            "min": 15.3,
+            "max": 587.7
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.143,
-            "mean": 0.07,
+            "p95": 0.141,
+            "mean": 0.059,
             "min": 0.038,
-            "max": 0.144
+            "max": 0.142
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.7,
-            "p95": 5.1,
-            "mean": 3.612,
+            "p50": 3.8,
+            "p95": 5.2,
+            "mean": 3.735,
             "min": 1.6,
             "max": 6.1
           },
@@ -131,33 +1095,33 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.6,
+            "p50": 0.7,
             "p95": 2.4,
-            "mean": 0.905,
-            "min": 0.5,
-            "max": 2.6
+            "mean": 0.988,
+            "min": 0.4,
+            "max": 2.7
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.5,
-            "p95": 18.3,
-            "mean": 23.04,
-            "min": 16.6,
+            "p50": 17.8,
+            "p95": 18.4,
+            "mean": 23.179,
+            "min": 16.8,
             "max": 592.5
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.161,
-            "mean": 0.077,
+            "p95": 0.159,
+            "mean": 0.064,
             "min": 0.041,
             "max": 0.162
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.9,
-            "p95": 5.3,
-            "mean": 3.857,
+            "p50": 4.1,
+            "p95": 5,
+            "mean": 3.942,
             "min": 1.7,
             "max": 6.7
           },
@@ -174,8 +1138,10 @@
         "pixels": 1209600,
         "diffPixels": 161578,
         "diffRatio": 0.1336,
+        "diffRatioPct": 13.358,
         "strongDiffPixels": 130131,
         "strongDiffRatio": 0.1076,
+        "strongDiffRatioPct": 10.758,
         "meanAbsDiff": 2.19,
         "maxDiff": 173,
         "darkenedPixels": 130131,
@@ -194,8 +1160,10 @@
           "pixels": 1209600,
           "diffPixels": 4060,
           "diffRatio": 0.0034,
+          "diffRatioPct": 0.336,
           "strongDiffPixels": 804,
           "strongDiffRatio": 0.0007,
+          "strongDiffRatioPct": 0.066,
           "meanAbsDiff": 0.018,
           "maxDiff": 209,
           "darkenedPixels": 149,
@@ -209,35 +1177,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.7,
+            "p50": 0.6,
             "p95": 2.5,
-            "mean": 1.24,
-            "min": 0.5,
-            "max": 4.1
+            "mean": 1.044,
+            "min": 0.4,
+            "max": 2.7
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.5,
-            "p95": 18.2,
-            "mean": 23.166,
+            "p50": 17.6,
+            "p95": 18.6,
+            "mean": 23.241,
             "min": 16.6,
-            "max": 606.9
+            "max": 606.7
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.142,
-            "mean": 0.051,
+            "p95": 0.039,
+            "mean": 0.041,
             "min": 0.038,
-            "max": 0.143
+            "max": 0.142
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.9,
-            "p95": 5.1,
-            "mean": 3.717,
+            "p50": 4,
+            "p95": 5.6,
+            "mean": 3.798,
             "min": 1.5,
-            "max": 6.7
+            "max": 5.9
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -254,7 +1222,7 @@
           "loaded": 4,
           "fallback": 0,
           "bytes": 1127042,
-          "loadMs": 260.19999999925494,
+          "loadMs": 259.90000000037253,
           "channels": [
             {
               "channel": "baseColor",
@@ -263,8 +1231,8 @@
               "bytes": 565194,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.300000000745058,
-              "decodeMs": 235.69999999925494,
+              "fetchMs": 6.799999998882413,
+              "decodeMs": 234.90000000037253,
               "failedCandidates": []
             },
             {
@@ -274,8 +1242,8 @@
               "bytes": 113278,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.400000000372529,
-              "decodeMs": 162.2999999988824,
+              "fetchMs": 5.800000000745058,
+              "decodeMs": 161.80000000074506,
               "failedCandidates": []
             },
             {
@@ -285,8 +1253,8 @@
               "bytes": 429563,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.599999999627471,
-              "decodeMs": 196.30000000074506,
+              "fetchMs": 6.600000001490116,
+              "decodeMs": 196.19999999925494,
               "failedCandidates": []
             },
             {
@@ -296,8 +1264,8 @@
               "bytes": 19007,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.600000001490116,
-              "decodeMs": 116.19999999925494,
+              "fetchMs": 6.5,
+              "decodeMs": 118.5,
               "failedCandidates": []
             }
           ]
@@ -308,33 +1276,33 @@
             "count": 105,
             "p50": 0.7,
             "p95": 2.4,
-            "mean": 1.176,
+            "mean": 1.118,
             "min": 0.5,
-            "max": 2.9
+            "max": 3.2
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.5,
-            "p95": 18.6,
-            "mean": 23.236,
-            "min": 16,
-            "max": 609.4
+            "p50": 17.6,
+            "p95": 18.7,
+            "mean": 23.578,
+            "min": 14.2,
+            "max": 637
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.705,
-            "mean": 0.165,
+            "p95": 0.633,
+            "mean": 0.119,
             "min": 0.041,
-            "max": 0.723
+            "max": 0.727
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.1,
-            "p95": 7,
-            "mean": 4.543,
-            "min": 1.6,
-            "max": 10.5
+            "p50": 3.9,
+            "p95": 7.7,
+            "mean": 4.505,
+            "min": 1.7,
+            "max": 8.9
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -355,8 +1323,10 @@
           "pixels": 1209600,
           "diffPixels": 82176,
           "diffRatio": 0.0679,
+          "diffRatioPct": 6.794,
           "strongDiffPixels": 3,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
           "meanAbsDiff": 0.034,
           "maxDiff": 40,
           "darkenedPixels": 3,
@@ -370,8 +1340,10 @@
           "pixels": 1209600,
           "diffPixels": 97318,
           "diffRatio": 0.0805,
+          "diffRatioPct": 8.045,
           "strongDiffPixels": 9,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0.001,
           "meanAbsDiff": 0.046,
           "maxDiff": 132,
           "darkenedPixels": 5,
@@ -385,8 +1357,10 @@
           "pixels": 1209600,
           "diffPixels": 88844,
           "diffRatio": 0.0734,
+          "diffRatioPct": 7.345,
           "strongDiffPixels": 8,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0.001,
           "meanAbsDiff": 0.042,
           "maxDiff": 103,
           "darkenedPixels": 5,
@@ -395,9 +1369,9 @@
           "ssim": 0.99984
         },
         "loadMs": {
-          "avif": 260.19999999925494,
-          "vtc1": 545.8000000007451,
-          "png": 321.30000000074506
+          "avif": 259.90000000037253,
+          "vtc1": 557.5999999996275,
+          "png": 315.19999999925494
         }
       }
     },
@@ -407,11 +1381,11 @@
       "detail": {
         "oneK": {
           "bytes": 338333,
-          "loadMs": 58.30000000074506
+          "loadMs": 58.09999999962747
         },
         "twoK": {
           "bytes": 1127042,
-          "loadMs": 260.19999999925494
+          "loadMs": 259.90000000037253
         },
         "resDiff": {
           "width": 1440,
@@ -419,8 +1393,10 @@
           "pixels": 1209600,
           "diffPixels": 99819,
           "diffRatio": 0.0825,
+          "diffRatioPct": 8.252,
           "strongDiffPixels": 4,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
           "meanAbsDiff": 0.051,
           "maxDiff": 46,
           "darkenedPixels": 3,
@@ -473,7 +1449,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 1127042,
-            "loadMs": 273.30000000074506,
+            "loadMs": 265.59999999962747,
             "channels": [
               {
                 "channel": "baseColor",
@@ -482,8 +1458,8 @@
                 "bytes": 565194,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.900000000372529,
-                "decodeMs": 248.40000000037253,
+                "fetchMs": 6.199999999254942,
+                "decodeMs": 240.40000000037253,
                 "failedCandidates": []
               },
               {
@@ -493,8 +1469,8 @@
                 "bytes": 113278,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 7,
-                "decodeMs": 176.90000000037253,
+                "fetchMs": 6.300000000745058,
+                "decodeMs": 162.5,
                 "failedCandidates": []
               },
               {
@@ -504,8 +1480,8 @@
                 "bytes": 429563,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 7.200000001117587,
-                "decodeMs": 211.69999999925494,
+                "fetchMs": 6.699999999254942,
+                "decodeMs": 196.40000000037253,
                 "failedCandidates": []
               },
               {
@@ -515,8 +1491,8 @@
                 "bytes": 19007,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 7.399999998509884,
-                "decodeMs": 119.70000000111759,
+                "fetchMs": 6.699999999254942,
+                "decodeMs": 121.30000000074506,
                 "failedCandidates": []
               }
             ]
@@ -540,7 +1516,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 727.5999999996275,
+            "loadMs": 723.3000000007451,
             "channels": [
               {
                 "channel": "baseColor",
@@ -549,8 +1525,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 48.399999998509884,
-                "decodeMs": 137.10000000149012,
+                "fetchMs": 50.40000000037253,
+                "decodeMs": 138.80000000074506,
                 "failedCandidates": []
               },
               {
@@ -560,8 +1536,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 266.30000000074506,
-                "decodeMs": 223.5,
+                "fetchMs": 269.59999999962747,
+                "decodeMs": 219.90000000037253,
                 "failedCandidates": []
               },
               {
@@ -571,8 +1547,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 499.90000000037253,
-                "decodeMs": 210,
+                "fetchMs": 499.2000000011176,
+                "decodeMs": 206.2999999988824,
                 "failedCandidates": []
               },
               {
@@ -582,8 +1558,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 192.90000000037253,
-                "decodeMs": 72.59999999962747,
+                "fetchMs": 196.7000000011176,
+                "decodeMs": 71.90000000037253,
                 "failedCandidates": []
               }
             ]
@@ -607,7 +1583,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 156,
+            "loadMs": 154.7999999988824,
             "channels": [
               {
                 "channel": "baseColor",
@@ -616,8 +1592,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 73.19999999925494,
-                "decodeMs": 18.699999999254942,
+                "fetchMs": 29.399999998509884,
+                "decodeMs": 19,
                 "failedCandidates": []
               },
               {
@@ -627,8 +1603,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 29.40000000037253,
-                "decodeMs": 43.59999999962747,
+                "fetchMs": 48.19999999925494,
+                "decodeMs": 42.30000000074506,
                 "failedCandidates": []
               },
               {
@@ -638,8 +1614,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 91.80000000074506,
-                "decodeMs": 42,
+                "fetchMs": 90.40000000037253,
+                "decodeMs": 41.80000000074506,
                 "failedCandidates": []
               },
               {
@@ -649,8 +1625,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 133.7000000011176,
-                "decodeMs": 17.399999998509884,
+                "fetchMs": 132.30000000074506,
+                "decodeMs": 17.59999999962747,
                 "failedCandidates": []
               }
             ]
@@ -689,8 +1665,8 @@
       "pass": true,
       "detail": {
         "metrics": {
-          "loadMs": 7381,
-          "baseLoadMs": 7195,
+          "loadMs": 7355,
+          "baseLoadMs": 7337,
           "sourceTriangles": 12582912,
           "assetBytes": 154191370,
           "selectedClusters": 9700,
@@ -770,19 +1746,19 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 0.9,
-              "p95": 3.2,
-              "mean": 1.227,
+              "p50": 1,
+              "p95": 1.2,
+              "mean": 1.026,
               "min": 0.7,
-              "max": 3.4
+              "max": 3.1
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.6,
-              "p95": 18.4,
-              "mean": 26.084,
-              "min": 16.6,
-              "max": 901
+              "p50": 17.8,
+              "p95": 18.2,
+              "mean": 25.71,
+              "min": 4.1,
+              "max": 871.6
             },
             "gpuTimestampMs": {
               "count": 90,
@@ -794,10 +1770,10 @@
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 4.7,
-              "p95": 7.5,
-              "mean": 4.8,
-              "min": 3.4,
+              "p50": 4.3,
+              "p95": 5.4,
+              "mean": 4.305,
+              "min": 3.2,
               "max": 8
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
@@ -806,19 +1782,19 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 0.7,
-              "p95": 2.4,
-              "mean": 1.11,
-              "min": 0.4,
-              "max": 3.2
+              "p50": 0.6,
+              "p95": 0.7,
+              "mean": 0.606,
+              "min": 0.5,
+              "max": 1.1
             },
             "rafMs": {
               "count": 105,
               "p50": 17.5,
-              "p95": 18.5,
-              "mean": 26.227,
-              "min": 15.3,
-              "max": 929.4
+              "p95": 18,
+              "mean": 26.885,
+              "min": 17,
+              "max": 1005.4
             },
             "gpuTimestampMs": {
               "count": 90,
@@ -830,18 +1806,18 @@
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 4.2,
-              "p95": 7.1,
-              "mean": 4.628,
-              "min": 3,
-              "max": 8.3
+              "p50": 3.8,
+              "p95": 4.4,
+              "mean": 3.852,
+              "min": 3.2,
+              "max": 5
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
           "materialInfo": {
             "format": "avif",
             "bytes": 1127042,
-            "loadMs": 230.40000000037253
+            "loadMs": 225.80000000074506
           },
           "diffVsBase": {
             "width": 1440,
@@ -849,8 +1825,10 @@
             "pixels": 1209600,
             "diffPixels": 162613,
             "diffRatio": 0.1344,
+            "diffRatioPct": 13.444,
             "strongDiffPixels": 162593,
             "strongDiffRatio": 0.1344,
+            "strongDiffRatioPct": 13.442,
             "meanAbsDiff": 6.825,
             "maxDiff": 605,
             "darkenedPixels": 98814,
@@ -915,32 +1893,32 @@
           "submitMs": {
             "count": 105,
             "p50": 0.6,
-            "p95": 2.1,
-            "mean": 0.779,
+            "p95": 2.3,
+            "mean": 0.874,
             "min": 0.4,
             "max": 2.4
           },
           "rafMs": {
             "count": 105,
             "p50": 17.5,
-            "p95": 18.3,
-            "mean": 23.027,
-            "min": 16.5,
-            "max": 590.8
+            "p95": 18.6,
+            "mean": 22.999,
+            "min": 15.3,
+            "max": 587.7
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.143,
-            "mean": 0.07,
+            "p95": 0.141,
+            "mean": 0.059,
             "min": 0.038,
-            "max": 0.144
+            "max": 0.142
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.7,
-            "p95": 5.1,
-            "mean": 3.612,
+            "p50": 3.8,
+            "p95": 5.2,
+            "mean": 3.735,
             "min": 1.6,
             "max": 6.1
           },
@@ -966,8 +1944,10 @@
           "pixels": 1209600,
           "diffPixels": 161578,
           "diffRatio": 0.1336,
+          "diffRatioPct": 13.358,
           "strongDiffPixels": 130131,
           "strongDiffRatio": 0.1076,
+          "strongDiffRatioPct": 10.758,
           "meanAbsDiff": 2.19,
           "maxDiff": 173,
           "darkenedPixels": 130131,
@@ -1017,33 +1997,33 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.6,
+            "p50": 0.7,
             "p95": 2.4,
-            "mean": 0.905,
-            "min": 0.5,
-            "max": 2.6
+            "mean": 0.988,
+            "min": 0.4,
+            "max": 2.7
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.5,
-            "p95": 18.3,
-            "mean": 23.04,
-            "min": 16.6,
+            "p50": 17.8,
+            "p95": 18.4,
+            "mean": 23.179,
+            "min": 16.8,
             "max": 592.5
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.161,
-            "mean": 0.077,
+            "p95": 0.159,
+            "mean": 0.064,
             "min": 0.041,
             "max": 0.162
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.9,
-            "p95": 5.3,
-            "mean": 3.857,
+            "p50": 4.1,
+            "p95": 5,
+            "mean": 3.942,
             "min": 1.7,
             "max": 6.7
           },
@@ -1069,8 +2049,10 @@
           "pixels": 1209600,
           "diffPixels": 4060,
           "diffRatio": 0.0034,
+          "diffRatioPct": 0.336,
           "strongDiffPixels": 804,
           "strongDiffRatio": 0.0007,
+          "strongDiffRatioPct": 0.066,
           "meanAbsDiff": 0.018,
           "maxDiff": 209,
           "darkenedPixels": 149,
@@ -1110,35 +2092,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.7,
+            "p50": 0.6,
             "p95": 2.5,
-            "mean": 1.24,
-            "min": 0.5,
-            "max": 4.1
+            "mean": 1.044,
+            "min": 0.4,
+            "max": 2.7
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.5,
-            "p95": 18.2,
-            "mean": 23.166,
+            "p50": 17.6,
+            "p95": 18.6,
+            "mean": 23.241,
             "min": 16.6,
-            "max": 606.9
+            "max": 606.7
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.142,
-            "mean": 0.051,
+            "p95": 0.039,
+            "mean": 0.041,
             "min": 0.038,
-            "max": 0.143
+            "max": 0.142
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.9,
-            "p95": 5.1,
-            "mean": 3.717,
+            "p50": 4,
+            "p95": 5.6,
+            "mean": 3.798,
             "min": 1.5,
-            "max": 6.7
+            "max": 5.9
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -1163,7 +2145,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 1127042,
-            "loadMs": 260.19999999925494,
+            "loadMs": 259.90000000037253,
             "channels": [
               {
                 "channel": "baseColor",
@@ -1172,8 +2154,8 @@
                 "bytes": 565194,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.300000000745058,
-                "decodeMs": 235.69999999925494,
+                "fetchMs": 6.799999998882413,
+                "decodeMs": 234.90000000037253,
                 "failedCandidates": []
               },
               {
@@ -1183,8 +2165,8 @@
                 "bytes": 113278,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.400000000372529,
-                "decodeMs": 162.2999999988824,
+                "fetchMs": 5.800000000745058,
+                "decodeMs": 161.80000000074506,
                 "failedCandidates": []
               },
               {
@@ -1194,8 +2176,8 @@
                 "bytes": 429563,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.599999999627471,
-                "decodeMs": 196.30000000074506,
+                "fetchMs": 6.600000001490116,
+                "decodeMs": 196.19999999925494,
                 "failedCandidates": []
               },
               {
@@ -1205,8 +2187,8 @@
                 "bytes": 19007,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.600000001490116,
-                "decodeMs": 116.19999999925494,
+                "fetchMs": 6.5,
+                "decodeMs": 118.5,
                 "failedCandidates": []
               }
             ]
@@ -1217,33 +2199,33 @@
               "count": 105,
               "p50": 0.7,
               "p95": 2.4,
-              "mean": 1.176,
+              "mean": 1.118,
               "min": 0.5,
-              "max": 2.9
+              "max": 3.2
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.5,
-              "p95": 18.6,
-              "mean": 23.236,
-              "min": 16,
-              "max": 609.4
+              "p50": 17.6,
+              "p95": 18.7,
+              "mean": 23.578,
+              "min": 14.2,
+              "max": 637
             },
             "gpuTimestampMs": {
               "count": 90,
               "p50": 0.042,
-              "p95": 0.705,
-              "mean": 0.165,
+              "p95": 0.633,
+              "mean": 0.119,
               "min": 0.041,
-              "max": 0.723
+              "max": 0.727
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 4.1,
-              "p95": 7,
-              "mean": 4.543,
-              "min": 1.6,
-              "max": 10.5
+              "p50": 3.9,
+              "p95": 7.7,
+              "mean": 4.505,
+              "min": 1.7,
+              "max": 8.9
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -1284,7 +2266,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 545.8000000007451,
+            "loadMs": 557.5999999996275,
             "channels": [
               {
                 "channel": "baseColor",
@@ -1293,8 +2275,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 39.29999999888241,
-                "decodeMs": 77.30000000074506,
+                "fetchMs": 42.59999999962747,
+                "decodeMs": 76.59999999962747,
                 "failedCandidates": []
               },
               {
@@ -1304,8 +2286,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 184.5,
-                "decodeMs": 171.10000000149012,
+                "fetchMs": 119.29999999888241,
+                "decodeMs": 171.7000000011176,
                 "failedCandidates": []
               },
               {
@@ -1315,8 +2297,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 355.69999999925494,
-                "decodeMs": 172.19999999925494,
+                "fetchMs": 291.19999999925494,
+                "decodeMs": 175.90000000037253,
                 "failedCandidates": []
               },
               {
@@ -1326,8 +2308,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 116.5,
-                "decodeMs": 67.69999999925494,
+                "fetchMs": 467.30000000074506,
+                "decodeMs": 71.59999999962747,
                 "failedCandidates": []
               }
             ]
@@ -1336,34 +2318,34 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 0.8,
-              "p95": 2.7,
-              "mean": 1.369,
-              "min": 0.5,
-              "max": 3.3
+              "p50": 0.7,
+              "p95": 2.6,
+              "mean": 1.166,
+              "min": 0.4,
+              "max": 2.8
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.5,
-              "p95": 18.2,
-              "mean": 23.147,
-              "min": 16.6,
-              "max": 605.3
+              "p50": 17.7,
+              "p95": 18.5,
+              "mean": 23.142,
+              "min": 8.9,
+              "max": 598.6
             },
             "gpuTimestampMs": {
               "count": 90,
-              "p50": 0.162,
-              "p95": 0.167,
-              "mean": 0.129,
+              "p50": 0.16,
+              "p95": 0.171,
+              "mean": 0.127,
               "min": 0.041,
-              "max": 0.169
+              "max": 0.18
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 5.9,
-              "p95": 7.6,
-              "mean": 5.677,
-              "min": 1.7,
+              "p50": 5.8,
+              "p95": 7.5,
+              "mean": 5.393,
+              "min": 1.8,
               "max": 8.1
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
@@ -1379,7 +2361,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 20358519,
-            "loadMs": 321.30000000074506,
+            "loadMs": 315.19999999925494,
             "channels": [
               {
                 "channel": "baseColor",
@@ -1388,8 +2370,8 @@
                 "bytes": 7013766,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 38.5,
-                "decodeMs": 230.90000000037253,
+                "fetchMs": 34.79999999888241,
+                "decodeMs": 227.10000000149012,
                 "failedCandidates": []
               },
               {
@@ -1399,8 +2381,8 @@
                 "bytes": 3062798,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 21.199999999254942,
-                "decodeMs": 164.5,
+                "fetchMs": 32.19999999925494,
+                "decodeMs": 150.80000000074506,
                 "failedCandidates": []
               },
               {
@@ -1410,8 +2392,8 @@
                 "bytes": 10004203,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 59.09999999962747,
-                "decodeMs": 243.19999999925494,
+                "fetchMs": 61.40000000037253,
+                "decodeMs": 234.19999999925494,
                 "failedCandidates": []
               },
               {
@@ -1421,8 +2403,8 @@
                 "bytes": 277752,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 18,
-                "decodeMs": 124,
+                "fetchMs": 31.09999999962747,
+                "decodeMs": 93.5,
                 "failedCandidates": []
               }
             ]
@@ -1431,35 +2413,35 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 0.7,
-              "p95": 2.6,
-              "mean": 1.141,
-              "min": 0.5,
-              "max": 2.9
+              "p50": 0.6,
+              "p95": 2.4,
+              "mean": 0.873,
+              "min": 0.4,
+              "max": 3
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.4,
-              "p95": 18.5,
-              "mean": 23.011,
-              "min": 13.4,
-              "max": 593.6
+              "p50": 17.5,
+              "p95": 18.3,
+              "mean": 23.497,
+              "min": 14.8,
+              "max": 626.3
             },
             "gpuTimestampMs": {
               "count": 90,
               "p50": 0.042,
-              "p95": 0.172,
-              "mean": 0.099,
+              "p95": 0.155,
+              "mean": 0.089,
               "min": 0.041,
-              "max": 0.631
+              "max": 0.17
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 4.2,
-              "p95": 8.1,
-              "mean": 4.915,
+              "p50": 4.1,
+              "p95": 6.6,
+              "mean": 4.225,
               "min": 1.7,
-              "max": 10.4
+              "max": 7.3
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -1474,7 +2456,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 338333,
-            "loadMs": 58.30000000074506,
+            "loadMs": 58.09999999962747,
             "channels": [
               {
                 "channel": "baseColor",
@@ -1484,7 +2466,7 @@
                 "width": 1024,
                 "height": 1024,
                 "fetchMs": 3.900000000372529,
-                "decodeMs": 41.90000000037253,
+                "decodeMs": 41.29999999888241,
                 "failedCandidates": []
               },
               {
@@ -1495,7 +2477,7 @@
                 "width": 1024,
                 "height": 1024,
                 "fetchMs": 4.099999999627471,
-                "decodeMs": 31.800000000745058,
+                "decodeMs": 32.80000000074506,
                 "failedCandidates": []
               },
               {
@@ -1505,8 +2487,8 @@
                 "bytes": 167558,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.200000001117587,
-                "decodeMs": 49,
+                "fetchMs": 4.199999999254942,
+                "decodeMs": 48.5,
                 "failedCandidates": []
               },
               {
@@ -1516,8 +2498,8 @@
                 "bytes": 6768,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.400000000372529,
-                "decodeMs": 20.59999999962747,
+                "fetchMs": 4.599999999627471,
+                "decodeMs": 21.90000000037253,
                 "failedCandidates": []
               }
             ]
@@ -1526,19 +2508,19 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 0.6,
-              "p95": 2.5,
-              "mean": 0.922,
-              "min": 0.4,
-              "max": 3.9
+              "p50": 0.7,
+              "p95": 2.7,
+              "mean": 1.123,
+              "min": 0.5,
+              "max": 3
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.5,
-              "p95": 18.5,
-              "mean": 23.147,
-              "min": 16.1,
-              "max": 606.9
+              "p50": 17.7,
+              "p95": 18.6,
+              "mean": 23.293,
+              "min": 16.4,
+              "max": 607.2
             },
             "gpuTimestampMs": {
               "count": 90,
@@ -1551,10 +2533,10 @@
             "gpuDoneWaitMs": {
               "count": 60,
               "p50": 3.9,
-              "p95": 6.1,
-              "mean": 3.852,
-              "min": 1.6,
-              "max": 7.3
+              "p95": 6.4,
+              "mean": 3.958,
+              "min": 1.7,
+              "max": 6.8
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -1587,8 +2569,10 @@
           "pixels": 1209600,
           "diffPixels": 82176,
           "diffRatio": 0.0679,
+          "diffRatioPct": 6.794,
           "strongDiffPixels": 3,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
           "meanAbsDiff": 0.034,
           "maxDiff": 40,
           "darkenedPixels": 3,
@@ -1602,8 +2586,10 @@
           "pixels": 1209600,
           "diffPixels": 97318,
           "diffRatio": 0.0805,
+          "diffRatioPct": 8.045,
           "strongDiffPixels": 9,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0.001,
           "meanAbsDiff": 0.046,
           "maxDiff": 132,
           "darkenedPixels": 5,
@@ -1617,8 +2603,10 @@
           "pixels": 1209600,
           "diffPixels": 88844,
           "diffRatio": 0.0734,
+          "diffRatioPct": 7.345,
           "strongDiffPixels": 8,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0.001,
           "meanAbsDiff": 0.042,
           "maxDiff": 103,
           "darkenedPixels": 5,
@@ -1632,8 +2620,10 @@
           "pixels": 1209600,
           "diffPixels": 99819,
           "diffRatio": 0.0825,
+          "diffRatioPct": 8.252,
           "strongDiffPixels": 4,
           "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
           "meanAbsDiff": 0.051,
           "maxDiff": 46,
           "darkenedPixels": 3,
@@ -1660,7 +2650,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 1127042,
-            "loadMs": 273.30000000074506,
+            "loadMs": 265.59999999962747,
             "channels": [
               {
                 "channel": "baseColor",
@@ -1669,8 +2659,8 @@
                 "bytes": 565194,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.900000000372529,
-                "decodeMs": 248.40000000037253,
+                "fetchMs": 6.199999999254942,
+                "decodeMs": 240.40000000037253,
                 "failedCandidates": []
               },
               {
@@ -1680,8 +2670,8 @@
                 "bytes": 113278,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 7,
-                "decodeMs": 176.90000000037253,
+                "fetchMs": 6.300000000745058,
+                "decodeMs": 162.5,
                 "failedCandidates": []
               },
               {
@@ -1691,8 +2681,8 @@
                 "bytes": 429563,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 7.200000001117587,
-                "decodeMs": 211.69999999925494,
+                "fetchMs": 6.699999999254942,
+                "decodeMs": 196.40000000037253,
                 "failedCandidates": []
               },
               {
@@ -1702,8 +2692,8 @@
                 "bytes": 19007,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 7.399999998509884,
-                "decodeMs": 119.70000000111759,
+                "fetchMs": 6.699999999254942,
+                "decodeMs": 121.30000000074506,
                 "failedCandidates": []
               }
             ]
@@ -1727,7 +2717,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 727.5999999996275,
+            "loadMs": 723.3000000007451,
             "channels": [
               {
                 "channel": "baseColor",
@@ -1736,8 +2726,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 48.399999998509884,
-                "decodeMs": 137.10000000149012,
+                "fetchMs": 50.40000000037253,
+                "decodeMs": 138.80000000074506,
                 "failedCandidates": []
               },
               {
@@ -1747,8 +2737,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 266.30000000074506,
-                "decodeMs": 223.5,
+                "fetchMs": 269.59999999962747,
+                "decodeMs": 219.90000000037253,
                 "failedCandidates": []
               },
               {
@@ -1758,8 +2748,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 499.90000000037253,
-                "decodeMs": 210,
+                "fetchMs": 499.2000000011176,
+                "decodeMs": 206.2999999988824,
                 "failedCandidates": []
               },
               {
@@ -1769,8 +2759,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 192.90000000037253,
-                "decodeMs": 72.59999999962747,
+                "fetchMs": 196.7000000011176,
+                "decodeMs": 71.90000000037253,
                 "failedCandidates": []
               }
             ]
@@ -1794,7 +2784,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 156,
+            "loadMs": 154.7999999988824,
             "channels": [
               {
                 "channel": "baseColor",
@@ -1803,8 +2793,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 73.19999999925494,
-                "decodeMs": 18.699999999254942,
+                "fetchMs": 29.399999998509884,
+                "decodeMs": 19,
                 "failedCandidates": []
               },
               {
@@ -1814,8 +2804,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 29.40000000037253,
-                "decodeMs": 43.59999999962747,
+                "fetchMs": 48.19999999925494,
+                "decodeMs": 42.30000000074506,
                 "failedCandidates": []
               },
               {
@@ -1825,8 +2815,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 91.80000000074506,
-                "decodeMs": 42,
+                "fetchMs": 90.40000000037253,
+                "decodeMs": 41.80000000074506,
                 "failedCandidates": []
               },
               {
@@ -1836,8 +2826,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 133.7000000011176,
-                "decodeMs": 17.399999998509884,
+                "fetchMs": 132.30000000074506,
+                "decodeMs": 17.59999999962747,
                 "failedCandidates": []
               }
             ]
@@ -1858,8 +2848,8 @@
       }
     },
     "big": {
-      "loadMs": 7381,
-      "baseLoadMs": 7195,
+      "loadMs": 7355,
+      "baseLoadMs": 7337,
       "sourceTriangles": 12582912,
       "assetBytes": 154191370,
       "selectedClusters": 9700,
@@ -1939,19 +2929,19 @@
         "frames": 90,
         "submitMs": {
           "count": 105,
-          "p50": 0.9,
-          "p95": 3.2,
-          "mean": 1.227,
+          "p50": 1,
+          "p95": 1.2,
+          "mean": 1.026,
           "min": 0.7,
-          "max": 3.4
+          "max": 3.1
         },
         "rafMs": {
           "count": 105,
-          "p50": 17.6,
-          "p95": 18.4,
-          "mean": 26.084,
-          "min": 16.6,
-          "max": 901
+          "p50": 17.8,
+          "p95": 18.2,
+          "mean": 25.71,
+          "min": 4.1,
+          "max": 871.6
         },
         "gpuTimestampMs": {
           "count": 90,
@@ -1963,10 +2953,10 @@
         },
         "gpuDoneWaitMs": {
           "count": 60,
-          "p50": 4.7,
-          "p95": 7.5,
-          "mean": 4.8,
-          "min": 3.4,
+          "p50": 4.3,
+          "p95": 5.4,
+          "mean": 4.305,
+          "min": 3.2,
           "max": 8
         },
         "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
@@ -1975,19 +2965,19 @@
         "frames": 90,
         "submitMs": {
           "count": 105,
-          "p50": 0.7,
-          "p95": 2.4,
-          "mean": 1.11,
-          "min": 0.4,
-          "max": 3.2
+          "p50": 0.6,
+          "p95": 0.7,
+          "mean": 0.606,
+          "min": 0.5,
+          "max": 1.1
         },
         "rafMs": {
           "count": 105,
           "p50": 17.5,
-          "p95": 18.5,
-          "mean": 26.227,
-          "min": 15.3,
-          "max": 929.4
+          "p95": 18,
+          "mean": 26.885,
+          "min": 17,
+          "max": 1005.4
         },
         "gpuTimestampMs": {
           "count": 90,
@@ -1999,18 +2989,18 @@
         },
         "gpuDoneWaitMs": {
           "count": 60,
-          "p50": 4.2,
-          "p95": 7.1,
-          "mean": 4.628,
-          "min": 3,
-          "max": 8.3
+          "p50": 3.8,
+          "p95": 4.4,
+          "mean": 3.852,
+          "min": 3.2,
+          "max": 5
         },
         "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
       },
       "materialInfo": {
         "format": "avif",
         "bytes": 1127042,
-        "loadMs": 230.40000000037253
+        "loadMs": 225.80000000074506
       },
       "diffVsBase": {
         "width": 1440,
@@ -2018,8 +3008,10 @@
         "pixels": 1209600,
         "diffPixels": 162613,
         "diffRatio": 0.1344,
+        "diffRatioPct": 13.444,
         "strongDiffPixels": 162593,
         "strongDiffRatio": 0.1344,
+        "strongDiffRatioPct": 13.442,
         "meanAbsDiff": 6.825,
         "maxDiff": 605,
         "darkenedPixels": 98814,
@@ -2040,7 +3032,9 @@
     {
       "name": "parity-128-base",
       "shotFile": "parity-128-base-canvas.png",
+      "shotSha256": "2a0100c8ec8c86deac884ddb14b0b4521ecc73933eedab5d30adcee079ffb74c",
       "hudFile": "parity-128-base-hud.png",
+      "hudSha256": "7d1e083e5bfa07da825fab8b455067d4b1cd8afc6d06b4f604502d96a9bb3071",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2050,13 +3044,16 @@
         "brightRatio": 0.1337,
         "meanRgbSum": 59.25
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-128-gtao",
       "shotFile": "parity-128-gtao-canvas.png",
+      "shotSha256": "e92b50369f59916ce171a185179843c7a5245728323dfad154633f06298db352",
       "hudFile": "parity-128-gtao-hud.png",
+      "hudSha256": "131748695055f7798e785ef9d8bd05447c048a73dfc28c40d99dcea1326175b9",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2066,13 +3063,16 @@
         "brightRatio": 0.1334,
         "meanRgbSum": 52.68
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-128-shadow1024",
       "shotFile": "parity-128-shadow1024-canvas.png",
+      "shotSha256": "3a6c552666c85d232e0dacd8b006a031687ea4585331b035bbe2410cbb7eea3b",
       "hudFile": null,
+      "hudSha256": null,
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2082,13 +3082,16 @@
         "brightRatio": 0.1337,
         "meanRgbSum": 59.28
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-real-2k-avif",
       "shotFile": "parity-real-2k-avif-canvas.png",
+      "shotSha256": "aebdd3e83367cef63f04b90c719d20088ddeffb4543fef37683025cb63551caa",
       "hudFile": "parity-real-2k-avif-hud.png",
+      "hudSha256": "43349443a9ee9a8581586a5da2095fca08348b636db1f1d1f13ba02c916d855c",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2098,13 +3101,16 @@
         "brightRatio": 0.1039,
         "meanRgbSum": 51.67
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-real-2k-vtc1",
       "shotFile": "parity-real-2k-vtc1-canvas.png",
+      "shotSha256": "173c923df94332960c541c2637eaed73d57385120886dc9911efe66e9170c171",
       "hudFile": null,
+      "hudSha256": null,
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2114,13 +3120,16 @@
         "brightRatio": 0.1039,
         "meanRgbSum": 51.66
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-real-2k-png",
       "shotFile": "parity-real-2k-png-canvas.png",
+      "shotSha256": "64491bf5b23dd8fdbf56b7ac2f7cde0b3547ef993c0af97069ce2774187415ee",
       "hudFile": null,
+      "hudSha256": null,
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2130,13 +3139,16 @@
         "brightRatio": 0.1038,
         "meanRgbSum": 51.59
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-real-1k-avif",
       "shotFile": "parity-real-1k-avif-canvas.png",
+      "shotSha256": "bd5bf9553e00967a41c1d68d6385a8810126802d37bb2e5d2c51a56ce10c48ab",
       "hudFile": null,
+      "hudSha256": null,
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2146,13 +3158,16 @@
         "brightRatio": 0.1037,
         "meanRgbSum": 51.55
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-real-fallback",
       "shotFile": "parity-real-fallback-canvas.png",
+      "shotSha256": "7bee5845735931274b7425bbfac9277240896d88393712d9223800f3677cfb33",
       "hudFile": null,
+      "hudSha256": null,
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2162,13 +3177,16 @@
         "brightRatio": 0.1334,
         "meanRgbSum": 52.48
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-128-switch",
       "shotFile": "parity-128-switch-canvas.png",
+      "shotSha256": "7bee5845735931274b7425bbfac9277240896d88393712d9223800f3677cfb33",
       "hudFile": null,
+      "hudSha256": null,
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2178,13 +3196,16 @@
         "brightRatio": 0.1334,
         "meanRgbSum": 52.48
       },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
       "width": 1440,
       "height": 840
     },
     {
       "name": "parity-10m-all",
       "shotFile": "parity-10m-all-canvas.png",
+      "shotSha256": "444f459bd713844b40603761f0ff324ec25a8dccdddc3c81fdf8683b010e4da8",
       "hudFile": "parity-10m-all-hud.png",
+      "hudSha256": "92ed00cd6ea8505f6810aa33fc11a7978e208ac20d811847dcfaca089da2c2c3",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -2194,6 +3215,26 @@
         "brightRatio": 0.114,
         "meanRgbSum": 55.86
       },
+      "cameraSha256": "ade063b6762f0a00cad5d4d3c30e82328c31909a566dab18a9c48d83ab30fccb",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-10m-base",
+      "shotFile": "parity-10m-base-canvas.png",
+      "shotSha256": "f6f94bea5dfbf4daa7dbb5828eb7029b6cbc51da9055933b022432527f60dbfc",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 162613,
+        "nonBgRatio": 0.1344,
+        "brightRatio": 0.1344,
+        "meanRgbSum": 58.79
+      },
+      "cameraSha256": "ade063b6762f0a00cad5d4d3c30e82328c31909a566dab18a9c48d83ab30fccb",
       "width": 1440,
       "height": 840
     }
@@ -2201,9 +3242,995 @@
   "logs": {
     "runLogFile": "run.log"
   },
+  "cases": {
+    "parity-128-base": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 821,
+      "zeroErrors": true,
+      "query": {}
+    },
+    "parity-128-gtao": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 688,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1"
+      }
+    },
+    "parity-128-shadow1024": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 697,
+      "zeroErrors": true,
+      "query": {
+        "shadowmap": "1024"
+      }
+    },
+    "parity-real-2k-avif": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 921,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "auto",
+        "texres": "2k"
+      }
+    },
+    "parity-real-2k-vtc1": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1234,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "vtc1",
+        "texres": "2k"
+      }
+    },
+    "parity-real-2k-png": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1020,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "png",
+        "texres": "2k"
+      }
+    },
+    "parity-real-1k-avif": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 748,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "auto",
+        "texres": "1k"
+      }
+    },
+    "parity-real-fallback": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 766,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "auto",
+        "texres": "2k"
+      }
+    },
+    "parity-128-switch": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 678,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1"
+      }
+    },
+    "parity-10m-all": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.08186280727386475,
+            1.8157249689102173,
+            -0.016817450523376465
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.9156886584698505,
+          "y": 7.148672510046564,
+          "z": 10.288076680743636
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "ade063b6762f0a00cad5d4d3c30e82328c31909a566dab18a9c48d83ab30fccb",
+      "loadMs": 7355,
+      "zeroErrors": true,
+      "query": {
+        "asset": "../../virtual-mesh/citadel_1024.vgm",
+        "pbr": "1",
+        "shadows": "1",
+        "ssao": "1",
+        "tricull": "1",
+        "tricullcap": "2000000",
+        "ibl": "1",
+        "aa": "fxaa",
+        "sharedshadow": "1",
+        "assetmat": "real",
+        "texfmt": "auto",
+        "texres": "2k"
+      }
+    },
+    "parity-10m-base": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.08186280727386475,
+            1.8157249689102173,
+            -0.016817450523376465
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.9156886584698505,
+          "y": 7.148672510046564,
+          "z": 10.288076680743636
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "ade063b6762f0a00cad5d4d3c30e82328c31909a566dab18a9c48d83ab30fccb",
+      "loadMs": 7337,
+      "zeroErrors": true,
+      "query": {
+        "asset": "../../virtual-mesh/citadel_1024.vgm",
+        "ibl": "0",
+        "aa": "none"
+      }
+    }
+  },
   "summary": {
     "total": 10,
     "passed": 10,
     "failed": 0
+  },
+  "canonicalActual": {
+    "checks": {
+      "total": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    "cameraBaseHash": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+    "cameraBase": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.07819092273712158,
+          1.812982201576233,
+          -0.021175026893615723
+        ]
+      },
+      "orbitScale": 1,
+      "cameraPosition": {
+        "x": 7.912016773933107,
+        "y": 7.145929742712579,
+        "z": 10.283719104373397
+      },
+      "modelScale": 1,
+      "errorThresholdPx": 1,
+      "mode": "virtual",
+      "debugMode": "shaded",
+      "viewport": [
+        1440,
+        840
+      ]
+    },
+    "cameraBigHash": "ade063b6762f0a00cad5d4d3c30e82328c31909a566dab18a9c48d83ab30fccb",
+    "cameraBig": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ]
+      },
+      "orbitScale": 1,
+      "cameraPosition": {
+        "x": 7.9156886584698505,
+        "y": 7.148672510046564,
+        "z": 10.288076680743636
+      },
+      "modelScale": 1,
+      "errorThresholdPx": 1,
+      "mode": "virtual",
+      "debugMode": "shaded",
+      "viewport": [
+        1440,
+        840
+      ]
+    },
+    "cameraConsistent128": true,
+    "cameraConsistentBig": true,
+    "cameraConsistent": true,
+    "gtao": {
+      "enabled": true,
+      "radiusWorld1x": 0.198138954,
+      "strength": 1.2,
+      "scaleRatio": 0.014152782,
+      "diff": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 161578,
+        "diffRatio": 0.1336,
+        "diffRatioPct": 13.358,
+        "strongDiffPixels": 130131,
+        "strongDiffRatio": 0.1076,
+        "strongDiffRatioPct": 10.758,
+        "meanAbsDiff": 2.19,
+        "maxDiff": 173,
+        "darkenedPixels": 130131,
+        "brightenedPixels": 0,
+        "psnrDb": 22.22,
+        "ssim": 0.92525
+      },
+      "quality": {
+        "gtaoTargetsBytes": 2419200,
+        "gtaoTargetsMiB": 2.31,
+        "baseTotalBytes": 39447824,
+        "gtaoTotalBytes": 41867024,
+        "deltaBytes": 2419200
+      },
+      "deviceTotalBytes": {
+        "base": 58795973,
+        "gtao": 60005653
+      }
+    },
+    "shadow": {
+      "defaultMapSize": 2048,
+      "fallbackMapSize": 1024,
+      "mapBytes2048": 16777216,
+      "mapBytes1024": 4194304,
+      "diff": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 4060,
+        "diffRatio": 0.0034,
+        "diffRatioPct": 0.336,
+        "strongDiffPixels": 804,
+        "strongDiffRatio": 0.0007,
+        "strongDiffRatioPct": 0.066,
+        "meanAbsDiff": 0.018,
+        "maxDiff": 209,
+        "darkenedPixels": 149,
+        "brightenedPixels": 655,
+        "psnrDb": 45.28,
+        "ssim": 0.99753
+      }
+    },
+    "real": {
+      "avif2kBytes": 1127042,
+      "vtc1Bytes": 14680320,
+      "pngBytes": 20358519,
+      "avif1kBytes": 338333,
+      "avif2kChannels": [
+        {
+          "channel": "baseColor",
+          "bytes": 565194,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "normal",
+          "bytes": 113278,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "orm",
+          "bytes": 429563,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "emissive",
+          "bytes": 19007,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "avifVsPng": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 82176,
+        "diffRatio": 0.0679,
+        "diffRatioPct": 6.794,
+        "strongDiffPixels": 3,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0,
+        "meanAbsDiff": 0.034,
+        "maxDiff": 40,
+        "darkenedPixels": 3,
+        "brightenedPixels": 0,
+        "psnrDb": 53.46,
+        "ssim": 0.99988
+      },
+      "avifVsVtc1": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 97318,
+        "diffRatio": 0.0805,
+        "diffRatioPct": 8.045,
+        "strongDiffPixels": 9,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0.001,
+        "meanAbsDiff": 0.046,
+        "maxDiff": 132,
+        "darkenedPixels": 5,
+        "brightenedPixels": 4,
+        "psnrDb": 51.23,
+        "ssim": 0.9998
+      },
+      "vtc1VsPng": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 88844,
+        "diffRatio": 0.0734,
+        "diffRatioPct": 7.345,
+        "strongDiffPixels": 8,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0.001,
+        "meanAbsDiff": 0.042,
+        "maxDiff": 103,
+        "darkenedPixels": 5,
+        "brightenedPixels": 3,
+        "psnrDb": 51.56,
+        "ssim": 0.99984
+      },
+      "res1kVs2k": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 99819,
+        "diffRatio": 0.0825,
+        "diffRatioPct": 8.252,
+        "strongDiffPixels": 4,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0,
+        "meanAbsDiff": 0.051,
+        "maxDiff": 46,
+        "darkenedPixels": 3,
+        "brightenedPixels": 1,
+        "psnrDb": 50.88,
+        "ssim": 0.99969
+      },
+      "fallbackSource": "fallback-procedural",
+      "fallbackLoaded": 4,
+      "fallbackNoticeHasBack": true,
+      "deviceTotalBytesBase": 58795973,
+      "deviceTotalBytesReal": 149134613,
+      "textureMemoryBytesReal": 128053077,
+      "offlineTotals": {
+        "2k": {
+          "rgbaBytes": 67108864,
+          "pngBytes": 20358519,
+          "avifBytes": 1127042,
+          "vtc1Bytes": 14680320,
+          "avifVsPngRatio": 0.0554,
+          "vtc1VsPngRatio": 0.7211,
+          "avifVsVtc1Ratio": 0.0768
+        },
+        "1k": {
+          "rgbaBytes": 16777216,
+          "pngBytes": 5816766,
+          "avifBytes": 338333,
+          "vtc1Bytes": 3670272,
+          "avifVsPngRatio": 0.0582,
+          "vtc1VsPngRatio": 0.631,
+          "avifVsVtc1Ratio": 0.0922
+        }
+      }
+    },
+    "big": {
+      "sourceTriangles": 12582912,
+      "assetBytes": 154191370,
+      "selectedClusters": 9700,
+      "visibleTriangles": 1009043,
+      "cullRate": 0.9572,
+      "occlusion": {
+        "phase1Occluded": 11406,
+        "phase2Rescued": 0,
+        "occlusionCulled": 11406
+      },
+      "triCull": {
+        "inputTriangles": 1009043,
+        "visibleTriangles": 419796,
+        "storedTriangles": 419796,
+        "overflow": 0,
+        "cullRate": 0.584,
+        "drawArgs": [
+          3,
+          419796,
+          0,
+          0
+        ]
+      },
+      "shadowMapSize": 2048,
+      "shadowMode": "shared",
+      "gtaoEnabled": true,
+      "qualityBytes": {
+        "hizPyramids": 12903904,
+        "visibilityTextures": 0,
+        "visibilityBuffers": 981580,
+        "shadowMap": 16777216,
+        "hdrTarget": 9676800,
+        "triCullBuffers": 8000048,
+        "msaaColor": 0,
+        "msaaDepth": 0,
+        "environmentCube": 24576,
+        "indirectDispatch": 32,
+        "gtaoTargets": 2419200,
+        "total": 50783356
+      },
+      "qualityTotalMiB": 48.43,
+      "deviceTotalBytes": 694040893,
+      "deviceTotalMiB": 661.9,
+      "deviceBufferBytes": 549210600,
+      "textureMemoryBytes": 144830293,
+      "diffVsBase": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 162613,
+        "diffRatio": 0.1344,
+        "diffRatioPct": 13.444,
+        "strongDiffPixels": 162593,
+        "strongDiffRatio": 0.1344,
+        "strongDiffRatioPct": 13.442,
+        "meanAbsDiff": 6.825,
+        "maxDiff": 605,
+        "darkenedPixels": 98814,
+        "brightenedPixels": 63779,
+        "psnrDb": 12.08,
+        "ssim": 0.1137
+      },
+      "material": {
+        "format": "avif",
+        "bytes": 1127042
+      }
+    },
+    "screenshots": [
+      {
+        "name": "parity-128-base",
+        "shotFile": "parity-128-base-canvas.png",
+        "hudFile": "parity-128-base-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.25
+        }
+      },
+      {
+        "name": "parity-128-gtao",
+        "shotFile": "parity-128-gtao-canvas.png",
+        "hudFile": "parity-128-gtao-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.68
+        }
+      },
+      {
+        "name": "parity-128-shadow1024",
+        "shotFile": "parity-128-shadow1024-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.28
+        }
+      },
+      {
+        "name": "parity-real-2k-avif",
+        "shotFile": "parity-real-2k-avif-canvas.png",
+        "hudFile": "parity-real-2k-avif-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145745,
+          "nonBgRatio": 0.1205,
+          "brightRatio": 0.1039,
+          "meanRgbSum": 51.67
+        }
+      },
+      {
+        "name": "parity-real-2k-vtc1",
+        "shotFile": "parity-real-2k-vtc1-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145720,
+          "nonBgRatio": 0.1205,
+          "brightRatio": 0.1039,
+          "meanRgbSum": 51.66
+        }
+      },
+      {
+        "name": "parity-real-2k-png",
+        "shotFile": "parity-real-2k-png-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145644,
+          "nonBgRatio": 0.1204,
+          "brightRatio": 0.1038,
+          "meanRgbSum": 51.59
+        }
+      },
+      {
+        "name": "parity-real-1k-avif",
+        "shotFile": "parity-real-1k-avif-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145495,
+          "nonBgRatio": 0.1203,
+          "brightRatio": 0.1037,
+          "meanRgbSum": 51.55
+        }
+      },
+      {
+        "name": "parity-real-fallback",
+        "shotFile": "parity-real-fallback-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.48
+        }
+      },
+      {
+        "name": "parity-128-switch",
+        "shotFile": "parity-128-switch-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.48
+        }
+      },
+      {
+        "name": "parity-10m-all",
+        "shotFile": "parity-10m-all-canvas.png",
+        "hudFile": "parity-10m-all-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 149640,
+          "nonBgRatio": 0.1237,
+          "brightRatio": 0.114,
+          "meanRgbSum": 55.86
+        }
+      },
+      {
+        "name": "parity-10m-base",
+        "shotFile": "parity-10m-base-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 162613,
+          "nonBgRatio": 0.1344,
+          "brightRatio": 0.1344,
+          "meanRgbSum": 58.79
+        }
+      }
+    ]
+  },
+  "timingActual": {
+    "loadMs": {
+      "avif2k": 259.90000000037253,
+      "vtc1": 557.5999999996275,
+      "png": 315.19999999925494,
+      "avif1k": 58.09999999962747,
+      "bigMaterial": 225.80000000074506,
+      "big": 7355,
+      "bigBase": 7337
+    },
+    "perfMs": {
+      "base": {
+        "submitP50": 0.6,
+        "submitP95": 2.3,
+        "rafP50": 17.5,
+        "rafP95": 18.6,
+        "gpuDoneP50": 3.8,
+        "gpuDoneP95": 5.2
+      },
+      "gtao": {
+        "submitP50": 0.7,
+        "submitP95": 2.4,
+        "rafP50": 17.8,
+        "rafP95": 18.4,
+        "gpuDoneP50": 4.1,
+        "gpuDoneP95": 5
+      },
+      "shadow1024": {
+        "submitP50": 0.6,
+        "submitP95": 2.5,
+        "rafP50": 17.6,
+        "rafP95": 18.6,
+        "gpuDoneP50": 4,
+        "gpuDoneP95": 5.6
+      },
+      "real2kAvif": {
+        "submitP50": 0.7,
+        "submitP95": 2.4,
+        "rafP50": 17.6,
+        "rafP95": 18.7,
+        "gpuDoneP50": 3.9,
+        "gpuDoneP95": 7.7
+      },
+      "big": {
+        "submitP50": 1,
+        "submitP95": 1.2,
+        "rafP50": 17.8,
+        "rafP95": 18.2,
+        "gpuDoneP50": 4.3,
+        "gpuDoneP95": 5.4
+      },
+      "bigBase": {
+        "submitP50": 0.6,
+        "submitP95": 0.7,
+        "rafP50": 17.5,
+        "rafP95": 18,
+        "gpuDoneP50": 3.8,
+        "gpuDoneP95": 4.4
+      }
+    }
   }
 }
