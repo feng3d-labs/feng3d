@@ -71,6 +71,9 @@ const resourcesDir = resolve(__dirname, '../../resources/virtual-mesh');
 const realAssetsPresent = existsSync(resolve(resourcesDir, 'real/2k/avif/baseColor.avif'))
     && existsSync(resolve(resourcesDir, 'real/2k/png/baseColor.png'))
     && existsSync(resolve(resourcesDir, 'real/2k/vtc1/baseColor.vtc1'));
+// 核心冲刺 E2：离线预生成 VTCM mip sidecar（`<channel>.vtc1.mip`，本地生成、.gitignore 忽略不入库）
+const mipCachePresent = realAssetsPresent
+    && ['baseColor', 'normal', 'orm', 'emissive'].every((c) => existsSync(resolve(resourcesDir, `real/2k/vtc1/${c}.vtc1.mip`)));
 const bigVgc = resolve(resourcesDir, 'citadel_1024.vgc');
 const bigVgm = resolve(resourcesDir, 'citadel_1024.vgm');
 const bigAssetRel = args.bigasset
@@ -691,7 +694,10 @@ async function main()
     check('阴影 2048² 默认 / 1024² 回退：状态、画面差异与显存（16 MiB vs 4 MiB）', shadow1024.zeroErrors && shadow1024.info.shadow.mapSize === 1024 && base.info.memory.qualityBytes.shadowMap === 2048 * 2048 * 4 && shadow1024.info.memory.qualityBytes.shadowMap === 1024 * 1024 * 4 && shadowDiff.diffPixels > 0, { shadowDiff, baseShadowBytes: base.info.memory.qualityBytes.shadowMap, fallbackShadowBytes: shadow1024.info.memory.qualityBytes.shadowMap, perf: shadow1024.perf });
 
     let realAvif = null;
+    let realAvifMain = null;
     let realVtc1 = null;
+    let realVtc1Sync = null;
+    let realVtc1Pregen = null;
     let realVtc1Rgba = null;
     let realPng = null;
     let real1k = null;
@@ -703,13 +709,31 @@ async function main()
     let vtc1VsPng = null;
     let bcVsRgba = null;
     let resDiff = null;
+    let workerVsSync = null;
+    let workerVsPregen = null;
+    let avifWorkerVsMain = null;
+    let bcStats = null;
+    let workerMip = null;
+    let syncStats = null;
+    let syncMip = null;
+    let avifDecode = null;
+    let avifMainDecode = null;
     let bigBaseCase = null;
 
     if (realAssetsPresent)
     {
         realAvif = await openCase('parity-real-2k-avif', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '2k' }, { perf: true, hudShot: true });
-        // 核心冲刺 C：VTC1 默认走 BC 直传（BC1/BC5/BC4x3 + CPU mip 链）；bc=0 强制 RGBA8 回退对照
+        // 核心冲刺 E2：AVIF 解码走贴图 Worker（默认）；texdec=main 强制主线程解码对照（像素一致性/主线程解码耗时）
+        // 统一 perf:true（同渲染帧序列）保证与默认路径截图逐像素可比
+        realAvifMain = await openCase('parity-real-2k-avif-main', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '2k', texdec: 'main' }, { perf: true });
+        // 核心冲刺 C：VTC1 默认走 BC 直传（BC1/BC5/BC4x3 + mip 链）；核心冲刺 E2 默认 mip 由贴图 Worker 并发生成
+        // bc=0 强制 RGBA8 回退对照；mip=sync 强制旧同步重编码对照；mip=pregen 走离线预生成 VTCM sidecar
         realVtc1 = await openCase('parity-real-2k-vtc1', { ssao: '1', assetmat: 'real', texfmt: 'vtc1', texres: '2k' }, { perf: true });
+        realVtc1Sync = await openCase('parity-real-2k-vtc1-sync', { ssao: '1', assetmat: 'real', texfmt: 'vtc1', texres: '2k', mip: 'sync' }, { perf: true });
+        if (mipCachePresent)
+        {
+            realVtc1Pregen = await openCase('parity-real-2k-vtc1-pregen', { ssao: '1', assetmat: 'real', texfmt: 'vtc1', texres: '2k', mip: 'pregen' }, { perf: true });
+        }
         realVtc1Rgba = await openCase('parity-real-2k-vtc1-rgba8', { ssao: '1', assetmat: 'real', texfmt: 'vtc1', texres: '2k', bc: '0' }, {});
         realPng = await openCase('parity-real-2k-png', { ssao: '1', assetmat: 'real', texfmt: 'png', texres: '2k' }, { perf: true });
         real1k = await openCase('parity-real-1k-avif', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '1k' }, { perf: true });
@@ -718,15 +742,43 @@ async function main()
         vtc1VsPng = comparePng(realPng.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
         bcVsRgba = comparePng(realVtc1Rgba.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
         resDiff = comparePng(realAvif.shotBuf, real1k.shotBuf, { foregroundOnly: true });
+        workerVsSync = comparePng(realVtc1Sync.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
+        if (realVtc1Pregen) workerVsPregen = comparePng(realVtc1Pregen.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
+        avifWorkerVsMain = comparePng(realAvifMain.shotBuf, realAvif.shotBuf, { foregroundOnly: true });
         const s0 = realAvif.info.materialInfo?.real;
 
         check('真实照片级 2K PBR 素材（DamagedHelmet；normal AVIF BT.709 Cb-null 2 通道）：AVIF 运行时加载 4/4 通道 0 error', realAvif.zeroErrors && realAvif.info.materialInfo?.source === 'real' && s0?.format === 'avif' && s0?.loaded === 4 && s0?.bytes === 1117528 && s0?.channels.every((c) => c.width === 2048 && c.height === 2048), { stats: s0, perf: realAvif.perf });
         check('AVIF 体积 vs PNG/VTC1（2K 4 通道）与渲染一致性（AVIF vs PNG/VTC1 强差异 < 1%）', s0?.bytes < realPng.info.materialInfo.real.bytes / 10 && s0?.bytes < realVtc1.info.materialInfo.real.bytes / 8 && avifVsPng.strongDiffRatio < 0.01 && avifVsVtc1.strongDiffRatio < 0.01 && realVtc1.info.materialInfo?.real?.format === 'vtc1' && realPng.info.materialInfo?.real?.format === 'png', { bytes: { avif: s0?.bytes, vtc1: realVtc1.info.materialInfo?.real?.bytes, png: realPng.info.materialInfo?.real?.bytes }, avifVsPng, avifVsVtc1, vtc1VsPng, loadMs: { avif: s0?.loadMs, vtc1: realVtc1.info.materialInfo?.real?.loadMs, png: realPng.info.materialInfo?.real?.loadMs } });
         check('真实贴图 1K/2K 切换（1K AVIF 体积更小、分辨率 1024²、画面有差异）', real1k.zeroErrors && real1k.info.materialInfo?.real?.format === 'avif' && real1k.info.materialInfo?.real?.resolution === '1k' && real1k.info.materialInfo?.real?.channels.every((c) => c.width === 1024) && real1k.info.materialInfo?.real?.bytes === 335284 && resDiff.diffPixels > 0, { oneK: real1k.info.materialInfo?.real ? { bytes: real1k.info.materialInfo.real.bytes, loadMs: real1k.info.materialInfo.real.loadMs } : null, twoK: s0 ? { bytes: s0.bytes, loadMs: s0.loadMs } : null, resDiff });
-        const bcStats = realVtc1.info.materialInfo?.real;
+        bcStats = realVtc1.info.materialInfo?.real;
         const rgbaStats = realVtc1Rgba.info.materialInfo?.real;
 
         check('核心冲刺 C：VTC1 BC 直传（BC1/BC5/BC4x3 + mip 链）vs RGBA8 回退：4/4 通道直传、<30% GPU 字节、纹理显存显著下降、画质强差异 < 1%', realVtc1.zeroErrors && realVtc1Rgba.zeroErrors && bcStats?.gpuDirectChannels === 4 && rgbaStats?.gpuDirectChannels === 0 && bcStats?.decodedRgbaBytes === 0 && rgbaStats?.decodedRgbaBytes === 67108864 && bcStats.gpuBytes < rgbaStats.gpuBytes * 0.3 && realVtc1.info.memory.textureMemory < realVtc1Rgba.info.memory.textureMemory * 0.55 && bcVsRgba.strongDiffRatio < 0.01, { bc: { gpuDirectChannels: bcStats?.gpuDirectChannels, gpuBytes: bcStats?.gpuBytes, decodedRgbaBytes: bcStats?.decodedRgbaBytes, loadMs: bcStats?.loadMs, textureMemory: Math.round(realVtc1.info.memory.textureMemory), deviceTotal: Math.round(realVtc1.info.memory.deviceTotalMemory), formats: bcStats?.channels.map((c) => ({ channel: c.channel, formats: c.gpu?.formats })) }, rgba: { gpuDirectChannels: rgbaStats?.gpuDirectChannels, gpuBytes: rgbaStats?.gpuBytes, decodedRgbaBytes: rgbaStats?.decodedRgbaBytes, loadMs: rgbaStats?.loadMs, textureMemory: Math.round(realVtc1Rgba.info.memory.textureMemory), deviceTotal: Math.round(realVtc1Rgba.info.memory.deviceTotalMemory) }, diff: bcVsRgba });
+        // 核心冲刺 E2：BC mip Worker 路径（默认 auto）vs 旧同步（mip=sync）；像素逐字节一致、加载更快、主线程阻塞 0
+        workerMip = bcStats?.mip;
+        syncStats = realVtc1Sync.info.materialInfo?.real;
+        syncMip = syncStats?.mip;
+
+        check('核心冲刺 E2：VTC1 BC mip 重编码走贴图 Worker（默认 auto）：4/4 通道 Worker、主线程阻塞 0、加载快于同步、像素/显存与同步一致', realVtc1.zeroErrors && realVtc1Sync.zeroErrors && workerMip?.mode === 'auto' && workerMip?.workerJobs === 4 && workerMip?.syncFallbacks === 0 && workerMip?.mainThreadBlockMs === 0 && workerMip?.workerMs > 0 && syncMip?.syncFallbacks === 4 && syncMip?.workerJobs === 0 && syncMip?.mainThreadBlockMs > 0 && bcStats?.gpuDirectChannels === 4 && workerVsSync.strongDiffPixels === 0 && bcStats?.gpuBytes === syncStats?.gpuBytes && Math.round(realVtc1.info.memory.textureMemory) === Math.round(realVtc1Sync.info.memory.textureMemory) && bcStats.loadMs < syncStats.loadMs, { worker: { loadMs: bcStats?.loadMs, mip: workerMip, gpuBytes: bcStats?.gpuBytes, textureMemory: Math.round(realVtc1.info.memory.textureMemory) }, sync: { loadMs: syncStats?.loadMs, mip: syncMip, gpuBytes: syncStats?.gpuBytes, textureMemory: Math.round(realVtc1Sync.info.memory.textureMemory) }, diff: workerVsSync });
+        // 核心冲刺 E2：离线预生成 VTCM 缓存（`<vtc1>.mip`，?mip=pregen）4/4 命中、不触发 Worker、主线程阻塞 0、像素/显存与 Worker/同步一致
+        if (realVtc1Pregen)
+        {
+            const pregenStats = realVtc1Pregen.info.materialInfo?.real;
+            const pregenMip = pregenStats?.mip;
+            const pregenSidecarBytes = ['baseColor', 'normal', 'orm', 'emissive'].reduce((sum, c) => sum + statSync(resolve(resourcesDir, `real/2k/vtc1/${c}.vtc1.mip`)).size, 0);
+
+            check('核心冲刺 E2：离线预生成 VTCM 缓存（?mip=pregen）：4/4 通道命中、Worker 任务 0、主线程阻塞 0、像素/显存与 Worker/同步一致', realVtc1Pregen.zeroErrors && pregenMip?.pregenHits === 4 && pregenMip?.pregenMisses === 0 && pregenMip?.pregenBytes === pregenSidecarBytes && pregenMip?.workerJobs === 0 && pregenMip?.mainThreadBlockMs === 0 && pregenStats?.gpuDirectChannels === 4 && pregenStats?.gpuBytes === bcStats?.gpuBytes && workerVsPregen.strongDiffPixels === 0 && Math.round(realVtc1Pregen.info.memory.textureMemory) === Math.round(realVtc1.info.memory.textureMemory) && pregenStats.loadMs < syncStats.loadMs, { pregen: { loadMs: pregenStats?.loadMs, mip: pregenMip, gpuBytes: pregenStats?.gpuBytes, textureMemory: Math.round(realVtc1Pregen.info.memory.textureMemory), sidecarBytes: pregenSidecarBytes }, syncLoadMs: syncStats?.loadMs, diff: workerVsPregen });
+        }
+        else
+        {
+            check('核心冲刺 E2：离线预生成 VTCM 缓存（跳过；本地未生成 `<channel>.vtc1.mip`：node tools/vgm-offline/vtc1-mip-cache.mjs --dir <res>/2k/vtc1）', true, { skipped: true, reason: 'real/2k/vtc1/*.vtc1.mip 不存在（缓存 sidecar 本地生成、不入库）' });
+        }
+        // 核心冲刺 E2：AVIF 2K 解码走贴图 Worker（默认）vs texdec=main 主线程解码：像素/显存一致、Worker 解码任务 4、主线程阻塞 0
+        avifDecode = realAvif.info.materialInfo?.real?.decode;
+        avifMainDecode = realAvifMain.info.materialInfo?.real?.decode;
+
+        check('核心冲刺 E2：AVIF 2K 解码走贴图 Worker（默认）：4/4 通道 Worker 解码、主线程阻塞 0、与 texdec=main 像素强差异 0、显存一致', realAvif.zeroErrors && realAvifMain.zeroErrors && avifDecode?.workerJobs === 4 && avifDecode?.mainThreadBlockMs === 0 && avifDecode?.workerMs > 0 && avifMainDecode?.workerJobs === 0 && avifMainDecode?.mainJobs === 4 && avifMainDecode?.mainThreadBlockMs > 0 && avifWorkerVsMain.strongDiffPixels === 0 && Math.round(realAvif.info.memory.textureMemory) === Math.round(realAvifMain.info.memory.textureMemory), { worker: { decode: avifDecode, loadMs: realAvif.info.materialInfo?.real?.loadMs, textureMemory: Math.round(realAvif.info.memory.textureMemory) }, main: { decode: avifMainDecode, loadMs: realAvifMain.info.materialInfo?.real?.loadMs, textureMemory: Math.round(realAvifMain.info.memory.textureMemory) }, diff: avifWorkerVsMain });
+
         // 核心冲刺 C：示例默认 auto = 1K AVIF（随仓库小样）；无 AVIF 支持（noavif=1）回退本地 1K PNG（缺失则程序化）
         realAuto1k = await openCase('parity-real-auto-1k', { ssao: '1', assetmat: 'auto', texfmt: 'auto', texres: '1k' }, {});
         realNoAvif = await openCase('parity-real-auto-noavif', { ssao: '1', assetmat: 'auto', texfmt: 'auto', texres: '1k', noavif: '1' }, {});
@@ -818,7 +870,10 @@ async function main()
             shadow1024: { diffVsBase: shadowDiff, shadow: shadow1024.info.shadow, qualityBytes: shadow1024.info.memory?.qualityBytes, perf: shadow1024.perf, shotFile: shadow1024.shotFile, shotStats: shadow1024.shotStats, zeroErrors: shadow1024.zeroErrors },
             real: realAvif ? {
                 avif2k: { stats: realAvif.info.materialInfo?.real, perf: realAvif.perf, qualityBytes: realAvif.info.memory?.qualityBytes, deviceTotalMemory: realAvif.info.memory?.deviceTotalMemory, textureMemory: realAvif.info.memory?.textureMemory, shotFile: realAvif.shotFile, hudFile: realAvif.hudFile, shotStats: realAvif.shotStats, zeroErrors: realAvif.zeroErrors },
+                avif2kMain: { stats: realAvifMain.info.materialInfo?.real, textureMemory: realAvifMain.info.memory?.textureMemory, deviceTotalMemory: realAvifMain.info.memory?.deviceTotalMemory, shotFile: realAvifMain.shotFile, zeroErrors: realAvifMain.zeroErrors },
                 vtc1: { stats: realVtc1.info.materialInfo?.real, perf: realVtc1.perf, textureMemory: realVtc1.info.memory?.textureMemory, deviceTotalMemory: realVtc1.info.memory?.deviceTotalMemory, shotFile: realVtc1.shotFile, zeroErrors: realVtc1.zeroErrors },
+                vtc1Sync: { stats: realVtc1Sync.info.materialInfo?.real, textureMemory: realVtc1Sync.info.memory?.textureMemory, deviceTotalMemory: realVtc1Sync.info.memory?.deviceTotalMemory, shotFile: realVtc1Sync.shotFile, zeroErrors: realVtc1Sync.zeroErrors },
+                vtc1Pregen: realVtc1Pregen ? { stats: realVtc1Pregen.info.materialInfo?.real, textureMemory: realVtc1Pregen.info.memory?.textureMemory, deviceTotalMemory: realVtc1Pregen.info.memory?.deviceTotalMemory, shotFile: realVtc1Pregen.shotFile, zeroErrors: realVtc1Pregen.zeroErrors } : null,
                 vtc1Rgba: { stats: realVtc1Rgba.info.materialInfo?.real, textureMemory: realVtc1Rgba.info.memory?.textureMemory, deviceTotalMemory: realVtc1Rgba.info.memory?.deviceTotalMemory, shotFile: realVtc1Rgba.shotFile, zeroErrors: realVtc1Rgba.zeroErrors },
                 png: { stats: realPng.info.materialInfo?.real, perf: realPng.perf, shotFile: realPng.shotFile, zeroErrors: realPng.zeroErrors },
                 avif1k: { stats: real1k.info.materialInfo?.real, perf: real1k.perf, shotFile: real1k.shotFile, zeroErrors: real1k.zeroErrors },
@@ -830,6 +885,9 @@ async function main()
                 vtc1VsPng,
                 bcVsRgba,
                 res1kVs2k: resDiff,
+                workerVsSync,
+                workerVsPregen,
+                avifWorkerVsMain,
             } : null,
             switch: { sw, swVtc1, sw1k, swShadow, zeroErrors: switchCase.zeroErrors },
         },
@@ -840,8 +898,8 @@ async function main()
         },
     };
 
-    const allCases = [base, gtao, gtaoLegacy, shadow1024, realAvif, realVtc1, realVtc1Rgba, realPng, real1k, realAuto1k, realNoAvif, realFallback, switchCase, big, bigBaseCase].filter(Boolean);
-    const cases128 = [base, gtao, gtaoLegacy, shadow1024, realAvif, realVtc1, realVtc1Rgba, realPng, real1k, realAuto1k, realNoAvif, realFallback, switchCase].filter(Boolean);
+    const allCases = [base, gtao, gtaoLegacy, shadow1024, realAvif, realAvifMain, realVtc1, realVtc1Sync, realVtc1Pregen, realVtc1Rgba, realPng, real1k, realAuto1k, realNoAvif, realFallback, switchCase, big, bigBaseCase].filter(Boolean);
+    const cases128 = [base, gtao, gtaoLegacy, shadow1024, realAvif, realAvifMain, realVtc1, realVtc1Sync, realVtc1Pregen, realVtc1Rgba, realPng, real1k, realAuto1k, realNoAvif, realFallback, switchCase].filter(Boolean);
     const casesBig = [big, bigBaseCase].filter(Boolean);
     const cameraSha = (c) => (c.info.camera ? sha256Buffer(JSON.stringify(c.info.camera)) : null);
     const viewModelBase = {};
@@ -947,6 +1005,52 @@ async function main()
                     deviceTotalBytes: Math.round(realVtc1Rgba.info.memory.deviceTotalMemory),
                 },
                 diffVsRgba8: pickDiff(bcVsRgba),
+                mipE2: {
+                    worker: {
+                        mode: workerMip?.mode ?? null,
+                        workerJobs: workerMip?.workerJobs ?? null,
+                        syncFallbacks: workerMip?.syncFallbacks ?? null,
+                        workerMs: workerMip ? +workerMip.workerMs.toFixed(3) : null,
+                        mainThreadBlockMs: workerMip?.mainThreadBlockMs ?? null,
+                        gpuBytes: bcStats?.gpuBytes ?? null,
+                        textureMemory: Math.round(realVtc1.info.memory.textureMemory),
+                        channels: bcStats?.channels.map((c) => ({ channel: c.channel, mipSource: c.gpu?.mipSource ?? null })) ?? null,
+                    },
+                    sync: {
+                        workerJobs: syncMip?.workerJobs ?? null,
+                        syncFallbacks: syncMip?.syncFallbacks ?? null,
+                        mainThreadBlockMs: syncMip ? +syncMip.mainThreadBlockMs.toFixed(3) : null,
+                        gpuBytes: syncStats?.gpuBytes ?? null,
+                        textureMemory: Math.round(realVtc1Sync.info.memory.textureMemory),
+                    },
+                    pregen: realVtc1Pregen ? {
+                        pregenHits: realVtc1Pregen.info.materialInfo.real.mip.pregenHits,
+                        pregenMisses: realVtc1Pregen.info.materialInfo.real.mip.pregenMisses,
+                        pregenBytes: realVtc1Pregen.info.materialInfo.real.mip.pregenBytes,
+                        workerJobs: realVtc1Pregen.info.materialInfo.real.mip.workerJobs,
+                        mainThreadBlockMs: realVtc1Pregen.info.materialInfo.real.mip.mainThreadBlockMs,
+                        gpuBytes: realVtc1Pregen.info.materialInfo.real.gpuBytes,
+                        textureMemory: Math.round(realVtc1Pregen.info.memory.textureMemory),
+                    } : null,
+                    diffWorkerVsSync: pickDiff(workerVsSync),
+                    diffWorkerVsPregen: pickDiff(workerVsPregen),
+                },
+                decodeWorkerE2: {
+                    worker: {
+                        workerJobs: avifDecode?.workerJobs ?? null,
+                        mainJobs: avifDecode?.mainJobs ?? null,
+                        workerMs: avifDecode ? +avifDecode.workerMs.toFixed(3) : null,
+                        mainThreadBlockMs: avifDecode?.mainThreadBlockMs ?? null,
+                        textureMemory: Math.round(realAvif.info.memory.textureMemory),
+                    },
+                    main: {
+                        workerJobs: avifMainDecode?.workerJobs ?? null,
+                        mainJobs: avifMainDecode?.mainJobs ?? null,
+                        mainThreadBlockMs: avifMainDecode ? +avifMainDecode.mainThreadBlockMs.toFixed(3) : null,
+                        textureMemory: Math.round(realAvifMain.info.memory.textureMemory),
+                    },
+                    diffWorkerVsMain: pickDiff(avifWorkerVsMain),
+                },
             },
             auto1k: {
                 source: realAuto1k.info.materialInfo.source,
@@ -1011,7 +1115,10 @@ async function main()
         loadMs: {
             // 贴图材质加载墙钟（4 通道并行；不含页面模块加载）；10M+ 为整页 goto→ready 墙钟
             avif2k: realAvif?.info.materialInfo?.real?.loadMs ?? null,
+            avif2kMain: realAvifMain?.info.materialInfo?.real?.loadMs ?? null,
             vtc1: realVtc1?.info.materialInfo?.real?.loadMs ?? null,
+            vtc1Sync: realVtc1Sync?.info.materialInfo?.real?.loadMs ?? null,
+            vtc1Pregen: realVtc1Pregen?.info.materialInfo?.real?.loadMs ?? null,
             vtc1Rgba: realVtc1Rgba?.info.materialInfo?.real?.loadMs ?? null,
             png: realPng?.info.materialInfo?.real?.loadMs ?? null,
             avif1k: real1k?.info.materialInfo?.real?.loadMs ?? null,

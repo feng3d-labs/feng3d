@@ -14,7 +14,9 @@ import {
     type VirtualMeshAssetFetcher,
     type VirtualMeshAssetFetchResult,
 } from '../logic/VirtualMeshRuntime';
-import { decodeVtc1, type Vtc1DecodedTexture } from '../format/vtc1';
+import type { Vtc1DecodedTexture } from '../format/vtc1';
+import { decodeVtc1WithWorkerPool } from '../logic/VirtualMeshTextureLoader';
+import type { TextureWorkerPool } from '../GPU/texture-worker-pool';
 import {
     parseVwp1,
     type Vwp1AssetEntry,
@@ -58,6 +60,12 @@ export interface VirtualWorldLoadStats
     /** 唯一贴图解码后 RGBA8 字节合计（实际内存口径） */
     readonly textureRawBytes: number;
     readonly textureDecodeMs: number;
+    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程；none=未解码贴图） */
+    readonly textureDecodeSource: 'worker' | 'main' | 'none';
+    /** 核心冲刺 E2：Worker 内 VTC1 解码任务数（按唯一贴图 blob 计） */
+    readonly textureWorkerJobs: number;
+    /** 核心冲刺 E2：主线程解码 VTC1 阻塞耗时（ms） */
+    readonly textureMainThreadDecodeMs: number;
     readonly sourceTriangles: number;
     readonly totalPages: number;
     readonly totalClusters: number;
@@ -70,6 +78,8 @@ export interface LoadedVirtualWorld
     readonly manifest: Vwp1Manifest;
     readonly assets: ReadonlyMap<string, LoadedWorldAsset>;
     readonly textures: ReadonlyMap<string, Vtc1DecodedTexture>;
+    /** 核心冲刺 E2：原始 VTC1 字节（按贴图 id；BC 直传世界贴图用；与 decoded 同偏移去重） */
+    readonly textureBytes: ReadonlyMap<string, Uint8Array>;
     readonly materials: ReadonlyMap<string, Vwp1Material>;
     readonly instances: readonly Vwp1Instance[];
     readonly stats: VirtualWorldLoadStats;
@@ -86,6 +96,10 @@ export interface LoadVirtualWorldOptions
     readonly loadAssets?: boolean;
     /** 默认 true；false 时跳过 VTC1 贴图解码 */
     readonly loadTextures?: boolean;
+    /** 核心冲刺 E2：默认 true（有 Worker 时）用贴图 Worker 池解码 VTC1；false 强制主线程 */
+    readonly useTextureWorker?: boolean;
+    /** 核心冲刺 E2：显式贴图 Worker 池（null = 强制主线程；缺省懒加载共享池） */
+    readonly textureWorkerPool?: TextureWorkerPool | null;
 }
 
 async function defaultFetchWorld(url: string): Promise<{ arrayBuffer: ArrayBuffer; fetchMs: number }>
@@ -206,12 +220,16 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
     }
 
     const textures = new Map<string, Vtc1DecodedTexture>();
+    const textureBytes = new Map<string, Uint8Array>();
     let texturesMs = 0;
     let textureDecodeMs = 0;
     let textureRawBytes = 0;
     let textureStoredBytes = 0;
     let textureUniqueCount = 0;
     let textureUniqueStoredBytes = 0;
+    let textureDecodeSource: 'worker' | 'main' | 'none' = 'none';
+    let textureWorkerJobs = 0;
+    let textureMainThreadDecodeMs = 0;
 
     for (const entry of world.textures) textureStoredBytes += entry.length;
 
@@ -224,17 +242,35 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
 
         for (const entry of world.textures)
         {
+            const rawBytes = world.getTextureBytes(entry.id);
+
+            textureBytes.set(entry.id, rawBytes);
             try
             {
                 let decoded = decodedByOffset.get(entry.offset);
 
                 if (!decoded)
                 {
-                    decoded = decodeVtc1(world.getTextureBytes(entry.id));
+                    const res = await decodeVtc1WithWorkerPool(rawBytes, {
+                        decodeWorkerPool: options.textureWorkerPool,
+                        useDecodeWorker: options.useTextureWorker,
+                    });
+
+                    decoded = res.decoded;
                     decodedByOffset.set(entry.offset, decoded);
                     uniqueOffsets.add(entry.offset);
                     textureRawBytes += decoded.rgba.byteLength;
                     textureDecodeMs += decoded.decodeMs;
+                    if (res.source === 'worker')
+                    {
+                        textureWorkerJobs++;
+                        textureDecodeSource = 'worker';
+                    }
+                    else
+                    {
+                        textureDecodeSource = 'main';
+                        textureMainThreadDecodeMs += res.mainThreadMs;
+                    }
                 }
                 textures.set(entry.id, decoded);
             }
@@ -278,6 +314,9 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
         textureDedupeSavedBytes: textureStoredBytes - textureUniqueStoredBytes,
         textureRawBytes,
         textureDecodeMs,
+        textureDecodeSource,
+        textureWorkerJobs,
+        textureMainThreadDecodeMs,
         sourceTriangles,
         totalPages,
         totalClusters,
@@ -289,6 +328,7 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
         manifest: world.manifest,
         assets,
         textures,
+        textureBytes,
         materials,
         instances: world.instances,
         stats,

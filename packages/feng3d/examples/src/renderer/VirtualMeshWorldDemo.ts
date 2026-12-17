@@ -24,6 +24,7 @@ import {
     VIRTUAL_MESH_BACKGROUND,
     buildWorldAssetUrl,
     createPbrMaterialFromTextures,
+    createPbrMaterialFromVtc1Bytes,
     createSharedGpuPagePool,
     createSharedWorkerDecodePool,
     computePageUnpackLayout,
@@ -43,7 +44,10 @@ import {
     type VirtualMeshPbrMaterial,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
+    parsePbrTextureMipMode,
     type VirtualMeshStreamingOptions,
+    type VirtualMeshTextureMipMode,
+    type VirtualMeshWorldTextureGpuStats,
     type Vwp1StreamingWorld,
 } from '@feng3d/virtual-mesh';
 import {
@@ -144,6 +148,14 @@ const STREAMING_ADMISSION_COOLDOWN = Math.max(0, Number(params.get('admissionCoo
 const STREAMING_TEXTURE_CONCURRENCY = Math.max(1, Number(params.get('texConcurrency') ?? '4') || 4);
 // feedback ring 槽位数（缺省按场景规模自适应；?ringSize= 固定）
 const STREAMING_RING_SIZE = params.get('ringSize') ? Math.max(16, Math.floor(Number(params.get('ringSize')) || 0)) : undefined;
+// 核心冲刺 E2：世界贴图全通道 BC 直传（`?bc=1` 显式开启，保持默认 RGBA8 像素基线）/ mip 模式 / VTC1 贴图 Worker 解码
+const WORLD_BC_DIRECT = params.get('bc') === '1';
+const WORLD_MIP_MODE: VirtualMeshTextureMipMode = parsePbrTextureMipMode(params.get('mip') ?? 'auto');
+const WORLD_TEXTURE_DECODE_WORKER = params.get('texdec') !== 'main';
+let worldHasBcFeature = false;
+const worldMaterialCache = new Map<string, VirtualMeshPbrMaterial>();
+let worldTextureGpuStats: VirtualMeshWorldTextureGpuStats | null = null;
+let worldTextureBuildMs = 0;
 // 静态与流式分支共用同一画质参数，防止流式分支静默丢失 shadows/triangleCulling/postProcess（#1061 Phase B）
 const WORLD_SCENE_OPTIONS = {
     errorThresholdPx: 1.5,
@@ -255,12 +267,43 @@ function requestRender(): void
     }
 }
 
-/** #1061 Phase B：按实例的 materialId 解析 VWP1 材质与 VTC1 贴图（缺省通道回退 1×1 纯色）。 */
-function buildInstancePbrMaterial(world: LoadedVirtualWorld, materialId: string | null): VirtualMeshPbrMaterial
+/**
+ * #1061 Phase B：按实例的 materialId 解析 VWP1 材质与 VTC1 贴图（缺省通道回退 1×1 纯色）。
+ *
+ * 核心冲刺 E2：`?bc=1` 且设备支持 `texture-compression-bc` 时用原始 VTC1 字节全通道 BC 直传
+ * （BC1/BC5/BC4x3 + ORM 拆分 + Worker/同步 mip；按 materialId 缓存避免多实例重复建纹理）；
+ * 否则保留已解码 RGBA8 路径（无 BC/`?bc=1` 未传/回退）。
+ */
+async function buildInstancePbrMaterial(world: LoadedVirtualWorld, materialId: string | null): Promise<VirtualMeshPbrMaterial>
 {
     const material = (materialId ? world.materials.get(materialId) : undefined)
         ?? world.materials.values().next().value
         ?? null;
+    const cacheKey = material?.id ?? '__first__';
+
+    if (WORLD_BC_DIRECT && worldHasBcFeature)
+    {
+        const cached = worldMaterialCache.get(cacheKey);
+
+        if (cached) return cached;
+        const tBuild = performance.now();
+        const built = await createPbrMaterialFromVtc1Bytes({
+            material: material as never,
+            textureBytes: world.textureBytes,
+            decodedTextures: world.textures,
+            hasBcFeature: true,
+            preferCompressedGpuFormat: true,
+            mipMode: WORLD_MIP_MODE,
+            useDecodeWorker: WORLD_TEXTURE_DECODE_WORKER,
+            labelPrefix: 'PBRWorld',
+        });
+
+        worldTextureBuildMs = performance.now() - tBuild;
+        worldTextureGpuStats = built.stats;
+        worldMaterialCache.set(cacheKey, built.material);
+
+        return built.material;
+    }
 
     return createPbrMaterialFromTextures(material as never, world.textures);
 }
@@ -345,15 +388,24 @@ function makeWorldViewFromStreaming(sw: Vwp1StreamingWorld, loadMs: number): Loa
         totalClusters,
     };
 
+    const swStats = sw.stats();
+    const statsWithTextureDecode = {
+        ...stats,
+        textureDecodeSource: swStats.textureDecodeSource,
+        textureWorkerJobs: swStats.textureDecodeWorkerJobs,
+        textureMainThreadDecodeMs: swStats.textureMainThreadDecodeMs,
+    };
+
     return {
         url: sw.url,
         world: sw.parsed,
         manifest: sw.manifest,
         assets: new Map(),
         textures: sw.textures,
+        textureBytes: sw.textureBytes,
         materials: sw.materials,
         instances: sw.instances,
-        stats,
+        stats: statsWithTextureDecode,
     };
 }
 
@@ -499,6 +551,7 @@ async function main(): Promise<void>
     adapterInfoText = adapterInfo;
     adapterIsFallback = (adapter as unknown as { isFallbackAdapter?: boolean }).isFallbackAdapter === true;
     hasTimestampQuery = features.includes('timestamp-query');
+    worldHasBcFeature = features.includes('texture-compression-bc');
     const hasBgraStorage = features.includes('bgra8unorm-storage');
 
     if (!hasBgraStorage)
@@ -514,6 +567,8 @@ async function main(): Promise<void>
     const requestFeatures: GPUFeatureName[] = ['bgra8unorm-storage'];
 
     if (features.includes('timestamp-query')) requestFeatures.push('timestamp-query');
+    // 核心冲刺 E2：世界贴图全通道 BC 直传（`?bc=1`）；仅在适配器支持时请求
+    if (WORLD_BC_DIRECT && worldHasBcFeature) requestFeatures.push('texture-compression-bc');
     setStatus('初始化 @feng3d/webgpu（独占 device）…');
     webgpu = await new WebGPU().init({ powerPreference: 'high-performance' }, {
         requiredFeatures: requestFeatures,
@@ -560,6 +615,7 @@ async function main(): Promise<void>
                     workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
                     rangeMergeMaxSlices: 8,
                     rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
+                    useTextureWorker: WORLD_TEXTURE_DECODE_WORKER,
                     onProgress: (stage) => setStatus(`流式世界包（${stage}）…`),
                 });
 
@@ -600,6 +656,7 @@ async function main(): Promise<void>
             disposeSharedStreamingResources();
             result = await loadVirtualWorldWithFallback(worldUrl, {
                 fallbackAssetUrl: fallbackAssetUrl || undefined,
+                useTextureWorker: WORLD_TEXTURE_DECODE_WORKER,
                 onProgress: (stage) => setStatus(`加载世界包（${stage}）…`),
             });
         }
@@ -716,6 +773,7 @@ async function main(): Promise<void>
                             workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
                             rangeMergeMaxSlices: 8,
                             rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
+                            useTextureWorker: WORLD_TEXTURE_DECODE_WORKER,
                         });
 
                         if (dup.kind !== 'streaming') throw new Error(`流式重复实例资产 ${inst.assetId} 打开失败`);
@@ -760,7 +818,7 @@ async function main(): Promise<void>
                         // #1059 Phase E：同资产多实例共享流式资产（Range/解码去重）时由世界统一释放；回退路径保持每 runtime 自释放
                         disposeAssetOnDispose: !STREAMING_SHARE_INSTANCES,
                     };
-                    const pbrMaterial = buildInstancePbrMaterial(world, inst.materialId);
+                    const pbrMaterial = await buildInstancePbrMaterial(world, inst.materialId);
                     const runtime = await createVirtualMeshRuntime({
                         webgpu,
                         view,
@@ -829,7 +887,7 @@ async function main(): Promise<void>
                         translation: [inst.translation[0], inst.translation[1], inst.translation[2]],
                         scale,
                     });
-                    const pbrMaterial = buildInstancePbrMaterial(world, inst.materialId);
+                    const pbrMaterial = await buildInstancePbrMaterial(world, inst.materialId);
                     const scene = createVirtualMeshScene({
                         assetUrl,
                         ...WORLD_SCENE_OPTIONS,
@@ -1013,8 +1071,10 @@ const api = {
         adapterInfo: adapterInfoText,
         isFallbackAdapter: adapterIsFallback,
         hasTimestampQuery,
+        hasBcFeature: worldHasBcFeature,
         canvas: { width: canvas.width, height: canvas.height, clientWidth: canvas.clientWidth, clientHeight: canvas.clientHeight, dpr: devicePixelRatio },
     }),
+    getTextureGpuStats: () => (worldTextureGpuStats ? { ...worldTextureGpuStats, buildMs: worldTextureBuildMs } : null),
     getDiagnostics: () => ({ consoleErrors: [...consoleErrors], pageErrors: [...pageErrors], validationErrors: [...validationErrors] }),
     getCameraState: () =>
     {
@@ -1067,6 +1127,7 @@ const api = {
             triangleCulling: s.triangleCulling === true,
         })),
         runtimes: runtimeList.length,
+        textureGpu: worldTextureGpuStats ? { ...worldTextureGpuStats, buildMs: worldTextureBuildMs } : null,
         renderedFrames,
         skippedStaticFrames,
         rafFrames,
