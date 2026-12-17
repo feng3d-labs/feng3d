@@ -3,6 +3,8 @@
  * 虚拟几何流式加载 Phase B（#1059）可重复浏览器验收脚本（Node 22 + Playwright headless Chrome）：
  *  1) VWP1 多资产并发 Range 流式（VirtualMeshWorldDemo `?streaming=1`）：世界前缀/资产引导/slice/贴图
  *     全部世界绝对偏移 Range 206 + Content-Range；Worker 解码、页池驻留/反馈/ghost 旁路；与静态渲染对照；
+ *  1b) 流式画质开关（`?streaming=1&shadows=1&tricull=1`，修复流式分支参数静默丢失）：场景参数应用、
+ *     GPU 统计（阴影/逐三角形剔除实际生效）、开/关画面差异、与静态同参数对照、0 error；
  *  2) 单资产 Range 失败错误隔离（拦截单个资产区间返回 500）→ 其余资产继续渲染、不崩、0 error；
  *  3) 流式回退（世界缺失 + fallback 单资产静态加载）；
  *  4) 可选 10M+ 大资产浏览器实测（`--large-asset <citadel_1024.vgc 路径>`，临时复制到 examples 资源目录、
@@ -570,6 +572,86 @@ async function main()
         addCheck('world.staticCompare', cmp.strongDiffRatio < 0.02, JSON.stringify(cmp));
         addCheck('static.errors0', stat.state.consoleErrors.length === 0 && stat.state.pageErrors.length === 0 && stat.state.requestFailures.length === 0, JSON.stringify({ console: stat.state.consoleErrors.slice(0, 2), page: stat.state.pageErrors.slice(0, 2) }));
         report.scenarios.worldStaticCompare = { diff: cmp, stream: streamRender.entry, static: staticRender.entry };
+        await stat.context.close();
+    }
+
+    // ------------------------------------------------------------------
+    // 场景 A2：流式 + 画质开关（shadows=1&tricull=1，修复流式分支参数静默丢失；
+    // 验证参数应用、GPU 统计（阴影/逐三角形剔除实际生效）、画面差异与 0 error）
+    // ------------------------------------------------------------------
+    {
+        const on = await openWorldPage('streaming=1&shadows=1&tricull=1&budget=8&feedbackInterval=2', 'world-streaming-flags-on');
+        const conv = await on.page.evaluate(async () => window.__vmWorld.waitStreamingConverged({ maxIterations: 15, timeoutMs: 4000 }));
+
+        await on.page.evaluate(() => window.__vmWorld.setHudVisible(false));
+        await on.page.evaluate(() => window.__vmWorld.requestRender());
+        await on.page.waitForTimeout(200);
+        const onShot = await shot(on.page, '1061c-world-streaming-flags-on.png', { scenario: 'world-streaming-flags-on', converged: conv });
+        const onSnap = await on.page.evaluate(async () =>
+        {
+            const states = await window.__vmWorld.getRuntimeStates();
+
+            return {
+                world: window.__vmWorld.getSnapshot(),
+                streaming: window.__vmWorld.getStreamingSnapshot(),
+                states,
+            };
+        });
+        const onStates = onSnap.states ?? [];
+        const sceneApplied = onSnap.world.scenes?.length === 3
+            && onSnap.world.scenes.every((s) => s.shadows === true && s.postProcess === true && s.triangleCulling === true)
+            && onSnap.world.shadows === true && onSnap.world.triangleCulling === true
+            && onSnap.world.requested?.shadows === true && onSnap.world.requested?.triangleCulling === true;
+
+        addCheck('flags.converged', conv.length === 3 && conv.every((v) => v === true), JSON.stringify(conv));
+        addCheck('flags.streamingActive', onSnap.streaming.active === true && onSnap.streaming.runtimes.filter((r) => r.active).length === 3, JSON.stringify({ active: onSnap.streaming.active, runtimes: onSnap.streaming.runtimes.length }));
+        addCheck('flags.sceneApplied', sceneApplied, JSON.stringify({ requested: onSnap.world.requested, shadows: onSnap.world.shadows, triangleCulling: onSnap.world.triangleCulling, scenes: onSnap.world.scenes }));
+        addCheck('flags.pbrShadowGpu', onStates.length === 3 && onStates.every((s) => s.streaming === true && s.scene.shadows === true && s.scene.postProcess === true && s.scene.triangleCulling === true && s.material?.pbr === true && s.material?.postProcess === true && s.material?.hdrTarget === true && s.shadow?.enabled === true && s.shadow?.mapSize === 1024), JSON.stringify(onStates.map((s) => ({ streaming: s.streaming, scene: s.scene, shadow: s.shadow?.enabled, map: s.shadow?.mapSize, material: s.material }))));
+        addCheck('flags.triCullGpu', onStates.length === 3 && onStates.every((s) => s.triCull?.enabled === true && s.triCull.inputTriangles > 0 && s.triCull.visibleTriangles > 0 && s.triCull.overflow === 0 && s.triCull.drawArgs?.[0] === 3 && s.triCull.drawArgs?.[1] === s.triCull.visibleTriangles) && onStates.some((s) => s.triCull.cullRate > 0), JSON.stringify(onStates.map((s) => ({ triCull: s.triCull }))));
+        addCheck('flags.errors0', on.state.consoleErrors.length === 0 && on.state.pageErrors.length === 0 && on.state.requestFailures.length === 0 && onSnap.world.diagnostics.validationErrors.length === 0, JSON.stringify({ console: on.state.consoleErrors.slice(0, 3), page: on.state.pageErrors.slice(0, 3), reqFailed: on.state.requestFailures.slice(0, 3), validation: onSnap.world.diagnostics.validationErrors.slice(0, 2) }));
+
+        // 流式关闭画质开关对照：确认为参数真实生效（不是恒定开启）且阴影带来可见画面差异
+        const off = await openWorldPage('streaming=1&shadows=0&tricull=0&budget=8&feedbackInterval=2', 'world-streaming-flags-off');
+
+        await off.page.evaluate(async () => window.__vmWorld.waitStreamingConverged({ maxIterations: 15, timeoutMs: 4000 }));
+        await off.page.evaluate(() => window.__vmWorld.setHudVisible(false));
+        await off.page.evaluate(() => window.__vmWorld.requestRender());
+        await off.page.waitForTimeout(200);
+        const offShot = await shot(off.page, '1061c-world-streaming-flags-off.png', { scenario: 'world-streaming-flags-off' });
+        const offSnap = await off.page.evaluate(async () =>
+        {
+            const states = await window.__vmWorld.getRuntimeStates();
+
+            return { world: window.__vmWorld.getSnapshot(), states };
+        });
+        const offStates = offSnap.states ?? [];
+        const flagsDiff = compareImages(onShot.png, offShot.png);
+
+        addCheck('flags.offApplied', offSnap.world.shadows === false && offSnap.world.triangleCulling === false && offStates.length === 3 && offStates.every((s) => s.shadow?.enabled === false && s.triCull === null), JSON.stringify({ world: { shadows: offSnap.world.shadows, triangleCulling: offSnap.world.triangleCulling }, states: offStates.map((s) => ({ shadow: s.shadow?.enabled, triCull: s.triCull })) }));
+        addCheck('flags.screenshotNonBg', onShot.entry.nonBackgroundRatio > 0.02, `nonBg=${(onShot.entry.nonBackgroundRatio * 100).toFixed(2)}%`);
+        addCheck('flags.shadowVisualDiff', flagsDiff.strongDiffRatio > 0.002, JSON.stringify(flagsDiff));
+        addCheck('flags.offErrors0', off.state.consoleErrors.length === 0 && off.state.pageErrors.length === 0 && off.state.requestFailures.length === 0 && offSnap.world.diagnostics.validationErrors.length === 0, JSON.stringify({ console: off.state.consoleErrors.slice(0, 3), page: off.state.pageErrors.slice(0, 3), reqFailed: off.state.requestFailures.slice(0, 3) }));
+
+        // 静态同参数对照（流式与静态参数一致生效）
+        const stat = await openWorldPage('streaming=0&shadows=1&tricull=1', 'world-static-flags-on');
+
+        await stat.page.evaluate(() => window.__vmWorld.setHudVisible(false));
+        await stat.page.waitForTimeout(600);
+        const statShot = await shot(stat.page, '1061c-world-static-flags-on.png', { scenario: 'world-static-flags-on' });
+        const parityDiff = compareImages(onShot.png, statShot.png);
+
+        addCheck('flags.staticParity', parityDiff.strongDiffRatio < 0.02, JSON.stringify(parityDiff));
+        addCheck('flags.staticErrors0', stat.state.consoleErrors.length === 0 && stat.state.pageErrors.length === 0 && stat.state.requestFailures.length === 0, JSON.stringify({ console: stat.state.consoleErrors.slice(0, 3), page: stat.state.pageErrors.slice(0, 3), reqFailed: stat.state.requestFailures.slice(0, 3) }));
+
+        report.scenarios.worldStreamingFlags = {
+            converged: conv,
+            on: { snapshot: { requested: onSnap.world.requested, shadows: onSnap.world.shadows, triangleCulling: onSnap.world.triangleCulling, scenes: onSnap.world.scenes }, states: onStates, screenshot: onShot.entry },
+            off: { snapshot: { shadows: offSnap.world.shadows, triangleCulling: offSnap.world.triangleCulling }, states: offStates, screenshot: offShot.entry },
+            diffOnOff: flagsDiff,
+            staticParity: parityDiff,
+        };
+        await on.context.close();
+        await off.context.close();
         await stat.context.close();
     }
 
