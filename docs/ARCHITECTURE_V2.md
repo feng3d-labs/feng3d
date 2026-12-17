@@ -322,8 +322,8 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 > **纯数据类名单的现状口径（机器校验，`scripts/check-doc-stale-assertions.mjs`）**
 >
 > <!-- stale-doc-assertions:begin -->
-> - `schema-types`：**124**
-> - `schema-fields`：**734**
+> - `schema-types`：**128**
+> - `schema-fields`：**785**
 > - `effect-points`：**71**
 > - `effect-files`：**39**
 > <!-- stale-doc-assertions:end -->

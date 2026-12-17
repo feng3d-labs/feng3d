@@ -40,6 +40,18 @@ import { useSelectionSync } from '../composables/useSelectionSync';
 import { useI18n } from '../composables/useI18n';
 import { useEditorStore } from '../stores/editorStore';
 import type { AssetNode } from '../../ui/assets/AssetNode';
+import { isHostAvailable } from '../../assets/EditorRS';
+import {
+    createVirtualMeshThumbnailDataUrl,
+    importVirtualMeshToProject,
+    listProjectVirtualMeshAssets,
+    parseVirtualMeshImportMetadata,
+    resolveVirtualMeshRuntimeReference,
+    type ProjectVirtualMeshAssetEntry,
+} from '../../assets/virtualMeshProject';
+import { getActiveEditorView } from '../../feng3d/editorViewRegistry';
+import type { VirtualMeshViewportSnapshot } from '../../feng3d/virtualMeshViewport';
+import { invalidateAssettree } from './ProjectViewAdapter';
 
 /** 默认虚拟几何资产地址（相对编辑器页面；dev 与 Pages 子路径部署同源有效） */
 export const DEFAULT_VIRTUAL_MESH_ASSET_URL = 'virtual-mesh/citadel_128.vgm';
@@ -63,6 +75,30 @@ export interface VirtualMeshEditorDebugApi
     readonly waitForConverged: () => Promise<boolean>;
     readonly getRuntime: () => ReturnType<VirtualMeshPreviewController['getRuntime']>;
     readonly getWebGPU: () => ReturnType<VirtualMeshPreviewController['getWebGPU']>;
+    /** 项目导入/引用解析/缩略图/主视口状态（Phase B） */
+    readonly refreshProjectAssets: () => Promise<void>;
+    readonly resolveReference: (assetUrl?: string) => Promise<string>;
+    readonly importToProject: () => Promise<VirtualMeshProjectImportResultView | null>;
+    readonly getViewportSnapshot: () => VirtualMeshViewportSnapshot | null;
+    readonly getThumbnailDataUrl: () => string;
+}
+
+/** 面板侧导入结果（可 JSON 序列化） */
+export interface VirtualMeshProjectImportResultView
+{
+    readonly descriptorPath: string;
+    readonly assetPath: string;
+    readonly thumbnailPath: string;
+    readonly runtimeUrl: string;
+    readonly sha256: string | null;
+    readonly metadata: {
+        readonly sourceBytes: number;
+        readonly sourceTriangles: number;
+        readonly totalClusters: number;
+        readonly totalPages: number;
+        readonly totalGroups: number;
+        readonly maxLodLevel: number;
+    };
 }
 
 /** 面板状态快照（自动化可读） */
@@ -75,6 +111,12 @@ export interface VirtualMeshPanelState
     readonly importedFileName: string | null;
     readonly assetOptions: readonly string[];
     readonly mounted: { readonly objectName: string; readonly componentType: string } | null;
+    /** Phase B：宿主/项目/引用解析/缩略图/主视口状态 */
+    readonly hostAvailable: boolean;
+    readonly projectAssets: readonly { readonly descriptorPath: string; readonly name: string; readonly runtimeUrl: string; readonly source: string }[];
+    readonly resolvedReference: string;
+    readonly thumbnailDataUrl: string;
+    readonly viewportSnapshot: VirtualMeshViewportSnapshot | null;
 }
 
 /** 面板参数（Vue 响应式；workerCountChoice=-1 表示自动） */
@@ -129,6 +171,13 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
     const selectedComponent = shallowRef<VirtualMeshRenderer | null>(null);
     const mountedInfo = shallowRef<{ objectName: string; componentType: string } | null>(null);
     const feedbackMessage = ref('');
+    const hostAvailable = ref(isHostAvailable());
+    const projectAssets = shallowRef<ProjectVirtualMeshAssetEntry[]>([]);
+    const resolvedReference = ref('');
+    const thumbnailDataUrl = ref('');
+    const viewportSnapshot = shallowRef<VirtualMeshViewportSnapshot | null>(null);
+    let pendingImport: { fileName: string; bytes: ArrayBuffer } | null = null;
+    let viewportTimer: ReturnType<typeof setInterval> | null = null;
 
     const debugModes = VIRTUAL_MESH_DEBUG_MODES;
     const budgetOptions = [2, 4, 6, 8, 12, 16, 24, 32];
@@ -188,7 +237,153 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
             importedFileName: importedFileName.value,
             assetOptions: assetOptions.value.slice(),
             mounted: mountedInfo.value,
+            hostAvailable: hostAvailable.value,
+            projectAssets: projectAssets.value.map((entry) => ({
+                descriptorPath: entry.descriptorPath,
+                name: entry.asset.name ?? entry.descriptorPath,
+                runtimeUrl: entry.runtimeUrl,
+                source: entry.source,
+            })),
+            resolvedReference: resolvedReference.value,
+            thumbnailDataUrl: thumbnailDataUrl.value,
+            viewportSnapshot: viewportSnapshot.value,
         };
+    }
+
+    /** 刷新项目资产清单（宿主可用时读取 Assets/virtual-mesh） */
+    async function refreshProjectAssets(): Promise<void>
+    {
+        hostAvailable.value = isHostAvailable();
+        try
+        {
+            projectAssets.value = await listProjectVirtualMeshAssets();
+            const urls = projectAssets.value.map((entry) => entry.runtimeUrl);
+
+            for (const url of urls)
+            {
+                if (!assetOptions.value.includes(url)) assetOptions.value.push(url);
+            }
+        }
+        catch
+        {
+            projectAssets.value = [];
+        }
+    }
+
+    /** 解析当前资产引用（相对路径 / Assets 路径 / 描述文件）→ 运行期 URL */
+    async function resolveReference(assetUrl?: string): Promise<string>
+    {
+        const raw = (assetUrl ?? assetUrlDraft.value).trim();
+
+        if (raw === '') return '';
+        const resolved = await resolveVirtualMeshRuntimeReference(raw);
+        const matched = projectAssets.value.find((entry) =>
+            entry.descriptorPath === raw || entry.asset.assetUrl === raw || entry.runtimeUrl === resolved);
+
+        resolvedReference.value = resolvePreviewAssetUrl(resolved);
+        if (matched)
+        {
+            thumbnailDataUrl.value = matched.thumbnailDataUrl;
+        }
+        else
+        {
+            thumbnailDataUrl.value = createVirtualMeshThumbnailDataUrl(createVirtualMeshAsset({
+                assetUrl: resolved,
+                format: detectVirtualMeshAssetFormat(resolved),
+            }));
+        }
+
+        return resolved;
+    }
+
+    /** 为预览/挂载准备资产：命中项目描述时复用其元数据/缩略图，否则按解析后的 URL 新建描述 */
+    async function prepareAsset(rawUrl: string): Promise<VirtualMeshAsset>
+    {
+        const raw = rawUrl.trim();
+        const matched = projectAssets.value.find((entry) =>
+            entry.descriptorPath === raw || entry.asset.assetUrl === raw);
+
+        if (matched)
+        {
+            resolvedReference.value = resolvePreviewAssetUrl(matched.runtimeUrl);
+            thumbnailDataUrl.value = matched.thumbnailDataUrl;
+
+            return createVirtualMeshAsset({ ...matched.asset, assetUrl: matched.runtimeUrl });
+        }
+        const resolved = await resolveReference(raw);
+
+        if (thumbnailDataUrl.value === '' && resolved !== '')
+        {
+            thumbnailDataUrl.value = createVirtualMeshThumbnailDataUrl(createVirtualMeshAsset({
+                assetUrl: resolved,
+                format: detectVirtualMeshAssetFormat(resolved),
+            }));
+        }
+
+        return createVirtualMeshAsset({
+            assetUrl: resolved,
+            format: detectVirtualMeshAssetFormat(resolved),
+            ...(importedFileName.value ? { name: importedFileName.value } : {}),
+        });
+    }
+
+    /** 把当前本地选择/已读入的文件导入宿主项目（Assets/virtual-mesh + 描述 + 缩略图） */
+    async function importCurrentToProject(): Promise<VirtualMeshProjectImportResultView | null>
+    {
+        if (!pendingImport)
+        {
+            feedbackMessage.value = '请先选择本地 .vgm/.vgc 文件（用于导入到项目）';
+            return null;
+        }
+        try
+        {
+            const result = await importVirtualMeshToProject(pendingImport.fileName, pendingImport.bytes);
+
+            // 导入成功消费待导入字节，避免重复写入同一资产
+            pendingImport = null;
+            projectAssets.value = await listProjectVirtualMeshAssets();
+            thumbnailDataUrl.value = result.thumbnailDataUrl;
+            resolvedReference.value = resolvePreviewAssetUrl(result.runtimeUrl);
+            assetUrlDraft.value = result.runtimeUrl;
+            const entry = projectAssets.value.find((item) => item.descriptorPath === result.descriptorPath);
+            const asset = entry ? createVirtualMeshAsset({ ...entry.asset, assetUrl: entry.runtimeUrl }) : result.asset;
+
+            if (controller) await controller.loadAsset(asset, collectParams());
+            invalidateAssettree();
+            feedbackMessage.value = `已导入到项目：${result.descriptorPath}（资产 ${result.assetPath}，缩略图 ${result.thumbnailPath}，${result.metadata.sourceTriangles.toLocaleString()} tri / ${result.metadata.totalClusters} 簇）`;
+            const view: VirtualMeshProjectImportResultView = {
+                descriptorPath: result.descriptorPath,
+                assetPath: result.assetPath,
+                thumbnailPath: result.thumbnailPath,
+                runtimeUrl: result.runtimeUrl,
+                sha256: result.sha256,
+                metadata: { ...result.metadata },
+            };
+
+            return view;
+        }
+        catch (err)
+        {
+            feedbackMessage.value = `导入项目失败：${err instanceof Error ? err.message : String(err)}`;
+
+            return null;
+        }
+    }
+
+    /** 选择项目资产（描述文件或原始文件）并预览 */
+    async function onSelectProjectAsset(descriptorPath: string): Promise<void>
+    {
+        const entry = projectAssets.value.find((item) => item.descriptorPath === descriptorPath);
+
+        if (!entry) return;
+        selectedProjectAsset.value = descriptorPath;
+        assetUrlDraft.value = entry.runtimeUrl;
+        resolvedReference.value = resolvePreviewAssetUrl(entry.runtimeUrl);
+        thumbnailDataUrl.value = entry.thumbnailDataUrl;
+        importedFileName.value = null;
+        const asset = createVirtualMeshAsset({ ...entry.asset, assetUrl: entry.runtimeUrl });
+
+        if (controller) await controller.loadAsset(asset, collectParams());
     }
 
     async function applyParams(): Promise<void>
@@ -207,10 +402,12 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
     {
         if (!controller) return false;
         importedFileName.value = null;
-        return controller.loadAsset(createVirtualMeshAsset({
-            assetUrl: assetUrlDraft.value.trim(),
-            format: detectVirtualMeshAssetFormat(assetUrlDraft.value.trim()),
-        }), nextParams ?? collectParams());
+        const raw = assetUrlDraft.value.trim();
+
+        if (raw === '') return false;
+        const asset = await prepareAsset(raw);
+
+        return controller.loadAsset(asset, nextParams ?? collectParams());
     }
 
     async function reload(): Promise<boolean>
@@ -244,6 +441,7 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
         {
             // 清单不可用不影响手动输入地址 / 本地导入
         }
+        await refreshProjectAssets();
     }
 
     function onSelectAssetOption(value: string): void
@@ -251,28 +449,55 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
         assetUrlDraft.value = value;
     }
 
-    /** 本地文件导入（仅用于预览；写入项目资源走 `tools/vgm-offline/virtual-mesh-import.mjs`） */
+    /** 本地文件选择：读取字节（用于预览 + 可「导入到项目」写入 Assets/virtual-mesh） */
     async function onLocalFileSelected(event: Event): Promise<void>
     {
         const input = event.target as HTMLInputElement;
         const file = input.files?.[0];
 
-        if (!file || !controller) return;
+        if (!file) return;
         try
         {
             const buffer = await file.arrayBuffer();
+
+            pendingImport = { fileName: file.name, bytes: buffer };
+            resolvedReference.value = '';
+            if (buffer.byteLength >= 16)
+            {
+                // 生成占位缩略图（元数据由解析器可靠读取；读取失败时仍可预览）
+                try
+                {
+                    const metadata = parseVirtualMeshImportMetadata(buffer, file.name);
+
+                    thumbnailDataUrl.value = createVirtualMeshThumbnailDataUrl(createVirtualMeshAsset({
+                        assetUrl: `virtual-mesh/${file.name}`,
+                        name: file.name,
+                        sourceBytes: metadata.sourceBytes,
+                        sourceTriangles: metadata.sourceTriangles,
+                        totalClusters: metadata.totalClusters,
+                    }));
+                }
+                catch
+                {
+                    thumbnailDataUrl.value = '';
+                }
+            }
             const blobUrl = URL.createObjectURL(new Blob([buffer]));
-            const asset = createVirtualMeshAsset({
-                assetUrl: blobUrl,
-                format: detectVirtualMeshAssetFormat(file.name),
-                name: file.name,
-                sourceBytes: buffer.byteLength,
-            });
 
             importedFileName.value = file.name;
             assetUrlDraft.value = blobUrl;
-            feedbackMessage.value = `已导入本地文件 ${file.name}（${buffer.byteLength} B，仅预览；写入项目请用导入脚本）`;
-            await controller.loadAsset(asset, collectParams());
+            feedbackMessage.value = `已导入本地文件 ${file.name}（${buffer.byteLength} B，仅预览；可点「导入到项目」写入 Assets/virtual-mesh）`;
+            if (controller)
+            {
+                const asset = createVirtualMeshAsset({
+                    assetUrl: blobUrl,
+                    format: detectVirtualMeshAssetFormat(file.name),
+                    name: file.name,
+                    sourceBytes: buffer.byteLength,
+                });
+
+                await controller.loadAsset(asset, collectParams());
+            }
         }
         catch (err)
         {
@@ -294,11 +519,16 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
             feedbackMessage.value = '资产地址为空，无法挂载';
             return null;
         }
-        const baseAsset = createVirtualMeshAsset({
-            assetUrl,
-            format: detectVirtualMeshAssetFormat(assetUrl),
-            ...(importedFileName.value ? { name: importedFileName.value } : {}),
-        });
+        // 组件引用用解析后的运行期 URL（`virtual-mesh/<name>`，项目导入资产在宿主/静态部署均可用）
+        const matched = projectAssets.value.find((entry) =>
+            entry.descriptorPath === assetUrl || entry.descriptorPath === selectedProjectAsset.value);
+        const baseAsset = matched
+            ? createVirtualMeshAsset({ ...matched.asset, assetUrl: matched.runtimeUrl })
+            : createVirtualMeshAsset({
+                assetUrl: assetUrl,
+                format: detectVirtualMeshAssetFormat(assetUrl),
+                ...(importedFileName.value ? { name: importedFileName.value } : {}),
+            });
         const workerCount = workerCountChoice.value < 0 ? undefined : workerCountChoice.value;
         const component = createVirtualMeshRenderer({
             asset: baseAsset,
@@ -359,6 +589,9 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
         return mountedInfo.value;
     }
 
+    /** 选中的项目资产描述路径（导入/选择后记录，供挂载时复用元数据） */
+    const selectedProjectAsset = ref('');
+
     /** 从选中的组件同步面板参数并加载预览 */
     async function syncFromSelectedComponent(component: VirtualMeshRenderer | null): Promise<void>
     {
@@ -369,6 +602,10 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
 
         assetUrlDraft.value = nextAsset?.assetUrl ?? '';
         importedFileName.value = null;
+        const resolvedUrl = nextAsset?.assetUrl ? await resolveReference(nextAsset.assetUrl) : '';
+
+        selectedProjectAsset.value = projectAssets.value.find((entry) =>
+            entry.asset.assetUrl === nextAsset?.assetUrl || entry.runtimeUrl === resolvedUrl)?.descriptorPath ?? '';
         params.enabled = component.enabled !== false;
         params.errorThresholdPx = component.errorThresholdPx ?? 1.0;
         params.modelScale = component.modelScale ?? 1;
@@ -512,11 +749,23 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
                     Object.assign(params, rest);
                     if (workerCount !== undefined) workerCountChoice.value = workerCount;
                 }
-                return controller?.loadAsset(createVirtualMeshAsset({
-                    assetUrl,
-                    format: detectVirtualMeshAssetFormat(assetUrl),
-                }), collectParams()) ?? false;
+                if (!controller) return false;
+                const asset = await prepareAsset(assetUrl);
+
+                return controller.loadAsset(asset, collectParams());
             },
+            refreshProjectAssets,
+            resolveReference: async (assetUrl) => await resolveReference(assetUrl),
+            importToProject: importCurrentToProject,
+            getViewportSnapshot: () =>
+            {
+                const snapshot = getActiveEditorView()?.getVirtualMeshViewportSnapshot() ?? null;
+
+                if (snapshot) viewportSnapshot.value = snapshot;
+
+                return snapshot;
+            },
+            getThumbnailDataUrl: () => thumbnailDataUrl.value,
             setParams: async (nextParams) =>
             {
                 const { workerCount, ...rest } = nextParams;
@@ -569,12 +818,35 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
         const assetUrl = new URLSearchParams(location.search).get('vmAsset') ?? assetUrlDraft.value;
 
         assetUrlDraft.value = assetUrl;
-        await controller.loadAsset(assetUrl, collectParams());
+        if (controller)
+        {
+            const resolved = await resolveReference(assetUrl);
+
+            await controller.loadAsset(resolved, collectParams());
+        }
+        // 主视口虚拟几何状态轮询（面板「主视口」区块实时读取）
+        viewportTimer = setInterval(() =>
+        {
+            if (disposed) return;
+            try
+            {
+                viewportSnapshot.value = getActiveEditorView()?.getVirtualMeshViewportSnapshot() ?? null;
+            }
+            catch
+            {
+                viewportSnapshot.value = null;
+            }
+        }, 400);
     });
 
     onUnmounted(() =>
     {
         disposed = true;
+        if (viewportTimer)
+        {
+            clearInterval(viewportTimer);
+            viewportTimer = null;
+        }
         const canvas = canvasRef.value;
 
         if (canvas)
@@ -603,6 +875,11 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
         selectedComponent,
         mountedInfo,
         feedbackMessage,
+        hostAvailable,
+        projectAssets,
+        resolvedReference,
+        thumbnailDataUrl,
+        viewportSnapshot,
         debugModes,
         budgetOptions,
         workerOptions,
@@ -620,6 +897,10 @@ export function useVirtualMeshPanel(canvasRef: Ref<HTMLCanvasElement | null>)
         setParam,
         onSelectAssetOption,
         onLocalFileSelected,
+        importCurrentToProject,
+        onSelectProjectAsset,
+        refreshProjectAssets,
+        resolveReference,
         mountToScene,
         applyViewPreset,
         toggleAutoRotate,

@@ -1,9 +1,9 @@
-import { createReadStream, readFileSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { Service } from '@deepseek-ai/cordis';
 import { createBridgeRelay } from '../../bridge/relay.mjs';
-import { MIME_TYPES, isDirectory, isFile, resolveSafePath } from './httpFiles.mjs';
+import { MIME_TYPES, isDirectory, isFile, resolveByteRange, resolveSafePath } from './httpFiles.mjs';
 
 /**
  * 静态资源服务（#272 P0）：把编辑器构建产物（`public/`）跑起来。
@@ -48,9 +48,12 @@ export class StaticServer extends Service
     /** 入口图脚本提供者（没有插件时返回空串，见 `pluginPackages.mjs`） */
     bootScript;
 
+    /** 宿主打开的项目根目录（未打开返回 null）；用于 `/virtual-mesh/*` 项目资产与 Range 206 */
+    projectRoot;
+
     /**
      * @param {import('@deepseek-ai/cordis').Context} ctx 所属 context
-     * @param {{ root: string, host: string, port: number, token?: string, bootScript?: () => string }} config 监听配置
+     * @param {{ root: string, host: string, port: number, token?: string, bootScript?: () => string, projectRoot?: () => string | null }} config 监听配置
      *   `token` 是一次性 token（#273 P2 / D9）：交给中继去校验**页面侧端点**
      */
     constructor(ctx, config)
@@ -62,6 +65,7 @@ export class StaticServer extends Service
         this.port = config.port;
         this.relay = createBridgeRelay({ token: config.token });
         this.bootScript = config.bootScript ?? (() => '');
+        this.projectRoot = config.projectRoot ?? (() => null);
     }
 
     /**
@@ -138,6 +142,48 @@ export class StaticServer extends Service
             return;
         }
 
+        const urlPath = (req.url || '/').split('?')[0];
+        const query = new URL(req.url || '/', 'http://localhost').searchParams;
+
+        // 虚拟几何资产清单（#1062 Phase B）：项目 Assets/virtual-mesh + 构建产物 virtual-mesh 合并
+        if (urlPath === '/virtual-mesh/manifest.json')
+        {
+            const manifest = this.buildVirtualMeshManifest();
+            const body = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+
+            res.writeHead(200, {
+                'Content-Type': 'application/json; charset=utf-8',
+                'Cache-Control': 'no-store',
+                'Content-Length': body.byteLength,
+            });
+            res.end(req.method === 'HEAD' ? undefined : body);
+
+            return;
+        }
+
+        // 虚拟几何资产（#1062 Phase B）：优先项目 Assets/virtual-mesh/*，否则构建产物 virtual-mesh/*；
+        // 支持 HTTP Range 206（`Range: bytes=...` 或 `?r=start-end`），找不到返回 404（不回落 index.html）
+        if (urlPath.startsWith('/virtual-mesh/'))
+        {
+            const rel = urlPath.slice('/virtual-mesh/'.length);
+            const projectFile = this.resolveProjectVirtualMeshFile(rel);
+            const publicFile = resolveSafePath(join(this.root, 'virtual-mesh'), `/${rel}`);
+            const filePath = projectFile && isFile(projectFile)
+                ? projectFile
+                : (publicFile && isFile(publicFile) ? publicFile : null);
+
+            if (!filePath)
+            {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                res.end('404 未找到');
+
+                return;
+            }
+            this.sendFile(req, res, filePath, query.get('r'));
+
+            return;
+        }
+
         let filePath = resolveSafePath(this.root, req.url || '/');
 
         if (!filePath)
@@ -162,20 +208,19 @@ export class StaticServer extends Service
 
         const contentType = MIME_TYPES[extname(filePath).toLowerCase()] || 'application/octet-stream';
 
-        res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache' });
-
-        if (req.method === 'HEAD')
-        {
-            res.end();
-
-            return;
-        }
-
         // HTML 要**注入入口图**（#276 任务 4）：宿主在这里把"要装哪些插件包"交给页面，
         // 页面启动时读 `window.__EDITOR_BOOT__` 并装载（见 src/plugins/loader/boot.ts）。
         // 读进内存再发——HTML 本来就不大，而流式管道没法插入内容。
         if (contentType.startsWith('text/html'))
         {
+            res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache' });
+
+            if (req.method === 'HEAD')
+            {
+                res.end();
+
+                return;
+            }
             try
             {
                 res.end(this.injectBoot(readFileSync(filePath, 'utf8')));
@@ -189,7 +234,89 @@ export class StaticServer extends Service
             return;
         }
 
-        const stream = createReadStream(filePath);
+        this.sendFile(req, res, filePath, query.get('r'));
+    }
+
+    /**
+     * 发送静态文件（支持单段 Range 206；HTML 之外的资源统一走这里）。
+     *
+     * @param {import('node:http').IncomingMessage} req 请求
+     * @param {import('node:http').ServerResponse} res 响应
+     * @param {string} filePath 绝对路径
+     * @param {string | null} rangeQuery `?r=start-end` 值
+     */
+    sendFile(req, res, filePath, rangeQuery)
+    {
+        let total;
+
+        try
+        {
+            total = statSync(filePath).size;
+        }
+        catch
+        {
+            res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            res.end('404 未找到');
+
+            return;
+        }
+
+        const contentType = MIME_TYPES[extname(filePath).toLowerCase()] || 'application/octet-stream';
+        const range = resolveByteRange(total, req.headers.range, rangeQuery);
+
+        if (range === 'invalid')
+        {
+            res.writeHead(416, {
+                'Content-Type': 'text/plain; charset=utf-8',
+                'Content-Range': `bytes */${total}`,
+                'Accept-Ranges': 'bytes',
+            });
+            res.end('416 Range Not Satisfiable');
+
+            return;
+        }
+
+        const baseHeaders = {
+            'Content-Type': contentType,
+            'Cache-Control': 'no-cache',
+            'Accept-Ranges': 'bytes',
+        };
+
+        if (range === null)
+        {
+            res.writeHead(200, { ...baseHeaders, 'Content-Length': total });
+
+            if (req.method === 'HEAD')
+            {
+                res.end();
+
+                return;
+            }
+            const stream = createReadStream(filePath);
+
+            stream.on('error', (error) =>
+            {
+                console.error(`[feng3d-editor] 读取失败 ${filePath}：${error.message}`);
+                res.destroy();
+            });
+            stream.pipe(res);
+
+            return;
+        }
+
+        res.writeHead(206, {
+            ...baseHeaders,
+            'Content-Range': `bytes ${range.start}-${range.end}/${total}`,
+            'Content-Length': range.end - range.start + 1,
+        });
+
+        if (req.method === 'HEAD')
+        {
+            res.end();
+
+            return;
+        }
+        const stream = createReadStream(filePath, { start: range.start, end: range.end });
 
         stream.on('error', (error) =>
         {
@@ -197,6 +324,90 @@ export class StaticServer extends Service
             res.destroy();
         });
         stream.pipe(res);
+    }
+
+    /**
+     * 解析项目内 `Assets/virtual-mesh/<rel>` 安全路径（未打开项目/非法路径返回 null）。
+     *
+     * @param {string} rel 请求的子路径
+     * @returns {string | null} 绝对路径
+     */
+    resolveProjectVirtualMeshFile(rel)
+    {
+        const root = this.projectRoot?.();
+
+        if (!root) return null;
+        let decoded;
+
+        try
+        {
+            decoded = decodeURIComponent(rel);
+        }
+        catch
+        {
+            return null;
+        }
+        if (decoded.includes('\0')) return null;
+
+        return resolveSafePath(join(root, 'Assets'), `/virtual-mesh/${decoded}`);
+    }
+
+    /**
+     * 构建 `/virtual-mesh/manifest.json`：合并项目 `Assets/virtual-mesh/*.vgm|.vgc` 与构建产物清单。
+     *
+     * @returns {{ version: number, assets: string[] }} 清单
+     */
+    buildVirtualMeshManifest()
+    {
+        const assets = new Set();
+        const publicManifest = join(this.root, 'virtual-mesh', 'manifest.json');
+
+        try
+        {
+            if (existsSync(publicManifest))
+            {
+                const parsed = JSON.parse(readFileSync(publicManifest, 'utf8'));
+
+                if (Array.isArray(parsed.assets))
+                {
+                    for (const name of parsed.assets)
+                    {
+                        if (typeof name === 'string') assets.add(name);
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // 构建产物清单损坏/缺失时不阻塞项目清单
+        }
+
+        const root = this.projectRoot?.();
+
+        if (root)
+        {
+            try
+            {
+                const dir = join(root, 'Assets', 'virtual-mesh');
+
+                if (existsSync(dir) && statSync(dir).isDirectory())
+                {
+                    for (const name of readdirSync(dir))
+                    {
+                        if (name.toLowerCase().endsWith('.vgm') || name.toLowerCase().endsWith('.vgc'))
+                        {
+                            assets.add(name);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // 项目目录不可读时只用构建产物清单
+            }
+        }
+
+        return { version: 1, assets: [...assets].sort() };
     }
 
     /**

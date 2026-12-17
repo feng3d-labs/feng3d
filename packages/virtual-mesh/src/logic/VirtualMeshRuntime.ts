@@ -377,6 +377,14 @@ export interface CreateVirtualMeshRuntimeOptions
      */
     readonly streaming?: boolean | VirtualMeshStreamingOptions;
     /**
+     * 叠加渲染（#1062 Phase B）：`true` 时颜色附件使用 `loadOp: 'load'` 保留已有画面（供编辑器主视口
+     * 与现有网格/背景叠加），不清屏；`false`（缺省）沿用替换语义（清屏并绘制虚拟几何背景）。
+     * 与 {@link shadeOverlay} 等价（二者任一为 true 即叠加）。
+     *
+     * 注：深度附件仍为运行时自有的 `depth32float`，只用于本运行时内部遮挡；与主视口的深度合成留后续。
+     */
+    readonly overlay?: boolean;
+    /**
      * #1060 Phase B 可选最小 PBR 贴图材质：提供后 `VirtualMeshShade` 使用 triplanar PBR 着色
      * （baseColor/normal/orm/emissive 四通道 VTC1 数据对象，见 `shaders/tsl/pbr.ts`）；
      * 未提供时走原有最小 Lambert 材质（行为不变）。
@@ -806,7 +814,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     // ---- 运行时数据对象（纯 typed array + @feng3d/webgpu 数据对象；不建第二套设备/缓存） ----
     const shaders = getVirtualMeshShaders();
     const pbrMaterial = options.pbrMaterial;
-    const shadeOverlay = options.shadeOverlay === true;
+    // `overlay`（#1062 Phase B 编辑器叠加）与 `shadeOverlay`（#1060B 多运行时世界包）语义一致
+    const shadeOverlay = options.shadeOverlay === true || options.overlay === true;
     const totalClusters = parsed.header.totalClusters;
     const bucketLayout = computeCpuBucketLayout(parsed.clusters.triCount);
 
@@ -866,6 +875,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const visDepthView: TextureView = { texture: visDepthTexture, label: 'VirtualMeshVisDepthView' };
 
     // ---- 状态闭包 ----
+    let disposed = false;
     let lastCullParams: VmCullParams | null = null;
     let renderedFrames = 0;
     let uploadSubmitMs = 0;
@@ -1499,7 +1509,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                         VIRTUAL_MESH_BACKGROUND[2],
                         VIRTUAL_MESH_BACKGROUND[3],
                     ],
-                    loadOp: 'clear',
+                    loadOp: shadeOverlay ? 'load' : 'clear',
                     storeOp: 'store',
                 }],
                 depthStencilAttachment: {
@@ -1665,7 +1675,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     function buildCullPass(context: ViewRenderContext): readonly PassEncoder[]
     {
-        if (r_scene.mode !== 'virtual') return [];
+        if (disposed || r_scene.mode !== 'virtual') return [];
         ensureUniforms(context);
         // 读取 computed 建立响应式依赖（相机/视口/阈值/缩放变化 → submit computed 失效 → 版本变化重提交）
         void cullUniformsComputed!.value;
@@ -1712,7 +1722,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     function buildShadePass(context: ViewRenderContext): readonly PassEncoder[]
     {
-        if (r_scene.mode !== 'virtual') return [];
+        if (disposed || r_scene.mode !== 'virtual') return [];
         ensureUniforms(context);
         void renderUniformsComputed!.value;
         void visResolveUniformsComputed!.value;
@@ -2266,6 +2276,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         getStreamingStats,
         dispose: () =>
         {
+            if (disposed) return;
+            disposed = true;
+            // 从 view 登记表移除，避免释放后的运行时继续被 pass 贡献者引用（生命周期清理）
             const list = getRuntimes().get(view);
 
             if (list)
@@ -2273,6 +2286,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 const idx = list.indexOf(runtime);
 
                 if (idx >= 0) list.splice(idx, 1);
+                if (list.length === 0) getRuntimes().delete(view);
             }
             if (streamingSetup)
             {

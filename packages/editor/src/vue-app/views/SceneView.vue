@@ -328,6 +328,8 @@ function initScene() {
     view.value.editorComponent = editorComponentData;
     view.value.setScene(editorStore.gameScene ?? null);
     view.value.setEditorContext(cameraComponent, editorComponentData);
+    // 主视口虚拟几何控制器（#1062 Phase B）：主动触发创建，组件出现/消失由每帧同步处理
+    void view.value.virtualMeshViewport;
     
     // 坐标轴指示器（trident）：纯数据字面量构造，不再走资源加载
     //
@@ -441,7 +443,10 @@ function pickNearestObject(mouseRay3D: Ray3, object3Ds: Object3D[]): Object3D | 
   let nearestDistance = Number.MAX_VALUE;
 
   for (const object3D of object3Ds) {
-    const model = object3D.components?.find((c) => c.__type__ === 'MeshRenderer' || c.__type__ === 'SkinnedMeshRenderer');
+    const model = object3D.components?.find((c) =>
+      c.__type__ === 'MeshRenderer'
+      || c.__type__ === 'SkinnedMeshRenderer'
+      || c.__type__ === 'VirtualMeshRenderer');
     if (!model) continue;
 
     // 用世界包围盒与射线求交（不依赖 raycaster 的三角形求交，见上方说明）
@@ -932,9 +937,13 @@ onUnmounted(() => {
     (canvasAreaRef.value as any)._resizeObserver.disconnect();
   }
   
-  // 停止渲染循环
-  if (view.value && typeof (view.value as any).stop === 'function') {
-    (view.value as any).stop();
+  // 停止渲染循环并释放主视口虚拟几何运行时/控制器（#1062 Phase B 生命周期）
+  if (view.value) {
+    if (typeof (view.value as any).dispose === 'function') {
+      (view.value as any).dispose();
+    } else if (typeof (view.value as any).stop === 'function') {
+      (view.value as any).stop();
+    }
   }
 
   // 注销视图注册表（issue #198）：只注销自己——重建时新实例可能已经注册，

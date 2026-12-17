@@ -39,7 +39,7 @@ const parsed = ts.parseJsonConfigFileContent(
     resolve('packages/feng3d'),
 );
 /** 额外纳入 TS program 的目录：feng3d 的上层扩展（它们不在 feng3d 的 tsconfig include 里） */
-const EXTRA_DIRS = ['packages/particlesystem/src', 'packages/terrain/src'];
+const EXTRA_DIRS = ['packages/particlesystem/src', 'packages/terrain/src', 'packages/virtual-mesh/src'];
 
 /**
  * 扫描范围：feng3d 本体 + 上层扩展（都带 `readonly __type__` 字面量，面板需要它们的字段描述）。
@@ -49,7 +49,7 @@ const EXTRA_DIRS = ['packages/particlesystem/src', 'packages/terrain/src'];
  * 漏了」这类静默遗漏，见下面 §3.5 的断言（它枚举 math 源里的每个带 `__type__` 的导出 interface，
  * 逐个确认在产物里）。
  */
-const SCAN_DIRS = ['/packages/feng3d/src/', '/packages/particlesystem/src/', '/packages/terrain/src/'];
+const SCAN_DIRS = ['/packages/feng3d/src/', '/packages/particlesystem/src/', '/packages/terrain/src/', '/packages/virtual-mesh/src/'];
 
 /** 递归收集目录下的 .ts 文件（跳过测试） */
 function collectTs(dir)

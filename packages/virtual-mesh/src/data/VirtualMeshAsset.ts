@@ -60,6 +60,12 @@ export interface VirtualMeshAsset
     /** 最大 LOD 级别（`.vgm` 头，0 起） */
     readonly maxLodLevel?: number;
 
+    /**
+     * 缩略图引用（M2 #1062 Phase B）：相对描述文件目录的路径（如 `<name>.virtualmesh.thumb.svg`）
+     * 或 `data:` URL；未提供时编辑器按元数据生成确定性占位缩略图。
+     */
+    readonly thumbnail?: string;
+
     /** 编辑器资源编号（运行时动态附加） */
     readonly assetId?: string;
 }
@@ -86,6 +92,7 @@ export function createVirtualMeshAsset(options: Partial<Omit<VirtualMeshAsset, '
         ...(options.totalPages !== undefined ? { totalPages: options.totalPages } : {}),
         ...(options.totalGroups !== undefined ? { totalGroups: options.totalGroups } : {}),
         ...(options.maxLodLevel !== undefined ? { maxLodLevel: options.maxLodLevel } : {}),
+        ...(options.thumbnail !== undefined ? { thumbnail: options.thumbnail } : {}),
         ...(options.assetId !== undefined ? { assetId: options.assetId } : {}),
     };
 
@@ -150,6 +157,11 @@ export function validateVirtualMeshAsset(asset: unknown): VirtualMeshAssetValida
     if (record.name !== undefined && typeof record.name !== 'string')
     {
         errors.push('name 必须为字符串');
+    }
+
+    if (record.thumbnail !== undefined && (typeof record.thumbnail !== 'string' || record.thumbnail.trim() === ''))
+    {
+        errors.push('thumbnail 必须为非空字符串（相对路径或 data URL）');
     }
 
     return { ok: errors.length === 0, errors };

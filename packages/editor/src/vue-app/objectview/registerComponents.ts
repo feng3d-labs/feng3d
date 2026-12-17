@@ -48,6 +48,7 @@ import OAVMinMaxCurveVue from './oav/OAVMinMaxCurve.vue';
 import OAVMinMaxGradientVue from './oav/OAVMinMaxGradient.vue';
 import OAVMinMaxCurveVector3Vue from './oav/OAVMinMaxCurveVector3.vue';
 import OAVFeng3dPreViewVue from './oav/OAVFeng3dPreView.vue';
+import OAVVirtualMeshAssetVue from './oav/OAVVirtualMeshAsset.vue';
 
 /**
  * 数字类属性视图的组件参数。
@@ -254,6 +255,9 @@ export function registerObjectViewComponents()
 
     /** 纹理2D属性视图 - 纹理选择器 */
     createOAVComponent('OAVTexture2D', OAVTexture2DVue);
+
+    /** 虚拟几何资产专属控件（#1062 Phase B）：URL / 项目资产选择 / 缩略图 / 引用解析 */
+    createOAVComponent('OAVVirtualMeshAsset', OAVVirtualMeshAssetVue);
 
     /** 颜色选择器属性视图 - 颜色选择器 */
     createOAVComponent('OAVColorPicker', OAVColorPickerVue);
