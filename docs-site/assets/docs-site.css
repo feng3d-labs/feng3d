@@ -1,0 +1,143 @@
+/* feng3d 虚拟几何文档站（docsify）站点补充样式：封面、主题切换按钮、上一页/下一页分页、页脚 */
+
+.cover
+{
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #1d4ed8 100%) !important;
+}
+
+.cover-main h1,
+.cover-main h1 a,
+.cover-main h1 .anchor span
+{
+    color: #ffffff !important;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 12px rgba(15, 23, 42, 0.55);
+}
+
+/* 封面显示时顶部导航悬浮在深色背景上，浅色文字保证可读性 */
+body:has(.cover.show) .app-nav a
+{
+    color: #e2e8f0 !important;
+}
+
+body:has(.cover.show) .app-nav a:hover
+{
+    color: #ffffff !important;
+}
+
+.cover-main blockquote
+{
+    color: #cbd5e1;
+}
+
+.cover-main p
+{
+    color: #e2e8f0;
+}
+
+.cover-main a
+{
+    display: inline-block;
+    margin: 8px 6px;
+}
+
+.docs-theme-toggle
+{
+    display: block;
+    width: calc(100% - 24px);
+    margin: 10px 12px;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.docs-theme-toggle:hover
+{
+    border-color: #60a5fa;
+}
+
+.docs-page-nav
+{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+    font-size: 14px;
+}
+
+.docs-page-nav a
+{
+    display: block;
+    max-width: 48%;
+    padding: 8px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.docs-page-nav a:hover
+{
+    border-color: #60a5fa;
+}
+
+.docs-page-nav .docs-page-nav-next
+{
+    margin-left: auto;
+    text-align: right;
+}
+
+.docs-site-footer
+{
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid #e5e7eb;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.docs-site-footer a
+{
+    color: #2563eb;
+}
+
+body.dark .docs-page-nav
+{
+    border-top-color: #334155;
+}
+
+body.dark .docs-page-nav a
+{
+    border-color: #334155;
+}
+
+body.dark .docs-site-footer
+{
+    border-top-color: #334155;
+    color: #94a3b8;
+}
+
+body.dark .docs-site-footer a
+{
+    color: #93c5fd;
+}
+
+@media screen and (max-width: 768px)
+{
+    .docs-page-nav
+    {
+        flex-direction: column;
+    }
+
+    .docs-page-nav a
+    {
+        max-width: none;
+    }
+}

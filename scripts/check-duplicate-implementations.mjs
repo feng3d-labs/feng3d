@@ -75,6 +75,7 @@ const ALLOWED_ROOT_DIRS = new Map([
     ['scripts', '仓库级门禁、生成器与工具脚本（含 scripts/test）'],
     ['tools', '仓库级离线工具链目录（#1053：tools/vgm-builder C++ 虚拟几何构建器 + tools/vgm-offline 打包/校验脚本；非 npm 包、不参与运行时构建，说明见 docs/virtual-mesh-offline-pipeline.md）'],
     ['docs', '文档、归档样本与迁移记录'],
+    ['docs-site', 'docsify 文档站源（#1064 Phase B）：静态站点外壳/导航/首页/样式与浏览器插件（index.html、_sidebar.md、_navbar.md、_coverpage.md、assets/ 等）；不参与 npm 发布/运行时构建，构建产物由 scripts/build-docs-site.mjs 生成到 tmp/docs-site-dist（复用 packages/feng3d.com/libs），站内页面与链接由 scripts/check-docs-site.mjs 校验，说明见 docs/virtual-mesh-docs-site.md'],
     ['e2e', 'Playwright 端到端用例与视觉基线配置'],
     ['.github', 'GitHub workflow 与 issue 模板'],
     ['.vscode', '编辑器共享配置'],
