@@ -640,7 +640,7 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
 
 # Phase C（#1061）：共享主场景阴影 / cubemap IBL / MSAA·FXAA / 深度 SSAO / 严格间接分发 / 画布条件 usage / 10M+ 自动门禁
 
-> 日期：2026-12-17（CST）；分支 `feat/virtual-mesh-m2p5-quality`（base `origin/master=774830ed`，已含 Phase B #1093/#1094、#1060C #1095、#1062C #1096、#1059C #1098）；最终证据采集于提交 `174733855`（运行时代码 `27c749dea`，其后仅示例验收 HUD 截图顺序修正与文档/摘要更新）。
+> 日期：2026-12-17（CST）；分支 `feat/virtual-mesh-m2p5-quality`（base `origin/master=774830ed`，已含 Phase B #1093/#1094、#1060C #1095、#1062C #1096、#1059C #1098）；最终证据采集于提交 `174733855`（运行时代码 `27c749dea`；其后 `16d633da2` 仅补边界测试与环境 cubemap 非有限 sun 参数兜底、`2711d602c` 为 CI 门禁接线与文档/摘要更新，不改变默认渲染路径与证据像素）。
 > 关联 issue：Refs #1061（**#1061 保持 OPEN**，Phase C 为部分/主体交付）；条目 #135 合并后关闭。
 > 自动验收脚本：`packages/feng3d/examples/src/renderer/virtualMeshQualityPhaseCVerify.mjs`（Node 22 + Playwright headless Chrome，128 标准 19 项 + 10M+ 3 项 = 22 项）；本地/CI 门禁：`docs/benchmarks/1061c-quality-thresholds.json` + `docs/benchmarks/1061c-quality-summary.json` + `qualityThresholds.spec.ts` + `node scripts/check-virtual-mesh-quality-thresholds.mjs`。
 > 与 Phase B 关系：Phase C 默认开关全部关闭（`antiAliasing:'none'`、`ibl:false`、`ssao:false`、无共享阴影源），Phase A 50/50 与 Phase B 15/15（移动端检查数更新为 20 后）验收口径保持兼容。

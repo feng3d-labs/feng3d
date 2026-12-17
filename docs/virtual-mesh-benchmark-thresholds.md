@@ -196,7 +196,7 @@ node scripts/bench-virtual-mesh-m2.mjs --adapter swiftshader --allow-software --
 | 共享主场景阴影图差异像素 / 强差异比例 | ≥100 / <0.1 | 43,633 / 0.01892 |
 | GPU 写 DispatchIndirect 参数 | 簇 `[ceil(totalClusters/64),1,1]`；逐三角形 `[ceil(selected/64),1,1]`，GPU==CPU | `[55,1,1]`（3520 簇）/ `[12,1,1]`（763 选中簇） |
 | 可见三角形压缩 GPU==CPU / overflow | missing=extra=0 / overflow=0 | 0 / 0（输入 88,727 → 可见 49,371） |
-| 提交耗时 p95（基线 / 全链路） | ≤120 ms | 1.90 / 1.40 ms（CPU 提交口径；多次运行 0.8–1.9 ms） |
+| 提交耗时 p95（基线 / 全链路） | ≤120 ms | 1.90 / 2.20 ms（CPU 提交口径；多次运行 0.8–2.2 ms） |
 | 移动端评估（桌面全链路） | 20 项，0 fail | pass 18 / warn 2（android 无真机、BC 特性未请求）/ fail 0 |
 
 - **10M+ 阈值（`citadel_1024.vgc` 不入库；12,582,912 源三角形 / 226,443 簇）**：
@@ -204,12 +204,12 @@ node scripts/bench-virtual-mesh-m2.mjs --adapter swiftshader --allow-software --
 | 项 | 阈值 | 实测（摘要） |
 |---|---|---|
 | 资产/簇 | 12,582,912 / 226,443 | 一致（62,818,296 B，sha256 `d003add9…`，11,708 页） |
-| 首帧就绪 | ≤90,000 ms | 8,938 ms（decode 5,960.2 / unpack 1,205.8 ms；另次 8,477 ms） |
+| 首帧就绪 | ≤90,000 ms | 10,036 ms（decode 6,894.0 / unpack 1,207.7 ms；本批三次 8,477 / 8,938 / 10,036 ms） |
 | 质量资源显存 | ≤40 MiB（41,943,040 B） | 35,781,244 B（含 triCull 8.00 MB + HDR 9.68 MB + Hi-Z 12.90 MB + shadow 4.19 MB + cubemap 24 KB） |
 | 设备总显存 | ≤800 MiB（838,860,800 B） | 550.6 MB |
 | 簇 cull / 逐三角形 cull DispatchIndirect | `[3539,1,1]` / `[153,1,1]`（GPU==CPU） | 一致（9,785 选中簇） |
 | 逐三角形剔除 | 输入 1,017,816 → 可见 421,616；overflow=0；GPU≈CPU 容差≤16 | 可见 421,616 vs CPU 421,614（差 2），missing+extra=4；overflow 0；DrawIndirect `[3,421616,0,0]` |
-| 统一态 | 共享阴影（`mode=shared`）+ FXAA + IBL + SSAO 全开、0 error | 满足（submit p95 1.10 ms，GPU timestamp 0.154 ms） |
+| 统一态 | 共享阴影（`mode=shared`）+ FXAA + IBL + SSAO 全开、0 error | 满足（submit p95 1.20 ms，GPU timestamp 0.210 ms） |
 | 移动端评估（10M+ 非流式） | 20 项 0 fail，推荐档位 medium | pass 17 / warn 3 / fail 0；medium（流式建议 24 MB） |
 
 - **口径声明**：以上阈值来自本仓同机实测留余量（不引用 webgpu-virtual-mesh 公开数字：5 world SSIM 0.9921 / 39.80 dB / 787 FPS 与单资产/单管线口径不可比）；10M+ 摘要为本地单次实测（非跨机权威基线），仅用于防止画质/分发/显存/加载结构性回归；跨机/Android 真机矩阵与按环境分基线仍留 #1063/后续。

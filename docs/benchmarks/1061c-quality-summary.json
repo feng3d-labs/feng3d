@@ -2,8 +2,8 @@
   "format": "f3d-vm-1061c-quality-summary/1",
   "issue": "#1061",
   "phase": "C",
-  "measuredAt": "2026-12-17T16:06:10.047Z",
-  "commit": "0097343c2",
+  "measuredAt": "2026-12-17T16:09:52.533Z",
+  "commit": "174733855",
   "environment": {
     "os": "Windows 10 Pro 19045",
     "cpu": "Intel(R) Core(TM) i7-10700F (8c16t)",
@@ -94,14 +94,14 @@
       "triGpuCpuMissing": 0,
       "triGpuCpuExtra": 0,
       "submitP95Base": 1.9,
-      "submitP95AllOn": 1.4,
-      "gpuMsBase": 0.0369,
-      "gpuMsAllOn": 0.4915,
-      "fxaaGpuMs": 0.1556,
-      "msaa4GpuMs": 0.1495,
-      "iblGpuMs": 0.2918,
-      "ssaoGpuMs": 0.4649,
-      "sharedShadowGpuMs": 0.2888,
+      "submitP95AllOn": 2.2,
+      "gpuMsBase": 0.0379,
+      "gpuMsAllOn": 0.257,
+      "fxaaGpuMs": 0.1597,
+      "msaa4GpuMs": 0.2908,
+      "iblGpuMs": 0.0379,
+      "ssaoGpuMs": 0.3697,
+      "sharedShadowGpuMs": 0.0379,
       "mobileChecks": 20,
       "mobilePass": 18,
       "mobileWarn": 2,
@@ -116,7 +116,7 @@
       "sourceTriangles": 12582912,
       "totalClusters": 226443,
       "totalPages": 11708,
-      "firstFrameMs": 8938,
+      "firstFrameMs": 10036,
       "deviceTotalMB": 550.6,
       "qualityTotalBytes": 35781244,
       "selectedClusters": 9785,
@@ -140,13 +140,13 @@
       "phaseCSsao": true,
       "shadowMode": "shared",
       "loadMs": {
-        "parse": 124.3,
-        "decode": 5960.2,
-        "unpack": 1205.8,
-        "baseline": 416.6
+        "parse": 116.6,
+        "decode": 6894,
+        "unpack": 1207.7,
+        "baseline": 373.2
       },
-      "submitP95Ms": 1.1,
-      "gpuMs": 0.1536
+      "submitP95Ms": 1.2,
+      "gpuMs": 0.2099
     }
   }
 }
