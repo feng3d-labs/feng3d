@@ -457,7 +457,9 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
         if (params.enabled === false)
         {
             await ensureWebGPU();
-            if (myGeneration !== generation) { settleReady(false); return ready; }
+            // 过期代次不再 settleReady：新代次的 beginReady 已把旧 ready 决议为 false，
+            // 再 settle 会误决议新代次的 resolveReady（并发加载时第二次加载被误报 false）。
+            if (myGeneration !== generation) return ready;
             enterFallbackView('虚拟几何已关闭（enabled=false）');
             settleReady(false);
 
@@ -467,7 +469,7 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
         setStatus('loading', `加载虚拟几何资产：${asset.assetUrl}`);
         const wg = await ensureWebGPU();
 
-        if (myGeneration !== generation) { settleReady(false); return ready; }
+        if (myGeneration !== generation) return ready;
         if (!wg)
         {
             clearView();
@@ -586,6 +588,7 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
         {
             if (myGeneration !== generation || disposed) return ready;
             // 资产缺失 / 解码失败 / 运行时初始化失败 → 回退现有网格渲染路径
+            // （过期代次不 settleReady：避免误决议新代次的 ready）
             console.warn('[VirtualMeshPreview] 虚拟几何初始化失败，回退现有网格渲染：', err);
             const reason = err instanceof Error ? err.message : String(err);
             const ok = enterFallbackView(`虚拟几何初始化失败：${reason}`);
