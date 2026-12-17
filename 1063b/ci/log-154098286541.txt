@@ -1,0 +1,983 @@
+﻿2026-12-17T06:28:07.3156176Z Current runner version: '2.338.2'
+2026-12-17T06:28:07.3191915Z ##[group]Runner Image Provisioner
+2026-12-17T06:28:07.3193463Z Hosted Compute Agent
+2026-12-17T06:28:07.3194693Z Version: 20261111.635
+2026-12-17T06:28:07.3195770Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-17T06:28:07.3197175Z Build Date: 2026-11-11T01:49:01Z
+2026-12-17T06:28:07.3198360Z Worker ID: {d918382e-3a85-4619-a43a-0537f1f6a71e}
+2026-12-17T06:28:07.3199718Z Region: eastus
+2026-12-17T06:28:07.3200648Z Cloud: Azure
+2026-12-17T06:28:07.3201559Z ##[endgroup]
+2026-12-17T06:28:07.3204334Z ##[group]Operating System
+2026-12-17T06:28:07.3205463Z Ubuntu
+2026-12-17T06:28:07.3206484Z 26.04.1
+2026-12-17T06:28:07.3207357Z LTS
+2026-12-17T06:28:07.3208310Z ##[endgroup]
+2026-12-17T06:28:07.3209259Z ##[group]Runner Image
+2026-12-17T06:28:07.3210365Z Image: ubuntu-26.04
+2026-12-17T06:28:07.3211510Z Version: 20261129.15.1
+2026-12-17T06:28:07.3214049Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-17T06:28:07.3216832Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-17T06:28:07.3218704Z ##[endgroup]
+2026-12-17T06:28:07.3220630Z ##[group]GITHUB_TOKEN Permissions
+2026-12-17T06:28:07.3223520Z Contents: read
+2026-12-17T06:28:07.3224709Z Metadata: read
+2026-12-17T06:28:07.3225803Z ##[endgroup]
+2026-12-17T06:28:07.3229069Z Secret source: Actions
+2026-12-17T06:28:07.3230747Z Cache mode: write
+2026-12-17T06:28:07.3232341Z Prepare workflow directory
+2026-12-17T06:28:07.3852513Z Prepare all required actions
+2026-12-17T06:28:07.3962292Z Getting action download info
+2026-12-17T06:28:07.6996417Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-17T06:28:07.8798054Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-17T06:28:07.9768498Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-17T06:28:08.2454204Z Complete job name: 编辑器（浏览器 e2e）
+2026-12-17T06:28:08.3719800Z ##[group]Run actions/checkout@v4
+2026-12-17T06:28:08.3721248Z with:
+2026-12-17T06:28:08.3722109Z   repository: feng3d-labs/feng3d
+2026-12-17T06:28:08.3731461Z   token: ***
+2026-12-17T06:28:08.3732316Z   ssh-strict: true
+2026-12-17T06:28:08.3733176Z   ssh-user: git
+2026-12-17T06:28:08.3734219Z   persist-credentials: true
+2026-12-17T06:28:08.3735197Z   clean: true
+2026-12-17T06:28:08.3736094Z   sparse-checkout-cone-mode: true
+2026-12-17T06:28:08.3737147Z   fetch-depth: 1
+2026-12-17T06:28:08.3738001Z   fetch-tags: false
+2026-12-17T06:28:08.3738894Z   show-progress: true
+2026-12-17T06:28:08.3739775Z   lfs: false
+2026-12-17T06:28:08.3740593Z   submodules: false
+2026-12-17T06:28:08.3741478Z   set-safe-directory: true
+2026-12-17T06:28:08.3742490Z   allow-unsafe-pr-checkout: false
+2026-12-17T06:28:08.3743911Z env:
+2026-12-17T06:28:08.3744712Z   NODE_VERSION: 22
+2026-12-17T06:28:08.3745577Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:08.3746568Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:08.3747681Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:28:08.3748789Z ##[endgroup]
+2026-12-17T06:28:09.0535846Z Syncing repository: feng3d-labs/feng3d
+2026-12-17T06:28:09.0537808Z ##[group]Getting Git version info
+2026-12-17T06:28:09.0538338Z Working directory is '<local-path>'
+2026-12-17T06:28:09.0539067Z [command]/usr/bin/git version
+2026-12-17T06:28:09.0668709Z git version 2.56.1
+2026-12-17T06:28:09.0693896Z ##[endgroup]
+2026-12-17T06:28:09.0711204Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T06:28:09.0712934Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T06:28:09.0717703Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T06:28:09.0808917Z Deleting the contents of '<local-path>'
+2026-12-17T06:28:09.0818190Z ##[group]Initializing the repository
+2026-12-17T06:28:09.0822559Z [command]/usr/bin/git init <local-path>
+2026-12-17T06:28:09.1213075Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-17T06:28:09.1214570Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-17T06:28:09.1215388Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-17T06:28:09.1216193Z hint: call:
+2026-12-17T06:28:09.1216492Z hint:
+2026-12-17T06:28:09.1216885Z hint: 	git config --global init.defaultBranch <name>
+2026-12-17T06:28:09.1217309Z hint:
+2026-12-17T06:28:09.1217714Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-17T06:28:09.1218600Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-17T06:28:09.1219152Z hint:
+2026-12-17T06:28:09.1219462Z hint: 	git branch -m <name>
+2026-12-17T06:28:09.1219799Z hint:
+2026-12-17T06:28:09.1220682Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-17T06:28:09.1223815Z Initialized empty Git repository in <repo>/.git/
+2026-12-17T06:28:09.1238325Z [command]/usr/bin/git remote add origin https://github.com/feng3d-labs/feng3d
+2026-12-17T06:28:09.1316354Z ##[endgroup]
+2026-12-17T06:28:09.1317383Z ##[group]Disabling automatic garbage collection
+2026-12-17T06:28:09.1324588Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-17T06:28:09.1367578Z ##[endgroup]
+2026-12-17T06:28:09.1368500Z ##[group]Setting up auth
+2026-12-17T06:28:09.1377667Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T06:28:09.1420324Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T06:28:09.2426845Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T06:28:09.2465140Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T06:28:09.2755568Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T06:28:09.2792016Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T06:28:09.3080665Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-17T06:28:09.3167091Z ##[endgroup]
+2026-12-17T06:28:09.3168071Z ##[group]Fetching the repository
+2026-12-17T06:28:09.3181193Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +866fc4958b7e625aefe42d7c9a517b9d38aebf92:refs/remotes/pull/1092/merge
+2026-12-17T06:28:13.4430587Z From https://github.com/feng3d-labs/feng3d
+2026-12-17T06:28:13.4432557Z  * [new ref]         866fc4958b7e625aefe42d7c9a517b9d38aebf92 -> pull/1092/merge
+2026-12-17T06:28:13.4435750Z ##[endgroup]
+2026-12-17T06:28:13.4436926Z ##[group]Determining the checkout info
+2026-12-17T06:28:13.4439418Z ##[endgroup]
+2026-12-17T06:28:13.4446635Z [command]/usr/bin/git sparse-checkout disable
+2026-12-17T06:28:13.4505401Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-17T06:28:13.4538528Z ##[group]Checking out the ref
+2026-12-17T06:28:13.4546355Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1092/merge
+2026-12-17T06:28:14.4654977Z Updating files:  78% (3982/5096)
+2026-12-17T06:28:14.4684526Z Updating files:  79% (4026/5096)
+2026-12-17T06:28:14.4718621Z Updating files:  80% (4077/5096)
+2026-12-17T06:28:14.4746474Z Updating files:  81% (4128/5096)
+2026-12-17T06:28:14.4771636Z Updating files:  82% (4179/5096)
+2026-12-17T06:28:14.4801599Z Updating files:  83% (4230/5096)
+2026-12-17T06:28:14.4849040Z Updating files:  84% (4281/5096)
+2026-12-17T06:28:14.4895071Z Updating files:  85% (4332/5096)
+2026-12-17T06:28:14.4935351Z Updating files:  86% (4383/5096)
+2026-12-17T06:28:14.4980028Z Updating files:  87% (4434/5096)
+2026-12-17T06:28:14.5114654Z Updating files:  88% (4485/5096)
+2026-12-17T06:28:14.5145117Z Updating files:  89% (4536/5096)
+2026-12-17T06:28:14.5174369Z Updating files:  90% (4587/5096)
+2026-12-17T06:28:14.5206313Z Updating files:  91% (4638/5096)
+2026-12-17T06:28:14.5247397Z Updating files:  92% (4689/5096)
+2026-12-17T06:28:14.5281990Z Updating files:  93% (4740/5096)
+2026-12-17T06:28:14.5321587Z Updating files:  94% (4791/5096)
+2026-12-17T06:28:14.5372586Z Updating files:  95% (4842/5096)
+2026-12-17T06:28:14.5431118Z Updating files:  96% (4893/5096)
+2026-12-17T06:28:14.5479776Z Updating files:  97% (4944/5096)
+2026-12-17T06:28:14.5524557Z Updating files:  98% (4995/5096)
+2026-12-17T06:28:14.5578329Z Updating files:  99% (5046/5096)
+2026-12-17T06:28:14.5578836Z Updating files: 100% (5096/5096)
+2026-12-17T06:28:14.5579402Z Updating files: 100% (5096/5096), done.
+2026-12-17T06:28:14.5633379Z Note: switching to 'refs/remotes/pull/1092/merge'.
+2026-12-17T06:28:14.5634290Z 
+2026-12-17T06:28:14.5634763Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-17T06:28:14.5635632Z changes and commit them, and you can discard any commits you make in this
+2026-12-17T06:28:14.5636216Z state without impacting any branches by switching back to a branch.
+2026-12-17T06:28:14.5636505Z 
+2026-12-17T06:28:14.5636714Z If you want to create a new branch to retain commits you create, you may
+2026-12-17T06:28:14.5637190Z do so (now or later) by using -c with the switch command. Example:
+2026-12-17T06:28:14.5637457Z 
+2026-12-17T06:28:14.5637578Z   git switch -c <new-branch-name>
+2026-12-17T06:28:14.5637763Z 
+2026-12-17T06:28:14.5637875Z Or undo this operation with:
+2026-12-17T06:28:14.5638048Z 
+2026-12-17T06:28:14.5638138Z   git switch -
+2026-12-17T06:28:14.5638281Z 
+2026-12-17T06:28:14.5638755Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-17T06:28:14.5639101Z 
+2026-12-17T06:28:14.5639457Z HEAD is now at 866fc49 Merge 5a350707715adca950016298976c342282e260ca into e3a642bc18dd81dbc8837a46767a6b2fd80713df
+2026-12-17T06:28:14.5760486Z ##[endgroup]
+2026-12-17T06:28:14.5818777Z [command]/usr/bin/git log -1 --format=%H
+2026-12-17T06:28:14.5846834Z 866fc4958b7e625aefe42d7c9a517b9d38aebf92
+2026-12-17T06:28:14.6142299Z ##[group]Run actions/setup-node@v4
+2026-12-17T06:28:14.6142613Z with:
+2026-12-17T06:28:14.6142821Z   node-version: 22
+2026-12-17T06:28:14.6143035Z   cache: npm
+2026-12-17T06:28:14.6143243Z   always-auth: false
+2026-12-17T06:28:14.6143479Z   check-latest: false
+2026-12-17T06:28:14.6146174Z   token: ***
+2026-12-17T06:28:14.6146383Z env:
+2026-12-17T06:28:14.6146576Z   NODE_VERSION: 22
+2026-12-17T06:28:14.6146803Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:14.6147043Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:14.6147314Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:28:14.6147642Z ##[endgroup]
+2026-12-17T06:28:14.7669768Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-17T06:28:14.7674280Z (node:2333) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T06:28:14.7677280Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T06:28:14.7678227Z ##[group]Environment details
+2026-12-17T06:28:15.1997319Z node: v22.23.5
+2026-12-17T06:28:15.1997780Z npm: 10.9.9
+2026-12-17T06:28:15.1998143Z yarn: 1.22.22
+2026-12-17T06:28:15.1999628Z ##[endgroup]
+2026-12-17T06:28:15.2021268Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-17T06:28:15.3186957Z <local-path>
+2026-12-17T06:28:15.4346222Z Cache hit for: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T06:28:15.4461980Z (node:2333) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T06:28:16.3464548Z Received 190865509 of 190865509 (100.0%), 212.1 MBs/sec
+2026-12-17T06:28:16.3469844Z Cache Size: ~182 MB (190865509 B)
+2026-12-17T06:28:16.3540981Z [command]/usr/bin/tar -xf <local-path> -P -C <local-path> --use-compress-program unzstd
+2026-12-17T06:28:16.8023542Z Cache restored successfully
+2026-12-17T06:28:16.8108033Z Cache restored from key: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T06:28:16.8326386Z ##[group]Run npm ci
+2026-12-17T06:28:16.8326746Z npm ci
+2026-12-17T06:28:16.8375168Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:28:16.8375485Z env:
+2026-12-17T06:28:16.8375705Z   NODE_VERSION: 22
+2026-12-17T06:28:16.8375943Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:16.8376198Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:16.8376512Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:28:16.8376838Z ##[endgroup]
+2026-12-17T06:28:23.1307547Z npm warn deprecated @iconify/iconify@3.1.1: no longer maintained, switch to modern iconify-icon web component
+2026-12-17T06:28:25.1150447Z npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+2026-12-17T06:28:28.3340992Z 
+2026-12-17T06:28:28.3341615Z added 512 packages in 11s
+2026-12-17T06:28:28.4620641Z ##[group]Run npx playwright install --with-deps chromium
+2026-12-17T06:28:28.4621143Z npx playwright install --with-deps chromium
+2026-12-17T06:28:28.4661427Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:28:28.4661702Z env:
+2026-12-17T06:28:28.4661914Z   NODE_VERSION: 22
+2026-12-17T06:28:28.4662150Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:28.4662394Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:28.4662667Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:28:28.4662965Z ##[endgroup]
+2026-12-17T06:28:29.3467958Z Installing dependencies...
+2026-12-17T06:28:29.3533913Z Switching to root user to install dependencies...
+2026-12-17T06:28:29.4585892Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-17T06:28:29.4955977Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-17T06:28:29.4995096Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-17T06:28:29.5023127Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-17T06:28:29.5111240Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-17T06:28:29.5189103Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-17T06:28:29.5315721Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [225 kB]
+2026-12-17T06:28:29.5494634Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [992 kB]
+2026-12-17T06:28:29.5560328Z Get:17 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [211 kB]
+2026-12-17T06:28:29.5710998Z Get:18 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main armhf Packages [1186 B]
+2026-12-17T06:28:29.5722660Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [220 kB]
+2026-12-17T06:28:29.5755230Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [488 kB]
+2026-12-17T06:28:29.5775851Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [164 kB]
+2026-12-17T06:28:29.5797519Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [708 kB]
+2026-12-17T06:28:29.5838323Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [145 kB]
+2026-12-17T06:28:29.5875300Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [34.5 kB]
+2026-12-17T06:28:29.5896148Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [6780 B]
+2026-12-17T06:28:29.5905271Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-backports/universe amd64v3 Packages [3144 B]
+2026-12-17T06:28:29.5912715Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [864 kB]
+2026-12-17T06:28:29.6382947Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [188 kB]
+2026-12-17T06:28:29.6425533Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [628 kB]
+2026-12-17T06:28:29.6447662Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [127 kB]
+2026-12-17T06:28:29.6476780Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [684 kB]
+2026-12-17T06:28:29.6512243Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [142 kB]
+2026-12-17T06:28:29.6518501Z Get:25 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [44.6 kB]
+2026-12-17T06:28:29.6529761Z Get:26 http://azure.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [8320 B]
+2026-12-17T06:28:33.9737479Z Fetched 6301 kB in 1s (11.7 MB/s)
+2026-12-17T06:28:34.7509911Z Reading package lists...
+2026-12-17T06:28:34.7796207Z Reading package lists...
+2026-12-17T06:28:34.9856696Z Building dependency tree...
+2026-12-17T06:28:34.9863880Z Reading state information...
+2026-12-17T06:28:35.0305075Z libatk-bridge2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-17T06:28:35.0306355Z libatk-bridge2.0-0t64 set to manually installed.
+2026-12-17T06:28:35.0307384Z libatk1.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-17T06:28:35.0308302Z libatk1.0-0t64 set to manually installed.
+2026-12-17T06:28:35.0309006Z libatspi2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-17T06:28:35.0309618Z libatspi2.0-0t64 set to manually installed.
+2026-12-17T06:28:35.0310170Z libcairo2 is already the newest version (1.18.4-3).
+2026-12-17T06:28:35.0310683Z libcairo2 set to manually installed.
+2026-12-17T06:28:35.0311286Z libglib2.0-0t64 is already the newest version (2.88.0-1ubuntu0.1).
+2026-12-17T06:28:35.0311879Z libglib2.0-0t64 set to manually installed.
+2026-12-17T06:28:35.0312472Z libnspr4 is already the newest version (2:4.38.2-1ubuntu1).
+2026-12-17T06:28:35.0313018Z libnspr4 set to manually installed.
+2026-12-17T06:28:35.0313578Z libnss3 is already the newest version (2:3.120-1ubuntu2.2).
+2026-12-17T06:28:35.0314484Z libnss3 set to manually installed.
+2026-12-17T06:28:35.0315063Z libx11-6 is already the newest version (2:1.8.13-1ubuntu0.1).
+2026-12-17T06:28:35.0315595Z libx11-6 set to manually installed.
+2026-12-17T06:28:35.0316125Z libxcb1 is already the newest version (1.17.0-2ubuntu1).
+2026-12-17T06:28:35.0316545Z libxcb1 set to manually installed.
+2026-12-17T06:28:35.0317013Z libxcomposite1 is already the newest version (1:0.4.6-1build1).
+2026-12-17T06:28:35.0317481Z libxcomposite1 set to manually installed.
+2026-12-17T06:28:35.0318047Z libxdamage1 is already the newest version (1:1.1.7-1).
+2026-12-17T06:28:35.0318451Z libxdamage1 set to manually installed.
+2026-12-17T06:28:35.0318881Z libxext6 is already the newest version (2:1.3.4-1build3).
+2026-12-17T06:28:35.0319296Z libxext6 set to manually installed.
+2026-12-17T06:28:35.0319781Z libxfixes3 is already the newest version (1:6.0.0-2build2).
+2026-12-17T06:28:35.0320196Z libxfixes3 set to manually installed.
+2026-12-17T06:28:35.0320601Z libxkbcommon0 is already the newest version (1.13.1-1).
+2026-12-17T06:28:35.0321002Z libxkbcommon0 set to manually installed.
+2026-12-17T06:28:35.0321429Z libxrandr2 is already the newest version (2:1.5.4-1build1).
+2026-12-17T06:28:35.0321830Z libxrandr2 set to manually installed.
+2026-12-17T06:28:35.0322250Z xvfb is already the newest version (2:21.1.22-1ubuntu1.3).
+2026-12-17T06:28:35.0322773Z fonts-noto-color-emoji is already the newest version (2.051-1build1).
+2026-12-17T06:28:35.0323570Z libfontconfig1 is already the newest version (2.17.1-3ubuntu1).
+2026-12-17T06:28:35.0324301Z libfontconfig1 set to manually installed.
+2026-12-17T06:28:35.0324777Z libfreetype6 is already the newest version (2.14.2+dfsg-1ubuntu0.2).
+2026-12-17T06:28:35.0325224Z libfreetype6 set to manually installed.
+2026-12-17T06:28:35.0325690Z fonts-liberation is already the newest version (1:2.1.5-3build1).
+2026-12-17T06:28:35.0326155Z fonts-liberation set to manually installed.
+2026-12-17T06:28:35.1076990Z Solving dependencies...
+2026-12-17T06:28:35.2169479Z The following additional packages will be installed:
+2026-12-17T06:28:35.2170492Z   dbus dbus-bin dbus-broker dbus-daemon dbus-session-bus-common
+2026-12-17T06:28:35.2171247Z   dbus-system-bus-common libasound2-data libdrm-amdgpu1 libdrm-common
+2026-12-17T06:28:35.2171807Z   libdrm-intel1 libgl1-mesa-dri libglx-mesa0 libpangocairo-1.0-0
+2026-12-17T06:28:35.2172343Z   libpangoft2-1.0-0 mesa-libgallium xfonts-encodings xfonts-utils
+2026-12-17T06:28:35.2172777Z Recommended packages:
+2026-12-17T06:28:35.2173081Z   fonts-ipafont-mincho fonts-tlwg-loma
+2026-12-17T06:28:35.2550430Z The following NEW packages will be installed:
+2026-12-17T06:28:35.2551559Z   dbus-broker fonts-freefont-ttf fonts-ipafont-gothic fonts-tlwg-loma-otf
+2026-12-17T06:28:35.2558869Z   fonts-unifont fonts-wqy-zenhei xfonts-cyrillic xfonts-encodings
+2026-12-17T06:28:35.2559774Z   xfonts-scalable xfonts-utils
+2026-12-17T06:28:35.2563114Z The following packages will be upgraded:
+2026-12-17T06:28:35.2564125Z   dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common
+2026-12-17T06:28:35.2565096Z   libasound2-data libasound2t64 libcups2t64 libdbus-1-3 libdrm-amdgpu1
+2026-12-17T06:28:35.2566048Z   libdrm-common libdrm-intel1 libdrm2 libgbm1 libgl1-mesa-dri libglx-mesa0
+2026-12-17T06:28:35.2570519Z   libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0 mesa-libgallium
+2026-12-17T06:28:35.2816624Z 20 upgraded, 10 newly installed, 0 to remove and 219 not upgraded.
+2026-12-17T06:28:35.2817174Z Need to get 36.3 MB of archives.
+2026-12-17T06:28:35.2817650Z After this operation, 84.9 MB of additional disk space will be used.
+2026-12-17T06:28:35.2818195Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-17T06:28:35.3019581Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-ipafont-gothic all 00303-23ubuntu1 [3703 kB]
+2026-12-17T06:28:35.3256291Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-session-bus-common all 1.16.2-2ubuntu4.1 [49.7 kB]
+2026-12-17T06:28:35.3268975Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-daemon amd64 1.16.2-2ubuntu4.1 [120 kB]
+2026-12-17T06:28:35.3285974Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-bin amd64 1.16.2-2ubuntu4.1 [40.1 kB]
+2026-12-17T06:28:35.3296682Z Get:6 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus-system-bus-common all 1.16.2-2ubuntu4.1 [51.1 kB]
+2026-12-17T06:28:35.3306832Z Get:7 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 dbus amd64 1.16.2-2ubuntu4.1 [24.2 kB]
+2026-12-17T06:28:35.3314547Z Get:8 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdbus-1-3 amd64 1.16.2-2ubuntu4.1 [181 kB]
+2026-12-17T06:28:35.3334519Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-common all 2.4.134-3~ubuntu0.26.04.1 [8438 B]
+2026-12-17T06:28:35.3342125Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm2 amd64 2.4.134-3~ubuntu0.26.04.1 [41.1 kB]
+2026-12-17T06:28:35.3352972Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 dbus-broker amd64 37-5 [155 kB]
+2026-12-17T06:28:35.3372883Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 fonts-freefont-ttf all 20211204+svn4273-4build1 [5656 kB]
+2026-12-17T06:28:35.3719699Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-tlwg-loma-otf all 1:0.7.3-1build1 [106 kB]
+2026-12-17T06:28:35.3734636Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-unifont all 1:16.0.04-1build1 [3169 kB]
+2026-12-17T06:28:35.3938867Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-wqy-zenhei all 0.9.45-8build1 [7863 kB]
+2026-12-17T06:28:35.4350922Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libasound2t64 amd64 1.2.15.3-1ubuntu1.3 [418 kB]
+2026-12-17T06:28:35.4382060Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libasound2-data all 1.2.15.3-1ubuntu1.3 [19.9 kB]
+2026-12-17T06:28:35.4388593Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 libcups2t64 amd64 2.4.16-1ubuntu1.6 [272 kB]
+2026-12-17T06:28:35.4409341Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-amdgpu1 amd64 2.4.134-3~ubuntu0.26.04.1 [23.6 kB]
+2026-12-17T06:28:35.4839797Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-intel1 amd64 2.4.134-3~ubuntu0.26.04.1 [67.5 kB]
+2026-12-17T06:28:35.4850974Z Get:21 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgl1-mesa-dri amd64 26.2.4-1ubuntu1~26.04.1 [31.5 kB]
+2026-12-17T06:28:35.4858770Z Get:22 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libglx-mesa0 amd64 26.2.4-1ubuntu1~26.04.1 [127 kB]
+2026-12-17T06:28:35.4874839Z Get:23 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgbm1 amd64 26.2.4-1ubuntu1~26.04.1 [50.4 kB]
+2026-12-17T06:28:35.4888891Z Get:24 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 mesa-libgallium amd64 26.2.4-1ubuntu1~26.04.1 [12.4 MB]
+2026-12-17T06:28:35.5537544Z Get:25 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 libpangocairo-1.0-0 amd64 1.57.0-1ubuntu0.1 [29.3 kB]
+2026-12-17T06:28:35.5544917Z Get:26 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 libpangoft2-1.0-0 amd64 1.57.0-1ubuntu0.1 [52.9 kB]
+2026-12-17T06:28:35.5553816Z Get:27 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 libpango-1.0-0 amd64 1.57.0-1ubuntu0.1 [236 kB]
+2026-12-17T06:28:35.5572834Z Get:28 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-encodings all 1:1.0.5-0ubuntu3 [576 kB]
+2026-12-17T06:28:35.5608695Z Get:29 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-utils amd64 1:7.7+7build1 [97.3 kB]
+2026-12-17T06:28:35.5621774Z Get:30 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-cyrillic all 1:1.0.5+nmu1build1 [384 kB]
+2026-12-17T06:28:35.5647693Z Get:31 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-scalable all 1:1.0.3-1.3build1 [304 kB]
+2026-12-17T06:28:35.9276273Z Fetched 36.3 MB in 0s (122 MB/s)
+2026-12-17T06:28:35.9553188Z Selecting previously unselected package fonts-ipafont-gothic.
+2026-12-17T06:28:35.9862801Z (Reading database ... 
+2026-12-17T06:28:35.9863541Z (Reading database ... 5%
+2026-12-17T06:28:35.9864312Z (Reading database ... 10%
+2026-12-17T06:28:35.9864720Z (Reading database ... 15%
+2026-12-17T06:28:35.9865066Z (Reading database ... 20%
+2026-12-17T06:28:35.9865393Z (Reading database ... 25%
+2026-12-17T06:28:35.9865716Z (Reading database ... 30%
+2026-12-17T06:28:35.9866039Z (Reading database ... 35%
+2026-12-17T06:28:35.9866358Z (Reading database ... 40%
+2026-12-17T06:28:35.9866685Z (Reading database ... 45%
+2026-12-17T06:28:35.9867019Z (Reading database ... 50%
+2026-12-17T06:28:36.0179606Z (Reading database ... 55%
+2026-12-17T06:28:36.0711148Z (Reading database ... 60%
+2026-12-17T06:28:36.1154634Z (Reading database ... 65%
+2026-12-17T06:28:36.1564569Z (Reading database ... 70%
+2026-12-17T06:28:36.2092812Z (Reading database ... 75%
+2026-12-17T06:28:36.2786860Z (Reading database ... 80%
+2026-12-17T06:28:36.4766891Z (Reading database ... 85%
+2026-12-17T06:28:36.6156343Z (Reading database ... 90%
+2026-12-17T06:28:36.7759182Z (Reading database ... 95%
+2026-12-17T06:28:36.7759725Z (Reading database ... 100%
+2026-12-17T06:28:36.7760481Z (Reading database ... 214387 files and directories currently installed.)
+2026-12-17T06:28:36.7802502Z Preparing to unpack .../00-fonts-ipafont-gothic_00303-23ubuntu1_all.deb ...
+2026-12-17T06:28:36.7904675Z Unpacking fonts-ipafont-gothic (00303-23ubuntu1) ...
+2026-12-17T06:28:36.8751846Z Preparing to unpack .../01-dbus-session-bus-common_1.16.2-2ubuntu4.1_all.deb ...
+2026-12-17T06:28:36.8786150Z Unpacking dbus-session-bus-common (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-17T06:28:36.9224424Z Preparing to unpack .../02-dbus-daemon_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-17T06:28:36.9246314Z Unpacking dbus-daemon (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-17T06:28:36.9744396Z Preparing to unpack .../03-dbus-bin_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-17T06:28:36.9764407Z Unpacking dbus-bin (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-17T06:28:37.0229285Z Preparing to unpack .../04-dbus-system-bus-common_1.16.2-2ubuntu4.1_all.deb ...
+2026-12-17T06:28:37.0254128Z Unpacking dbus-system-bus-common (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-17T06:28:37.0717293Z Preparing to unpack .../05-dbus_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-17T06:28:37.0825235Z Unpacking dbus (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-17T06:28:37.1295238Z Preparing to unpack .../06-libdbus-1-3_1.16.2-2ubuntu4.1_amd64v3.deb ...
+2026-12-17T06:28:37.1329352Z Unpacking libdbus-1-3:amd64 (1.16.2-2ubuntu4.1) over (1.16.2-2ubuntu4) ...
+2026-12-17T06:28:37.1734048Z Preparing to unpack .../07-libdrm-common_2.4.134-3~ubuntu0.26.04.1_all.deb ...
+2026-12-17T06:28:37.1753392Z Unpacking libdrm-common (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-17T06:28:37.2152844Z Preparing to unpack .../08-libdrm2_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-17T06:28:37.2172801Z Unpacking libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-17T06:28:37.2429448Z Selecting previously unselected package dbus-broker.
+2026-12-17T06:28:37.2572334Z Preparing to unpack .../09-dbus-broker_37-5_amd64v3.deb ...
+2026-12-17T06:28:37.2580579Z Unpacking dbus-broker (37-5) ...
+2026-12-17T06:28:37.2854633Z Selecting previously unselected package fonts-freefont-ttf.
+2026-12-17T06:28:37.2993063Z Preparing to unpack .../10-fonts-freefont-ttf_20211204+svn4273-4build1_all.deb ...
+2026-12-17T06:28:37.3000304Z Unpacking fonts-freefont-ttf (20211204+svn4273-4build1) ...
+2026-12-17T06:28:37.3856351Z Selecting previously unselected package fonts-tlwg-loma-otf.
+2026-12-17T06:28:37.3991903Z Preparing to unpack .../11-fonts-tlwg-loma-otf_1%3a0.7.3-1build1_all.deb ...
+2026-12-17T06:28:37.3998724Z Unpacking fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+2026-12-17T06:28:37.4229573Z Selecting previously unselected package fonts-unifont.
+2026-12-17T06:28:37.4365438Z Preparing to unpack .../12-fonts-unifont_1%3a16.0.04-1build1_all.deb ...
+2026-12-17T06:28:37.4372403Z Unpacking fonts-unifont (1:16.0.04-1build1) ...
+2026-12-17T06:28:37.5534507Z Selecting previously unselected package fonts-wqy-zenhei.
+2026-12-17T06:28:37.5672471Z Preparing to unpack .../13-fonts-wqy-zenhei_0.9.45-8build1_all.deb ...
+2026-12-17T06:28:37.5825159Z Unpacking fonts-wqy-zenhei (0.9.45-8build1) ...
+2026-12-17T06:28:37.6901495Z Preparing to unpack .../14-libasound2t64_1.2.15.3-1ubuntu1.3_amd64v3.deb ...
+2026-12-17T06:28:37.6927727Z Unpacking libasound2t64:amd64 (1.2.15.3-1ubuntu1.3) over (1.2.15.3-1ubuntu1.2) ...
+2026-12-17T06:28:37.7393837Z Preparing to unpack .../15-libasound2-data_1.2.15.3-1ubuntu1.3_all.deb ...
+2026-12-17T06:28:37.7411052Z Unpacking libasound2-data (1.2.15.3-1ubuntu1.3) over (1.2.15.3-1ubuntu1.2) ...
+2026-12-17T06:28:37.7976195Z Preparing to unpack .../16-libcups2t64_2.4.16-1ubuntu1.6_amd64v3.deb ...
+2026-12-17T06:28:37.7999580Z Unpacking libcups2t64:amd64 (2.4.16-1ubuntu1.6) over (2.4.16-1ubuntu1.3) ...
+2026-12-17T06:28:37.8429332Z Preparing to unpack .../17-libdrm-amdgpu1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-17T06:28:37.8453347Z Unpacking libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-17T06:28:37.8836759Z Preparing to unpack .../18-libdrm-intel1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-17T06:28:37.8857805Z Unpacking libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-17T06:28:37.9267407Z Preparing to unpack .../19-libgl1-mesa-dri_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-17T06:28:37.9477633Z Unpacking libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-17T06:28:38.0051370Z Preparing to unpack .../20-libglx-mesa0_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-17T06:28:38.0075166Z Unpacking libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-17T06:28:38.0493326Z Preparing to unpack .../21-libgbm1_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-17T06:28:38.0518243Z Unpacking libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-17T06:28:38.0934123Z Preparing to unpack .../22-mesa-libgallium_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-17T06:28:38.0956128Z Unpacking mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-17T06:28:38.3098614Z Preparing to unpack .../23-libpangocairo-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+2026-12-17T06:28:38.3120077Z Unpacking libpangocairo-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+2026-12-17T06:28:38.3511040Z Preparing to unpack .../24-libpangoft2-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+2026-12-17T06:28:38.3532907Z Unpacking libpangoft2-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+2026-12-17T06:28:38.3931860Z Preparing to unpack .../25-libpango-1.0-0_1.57.0-1ubuntu0.1_amd64v3.deb ...
+2026-12-17T06:28:38.3955624Z Unpacking libpango-1.0-0:amd64 (1.57.0-1ubuntu0.1) over (1.57.0-1) ...
+2026-12-17T06:28:38.4232401Z Selecting previously unselected package xfonts-encodings.
+2026-12-17T06:28:38.4374051Z Preparing to unpack .../26-xfonts-encodings_1%3a1.0.5-0ubuntu3_all.deb ...
+2026-12-17T06:28:38.4380272Z Unpacking xfonts-encodings (1:1.0.5-0ubuntu3) ...
+2026-12-17T06:28:38.4695510Z Selecting previously unselected package xfonts-utils.
+2026-12-17T06:28:38.4836317Z Preparing to unpack .../27-xfonts-utils_1%3a7.7+7build1_amd64v3.deb ...
+2026-12-17T06:28:38.4844947Z Unpacking xfonts-utils (1:7.7+7build1) ...
+2026-12-17T06:28:38.5205567Z Selecting previously unselected package xfonts-cyrillic.
+2026-12-17T06:28:38.5343946Z Preparing to unpack .../28-xfonts-cyrillic_1%3a1.0.5+nmu1build1_all.deb ...
+2026-12-17T06:28:38.5353173Z Unpacking xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+2026-12-17T06:28:38.5710524Z Selecting previously unselected package xfonts-scalable.
+2026-12-17T06:28:38.5852556Z Preparing to unpack .../29-xfonts-scalable_1%3a1.0.3-1.3build1_all.deb ...
+2026-12-17T06:28:38.5860175Z Unpacking xfonts-scalable (1:1.0.3-1.3build1) ...
+2026-12-17T06:28:38.6426641Z Setting up libpango-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+2026-12-17T06:28:38.6450414Z Setting up fonts-wqy-zenhei (0.9.45-8build1) ...
+2026-12-17T06:28:38.6602347Z Setting up fonts-freefont-ttf (20211204+svn4273-4build1) ...
+2026-12-17T06:28:38.6618752Z Setting up libasound2-data (1.2.15.3-1ubuntu1.3) ...
+2026-12-17T06:28:38.6636381Z Setting up libasound2t64:amd64 (1.2.15.3-1ubuntu1.3) ...
+2026-12-17T06:28:38.6652301Z Setting up fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+2026-12-17T06:28:38.6669274Z Setting up libdbus-1-3:amd64 (1.16.2-2ubuntu4.1) ...
+2026-12-17T06:28:38.6685487Z Setting up xfonts-encodings (1:1.0.5-0ubuntu3) ...
+2026-12-17T06:28:38.6701230Z Setting up fonts-ipafont-gothic (00303-23ubuntu1) ...
+2026-12-17T06:28:38.6765668Z update-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode
+2026-12-17T06:28:38.6781509Z Setting up dbus-session-bus-common (1.16.2-2ubuntu4.1) ...
+2026-12-17T06:28:38.6798291Z Setting up libpangoft2-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+2026-12-17T06:28:38.6816514Z Setting up dbus-system-bus-common (1.16.2-2ubuntu4.1) ...
+2026-12-17T06:28:38.6886816Z Setting up libdrm-common (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-17T06:28:38.6904193Z Setting up libcups2t64:amd64 (2.4.16-1ubuntu1.6) ...
+2026-12-17T06:28:38.6919441Z Setting up dbus-bin (1.16.2-2ubuntu4.1) ...
+2026-12-17T06:28:38.6935196Z Setting up libpangocairo-1.0-0:amd64 (1.57.0-1ubuntu0.1) ...
+2026-12-17T06:28:38.6952806Z Setting up fonts-unifont (1:16.0.04-1build1) ...
+2026-12-17T06:28:38.6970431Z Setting up dbus-daemon (1.16.2-2ubuntu4.1) ...
+2026-12-17T06:28:38.7073307Z Setting up xfonts-utils (1:7.7+7build1) ...
+2026-12-17T06:28:38.7131026Z Setting up dbus (1.16.2-2ubuntu4.1) ...
+2026-12-17T06:28:38.7253140Z A reboot is required to replace the running dbus-daemon.
+2026-12-17T06:28:38.7254126Z Please reboot the system when convenient.
+2026-12-17T06:28:39.0868545Z Setting up libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-17T06:28:39.1088075Z Setting up xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+2026-12-17T06:28:39.1577817Z Setting up dbus-broker (37-5) ...
+2026-12-17T06:28:39.1651264Z Replacing the running dbus-daemon with dbus-broker requires a reboot:
+2026-12-17T06:28:39.1652190Z please reboot the system when convenient.
+2026-12-17T06:28:39.2891838Z Created symlink '/etc/systemd/user/dbus.service' → '/usr/lib/systemd/user/dbus-broker.service'.
+2026-12-17T06:28:39.2892602Z 
+2026-12-17T06:28:39.3998118Z Created symlink '/etc/systemd/system/dbus.service' → '/usr/lib/systemd/system/dbus-broker.service'.
+2026-12-17T06:28:39.3999029Z 
+2026-12-17T06:28:39.4032423Z Setting up xfonts-scalable (1:1.0.3-1.3build1) ...
+2026-12-17T06:28:39.4456424Z Setting up libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-17T06:28:39.4472971Z Setting up libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-17T06:28:39.4491179Z Setting up mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-17T06:28:39.4507634Z Setting up libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-17T06:28:39.4524347Z Setting up libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-17T06:28:39.4615576Z Setting up libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-17T06:28:39.4637249Z Processing triggers for systemd (259.9-0ubuntu0.1) ...
+2026-12-17T06:28:39.4843295Z Processing triggers for man-db (2.13.1-1build1) ...
+2026-12-17T06:28:39.4872629Z Not building database; man-db/auto-update is not 'true'.
+2026-12-17T06:28:39.4885673Z Processing triggers for fontconfig (2.17.1-3ubuntu1) ...
+2026-12-17T06:28:39.5765023Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-12-17T06:28:40.1949714Z 
+2026-12-17T06:28:40.1950409Z Running kernel seems to be up-to-date.
+2026-12-17T06:28:40.1950688Z 
+2026-12-17T06:28:40.1950821Z Restarting services...
+2026-12-17T06:28:40.2207710Z 
+2026-12-17T06:28:40.2208326Z Service restarts being deferred:
+2026-12-17T06:28:40.2211968Z  /etc/needrestart/restart.d/dbus.service
+2026-12-17T06:28:40.2212530Z  systemctl restart hosted-compute-agent.service
+2026-12-17T06:28:40.2212943Z  systemctl restart networkd-dispatcher.service
+2026-12-17T06:28:40.2214644Z 
+2026-12-17T06:28:40.2215006Z No containers need to be restarted.
+2026-12-17T06:28:40.2215277Z 
+2026-12-17T06:28:40.2215473Z No user sessions are running outdated binaries.
+2026-12-17T06:28:40.2215695Z 
+2026-12-17T06:28:40.2216003Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-17T06:28:41.3055044Z Downloading Chrome for Testing 151.0.7922.34 (playwright chromium v1234) from https://cdn.playwright.dev/builds/cft/151.0.7922.34/linux64/chrome-linux64.zip
+2026-12-17T06:28:42.3164656Z |                                                                                |   0% of 184.3 MiB
+2026-12-17T06:28:42.4848814Z |■■■■■■■■                                                                        |  10% of 184.3 MiB
+2026-12-17T06:28:42.5728077Z |■■■■■■■■■■■■■■■■                                                                |  20% of 184.3 MiB
+2026-12-17T06:28:42.6518461Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 184.3 MiB
+2026-12-17T06:28:42.7192602Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 184.3 MiB
+2026-12-17T06:28:42.7781335Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 184.3 MiB
+2026-12-17T06:28:42.8426340Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 184.3 MiB
+2026-12-17T06:28:42.9022287Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 184.3 MiB
+2026-12-17T06:28:42.9806442Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 184.3 MiB
+2026-12-17T06:28:43.0512147Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 184.3 MiB
+2026-12-17T06:28:43.1181220Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 184.3 MiB
+2026-12-17T06:28:45.5761995Z Chrome for Testing 151.0.7922.34 (playwright chromium v1234) downloaded to <local-path>
+2026-12-17T06:28:45.5766385Z Downloading FFmpeg (playwright ffmpeg v1011) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+2026-12-17T06:28:46.5474849Z |                                                                                |   0% of 2.3 MiB
+2026-12-17T06:28:46.5531585Z |■■■■■■■■                                                                        |  10% of 2.3 MiB
+2026-12-17T06:28:46.5564097Z |■■■■■■■■■■■■■■■■                                                                |  20% of 2.3 MiB
+2026-12-17T06:28:46.5578304Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.3 MiB
+2026-12-17T06:28:46.5594400Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.3 MiB
+2026-12-17T06:28:46.5605687Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.3 MiB
+2026-12-17T06:28:46.5622017Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.3 MiB
+2026-12-17T06:28:46.5636985Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.3 MiB
+2026-12-17T06:28:46.5647243Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.3 MiB
+2026-12-17T06:28:46.5661244Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.3 MiB
+2026-12-17T06:28:46.5671922Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.3 MiB
+2026-12-17T06:28:46.6281926Z FFmpeg (playwright ffmpeg v1011) downloaded to <local-path>
+2026-12-17T06:28:46.6284458Z Downloading Chrome Headless Shell 151.0.7922.34 (playwright chromium-headless-shell v1234) from https://cdn.playwright.dev/builds/cft/151.0.7922.34/linux64/chrome-headless-shell-linux64.zip
+2026-12-17T06:28:47.6167015Z |                                                                                |   0% of 114.7 MiB
+2026-12-17T06:28:47.7322867Z |■■■■■■■■                                                                        |  10% of 114.7 MiB
+2026-12-17T06:28:47.7866364Z |■■■■■■■■■■■■■■■■                                                                |  20% of 114.7 MiB
+2026-12-17T06:28:47.8298377Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 114.7 MiB
+2026-12-17T06:28:47.8804671Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 114.7 MiB
+2026-12-17T06:28:47.9284320Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 114.7 MiB
+2026-12-17T06:28:47.9711289Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 114.7 MiB
+2026-12-17T06:28:48.0095404Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 114.7 MiB
+2026-12-17T06:28:48.0473577Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 114.7 MiB
+2026-12-17T06:28:48.0875739Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 114.7 MiB
+2026-12-17T06:28:48.1240939Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 114.7 MiB
+2026-12-17T06:28:49.9140320Z Chrome Headless Shell 151.0.7922.34 (playwright chromium-headless-shell v1234) downloaded to <local-path>
+2026-12-17T06:28:49.9480004Z ##[group]Run npm run test:e2e:editor
+2026-12-17T06:28:49.9480367Z npm run test:e2e:editor
+2026-12-17T06:28:49.9513339Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:28:49.9513768Z env:
+2026-12-17T06:28:49.9514102Z   NODE_VERSION: 22
+2026-12-17T06:28:49.9514479Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:49.9514772Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:49.9515051Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:28:49.9515344Z ##[endgroup]
+2026-12-17T06:28:50.0555598Z 
+2026-12-17T06:28:50.0556102Z > feng3d-monorepo@0.6.0 test:e2e:editor
+2026-12-17T06:28:50.0556841Z > playwright test --config packages/editor/playwright.config.ts
+2026-12-17T06:28:50.0557219Z 
+2026-12-17T06:29:07.3065054Z [WebServer] 
+2026-12-17T06:29:07.3065968Z [WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-17T06:29:07.3067057Z [WebServer] - Using dynamic import() to code-split the application
+2026-12-17T06:29:07.3068796Z [WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+2026-12-17T06:29:07.3069796Z [WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+2026-12-17T06:29:07.9396223Z 
+2026-12-17T06:29:07.9397014Z Running 9 tests using 1 worker
+2026-12-17T06:29:07.9397325Z 
+2026-12-17T06:29:11.0764991Z   ✓  1 [chromium] › e2e/editor.spec.ts:80:5 › 编辑器主界面 › 能加载且不白屏：菜单栏冒烟 (2.4s)
+2026-12-17T06:29:13.3021208Z   ✓  2 [chromium] › e2e/editor.spec.ts:93:5 › 编辑器主界面 › 挂载了 3D 视口 canvas (2.2s)
+2026-12-17T06:29:15.6245731Z   ✓  3 [chromium] › e2e/editor.spec.ts:103:5 › 编辑器主界面 › 关键面板存在：Hierarchy 与 Inspector (2.3s)
+2026-12-17T06:29:18.7903085Z   ✓  4 [chromium] › e2e/editor.spec.ts:126:5 › 编辑器主界面 › 动画面板可打开：视图渲染出空状态（#44） (3.2s)
+2026-12-17T06:29:21.9085662Z   ✓  5 [chromium] › e2e/editor.spec.ts:154:5 › 编辑器主界面 › 地形面板可打开、可交互且不重复挂载（#8） (3.1s)
+2026-12-17T06:29:24.3020073Z   ✓  6 [chromium] › e2e/editor.spec.ts:176:5 › 编辑器主界面 › 默认场景已加载到层级树 (2.4s)
+2026-12-17T06:29:26.3442923Z   ✓  7 [chromium] › e2e/editor.spec.ts:204:5 › 编辑器主界面 › 属性面板输入框：内边距只由 wrapper 承担（守产物样式） (2.0s)
+2026-12-17T06:29:32.0444097Z   ✓  8 [chromium] › e2e/editor.spec.ts:253:5 › 编辑器主界面 › 检查器在层级树之后挂载时，也要能显示当前选中（#173） (5.7s)
+2026-12-17T06:29:36.6521117Z   ✓  9 [chromium] › e2e/editor.spec.ts:283:5 › 编辑器主界面 › 没有产物加载类错误 (4.6s)
+2026-12-17T06:29:36.7308713Z 
+2026-12-17T06:29:36.7313190Z   9 passed (46.1s)
+2026-12-17T06:29:36.7799304Z ##[group]Run npx playwright test e2e/particlesystem.spec.ts
+2026-12-17T06:29:36.7799820Z npx playwright test e2e/particlesystem.spec.ts
+2026-12-17T06:29:36.7832054Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:29:36.7832363Z env:
+2026-12-17T06:29:36.7832572Z   NODE_VERSION: 22
+2026-12-17T06:29:36.7832813Z   NPM_CONFIG_FUND: false
+2026-12-17T06:29:36.7833062Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:29:36.7833341Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:29:36.7833844Z   PLAYWRIGHT_HEADLESS: 1
+2026-12-17T06:29:36.7834105Z ##[endgroup]
+2026-12-17T06:29:39.3726779Z 
+2026-12-17T06:29:39.3764317Z Running 18 tests using 1 worker
+2026-12-17T06:29:39.3804360Z 
+2026-12-17T06:29:45.8547504Z   ✓   1 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleBasicTest › 运行期无错误 (ParticleBasicTest) (5.3s)
+2026-12-17T06:29:49.9611726Z   -   2 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleBasicTest › 渲染循环在提交帧 (ParticleBasicTest)
+2026-12-17T06:29:54.0642585Z   ✓   3 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleAdditiveTest › 运行期无错误 (ParticleAdditiveTest) (4.1s)
+2026-12-17T06:29:58.0914949Z   -   4 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleAdditiveTest › 渲染循环在提交帧 (ParticleAdditiveTest)
+2026-12-17T06:30:02.1549202Z   ✓   5 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleShapesTest › 运行期无错误 (ParticleShapesTest) (4.0s)
+2026-12-17T06:30:06.2741732Z   -   6 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleShapesTest › 渲染循环在提交帧 (ParticleShapesTest)
+2026-12-17T06:30:10.3585985Z   ✓   7 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleFireTest › 运行期无错误 (ParticleFireTest) (4.1s)
+2026-12-17T06:30:14.4076344Z   -   8 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleFireTest › 渲染循环在提交帧 (ParticleFireTest)
+2026-12-17T06:30:18.4365814Z   ✓   9 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleSmokeTest › 运行期无错误 (ParticleSmokeTest) (4.0s)
+2026-12-17T06:30:22.5077597Z   -  10 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleSmokeTest › 渲染循环在提交帧 (ParticleSmokeTest)
+2026-12-17T06:30:26.5776040Z   ✓  11 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleExplosionTest › 运行期无错误 (ParticleExplosionTest) (4.1s)
+2026-12-17T06:30:30.6276100Z   -  12 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleExplosionTest › 渲染循环在提交帧 (ParticleExplosionTest)
+2026-12-17T06:30:34.7117223Z   ✓  13 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleSnowTest › 运行期无错误 (ParticleSnowTest) (4.1s)
+2026-12-17T06:30:38.7955417Z   -  14 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleSnowTest › 渲染循环在提交帧 (ParticleSnowTest)
+2026-12-17T06:30:42.8556725Z   ✓  15 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticlePortalTest › 运行期无错误 (ParticlePortalTest) (4.0s)
+2026-12-17T06:30:46.9018009Z   -  16 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticlePortalTest › 渲染循环在提交帧 (ParticlePortalTest)
+2026-12-17T06:30:50.9150748Z   ✓  17 [chromium] › e2e/particlesystem.spec.ts:89:9 › particlesystem / ParticleTrailTest › 运行期无错误 (ParticleTrailTest) (4.0s)
+2026-12-17T06:30:54.9807458Z   -  18 [chromium] › e2e/particlesystem.spec.ts:107:9 › particlesystem / ParticleTrailTest › 渲染循环在提交帧 (ParticleTrailTest)
+2026-12-17T06:30:55.1124130Z 
+2026-12-17T06:30:55.1129703Z   9 skipped
+2026-12-17T06:30:55.1130198Z   9 passed (1.3m)
+2026-12-17T06:30:55.1645520Z ##[group]Run node packages/editor/bin/serve.mjs --port 3000 --new <local-path> > <local-path> 2>&1 &
+2026-12-17T06:30:55.1647019Z node packages/editor/bin/serve.mjs --port 3000 --new <local-path> > <local-path> 2>&1 &
+2026-12-17T06:30:55.1647980Z for i in $(seq 1 60); do
+2026-12-17T06:30:55.1648740Z   if curl -sf http://127.0.0.1:3000/__editor-bridge/ping > /dev/null; then
+2026-12-17T06:30:55.1649690Z     echo "宿主已就绪（等待 ${i} 轮）"
+2026-12-17T06:30:55.1650371Z     exit 0
+2026-12-17T06:30:55.1651163Z   fi
+2026-12-17T06:30:55.1651722Z   sleep 2
+2026-12-17T06:30:55.1652516Z done
+2026-12-17T06:30:55.1653126Z echo "::error::编辑器宿主未在 120s 内就绪"
+2026-12-17T06:30:55.1654046Z tail -n 80 <local-path>
+2026-12-17T06:30:55.1654717Z exit 1
+2026-12-17T06:30:55.1703220Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:30:55.1704036Z env:
+2026-12-17T06:30:55.1704854Z   NODE_VERSION: 22
+2026-12-17T06:30:55.1705390Z   NPM_CONFIG_FUND: false
+2026-12-17T06:30:55.1705976Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:30:55.1706739Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:30:55.1707389Z ##[endgroup]
+2026-12-17T06:30:57.2098918Z 宿主已就绪（等待 2 轮）
+2026-12-17T06:30:57.2154017Z ##[group]Run node scripts/editor-e2e-scene.mjs --open
+2026-12-17T06:30:57.2154759Z node scripts/editor-e2e-scene.mjs --open
+2026-12-17T06:30:57.2196827Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:30:57.2197246Z env:
+2026-12-17T06:30:57.2197575Z   NODE_VERSION: 22
+2026-12-17T06:30:57.2197955Z   NPM_CONFIG_FUND: false
+2026-12-17T06:30:57.2198358Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:30:57.2198827Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:30:57.2199320Z ##[endgroup]
+2026-12-17T06:30:59.1987595Z 已打开页面 http://127.0.0.1:3000/?bridgeClient=e2e-scene（pageerror=0）
+2026-12-17T06:30:59.1989331Z 桥接地址：http://127.0.0.1:3000（target=e2e-scene）
+2026-12-17T06:30:59.1990228Z 
+2026-12-17T06:30:59.2012224Z 从零搭建场景：
+2026-12-17T06:30:59.2799942Z   ✅ 新增地面与三个物体（含位置/颜色/几何参数）
+2026-12-17T06:30:59.2922639Z   ✅ 把三个物体归到一个组下（一次撤销步）
+2026-12-17T06:30:59.2922990Z 
+2026-12-17T06:30:59.2923359Z 判据一：场景结构自洽（scene.validate）：
+2026-12-17T06:30:59.3018539Z   ✅ 体检无 error
+2026-12-17T06:30:59.3062610Z   ✅ 对象数与组件分布符合预期
+2026-12-17T06:30:59.3115509Z   ✅ 三个物体落在同一组内
+2026-12-17T06:30:59.3119433Z 
+2026-12-17T06:30:59.3119989Z 判据二：导出/导入往返等价：
+2026-12-17T06:30:59.3156679Z   ✅ 导出本轮搭的那棵子树（组 + 三个物体）
+2026-12-17T06:30:59.3335611Z   ✅ 整场景导出会被导入明确拒绝（而不是把场景改坏）
+2026-12-17T06:30:59.3665260Z   ✅ 导入子树后：对象数按子树规模增长，且再次导出与原导出等价
+2026-12-17T06:30:59.3666227Z 
+2026-12-17T06:30:59.3667059Z 判据三：画面有内容（需要 WebGPU）：
+2026-12-17T06:30:59.3778403Z      ⚠️ 跳过：当前环境无可用 WebGPU（判据三需要 GPU，非本脚本可覆盖）
+2026-12-17T06:30:59.3779467Z   ✅ view.probe 报出画面有内容
+2026-12-17T06:30:59.3819939Z      ⚠️ 跳过：默认地面网格像素判据 需要可用 WebGPU
+2026-12-17T06:30:59.3821102Z   ✅ 默认地面网格有抗锯齿线且不产生纯白散点
+2026-12-17T06:30:59.3858182Z      ⚠️ 跳过：共面地面网格深度判据 需要可用 WebGPU
+2026-12-17T06:30:59.3859101Z   ✅ 相机移动时共面地面上的网格持续可见
+2026-12-17T06:30:59.3897154Z      ⚠️ 跳过：低视角无限网格像素判据 需要可用 WebGPU
+2026-12-17T06:30:59.3899113Z   ✅ 低视角下网格无限延伸至远景且不被有限平面截断
+2026-12-17T06:30:59.3900876Z 
+2026-12-17T06:30:59.3901342Z 清理本轮创建的对象：
+2026-12-17T06:30:59.4033068Z   ✅ 删除本轮创建的对象与组
+2026-12-17T06:30:59.4033831Z 
+2026-12-17T06:30:59.4034434Z ========================================================
+2026-12-17T06:30:59.4035207Z ✅ 端到端验收通过：13 项检查全部成功
+2026-12-17T06:30:59.4537725Z ##[group]Run node scripts/editor-plugins.mjs --open --check
+2026-12-17T06:30:59.4538217Z node scripts/editor-plugins.mjs --open --check
+2026-12-17T06:30:59.4571342Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:30:59.4571614Z env:
+2026-12-17T06:30:59.4571866Z   NODE_VERSION: 22
+2026-12-17T06:30:59.4572106Z   NPM_CONFIG_FUND: false
+2026-12-17T06:30:59.4572362Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:30:59.4572647Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:30:59.4572955Z ##[endgroup]
+2026-12-17T06:31:01.2815025Z 已打开页面 http://127.0.0.1:3000/?bridgeClient=plugins（pageerror=0）
+2026-12-17T06:31:01.2927162Z 桥接地址：http://127.0.0.1:3000（target=plugins）
+2026-12-17T06:31:01.2927662Z 
+2026-12-17T06:31:01.2928319Z 已注册插件 16/16 个启用，面板 10 个，场景浮层 1 个，Logic 24 个，属性控件 16 条，桥接方法 1 个
+2026-12-17T06:31:01.2929061Z 同名贡献点策略：layered
+2026-12-17T06:31:01.2929320Z 
+2026-12-17T06:31:01.2929553Z === 插件 ===
+2026-12-17T06:31:01.2930741Z   [启用] @feng3d/editor-plugin-hierarchy（层级面板）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2931810Z       场景对象的层级树：选择 / 拖拽 / 右键菜单
+2026-12-17T06:31:01.2932945Z   [启用] @feng3d/editor-plugin-scene（场景面板）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2934231Z       3D 视口：渲染、相机导航工具栏、拖拽与拾取
+2026-12-17T06:31:01.2965829Z   [启用] @feng3d/editor-plugin-project（资源管理器）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2967168Z       项目资源树（Assets）：资源浏览 / 新建 / 导入导出
+2026-12-17T06:31:01.2968486Z   [启用] @feng3d/editor-plugin-console（控制台）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2969811Z       编辑器日志（与 AI 桥接的 log.tail 读的是同一份缓冲）
+2026-12-17T06:31:01.2971193Z   [启用] @feng3d/editor-plugin-inspector（属性面板）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2974666Z       检查器：选中对象的属性编辑（字段清单来自属性控件映射插件）
+2026-12-17T06:31:01.2976109Z   [启用] @feng3d/editor-plugin-animation（动画面板）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2977339Z       动画编辑器：播放控制、动画片段与属性 clip 列表
+2026-12-17T06:31:01.2978560Z   [启用] @feng3d/editor-plugin-terrain（地形面板）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2979702Z       地形编辑：抬升/绘制高度、平滑、绘制纹理与笔刷选择
+2026-12-17T06:31:01.2981486Z   [启用] @feng3d/editor-plugin-virtual-mesh（虚拟几何面板）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2982807Z       虚拟几何资产导入/预览、参数与调试开关、簇/LOD/显存/流式状态、挂载场景组件
+2026-12-17T06:31:01.2984237Z   [启用] @feng3d/editor-plugin-host（宿主）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2985909Z       宿主侧的项目文件与构建：调 `host.workspace.*` / `host.build.*`，构建输出实时推来
+2026-12-17T06:31:01.2987333Z   [启用] @feng3d/editor-plugin-examples（示例浏览）  面板 1 / 浮层 0 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2992445Z       引擎示例浏览：按分类检索示例，点击在新标签打开示例页
+2026-12-17T06:31:01.2993859Z   [启用] @feng3d/editor-plugin-particle（粒子效果）  面板 0 / 浮层 1 / Logic 0 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.2995047Z       粒子系统的场景内播放控制（暂停 / 停止 / 速度 / 时间）
+2026-12-17T06:31:01.2996376Z   [启用] @feng3d/editor-plugin-objectview（属性控件映射）  面板 0 / 浮层 0 / Logic 0 / 属性控件 16 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.3021310Z       属性面板的类型 → 控件映射、字段描述表与人工配置（分组 / 显示名 / 取值范围）
+2026-12-17T06:31:01.3023888Z   [启用] @feng3d/editor-plugin-mrs-tool（变换工具）  面板 0 / 浮层 0 / Logic 14 / 属性控件 0 / 桥接方法 1  apiVersion=^1.0.0
+2026-12-17T06:31:01.3025145Z       移动 / 旋转 / 缩放工具及其坐标轴模型（场景中的 gizmo）
+2026-12-17T06:31:01.3026506Z   [启用] @feng3d/editor-plugin-editor-objects（编辑器场景对象）  面板 0 / 浮层 0 / Logic 4 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.3027802Z       编辑器组件基类（EditorComponent）、地面网格、场景旋转工具
+2026-12-17T06:31:01.3029134Z   [启用] @feng3d/editor-plugin-object-icons（对象图标）  面板 0 / 浮层 0 / Logic 5 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.3030563Z       灯光 / 相机的图标显示与鼠标拾取测试脚本
+2026-12-17T06:31:01.3032327Z   [启用] @feng3d/editor-plugin-navigation（相机导航）  面板 0 / 浮层 0 / Logic 1 / 属性控件 0 / 桥接方法 0  apiVersion=^1.0.0
+2026-12-17T06:31:01.3033826Z       场景视图的相机导航（WASD 飞行 / 环绕 / 聚焦等）
+2026-12-17T06:31:01.3034390Z 
+2026-12-17T06:31:01.3034828Z === 面板（按座位） ===
+2026-12-17T06:31:01.3035443Z   [panel.hierarchy]
+2026-12-17T06:31:01.3036567Z       hierarchy        ← @feng3d/editor-plugin-hierarchy   panels.hierarchy
+2026-12-17T06:31:01.3037893Z   [panel.main]
+2026-12-17T06:31:01.3039137Z       scene            ← @feng3d/editor-plugin-scene   panels.scene
+2026-12-17T06:31:01.3040089Z   [panel.project]
+2026-12-17T06:31:01.3041088Z       project          ← @feng3d/editor-plugin-project   panels.project
+2026-12-17T06:31:01.3042409Z       console          ← @feng3d/editor-plugin-console   panels.console
+2026-12-17T06:31:01.3043597Z       host             ← @feng3d/editor-plugin-host   panels.host
+2026-12-17T06:31:01.3045084Z       examples         ← @feng3d/editor-plugin-examples   panels.examples
+2026-12-17T06:31:01.3046121Z   [panel.bottom]
+2026-12-17T06:31:01.3047054Z       inspector        ← @feng3d/editor-plugin-inspector   panels.inspector
+2026-12-17T06:31:01.3048274Z       animation        ← @feng3d/editor-plugin-animation   panels.animation
+2026-12-17T06:31:01.3049369Z       terrain          ← @feng3d/editor-plugin-terrain   panels.terrain
+2026-12-17T06:31:01.3050590Z       virtualMesh      ← @feng3d/editor-plugin-virtual-mesh   panels.virtualMesh
+2026-12-17T06:31:01.3051553Z 
+2026-12-17T06:31:01.3051912Z === 场景浮层 ===
+2026-12-17T06:31:01.3074792Z   particleEffectController ← @feng3d/editor-plugin-particle
+2026-12-17T06:31:01.3083393Z 
+2026-12-17T06:31:01.3084453Z === Logic（__type__ → Logic 类） ===
+2026-12-17T06:31:01.3087050Z   MRSTool                      ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3088091Z   MTool                        ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3089076Z   RTool                        ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3090036Z   STool                        ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3091045Z   MToolModel                   ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3092053Z   RToolModel                   ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3093265Z   SToolModel                   ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3094601Z   SectorObject3D               ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3095890Z   CoordinateAxis               ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3097091Z   CoordinateCube               ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3098313Z   CoordinatePlane              ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3099408Z   CoordinateRotationAxis       ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3100458Z   CoordinateRotationFreeAxis   ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3101514Z   CoordinateScaleCube          ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3102606Z   EditorComponent              ← @feng3d/editor-plugin-editor-objects
+2026-12-17T06:31:01.3104260Z   GroundGrid                   ← @feng3d/editor-plugin-editor-objects
+2026-12-17T06:31:01.3105572Z   GroundGridMaterial           ← @feng3d/editor-plugin-editor-objects
+2026-12-17T06:31:01.3107051Z   SceneRotateTool              ← @feng3d/editor-plugin-editor-objects
+2026-12-17T06:31:01.3108159Z   SpotLightIcon                ← @feng3d/editor-plugin-object-icons
+2026-12-17T06:31:01.3109260Z   PointLightIcon               ← @feng3d/editor-plugin-object-icons
+2026-12-17T06:31:01.3110348Z   DirectionLightIcon           ← @feng3d/editor-plugin-object-icons
+2026-12-17T06:31:01.3111402Z   CameraIcon                   ← @feng3d/editor-plugin-object-icons
+2026-12-17T06:31:01.3112500Z   MouseRayTestScript           ← @feng3d/editor-plugin-object-icons
+2026-12-17T06:31:01.3113924Z   Navigation                   ← @feng3d/editor-plugin-navigation
+2026-12-17T06:31:01.3114671Z 
+2026-12-17T06:31:01.3115134Z === 属性面板（类型 → 控件） ===
+2026-12-17T06:31:01.3116382Z   Boolean                → OAVBoolean             ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3117632Z   String                 → OAVString              ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3118807Z   number                 → OAVNumber              ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3120001Z   Vector2                → OAVVector2             ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3121330Z   Vector3                → OAVVector3             ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3122674Z   Vector4                → OAVVector4             ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3124195Z   Array                  → OAVArray               ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3125404Z   Enum                   → OAVEnum                ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3126620Z   Components             → OAVComponentList       ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3127983Z   Function               → OAVFunction            ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3129337Z   Color3                 → OAVColorPicker         ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3130591Z   Color4                 → OAVColorPicker         ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3131752Z   Texture2D              → OAVTexture2D           ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3133332Z   MinMaxGradient         → OAVMinMaxGradient      ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3134809Z   MinMaxCurve            → OAVMinMaxCurve         ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3136090Z   MinMaxCurveVector3     → OAVMinMaxCurveVector3  ← @feng3d/editor-plugin-objectview
+2026-12-17T06:31:01.3136894Z 
+2026-12-17T06:31:01.3137383Z === 桥接方法（插件贡献） ===
+2026-12-17T06:31:01.3138235Z   editor.setTool         只读   ← @feng3d/editor-plugin-mrs-tool
+2026-12-17T06:31:01.3138858Z 
+2026-12-17T06:31:01.3139231Z === 插件开关状态 ===
+2026-12-17T06:31:01.3140047Z   [内置] 启用  @feng3d/editor-plugin-hierarchy           （清单默认启用）
+2026-12-17T06:31:01.3141098Z   [内置] 启用  @feng3d/editor-plugin-scene               （清单默认启用）
+2026-12-17T06:31:01.3142145Z   [内置] 启用  @feng3d/editor-plugin-project             （清单默认启用）
+2026-12-17T06:31:01.3143147Z   [内置] 启用  @feng3d/editor-plugin-console             （清单默认启用）
+2026-12-17T06:31:01.3144352Z   [内置] 启用  @feng3d/editor-plugin-inspector           （清单默认启用）
+2026-12-17T06:31:01.3145357Z   [内置] 启用  @feng3d/editor-plugin-animation           （清单默认启用）
+2026-12-17T06:31:01.3146327Z   [内置] 启用  @feng3d/editor-plugin-terrain             （清单默认启用）
+2026-12-17T06:31:01.3147303Z   [内置] 启用  @feng3d/editor-plugin-virtual-mesh        （清单默认启用）
+2026-12-17T06:31:01.3148381Z   [内置] 启用  @feng3d/editor-plugin-host                （清单默认启用）
+2026-12-17T06:31:01.3149429Z   [内置] 启用  @feng3d/editor-plugin-examples            （清单默认启用）
+2026-12-17T06:31:01.3150395Z   [内置] 启用  @feng3d/editor-plugin-particle            （清单默认启用）
+2026-12-17T06:31:01.3151394Z   [内置] 启用  @feng3d/editor-plugin-objectview          （必需，不可关）
+2026-12-17T06:31:01.3152623Z   [内置] 启用  @feng3d/editor-plugin-mrs-tool            （清单默认启用）
+2026-12-17T06:31:01.3153838Z   [内置] 启用  @feng3d/editor-plugin-editor-objects      （清单默认启用）
+2026-12-17T06:31:01.3154870Z   [内置] 启用  @feng3d/editor-plugin-object-icons        （清单默认启用）
+2026-12-17T06:31:01.3155860Z   [内置] 启用  @feng3d/editor-plugin-navigation          （清单默认启用）
+2026-12-17T06:31:01.3156467Z 
+2026-12-17T06:31:01.3156972Z === 用户覆盖层（editor.patch.json） ===
+2026-12-17T06:31:01.3157701Z   没有：未找到 patch 文件（这是正常状态）
+2026-12-17T06:31:01.3158677Z   （找的位置：editor.patch.json；模板见 packages/editor/editor.patch.example.json）
+2026-12-17T06:31:01.3159372Z 
+2026-12-17T06:31:01.3159829Z ========================================================
+2026-12-17T06:31:01.3161033Z ✅ 贡献表自洽：16/16 个插件启用，10 个面板 / 1 个浮层 / 24 个 Logic / 16 个属性控件 / 1 个桥接方法都有来源并标明层（覆盖策略 layered）
+2026-12-17T06:31:01.3643088Z ##[group]Run node scripts/editor-slots.mjs --open
+2026-12-17T06:31:01.3643533Z node scripts/editor-slots.mjs --open
+2026-12-17T06:31:01.3680615Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:01.3680892Z env:
+2026-12-17T06:31:01.3681101Z   NODE_VERSION: 22
+2026-12-17T06:31:01.3681335Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:01.3681584Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:01.3681875Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:31:01.3682370Z ##[endgroup]
+2026-12-17T06:31:03.2207574Z 已打开页面 http://127.0.0.1:3000/?bridgeClient=slots（pageerror=0）
+2026-12-17T06:31:03.2208938Z 插槽驱动的界面自检（http://127.0.0.1:3000，target=slots）
+2026-12-17T06:31:03.3026096Z   PASS  界面有「层级」标签（@feng3d/editor-plugin-hierarchy） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3027352Z   PASS  界面有「场景」标签（@feng3d/editor-plugin-scene） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3028376Z   PASS  界面有「项目」标签（@feng3d/editor-plugin-project） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3029235Z   PASS  界面有「控制台」标签（@feng3d/editor-plugin-console） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3030067Z   PASS  界面有「检查器」标签（@feng3d/editor-plugin-inspector） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3030907Z   PASS  界面有「动画」标签（@feng3d/editor-plugin-animation） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3031793Z   PASS  界面有「地形」标签（@feng3d/editor-plugin-terrain） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3033010Z   PASS  界面有「虚拟几何」标签（@feng3d/editor-plugin-virtual-mesh） — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3078674Z   PASS  界面标签数与贡献表面板数一致（清单 ↔ 插槽 ↔ 界面） — 界面 10 / 清单 10
+2026-12-17T06:31:03.3324900Z   PASS  关掉「层级」插件后，界面标签里没有「层级」 — 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3379752Z   PASS  关掉后贡献表里也没有该面板
+2026-12-17T06:31:03.3685841Z   PASS  恢复后「层级」标签回来 — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.3945778Z   PASS  关掉粒子插件后贡献表里没有该浮层
+2026-12-17T06:31:03.4002236Z   PASS  关掉粒子插件不改变面板标签集合 — 层级 / 场景 / 项目 / 控制台 / panels.host / 示例 / 检查器 / 动画 / 地形 / 虚拟几何
+2026-12-17T06:31:03.4002737Z   PASS  全程页面无 pageerror
+2026-12-17T06:31:03.4560774Z 
+2026-12-17T06:31:03.4561757Z ✅ 插槽界面自检：15/15 通过
+2026-12-17T06:31:03.4724335Z ##[group]Run node scripts/editor-plugin-host-load.mjs
+2026-12-17T06:31:03.4724852Z node scripts/editor-plugin-host-load.mjs
+2026-12-17T06:31:03.4757324Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:03.4757595Z env:
+2026-12-17T06:31:03.4757804Z   NODE_VERSION: 22
+2026-12-17T06:31:03.4758036Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:03.4758294Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:03.4758595Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:31:03.4758895Z ##[endgroup]
+2026-12-17T06:31:03.9211523Z [宿主装载] #276 任务 4：宿主产出入口图 → 页面自行装载
+2026-12-17T06:31:03.9814151Z   PASS  插件包 client 半被打成可加载的 ESM
+2026-12-17T06:31:04.1863919Z [宿主装载] 宿主 http://127.0.0.1:40549/
+2026-12-17T06:31:04.2093112Z   PASS  宿主把入口图注入了页面
+2026-12-17T06:31:05.2531740Z   PASS  编辑器界面起来了 — 标签：Hierarchy / Scene / panels.rotate / Project / Console / panels.host / Examples / Inspector / Animation / Terrain / Virtual Mesh
+2026-12-17T06:31:05.2906526Z   PASS  **宿主装载的插件贡献的面板出现在界面上**（无需重新构建编辑器） — 11 个标签：Hierarchy / Scene / panels.rotate / Project / Console / panels.host / Examples / Inspector / Animation / Terrain / Virtual Mesh
+2026-12-17T06:31:05.2917203Z   PASS  内置面板一个不少（插件是加上去的，不是替换） — 11 个标签
+2026-12-17T06:31:05.2922339Z   PASS  零 pageerror
+2026-12-17T06:31:05.4333273Z 
+2026-12-17T06:31:05.4334451Z 共 6 项：通过 6，失败 0
+2026-12-17T06:31:05.4335514Z ✅ 宿主装载通过：宿主产出入口图 → 页面自行装载 → 界面出现插件包的面板
+2026-12-17T06:31:05.4640699Z ##[group]Run node scripts/editor-mcp-plugin-tools.mjs
+2026-12-17T06:31:05.4641167Z node scripts/editor-mcp-plugin-tools.mjs
+2026-12-17T06:31:05.4675350Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:05.4675622Z env:
+2026-12-17T06:31:05.4675829Z   NODE_VERSION: 22
+2026-12-17T06:31:05.4676064Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:05.4676321Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:05.4676562Z   EDITOR_BRIDGE_URL: 
+2026-12-17T06:31:05.4676787Z ##[endgroup]
+2026-12-17T06:31:05.5215823Z [插件 AI 工具端到端] #281：装一个插件，AI 的工具表里真的多一个
+2026-12-17T06:31:05.7740280Z [插件 AI 工具端到端] 自带宿主 http://127.0.0.1:35703
+2026-12-17T06:31:07.5671984Z 已打开页面 http://127.0.0.1:35703/?bridgeClient=mcp-plugin-tools（pageerror=0）
+2026-12-17T06:31:07.6625056Z   PASS  静态基线照常在（合并不会挤掉核心工具） — 核心工具 51 个
+2026-12-17T06:31:07.6716469Z   PASS  ★ 宿主装载的插件让 AI 的工具表里**多出** `rotate_info`（端到端） — 返回三端样板插件声明的 __type__ 与 apiVersion——用来验证「插件
+2026-12-17T06:31:07.6717253Z   PASS  它的描述与 schema 来自**插件清单**（不是 MCP 里硬编码的）
+2026-12-17T06:31:07.6805950Z   PASS  ★ 这个**动态**工具真的能调用（走 `pluginMethods` 兜底，不是静态 map） — {"type":"Rotate","apiVersion":"^1.0.0"}
+2026-12-17T06:31:07.7201412Z   PASS  ★ **禁用后立刻消失**（每次现算、不缓存）——它跟着启用状态走，也证明它不是硬编码 — 工具 50 个
+2026-12-17T06:31:07.7578137Z 
+2026-12-17T06:31:07.7579184Z 共 5 项：通过 5，失败 0
+2026-12-17T06:31:07.7580272Z ✅ 插件 AI 工具端到端通过：装上就多、调得通、禁用就消失
+2026-12-17T06:31:07.7893225Z ##[group]Run node scripts/editor-run-preview.mjs --url http://localhost:3000
+2026-12-17T06:31:07.7894978Z node scripts/editor-run-preview.mjs --url http://localhost:3000
+2026-12-17T06:31:07.7942066Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:07.7942522Z env:
+2026-12-17T06:31:07.7942888Z   NODE_VERSION: 22
+2026-12-17T06:31:07.7943205Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:07.7943471Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:07.7944036Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:31:07.7944347Z ##[endgroup]
+2026-12-17T06:31:08.2020228Z [运行形态] http://localhost:3000/run.html?scene=tmp%2Frun-scene.json
+2026-12-17T06:31:08.4358370Z   PASS  run.html 能打开 — HTTP 200
+2026-12-17T06:31:08.4675590Z   PASS  运行形态报了状态（__RUN_PREVIEW__） — {"started":false,"objects":4,"error":"requestAdapter returned null - this sample can't run on this system","frames":0}
+2026-12-17T06:31:08.4676957Z   PASS  **场景数据链路通**（纯数据场景读出来并装进视图） — 4 个对象
+2026-12-17T06:31:08.4678242Z   PASS  无 GPU 环境：如实报出 WebGPU 初始化失败（不是静默成功） — requestAdapter returned null - this sample can't run on this system
+2026-12-17T06:31:08.4679273Z   PASS  不再请求废掉的 `project.js`（旧 eval 链路已废弃）
+2026-12-17T06:31:08.4680068Z   PASS  runtime 里不再有按 `fstype` 换文件系统的分支（决策 ②：只走 HTTP(S)）
+2026-12-17T06:31:08.4680689Z   SKIP  画面判据（本机没有可用 WebGPU adapter）
+2026-12-17T06:31:08.5049110Z   PASS  零 pageerror
+2026-12-17T06:31:08.5348553Z 
+2026-12-17T06:31:08.5348970Z 共 7 项：通过 7，失败 0
+2026-12-17T06:31:08.5349366Z ✅ 运行形态通过：纯数据场景装进视图，渲染循环就绪
+2026-12-17T06:31:08.5552945Z ##[group]Run node scripts/editor-bridge-ws-page.mjs --url http://localhost:3000
+2026-12-17T06:31:08.5554232Z node scripts/editor-bridge-ws-page.mjs --url http://localhost:3000
+2026-12-17T06:31:08.5587699Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:08.5587970Z env:
+2026-12-17T06:31:08.5588175Z   NODE_VERSION: 22
+2026-12-17T06:31:08.5588405Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:08.5588664Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:08.5588944Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:31:08.5589241Z ##[endgroup]
+2026-12-17T06:31:08.9862158Z [页面 WS] http://localhost:3000
+2026-12-17T06:31:13.3646010Z   PASS  **页面用 WebSocket 连上了**（/ping 里能看到 `transport: websocket`） — [{"clientId":"default","idleMs":0,"polls":0,"transport":"websocket"}]
+2026-12-17T06:31:13.3765732Z   PASS  **HTTP 发起的调用，由 WS 页面执行并把结果回了回来**（推送驱动页面干活） — plugins=16
+2026-12-17T06:31:13.3767007Z   PASS  页面零 pageerror
+2026-12-17T06:31:17.6204043Z   PASS  退路可用：即使不走 WS，HTTP 调用也能被页面执行（轮询路径没坏） — ok
+2026-12-17T06:31:17.6204833Z   PASS  第二个页面也零 pageerror
+2026-12-17T06:31:17.6554967Z 
+2026-12-17T06:31:17.6556002Z 共 5 项：通过 5，失败 0
+2026-12-17T06:31:17.6556832Z ✅ 页面 WS 通道通过：页面走 WebSocket 并被推送驱动，HTTP 退路照旧可用
+2026-12-17T06:31:17.6768214Z ##[group]Run node scripts/editor-page-host-call.mjs
+2026-12-17T06:31:17.6768665Z node scripts/editor-page-host-call.mjs
+2026-12-17T06:31:17.6800724Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:17.6800993Z env:
+2026-12-17T06:31:17.6801200Z   NODE_VERSION: 22
+2026-12-17T06:31:17.6801435Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:17.6801687Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:17.6801980Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:31:17.6802276Z ##[endgroup]
+2026-12-17T06:31:18.1018716Z [页面调宿主] #272：页面**直接**调宿主方法（宿主面板的地基）
+2026-12-17T06:31:21.6707040Z   PASS  **页面里能调到宿主方法**（宿主面板的地基） — {"open":true,"root":"<repo><local-path>"}
+2026-12-17T06:31:21.6771991Z   PASS  页面拿到了项目文件列表（**项目内相对路径**，不是宿主绝对路径） — [{"name":".gitkeep","path":"scenes/.gitkeep","directory":false},{"name":"default.scene.json","path":"scenes/default.scene.json","directory":false},{"name":"default.scene.legacy.json","path":"scenes/default.scene.legacy.json","directory":false}]
+2026-12-17T06:31:21.6826460Z   PASS  宿主方法抛的错在页面里也**如实**（越界路径 → 拿到原因，不是静默成功） — 路径越出项目目录：../outside.txt
+2026-12-17T06:31:21.7058708Z   PASS  **界面上多了「宿主」面板**（这一轮做的东西真的到了用户面前） — Hierarchy / Scene / panels.rotate / Project / Console / panels.host / Examples / Inspector / Animation / Terrain / Virtual Mesh
+2026-12-17T06:31:23.2984669Z   PASS  面板显示的是**宿主打开的那个项目**（界面真的读到了宿主，不是自说自话） — 刷新 构建（npm run build） 发布（构建 + 插件打包） 项目根：<repo><local-path> .vscode📁 Assets📁 plugins📁 public
+2026-12-17T06:31:24.8411259Z   PASS  **点目录能进去**（下钻到 scenes 后看到的是它里面的文件） — 新建项目根/scenes📄 .gitkeep📄 default.scene.json📄 default.scene.legacy.json
+2026-12-17T06:31:24.8413329Z   PASS  （自证）测试进程确实把 added.json 写进磁盘了 — <repo><local-path>
+2026-12-17T06:31:28.3470556Z   PASS  **项目文件变化时面板自动刷新**（页面侧真实消费方） — 新建项目根/scenes📄 .gitkeep📄 added.json📄 default.scene.json📄 default.scene.legacy.json
+2026-12-17T06:31:29.8914628Z   PASS  **面包屑能走回项目根**（有进有出） — 新建项目根📁 .vscode📁 Assets📁 plugins📁 public📁 scenes📁 scripts📄 .gitignore📄 app.js📄 Assets.meta📄 build.js📄 feng3d.project.json📄 index.
+2026-12-17T06:31:37.9464150Z   PASS  **点面板上的构建按钮，宿主真的跑了项目构建**（输出里有项目自己的日志） — 构建 / 发布输出> page-host-call-demo@1.0.0 build> node build.jspanel-built-ok
+2026-12-17T06:31:37.9498712Z   PASS  构建结果**如实**体现在面板上（成功就说成功，不吞不夸） — 构建成功
+2026-12-17T06:31:40.5085148Z   PASS  **界面能往项目里写文件**（新建后列表里有了它） — 新建项目根📁 .vscode📁 Assets📁 plugins📁 public📁 scenes📁 scripts📄 .gitignore📄 app.js📄 Assets.meta📄 build.js📄 feng3d.project.json📄 index.html📄 package-lock.
+2026-12-17T06:31:40.5087355Z   PASS  文件**真的落到磁盘上**了（不是只在界面上假装） — <repo><local-path>
+2026-12-17T06:31:40.5088773Z   PASS  **页面把项目切到了宿主目录**（#274 接进 EditorRS 生效） — [editor] 项目来自宿主（磁盘目录）
+2026-12-17T06:31:40.5089571Z   PASS  页面零 pageerror
+2026-12-17T06:31:40.5994908Z 
+2026-12-17T06:31:40.5995825Z 共 15 项：通过 15，失败 0
+2026-12-17T06:31:40.5996801Z ✅ 页面调宿主通过：页面能直接调宿主方法，结果与错误都如实
+2026-12-17T06:31:40.6289119Z ##[group]Run node scripts/editor-selection-sync-check.mjs --open
+2026-12-17T06:31:40.6290022Z node scripts/editor-selection-sync-check.mjs --open
+2026-12-17T06:31:40.6322516Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:40.6322789Z env:
+2026-12-17T06:31:40.6322989Z   NODE_VERSION: 22
+2026-12-17T06:31:40.6323225Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:40.6323490Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:40.6324014Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:31:40.6324321Z ##[endgroup]
+2026-12-17T06:31:42.4397784Z 已打开页面 http://127.0.0.1:3000/?bridgeClient=selection-sync（pageerror=0）
+2026-12-17T06:31:42.4399410Z [编辑器选中同步] http://127.0.0.1:3000（target=selection-sync）
+2026-12-17T06:31:42.6184127Z   PASS  点击层级树后检查器渲染出字段 — 33 个输入框
+2026-12-17T06:31:42.6227918Z   PASS  层级树高亮的是被点的对象 — 高亮「DirectionalLight」
+2026-12-17T06:31:42.6619075Z   PASS  关掉检查器面板后输入框消失（面板真的卸载了）
+2026-12-17T06:31:42.7341837Z   PASS  重挂载后检查器**自己**恢复了当前选中 — 33 个输入框（没有重新选择）
+2026-12-17T06:31:42.7802979Z   PASS  重挂载后层级树仍然高亮同一个对象 — 高亮「DirectionalLight」
+2026-12-17T06:31:42.8224431Z   PASS  桥接改选中后层级树高亮跟着变 — 高亮「Plane」
+2026-12-17T06:31:42.8257208Z   PASS  桥接改选中后检查器仍有字段
+2026-12-17T06:31:42.8258448Z   PASS  全程没有页面级报错
+2026-12-17T06:31:42.8619976Z 
+2026-12-17T06:31:42.8620842Z 共 8 项：通过 8，失败 0
+2026-12-17T06:31:42.8811328Z ##[group]Run node scripts/editor-scene-view-cycle.mjs --open
+2026-12-17T06:31:42.8811865Z node scripts/editor-scene-view-cycle.mjs --open
+2026-12-17T06:31:42.8845364Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:31:42.8845639Z env:
+2026-12-17T06:31:42.8845856Z   NODE_VERSION: 22
+2026-12-17T06:31:42.8846121Z   NPM_CONFIG_FUND: false
+2026-12-17T06:31:42.8846372Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:31:42.8846663Z   EDITOR_BRIDGE_URL: http://127.0.0.1:3000
+2026-12-17T06:31:42.8846962Z ##[endgroup]
+2026-12-17T06:31:44.6832875Z 已打开页面 http://127.0.0.1:3000/?bridgeClient=scene-view-cycle（pageerror=0）
+2026-12-17T06:31:44.6835437Z [场景视图卸载/重建] http://127.0.0.1:3000（target=scene-view-cycle）
+2026-12-17T06:31:45.7446726Z   第 1 轮：卸载 → 重建完成
+2026-12-17T06:31:45.7490949Z   PASS  第 1 轮重建后场景视图已回来（EditorView 存在） — view.probe 暂不可用（非"视图缺失"，跳过）：view.probe: 编辑器 WebGPU 尚未初始化完成，请稍后重试
+2026-12-17T06:31:46.7863166Z   第 2 轮：卸载 → 重建完成
+2026-12-17T06:31:46.7902352Z   PASS  第 2 轮重建后场景视图已回来（EditorView 存在） — view.probe 暂不可用（非"视图缺失"，跳过）：view.probe: 编辑器 WebGPU 尚未初始化完成，请稍后重试
+2026-12-17T06:31:47.8238958Z   第 3 轮：卸载 → 重建完成
+2026-12-17T06:31:47.8281856Z   PASS  第 3 轮重建后场景视图已回来（EditorView 存在） — view.probe 暂不可用（非"视图缺失"，跳过）：view.probe: 编辑器 WebGPU 尚未初始化完成，请稍后重试
+2026-12-17T06:31:47.8537914Z   PASS  三轮之后场景画布恰好一个（视图没被重复创建、也没消失） — canvas=1
+2026-12-17T06:31:49.3549543Z   PASS  反复卸载/重建场景视图不出现响应式风暴（爆栈 / undefined.elements） — 0 条
+2026-12-17T06:31:49.3550408Z   PASS  没有页面级报错
+2026-12-17T06:31:49.3591823Z   PASS  折腾完场景没被弄坏（规模与之前一致） — objects=5 renderers=2 triangles=354 → objects=5 renderers=2 triangles=354
+2026-12-17T06:31:49.3945473Z 
+2026-12-17T06:31:49.3946348Z 共 7 项：通过 7，失败 0
+2026-12-17T06:31:49.4205405Z Post job cleanup.
+2026-12-17T06:31:49.5457772Z (node:5320) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T06:31:49.5458672Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T06:31:49.5462004Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0, not saving cache.
+2026-12-17T06:31:49.5635784Z Post job cleanup.
+2026-12-17T06:31:49.6539993Z [command]/usr/bin/git version
+2026-12-17T06:31:49.6597109Z git version 2.56.1
+2026-12-17T06:31:49.6632546Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T06:31:49.6634283Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T06:31:49.6638213Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T06:31:49.6682153Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T06:31:49.6721995Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T06:31:49.7076602Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T06:31:49.7104872Z http.https://github.com/.extraheader
+2026-12-17T06:31:49.7129533Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-17T06:31:49.7189782Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T06:31:49.7632131Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T06:31:49.7715006Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T06:31:49.8187710Z Cleaning up orphan processes
+2026-12-17T06:31:49.8589444Z Terminate orphan process: pid (4470) (node)
+2026-12-17T06:31:49.8662306Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

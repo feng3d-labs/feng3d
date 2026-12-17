@@ -1,0 +1,37 @@
+[
+  {
+    "file": ".verify/virtualMesh.spec.ts/VirtualMeshDemo.png",
+    "bytes": 251250,
+    "sha256": "92e7aae37a30628c40b5aa64e8196f7e91412e4b6697071b837ddc34edf54f7c"
+  },
+  {
+    "file": ".verify/virtualMesh.spec.ts/VirtualMeshDemoOcclusion.png",
+    "bytes": 460379,
+    "sha256": "33dc3647faa5421b533b2d14f2155cfde354a85eac536ab02b3b215a729881a5"
+  },
+  {
+    "file": ".verify/virtualMesh.spec.ts/VirtualMeshDemoVisBuffer.png",
+    "bytes": 347419,
+    "sha256": "ea81fa81474edcb5e7dc3df2d23d0ad1f40255cc8c17815fbaba37f7a3e22509"
+  },
+  {
+    "file": ".verify/virtualMesh.spec.ts/VirtualMeshMetricsDemo.png",
+    "bytes": 251250,
+    "sha256": "92e7aae37a30628c40b5aa64e8196f7e91412e4b6697071b837ddc34edf54f7c"
+  },
+  {
+    "file": ".verify/virtualMesh.spec.ts/VirtualMeshStreamingDemo.png",
+    "bytes": 510854,
+    "sha256": "16995f6bd7471d74b52b70eb98bed8b7ab1b38ebbe252f58c6fd94a6ce4658ae"
+  },
+  {
+    "file": ".verify/virtualMesh.spec.ts/VirtualMeshWorldDemo.png",
+    "bytes": 212292,
+    "sha256": "9397996e16db006c81cac0339d432ab2a58958c136f22f4b21c198e3ee2b6ec5"
+  },
+  {
+    "file": ".verify/virtualMesh.spec.ts/VirtualMeshWorldDemoFallback.png",
+    "bytes": 384450,
+    "sha256": "d9bfcbdda43271e0e3281c62c4235b7387137f21aa4dcfd3e1607116961bc05d"
+  }
+]

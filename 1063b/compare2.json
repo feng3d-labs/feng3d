@@ -1,0 +1,284 @@
+{
+  "baseline": "<local-path>",
+  "measured": "<local-path>",
+  "ok": true,
+  "errors": [],
+  "hard": [
+    {
+      "name": "measured.checks-all-pass",
+      "pass": true,
+      "detail": "checks=29 failed=0 min=29"
+    },
+    {
+      "name": "measured.summary",
+      "pass": true,
+      "detail": "result=PASS"
+    },
+    {
+      "name": "asset.sha256",
+      "pass": true,
+      "detail": "sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 expected=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646"
+    },
+    {
+      "name": "asset.bytes",
+      "pass": true,
+      "detail": "bytes=2470327 expected=2470327"
+    },
+    {
+      "name": "metrics.sourceTriangles",
+      "pass": true,
+      "detail": "sourceTriangles=196608"
+    },
+    {
+      "name": "metrics.totalClusters",
+      "pass": true,
+      "detail": "totalClusters=3520"
+    },
+    {
+      "name": "metrics.totalPages",
+      "pass": true,
+      "detail": "totalPages=200"
+    },
+    {
+      "name": "metrics.verify",
+      "pass": true,
+      "detail": "pass=true conflicts=0"
+    },
+    {
+      "name": "streaming.pages",
+      "pass": true,
+      "detail": "pages=200"
+    },
+    {
+      "name": "streaming.fullResponses",
+      "pass": true,
+      "detail": "fullResponses=0"
+    },
+    {
+      "name": "streaming.workerMode",
+      "pass": true,
+      "detail": "workerMode=worker"
+    },
+    {
+      "name": "streaming.converged",
+      "pass": true,
+      "detail": "converged=true"
+    },
+    {
+      "name": "screenshots.VirtualMeshDemo.litPixels",
+      "pass": true,
+      "detail": "lit=161703 min=20000"
+    },
+    {
+      "name": "screenshots.VirtualMeshMetricsDemo.litPixels",
+      "pass": true,
+      "detail": "lit=161703 min=20000"
+    },
+    {
+      "name": "screenshots.VirtualMeshStreamingDemo.litPixels",
+      "pass": true,
+      "detail": "lit=161703 min=20000"
+    }
+  ],
+  "perf": [
+    {
+      "metric": "VirtualMeshDemo.loadMs",
+      "baseline": 2300,
+      "value": 2300,
+      "limit": 5750,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.loadMs",
+      "baseline": 1064,
+      "value": 1064,
+      "limit": 2660,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.pipelineTotalMs",
+      "baseline": 205.6,
+      "value": 205.6,
+      "limit": 805.6,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.coldFetchMs",
+      "baseline": 12.4,
+      "value": 12.4,
+      "limit": 312.4,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.initToFirstFrameMs",
+      "baseline": 365.4,
+      "value": 365.4,
+      "limit": 1365.4,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.rafP50Ms",
+      "baseline": 17.9,
+      "value": 17.9,
+      "limit": 35.8,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.rafP95Ms",
+      "baseline": 18.4,
+      "value": 18.4,
+      "limit": 36.8,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.cpuFrameP50Ms",
+      "baseline": 1.1,
+      "value": 1.1,
+      "limit": 4.1,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.submitP50Ms",
+      "baseline": 0.8,
+      "value": 0.8,
+      "limit": 3.2,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.gpuP50Ms",
+      "baseline": 0.036,
+      "value": 0.036,
+      "limit": 3.036,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.gpuP95Ms",
+      "baseline": 0.037,
+      "value": 0.037,
+      "limit": 3.037,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.warmFetchMs",
+      "baseline": 2.8,
+      "value": 2.8,
+      "limit": 202.8,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.warmLoadMs",
+      "baseline": 1036,
+      "value": 1036,
+      "limit": 2590,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.loadMs",
+      "baseline": 1331,
+      "value": 1331,
+      "limit": 3327.5,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.loadElapsedMs",
+      "baseline": 259.7,
+      "value": 259.7,
+      "limit": 1038.8,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.firstConvergedMs",
+      "baseline": 836.1,
+      "value": 836.1,
+      "limit": 2508.3,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.bootstrapMs",
+      "baseline": 193.2,
+      "value": 193.2,
+      "limit": 966,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.rangeRequestsTotal",
+      "baseline": 28,
+      "value": 28,
+      "limit": 42,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.rangeBytesFetched",
+      "baseline": 696569,
+      "value": 696569,
+      "limit": 1044853.5,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.workerDecodeMs",
+      "baseline": 315,
+      "value": 315,
+      "limit": 945,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.sliceDecodeMs",
+      "baseline": 315,
+      "value": 315,
+      "limit": 945,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.workerJobs",
+      "baseline": 27,
+      "value": 27,
+      "limit": 54,
+      "ratio": 1,
+      "status": "PASS",
+      "reason": null
+    }
+  ],
+  "skippedReason": null
+}

@@ -1,0 +1,247 @@
+{
+  "baseline": "<local-path>",
+  "measured": "<local-path>",
+  "ok": true,
+  "errors": [],
+  "hard": [
+    {
+      "name": "measured.checks-all-pass",
+      "pass": true,
+      "detail": "checks=29 failed=0 min=29"
+    },
+    {
+      "name": "measured.summary",
+      "pass": true,
+      "detail": "result=PASS"
+    },
+    {
+      "name": "asset.sha256",
+      "pass": true,
+      "detail": "sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 expected=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646"
+    },
+    {
+      "name": "asset.bytes",
+      "pass": true,
+      "detail": "bytes=2470327 expected=2470327"
+    },
+    {
+      "name": "metrics.sourceTriangles",
+      "pass": true,
+      "detail": "sourceTriangles=196608"
+    },
+    {
+      "name": "metrics.totalClusters",
+      "pass": true,
+      "detail": "totalClusters=3520"
+    },
+    {
+      "name": "metrics.totalPages",
+      "pass": true,
+      "detail": "totalPages=200"
+    },
+    {
+      "name": "metrics.verify",
+      "pass": true,
+      "detail": "pass=true conflicts=0"
+    },
+    {
+      "name": "streaming.pages",
+      "pass": true,
+      "detail": "pages=200"
+    },
+    {
+      "name": "streaming.fullResponses",
+      "pass": true,
+      "detail": "fullResponses=0"
+    },
+    {
+      "name": "streaming.workerMode",
+      "pass": true,
+      "detail": "workerMode=worker"
+    },
+    {
+      "name": "streaming.converged",
+      "pass": true,
+      "detail": "converged=true"
+    }
+  ],
+  "perf": [
+    {
+      "metric": "VirtualMeshDemo.loadMs",
+      "baseline": 2300,
+      "value": 4617,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.loadMs",
+      "baseline": 1064,
+      "value": 1897,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.pipelineTotalMs",
+      "baseline": 205.6,
+      "value": 329.5,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.coldFetchMs",
+      "baseline": 12.4,
+      "value": 20.9,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.initToFirstFrameMs",
+      "baseline": 365.4,
+      "value": 572.3,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.rafP50Ms",
+      "baseline": 17.9,
+      "value": 17.8,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.rafP95Ms",
+      "baseline": 18.4,
+      "value": 18.3,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.cpuFrameP50Ms",
+      "baseline": 1.1,
+      "value": 2,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.submitP50Ms",
+      "baseline": 0.8,
+      "value": 1.5,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.gpuP50Ms",
+      "baseline": 0.036,
+      "value": 0.135,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.gpuP95Ms",
+      "baseline": 0.037,
+      "value": 0.264,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.warmFetchMs",
+      "baseline": 2.8,
+      "value": 3.9,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshMetricsDemo.warmLoadMs",
+      "baseline": 1036,
+      "value": 1395,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.loadMs",
+      "baseline": 1331,
+      "value": 1681,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.loadElapsedMs",
+      "baseline": 259.7,
+      "value": 302.1,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.firstConvergedMs",
+      "baseline": 836.1,
+      "value": 916.1,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.bootstrapMs",
+      "baseline": 193.2,
+      "value": 214.1,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.rangeRequestsTotal",
+      "baseline": 28,
+      "value": 28,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.rangeBytesFetched",
+      "baseline": 696569,
+      "value": 696569,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.workerDecodeMs",
+      "baseline": 315,
+      "value": 293.6,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.sliceDecodeMs",
+      "baseline": 315,
+      "value": 293.6,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    },
+    {
+      "metric": "VirtualMeshStreamingDemo.workerJobs",
+      "baseline": 27,
+      "value": 27,
+      "limit": null,
+      "status": "SKIP",
+      "reason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+    }
+  ],
+  "skippedReason": "cross-env(browser msedge≠chrome; browser.version 159.0.4402.55≠159.0.8154.60)"
+}

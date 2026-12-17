@@ -1,0 +1,112 @@
+[
+  {
+    "file": "baselines/VirtualMeshDemo.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 251250,
+    "lit": 161703,
+    "litPct": 13.37,
+    "bright": 106831,
+    "avg": 55.15
+  },
+  {
+    "file": "baselines/VirtualMeshDemoOcclusion.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 460379,
+    "lit": 475633,
+    "litPct": 39.32,
+    "bright": 475633,
+    "avg": 140.76
+  },
+  {
+    "file": "baselines/VirtualMeshDemoVisBuffer.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 347419,
+    "lit": 475633,
+    "litPct": 39.32,
+    "bright": 475633,
+    "avg": 199.68
+  },
+  {
+    "file": "baselines/VirtualMeshMetricsDemo.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 251250,
+    "lit": 161703,
+    "litPct": 13.37,
+    "bright": 106831,
+    "avg": 55.15
+  },
+  {
+    "file": "baselines/VirtualMeshStreamingDemo.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 510854,
+    "lit": 1209600,
+    "litPct": 100,
+    "bright": 784459,
+    "avg": 222.95
+  },
+  {
+    "file": "baselines/VirtualMeshWorldDemo.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 212292,
+    "lit": 70633,
+    "litPct": 5.84,
+    "bright": 5692,
+    "avg": 33.19
+  },
+  {
+    "file": "baselines/VirtualMeshWorldDemoFallback.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 384450,
+    "lit": 302990,
+    "litPct": 25.05,
+    "bright": 185720,
+    "avg": 74.87
+  },
+  {
+    "file": "hud/hud-VirtualMeshDemoVisBuffer.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 469623,
+    "lit": 579601,
+    "litPct": 47.92,
+    "bright": 468518,
+    "avg": 204.38
+  },
+  {
+    "file": "hud/hud-VirtualMeshStreamingDemoFallback.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 13737,
+    "lit": 11587,
+    "litPct": 0.96,
+    "bright": 9027,
+    "avg": 34.75
+  },
+  {
+    "file": "hud/hud-VirtualMeshWorldDemo.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 318405,
+    "lit": 163105,
+    "litPct": 13.48,
+    "bright": 92156,
+    "avg": 62.65
+  },
+  {
+    "file": "hud/hud-VirtualMeshWorldDemoFallback.png",
+    "width": 1440,
+    "height": 840,
+    "bytes": 404046,
+    "lit": 331262,
+    "litPct": 27.39,
+    "bright": 193502,
+    "avg": 82.99
+  }
+]

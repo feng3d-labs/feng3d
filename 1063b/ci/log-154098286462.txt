@@ -1,0 +1,291 @@
+﻿2026-12-17T06:28:11.2224543Z Current runner version: '2.338.2'
+2026-12-17T06:28:11.2244217Z ##[group]Runner Image Provisioner
+2026-12-17T06:28:11.2244832Z Hosted Compute Agent
+2026-12-17T06:28:11.2245399Z Version: 20261207.648
+2026-12-17T06:28:11.2245836Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-17T06:28:11.2246319Z Build Date: 2026-12-07T12:11:09Z
+2026-12-17T06:28:11.2246843Z Worker ID: {34d0d46b-cce5-4bdf-ba82-617f82552c26}
+2026-12-17T06:28:11.2247328Z Region: centralus
+2026-12-17T06:28:11.2247773Z Cloud: Azure
+2026-12-17T06:28:11.2248166Z ##[endgroup]
+2026-12-17T06:28:11.2249042Z ##[group]Operating System
+2026-12-17T06:28:11.2249504Z Ubuntu
+2026-12-17T06:28:11.2249870Z 26.04.1
+2026-12-17T06:28:11.2250333Z LTS
+2026-12-17T06:28:11.2250712Z ##[endgroup]
+2026-12-17T06:28:11.2251097Z ##[group]Runner Image
+2026-12-17T06:28:11.2251559Z Image: ubuntu-26.04
+2026-12-17T06:28:11.2251956Z Version: 20261214.36.1
+2026-12-17T06:28:11.2252871Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-17T06:28:11.2254005Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-17T06:28:11.2254704Z ##[endgroup]
+2026-12-17T06:28:11.2255518Z ##[group]GITHUB_TOKEN Permissions
+2026-12-17T06:28:11.2256908Z Contents: read
+2026-12-17T06:28:11.2257310Z Metadata: read
+2026-12-17T06:28:11.2257683Z ##[endgroup]
+2026-12-17T06:28:11.2259185Z Secret source: Actions
+2026-12-17T06:28:11.2259852Z Cache mode: write
+2026-12-17T06:28:11.2260392Z Prepare workflow directory
+2026-12-17T06:28:11.2552184Z Prepare all required actions
+2026-12-17T06:28:11.2602635Z Getting action download info
+2026-12-17T06:28:11.6582799Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-17T06:28:11.7544716Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-17T06:28:11.8518847Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+2026-12-17T06:28:11.9586244Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-17T06:28:12.0992183Z Complete job name: 虚拟几何离线资产链路
+2026-12-17T06:28:12.1634637Z ##[group]Run actions/checkout@v4
+2026-12-17T06:28:12.1635151Z with:
+2026-12-17T06:28:12.1635464Z   repository: feng3d-labs/feng3d
+2026-12-17T06:28:12.1638150Z   token: ***
+2026-12-17T06:28:12.1638444Z   ssh-strict: true
+2026-12-17T06:28:12.1638746Z   ssh-user: git
+2026-12-17T06:28:12.1639064Z   persist-credentials: true
+2026-12-17T06:28:12.1639412Z   clean: true
+2026-12-17T06:28:12.1639723Z   sparse-checkout-cone-mode: true
+2026-12-17T06:28:12.1640090Z   fetch-depth: 1
+2026-12-17T06:28:12.1640407Z   fetch-tags: false
+2026-12-17T06:28:12.1640716Z   show-progress: true
+2026-12-17T06:28:12.1641024Z   lfs: false
+2026-12-17T06:28:12.1641315Z   submodules: false
+2026-12-17T06:28:12.1641631Z   set-safe-directory: true
+2026-12-17T06:28:12.1641980Z   allow-unsafe-pr-checkout: false
+2026-12-17T06:28:12.1642454Z env:
+2026-12-17T06:28:12.1642735Z   NODE_VERSION: 22
+2026-12-17T06:28:12.1643052Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:12.1643546Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:12.1643913Z ##[endgroup]
+2026-12-17T06:28:12.2456100Z Syncing repository: feng3d-labs/feng3d
+2026-12-17T06:28:12.2465634Z ##[group]Getting Git version info
+2026-12-17T06:28:12.2466523Z Working directory is '<local-path>'
+2026-12-17T06:28:12.2467766Z [command]/usr/bin/git version
+2026-12-17T06:28:12.2468408Z git version 2.56.1
+2026-12-17T06:28:12.2494989Z ##[endgroup]
+2026-12-17T06:28:12.2500383Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T06:28:12.2502936Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T06:28:12.2504579Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T06:28:12.2579913Z Deleting the contents of '<local-path>'
+2026-12-17T06:28:12.2585313Z ##[group]Initializing the repository
+2026-12-17T06:28:12.2589524Z [command]/usr/bin/git init <local-path>
+2026-12-17T06:28:12.2744727Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-17T06:28:12.2746310Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-17T06:28:12.2747669Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-17T06:28:12.2748624Z hint: call:
+2026-12-17T06:28:12.2749153Z hint:
+2026-12-17T06:28:12.2749980Z hint: 	git config --global init.defaultBranch <name>
+2026-12-17T06:28:12.2750746Z hint:
+2026-12-17T06:28:12.2751445Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-17T06:28:12.2752685Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-17T06:28:12.2753730Z hint:
+2026-12-17T06:28:12.2774487Z hint: 	git branch -m <name>
+2026-12-17T06:28:12.2792575Z hint:
+2026-12-17T06:28:12.2793567Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-17T06:28:12.2796319Z Initialized empty Git repository in <repo>/.git/
+2026-12-17T06:28:12.2798493Z [command]/usr/bin/git remote add origin https://github.com/feng3d-labs/feng3d
+2026-12-17T06:28:12.2821346Z ##[endgroup]
+2026-12-17T06:28:12.2822325Z ##[group]Disabling automatic garbage collection
+2026-12-17T06:28:12.2825321Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-17T06:28:12.2869925Z ##[endgroup]
+2026-12-17T06:28:12.2871122Z ##[group]Setting up auth
+2026-12-17T06:28:12.2872178Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T06:28:12.2909916Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T06:28:12.3361318Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T06:28:12.3394459Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T06:28:12.3641973Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T06:28:12.3673839Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T06:28:12.3916456Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-17T06:28:12.3953438Z ##[endgroup]
+2026-12-17T06:28:12.3959911Z ##[group]Fetching the repository
+2026-12-17T06:28:12.3961104Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +866fc4958b7e625aefe42d7c9a517b9d38aebf92:refs/remotes/pull/1092/merge
+2026-12-17T06:28:17.1549563Z From https://github.com/feng3d-labs/feng3d
+2026-12-17T06:28:17.1551347Z  * [new ref]         866fc4958b7e625aefe42d7c9a517b9d38aebf92 -> pull/1092/merge
+2026-12-17T06:28:17.1555327Z ##[endgroup]
+2026-12-17T06:28:17.1556277Z ##[group]Determining the checkout info
+2026-12-17T06:28:17.1557514Z ##[endgroup]
+2026-12-17T06:28:17.1559741Z [command]/usr/bin/git sparse-checkout disable
+2026-12-17T06:28:17.1616329Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-17T06:28:17.1685140Z ##[group]Checking out the ref
+2026-12-17T06:28:17.1687802Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1092/merge
+2026-12-17T06:28:18.1672591Z Note: switching to 'refs/remotes/pull/1092/merge'.
+2026-12-17T06:28:18.1673027Z 
+2026-12-17T06:28:18.1673448Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-17T06:28:18.1673975Z changes and commit them, and you can discard any commits you make in this
+2026-12-17T06:28:18.1675094Z state without impacting any branches by switching back to a branch.
+2026-12-17T06:28:18.1675659Z 
+2026-12-17T06:28:18.1676710Z If you want to create a new branch to retain commits you create, you may
+2026-12-17T06:28:18.1677434Z do so (now or later) by using -c with the switch command. Example:
+2026-12-17T06:28:18.1677846Z 
+2026-12-17T06:28:18.1678118Z   git switch -c <new-branch-name>
+2026-12-17T06:28:18.1678467Z 
+2026-12-17T06:28:18.1678774Z Or undo this operation with:
+2026-12-17T06:28:18.1679026Z 
+2026-12-17T06:28:18.1679228Z   git switch -
+2026-12-17T06:28:18.1679653Z 
+2026-12-17T06:28:18.1679959Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-17T06:28:18.1680496Z 
+2026-12-17T06:28:18.1680889Z HEAD is now at 866fc49 Merge 5a350707715adca950016298976c342282e260ca into e3a642bc18dd81dbc8837a46767a6b2fd80713df
+2026-12-17T06:28:18.1755322Z ##[endgroup]
+2026-12-17T06:28:18.2076007Z [command]/usr/bin/git log -1 --format=%H
+2026-12-17T06:28:18.2103316Z 866fc4958b7e625aefe42d7c9a517b9d38aebf92
+2026-12-17T06:28:18.2594915Z ##[group]Run actions/setup-node@v4
+2026-12-17T06:28:18.2595450Z with:
+2026-12-17T06:28:18.2595631Z   node-version: 22
+2026-12-17T06:28:18.2595808Z   cache: npm
+2026-12-17T06:28:18.2595979Z   always-auth: false
+2026-12-17T06:28:18.2596161Z   check-latest: false
+2026-12-17T06:28:18.2598118Z   token: ***
+2026-12-17T06:28:18.2598315Z env:
+2026-12-17T06:28:18.2598479Z   NODE_VERSION: 22
+2026-12-17T06:28:18.2598663Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:18.2598852Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:18.2599037Z ##[endgroup]
+2026-12-17T06:28:18.3708449Z (node:2188) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T06:28:18.3709215Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T06:28:18.3714643Z Found in cache @ /opt/hostedtoolcache/node/22.24.0/x64
+2026-12-17T06:28:18.3715268Z ##[group]Environment details
+2026-12-17T06:28:18.7112243Z node: v22.24.0
+2026-12-17T06:28:18.7112757Z npm: 10.9.9
+2026-12-17T06:28:18.7112982Z yarn: 1.22.22
+2026-12-17T06:28:18.7113856Z ##[endgroup]
+2026-12-17T06:28:18.7128600Z [command]/opt/hostedtoolcache/node/22.24.0/x64/bin/npm config get cache
+2026-12-17T06:28:18.8391436Z <local-path>
+2026-12-17T06:28:18.9911496Z Cache hit for: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T06:28:18.9989505Z (node:2188) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T06:28:20.1391877Z Received 125829120 of 190865509 (65.9%), 120.0 MBs/sec
+2026-12-17T06:28:20.6005048Z Received 190865509 of 190865509 (100.0%), 124.5 MBs/sec
+2026-12-17T06:28:20.6005482Z Cache Size: ~182 MB (190865509 B)
+2026-12-17T06:28:20.6101047Z [command]/usr/bin/tar -xf <local-path> -P -C <local-path> --use-compress-program unzstd
+2026-12-17T06:28:21.0016148Z Cache restored successfully
+2026-12-17T06:28:21.0106634Z Cache restored from key: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T06:28:21.0781439Z ##[group]Run actions/cache@v4
+2026-12-17T06:28:21.0781632Z with:
+2026-12-17T06:28:21.0781788Z   path: .ci-cache/vgm-builder
+2026-12-17T06:28:21.0782090Z   key: vgm-builder-Linux-0668c271e8c990d608221f562709f03ceacac0d55fe34e4250435772a786089f
+2026-12-17T06:28:21.0782424Z   restore-keys: vgm-builder-Linux-
+
+2026-12-17T06:28:21.0782622Z   enableCrossOsArchive: false
+2026-12-17T06:28:21.0782806Z   fail-on-cache-miss: false
+2026-12-17T06:28:21.0782978Z   lookup-only: false
+2026-12-17T06:28:21.0783399Z   save-always: false
+2026-12-17T06:28:21.0783572Z env:
+2026-12-17T06:28:21.0783711Z   NODE_VERSION: 22
+2026-12-17T06:28:21.0783863Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:21.0784032Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:21.0784369Z ##[endgroup]
+2026-12-17T06:28:21.1575777Z (node:2249) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T06:28:21.1576793Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T06:28:21.2904763Z Cache hit for: vgm-builder-Linux-0668c271e8c990d608221f562709f03ceacac0d55fe34e4250435772a786089f
+2026-12-17T06:28:21.3011440Z (node:2249) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T06:28:21.6059570Z Received 157196 of 157196 (100.0%), 1.0 MBs/sec
+2026-12-17T06:28:21.6060037Z Cache Size: ~0 MB (157196 B)
+2026-12-17T06:28:21.6077706Z [command]/usr/bin/tar -xf <local-path> -P -C <local-path> --use-compress-program unzstd
+2026-12-17T06:28:21.6137865Z Cache restored successfully
+2026-12-17T06:28:21.6193687Z Cache restored from key: vgm-builder-Linux-0668c271e8c990d608221f562709f03ceacac0d55fe34e4250435772a786089f
+2026-12-17T06:28:21.6293639Z ##[group]Run node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --builder .ci-cache/vgm-builder --res 32
+2026-12-17T06:28:21.6294271Z node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --builder .ci-cache/vgm-builder --res 32
+2026-12-17T06:28:21.6339819Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:28:21.6340018Z env:
+2026-12-17T06:28:21.6340175Z   NODE_VERSION: 22
+2026-12-17T06:28:21.6340340Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:21.6340514Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:21.6340691Z ##[endgroup]
+2026-12-17T06:28:21.8138395Z [builder] cache hit: <repo>/.ci-cache/vgm-builder
+2026-12-17T06:28:21.9853283Z [build-small-run1] OK elapsed=170.9ms
+2026-12-17T06:28:22.1698720Z [build-small-run2] OK elapsed=184.3ms
+2026-12-17T06:28:22.1713750Z PASS small.deterministic :: sha256=39a3b24ccc51bd778604ea3aa403b305ad9eafff342cc20d7eb419e6e69d15da bytes=159282 preset=small res=32
+2026-12-17T06:28:22.1977472Z [verify-vgm-small] OK elapsed=26.1ms
+2026-12-17T06:28:22.1978061Z PASS small.verify-vgm :: RESULT=OK
+2026-12-17T06:28:22.2323668Z [verify-vgm-invariants-small] OK elapsed=34.3ms
+2026-12-17T06:28:22.2324073Z PASS small.verify-vgm-invariants :: RESULT=OK
+2026-12-17T06:28:22.3211875Z [pack-vgc1-small] OK elapsed=87.9ms
+2026-12-17T06:28:22.3944169Z [pack-vgc1-small-run2] OK elapsed=72.9ms
+2026-12-17T06:28:22.3949432Z PASS small.vgc.deterministic :: sha256=ad7797eb55d349867a85fe0c82306840618dee042919206f6c6bf43ef3f8a315 bytes=89814
+2026-12-17T06:28:22.4426217Z [verify-vgc-small-decode] OK elapsed=47.4ms
+2026-12-17T06:28:22.4426635Z PASS small.verify-vgc-decode :: RESULT=OK
+2026-12-17T06:28:22.4478168Z PASS citadel128.source-sha256 :: sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 bytes=2470327
+2026-12-17T06:28:22.5038617Z [verify-vgm-invariants-citadel128] OK elapsed=55.8ms
+2026-12-17T06:28:22.5039304Z PASS citadel128.verify-vgm-invariants :: RESULT=OK
+2026-12-17T06:28:22.7412619Z [pack-vgc1-citadel128] OK elapsed=237.3ms
+2026-12-17T06:28:22.7427685Z PASS citadel128.vgc.bytes :: bytes=1254817 expected=1254817
+2026-12-17T06:28:22.7428471Z PASS citadel128.vgc.sha256 :: sha256=9dcca53a7cc0737feaca54aca6ba29d3321f79faa17faccf371211919f0f2750
+2026-12-17T06:28:22.9110532Z [pack-vgc1-citadel128-v10] OK elapsed=168.1ms
+2026-12-17T06:28:22.9124012Z PASS citadel128.v10.bytes :: bytes=1265377 expected=1265377
+2026-12-17T06:28:22.9124697Z PASS citadel128.v10.sha256 :: sha256=1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b
+2026-12-17T06:28:23.0003880Z [verify-vgc-citadel128-decode] OK elapsed=87.7ms
+2026-12-17T06:28:23.0004422Z PASS citadel128.verify-vgc-decode :: RESULT=OK
+2026-12-17T06:28:23.1273827Z [make-world-demo] OK elapsed=126.7ms
+2026-12-17T06:28:23.1275259Z PASS world.vwp1.bytes :: bytes=92480 expected=92480
+2026-12-17T06:28:23.1276316Z PASS world.vwp1.sha256 :: sha256=576078323fd7b434660d67a95cae4dbe4b4f52a4fdd735c758b754be7ebd18e9 expected=576078323fd7b434660d67a95cae4dbe4b4f52a4fdd735c758b754be7ebd18e9
+2026-12-17T06:28:23.1289170Z PASS world.files :: files=7
+2026-12-17T06:28:23.1942700Z [verify-vwp1] OK elapsed=66.3ms
+2026-12-17T06:28:23.1943271Z PASS world.verify-vwp1 :: RESULT=OK
+2026-12-17T06:28:23.1947778Z RESULT: PASS (16/16 checks), total=1527.4 ms, report=<repo><local-path>
+2026-12-17T06:28:23.2037732Z ##[group]Run node scripts/check-virtual-mesh-bench.mjs --check-baseline
+2026-12-17T06:28:23.2038119Z node scripts/check-virtual-mesh-bench.mjs --check-baseline
+2026-12-17T06:28:23.2072154Z shell: /usr/bin/bash -e {0}
+2026-12-17T06:28:23.2072339Z env:
+2026-12-17T06:28:23.2072487Z   NODE_VERSION: 22
+2026-12-17T06:28:23.2072648Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:23.2072819Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:23.2072989Z ##[endgroup]
+2026-12-17T06:28:23.2388448Z ✅ 虚拟几何性能基线合法：<repo>/docs/benchmarks/1063-virtual-mesh-bench-baseline.json（22 项性能阈值；参考环境 win32/chrome/nvidia / ampere /  / ）
+2026-12-17T06:28:23.2471554Z ##[group]Run actions/upload-artifact@v4
+2026-12-17T06:28:23.2471769Z with:
+2026-12-17T06:28:23.2471944Z   name: vm-asset-pipeline-49992194765-attempt1
+2026-12-17T06:28:23.2472595Z   path: tmp/vm-asset-pipeline/report.json
+tmp/vm-asset-pipeline/run.log
+tmp/vm-asset-pipeline/assets/*.manifest.json
+tmp/vm-asset-pipeline/assets/*.stats.json
+tmp/vm-asset-pipeline/assets/*.vgm
+tmp/vm-asset-pipeline/assets/*.vgc
+tmp/vm-asset-pipeline/world/
+
+2026-12-17T06:28:23.2473467Z   if-no-files-found: warn
+2026-12-17T06:28:23.2473638Z   retention-days: 14
+2026-12-17T06:28:23.2473802Z   compression-level: 6
+2026-12-17T06:28:23.2473962Z   overwrite: false
+2026-12-17T06:28:23.2474126Z   include-hidden-files: false
+2026-12-17T06:28:23.2474294Z env:
+2026-12-17T06:28:23.2474434Z   NODE_VERSION: 22
+2026-12-17T06:28:23.2474594Z   NPM_CONFIG_FUND: false
+2026-12-17T06:28:23.2474757Z   NPM_CONFIG_AUDIT: false
+2026-12-17T06:28:23.2474937Z ##[endgroup]
+2026-12-17T06:28:23.3741866Z (node:2380) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T06:28:23.3742443Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T06:28:23.3821632Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-17T06:28:23.3823941Z The least common ancestor is <repo><local-path> This will be the root directory of the artifact
+2026-12-17T06:28:23.3824684Z With the provided path, there will be 18 files uploaded
+2026-12-17T06:28:23.3827754Z Artifact name is valid!
+2026-12-17T06:28:23.3828306Z Root directory input is valid!
+2026-12-17T06:28:23.6645070Z Beginning upload of artifact content to blob storage
+2026-12-17T06:28:23.7745058Z (node:2380) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T06:28:24.1764078Z Uploaded bytes 2753639
+2026-12-17T06:28:24.2126657Z Finished uploading artifact content to blob storage!
+2026-12-17T06:28:24.2127799Z SHA256 digest of uploaded artifact zip is b4a246d6ab26a20d13676626bab82b71d97c5a15073b9e9efbdc385f476bcc18
+2026-12-17T06:28:24.2129265Z Finalizing artifact upload
+2026-12-17T06:28:24.5707936Z Artifact vm-asset-pipeline-49992194765-attempt1.zip successfully finalized. Artifact ID 17086589357
+2026-12-17T06:28:24.5708618Z Artifact vm-asset-pipeline-49992194765-attempt1 has been successfully uploaded! Final size is 2753639 bytes. Artifact ID is 17086589357
+2026-12-17T06:28:24.5713911Z Artifact download URL: https://github.com/feng3d-labs/feng3d/actions/runs/49992194765/artifacts/17086589357
+2026-12-17T06:28:24.6351457Z Post job cleanup.
+2026-12-17T06:28:24.7214965Z Cache hit occurred on the primary key vgm-builder-Linux-0668c271e8c990d608221f562709f03ceacac0d55fe34e4250435772a786089f, not saving cache.
+2026-12-17T06:28:24.7216503Z (node:2404) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T06:28:24.7217280Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T06:28:24.7320922Z Post job cleanup.
+2026-12-17T06:28:24.8269003Z (node:2413) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T06:28:24.8270072Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T06:28:24.8271170Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0, not saving cache.
+2026-12-17T06:28:24.8417833Z Post job cleanup.
+2026-12-17T06:28:24.9139183Z [command]/usr/bin/git version
+2026-12-17T06:28:24.9181145Z git version 2.56.1
+2026-12-17T06:28:24.9215839Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T06:28:24.9216892Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T06:28:24.9231472Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T06:28:24.9291014Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T06:28:24.9325755Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T06:28:24.9638932Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T06:28:24.9684564Z http.https://github.com/.extraheader
+2026-12-17T06:28:24.9694072Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-17T06:28:24.9742709Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T06:28:25.0061725Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T06:28:25.0099114Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T06:28:25.0512987Z Cleaning up orphan processes
+2026-12-17T06:28:25.0825103Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

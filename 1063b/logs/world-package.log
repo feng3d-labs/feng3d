@@ -1,0 +1,4 @@
+$ node tools/vgm-offline/make-world-demo.mjs --out <tmp>/world --verify
+undefinedundefined
+$ node tools/vgm-offline/verify-vwp1.mjs <tmp>/world/world_demo.vwp1
+undefinedundefined
