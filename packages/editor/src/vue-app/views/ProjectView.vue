@@ -74,13 +74,53 @@
             <Icon icon="mdi:filter-remove" :size="14" />
           </template>
         </el-input>
+        <div class="project-view-mode">
+          <el-button size="small" :type="viewMode === 'grid' ? 'primary' : 'default'" data-testid="project-view-grid" @click="viewMode = 'grid'">网格</el-button>
+          <el-button size="small" :type="viewMode === 'list' ? 'primary' : 'default'" data-testid="project-view-list" @click="viewMode = 'list'">列表</el-button>
+          <el-button size="small" data-testid="project-view-vm-import" title="导入虚拟几何资产（.vgm/.vgc）" @click="triggerVmImport">导入虚拟几何</el-button>
+          <input ref="vmImportInput" type="file" accept=".vgm,.vgc" multiple data-testid="project-view-vm-import-input" style="display: none" @change="onVmImportInputChange" />
+        </div>
+      </div>
+
+      <!-- Phase C：项目虚拟几何资产缩略图网格（右键导入/刷新；资源树 + 面板共用清单） -->
+      <div
+        v-if="projectVirtualMeshAssets.length > 0"
+        class="project-view-vm"
+        data-testid="vm-browser-grid"
+        @contextmenu="onVmGridRightClick"
+      >
+        <div class="vm-grid-header">
+          <span>虚拟几何资产（{{ projectVirtualMeshAssets.length }}）</span>
+          <span class="vm-grid-hint">缩略图网格 · 右键导入/刷新 · 点击选择</span>
+        </div>
+        <div class="vm-grid">
+          <div
+            v-for="entry in projectVirtualMeshAssets"
+            :key="entry.descriptorPath"
+            class="vm-grid-card"
+            :class="{ 'vm-grid-card-selected': isVmAssetSelected(entry) }"
+            :data-asset-id="entry.assetId || ''"
+            :data-descriptor="entry.descriptorPath"
+            data-testid="vm-browser-card"
+            @click.stop="onVmAssetClick(entry)"
+            @contextmenu.stop="onVmAssetContextMenu(entry, $event)"
+          >
+            <img :src="entry.thumbnailDataUrl" class="vm-grid-thumb" :alt="entry.asset.name || entry.descriptorPath" />
+            <div class="vm-grid-name">{{ entry.asset.name || entry.descriptorPath }}</div>
+            <div class="vm-grid-meta">{{ formatVmEntryMeta(entry) }}</div>
+          </div>
+        </div>
       </div>
 
       <!-- 文件列表 -->
       <div
         ref="fileListRef"
         class="project-view-filelist"
-        :class="{ 'file-list-drag-over': isDragOverFileList }"
+        :class="{
+          'file-list-drag-over': isDragOverFileList,
+          'file-list-mode-list': viewMode === 'list',
+          'file-list-mode-grid': viewMode === 'grid',
+        }"
         @click="onFileListClick"
         @contextmenu="onFileListRightClick"
         @mousedown="onFileListMouseDown"
@@ -109,7 +149,14 @@
           @drop.prevent="onFileItemDrop(file as AssetNode, $event)"
         >
           <div class="file-item-icon">
+            <img
+              v-if="getFileThumbnail(file as AssetNode)"
+              :src="getFileThumbnail(file as AssetNode)"
+              class="file-item-thumb"
+              :alt="(file as AssetNode).label"
+            />
             <Icon
+              v-else
               :icon="(file as AssetNode).isDirectory ? 'material-symbols:folder' : getFileIcon(file as AssetNode)"
               :size="24"
             />
@@ -139,6 +186,15 @@ import { useEditorStore } from '../stores/editorStore';
 import Icon from '../components/Icon.vue';
 import { registerProjectView, unregisterProjectView } from './ProjectViewAdapter';
 import { DragData } from '../../ui/drag/Drag';
+import { menu as contextMenu } from '../../ui/components/Menu';
+import {
+  listProjectVirtualMeshAssets,
+  type ProjectVirtualMeshAssetEntry,
+} from '../../assets/virtualMeshProject';
+import {
+  createVirtualMeshBrowserThumbnailMap,
+  resolveVirtualMeshFileThumbnail,
+} from './virtualMeshBrowser';
 
 // 资源管理器（#278 路线 B 第二批）：走**注入**，不 import 单例
 const assetManager = useEditorAssets();
@@ -179,6 +235,124 @@ const fileListRef = ref<HTMLElement>();
 const filteredFiles = ref<AssetNode[]>([]);
 const includeFilter = ref('');
 const excludeFilter = ref('');
+// Phase C：资源浏览器缩略图网格/列表模式、项目虚拟几何资产清单与缩略图映射
+const viewMode = ref<'grid' | 'list'>('grid');
+const vmImportInput = ref<HTMLInputElement>();
+const projectVirtualMeshAssets = ref<ProjectVirtualMeshAssetEntry[]>([]);
+const fileThumbnails = ref<Record<string, string>>({});
+let vmBrowserBusy = false;
+let vmBrowserDirty = false;
+
+/** 项目虚拟几何资产项元数据文本 */
+function formatVmEntryMeta(entry: ProjectVirtualMeshAssetEntry): string {
+  const parts: string[] = [];
+  const format = String(entry.asset.format ?? 'auto').toUpperCase();
+  parts.push(format);
+  if (entry.asset.sourceTriangles !== undefined) parts.push(`${entry.asset.sourceTriangles.toLocaleString()} tri`);
+  if (entry.asset.totalClusters !== undefined) parts.push(`${entry.asset.totalClusters} 簇`);
+  if (entry.source === 'raw') parts.push('原始');
+  if (entry.assetId) parts.push(`id ${entry.assetId.slice(0, 10)}`);
+  return parts.join(' · ');
+}
+
+/** 文件列表项缩略图（项目虚拟几何资产命中时复用确定性缩略图） */
+function getFileThumbnail(file: AssetNode): string {
+  return resolveVirtualMeshFileThumbnail(
+    file.asset.assetPath || file.label,
+    file.label,
+    file.asset.assetId,
+    fileThumbnails.value,
+  );
+}
+
+function isVmAssetSelected(entry: ProjectVirtualMeshAssetEntry): boolean {
+  const node = assetManager?.getAssetByPath?.(entry.descriptorPath);
+  if (!node) return false;
+  return editorStore.selectedAssetNodes.some((v) => v.asset.assetId === node.asset.assetId);
+}
+
+function updateFileThumbnails(): void {
+  const next = { ...fileThumbnails.value };
+  for (const file of filteredFiles.value) {
+    const assetPath = file.asset.assetPath || file.label;
+    if (next[file.asset.assetId] || next[assetPath] || next[file.label]) continue;
+    const thumb = resolveVirtualMeshFileThumbnail(assetPath, file.label, file.asset.assetId, next);
+    if (thumb) next[assetPath] = thumb;
+  }
+  fileThumbnails.value = next;
+}
+
+/** 刷新项目虚拟几何资产缩略图网格与文件列表缩略图（去重防抖：进行中再次触发只排一次） */
+async function refreshVirtualMeshBrowser(): Promise<void> {
+  if (vmBrowserBusy) {
+    vmBrowserDirty = true;
+    return;
+  }
+  vmBrowserBusy = true;
+  try {
+    do {
+      vmBrowserDirty = false;
+      const entries = await listProjectVirtualMeshAssets();
+      projectVirtualMeshAssets.value = entries;
+      fileThumbnails.value = createVirtualMeshBrowserThumbnailMap(entries);
+      updateFileThumbnails();
+    } while (vmBrowserDirty);
+  } catch {
+    projectVirtualMeshAssets.value = [];
+  } finally {
+    vmBrowserBusy = false;
+  }
+}
+
+function triggerVmImport(): void {
+  vmImportInput.value?.click();
+}
+
+async function onVmImportInputChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const files = input.files;
+  if (!files || files.length === 0) return;
+  try {
+    await assetManager.importVirtualMeshFiles(files);
+  } catch (err) {
+    console.warn('[ProjectView] 导入虚拟几何资产失败', err);
+  } finally {
+    input.value = '';
+    await refreshVirtualMeshBrowser();
+  }
+}
+
+function onVmAssetClick(entry: ProjectVirtualMeshAssetEntry): void {
+  const node = assetManager?.getAssetByPath?.(entry.descriptorPath);
+  if (node) {
+    editorStore.selectObject(node);
+  }
+}
+
+function onVmAssetContextMenu(entry: ProjectVirtualMeshAssetEntry, event: MouseEvent): void {
+  event.preventDefault();
+  contextMenu.popup([
+    { label: '导入虚拟几何资产 (.vgm/.vgc)...', click: () => triggerVmImport() },
+    { label: '刷新虚拟几何资产', click: () => { void refreshVirtualMeshBrowser(); } },
+    {
+      label: '复制 assetId',
+      enable: Boolean(entry.assetId),
+      click: () => {
+        if (entry.assetId && typeof navigator !== 'undefined' && navigator.clipboard) {
+          void navigator.clipboard.writeText(entry.assetId);
+        }
+      },
+    },
+  ]);
+}
+
+function onVmGridRightClick(event: MouseEvent): void {
+  event.preventDefault();
+  contextMenu.popup([
+    { label: '导入虚拟几何资产 (.vgm/.vgc)...', click: () => triggerVmImport() },
+    { label: '刷新虚拟几何资产', click: () => { void refreshVirtualMeshBrowser(); } },
+  ]);
+}
 
 // 上一次点击的文件（用于 Shift 多选）
 let preAssetFile: AssetNode | null = null;
@@ -278,6 +452,8 @@ function invalidateAssetTree() {
   
   // 更新当前文件夹的文件列表
   updateFileList();
+  // Phase C：刷新资源浏览器缩略图网格与文件缩略图
+  void refreshVirtualMeshBrowser();
 }
 
 // 更新文件列表
@@ -327,6 +503,7 @@ function updateFileList() {
   });
   
   filteredFiles.value = files;
+  updateFileThumbnails();
 }
 
 // 获取文件图标
@@ -337,6 +514,7 @@ function getFileIcon(file: AssetNode): string {
   
   // 根据文件扩展名返回图标
   const ext = file.asset.extenson?.toLowerCase() || '';
+  if (ext === '.vgm' || ext === '.vgc') return 'mdi:cube-outline';
   const iconMap: Record<string, string> = {
     '.js': 'vscode-icons:file-type-js',
     '.ts': 'vscode-icons:file-type-typescript',
@@ -1115,6 +1293,123 @@ onUnmounted(() => {
 
 :deep(.el-breadcrumb__inner:hover) {
   color: var(--button-background, #007acc);
+}
+
+/* Phase C：资源浏览器模式切换按钮与虚拟几何资产缩略图网格 */
+.project-view-mode {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.project-view-vm {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--sideBar-border, #3d3d3d);
+  background-color: var(--sideBar-background, #2d2d2d);
+  max-height: 38%;
+  overflow-y: auto;
+}
+
+.vm-grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.vm-grid-hint {
+  color: var(--editor-foreground, #cccccc);
+  opacity: 0.6;
+  font-weight: 400;
+  font-size: 11px;
+}
+
+.vm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.vm-grid-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background-color: var(--editor-background, #1e1e1e);
+  cursor: pointer;
+  user-select: none;
+}
+
+.vm-grid-card:hover {
+  border-color: var(--sideBar-border, #3d3d3d);
+}
+
+.vm-grid-card-selected {
+  border-color: var(--button-background, #007acc);
+  background-color: var(--list-activeSelectionBackground, #1e3a5f);
+}
+
+.vm-grid-thumb {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: #0d1118;
+}
+
+.vm-grid-name {
+  width: 100%;
+  margin-top: 4px;
+  font-size: 11px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vm-grid-meta {
+  width: 100%;
+  font-size: 10px;
+  text-align: center;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-item-thumb {
+  width: 48px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 3px;
+  background: #0d1118;
+}
+
+.file-list-mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-list-mode-list .file-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.file-list-mode-list .file-item-icon {
+  margin-bottom: 0;
+}
+
+.file-list-mode-list .file-item-thumb {
+  width: 24px;
+  height: 18px;
 }
 </style>
 

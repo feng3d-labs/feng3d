@@ -10,6 +10,7 @@ import {
     createVirtualMeshThumbnailDataUrl,
     listProjectVirtualMeshAssets,
     loadVirtualMeshThumbnailDataUrl,
+    resolveVirtualMeshAssetReference,
     resolveVirtualMeshRuntimeReference,
     type ProjectVirtualMeshAssetEntry,
 } from '../../../assets/virtualMeshProject';
@@ -60,7 +61,9 @@ export function useOAVVirtualMeshAsset(props: OAVVirtualMeshAssetProps)
         if (!asset) return null;
 
         return entries.value.find((entry) =>
-            entry.asset.assetUrl === asset.assetUrl || entry.asset.name === asset.name) ?? null;
+            Boolean(asset.assetId && entry.asset.assetId === asset.assetId)
+            || entry.asset.assetUrl === asset.assetUrl
+            || entry.asset.name === asset.name) ?? null;
     });
 
     const thumbnailUrl = computed(() =>
@@ -96,11 +99,13 @@ export function useOAVVirtualMeshAsset(props: OAVVirtualMeshAssetProps)
         if (!asset) return;
         if (draft.value !== asset.assetUrl) draft.value = asset.assetUrl ?? '';
         const entry = entries.value.find((item) =>
-            item.asset.assetUrl === asset.assetUrl || item.asset.name === asset.name);
+            Boolean(asset.assetId && item.asset.assetId === asset.assetId)
+            || item.asset.assetUrl === asset.assetUrl
+            || item.asset.name === asset.name);
 
         selectedPath.value = entry?.descriptorPath ?? '';
         thumbnailOverride.value = '';
-        void refreshResolved(asset.assetUrl ?? '');
+        void refreshResolved(asset.assetUrl ?? '', asset);
     }, { immediate: true });
 
     watch(draft, () =>
@@ -108,11 +113,13 @@ export function useOAVVirtualMeshAsset(props: OAVVirtualMeshAssetProps)
         if (currentAsset.value?.assetUrl !== draft.value) selectedPath.value = '';
     });
 
-    async function refreshResolved(assetUrl: string): Promise<void>
+    async function refreshResolved(assetUrl: string, asset?: VirtualMeshAsset): Promise<void>
     {
         const trimmed = assetUrl.trim();
+        const assetId = asset?.assetId?.trim() ?? '';
+        const token = trimmed || (assetId ? `assetId:${assetId}` : '');
 
-        if (trimmed === '')
+        if (token === '')
         {
             resolvedUrl.value = '';
             message.value = '';
@@ -121,22 +128,37 @@ export function useOAVVirtualMeshAsset(props: OAVVirtualMeshAssetProps)
         }
         try
         {
-            const runtime = await resolveVirtualMeshRuntimeReference(trimmed);
+            // #1062 Phase C：带 assetId 的引用优先按 id 解析（重命名跟随 meta；缺失回退 assetUrl）
+            const resolution = asset && assetId
+                ? await resolveVirtualMeshAssetReference(asset)
+                : null;
+            const runtime = resolution ? resolution.runtimeUrl : await resolveVirtualMeshRuntimeReference(token);
             const page = resolvePreviewAssetUrl(runtime);
 
             resolvedUrl.value = page;
-            message.value = runtime === trimmed ? '' : `引用解析：${trimmed} → ${runtime}`;
+            if (resolution?.warning)
+            {
+                message.value = resolution.warning;
+            }
+            else if (resolution && resolution.resolvedVia === 'assetId')
+            {
+                message.value = `资产编号解析：${assetId} → ${runtime}`;
+            }
+            else
+            {
+                message.value = runtime === trimmed ? '' : `引用解析：${token} → ${runtime}`;
+            }
         }
         catch (err)
         {
-            resolvedUrl.value = resolvePreviewAssetUrl(trimmed);
+            resolvedUrl.value = trimmed ? resolvePreviewAssetUrl(trimmed) : '';
             message.value = `引用解析失败：${err instanceof Error ? err.message : String(err)}`;
         }
     }
 
     async function resolveCurrent(): Promise<void>
     {
-        await refreshResolved(draft.value);
+        await refreshResolved(draft.value, currentAsset.value);
     }
 
     /** 选择项目资产条目（或清单中的内置资产） */
@@ -217,8 +239,11 @@ export function useOAVVirtualMeshAsset(props: OAVVirtualMeshAssetProps)
         // 写桥：r_owner[props.name] = asset 会落到 reactive(原组件).asset
         (r_owner as Record<string, unknown>)[props.name] = asset;
         draft.value = asset.assetUrl;
-        await refreshResolved(asset.assetUrl);
-        message.value = `已应用资产：${asset.assetUrl}`;
+        await refreshResolved(asset.assetUrl, asset);
+        if (!message.value.startsWith('资产编号') && !message.value.includes('未找到'))
+        {
+            message.value = `已应用资产：${asset.assetUrl}${asset.assetId ? `（assetId ${asset.assetId}）` : ''}`;
+        }
     }
 
     async function loadAssets(): Promise<void>

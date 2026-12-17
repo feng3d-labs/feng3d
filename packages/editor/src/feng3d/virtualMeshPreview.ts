@@ -11,7 +11,8 @@
  * - 回退：关闭虚拟几何或虚拟几何初始化失败 → 现有网格渲染（`createFallbackPreviewView`）；
  *   无 WebGPU → 明确状态提示（不崩溃）。
  */
-import { WebGPU } from '@feng3d/webgpu';
+import type { WebGPU } from '@feng3d/webgpu';
+import { initEditorWebGPU, isEditorWebGPUAvailable } from './editorWebGPU';
 import {
     createVirtualMeshAsset,
     createVirtualMeshRuntime,
@@ -92,7 +93,12 @@ export interface VirtualMeshPreviewSnapshot
     readonly memoryStats: VirtualMeshMemoryStats | null;
     readonly streamingStats: VirtualMeshStreamingStats | null;
     readonly diagnostics: { readonly validationErrors: readonly string[]; readonly lastReadbackError: string | null };
+    /** #1062 Phase C：预览设备来源（editor = 复用主视口设备 / own = 无主视口时自建 / none = 未就绪） */
+    readonly deviceSource: VirtualMeshPreviewDeviceSource;
 }
+
+/** 预览设备来源（Phase C 设备统一） */
+export type VirtualMeshPreviewDeviceSource = 'editor' | 'own' | 'none';
 
 /** 预览控制器选项 */
 export interface VirtualMeshPreviewControllerOptions
@@ -181,6 +187,7 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
 
     let webgpu: WebGPU | null = null;
     let ownsWebGPU = false;
+    let deviceSource: VirtualMeshPreviewDeviceSource = 'none';
     let runtime: VirtualMeshRuntime | null = null;
     let vmSceneData: VirtualMeshScene | null = null;
     let currentView: View | null = null;
@@ -284,49 +291,72 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
             memoryStats,
             streamingStats,
             diagnostics: { validationErrors: validationErrors.slice(), lastReadbackError },
+            deviceSource,
         };
     }
 
-    /** 取得 WebGPU：优先复用编辑器主视图设备；否则自建（记录所有权，dispose 时只销毁自建的） */
+    /**
+     * 取得 WebGPU（Phase C 设备统一）：优先等待并复用编辑器主视图设备（`EditorView.waitForWebGPU`，
+     * 避免主视图初始化尚未完成时预览自建第二个设备）；无活动编辑器视图或主视图初始化失败时才自建
+     * （记录所有权，dispose 时只销毁自建的）。
+     */
     async function ensureWebGPU(): Promise<WebGPU | null>
     {
         if (options.simulateNoWebGpu) return null;
-        if (typeof navigator === 'undefined' || !navigator.gpu) return null;
+        if (!isEditorWebGPUAvailable()) return null;
         if (webgpu && webgpu.device && !webgpu.deviceLost) return webgpu;
 
-        const shared = getActiveEditorView()?.webgpu;
+        const activeView = getActiveEditorView() as {
+            webgpu?: WebGPU | null;
+            waitForWebGPU?: (timeoutMs?: number) => Promise<WebGPU | null>;
+        } | null;
+        let shared: WebGPU | null = null;
+
+        if (activeView)
+        {
+            if (typeof activeView.waitForWebGPU === 'function')
+            {
+                try
+                {
+                    shared = await activeView.waitForWebGPU(5000);
+                }
+                catch
+                {
+                    shared = null;
+                }
+            }
+            else
+            {
+                shared = activeView.webgpu ?? null;
+            }
+        }
 
         if (shared && shared.device && !shared.deviceLost)
         {
             webgpu = shared;
             ownsWebGPU = false;
+            deviceSource = 'editor';
             installDeviceListeners(shared.device);
 
             return shared;
         }
 
-        try
+        const result = await initEditorWebGPU({ powerPreference: 'high-performance' });
+
+        if (!result.ok || !result.webgpu)
         {
-            const own = await new WebGPU().init({ powerPreference: 'high-performance' });
-
-            if (!own.device || own.deviceLost)
-            {
-                own.destroy();
-
-                return null;
-            }
-            webgpu = own;
-            ownsWebGPU = true;
-            installDeviceListeners(own.device);
-
-            return own;
-        }
-        catch (err)
-        {
-            error = err instanceof Error ? err.message : String(err);
+            error = result.message ?? 'WebGPU 初始化失败';
+            deviceSource = 'none';
 
             return null;
         }
+        webgpu = result.webgpu;
+        ownsWebGPU = true;
+        deviceSource = 'own';
+        installDeviceListeners(result.webgpu.device);
+        error = null;
+
+        return result.webgpu;
     }
 
     function installDeviceListeners(device: GPUDevice): void
@@ -864,6 +894,7 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
             }
             webgpu = null;
             ownsWebGPU = false;
+            deviceSource = 'none';
             settleReady(false);
         },
     };

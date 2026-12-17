@@ -267,3 +267,11 @@ npm run test:coverage
 - `uploadVtc1ToGpuTexture` 真实 GPU 路径由 `scripts/verify-virtual-mesh-textures-phasec.mjs`（headless Chrome 159.0.8154.60，1440×840 DPR=1，adapter nvidia/ampere，27/27 PASS）验证，CI 无 GPU 的 vitest 仅用模拟 device 验证调用/格式/统计；
 - AVIF 编解码是可选外部工具链（`@jsquash/avif` 临时安装或系统 `avifenc/avifdec`），CI 零依赖链路只测 VTC1↔PNG/WTX1 与工具链缺失保护；
 - VMR3 Order-1/列级建模/免重组直解、VWP1 实例旋转/非均匀缩放/同实例多材质、跨 GPU/移动端矩阵未实现（见 world.md §13.8）；流式分片/页边界的 Phase C 端到端浏览器验证未做（归 #1059/#1063）。
+---
+
+## 12. #1062 Phase C（编辑器侧补全，2026-12-17）
+
+- **新增单测（6 文件 / 25 条）**：`packages/virtual-mesh/test/phaseCSharedCache.spec.ts`（4：共享资产实例缓存并发去重/引用计数/统计/失败重试/隔离/在途重置、assetId-only 校验）；`packages/editor/test/virtualMeshSceneLighting.spec.ts`（4：场景方向光/环境/阴影提取、局部光方向变换、默认共享 PBR 材质）；`packages/editor/test/editorWebGPU.spec.ts`（4：统一 `initEditorWebGPU` 成功/失败/无效设备销毁、预览 `waitForWebGPU` 共享/自建设备与生命周期）；`packages/editor/test/virtualMeshViewportPhaseC.spec.ts`（5：`overlayDepth`/共享资产缓存/场景光照与 `setLighting`/异步 GPU 统计与节流失败恢复/`frameMs` 与独立 passCount/assetId 引用与回退）；`packages/editor/test/virtualMeshProjectPhaseC.spec.ts`（5：确定性 assetId/清单/`.meta` 重命名/引用解析回退/`assetId:` 令牌/批量导入错误隔离）；`packages/editor/test/virtualMeshBrowser.spec.ts`（3：虚拟几何文件识别/缩略图映射/文件缩略图优先级与占位）。
+- **Headless**：新增 `scripts/virtual-mesh-editor-phasec-verify.mjs`（`citadel_128.vgm` + `cube.vgm` + 右键导入 `cube-import.vgm`，headless Chrome）**48/48 PASS**，0 pageerror/0 console error/0 失败请求；Phase B 脚本 57/57 在 Phase C 代码上回归通过。覆盖主视口共享深度/场景光照/阴影（34 pass/组件、阴影 mapSize=1024、方向光旋转差异 2.24%）、共享资产缓存（双组件 `loads=1/hits=1/savedGeometryBytes=8,144,896 B`、引用计数 2→1→0→重建）、异步 GPU 统计（回读簇/三角/LOD/阴影/三角剔除 + `frameMs`）、资源浏览器缩略图网格/列表/右键菜单/导入登记 `.meta`、assetId 仅 id 引用保存重载与缺失回退/报错、预览 `deviceSource=editor`。
+- **覆盖缺口（仍适用）**：`VirtualMeshRuntime.ts` GPU pass/绑定/overlayDepth/共享缓冲/异步回读路径依赖真实 WebGPU 设备，由 headless 脚本与示例验收覆盖（Node 单测覆盖共享缓存/光照纯函数与编辑器控制器 mock 边界）；流式跨运行时共享 GPU 页池、场景阴影图完全共享、GPU timestamp 帧时、大资产/Android 真机矩阵归 #1059C/#1061C/#1063。
+- **命令**：`npx vitest run packages/virtual-mesh packages/editor`；`node scripts/virtual-mesh-editor-phasec-verify.mjs --out tmp/vm-editor-phasec-evidence`。

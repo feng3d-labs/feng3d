@@ -1,28 +1,34 @@
-# 虚拟几何编辑器集成（M2 #1062 Phase A + Phase B）：VirtualMeshAsset/组件、主视口虚拟几何、项目导入、检查器控件、序列化与回退
+# 虚拟几何编辑器集成（M2 #1062 Phase A + Phase B + Phase C）：VirtualMeshAsset/组件、主视口虚拟几何与深度/阴影统一、多组件共享缓存、资源浏览器缩略图网格与 assetId、异步 GPU 统计、序列化与回退
 
-> 状态：**现行**。本文档记录虚拟几何资产（`VirtualMeshAsset`）与场景组件（`VirtualMeshRenderer`）的纯数据声明、编辑器面板（`VirtualMeshView`）与预览控制器、导入/导出/校验 CLI、场景保存/加载往返、回退语义，以及 **Phase B** 交付：编辑器主视口虚拟几何渲染（pass/视口 camera/等价相机变换/多组件实例/增删启用禁用/拾取与真实包围盒）、项目资源导入 UI / 引用解析 / 缩略图、检查器专属资产控件与分组、宿主静态服务 `/virtual-mesh/*` 映射与 HTTP Range 206、主视口虚拟几何控制器生命周期与测试/截图证据。仓库不提交截图/日志/大资产（AGENTS.md §18.2）；小型确定性资产沿用已入库的 `packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm` 与 `packages/virtual-mesh/test/fixtures/cube.vgm`。
+> 状态：**现行**。本文档记录虚拟几何资产（`VirtualMeshAsset`）与场景组件（`VirtualMeshRenderer`）的纯数据声明、编辑器面板（`VirtualMeshView`）与预览控制器、导入/导出/校验 CLI、场景保存/加载往返、回退语义，以及 **Phase B** 交付（主视口虚拟几何渲染、项目导入 UI、检查器专属控件、宿主 Range 206）与 **Phase C** 交付：主视口 overlay 与主场景共享深度/场景光照/阴影/后处理统一、多组件共享资产实例缓存（共享几何/GPU 缓冲/纹理缓存 + 引用计数）、资源浏览器完整缩略图网格/列表/右键导入/`assetId` 间接引用（保存/重载/缺失回退）、主视口异步 GPU 统计回读与 HUD、预览设备统一（共享 `EditorView.waitForWebGPU`）、对应单测/headless 验收/截图证据。**#1062 保持 OPEN；AC-1 部分达成/未闭合**（场景阴影图完全共享/多光源/IBL #1061C、流式 VGC1 跨运行时 GPU 页池/DAG 驻留 #1059C、`timestamp-query`/`gpuTimeMs`、大资产/跨 GPU/Android/几何缩略图离屏缓存 #1063/#1064/#1061C 等剩余项见 §6.5/§7），AC-2/AC-3 在最小闭环/门禁范围内满足（门禁数值以 CI run `50012786229` 为准）。仓库不提交截图/日志/大资产（AGENTS.md §18.2）；小型确定性资产沿用已入库的 `packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm` 与 `packages/virtual-mesh/test/fixtures/cube.vgm`。
 
-- 关联 issue：[feng3d-labs/feng3d#1062](https://github.com/feng3d-labs/feng3d/issues/1062)（M2 milestone #11；Phase A 已合并 `10540d081`；本批为 **Phase B 主体交付**，合并后 #1062 仍保持 OPEN，剩余 Phase C 项与 #1063/#1064/#1065 分工见 §9）
-- 分支：`feat/virtual-mesh-m2p2-editor`（base `origin/master = 83f483d13`）
+- 关联 issue：[feng3d-labs/feng3d#1062](https://github.com/feng3d-labs/feng3d/issues/1062)（M2 milestone #11；Phase A 已合并 `10540d081`，Phase B 已合并 `9dbfe57f`；本批为 **Phase C 编辑器侧补全**，合并后 #1062 仍保持 OPEN，剩余项与 #1063/#1064/#1065 分工见 §7/§9）
+- 分支：`feat/virtual-mesh-m2p3-editor`（base `origin/master = 8aa96d820`）
 - 依赖前置（均已合入 master）：`@feng3d/virtual-mesh` 运行时（#1055）、VGC1 编解码（#1060 Phase A）、流式加载（#1059 Phase A）、Hi-Z/Visibility Buffer（#1061 Phase A）、单元测试基线（#1065 Phase A/Phase B）、编辑器 Phase A（#1062 Phase A）
 - 代码落点（Phase A 沿用 + Phase B 新增）：
   - `packages/virtual-mesh/src/data/VirtualMeshAsset.ts`：`VirtualMeshAsset` 纯数据、校验、格式/相对路径解析；Phase B 新增可选 `thumbnail`（相对路径或 data URL）；
   - `packages/virtual-mesh/src/data/VirtualMeshComponent.ts`：`VirtualMeshRenderer` 纯数据组件 + Logic 工厂（复用 `RenderableLogic` 回退网格）+ `createVirtualMeshSceneFromRenderer`；Phase B 新增 `setVirtualMeshFallbackSuppressed` / `isVirtualMeshFallbackSuppressed`、`setVirtualMeshRendererRuntimeBounds` / `getVirtualMeshRendererRuntimeBounds`（主视口接管时隐藏回退网格并注入真实资产 AABB，`enabled=false` 仍可见回退网格）；
-  - `packages/virtual-mesh/src/logic/VirtualMeshRuntime.ts`：Phase B 新增 `overlay` 选项（颜色附件 `loadOp:'load'` 叠加到已有画面）、`dispose` 幂等并从 view 登记表移除；
+  - `packages/virtual-mesh/src/logic/VirtualMeshRuntime.ts`：Phase B 新增 `overlay` 选项（颜色附件 `loadOp:'load'` 叠加到已有画面）、`dispose` 幂等并从 view 登记表移除；Phase C 新增 `overlayDepth`（与主场景共享深度附件，overlay shade/fullscreen 以 `depthLoadOp:'load'` 复用并写回深度、遮挡剔除路径写深度形成跨组件遮挡）、`sharedAssetCache`/`sharedAssetKey`（共享资产实例缓存租约）、`setLighting`（场景光照/阴影/后处理动态同步）、`getSharedAssetInfo`，`renderUniforms.lightDir` 跟随 `lighting.lightDirection`（缺省仍为 `(0,1,0)`）；
+  - `packages/virtual-mesh/src/logic/shared-asset-cache.ts`（Phase C 新增）：共享虚拟几何资产实例缓存（同缓存键并发加载去重、`parsed/geometry/baseline/stats` 复用、引用计数、`loads/hits/misses/uniqueGeometryBytes/savedGeometryBytes` 统计、失败重试、lazy-init 无模块级副作用）；
+  - `packages/feng3d/src/core/View.ts`：`ViewLogic.depthTexture` 只读暴露主 pass 深度纹理（`depth24plus-stencil8`），供叠加渲染共享场景深度；
   - `packages/editor/src/assets/VirtualMeshAssetFile.ts`：编辑器资源类（`ObjectAsset` 子类，资源文件后缀 `.virtualmesh.json`）；
   - `packages/editor/src/assets/virtualMeshProject.ts`：Phase B 项目导入（浏览器侧写入 `Assets/virtual-mesh` 资产 + 描述 + 确定性 SVG 缩略图）、项目资产清单、引用解析（相对路径/`Assets/`/描述文件）、缩略图读取/占位生成；
-  - `packages/editor/src/feng3d/virtualMeshViewport.ts`：Phase B 主视口虚拟几何控制器（扫描场景树、按组件独立运行时 + 辅助 `View`、等价相机 `W' = M^-1 × C`、多组件/增删/禁用/参数实时与重建、回退、快照接口、等待与释放）；
-  - `packages/editor/src/feng3d/EditorView.ts`：Phase B 渲染/截帧组合提交（主 View pass + 虚拟几何 overlay pass 单 Submit）、`virtualMeshViewport`、`getVirtualMeshViewportSnapshot`、`waitForVirtualMeshComponent`、`dispose`；
-  - `packages/editor/src/feng3d/virtualMeshPreviewScene.ts` / `virtualMeshPreview.ts`：预览纯数据视图与预览控制器（Phase A 沿用）；
+  - `packages/editor/src/feng3d/virtualMeshViewport.ts`：Phase B 主视口虚拟几何控制器（扫描场景树、按组件独立运行时 + 辅助 `View`、等价相机 `W' = M^-1 × C`、多组件/增删/禁用/参数实时与重建、回退、快照接口、等待与释放）；Phase C 新增共享主场景深度、场景光照/阴影同步（`setLighting`）、默认共享 PBR 材质、共享资产缓存键/统计、`assetId` 间接引用解析与回退警告、异步节流 GPU 统计回读、条目独立 `passCount` 与 CPU 帧时 `frameMs`；
+  - `packages/editor/src/feng3d/virtualMeshSceneLighting.ts`（Phase C 新增）：场景方向光/环境色/阴影提取、世界光方向→组件局部空间变换、默认共享 PBR 材质（4 通道 1×1 纹理缓存）；
+  - `packages/editor/src/feng3d/editorWebGPU.ts`（Phase C 新增）：编辑器 WebGPU 统一初始化（能力检测/失败原因/设备销毁），主视口与预览共用；
+  - `packages/editor/src/feng3d/EditorView.ts`：Phase B 渲染/截帧组合提交（主 View pass + 虚拟几何 overlay pass 单 Submit）、`virtualMeshViewport`、`getVirtualMeshViewportSnapshot`、`waitForVirtualMeshComponent`、`dispose`；Phase C 传递主场景共享深度附件、`assetId` 解析器（`ReadRS.rs` + `.meta` 回退）、`waitForWebGPU()`/`webgpuError`；
+  - `packages/editor/src/feng3d/virtualMeshPreviewScene.ts` / `virtualMeshPreview.ts`：预览纯数据视图与预览控制器（Phase A 沿用）；Phase C 设备统一：`ensureWebGPU` 优先 `EditorView.waitForWebGPU(5000)` 复用共享设备（`deviceSource='editor'`），无主视口/失败才自建（`'own'`，仅 dispose 销毁自建），初始化走 `initEditorWebGPU`；
+  - `packages/editor/src/vue-app/views/virtualMeshBrowser.ts` + `ProjectView.vue`（Phase C）：资源浏览器虚拟几何缩略图网格/列表模式、项目资产缩略图卡片（assetId/元数据/SVG 缩略图）、右键菜单导入/刷新/复制 assetId、隐藏文件输入 + 工具栏「导入虚拟几何」；
+  - `packages/editor/src/ui/assets/virtualMeshImport.ts` + `EditorAsset.ts`（Phase C）：资源浏览器批量导入（`importVirtualMeshFilesToProject`，逐文件错误隔离）、导入后把 `.virtualmesh.json` 登记为 `VirtualMeshAssetFile`（写 `.meta` 持久化 assetId）并刷新资源树；
   - `packages/editor/src/vue-app/views/VirtualMeshView.{vue,ts}`：面板视图与组合式逻辑（`window.__vmEditor` 自动化接口）；Phase B 增加缩略图/宿主状态/项目资产清单/导入到项目/引用解析/主视口状态区块与调试 API；
   - `packages/editor/src/vue-app/objectview/oav/{OAVVirtualMeshAsset.vue,useOAVVirtualMeshAsset.ts}`：检查器专属资产控件（URL/项目资产选择/缩略图/引用解析/应用/刷新）；
-  - `packages/editor/src/configs/objectViewSchema.ts` + `scripts/gen-objectview-schema.mjs` + `generated/dataTypeSchema.ts`：`VirtualMeshRenderer`/`VirtualMeshAsset` 检查器分组与字段配置；schema 生成器纳入 `packages/virtual-mesh/src`（128 类 / 785 字段）；
+  - `packages/editor/src/configs/objectViewSchema.ts` + `scripts/gen-objectview-schema.mjs` + `generated/dataTypeSchema.ts`：`VirtualMeshRenderer`/`VirtualMeshAsset` 检查器分组与字段配置；schema 生成器纳入 `packages/virtual-mesh/src`（128 类 / 790 字段）；
   - `packages/editor/bin/host/{staticServer.mjs,httpFiles.mjs}` + `serve.mjs`：宿主 `/virtual-mesh/*` 映射项目 `Assets/virtual-mesh`（优先）与构建产物、清单合并、HTTP Range 206（含 `?r=`、416、HEAD），普通静态文件同 Range；
   - `packages/editor/src/vue-app/views/SceneView.vue`：卸载时调用 `EditorView.dispose`（释放主视口虚拟几何运行时/渲染循环）；拾取集合纳入 `VirtualMeshRenderer`（真实资产包围盒）；
   - `packages/editor/src/plugins/builtinPanels.ts`：`VIRTUAL_MESH_PLUGIN`（面板 id `virtualMesh`，落位 `bottom` order 3，选中 `VirtualMeshRenderer` 自动打开）；
   - `packages/editor/vite.config.js`：`virtualMeshAssetsPlugin`（dev/preview `/virtual-mesh/*` 静态 + HTTP Range 206 + 按需 `.vgc` 编码；`manifest.json`；build 只打包 ≤8 MiB 的入库小资产）；
   - `tools/vgm-offline/virtual-mesh-import.mjs`：导入 / 导出 / 校验 CLI（调用既有 `vgc-codec.mjs` 打包）；
-  - `scripts/virtual-mesh-editor-verify.mjs`：Phase A headless 验收脚本；`scripts/virtual-mesh-editor-phaseb-verify.mjs`：Phase B headless 验收脚本（宿主 Range + 主视口/变换/多组件/拾取/检查器/导入/生命周期/诊断）。
+  - `scripts/virtual-mesh-editor-verify.mjs`：Phase A headless 验收脚本；`scripts/virtual-mesh-editor-phaseb-verify.mjs`：Phase B headless 验收脚本（宿主 Range + 主视口/变换/多组件/拾取/检查器/导入/生命周期/诊断）；`scripts/virtual-mesh-editor-phasec-verify.mjs`：Phase C headless 验收脚本（共享深度/光照/阴影、共享资产缓存与引用计数、异步 GPU 统计、资源浏览器缩略图网格/右键导入、assetId 间接引用、预览设备统一、诊断）。
 
 ## 1. 目标、范围与非目标
 
@@ -183,9 +189,9 @@ node tools/vgm-offline/virtual-mesh-import.mjs --export Assets/virtual-mesh/cita
 ### 4.3 预览控制器与设备
 
 - `createVirtualMeshPreviewController({ canvas, ... })` 为面板创建**独立预览 `View`**（`passes = ['VirtualMeshCull', 'main', 'VirtualMeshShade']`，相机 `PerspectiveCamera` + 轨道），不介入编辑器场景 `View`；
-- WebGPU 设备优先复用当前 `EditorView` 的 `webgpu`（`getActiveEditorView()`，同页单设备，不干扰主视口）；主视图尚未就绪时自建 `new WebGPU().init()` 并在 `dispose` 时销毁自建实例；
+- WebGPU 设备统一（Phase C）：`ensureWebGPU` 先等待并复用当前 `EditorView.waitForWebGPU(5000)`（主视图初始化尚未完成时不再自建第二个设备，快照 `deviceSource='editor'`）；仅当无活动编辑器视图/主视图返回 null/失败时才经 `initEditorWebGPU({ powerPreference: 'high-performance' })` 自建（`deviceSource='own'`），`dispose` 只销毁自建设备且幂等；无 WebGPU/初始化失败给出可读原因（`no-webgpu` / `init-failed` 原始消息）；
 - 控制器的帧循环调用 `webgpu.submit(viewLogic.submit)`（静止场景由 `Submit.version` 跳过编码）；虚拟几何参数写入响应式 `VirtualMeshScene`（`revision` 递增触发重提交）；流式/预算/Worker/Feedback/开关变化重建运行时；失败/关闭切换到回退 `View`（`createFallbackPreviewView`）；
-- 自动化接口：面板挂载后暴露 `window.__vmEditor`（`ready/getSnapshot/getPanelState/loadAsset/setParams/setEnabled/setDebugMode/setView/setOrbit/requestRender/mountToScene/reload/waitForConverged/getRuntime/getWebGPU`；Phase B 增加 `refreshProjectAssets/resolveReference/importToProject/getViewportSnapshot/getThumbnailDataUrl`）；URL 参数：`?vmAsset=<url>` 指定初始资产、`?vm-nowebgpu=1` 模拟无 WebGPU。
+- 自动化接口：面板挂载后暴露 `window.__vmEditor`（`ready/getSnapshot/getPanelState/loadAsset/setParams/setEnabled/setDebugMode/setView/setOrbit/requestRender/mountToScene/reload/waitForConverged/getRuntime/getWebGPU`；Phase B 增加 `refreshProjectAssets/resolveReference/importToProject/getViewportSnapshot/getThumbnailDataUrl`；Phase C 增加 `getDeviceSource`）；URL 参数：`?vmAsset=<url>` 指定初始资产、`?vm-nowebgpu=1` 模拟无 WebGPU。
 
 ### 4.4 主视口虚拟几何集成（Phase B，`virtualMeshViewport.ts` + `EditorView`）
 
@@ -200,7 +206,7 @@ node tools/vgm-offline/virtual-mesh-import.mjs --export Assets/virtual-mesh/cita
 
 ### 4.5 检查器专属控件与配置（Phase B）
 
-- `scripts/gen-objectview-schema.mjs` 的扫描目录加入 `packages/virtual-mesh/src`（生成产物 128 类型 / 785 字段），`OBJECT_VIEW_CONFIG` 新增：
+- `scripts/gen-objectview-schema.mjs` 的扫描目录加入 `packages/virtual-mesh/src`（生成产物 128 类型 / 790 字段），`OBJECT_VIEW_CONFIG` 新增：
   - `VirtualMeshRenderer` 分组：`虚拟几何资产` / `虚拟几何渲染`（误差阈值/模型缩放/渲染模式/材质槽）/ `剔除与调试`（调试视图/视锥/背面/遮挡/VisBuffer）/ `流式加载`（streaming/显存预算/Worker)/`行为`（启用）；`asset` 字段覆盖为专属控件 `OAVVirtualMeshAsset`；
   - `VirtualMeshAsset` 分组：`资产引用`（assetUrl/format/name/thumbnail）/`导入元数据`（sourceBytes/sha256/三角形/簇/页/组/LOD/assetId）。
 - `OAVVirtualMeshAsset`（`createOAVComponent` 注册）：显示缩略图、资产 URL 输入、项目资产/内置清单下拉、当前元数据（格式/三角形/簇/页/LOD/大小）与解析后的运行期 URL；「应用」写回组件 `asset`（经 `createWriteBridge` 通知引擎响应式），「解析引用」显示 `resolveVirtualMeshRuntimeReference` 结果，「刷新项目资产」重读 `Assets/virtual-mesh`。
@@ -211,6 +217,23 @@ node tools/vgm-offline/virtual-mesh-import.mjs --export Assets/virtual-mesh/cita
 - 面板文件选择本地 `.vgm`/`.vgc` → 读取字节、解析元数据并生成确定性占位缩略图、`blob:` 预览；点「导入到项目」调用 `importVirtualMeshToProject` 写入项目（见 §3.1），成功后刷新项目资产列表与缩略图、切换面板与预览到 `virtual-mesh/<file>`、更新解析 URL 与反馈信息（描述/资产/缩略图路径与元数据）、调用 `invalidateAssettree()`；导入成功后消费待导入字节，重复点击不会重复写入。
 - 项目资产下拉选择描述或原始文件 → 载入描述元数据/缩略图并预览；检查器资产控件可直接应用项目资产到场景组件，主视口控制器随后按新引用重建运行时（保存/重载后仍能按宿主路由加载）。
 - 缩略图证据：面板 `data-testid="vm-thumb"`、检查器 `data-testid="oav-vm-thumb"`；`Assets/virtual-mesh/cube.virtualmesh.thumb.svg` 实测 814 B，导入描述 `cube.vgm` 源头 12 tri / 1 簇、`sha256=76d8adbb…`（439 B 夹具），宿主 `/virtual-mesh/cube.vgm` Range 206 `bytes 0-15/439`。
+
+### 4.7 Phase C 编辑器侧补全（主视口深度/阴影统一、共享缓存、资源浏览器、异步统计、设备统一）
+
+- **主视口 overlay 与场景深度/光照/阴影统一**：
+  - `ViewLogic.depthTexture` 暴露主 pass 深度纹理（`depth24plus-stencil8`）；`EditorView` 将其作为 `overlayDepth: { view: { texture: depthTexture }, hasStencil: true }` 传给每个虚拟几何运行时；运行时 overlay shade/fullscreen pass 改用该深度视图并以 `depthLoadOp:'load'`/`depthStoreOp:'store'`（带 stencil 时补 `stencilLoadOp/StoreOp:'load'/'store'`）**永不清理场景深度**，管线改为 `depthWriteEnabled: true + depthCompare:'less'`（遮挡剔除路径同样写深度），实现与场景网格互相遮挡及多虚拟几何组件按深度正确遮挡；运行时自有 `depth32float` 仅保留给内部 Hi-Z 遮挡深度预通道与 visibility 深度。
+  - 新增 `virtualMeshSceneLighting.ts`：从场景树读取启用方向光（`logic(light).direction` 为光线传播方向，取反为「表面指向光源」世界方向）、颜色/强度、方向光 `shadowType`（`No_Shadows` 关闭阴影，硬/PCF/PCF_Soft 开启）与 `Scene.ambientColor`；世界光方向经组件世界旋转逆变换到组件局部空间（等价相机位于组件局部空间），环境色映射为 PBR 半球环境光（sky=`ambientColor`、ground=0.35×）。主视口运行时统一传 `pbrMaterial: getDefaultEditorVirtualMeshMaterial()`（4 通道 1×1 纯色贴图回退，lazy 单例共享）、`lighting`、`shadows`、`postProcess: true`、`preserveBackground: true`；组件旋转/场景方向光/强度/环境色变化经 `runtime.setLighting()` 实时同步并递增 revision 重渲染（无变化不写响应式）。
+- **多组件共享资产实例缓存（按资产引用复用资源）**：
+  - 运行时新增 `sharedAssetCache: true` + `sharedAssetKey`（编辑器取解析后 URL），静态加载路径经 `shared-asset-cache.ts` 的租约获取同一份 `parsed/geometry/baseline/stats`（并发加载去重；同一份 typed array 经 `@feng3d/webgpu` `Buffer.getBuffer` WeakMap 复用 `WGPUBuffer`，避免重复显存/重复解码解包）；运行时 `dispose()` 释放租约，引用计数归零移除缓存条目；`getSharedAssetInfo()` 暴露 `key/reused/refCount/geometryBytes/loadMs`。
+  - 实测（citadel_128，8,144,896 B 几何；绑定证据 `1062-phasec/report.json`，源码 `a0fa7b303`）：单组件 `loads=1/hits=0/loadMs=497.9 ms`；duplicate 第二组件后 `loads 仍=1/hits=1/entries=1`、第二条目 `reused=true/loadMs=0`、`savedGeometryBytes=8,144,896`（避免 ~7.77 MiB 重复几何/GPU 缓冲）；禁用第二组件引用计数 2→1；删除后回 1；禁用唯一组件缓存条目归零；重新启用 `loads+1` 重建。组件变换/场景光照/默认 PBR 材质仍按组件独立维护；流式路径暂仍按运行时独立页池（见 §7）。线上最终 head（Ready）同资产 `loadMs=341.5 ms`（见 `1062-phasec/ready-final/online-preview-final.json`）。
+- **资源浏览器缩略图网格 / 右键导入 / assetId 间接引用**：
+  - `ProjectView.vue` 新增网格/列表模式切换（`viewMode`）、项目虚拟几何资产缩略图网格区块（`data-testid="vm-browser-grid"`，卡片 `data-testid="vm-browser-card"` 含 `data-asset-id`/`data-descriptor`、SVG 缩略图、格式/三角形/簇/assetId 元数据）、文件列表虚拟几何文件缩略图（`virtualMeshBrowser.ts` 纯函数映射，项目条目优先，未命中按文件名生成确定性占位图）；右键菜单（网格卡片与网格空白）提供「导入虚拟几何资产 (.vgm/.vgc)...」「刷新虚拟几何资产」「复制 assetId」，工具栏提供「导入虚拟几何」按钮 + 隐藏文件输入。
+  - `EditorAsset.importVirtualMeshFiles` / `virtualMeshImport.ts`：批量导入调用 `importVirtualMeshToProject` 写 `Assets/virtual-mesh/` 三件套（逐文件错误隔离），随后把 `.virtualmesh.json` 经 `VirtualMeshAssetFile` 登记进资源树（写 `.meta` 持久化 assetId）并调用 `invalidateAssettree()`；面板「导入到项目」写入确定性 assetId（`vm<fnv32><sha256 前 8 位>`，同输入同输出）。
+  - `VirtualMeshAsset` 支持**仅 assetId 间接引用**（`assetUrl` 可空但两者皆空仍非法，`assetId` 非字符串非法）；`virtualMeshProject.ts` 新增 `resolveVirtualMeshAssetId`（优先注入的编辑器 `ReadRS.rs.getAssetById`，否则宿主扫描 `Assets/virtual-mesh/*.virtualmesh.json` 的 `.meta.guid` 与描述内 `assetId`，重命名跟随 `.meta`；原始 `.vgm/.vgc` 也支持 `.meta`）与 `resolveVirtualMeshAssetReference`（assetId 命中取描述 `assetUrl`+元数据并合并；缺失回退 `assetUrl` 并 `warning`/`fallbackToUrl=true`；两者皆无 → `resolvedVia='missing'`/`runtimeUrl=''`）；`resolveVirtualMeshRuntimeReference` 支持 `assetId:<id>` 令牌（先于外部 URL 协议判定，缺失抛出可读错误）。主视口控制器新增 `resolveAssetReference`（缺省兼容 `resolveAssetUrl`），条目快照新增 `assetId/resolvedVia/resolutionWarning`；缺失资源回退现有网格并记录 `status='error'`/`error`；`VirtualMeshView`/`useOAVVirtualMeshAsset` 的项目条目匹配与解析也支持 assetId。
+- **主视口异步 GPU 统计回读与 HUD**：
+  - 控制器在每帧收集 pass 后按 `gpuStatsIntervalMs`（默认 500 ms，首次立即）异步调用 `runtime.readGpuStats()`（`statsBusy` 防重入、代次校验丢弃过期结果、失败记录但不崩溃、完成后释放 busy），快照条目新增 `gpuStats/gpuStatsAt/gpuStatsPending`、`gpuTimeMs`（运行时 timestamp 可用时）、`frameMs`（主循环帧间隔 EMA）、独立 `passCount`（修正 Phase B 全局 lastPassCount 问题）；快照新增 `sharedAssetCache/sceneLighting/sharedTextureCount/gpuStatsReadbacks`。面板「主视口虚拟几何（Phase C）」区块展示共享缓存、场景阴影/共享纹理、异步回读簇/三角/剔除率/LOD/阴影/三角剔除、帧时与 GPU 时间、共享资产引用计数、阴影/深度状态与解析警告。
+- **预览设备统一**：见 §4.3；`initEditorWebGPU` 统一能力检测/初始化/失败原因与无效设备销毁；预览 `deviceSource` 暴露于快照与调试 API。
+- Phase C 单测与 headless 证据见 §6；其余剩余项（流式共享 GPU 页池、GPU timestamp 特性请求、大资产/Android 等）见 §7。
 
 ## 5. 回退语义
 
@@ -245,8 +268,16 @@ npx vitest run packages/virtual-mesh/test/editorAsset.spec.ts packages/virtual-m
   - `packages/editor/test/virtualMeshInspector.spec.ts`（3 条）：`VirtualMeshRenderer`/`VirtualMeshAsset` 检查器分组与字段与生成描述表一致、专属控件已注册且 DOM 含自动化 testid。
   - `packages/editor/test/virtualMeshViewPhaseB.spec.ts`（3 条）：面板 Phase B——项目资产清单/引用解析/选择项目资产/准备资产（命中与未命中）/刷新失败静默/调试 API（`refreshProjectAssets/resolveReference/getViewportSnapshot/getThumbnailDataUrl/importToProject`）；本地文件选择→导入到项目成功/失败/消费字节；无宿主/读取失败/无条目解析回退。
   - `scripts/test/editorHostRange.spec.ts`（3 条）：Range 解析纯函数；真实 `StaticServer` 起停 + 临时项目验证 `/virtual-mesh/*` 项目优先/构建产物回落/Range 206/`?r=`/416/404/manifest 合并/HEAD/HTML 整页 200。
+- **Phase C 新增单测（6 文件 / 25 条；另有既有 Phase B 面板测试 1 条断言随项目条目可选 assetId 同步兼容）**：
+  - `packages/virtual-mesh/test/phaseCSharedCache.spec.ts`（4 条）：共享缓存并发去重/复用同一对象/引用计数/幂等释放/条目移除后重载、统计 `unique/allocated/savedGeometryBytes` 与 `geometryBytes/loadMs`；加载失败移除条目允许重试、不同缓存键隔离、空缓存/重复重置/在途加载 `inFlight`/在途重置不入缓存与失败清理；`validateVirtualMeshAsset` assetId-only 引用合法、两者皆空/非字符串 assetId 非法；
+  - `packages/editor/test/virtualMeshSceneLighting.spec.ts`（4 条）：空场景默认光照；方向光取反为表面指向光源、颜色/强度/环境色/阴影开关（`No_Shadows`/缺省/硬/PCF）；世界光方向逆变换到组件局部空间（长度 1，经组件旋转可还原世界方向，解析键随旋转变化）；默认 PBR 材质单例/4 通道 1×1 纹理/场景友好参数；
+  - `packages/editor/test/editorWebGPU.spec.ts`（4 条）：`initEditorWebGPU` 无 WebGPU/模拟无 WebGPU/初始化失败原始消息/成功/无效设备销毁；预览 `waitForWebGPU` 复用共享设备（`deviceSource='editor'`，不销毁共享设备），无设备/等待失败回退自建（`'own'`，dispose 销毁且幂等）；
+  - `packages/editor/test/virtualMeshViewportPhaseC.spec.ts`（5 条，mock runtime）：共享深度 `overlayDepth`/共享资产缓存键/默认共享 PBR 材质/场景光照/阴影/`preserveBackground` 传参、局部光方向经组件世界旋转还原、多组件同缓存键与 `sharedAsset` 复用/引用计数；组件旋转与场景光照强度变化触发 `setLighting`（无变化不重复）；异步 GPU 统计先 pending 后写入/节流不重复/失败释放 busy 可重试/`frameMs` 与独立 `passCount`；`assetId` 间接引用（命中/回退警告/仅 assetId/缺失无回退 error 且回退网格可见）；
+  - `packages/editor/test/virtualMeshProjectPhaseC.spec.ts`（5 条）：导入确定性 assetId、清单 assetId、`.meta.guid` 优先；`resolveVirtualMeshAssetId` 注入解析器/描述内 assetId/`.meta` 扫描/重命名跟随 meta/缺失；`resolveVirtualMeshAssetReference` assetId 命中合并元数据/缺失回退 assetUrl 警告/两者皆无/普通路径；`assetId:<id>` 令牌解析与缺失抛错；`importVirtualMeshFilesToProject` 批量导入逐文件错误隔离与无宿主报错；
+  - `packages/editor/test/virtualMeshBrowser.spec.ts`（3 条）：虚拟几何文件识别；缩略图映射表（描述路径/`Assets` 原始路径/展示名/assetId）；文件缩略图优先级与未命中确定性占位/普通文件空。
 - 既有编辑器单测同步更新面板数（9→10）与 `bottom` 面板顺序（`inspector, animation, terrain, virtualMesh`）；`scripts/editor-slots.mjs` 登记新面板标签「虚拟几何」；`packages/editor/docs/PLUGINS.md` 登记新面板插件与贡献点（`pluginTable.spec.ts` 文档一致性门禁）。
-- **Phase B 全量测试/覆盖率实测（2026-12-17，合并 master `b2b896d24`（含 #1089 Phase B 资产世界包）后本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts`）**：**459 files（457 passed + 2 skipped）/ 5,010 passed + 3 skipped**（排除的无关 `gateExitCodesRoster.spec.ts` 为 Windows 临时目录 EBUSY 已知环境抖动，25 条本机单独跑 25/25 通过；CI Linux 全量口径约 **460 files（458 passed + 2 skipped）/ 5,035 passed + 3 skipped**）；覆盖率：`virtual-mesh` 行 **82.0** / 语句 **79.4** / 分支 **74.5** / 函数 **87.6**（文件 46/49）、`editor` 行 **29.4** / 语句 **29.3** / 分支 **25.8** / 函数 **24.8**（文件 104/204）；全局 **67.94 / 58.64 / 62.16 / 68.93**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；按包地板通过（`virtual-mesh` 地板 81.08 行 / 78.70 语句 / 74.28 分支 / 86.62 函数，`editor` 地板 25.02 / 24.96 / 21.47 / 22.01 均未下调）；`check-coverage-inflation` 通过（基线 5 个不变）；`coverage-by-package --check` 通过（`docs/CI.md` §1.3 已同步 editor/virtual-mesh 行）；`docs/ARCHITECTURE_V2.md` §3.1 marker 同步为 128 类型 / 785 字段。
+- **Phase B 全量测试/覆盖率实测（2026-12-17，合并 master `b2b896d24`（含 #1089 Phase B 资产世界包）后本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts`）**：**459 files（457 passed + 2 skipped）/ 5,010 passed + 3 skipped**（排除的无关 `gateExitCodesRoster.spec.ts` 为 Windows 临时目录 EBUSY 已知环境抖动，25 条本机单独跑 25/25 通过；CI Linux 全量口径约 **460 files（458 passed + 2 skipped）/ 5,035 passed + 3 skipped**）；覆盖率：`virtual-mesh` 行 **82.0** / 语句 **79.4** / 分支 **74.5** / 函数 **87.6**（文件 46/49）、`editor` 行 **29.4** / 语句 **29.3** / 分支 **25.8** / 函数 **24.8**（文件 104/204）；全局 **67.94 / 58.64 / 62.16 / 68.93**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；按包地板通过（`virtual-mesh` 地板 81.08 行 / 78.70 语句 / 74.28 分支 / 86.62 函数，`editor` 地板 25.02 / 24.96 / 21.47 / 22.01 均未下调）；`check-coverage-inflation` 通过（基线 5 个不变）；`coverage-by-package --check` 通过（`docs/CI.md` §1.3 已同步 editor/virtual-mesh 行）；`docs/ARCHITECTURE_V2.md` §3.1 marker 同步为 128 类型 / 790 字段。
+- **Phase C 全量测试/覆盖率实测（2026-12-17，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts`）**：**本机 466 passed + 3 skipped（469 files）/ 5,075 passed + 4 skipped（5,079）**（本机排除已知 Windows 临时目录 EBUSY 的无关 `scripts/test/gateExitCodesRoster.spec.ts` 25 条；CI run `50012786229` Linux 口径 **467 passed + 3 skipped（470 files）/ 5,100 passed + 4 skipped（5,104）**，差异即该 1 文件 25 条；**AC-3/门禁数值以 CI run `50012786229` 为准**）；本机覆盖率：`virtual-mesh` 行 **82.9** / 语句 **80.5** / 分支 **74.5** / 函数 **87.3**（文件 58/61）、`editor` 行 **31.0** / 语句 **30.8** / 分支 **27.9** / 函数 **25.8**（文件 108/208）；全局 **68.60 / 59.43 / 62.78 / 69.62**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；CI run `50012786229` 覆盖率实测全局 **68.60 / 59.41 / 62.77 / 69.62**（语句/分支/函数/行，四舍五入到 2 位；与本地微小差异来自平台/该额外 spec，均高于阈值且按包地板通过、inflation 通过）；本机 `check-coverage-inflation` 通过（基线 5 个 `function-count-only` 不变）；`docs/CI.md` §1.3 表已同步 `virtual-mesh`/`editor` 行（新增 Phase C 说明）；当前 schema 为 128 类型 / 790 字段。
 
 ### 6.2 Phase A Headless 验收（Playwright + 本机 Chrome）
 
@@ -355,33 +386,82 @@ node scripts/virtual-mesh-editor-phaseb-verify.mjs --out tmp/vm-editor-phaseb-ev
 | `https://feng3d-labs.github.io/feng3d/preview/editor/virtual-mesh/citadel_128.vgc` | 206 | 452 ms，Range `bytes=0-15` → `bytes 0-15/1254817`，16 B |
 | `https://feng3d-labs.github.io/feng3d-previews/preview/pr-1090/editor/` | 200 | 81 ms（2,390 B HTML）；PR 预览；资产/主视口/面板/检查器内置资产可用，无宿主（只读） |
 
-## 7. 已知限制与后续（Phase C / 其他 issue）
+### 6.5 Phase C Headless 验收（Playwright + 本机 Chrome）
+
+```bash
+# 1) 构建编辑器
+npm run build --workspace feng3d-editor
+# 2) 运行 Phase C 验收（自动启动 Node 宿主 + 临时项目；输出只写 tmp/）
+node scripts/virtual-mesh-editor-phasec-verify.mjs --out tmp/vm-editor-phasec-evidence
+# 可选：回归 Phase B 57 项
+node scripts/virtual-mesh-editor-phaseb-verify.mjs --out tmp/vm-editor-phasec-regression
+```
+
+**Phase C 实测（2026-12-17，headless Chrome，`citadel_128.vgm` + `cube.vgm` + 右键导入 `cube-import.vgm`；环境：Windows 10 专业版 10.0.19045 / NVIDIA GeForce RTX 3070（驱动 32.0.15.6094）/ Chrome 159.0.8154.60 headless（`--enable-unsafe-webgpu --use-angle=d3d11 --enable-features=Vulkan --disable-gpu-sandbox --no-sandbox`，无可见窗口/无弹窗）/ Node v22.24.0；本机路径已脱敏，run.log/report.json 为同一环境）**：**48/48 PASS**，`0 pageerror / 0 console error / 0 失败请求`，最终 `lastError=null`。关键数据（全部绑定 `1062-phasec/report.json`，源码 `a0fa7b303`）：
+
+- 预览设备统一：`deviceSource=editor`、`snapSource=editor`、共享 `WebGPU` 有设备、预览模式 `virtual`（主视图已就绪时不再自建设备）。
+- 单组件：条目 active、**独立 `passCount=34`**（ComputePass + 3 个 RenderPass：阴影/PBR shade/后处理）、`overlayDepthShared=true`、`shadows=true`、`sceneLighting={ hasDirectionalLight:true, lightColor:[1,1,1], lightIntensity:1, ambientColor:[0.4,0.4,0.4], shadowsEnabled:true }`、`sharedTextureCount=4`、`gpuStats.material={ pbr:true, postProcess:true, hdrTarget:true }`、`gpuStats.shadow={ enabled:true, mapSize:1024, strength:1 }`、`selectedClusters=570`、`visibleTriangles=67,869`、LOD 直方图 16 桶、`gpuStatsReadbacks=2`、本地绑定报告 `frameMs=18.28`、`sharedAsset={ key:'virtual-mesh/citadel_128.vgm', reused:false, refCount:1, geometryBytes:8,144,896, loadMs=497.9 ms }`；虚拟几何接管前后主画布差异 29.50%。线上最终 head（Ready）单组件 `loadMs=341.5 ms`、`frameMs=17.99`、`selectedClusters=551`、`visibleTriangles=65,408`、`gpuStatsReadbacks=2`（见 `1062-phasec/ready-final/online-preview-final.json`）。
+- 场景光照同步：旋转 `DirectionalLight` 后 `sceneLighting.lightDirectionWorld` 由 `[-0.5,-0.663,0.557]` 变为 `[-0.5,-0.857,0.128]`，主视口画面差异 2.24%（13,230 像素）；恢复后继续验证。
+- 多组件共享资产缓存：duplicate 第二组件后两条目 active、pass 34→68、`sharedAssetCache={ entries:1, loads:1, hits:1, uniqueGeometryBytes:8,144,896, allocatedGeometryBytes:16,289,792, savedGeometryBytes:8,144,896 }`、第二条目 `reused:true/refCount:2/loadMs:0`；禁用第二组件引用计数 2→1；重新启用 `entries=1` 未重复加载（`hits=2`）；删除第二对象回 1 条目；禁用唯一组件 `entries=0`（缓存条目释放）；重新启用 `loads` 1→2 重建；双组件画面与单组件差异 3.79%。
+- 资源浏览器：虚拟几何缩略图卡片含 `data-testid="vm-browser-card"`/`data-asset-id`/`data-descriptor`、SVG data URL 缩略图与 `VGM · 12 tri · 1 簇 · id …` 元数据；网格/列表切换生效；右键菜单含「导入虚拟几何资产 (.vgm/.vgc)...」「刷新虚拟几何资产」「复制 assetId」；右键导入 `cube-import.vgm` 写入 439 B 原始资产 + 描述（`assetUrl=virtual-mesh/cube-import.vgm`）+ SVG 缩略图 + 资源树 `.meta`（guid `A474D8E7-4205-477A-BC21-A62CE9636A80`，绑定证据 `1062-phasec/report.json`/`run.log`），网格卡片同步显示该 assetId。
+- `assetId` 间接引用：组件 `{ assetId, assetUrl:'' }` → 主视口 `status=active`、`resolvedVia='assetId'`、`resolvedAssetUrl='virtual-mesh/cube-import.vgm'`、`warning=null`；场景保存含 assetId 字符串，`editor.reloadScene` 后仍 `active` + `resolvedVia='assetId'`；缺失 assetId + 有效 assetUrl → 回退 `resolvedVia='url'`、`resolvedAssetUrl='virtual-mesh/cube.vgm'`、`warning='资产编号 missing-asset-id 未找到，已回退到资产路径 virtual-mesh/cube.vgm'`；仅缺失 assetId（无路径）→ `status='error'`、`error='资产编号 missing-only-id 未找到且没有可回退的资产路径'`；恢复内置资产后重新 active 且 `lastError=null`。
+- 回归：Phase B 57/57 在 Phase C 代码上继续通过（单组件 pass 由 32→34：新增阴影/后处理 pass；多组件 34→68；0 pageerror / 0 console error / 0 失败请求）。
+
+**AC 达成状态（#1062，如实口径；AC-1 部分达成/未闭合，pr-screenshots 绑定的 `1062-phasec` 证据为源码 `a0fa7b303`）**
+
+| AC | 状态 | 口径与证据 |
+|---|---|---|
+| AC-1 编辑器内可导入资产、挂载组件、调整参数并预览；面板显示簇/LOD/显存/流式状态 | **部分达成 / 未闭合** | 编辑器侧最小闭环已交付（Phase A/B + Phase C 主视口共享深度/场景光照/阴影/后处理、共享资产缓存、资源浏览器缩略图网格/右键导入/assetId、异步 GPU 统计 HUD、设备统一；本地 headless 48/48 + Phase B 57/57；线上最终 head 单/双组件 active、0 error）；**未闭合剩余项**：场景阴影图完全共享/多光源/IBL（#1061C）、流式 VGC1 跨运行时 GPU 页池/DAG 驻留（#1059C）、`timestamp-query`/`gpuTimeMs`、大资产/跨 GPU/Android/几何缩略图离屏缓存（#1063/#1064/#1061C）；分项表中「主体达成/达成」仅指该 Phase C 分项的编辑器侧交付，不表示 AC-1 闭合 |
+| AC-2 资产与场景可保存/加载；有最小单元测试与文档 | **最小闭环范围内满足** | assetId 间接引用保存/重载/重命名/缺失回退实测；6 文件 25 条新单测 + Phase B 57 项回归；文档/README/tests/changelog/CI 表已同步；仍受 AC-1 剩余项边界约束 |
+| AC-3 不破坏现有编辑器功能与门禁 | **门禁范围内满足（以 CI run `50012786229` 为准）** | CI Linux 实测 **467 passed + 3 skipped（470 files）/ 5,100 passed + 4 skipped（5,104）**（含本机因 Windows EBUSY 排除的 `gateExitCodesRoster.spec.ts` 25 条；本机 466/5,075 口径见 §6.1）；CI 覆盖率全局 68.60/59.41/62.77/69.62（语句/分支/函数/行），阈值 52/42/45/52 未变、各包地板未下调/inflation 通过；CI run `50012786229` 全绿（质量门禁、编辑器 lint+类型、编辑器 e2e、VM 示例 e2e、离线资产链） |
+
+**Phase C 截图（headless，输出到 `tmp/vm-editor-phasec-evidence/screens/`；非背景像素占比/平均亮度见下；按 AGENTS.md §18.3 记录绝对路径/尺寸/像素统计并上传 `pr-screenshots` 分支）**
+
+| 文件 | 尺寸 | 非背景像素占比 | 平均亮度 | 画面描述 |
+|---|---|---|---|---|
+| `phasec-main-before.png` | 1081×546 | 59.71% | 50.85 | 挂载前主视口（场景背景/网格基线） |
+| `phasec-main-depth-shadow.png` | 1081×546 | 71.49% | 83.04 | 单组件接管：PBR + 场景方向光 + 阴影 + 共享场景深度 overlay |
+| `phasec-main-lighting-change.png` | 1081×546 | 71.49% | 82.66 | 旋转场景方向光后主视口光照同步变化（像素差异 2.24%） |
+| `phasec-main-dual-shared.png` | 1081×546 | 71.49% | 86.39 | 双组件共享同一资产实例缓存（第二个复用几何/GPU 缓冲） |
+| `phasec-editor-panel-hud.png` | 1600×1000 | 72.44% | 51.77 | 编辑器全界面：虚拟几何面板 + Phase C 主视口 HUD（异步 GPU 统计/共享缓存/阴影/深度） |
+| `phasec-editor-dual-shared.png` | 1600×1000 | 72.44% | 53.06 | 双组件共享缓存场景下的编辑器全界面 |
+| `phasec-browser-grid.png` | 1600×1000 | 66.16% | 52.12 | 资源浏览器：项目虚拟几何资产缩略图网格（SVG 缩略图/元数据/assetId） |
+| `phasec-browser-list.png` | 1600×1000 | 66.16% | 52.12 | 资源浏览器：列表模式（缩略图 + 名称） |
+| `phasec-browser-context-menu.png` | 1600×1000 | 65.59% | 52.21 | 资源浏览器：缩略图卡片右键菜单（导入/刷新/复制 assetId） |
+| `phasec-browser-import.png` | 1600×1000 | 65.48% | 52.22 | 资源浏览器：右键/菜单导入 `cube-import.vgm` 后网格出现新卡片（含 `.meta` assetId） |
+| `phasec-editor-removed.png` | 1600×1000 | 62.19% | 40.26 | 删除全部虚拟几何组件后编辑器回退状态 |
+| `phasec-main-removed.png` | 1081×546 | 59.71% | 50.85 | 删除组件后主视口回到无虚拟几何基线（与 active 差异 29.51%） |
+
+## 7. 已知限制与后续（Phase C 之后 / 其他 issue）
+
+> **口径说明**：下表中「✅ Phase C 已解决 / 主体达成 / 达成」仅指该 Phase C 编辑器侧分项的交付状态，**不代表 AC-1 闭合**；AC-1 保持 **部分达成 / 未闭合**（剩余项见下与 §6.5 AC 表），**#1062 保持 OPEN**。
 
 | 限制/风险 | 影响 | 后续 |
 |---|---|---|
-| 主视口 overlay 使用运行时自有 `depth32float`，**不与场景主 pass/地面网格/其它虚拟几何组件共享深度**（颜色 `loadOp:'load'` 叠加，绘制顺序为场景遍历顺序） | 虚拟几何不会遮挡或被现有网格正确遮挡；多虚拟几何组件互相遮挡依赖顺序；光照方向固定模型空间 `(0,1,0)`，组件旋转时高光/明暗不随世界光向旋转 | **Phase C**：与主 View 共享深度/阴影/后处理统一（与 #1061 画质进阶衔接）；或在运行时加入模型矩阵与场景深度接入 |
-| 多组件各自独立运行时、独立解码/上传全量资产页池（无共享实例缓存/共享页池） | 多组件同资产重复显存/加载时间；大资产/多资产内存压力 | **Phase C/#1063**：资产实例缓存/共享页池/多资产世界包（#1059B/#1060B 分工外不重复） |
-| 主视口面板状态区块为同步快照（加载统计/显存/流式/pass/帧数/错误），未在主视口做异步 GPU 选层/簇/LOD/遮挡回读（GPU 统计仍由面板预览运行时 `readGpuStats` 展示） | 主视口条目的簇/LOD/剔除明细需选中面板预览或在面板查看 | **Phase C**：主视口异步节流回读与 HUD；或合并两套统计源 |
-| 资源管理器完整缩略图网格/右键导入菜单/`assetId` 间接引用未做；当前为面板/检查器项目资产列表与导入、资源树文件可见、相对/描述引用解析 | 项目资产选择入口在面板/检查器而非资源浏览器缩略图墙 | **Phase C/#1064**：资源浏览器集成与缩略图缓存策略 |
-| 预览控制器在编辑器主视图未就绪时仍可能自建设备（Phase A 回退逻辑未改）；主视口控制器已完全复用编辑器 WebGPU 且卸载释放 | 极端布局下预览仍多一个设备 | **Phase C**：统一设备注入/生命周期 |
-| 无宿主（dev/静态 Pages 只读）时「导入到项目」disabled + 提示；只读预览不能保存/加载项目场景/写资产 | 线上预览仅验证加载/主视口/检查器内置资产，不验证磁盘导入 | #1064 文档/站点说明；本地宿主验收见 §6.3 |
+| ✅ Phase C 已解决（主视口 overlay 深度/光照/阴影）：共享主 pass 深度附件（`overlayDepth`，`loadOp:'load'` 不清理场景深度、写深度形成跨组件遮挡）、场景方向光/环境色/阴影参数统一（`setLighting`）、默认共享 PBR 材质 + 后处理叠加 `preserveBackground`；实测单组件 34 pass / 双组件 68 pass、GPU 阴影统计 mapSize=1024、光照旋转像素差异 2.24% 且 0 WebGPU 校验错误 | 仍受限于：虚拟几何接收阴影使用自身 1024² shadow map（按同一场景光方向/强度/偏置算法重绘），**未直接采样 feng3d 场景 `DirectionalLight.shadowDepthTexture` 阴影图**；点光/聚光/IBL 仅使用场景环境色近似；阴影强度固定 1 | 如需与场景阴影图完全共享（阴影图集/多光源/接触阴影）→ **#1061 Phase C / #1063**；主视口场景网格与虚拟几何的交叉遮挡可视化像素基线归 **#1063 e2e 视觉基线** |
+| ✅ Phase C 已解决（静态资产共享实例缓存）：同资产多组件共享 `parsed/geometry/baseline/stats` + GPU 缓冲（typed array 复用），引用计数释放；实测 citadel_128 双组件 `loads=1/hits=1/savedGeometryBytes=8,144,896 B`、第二组件 `loadMs=0` | **流式（VGC1 Range/Worker）路径**仍由每运行时各自创建 `createStreamingSetup` 页池/arena（共享了打开后的资产对象与 Range/解码缓存，但 GPU 页池尚未跨运行时共享）；大资产/多资产流式显存压力仍在 | **#1059 Phase C** 共享 GPU 页池/跨 runtime arena 与 DAG 驻留；大资产编辑器基准归 **#1063** |
+| ✅ Phase C 已解决（异步 GPU 统计）：主视口节流异步回读 `readGpuStats`（帧时/簇/LOD/遮挡/阴影/三角剔除/材质与回读计数）+ 条目独立 `passCount` + CPU `frameMs` + 面板 HUD | 未请求 `timestamp-query` 设备特性，`gpuTimeMs` 在编辑器设备上为 null（面板显示 CPU 帧时）；GPU 选层/簇/LOD 为最近一次回读（≤500 ms 节流），不是每帧同步 | 如需 GPU timestamp 帧时 → 在设备初始化请求 `timestamp-query`（与示例页一致，需能力探测）；逐帧 HUD 采样策略归后续优化 |
+| ✅ Phase C 已解决（资源浏览器）：完整缩略图网格/列表切换、项目虚拟几何卡片（SVG 缩略图/元数据/assetId）、右键导入/刷新/复制 assetId、隐藏文件输入 + 工具栏导入；`assetId` 间接引用（仅 assetId / 重命名跟随 `.meta` / 保存重载保持 / 缺失回退 assetUrl 告警 / 无回退报错） | 面板「导入到项目」直接写盘未登记资源树 `.meta`（描述内确定性 assetId 仍可解析）；资源浏览器右键导入会登记 `VirtualMeshAssetFile` + `.meta`；缩略图为确定性 SVG 占位（未做几何缩略图离屏渲染缓存）；`assetId:<id>` 令牌在 OAV 输入框可直接使用 | 几何缩略图离屏渲染缓存、跨项目资产重命名批量更新引用归 **#1064/#1063**；导入校验 CLI 已衔接（§3） |
+| ✅ Phase C 已解决（设备统一）：`initEditorWebGPU` 统一初始化/失败原因/无效设备销毁；预览优先 `EditorView.waitForWebGPU(5000)` 复用共享设备（`deviceSource='editor'`），无主视口/失败才自建（`'own'`，dispose 只销毁自建） | 预览无主视图时仍会自建一个设备（与主站示例相同的回退）；主视口 `EditorView.dispose()` 不销毁共享 WebGPU 实例（保持既有生命周期，SceneView 重挂载可复用） | 设备丢失重建后的预览恢复策略/多预览共享由后续统一设备服务承接 |
+| 无宿主（dev/静态 Pages 只读）时「导入到项目」disabled + 提示；只读预览不能保存/加载项目场景/写资产；资源浏览器缩略图网格依赖宿主扫描 `Assets/virtual-mesh`（无宿主时为空） | 线上预览仅验证加载/主视口/检查器内置资产，不验证磁盘导入/资源浏览器 | #1064 文档/站点说明；本地宿主验收见 §6.5 |
 | 浏览器验收仅 `citadel_128`（2.36 MiB）与 `cube.vgm`（439 B）；大资产在编辑器主视口未实测 | 大资产加载/显存/交互时延未实测 | **#1063** 大资产基准/跨 GPU/e2e 视觉基线；**#1065** 边缘单测 |
 | 真实无 GPU 环境编辑器主界面本身无法渲染；无 WebGPU 回退仅在面板（`?vm-nowebgpu=1`）与控制器单测覆盖 | 主视口无设备时释放运行时并恢复回退网格（受限于主界面无 WebGPU） | **#1065** 边缘覆盖 / **#1064** 回退文档 |
-| 默认布局下面板位于右侧窄栏，新增缩略图/主视口区块后统计区仍需滚动（可拖拽 Splitter 加宽） | 面板初始可用宽度约 270 px | 体验优化/用户布局偏好 |
+| 真实 Android/iOS 移动端兼容（VM issue #7）与真机小物体尺度常量未在编辑器主视口验证 | 本机无 Android 设备；仅运行时/画质层已有评估逻辑 | **#1061 Phase C / #1063** |
+| 默认布局下面板位于右侧窄栏，新增缩略图/主视口区块/Phase C HUD 后统计区仍需滚动（可拖拽 Splitter 加宽） | 面板初始可用宽度约 270 px | 体验优化/用户布局偏好 |
 
 ## 8. 与现状 / VM 参考对照与口径差异
 
-- **与 feng3d 现状**：`VirtualMeshScene` / `createVirtualMeshRuntime`（#1055+#1059+#1061）保持兼容接口；Phase B 仅新增可选 `overlay` 与更安全的 `dispose`、组件运行时附加（回退抑制/真实包围盒）与编辑器侧控制器/项目资产/检查器/宿主路由；`AssetType` 新增 `virtualMesh`；编辑器插件清单新增 `VIRTUAL_MESH_PLUGIN`（面板数 9→10）；schema 生成器纳入 `packages/virtual-mesh/src`（128 类型 / 785 字段）；既有 `MeshRenderer`/`ForwardRenderer`/场景序列化/Editor 门禁未破坏，Phase A 25 条 + Phase B 新增 27 条单测与 51/57 项 headless 均通过。
-- **与 VM 参考（webgpu-virtual-mesh @ `563e2b04`）**：VM 参考仓是运行时/离线管线原型，**没有编辑器集成**（无资产资源类型、无编辑器组件/面板/场景保存加载流程），因此**编辑器集成维度为 N/A，不做 1:1 对照**；Phase B 同样未复制其代码/着色器/资产（许可按非商用口径记录，见 `docs/virtual-mesh-compliance.md`）。可对照的仅有运行时指标口径（与 #1059/#1061 一致，不与 VM 宣传数字混用）。
+- **与 feng3d 现状**：`VirtualMeshScene` / `createVirtualMeshRuntime`（#1055+#1059+#1061）保持兼容接口；Phase B 仅新增可选 `overlay` 与更安全的 `dispose`、组件运行时附加（回退抑制/真实包围盒）与编辑器侧控制器/项目资产/检查器/宿主路由；Phase C 新增可选 `overlayDepth`、`sharedAssetCache/sharedAssetKey`、`setLighting`、`getSharedAssetInfo` 与 `ViewLogic.depthTexture`（`VirtualMeshAsset` 校验允许 assetId-only 引用），其余均为编辑器侧新增模块/路由；`AssetType` 新增 `virtualMesh`；编辑器插件清单新增 `VIRTUAL_MESH_PLUGIN`（面板数 9→10）；schema 生成器纳入 `packages/virtual-mesh/src`（128 类型 / 790 字段）；既有 `MeshRenderer`/`ForwardRenderer`/场景序列化/Editor 门禁未破坏，Phase A 25 条 + Phase B 新增 27 条 + Phase C 新增 25 条单测与 51/57/48 项 headless 均通过（Phase B 57 项在 Phase C 代码上回归通过）。
+- **与 VM 参考（webgpu-virtual-mesh @ `563e2b04`）**：VM 参考仓是运行时/离线管线原型，**没有编辑器集成**（无资产资源类型、无编辑器组件/面板/场景保存加载流程），因此**编辑器集成维度为 N/A，不做 1:1 对照**；Phase B/Phase C 同样未复制其代码/着色器/资产（许可按非商用口径记录，见 `docs/virtual-mesh-compliance.md`）。可对照的仅有运行时指标口径（与 #1059/#1061 一致，不与 VM 宣传数字混用）。
 
 ## 9. 分工与关闭口径
 
-- 本批（#1062 Phase B）负责：主视口虚拟几何渲染 pass/等价相机变换/多组件/增删启禁/拾取与真实包围盒；项目导入 UI/引用解析/确定性缩略图；检查器专属控件与面板深化；宿主 `/virtual-mesh/*` 映射与 Range 206（含 Pages 实测）；主视口控制器/Runtime/场景视图生命周期；对应单测（27 条）/headless 验收（57 项）/文档/截图证据/Draft PR。
-- 不重复：**#1063** 负责 e2e 视觉基线、CI 资产构建、跨 GPU/浏览器性能基准（本批未新增 workflow，复用既有 editor build/测试套件）；**#1065 Phase B/C** 负责流式/编解码/画质边缘单测清单（本批只补 #1062 自身 27 条新增单测与验收脚本）；**#1060B/#1059B/#1061** 负责多资产世界包/贴图/阴影/遮挡画质进阶；**#1064** 负责发布/文档收口（本批 docs 更新本文 + README 索引 + 必要现状说明 + CI 覆盖率表/ARCHITECTURE_V2 计数）。
-- **关闭口径**：Phase B 交付合并后 **#1062 仍保持 OPEN**（AC-1 主视口/导入/检查器/宿主 Range 已闭合，剩余 Phase C 项见 §7：深度/阴影统一、多组件共享池、资源浏览器完整缩略图、主视口 GPU 回读、设备统一、大资产基准等）；条目 **#125 合并后关闭**（本批 PR Refs #1062 不关闭 issue）。
+- 本批（#1062 Phase C 编辑器侧补全）负责：主视口 overlay 与场景共享深度/场景光照/阴影/后处理统一；多组件共享资产实例缓存（静态几何/GPU 缓冲复用 + 引用计数 + 量化）；资源浏览器缩略图网格/列表/右键导入/`assetId` 间接引用（保存/重载/缺失回退）；主视口异步 GPU 统计回读与 HUD；预览设备统一；对应单测（25 条）/headless 验收（48 项，另回归 Phase B 57 项）/文档/截图证据/PR #1096（Ready，暂不合并，送审核员按最终 head 验收；合并后 #1062 仍保持 OPEN）。
+- 不重复：**#1063** 负责 e2e 视觉基线、CI 资产构建、跨 GPU/浏览器性能基准与大资产基准（本批未新增 workflow，复用既有 editor build/测试套件）；**#1065 Phase B/C** 负责流式/编解码/画质边缘单测清单（本批只补 #1062 Phase C 自身 25 条新增单测与验收脚本）；**#1060C/#1059C/#1061C** 负责多资产世界包/贴图/流式共享 GPU 页池/阴影图集/画质进阶；**#1064** 负责发布/文档收口（本批只更新本文 + README/tests/changelog 索引最小必要说明）。
+- **关闭口径**：**AC-1 部分达成/未闭合**（编辑器侧最小闭环已交付；场景阴影图完全共享/多光源/IBL（#1061C）、流式 VGC1 跨运行时 GPU 页池/DAG 驻留（#1059C）、`timestamp-query`/`gpuTimeMs`、大资产/跨 GPU/Android/几何缩略图离屏缓存（#1063/#1064/#1061C）等剩余项未闭合），AC-2/AC-3 在最小闭环/门禁范围内满足；Phase C 交付合并后 **#1062 仍保持 OPEN**（剩余项见 §6.5 AC 表与 §7）；本轮条目 **#131 合并后关闭**（#125 属于 #1090 Phase B；本 PR Ref #1062 不关闭 issue，无 Closes）。
 
 ## 10. 许可与来源声明
 
-- 本批（Phase A + Phase B）新增代码（`VirtualMeshAsset.ts`、`VirtualMeshComponent.ts`、`VirtualMeshRuntime.ts` 的 overlay/dispose 增量、`VirtualMeshAssetFile.ts`、`virtualMeshProject.ts`、`virtualMeshViewport.ts`、`virtualMeshPreviewScene.ts`、`virtualMeshPreview.ts`、`VirtualMeshView.{vue,ts}`、`OAVVirtualMeshAsset.vue`/`useOAVVirtualMeshAsset.ts`、`EditorView.ts`/`SceneView.vue` 增量、宿主 `staticServer.mjs`/`httpFiles.mjs`/`serve.mjs` Range 路由、`virtual-mesh-import.mjs`、`virtual-mesh-editor-{verify,phaseb-verify}.mjs`、测试/文档）均为 feng3d 原创（MIT）。
+- 本批（Phase A + Phase B + Phase C）新增代码（`VirtualMeshAsset.ts`、`VirtualMeshComponent.ts`、`VirtualMeshRuntime.ts` 的 overlay/dispose/overlayDepth/sharedAssetCache/setLighting 增量、`shared-asset-cache.ts`、`VirtualMeshAssetFile.ts`、`virtualMeshProject.ts`、`virtualMeshViewport.ts`、`virtualMeshSceneLighting.ts`、`editorWebGPU.ts`、`virtualMeshBrowser.ts`、`virtualMeshImport.ts`、`virtualMeshPreviewScene.ts`、`virtualMeshPreview.ts`、`VirtualMeshView.{vue,ts}`、`ProjectView.vue` 增量、`OAVVirtualMeshAsset.vue`/`useOAVVirtualMeshAsset.ts`、`EditorView.ts`/`SceneView.vue` 增量、`packages/feng3d/src/core/View.ts` 的 depthTexture 只读暴露、宿主 `staticServer.mjs`/`httpFiles.mjs`/`serve.mjs` Range 路由、`virtual-mesh-import.mjs`、`virtual-mesh-editor-{verify,phaseb-verify,phasec-verify}.mjs`、测试/文档）均为 feng3d 原创（MIT）。
 - 未复制 `webgpu-virtual-mesh` 代码/着色器/资产；CLI 复用本仓既有的 `tools/vgm-offline/vgc-codec.mjs`（VGC1 编解码，#1060 Phase A 原创实现，见 `docs/virtual-mesh-codec.md`），预览/主视口复用既有 `@feng3d/virtual-mesh` 运行时与 `@feng3d/webgpu` 设备；小型资产 `citadel_128.vgm`（仓库既有入库预览资产）与 `cube.vgm`（仓库既有测试夹具）来源/许可见 `docs/virtual-mesh-compliance.md`。
 - 截图/证据/临时项目只位于本机 `tmp/`（不提交仓库，AGENTS.md §18.2）；文档与脚本不含本地绝对路径。

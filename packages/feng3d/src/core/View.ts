@@ -139,6 +139,15 @@ export interface ViewLogic
      * （阴影 Pass + 主 Pass），返回 submit 供 webgpu.submit 提交。
      */
     readonly submit: Submit;
+
+    /**
+     * 主 pass 的深度纹理（`depth24plus-stencil8`，尺寸随画布同步）。
+     *
+     * 只读暴露给需要与主场景共享深度的叠加渲染（如编辑器主视口虚拟几何 overlay）：
+     * 调用方可在主 pass 之后以 `depthLoadOp: 'load'` 复用同一深度纹理（自建 TextureView），
+     * 从而与场景网格互相遮挡，且不得清理场景深度。
+     */
+    readonly depthTexture: Texture;
 }
 
 /** 宿主锚点解析（设计文档 3.3）：字符串按元素 id 解析为 HTMLCanvasElement */
@@ -238,6 +247,7 @@ export function viewLogic(view: View): ViewLogic
     const logic: ViewLogic = {
         get scene() { return sceneComputed.value; },
         get canvasElement() { return resolveCanvas(view); },
+        get depthTexture() { return depthTexture; },
         get submit(): Submit
         {
             updateView(view, sceneComputed, cameraComputed, canvaSize);
