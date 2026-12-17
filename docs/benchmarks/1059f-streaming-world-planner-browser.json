@@ -1,0 +1,231 @@
+{
+  "format": "f3d-vm-streaming-e2-summary/1",
+  "note": "Phase E2 跨运行稳定字段摘要（无本机绝对路径）；精确逐次计数/耗时/像素/相机哈希以 pinned report.json 为准；docs §9.5 与本 JSON 口径一致（大场景用区间）。",
+  "environment": {
+    "platform": "win32/x64",
+    "node": "v22.24.0",
+    "browser": "Chrome 159.0.8154.60 headless (Playwright)",
+    "viewportWorld": "1440x840 DPR=1",
+    "viewportLarge": "1280x720 DPR=1",
+    "adapter": "nvidia/ampere (vendor/architecture only)",
+    "workers": 4,
+    "evalWorld": {
+      "fileName": "world_eval.vwp1",
+      "bytes": 5975936,
+      "sha256": "b90f51adb83d8e66b4c7c2c7c969c6f9ebc70b17ac0f1907a2d3af81abfac2dc",
+      "assets": 3,
+      "instances": 4,
+      "textures": 4,
+      "note": "与 Phase E 同组成（citadel_128 x2 不同变换 + citadel_256 + small_16 + 4x128^2 VTC1）本地重建；旧 Phase E 包 5,976,512 B（manifest 命名差异），均不入库"
+    },
+    "evalRealWorld": {
+      "fileName": "world_real_eval.vwp1",
+      "bytes": 15963520,
+      "sha256": "4c9945391c5ab4d1ea3430a2fa4d08598eae9792ed6efb44fa5e39d53f77e7aa",
+      "assets": 2,
+      "instances": 2,
+      "textures": 4,
+      "textureBytes": 14680320,
+      "license": "Khronos DamagedHelmet (CC-BY-4.0, ctxwing / theblueturtle_), local-only",
+      "note": "本地评估不入库"
+    },
+    "largeAsset": {
+      "fileName": "citadel_1024.vgc",
+      "bytes": 62818296,
+      "sha256": "d003add933b248654c49a90f4c02e98a3a14b2beda2afc3bf3576512c06c6e73",
+      "sourceTriangles": 12582912,
+      "pages": 11708,
+      "clusters": 226443,
+      "storage": "local temp copy, deleted after run, not committed"
+    }
+  },
+  "summary": {
+    "totalChecks": 81,
+    "passed": 81,
+    "failed": 0,
+    "result": "PASS",
+    "previousPhaseETotal": 75,
+    "netAdded": 6,
+    "addedChecks": [
+      "worldShared.worldPlannerRuntime",
+      "worldShared.assetBootstrapMerge",
+      "evalWorld.worldPlannerRuntime",
+      "evalWorld.worldPlannerFallback",
+      "evalWorld.worldPlannerRuntimeCompare",
+      "evalWorld.gpuDecodedDedupe"
+    ],
+    "removed": 0
+  },
+  "scenarios": {
+    "worldDemoPlannerAndBootstrapMerge": {
+      "rangeRequestsTotal": 8,
+      "rangeBytesFetched": 106367,
+      "all206": true,
+      "assetBootstrapMergedAssets": 3,
+      "assetBootstrapMergedRangeRequests": 1,
+      "assetBootstrapMergedBytes": 28933,
+      "assetBootstrapMergeSavedRequests": 5,
+      "worldPlanCalls": 4,
+      "worldPlannedSpans": 1,
+      "worldMergedSpans": 0,
+      "worldDedupedPages": 0,
+      "worldRequestedPages": 2,
+      "runtimePageFetchers": ["world", "world", "world"],
+      "note": "小资产多为根页，世界级合并/去重收益在 evalWorld 量化；资产引导合并把 Phase E 13×206 降到 8×206"
+    },
+    "worldEvalPlannerOn": {
+      "budgetMB": 64,
+      "runtimes": 4,
+      "converged": true,
+      "errors": 0,
+      "network": { "requests": 28, "all206": true, "bytes": 1939755 },
+      "worldPlanCalls": 6,
+      "worldPlannedSpans": 16,
+      "worldMergedSpans": 10,
+      "worldMergedSlices": 55,
+      "worldCrossAssetSpans": 0,
+      "worldDedupedPages": 39,
+      "worldRequestedPages": 151,
+      "worldRequestedSlices": 61,
+      "scheduler": { "batches": 6, "requests": 24, "maxBatchSeen": 13, "errors": 0, "pagesReturned": 194 },
+      "workerFetchRequests": 16,
+      "workerFetchBytes": 1546961,
+      "workerFetchFallbacks": 0,
+      "mainThreadDecodeMs": 0,
+      "gapPlannerMode": "h2-parallel",
+      "gapPlannerRttMs": 3.0,
+      "gapPlannerMaxGapBytes": 64,
+      "gapPlannerMaxBytes": 196608,
+      "bridgedSlices": 0,
+      "sharedGpuPool": { "owners": 4, "residentPages": 194, "evictions": 0 },
+      "cameraViewProjectionSha256": "afcd4dd742450f622cba30d1c23b7a99971814e5b93a29b521239ab05a973692",
+      "screenshotStatic": { "nonBackgroundPixels": 285939, "nonBackgroundRatio": 0.2364, "pixelSha256": "4bf7dac6fb0a4ce7989d1ee684c56e492c5a5a08e1c4d24b5c4ee78824bb7623" }
+    },
+    "worldEvalPlannerOff": {
+      "query": "?worldPlanner=0",
+      "budgetMB": 64,
+      "converged": true,
+      "errors": 0,
+      "pageFetchers": ["asset", "asset", "asset", "asset"],
+      "network": { "requests": 34, "all206": true, "bytes": 2362012 },
+      "worldPlanCalls": 0,
+      "worldStatsReconciliationMatchesNetwork": true,
+      "screenshotStaticPixelSha256": "4bf7dac6fb0a4ce7989d1ee684c56e492c5a5a08e1c4d24b5c4ee78824bb7623"
+    },
+    "worldPlannerA_B": {
+      "authoritativeScope": "network/plannerA-B (same eval world and camera)",
+      "savedRequests": 6,
+      "savedBytes": 422257,
+      "savedPercentOfBytes": 17.88,
+      "renderStrongDiffPixels": 0,
+      "sameCameraViewProjection": true
+    },
+    "worldEvalInstanceShare": {
+      "authoritativeScope": "network/instanceShare",
+      "sharedRequests": 28,
+      "unsharedRequests": 36,
+      "sharedBytes": 1939755,
+      "unsharedBytes": 2454246,
+      "savedRequests": 8,
+      "savedBytes": 514491,
+      "savedPercentOfBytes": 20.96,
+      "renderStrongDiffPixels": 0,
+      "worldStatsReconciliationMatchesNetwork": { "shared": true, "unshared": true }
+    },
+    "gpuDecodedStreamDedupe": {
+      "authoritativeScope": "browser shared GPU pool (default vs ?dedupeDecoded=0, same eval world and camera)",
+      "dedupeOn": {
+        "usedBytes": 10584064,
+        "uploadBytes": 10570752,
+        "residentPages": 194,
+        "sharedStreamPages": 40,
+        "sharedStreamHits": 40,
+        "sharedStreamBlocksSaved": 298,
+        "sharedStreamBytesSaved": 1220608,
+        "sharedStreamActiveKeys": 154
+      },
+      "dedupeOff": {
+        "usedBytes": 11804672,
+        "uploadBytes": 11791360,
+        "residentPages": 194,
+        "sharedStreamPages": 0
+      },
+      "savedGpuBytes": 1220608,
+      "savedGpuBytesPercent": 10.34,
+      "savedUploadBytes": 1220608,
+      "sharedRootPageLayout": {
+        "owner0": { "vertexBlockStart": 1, "indexBlockStart": 1, "payloadBlockStart": 1, "byteSize": 31744, "sharedIndices": false, "sharedPayload": false },
+        "owner1": { "vertexBlockStart": 4, "indexBlockStart": 1, "payloadBlockStart": 1, "byteSize": 15360, "sharedIndices": true, "sharedPayload": true }
+      },
+      "gpuReadbackContent": { "ownersChecked": 2, "mismatches": 0 },
+      "renderStrongDiffPixels": 0
+    },
+    "realWorldEval": {
+      "budgetMB": 64,
+      "runtimes": 2,
+      "converged": true,
+      "errors": 0,
+      "network": { "requests": 16, "all206": true, "bytes": 15316032 },
+      "textureRangeRequests": 4,
+      "textureRangeBytes": 14680320,
+      "textureLoadMsApprox": "561.5 (single run; ~500-600 ms order)",
+      "workerFetchRequests": 6,
+      "workerFetchFallbacks": 0,
+      "mainThreadDecodeMs": 0,
+      "cameraViewProjectionSha256": "afcd4dd742450f622cba30d1c23b7a99971814e5b93a29b521239ab05a973692",
+      "screenshotStatic": { "nonBackgroundPixels": 554592, "nonBackgroundRatio": 0.4585, "pixelSha256": "7589c639a8222aa75257ac2878eb91cfb2b9d54ec60d37bfd85dcdb1b322fbf7" }
+    },
+    "largeStreamingRegression": {
+      "budget96": {
+        "converged": true,
+        "rangeRequestsApprox": "162-163",
+        "workerFetchRequestsApprox": "160-161",
+        "workerFetchFallbacks": 0,
+        "wireBytesApprox": "15.47-15.52 MB",
+        "mergedApprox": "64 span / 388 slice",
+        "evictionsApprox": "9-11",
+        "firstConvergedMsApprox": "1.8-1.9 s",
+        "mainThreadDecodeMs": 0
+      },
+      "budget32BudgetLod": {
+        "converged": true,
+        "rangeRequests": 64,
+        "wireBytes": 7917191,
+        "evictions": 0,
+        "firstConvergedMsApprox": "1.33-1.55 s",
+        "scale": 3.4851599880382773,
+        "demandPages": 291,
+        "residentSlots": 448,
+        "capacitySlots": 465,
+        "mainThreadDecodeMs": 0
+      },
+      "budget36BudgetLod": {
+        "converged": true,
+        "rangeRequests": 69,
+        "wireBytes": 8263040,
+        "evictions": 0,
+        "firstConvergedMsApprox": "1.35-1.53 s",
+        "scale": 3.142320478723404,
+        "demandPages": 328,
+        "residentSlots": 500,
+        "capacitySlots": 523,
+        "mainThreadDecodeMs": 0
+      },
+      "quality": {
+        "strongDiffRatio32Vs96": 0.020424,
+        "strongDiffRatio36Vs96": 0.017425,
+        "totalDiffRatio32Vs96": 0.109472,
+        "totalDiffRatio36Vs96": 0.106565,
+        "strongDiffPixels32Vs96": 18823,
+        "strongDiffPixels36Vs96": 16059,
+        "meanAbsDiff32Vs96": 1.0794,
+        "meanAbsDiff36Vs96": 0.94,
+        "cameraViewProjectionSha256": "f6d5859de36468d475f8284e4864602ca7e412af3c10a71c76886835dbc3eb15"
+      }
+    }
+  },
+  "extraScreenshots": {
+    "1059f-world-eval-planner-off-static.png": { "nonBackgroundPixels": 285939, "nonBackgroundRatio": 0.2364, "pixelSha256": "4bf7dac6fb0a4ce7989d1ee684c56e492c5a5a08e1c4d24b5c4ee78824bb7623" },
+    "1059f-world-eval-dedupe-off-static.png": { "nonBackgroundPixels": 285939, "nonBackgroundRatio": 0.2364, "pixelSha256": "4bf7dac6fb0a4ce7989d1ee684c56e492c5a5a08e1c4d24b5c4ee78824bb7623" }
+  }
+}
