@@ -1,4 +1,6 @@
-# 虚拟几何画质进阶 Phase A（M2 #1061）：Hi-Z 两阶段遮挡剔除 + 二次补洞 / Visibility Buffer + 8×8 tile 延迟解析 / 调试可视化与小物体·移动端结论
+# 虚拟几何画质进阶 Phase A + Phase B（M2 #1061）：Hi-Z 两阶段遮挡剔除 / Visibility Buffer / PBR 材质·阴影·后处理·天空盒最小统一 / 逐三角形剔除+间接绘制 / 移动端·Android 与 10M+ 画质验收
+
+> 本文档 §1–§15 为 **Phase A**（PR #1084，合并 `30b1aeb3`）记录；**Phase B**（PR 详见仓库 PR 列表，Refs #1061）实现与验收数据见 **§16 起**。Phase B 在 Phase A 基础上补齐：PBR 材质/贴图完整整合（VTC1 四通道 + 金属度粗糙度 BRDF + mip/采样/色彩空间 + 光照/环境参数）、虚拟几何方向光自阴影（深度贴图 + PCF 3×3 + 纹素归一化偏置）、HDR 后处理链（rgba16float + ACES/Reinhard + sRGB + 混合叠加）、保留主 pass 背景/天空盒 + 半球环境光/解析 IBL 最小统一、逐三角形剔除 + DrawIndirect 间接绘制、移动端低/中/高档位评估与 10M+（`citadel_1024.vgc`）画质/遮挡/PBR/阴影对比验收。
 
 - 日期：2026-12-17（CST）
 - 任务：feng3d M2 #1061 Phase A（#1059/#1060 已合并入 base `b218d7ee8` 后继续）
@@ -507,3 +509,128 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
 - 本次新增/修改代码（TS/TSL/Spec/脚本/文档）均为 feng3d 原创（MIT）；
 - 参考 webgpu-virtual-mesh（Apache-2.0，commit `563e2b04`）仅借鉴公开算法与问题清单（Hi-Z max 金字塔、r32uint vis buffer、8×8 tile、VM #9/#7 风险），**未复制其 WGSL/TS 代码**；`THIRD_PARTY_NOTICES.md` 既有声明保持；`node scripts/check-license-compliance.mjs` 通过（见 PR 门禁结果）；
 - 截图仅上传 `pr-screenshots` 分支，仓库不含二进制/临时文件（`git status` 仅源码/测试/文档）。
+
+---
+
+# Phase B（#1061）：PBR 完整整合 / 阴影·后处理·天空盒最小统一 / 逐三角形剔除+间接绘制 / 移动端档位 / 10M+ 画质验收
+
+> 日期：2026-12-17（CST）；分支 `feat/virtual-mesh-m2p2-quality`（base `origin/master=9dbfe57fc`）；**#1061 保持 OPEN**（Phase C 收口：完整共享 feng3d ForwardRenderer 阴影图集/cubemap IBL、抗锯齿 MSAA/FXAA、Android 真机矩阵、10M+ 自动化性能阈值）。Phase B 自动验收脚本：`packages/feng3d/examples/src/renderer/virtualMeshQualityPhaseBVerify.mjs`（Node 22 + Playwright + 本机 Chrome 159 headless；20 项检查 + 10M+ 可选 5 案例）。
+
+## 16. Phase B 能力、开关与边界
+
+| 能力 | 开关（`VirtualMeshScene` / 运行时选项 / 示例 URL） | 实现落点 | 一致性/边界 |
+|---|---|---|---|
+| **PBR 材质/贴图完整整合** | `createVirtualMeshRuntime({ pbrMaterial })` + `runtime.setPbrMaterial()`；示例 `?pbr=1`（`__vm.setPbr`）；无贴图回退 = 不传 `pbrMaterial`（Lambert 基线）或 1×1 纯色通道 | `shaders/tsl/pbr.ts`（GGX NDF + Smith-Schlick G + Schlick F + 漫反射/环境/解析 IBL 近似 + 法线 triplanar + alphaCutoff + occlusionStrength）、`logic/VirtualMeshPbr.ts`（`createVtc1TextureData` mip 链默认开、`createPbrMaterialFromTextures`、`resolveVirtualMeshLighting`、`buildPbrUniformValues`）、`logic/VirtualMeshRuntime.ts`（材质 uniform/绑定/采样器/光照选项/动态切换） | baseColor/emissive 用 `rgba8unorm-srgb` 硬件 sRGB 解码；normal/orm 用 `rgba8unorm` 线性；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 4 通道 `generateMipmap: true` 在 `@feng3d/webgpu` 生成 mip；世界空间 triplanar（VGM 页面顶点未上传 UV，保持无 UV 依赖）；材质槽仍为单运行时单材质（VWP1 场景按实例 `materialId` 选材质；多材质混合同一簇内未做 → Phase C）；完整 glTF/IBL 环境贴图未接入 |
+| **阴影（方向光自阴影）** | `scene.shadows = true`（示例 `?shadows=1` / WorldDemo 默认开、`?shadows=0` 关）；仅 PBR 路径生效 | `quality/shadow.ts`（簇包围球 AABB → 光空间正交相机、纹素归一化偏置、`buildShadowUniformValues`）、`shaders/tsl/shadow.ts`（深度顶点着色器，4 桶 DrawIndexedIndirect）、`shaders/tsl/pbr.ts`（`sampler_comparison` + `textureSampleCompare` 3×3 PCF + 法线偏移）、runtime shadow pass（`VirtualMeshShadow`，1024² depth32float，4 MiB） | 纹素归一化偏置 `depthBias = texelWorldSize*1.5/depthRange`、法线偏移 `texelWorldSize*2.5*(1-N·L)`（0.1×/1×/10× 不变，修复 VM #9 世界绝对偏移）；**边界**：虚拟几何写自有阴影贴图并自阴影，不写/不读 feng3d ForwardRenderer 阴影图集（跨管线接收/共享留 Phase C）；多运行时各自独立阴影贴图（不互相投影） |
+| **后处理链** | `scene.postProcess = true`（默认；PBR 路径 `rgba16float` HDR 目标 + 全屏后处理）/ `false`（片元内联同一 ACES+sRGB 直写画布，用于对比/旁路）；另含 `preserveBackground` | `shaders/tsl/postprocess.ts`（全屏三角形 + 曝光 + ACES/Reinhard/linear + gamma2.2 + `src-alpha` 混合）、`shaders/tsl/tonemap.ts`（PBR 内联与后处理共用公式）、runtime `VirtualMeshPostProcess` pass + `hdrTexture`（rgba16float，8 B/像素） | 开/关画面逐像素一致（maxDiff ≤ 2/255，强差异 0）；`preserveBackground=true` 或 `shadeOverlay` 时画布 `loadOp:'load'` + `src-alpha` 混合，透明区域保留主 pass 背景/天空盒；**边界**：抗锯齿（MSAA/FXAA/TAA）未实现，留 Phase C；不接入 feng3d 现有后处理链（仓库核心无通用后处理组件） |
+| **天空盒/环境光/最小 IBL** | `lighting`（`ambientSkyColor/Intensity`、`ambientGroundColor/Intensity`、`lightDirection/Color/Intensity`、`exposure`、`toneMap`、`shadowStrength`）；`scene.preserveBackground` 保留主 pass 天空盒 | `shaders/tsl/pbr.ts`（半球环境漫反射 + 反射方向环境高光近似 + Fresnel 粗糙度衰减）、`logic/VirtualMeshPbr.ts`（默认/解析光照配置，示例从 Scene ambient/方向光同步） | **最小统一**：半球环境光 + 解析环境高光近似 + 可保留主 pass 背景/天空盒；**边界**：未采样 feng3d `SkyBox` cubemap 做真实 IBL（`samplerCube` 环境预过滤留 Phase C） |
+| **逐三角形剔除 + 间接绘制** | `scene.triangleCulling = true`（示例 `?tricull=1`）+ `triCullMinPixels`（默认 0.25 px²，`?tricullpx=0` 仅背面/退化）；`CreateVirtualMeshRuntimeOptions.triCullCapacity`（默认 `min(DAG 三角形总数, 32M)`，示例 `?tricullcap=`） | `shaders/tsl/triCull.ts`（reset / cull / finalize compute；7 storage ≤ 8）、`quality/tri-cull.ts`（CPU 参考 `cullTrianglesReference`、`parseTriCullStats`、`compareTriCullResults`、`buildTriCullUniformValues`）、`shaders/tsl/pbr.ts` `pbrTri`（`DrawIndirect`：3 顶点 × 可见三角形数，顶点从 `visibleTris` 解包 clusterId/triIndex）、runtime 资源/统计/`verifyTriangleCulling` | 剔除：退化（NDC 面积≈0）+ 可选背面（NDC CCW 面积 <0，与光栅化 `frontFace:'ccw'+cullFace:'back'` 一致）+ 微三角形（投影像素面积 < 阈值）；近平面/相机后方/非有限投影**保守保留**；原子压缩写 `visibleTris`，`finalize` 写 `DrawIndirect [3, min(visible,capacity), 0, 0]`；**边界**：仅作用于 PBR shade 路径（visibility buffer/depth prepass 仍按簇绘制；二者同时开启时 vis 仍为簇粒度）；无间接 dispatch（cull 仍固定 workgroups = ceil(totalClusters/64)，间接绘制参数已 GPU-driven；`dispatchWorkgroupsIndirect` 评估见 §19） |
+| **移动端/Android 兼容** | `runtime.getMobileCompatReport()`（15 项）、`runtime.getQualityProfile()` / `recommendQualityProfile(input)`（low/medium/high 档位） | `quality/mobile-compat.ts`（新增 6 项检查 + `recommendQualityProfile` + `selectTextureUploadPath`） | 无 Android 真机：桌面实测 13 pass / 2 warn / 0 fail；模拟移动默认限制单测覆盖 low/medium/high；真机矩阵与画布 usage 条件生成留 #1063/Phase C |
+| **示例接入** | `VirtualMeshDemo`：`?pbr=1`（加载 4 张 VTC1 57,600 B）、`?shadows=1`、`?tricull=1`、`?tricullpx=`、`?post=0`、`?preservebg=1`、`?baseline=0`（10M+ 跳过静态基线构建）、`?asset=../../virtual-mesh/citadel_1024.vgc`；`__vm.setPbr/setShadows/setPostProcess/setPreserveBackground/setTriangleCulling/verifyTriangleCulling/getQualityProfile/getPbrState/getTriangleCullingState`。`VirtualMeshWorldDemo`：PBR+阴影默认开（`?shadows=0` 可关），按 VWP1 实例 `materialId` 解析各自材质/贴图 | `packages/feng3d/examples/src/renderer/VirtualMeshDemo.ts`、`VirtualMeshWorldDemo.ts` | 默认参数保持 Phase A 基线（PBR/阴影/逐三角形剔除默认关；WorldDemo 为 PBR 示例阴影默认开）；既有 Phase A 50/50 验收与 WorldDemo 20/20 验收回归通过；无 WebGPU/缺资产回退保持 |
+
+## 17. Phase B 量化数据（1440×840 / Chrome 159 headless / RTX 3070 / Node v22.24.0）
+
+### 17.1 `citadel_128.vgm`（196,608 源三角形 / 3,520 簇 / 200 页）画质对比
+
+| 对比 | 指标 | 数据 |
+|---|---|---|
+| Lambert 无贴图基线 vs PBR 贴图 | 几何覆盖 | 非背景像素均 **161,703 px（13.37%）**（轮廓/深度一致） |
+| | 画质差异 | 强差异（>16/255）161,670 px = **13.37%**；平均绝对差 **4.917/255**；最大 578/255（纹理/BRDF/环境光全面替换着色公式） |
+| | PBR 贴图加载 | 4/4 VTC1 通道 57,600 B（128² BC1/BC5/BC4x3）→ RGBA8 256 KiB 解码 + mip 链 |
+| 后处理开 vs 关（PBR） | 逐像素 | maxDiff **2/255**、强差异 **0**、平均 0.002/255（仅 rgba16float 量化；两条路径共用 ACES+sRGB 公式） |
+| 阴影开 vs 关（PBR） | 逐像素 | 差异 36,089 px = **2.98%**（强差异 20,239 = 1.67%，平均 0.567/255，最大 467）；非背景像素不变（无漏画/无几何变化） |
+| | 阴影贴图 | 1024² depth32float 4 MiB；`texelWorldSize=0.010227`、`depthRange=10.54`、`depthBias=0.001455`；lightDir (0,1,0) |
+| 逐三角形剔除（0.25 px²） | 统计 | 输入 88,727 → 可见 **49,371**（背面 37,530 / 退化 0 / 微三角 1,826 / 近平面保留 0 / overflow 0）；剔除率 **44.36%**；DrawIndirect `[3, 49371, 0, 0]` |
+| | GPU vs CPU 参考 | 计数全等 + 可见记录集合全等（missing 0 / extra 0 / 0 mismatch） |
+| | 画布差异 | 23 px（**0.0019%**，仅亚像素微三角；平均 0.002/255） |
+| 逐三角形剔除（阈值 0，仅背面/退化） | 统计/画质 | 可见 51,197（背面 37,530 / 退化 0）；画布与基线逐像素 **0 差异**（maxDiff 0；光栅化背面语义完全一致） |
+| 逐三角形剔除显存 | 128 资产 | 可见表容量 392,182 u32（1.57 MB）+ 统计/间接参数 48 B = **1,568,776 B** |
+| 显存分项（1440×840） | PBR | 质量资源 22.67 MB（Hi-Z 12.90 + HDR 9.68 + occlusion 状态 0.09） |
+| | PBR+阴影 | 26.86 MB（+shadowMap 4.19 MB） |
+| | PBR+逐三角形剔除 | 24.24 MB（+triCull 1.57 MB） |
+| 移动端评估（全链路开启） | 15 项 | **pass 13 / warn 2 / fail 0**（warn：`android-vm-issue-7` 无真机、`texture-compression-bc` 设备未请求 BC 特性走 CPU 解码回退）；建议档位 **high** |
+
+### 17.2 10M+ 大资产 `citadel_1024.vgc`（不入库；本地 `tools/vgm-offline` 生成/放置）
+
+> 资产：`citadel_1024.vgc` 62,818,296 B（VGC1 v1.1 VMR3，来源 `citadel_1024.vgm` 154,191,370 B 的 40.74%）；**12,582,912 源三角形 / 226,443 簇 / 11,708 页 / 25,139,295 DAG 三角形 / 17,871,347 DAG 顶点**；仓库 `.gitignore` 排除（仅本地测试，不入库）。加载 `?asset=../../virtual-mesh/citadel_1024.vgc&vis=0&baseline=0`：首页就绪 **8.46–9.15 s**（fetch 146–224 ms / decode 5.67–5.83 s / unpack 1.19–1.25 s / 基线 0.36–0.39 s）；全程 0 console/page/validation error。
+
+| 案例 | 选中簇 / 绘制三角形 | 画质/阴影/剔除数据 | 显存（device buffer+texture） |
+|---|---|---|---|
+| Lambert 基线 | 9,785 簇 / 1,017,816 tri；4 桶 `[567,420,5534,3264]`；剔除率 95.68% | 非背景 162,613 px（13.44%）；画布均值 17.54 | 541.2 MB + 9.7 MB = 550.9 MB；质量资源 13.89 MB |
+| PBR 贴图 | 同上（几何覆盖完全一致 162,613 px） | 强差异 162,564 px = **13.44%**；平均 5.111/255；画布均值 20.19 | 541.2 MB + 23.9 MB = 565.1 MB；质量资源 23.56 MB（+HDR 9.68 MB） |
+| PBR + 阴影 | 同上 | 阴影开/关差异 33,983 px = **2.81%**（强差异 18,330 = 1.52%，平均 0.521/255）；`texelWorldSize=0.010757`、`depthRange=10.53`、`depthBias=0.001532` | 565.1 MB + 4.19 MB = 569.3 MB；质量资源 27.76 MB |
+| PBR 遮挡关（`occlusion=0`） | **21,108 簇 / 2,209,923 tri** | 遮挡开（9,785）比关少 **11,323 簇 = 最终遮挡剔除 11,323**（阶段一 11,323 / 补洞 0）；画布逐像素差异 **1 px（<0.001%，平均 0.000，f32 深度预通道 less-equal 与无预通道 less 的共面 tie-break）**，无漏画 | 558.6 MB |
+| PBR + 逐三角形剔除（cap 2,000,000） | 输入 1,017,816 → 可见 **421,616**（背面 349,853 / 退化 3 / 微三角 246,344 / overflow 0）；剔除率 **58.58%**；DrawIndirect `[3, 421616, 0, 0]` | GPU vs CPU 参考：1,017,816 三角形中阈值边界个位数舍入差（GPU 背面 349,853 vs CPU 349,845、退化 3 vs 11、微三角 246,344 vs 246,346、可见 421,616 vs 421,614；缺失 1 / 多余 3 = 0.0008%）；画布差异 6,746 px = **0.56%**（0.25 px² 微三角剔除，非几何错误） | 573.1 MB；triCull 缓冲 8.00 MB（可见表 2,000,000 u32） |
+
+- 与 #1061 Phase A 数据关系：Phase A 的单资产 `citadel_128` 四视角 Hi-Z 两阶段正确性（0 漏画/开画布 diff 0）在本 Phase B 10M+ 上延续为「开/关选中簇差=最终遮挡剔除（11,323），画布 1 px tie-break 差异」；10M+ 资产 12.58M 源三角形为 Phase A 文档 §12「10M+ 可复测」的实机数据补齐。
+- 口径说明：DAG 三角形总数 25.14M 是默认 triCull 容量安全上界（约 100 MB）；10M+ 验收以 `?tricullcap=2000000`（8 MB）覆盖当前视口可见 421,616 tri（overflow 0），通用容量策略见 §14/§21。
+
+## 18. Phase B 逐三角形剔除/间接 dispatch 评估与最小实现
+
+- **已实现（最小闭环）**：`reset → cull → finalize` 三个 compute（每帧）；`cull` 对 4 桶选中簇逐三角形（每线程一簇，簇内 ≤128 三角形）做 f32 投影面积分类；通过者 `atomicAdd(&triStats[0],1)` 取槽写入 `visibleTris[slot] = (clusterId<<7)|triIndex`；`finalize` 写 `DrawIndirect` 参数 `[3, min(visible,capacity), 0, 0]`；shade 使用 `pbrTri` 顶点着色器（`gl_InstanceID` 索引可见表、`gl_VertexID` 为角点 0..2）与 `DrawIndirect`（非索引 3 顶点 × 可见三角形数），片元与簇路径共用同一 `pbr` 片元。
+- **收益（实测）**：128 资产可见三角形 88,727 → 49,371（−44.36%），其中背面剔除 37,530（42.3%）、微三角 1,826；10M+ 资产 1,017,816 → 421,616（−58.58%），背面 349,853、微三角 246,344；顶点着色与图元装配量按可见三角形数线性下降（compute 自身为 O(选中簇内三角形)，10M+ 单帧耗时未单独打 timestamp，HUD CPU 提交耗时口径见 report.json）。
+- **正确性**：阈值 0（仅背面/退化）画布与基线逐像素 0 差异（背面剔除方向/边界与光栅化完全一致）；0.25 px² 阈值仅影响亚像素微三角（128: 23 px / 0.0019%；10M+: 0.56%），并给出 GPU vs CPU 参考计数/记录校验；近平面/相机后方保守保留（不漏画）。10M+ 上 GPU f32 vs CPU f64 在阈值边界有 8/1,017,816（0.0008%）分类差，属数值舍入（与 Phase A 0.1× 边界簇同类）。
+- **间接 dispatch 评估**：当前 cull triCull 仍用 CPU 已知的 `ceil(totalClusters/64)` 固定 workgroups，**未**改为 `dispatchWorkgroupsIndirect`（需要 GPU 侧写 dispatch 参数 + 二级 dispatch 读取前一 pass 计数，收益主要在超大簇数/动态可见簇极少时；当前 10M+ 总簇 226,443 → 3,539 workgroup 固定 dispatch 开销可忽略）；DrawIndirect 参数已完全 GPU 驱动。后续若要逐三角形完全 GPU-driven（簇选择后二次压缩），可在 Phase C 增加「GPU 写 dispatch 参数 + 间接 dispatch triCull」并补 GPU timestamp 对比。
+- **边界/未做**：可见表容量安全上界 = DAG 三角形总数（25.14M→~100 MB，10M+ 需显式 `triCullCapacity` 或按页池上界）；visibility buffer/depth prepass 仍按簇绘制（未接入逐三角形可见表）；微三角阈值会引入亚像素空洞（默认 0.25 px² 为画质/性能折中，可用 `?tricullpx=0` 严格等价基线）。
+
+## 19. Phase B 移动端/Android 兼容评估结论
+
+- **本机无 Android 设备**，真机未实测（如实标注）；Phase B 新增 6 项纯函数评估 + `recommendQualityProfile()` 档位策略，全部有单测（`qualityPhaseB.spec.ts`）。
+- 桌面实测（全链路 PBR+阴影+后处理+逐三角形剔除）：**15 项 pass 13 / warn 2 / fail 0**；warn 为 `android-vm-issue-7`（无真机）与 `texture-compression-bc`（设备未请求 BC 特性 → VTC1 走 CPU 解码 RGBA8 回退 57,600 B → 256 KiB，功能完整无 feature 依赖）。桌面建议档位 **high**。
+- 降级矩阵（`recommendQualityProfile` 单测覆盖）：
+
+| 设备/场景 | 档位 | 遮挡剔除 | 可见性缓冲 | PBR 贴图 / mipmap | 阴影 | 后处理 | 逐三角形剔除 | 流式/页池 |
+|---|---|---|---|---|---|---|---|---|
+| 移动默认（无 `bgra8unorm-storage`、storage 8、binding 128 MiB、10M+ 未流式） | **low** | 开 | 关 | compressed-fallback / 无 mip | 关（512² 预留） | 关 | 开（storage≥7）0.5 px² | 建议流式 / 16 MB |
+| 中端/10M+ 流式（binding < 512 MiB 或 10M+ 流式） | **medium** | 开 | 关 | full / mip | 开 1024² | 开 | 开 0.25 px² | 按需流式 / 24 MB |
+| 桌面高端（`bgra8unorm-storage` + ≥512 MiB） | **high** | 开 | 关 | full / mip | 开 1024² | 开 | 开 0.25 px² | 非流式可 / 48 MB |
+
+- 具体降级项：无 BC 特性 → BC1 不走直传、全部 CPU 解码 RGBA8（`selectTextureUploadPath` 判定，回退逻辑已实现）；低端关闭阴影/后处理/mipmap（`shadowMap` 512²/close、`postProcess` off、`createVtc1TextureData({generateMipmap:false})` 由调用方按档位选择）；`maxStorageBufferBindingSize ≤ 128 MiB` + 10M+ 必须流式（#1059 已合并）；`bgra8unorm-storage` 缺失仍依赖 `@feng3d/webgpu` 画布 usage 条件生成（留 #1063/#1065）。
+- **Android 真机后续**：在 Android Chrome/SwiftShader 跑 `virtualMeshQualityPhaseBVerify.mjs`（含 PBR/阴影/逐三角形剔除）与截图对比；若 VM #7 类现象复现，优先排查 baseVertex、u16 索引打包、storage 绑定与 `bgra8unorm-storage` 画布 usage。
+
+## 20. Phase B 测试、验收与交付
+
+- **新增/更新单测**：`packages/virtual-mesh/test/qualityPhaseB.spec.ts` **21 条**（阴影相机/偏置尺度不变/退化回退、逐三角形剔除分类/近平面保守/容量溢出/多簇边界、移动端 15 项与 low/medium/high 档位、PBR 材质/贴图数据对象与回退、uniform/统计纯函数、分支边界补充、`transformLoadedVirtualMeshAsset` 每实例变换、世界包默认 fetch 错误分支、Phase B 着色器生成断言）；`shaders.spec.ts` 反射存储计数扩至全部 27 个着色器模块（新增 pbr/pbrTri/shadow/post/triCull 共 10 项均 ≤8 storage）；`quality.spec.ts` 移动端默认检查数 9→15。`virtual-mesh` 包（合并 #1059 Phase B 后）**34 文件 / 239 条（236 passed + 3 skipped 基准 spec）**；本包覆盖率实测 **文件 57/60、语句 80.6 / 分支 74.7 / 函数 87.6 / 行 83.0**（≥ 既有按包地板 80.34/74.64/87.38/82.96 减 0.2 容差，未下调基线）。
+- **自动验收**：`node packages/feng3d/examples/src/renderer/virtualMeshQualityPhaseBVerify.mjs --url http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html --out <dir> --screenshots <dir> --big` → **RESULT: PASS (20/20 checks)**；证据 `pr-screenshots` 分支 `1061-phase-b/`（12 PNG + report.json + run.log + console.log；commit-pinned raw 链接见 PR 正文）；Phase A 既有 `virtualMeshQualityVerify.mjs` **50/50 PASS**、WorldDemo `verify-virtual-mesh-world-demo.mjs` **20/20 PASS** 回归通过。
+- **证据截图清单（1440×840 纯画布/含 HUD，均 headless Chrome 159 + RTX 3070）**：
+
+| 文件 | 用途 | 非背景像素/占比 | 说明 |
+|---|---|---|---|
+| `phaseb-128-lambert.png` | 128 Lambert 基线 | 161,703 / 13.37% | 均值 18.38 |
+| `phaseb-128-pbr.png` | 128 PBR 贴图 + HDR 后处理 | 161,703 / 13.37% | 强差异 13.37%（vs Lambert），均值 20.33 |
+| `phaseb-128-pbr-postoff.png` | 128 PBR 后处理关闭（内联 ACES+sRGB） | 161,703 / 13.37% | 与 postOn maxDiff 2/255、强差异 0 |
+| `phaseb-128-pbr-shadow.png` | 128 PBR + 自阴影 PCF | 161,703 / 13.37% | 阴影差异 2.98%、强差异 1.67% |
+| `phaseb-128-pbr-tricull.png` | 128 逐三角形剔除 0.25 px² | 161,680 / 13.37% | 差异 23 px（0.0019%） |
+| `phaseb-128-pbr-tricull-px0.png` | 128 逐三角形剔除仅背面/退化 | 161,703 / 13.37% | 画布与基线 0 差异 |
+| `phaseb-128-pbr-shadow-tricull.png` | 组合全链路（PBR+阴影+后处理+剔除） | 161,703 / 13.37% | 0 error，统计自洽 |
+| `phaseb-10m-lambert.png` | 10M+ Lambert 基线 | 162,613 / 13.44% | 9,785 簇 / 1,017,816 tri |
+| `phaseb-10m-pbr.png` | 10M+ PBR | 162,613 / 13.44% | 强差异 13.44%（vs Lambert） |
+| `phaseb-10m-pbr-shadow.png` | 10M+ PBR + 阴影 | 162,613 / 13.44% | 阴影差异 2.81% |
+| `phaseb-10m-pbr-noocclusion.png` | 10M+ 遮挡关闭 | 162,613 / 13.44% | 21,108 簇；与遮挡开 1 px tie-break 差 |
+| `phaseb-10m-pbr-tricull.png` | 10M+ 逐三角形剔除（cap 2M） | 155,867 / 12.89% | 421,616 可见 / 剔除 58.58%；画布差异 0.56%（微三角） |
+
+- **复现命令（干净 clone）**：`npm ci` → `npm run build --workspace eslint-plugin-feng3d` → `npx vitest run packages/virtual-mesh`（34 文件 / 239 条）→ `npm run types:packages` / `npm run lint:ci` / `npm run lint:examples` → dev server `npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000` → 运行 `virtualMeshQualityPhaseBVerify.mjs`（无 `--big` 为 128 干净复现；放 `citadel_1024.vgc` 到 `packages/feng3d/examples/resources/virtual-mesh/` 后加 `--big` 复测 10M+，资产不入库）。
+- **AC 状态（#1061 Phase B 部分）**：
+
+| AC | Phase B 状态 | 证据 |
+|---|---|---|
+| AC-1 遮挡剔除正确 + 调试模式与数据 | **Phase A 达成 + Phase B 10M+ 扩展验证** | §17.2 10M+ 遮挡开/关选中簇差=最终剔除 11,323、画布 1 px tie-break（<0.001%）；128 Phase A 50/50 回归保持；调试模式 10 种 |
+| AC-2 材质/阴影/后处理与 feng3d 一致或明确差异 + 小物体与移动端结论与修复 | **Phase B 主体达成（最小统一 + 明确边界）；Android 真机留 Phase C** | §16 能力/边界表 + §17 数据 + §19 移动端 15 项/档位/降级矩阵；差异与边界如实列明（未共享 ForwardRenderer 阴影图集/cubemap IBL、无 MSAA/FXAA、无 Android 真机） |
+| AC-3 画质对比截图/指标归档 | **达成** | `pr-screenshots` `1061-phase-b/` 12 PNG + report.json（20/20 checks + 10M+ 5 案例）+ PR 正文 commit-pinned 内嵌；仓库未入库截图/大资产 |
+
+## 21. Phase B 风险、限制与 Phase C / 后续映射
+
+| 风险/限制 | 影响 | 缓解/后续 |
+|---|---|---|
+| 阴影仅虚拟几何自阴影（自有 1024² 深度图 + PCF 3×3） | 不与 feng3d ForwardRenderer 阴影图集共享；虚拟几何不投射到 feng3d 传统网格、也不接收传统网格投影；多运行时各自独立阴影图 | Phase C：由 View 统一 shadow pass/共享图集或输出深度到主 pass；当前开关 `shadows=false` 可完全旁路 |
+| 环境光/IBL 为解析半球 + 反射近似 | 非真实 cubemap IBL，金属反射细节有限 | Phase C：接入 feng3d `SkyBox` cubemap（samplerCube 预过滤/BRDF LUT）并与 `preserveBackground` 统一；当前可经 `lighting` 调整环境色 |
+| 后处理无 MSAA/FXAA/TAA | 轮廓锯齿与 Phase A 相同（未新增抗锯齿） | Phase C：4× MSAA（WebGPU 支持 multisample resolve）或 FXAA 全屏 pass；`postProcess` 链已就绪 |
+| 逐三角形剔除仅作用 PBR shade 路径 | 与 visibilityBuffer/depth prepass 同时开启时 vis 仍簇粒度；容量安全上界 25M tri ~100 MB | 10M+ 用 `triCullCapacity`（验收 cap 2M=8 MB、overflow 0）或按页池上界；Phase C：可见表分块/按页池驻留分配 + vis/depth 也走逐三角形 + 间接 dispatch |
+| 微三角阈值 0.25 px² 引入亚像素空洞 | 画布差异：128 23 px（0.0019%）、10M+ 0.56% | 默认阈值可按画质配置；`triCullMinPixels=0` 严格与基线逐像素一致 |
+| 10M+ 上 GPU f32 vs CPU f64 阈值边界舍入 | 1,017,816 三角形中 8 个分类差（0.0008%）、画布 1 px tie-break | 已在验收脚本按容差记录并如实报告；如需逐位一致可 CPU 参考改用 f32 或加 epsilon |
+| 无 Android 真机 | 真机驱动/性能未实测；`bgra8unorm-storage` 依赖现有画布 usage | 档位策略/单测已覆盖；真机矩阵 #1063/Phase C；`bgra8unorm-storage` 条件 usage 留 #1063/#1065 |
+| 无贴图/缺资产回退 | 保留 Lambert 基线（不传 `pbrMaterial`）；VTC1 缺失通道 1×1 纯色回退；WebGPU 缺失提示 | 已由 Phase A 50/50 + WorldDemo 20/20 回归验证 |
+| 10M+ 资产不入库 | 干净 clone 仅 128 资产；10M+ 需本地生成/放置 | 文档/脚本 `--big` 自动探测、缺失记 skipped；资产 sha256/生成命令见 §17.2 与 docs/virtual-mesh-offline-pipeline.md |
+| 资产/基准许可 | 全部代码为 feng3d 原创 MIT；VTC1 贴图为程序化生成（tools/vgm-offline/pbr-procedural.mjs）；无第三方素材 | `node scripts/check-license-compliance.mjs` 通过；未引入 VM 代码 |
+
+**关闭口径**：#1061 保持 OPEN（Phase A + Phase B 已交付，Phase C 剩余：完整 feng3d 管线共享/IBL/抗锯齿/间接 dispatch/Android 真机矩阵）；PR 使用 `Refs #1061` 不自动关闭。

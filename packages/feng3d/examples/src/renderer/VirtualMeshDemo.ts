@@ -24,19 +24,24 @@
 import { WebGPU } from '@feng3d/webgpu';
 import { getMutationCount } from '@feng3d/reactivity';
 import {
+    createPbrMaterialFromTextures,
     createVirtualMeshRuntime,
     createVirtualMeshScene,
+    decodeVtc1,
     VIRTUAL_MESH_BACKGROUND,
     type VirtualMeshDebugMode,
     type VirtualMeshGpuStats,
     type VirtualMeshLoadStats,
     type VirtualMeshMemoryStats,
+    type VirtualMeshPbrMaterial,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
     type VirtualMeshCpuVerification,
     type VirtualMeshVisibilityVerification,
     type VirtualMeshHizConsistencyVerification,
+    type VirtualMeshTriCullVerification,
     type MobileCompatReport,
+    type MobileQualityProfile,
 } from '@feng3d/virtual-mesh';
 import {
     logic,
@@ -126,6 +131,90 @@ const simulateNoWebGpu = params.get('no-webgpu') === '1';
 const initialOcclusion = params.get('occlusion') !== '0';
 const initialVisibilityBuffer = params.get('vis') !== '0';
 const initialMaterialCount = Math.max(1, Number(params.get('materials') ?? '1'));
+// #1061 Phase B：PBR 贴图（VTC1）/ 阴影贴图 / 逐三角形剔除 / 后处理 / 保留背景（默认保持 Phase A 基线，按需开启）
+const initialPbr = params.get('pbr') === '1';
+const initialShadows = params.get('shadows') === '1';
+const initialTriangleCulling = params.get('tricull') === '1';
+const initialPostProcess = params.get('post') !== '0';
+const initialPreserveBackground = params.get('preservebg') === '1';
+const initialTriCullMinPixels = params.get('tricullpx') !== null ? Number(params.get('tricullpx')) : 0.25;
+// 10M+ 大资产/流式场景可跳过静态基线网格构建（ForwardRenderer 对比用；?baseline=0）
+const initialBuildBaseline = params.get('baseline') !== '0';
+// 10M+ 逐三角形剔除可见表容量覆盖（u32 条数；缺省 DAG 三角形总数）
+const initialTriCullCapacity = params.get('tricullcap') !== null ? Math.max(1, Number(params.get('tricullcap'))) : undefined;
+const PBR_TEXTURE_BASE = '../../virtual-mesh/world/';
+const PBR_TEXTURE_FILES = {
+    baseColor: 'pbr_baseColor.vtc1',
+    normal: 'pbr_normal.vtc1',
+    orm: 'pbr_orm.vtc1',
+    emissive: 'pbr_emissive.vtc1',
+} as const;
+
+let pbrMaterial: VirtualMeshPbrMaterial | null = null;
+let pbrEnabled = initialPbr;
+let pbrTextureStats: { loaded: number; bytes: number; fallback: number } = { loaded: 0, bytes: 0, fallback: 0 };
+let lastTriCullVerification: VirtualMeshTriCullVerification | null = null;
+let lastTriCullVerificationError = '';
+let lastQualityProfile: MobileQualityProfile | null = null;
+
+/** #1061 Phase B：从示例资源目录加载 4 张 VTC1 PBR 贴图（缺失通道回退 1×1 纯色）。 */
+async function loadPbrMaterialFromVtc1(): Promise<VirtualMeshPbrMaterial>
+{
+    const textures = new Map<string, ReturnType<typeof decodeVtc1>>();
+    let loaded = 0;
+    let bytes = 0;
+
+    for (const file of Object.values(PBR_TEXTURE_FILES))
+    {
+        try
+        {
+            const res = await fetch(`${PBR_TEXTURE_BASE}${file}`, { cache: 'no-store' });
+
+            if (!res.ok) continue;
+            const buf = new Uint8Array(await res.arrayBuffer());
+
+            textures.set(file, decodeVtc1(buf));
+            loaded++;
+            bytes += buf.byteLength;
+        }
+        catch
+        {
+            // 缺失通道回退 1×1 纯色（保持无贴图/资源缺失回退）
+        }
+    }
+    pbrTextureStats = { loaded, bytes, fallback: 4 - loaded };
+
+    return createPbrMaterialFromTextures({
+        baseColorTexture: PBR_TEXTURE_FILES.baseColor,
+        normalTexture: PBR_TEXTURE_FILES.normal,
+        ormTexture: PBR_TEXTURE_FILES.orm,
+        emissiveTexture: PBR_TEXTURE_FILES.emissive,
+        baseColorFactor: [1, 1, 1, 1],
+        metallicFactor: 1,
+        roughnessFactor: 1,
+        emissiveStrength: 0.8,
+    }, textures);
+}
+
+/** #1061 Phase B：动态开关 PBR 材质（保留无贴图 Lambert 回退路径）。 */
+async function setPbrEnabled(on: boolean): Promise<{ pbr: boolean; textures: { loaded: number; bytes: number; fallback: number } }>
+{
+    if (!vmRuntime || !vmSceneData) throw new Error('runtime 未就绪');
+
+    if (on && !pbrMaterial) pbrMaterial = await loadPbrMaterialFromVtc1();
+    vmRuntime.setPbrMaterial(on ? pbrMaterial : null);
+    pbrEnabled = on;
+    reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+
+    return { pbr: on, textures: { ...pbrTextureStats } };
+}
+
+function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels'>(key: K, value: VirtualMeshScene[K]): void
+{
+    if (!vmSceneData) return;
+    reactive(vmSceneData as unknown as Record<string, unknown>)[key] = value;
+    reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+}
 
 // ---------------------------------------------------------------------------
 // 资产选择（#1061 线上预览修复，沿用 #1076/#1059 相对路径 + 清单 + 轻量回退约定）：
@@ -201,8 +290,12 @@ function isVgmBuffer(arrayBuffer: ArrayBuffer): boolean
 {
     if (arrayBuffer.byteLength < 128) return false;
     const view = new DataView(arrayBuffer);
+    const magic = view.getUint32(0, true);
 
-    return view.getUint32(0, true) === 0x334d4756 && view.getUint32(4, true) === 3;
+    // VGM3（`.vgm` v3：magic 'VGM3' + version=3）或 VGC1（`.vgc` 压缩容器：#1060；静态整包解码路径）
+    if (magic === 0x31434756) return true;
+
+    return magic === 0x334d4756 && view.getUint32(4, true) === 3;
 }
 
 function assetSourceLabel(source: VirtualMeshAssetSource): string
@@ -674,7 +767,18 @@ async function main(): Promise<void>
             occlusionCulling: initialOcclusion,
             visibilityBuffer: initialVisibilityBuffer,
             materialCount: initialMaterialCount,
+            shadows: initialShadows,
+            postProcess: initialPostProcess,
+            preserveBackground: initialPreserveBackground,
+            triangleCulling: initialTriangleCulling,
+            triCullMinPixels: initialTriCullMinPixels,
         });
+        if (initialPbr)
+        {
+            setStatus('加载 PBR 贴图（VTC1 baseColor/normal/orm/emissive）…');
+            pbrMaterial = await loadPbrMaterialFromVtc1();
+            pbrEnabled = true;
+        }
         const camObj: Object3D = {
             __type__: 'Object3D',
             name: 'Main Camera',
@@ -717,8 +821,22 @@ async function main(): Promise<void>
             view,
             data: vmSceneData,
             enableTimestamp: hasTimestampQuery,
+            buildBaseline: initialBuildBaseline,
+            ...(initialTriCullCapacity !== undefined ? { triCullCapacity: initialTriCullCapacity } : {}),
             onProgress: (stage) => setStatus(`加载虚拟几何资产（${stage}）…`),
             fetchAsset,
+            pbrMaterial: pbrMaterial ?? undefined,
+            lighting: {
+                lightDirection: [0, 1, 0],
+                lightColor: [1, 1, 1],
+                lightIntensity: 2.6,
+                ambientSkyColor: [0.55, 0.60, 0.68],
+                ambientSkyIntensity: 1.0,
+                ambientGroundColor: [0.12, 0.13, 0.15],
+                ambientGroundIntensity: 1.0,
+                exposure: 1.0,
+                toneMap: 'aces',
+            },
         });
         loadStats = vmRuntime.loadStats;
         const center: [number, number, number] = [
@@ -970,6 +1088,17 @@ function updateHud(now: number): void
         {
             push(`<span class="dim">Visibility Buffer 未启用（勾选或 ?vis=1）</span>`);
         }
+        // #1061 Phase B：PBR / 阴影 / 后处理 / 逐三角形剔除
+        push(`<span class="sec">PBR 材质</span> ${gs.material.pbr ? `贴图开启（${pbrTextureStats.loaded}/4 通道 · ${fmt(pbrTextureStats.bytes)} B 存储 · 回退 ${pbrTextureStats.fallback}）` : '关闭（Lambert 无贴图基线）'} · 后处理 ${gs.material.postProcess ? `HDR→ACES/曝光 ${gs.material.exposure}（${gs.material.toneMap}）` : '关'}`);
+        push(`<span class="sec">阴影贴图</span> ${gs.shadow.enabled ? `开（${gs.shadow.mapSize}² depth32float · 纹素 ${gs.shadow.texelWorldSize.toFixed(4)} · 偏置 ${gs.shadow.depthBias.toExponential(2)} · PCF3×3）` : '关'}`);
+        if (gs.triCull)
+        {
+            push(`<span class="sec">逐三角形剔除</span> 输入 ${fmt(gs.triCull.inputTriangles)} · 可见 ${fmt(gs.triCull.visibleTriangles)} · 背面 ${fmt(gs.triCull.culledBackface)} · 退化 ${fmt(gs.triCull.culledDegenerate)} · 微三角 ${fmt(gs.triCull.culledSmall)} · 近平面保留 ${fmt(gs.triCull.keptNearClip)} · DrawIndirect [${gs.triCull.drawArgs.join(',')}]`);
+        }
+        else
+        {
+            push(`<span class="dim">逐三角形剔除未启用（?tricull=1 且 PBR 开启）</span>`);
+        }
     }
     else
     {
@@ -1015,6 +1144,9 @@ function updateHud(now: number): void
     diag.push(`VisBuffer/Tile/解析校验: ${lastVisVerification ? (lastVisVerification.pass ? 'PASS' : 'FAIL') + ` (tile 分类 ${lastVisVerification.classificationMatch ? '一致' : `差异 ${lastVisVerification.tileWordMismatches}`}, tile ${lastVisVerification.nonEmptyTiles}/${lastVisVerification.tilesX * lastVisVerification.tilesY}, 解析像素 ${lastVisVerification.resolved.comparedPixels}, 差异 ${lastVisVerification.resolved.mismatchPixels}, 清零差异 ${lastVisVerification.resolved.zeroMismatchPixels})` : lastVisVerificationError || '未运行'}`);
     if (lastHizVerification) diag.push(`Hi-Z 一致性: ${lastHizVerification.pass ? 'PASS' : 'FAIL'} (prev max=${lastHizVerification.prevHiz.maxDepth.toFixed(4)}, cur max=${lastHizVerification.curHiz.maxDepth.toFixed(4)}, levels=${lastHizVerification.curHiz.levels})`);
     if (lastMobileReport) diag.push(`移动端/Android 兼容: ${lastMobileReport.overall.toUpperCase()} (pass=${lastMobileReport.pass}, warn=${lastMobileReport.warn}, fail=${lastMobileReport.fail})`);
+    if (lastTriCullVerification) diag.push(`逐三角形剔除校验: ${lastTriCullVerification.pass ? 'PASS' : 'FAIL'} (counts=${lastTriCullVerification.countsMatch}, records=${lastTriCullVerification.recordsMatch}, missing=${lastTriCullVerification.missingCount}, extra=${lastTriCullVerification.extraCount})`);
+    else if (lastTriCullVerificationError) diag.push(`逐三角形剔除校验: ${lastTriCullVerificationError}`);
+    if (lastQualityProfile) diag.push(`推荐画质档位: ${lastQualityProfile.name}（${lastQualityProfile.reasons.join('；')}）`);
     if (consoleErrors.length > 0) diag.push(`last console.error: ${consoleErrors[consoleErrors.length - 1].slice(0, 200)}`);
     if (pageErrors.length > 0) diag.push(`last pageerror: ${pageErrors[pageErrors.length - 1].slice(0, 200)}`);
     if (validationErrors.length > 0) diag.push(`last validation: ${validationErrors[validationErrors.length - 1].slice(0, 200)}`);
@@ -1281,6 +1413,53 @@ const api = {
     },
     getLastVisVerification: () => lastVisVerification,
     getLastHizVerification: () => lastHizVerification,
+    // #1061 Phase B：PBR / 阴影 / 后处理 / 逐三角形剔除 / 画质档位
+    setPbr: async (enabled: boolean) => setPbrEnabled(enabled),
+    setShadows: (enabled: boolean) => setSceneField('shadows', enabled),
+    setPostProcess: (enabled: boolean) => setSceneField('postProcess', enabled),
+    setPreserveBackground: (enabled: boolean) => setSceneField('preserveBackground', enabled),
+    setTriangleCulling: (enabled: boolean) => setSceneField('triangleCulling', enabled),
+    setTriCullMinPixels: (px: number) => setSceneField('triCullMinPixels', px),
+    getPbrState: () => ({ enabled: pbrEnabled, material: pbrMaterial ? {
+        baseColorFactor: pbrMaterial.baseColorFactor,
+        metallicFactor: pbrMaterial.metallicFactor,
+        roughnessFactor: pbrMaterial.roughnessFactor,
+        emissiveStrength: pbrMaterial.emissiveStrength,
+        normalScale: pbrMaterial.normalScale,
+        occlusionStrength: pbrMaterial.occlusionStrength,
+    } : null, textures: { ...pbrTextureStats } }),
+    getTriangleCullingState: () => ({
+        enabled: vmSceneData?.triangleCulling === true,
+        minPixels: vmSceneData?.triCullMinPixels,
+        verification: lastTriCullVerification,
+        error: lastTriCullVerificationError,
+    }),
+    verifyTriangleCulling: async () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+        try
+        {
+            lastTriCullVerification = await vmRuntime.verifyTriangleCulling();
+            lastTriCullVerificationError = '';
+        }
+        catch (err)
+        {
+            lastTriCullVerificationError = err instanceof Error ? err.message : String(err);
+            throw err;
+        }
+        updateHud(performance.now() + 1000);
+
+        return lastTriCullVerification;
+    },
+    getLastTriCullVerification: () => lastTriCullVerification,
+    getQualityProfile: () =>
+    {
+        if (!vmRuntime) throw new Error('runtime 未就绪');
+        lastQualityProfile = vmRuntime.getQualityProfile();
+        updateHud(performance.now() + 1000);
+
+        return lastQualityProfile;
+    },
     setAutoRotate: (on: boolean) =>
     {
         autoRotate = on;

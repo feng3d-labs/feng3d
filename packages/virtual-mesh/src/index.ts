@@ -52,4 +52,6 @@ export * from './quality/occlusion-culling';
 export * from './quality/visibility';
 export * from './quality/scale-constants';
 export * from './quality/mobile-compat';
+export * from './quality/shadow';
+export * from './quality/tri-cull';
 export * from './shaders/tsl/index';

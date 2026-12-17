@@ -63,11 +63,34 @@ export interface VirtualMeshScene
     readonly visibilityBuffer?: boolean;
     /** 延迟材质解析材质槽数量（Phase A 占位：`materialIndex = clusterId % materialCount`） */
     readonly materialCount?: number;
+    /**
+     * 方向光阴影贴图开关（#1061 Phase B；默认关闭；仅 PBR 贴图材质路径生效：虚拟几何写自有
+     * 1024² depth32float 阴影贴图 + PCF 3×3，偏置按纹素尺寸归一化；关闭即回 Phase A 无阴影基线）。
+     */
+    readonly shadows?: boolean;
+    /**
+     * HDR 后处理链开关（#1061 Phase B；默认开启；仅 PBR 贴图材质路径生效）：
+     * 开启 = PBR 着色写 rgba16float HDR 目标 + 全屏后处理（曝光 + ACES 色调映射 + sRGB 编码）；
+     * 关闭 = 着色器内联同一色调映射/编码直写画布（与原 Phase A PBR 直写路径等价，用于对比/旁路）。
+     */
+    readonly postProcess?: boolean;
+    /**
+     * 保留主 pass 背景/天空盒（#1061 Phase B；默认 false）：开启后颜色附件使用 `loadOp:'load'`，
+     * PBR 路径经 post 全屏 pass 以 src-alpha 混合叠加到主 pass 已绘制的背景/天空盒上。
+     */
+    readonly preserveBackground?: boolean;
+    /**
+     * 逐三角形剔除 + 间接绘制开关（#1061 Phase B；默认关闭；仅 PBR 路径生效）：
+     * compute 逐三角形退化/背面/微三角形剔除 + 可见三角形压缩 + GPU 写 DrawIndirect 参数。
+     */
+    readonly triangleCulling?: boolean;
+    /** 逐三角形微剔除像素面积阈值（px²；默认 0.25；0 = 仅退化/背面剔除） */
+    readonly triCullMinPixels?: number;
     /** 任意变更版本号（HUD/调试/基准连续渲染用；运行时 uniform computed 读取它，变更即触发重提交） */
     readonly revision: number;
 }
 
-/** 创建虚拟几何场景纯数据（默认：阈值 1.0 px、缩放 1×、shaded、virtual 模式、剔除与遮挡全开、vis buffer 关）。 */
+/** 创建虚拟几何场景纯数据（默认：阈值 1.0 px、缩放 1×、shaded、virtual 模式、剔除与遮挡全开、vis buffer 关、阴影/逐三角形剔除关、后处理开）。 */
 export function createVirtualMeshScene(options: Partial<Omit<VirtualMeshScene, '__type__' | 'assetUrl'>> & { assetUrl: string }): VirtualMeshScene
 {
     return {
@@ -82,6 +105,11 @@ export function createVirtualMeshScene(options: Partial<Omit<VirtualMeshScene, '
         occlusionCulling: options.occlusionCulling ?? true,
         visibilityBuffer: options.visibilityBuffer ?? false,
         materialCount: options.materialCount ?? 1,
+        shadows: options.shadows ?? false,
+        postProcess: options.postProcess ?? true,
+        preserveBackground: options.preserveBackground ?? false,
+        triangleCulling: options.triangleCulling ?? false,
+        triCullMinPixels: options.triCullMinPixels ?? 0.25,
         revision: options.revision ?? 0,
     };
 }

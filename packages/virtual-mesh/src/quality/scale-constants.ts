@@ -34,7 +34,7 @@ export interface VmScaleConstantAuditEntry
     readonly risk: string;
     /** 建议归一化口径 / Phase A 状态 */
     readonly recommendation: string;
-    readonly status: 'fixed-in-phase-a' | 'documented-phase-b';
+    readonly status: 'fixed-in-phase-a' | 'fixed-in-phase-b' | 'documented-phase-b' | 'documented-phase-c';
 }
 
 /** 尺度常量审计表（与 docs/virtual-mesh-quality.md §5 同步） */
@@ -54,25 +54,25 @@ export const VM_SCALE_CONSTANT_AUDIT: readonly VmScaleConstantAuditEntry[] = [
         status: 'fixed-in-phase-a',
     },
     {
-        constant: 'feng3d 阴影 lookup offset（VM #9: `N*0.14 + sunDir*0.10`）',
+        constant: '阴影 lookup offset（VM #9: `N*0.14 + sunDir*0.10`）',
         vmValue: '世界单位偏移（100 m 世界设计）',
         risk: '0.25 m 模型下 0.10 m 偏移远大于模型尺寸 → 阴影脱离/漏光',
-        recommendation: '按模型包围球半径 / 阴影贴图纹素尺寸归一化（Phase B 统一阴影管线时处理；Phase A 虚拟几何示例显式 `shadowType:0` 旁路）',
-        status: 'documented-phase-b',
+        recommendation: '虚拟几何阴影改为按阴影贴图纹素世界尺寸归一化：`depthBias = texelWorldSize * 1.5 / depthRange`，法线偏移 `texelWorldSize * 2.5 * (1 - N·L)`（`quality/shadow.ts` + `shaders/tsl/pbr.ts`，0.1×/1×/10× 一致；Phase B 已实现）；与 feng3d ForwardRenderer 共享阴影图集留后续',
+        status: 'fixed-in-phase-b',
     },
     {
-        constant: 'feng3d GTAO radius / normal guard（VM #9）',
+        constant: 'GTAO radius / normal guard（VM #9）',
         vmValue: '世界空间半径/法线阈值',
         risk: '小物体半径过大导致屏幕空间 AO 吃掉细节；normal guard 过强丢失轮廓',
-        recommendation: '按视空间深度/包围盒尺度推导；Phase A 无 GTAO（虚拟几何最小材质无后处理），Phase B 统一后处理时接入',
-        status: 'documented-phase-b',
+        recommendation: '本仓 Phase B 以贴图 AO（ORM.R）+ 腔体 + 半球环境光近似，未接入 GTAO；若后续接入 GTAO，radius 须按视空间深度/包围盒尺度推导（留 Phase C）',
+        status: 'documented-phase-c',
     },
     {
         constant: '贴图上限 1024 px / UV 网格 1/2048（VM #9）',
         vmValue: '1024 px texture cap、1/2048 UV grid',
         risk: '小物体近看贴图分辨率不足、UV 量化误差可见',
-        recommendation: '按屏幕投影面积自适应 mip/分辨率上限；Phase A 无贴图（UV 为切空间派生占位），随 #1060 Phase B 真实 PBR 贴图接入',
-        status: 'documented-phase-b',
+        recommendation: 'Phase B 采用世界空间 triplanar 采样（无 UV 量化网格；纹理重复尺度随世界尺寸/模型缩放），贴图 mipmap（线性过滤）按屏幕投影自动选级；超大贴图仍受设备 `maxTextureDimension2D` 限制（Core 默认 8192）',
+        status: 'fixed-in-phase-b',
     },
 ];
 

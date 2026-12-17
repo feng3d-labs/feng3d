@@ -92,8 +92,27 @@ import {
     type VisResolvedComparison,
     type VisTileClassification,
 } from '../quality/visibility';
-import { assessMobileCompatibility, type MobileCompatReport } from '../quality/mobile-compat';
-import type { VirtualMeshPbrMaterial } from './VirtualMeshPbr';
+import { assessMobileCompatibility, recommendQualityProfile, type MobileCompatReport, type MobileQualityProfile } from '../quality/mobile-compat';
+import { buildShadowUniformValues, VM_SHADOW_MAP_SIZE, type ShadowStatsSnapshot } from '../quality/shadow';
+import {
+    buildTriCullUniformValues,
+    compareTriCullResults,
+    computePhaseBMemoryBytes,
+    cullTrianglesReference,
+    parseTriCullStats,
+    TRI_CULL_DEFAULT_MIN_PIXELS,
+    type TriCullStatsSnapshot,
+} from '../quality/tri-cull';
+import {
+    buildPbrUniformValues,
+    buildPostUniformValues,
+    resolveVirtualMeshLighting,
+    summarizePbrTextureBytes,
+    type VirtualMeshLighting,
+    type VirtualMeshPbrMaterial,
+} from './VirtualMeshPbr';
+
+
 
 /** 虚拟几何渲染背景色（与示例场景 background / 静态基线主 pass 保持一致）。 */
 export const VIRTUAL_MESH_BACKGROUND: readonly [number, number, number, number] = [0.03, 0.035, 0.048, 1];
@@ -182,6 +201,38 @@ export interface VirtualMeshVisibilityStats
     readonly emptyPixels: number;
 }
 
+/** 阴影贴图运行时统计（#1061 Phase B） */
+export type VirtualMeshShadowStats = ShadowStatsSnapshot;
+
+/** 逐三角形剔除统计（#1061 Phase B；GPU 回读 triStats） */
+export type VirtualMeshTriCullStats = TriCullStatsSnapshot;
+
+/** 逐三角形剔除 GPU vs CPU 参考校验结果 */
+export interface VirtualMeshTriCullVerification
+{
+    readonly pass: boolean;
+    readonly countsMatch: boolean;
+    readonly recordsMatch: boolean;
+    readonly missingCount: number;
+    readonly extraCount: number;
+    readonly gpu: VirtualMeshTriCullStats;
+    readonly cpu: {
+        readonly inputTriangles: number;
+        readonly visibleTriangles: number;
+        readonly culledBackface: number;
+        readonly culledDegenerate: number;
+        readonly culledSmall: number;
+        readonly keptNearClip: number;
+    };
+    readonly params: {
+        readonly minPixels: number;
+        readonly backfaceEnabled: boolean;
+        readonly modelScale: number;
+        readonly width: number;
+        readonly height: number;
+    };
+}
+
 export interface VirtualMeshGpuStats
 {
     readonly bucketCounts: [number, number, number, number];
@@ -203,6 +254,18 @@ export interface VirtualMeshGpuStats
     readonly visibility: VirtualMeshVisibilityStats | null;
     /** Hi-Z 金字塔尺寸/级数（未启用时 null） */
     readonly hiz: { readonly width: number; readonly height: number; readonly mipCount: number } | null;
+    /** #1061 Phase B：阴影贴图状态（未启用时 enabled=false） */
+    readonly shadow: VirtualMeshShadowStats;
+    /** #1061 Phase B：逐三角形剔除统计（未启用时 null） */
+    readonly triCull: VirtualMeshTriCullStats | null;
+    /** #1061 Phase B：PBR/HDR 后处理状态 */
+    readonly material: {
+        readonly pbr: boolean;
+        readonly postProcess: boolean;
+        readonly exposure: number;
+        readonly toneMap: 'aces' | 'reinhard' | 'linear';
+        readonly hdrTarget: boolean;
+    };
 }
 
 export interface VirtualMeshOcclusionVerification extends OcclusionSelectionVerification
@@ -311,6 +374,12 @@ export interface VirtualMeshMemoryStats
         readonly hizPyramids: number;
         readonly visibilityTextures: number;
         readonly visibilityBuffers: number;
+        /** #1061 Phase B：阴影贴图（1024² depth32float，启用时 4 MiB） */
+        readonly shadowMap?: number;
+        /** #1061 Phase B：HDR 场景目标（rgba16float，8 B/像素） */
+        readonly hdrTarget?: number;
+        /** #1061 Phase B：逐三角形剔除可见表 + 统计/间接参数缓冲 */
+        readonly triCullBuffers?: number;
         readonly total: number;
     };
     /** 流式页池内存分项（仅流式模式；静态加载为 undefined） */
@@ -355,6 +424,14 @@ export interface VirtualMeshRuntime
     readonly readHizRawData: (slot: 'prev' | 'cur') => Promise<Float32Array>;
     /** 移动端/Android 兼容评估（features/limits/规模/开关；见 quality/mobile-compat.ts） */
     readonly getMobileCompatReport: () => MobileCompatReport;
+    /** #1061 Phase B：按设备能力/资产规模推荐画质档位（低/中/高） */
+    readonly getQualityProfile: () => MobileQualityProfile;
+    /** #1061 Phase B：动态切换 PBR 贴图材质（null = 回退无贴图 Lambert 基线） */
+    readonly setPbrMaterial: (material: VirtualMeshPbrMaterial | null) => void;
+    /** #1061 Phase B：回读逐三角形剔除统计并与 CPU 参考逐项/逐记录校验 */
+    readonly verifyTriangleCulling: () => Promise<VirtualMeshTriCullVerification>;
+    /** #1061 Phase B：当前 PBR 贴图材质（只读快照；未启用为 null） */
+    readonly getPbrMaterial: () => VirtualMeshPbrMaterial | null;
 }
 
 export interface CreateVirtualMeshRuntimeOptions
@@ -403,6 +480,13 @@ export interface CreateVirtualMeshRuntimeOptions
     readonly shadeOverlay?: boolean;
     /** 可选预加载资产（已做 parse/decode/unpack/transform）；提供时跳过 fetch/parse/decode/streaming */
     readonly preloaded?: VirtualMeshPreloadedAsset;
+    /** #1061 Phase B：PBR 光照/环境/后处理配置（缺省见 DEFAULT_VIRTUAL_MESH_LIGHTING） */
+    readonly lighting?: VirtualMeshLighting;
+    /**
+     * #1061 Phase B：逐三角形剔除可见三角形表容量（u32 条数；缺省 = min(DAG 三角形总数, 32M)）。
+     * 10M+ 资产上整表可达 ~100 MB，可按视口可见三角形上界调小（溢出计入 triCull.overflow）。
+     */
+    readonly triCullCapacity?: number;
 }
 
 /** 自定义资产获取结果：原始字节 + fetch/读取分项耗时（ms）。 */
@@ -821,7 +905,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     // ---- 运行时数据对象（纯 typed array + @feng3d/webgpu 数据对象；不建第二套设备/缓存） ----
     const shaders = getVirtualMeshShaders();
-    const pbrMaterial = options.pbrMaterial;
+    let pbrMaterial: VirtualMeshPbrMaterial | null = options.pbrMaterial ?? null;
+    let pbrMaterialVersion = 0;
+    const lighting = resolveVirtualMeshLighting(options.lighting);
     // `overlay`（#1062 Phase B 编辑器叠加）与 `shadeOverlay`（#1060B 多运行时世界包）语义一致
     const shadeOverlay = options.shadeOverlay === true || options.overlay === true;
     const totalClusters = parsed.header.totalClusters;
@@ -850,6 +936,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         occlusionCulling?: boolean;
         visibilityBuffer?: boolean;
         materialCount?: number;
+        shadows?: boolean;
+        postProcess?: boolean;
+        preserveBackground?: boolean;
+        triangleCulling?: boolean;
+        triCullMinPixels?: number;
         revision: number;
     };
 
@@ -866,6 +957,43 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         },
     };
     const depthView: TextureView = { texture: depthTexture };
+
+    // ---- #1061 Phase B 资源：HDR 场景目标（rgba16float） + 方向光阴影贴图（1024² depth32float） ----
+    const hdrSize: [number, number] = [1, 1];
+    const hdrTexture: Texture = {
+        descriptor: { label: 'VirtualMeshHdrTarget', size: hdrSize, format: 'rgba16float' },
+    };
+    const hdrView: TextureView = { texture: hdrTexture, label: 'VirtualMeshHdrTargetView' };
+    const shadowSize: [number, number] = [VM_SHADOW_MAP_SIZE, VM_SHADOW_MAP_SIZE];
+    const shadowTexture: Texture = {
+        descriptor: { label: 'VirtualMeshShadowMap', size: shadowSize, format: 'depth32float' },
+    };
+    const shadowView: TextureView = { texture: shadowTexture, label: 'VirtualMeshShadowMapView' };
+    // PBR 贴图采样器（linear + mipmap + 各向异性 4；VTC1 数据对象 generateMipmap 生成 mip 链）
+    const pbrSampler = {
+        addressModeU: 'repeat' as const,
+        addressModeV: 'repeat' as const,
+        addressModeW: 'repeat' as const,
+        magFilter: 'linear' as const,
+        minFilter: 'linear' as const,
+        mipmapFilter: 'linear' as const,
+        maxAnisotropy: 4,
+        lodMinClamp: 0,
+        lodMaxClamp: 16,
+    };
+    const postSampler = {
+        addressModeU: 'clamp-to-edge' as const,
+        addressModeV: 'clamp-to-edge' as const,
+        magFilter: 'linear' as const,
+        minFilter: 'linear' as const,
+        lodMinClamp: 0,
+        lodMaxClamp: 0,
+    };
+    const shadowSampler = {
+        compare: 'less-equal' as const,
+        magFilter: 'nearest' as const,
+        minFilter: 'nearest' as const,
+    };
 
     // ---- #1061 Phase A 画质资源数据对象：Hi-Z 双金字塔（storage buffer：上一帧 / 当前帧） + Visibility Buffer ----
     // Hi-Z 金字塔存于单个 array<f32> 缓冲（头部 64 float 元数据 + 各级连续 maxDepth），避免跨 mip 纹理视图别名问题
@@ -890,6 +1018,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     let cullUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let renderUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let pbrUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let shadowUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let postUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let triUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visResolveUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visClassifyUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visDebugUniformsComputed: Computed<Record<string, unknown>> | null = null;
@@ -920,11 +1051,45 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const visStatsU32 = new Uint32Array(4);
     const indirectP1Buffer = Buffer.getBuffer(indirectP1U32.buffer);
 
-    // 资源尺寸/开关组合缓存（视口或 visibilityBuffer 开关变化时重建 pass 数据对象）
+    // ---- #1061 Phase B 逐三角形剔除资源：可见三角形表 + 统计 + DrawIndirect 参数 ----
+    // 可见三角形表容量默认取 DAG 三角形总数（安全上界；可通过 triCullCapacity 覆盖，溢出计入 overflow）
+    const triCapacity = Math.max(1, Math.floor(
+        options.triCullCapacity
+        ?? Math.min(loadStats.totalTriangles || loadStats.sourceTriangles || 1, 32 * 1024 * 1024),
+    ));
+    const triStatsU32 = new Uint32Array(8);
+    const triArgsU32 = new Uint32Array(4);
+    const triArgsBuffer = Buffer.getBuffer(triArgsU32.buffer);
+    // 可见三角形表按需分配（未启用逐三角形剔除时仅占位 1 u32，避免 10M+ 资产常驻分配数百 MB）
+    let visibleTrisU32 = new Uint32Array(1);
+    const ensureVisibleTris = (): void =>
+    {
+        if (visibleTrisU32.length < triCapacity) visibleTrisU32 = new Uint32Array(triCapacity);
+    };
+
+    // 资源尺寸/开关组合缓存（视口或 visibilityBuffer/阴影/后处理/逐三角形剔除/PBR 材质变化时重建 pass 数据对象）
     let qualityResW = 0;
     let qualityResH = 0;
     let qualityResVisEnabled = false;
     let qualityResMips = 1;
+    let qualityResBuildKey = '';
+    let lastShadowStats: VirtualMeshShadowStats = {
+        enabled: false,
+        mapSize: VM_SHADOW_MAP_SIZE,
+        texelWorldSize: 0,
+        depthRange: 0,
+        depthBias: 0,
+        lightDirection: [lighting.lightDirection[0], lighting.lightDirection[1], lighting.lightDirection[2]],
+        strength: lighting.shadowStrength,
+    };
+    let lastTriCullSnapshot: {
+        readonly viewProj: Float32Array;
+        readonly width: number;
+        readonly height: number;
+        readonly minPixels: number;
+        readonly backfaceEnabled: boolean;
+        readonly modelScale: number;
+    } | null = null;
     let tileWordsU32 = new Uint32Array(4);
     let resolvedAttrsF32 = new Float32Array(VIS_RESOLVED_FLOATS_PER_PIXEL);
     const tilesXScratch = { value: 0 };
@@ -966,7 +1131,30 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         visPass: RenderPass;
         classifyPass: ComputePass;
         resolvePass: ComputePass;
+        /** #1061 Phase B：PBR 阴影/后处理/逐三角形剔除路径（数组含可选 post 全屏 pass） */
+        pbrBaseline: readonly RenderPass[] | null;
+        pbrOcclusion: readonly RenderPass[] | null;
+        pbrTriBaseline: readonly RenderPass[] | null;
+        pbrTriOcclusion: readonly RenderPass[] | null;
     } | null = null;
+
+    /** PBR 材质 uniform computed（动态切换材质时可重建）。 */
+    function ensurePbrUniforms(): void
+    {
+        if (pbrUniformsComputed) return;
+        pbrUniformsComputed = computed(() =>
+        {
+            void r_scene.revision;
+            void r_streamingTick.tick;
+
+            return buildPbrUniformValues(
+                pbrMaterial,
+                r_scene.postProcess !== false,
+                r_scene.shadows === true,
+                lighting,
+            ) as unknown as Record<string, unknown>;
+        });
+    }
 
     function ensureUniforms(context: ViewRenderContext): void
     {
@@ -1050,23 +1238,82 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             };
         });
 
-        if (pbrMaterial)
-        {
-            pbrUniformsComputed = computed(() =>
-            {
-                const f = pbrMaterial.baseColorFactor ?? [1, 1, 1, 1];
+        if (pbrMaterial) ensurePbrUniforms();
 
-                return {
-                    baseColorFactor: new Float32Array([f[0], f[1], f[2], f[3]]),
-                    params: new Float32Array([
-                        pbrMaterial.metallicFactor ?? 1,
-                        pbrMaterial.roughnessFactor ?? 1,
-                        pbrMaterial.emissiveStrength ?? 1,
-                        0,
-                    ]),
-                };
+        // #1061 Phase B：阴影 uniform（簇包围球 AABB × modelScale + 光源方向 → 光空间 viewProj 与纹素归一化偏置）
+        shadowUniformsComputed = computed(() =>
+        {
+            void viewport.value;
+            const scale = r_scene.modelScale;
+
+            void r_scene.revision;
+            void r_streamingTick.tick;
+            const shadowsActive = r_scene.shadows === true;
+            const values = buildShadowUniformValues({
+                clusterU32,
+                clusterCount: parsed.header.totalClusters,
+                modelScale: scale,
+                lightDirection: lighting.lightDirection,
+                shadowStrength: lighting.shadowStrength,
+                bucketBase: bucketBaseU32,
+                enabled: pbrMaterial != null && shadowsActive,
+                fallbackMin: loadStats.decodedAabbMin,
+                fallbackMax: loadStats.decodedAabbMax,
+                mapSize: VM_SHADOW_MAP_SIZE,
             });
-        }
+
+            lastShadowStats = values.stats;
+
+            return {
+                lightViewProj: values.lightViewProj,
+                bucketBase: values.bucketBase,
+                params: values.params,
+            };
+        });
+
+        // #1061 Phase B：后处理 uniform（曝光/色调映射/编码/背景色）
+        postUniformsComputed = computed(() =>
+        {
+            void r_scene.revision;
+            void r_streamingTick.tick;
+
+            return buildPostUniformValues(lighting, VIRTUAL_MESH_BACKGROUND) as unknown as Record<string, unknown>;
+        });
+
+        // #1061 Phase B：逐三角形剔除 uniform（相机 viewProj/视口/阈值/容量/桶起始）
+        triUniformsComputed = computed(() =>
+        {
+            const vp = viewport.value;
+            const cam = readCameraState(camera, vp);
+            const w = Math.max(1, Math.floor(vp[0]));
+            const h = Math.max(1, Math.floor(vp[1]));
+            const minPixels = r_scene.triCullMinPixels ?? TRI_CULL_DEFAULT_MIN_PIXELS;
+            const backfaceEnabled = r_scene.backfaceCulling !== false;
+            const modelScale = r_scene.modelScale;
+
+            void r_scene.revision;
+            void r_streamingTick.tick;
+
+            lastTriCullSnapshot = {
+                viewProj: new Float32Array(cam.viewProj.elements),
+                width: w,
+                height: h,
+                minPixels,
+                backfaceEnabled,
+                modelScale,
+            };
+
+            return buildTriCullUniformValues({
+                viewProj: cam.viewProj.elements,
+                width: w,
+                height: h,
+                minPixels,
+                backfaceEnabled,
+                modelScale,
+                capacity: triCapacity,
+                bucketBase: bucketBaseU32,
+            });
+        });
 
         // Visibility resolve uniform：视口/相机/缩放/材质槽变化时重算
         visResolveUniformsComputed = computed(() =>
@@ -1383,9 +1630,100 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             renderPassObjects: depthPrepassObjects,
         };
 
-        // ---- pass 列表：基线（关闭遮挡剔除，行为与 M1 一致）/ 两阶段遮挡剔除 ----
+        // ---- #1061 Phase B：阴影 / 逐三角形剔除 / 后处理开关（由场景响应式字段与 PBR 材质决定） ----
+        if (pbrMaterial) ensurePbrUniforms();
+        const pbrMaterialNow = pbrMaterial;
+        const shadowsActive = pbrMaterialNow != null && r_scene.shadows === true;
+        const postActive = pbrMaterialNow != null && r_scene.postProcess !== false;
+        const triCullActive = pbrMaterialNow != null && r_scene.triangleCulling === true;
+        const preserveBg = r_scene.preserveBackground === true;
+        const overlayColor = shadeOverlay || preserveBg;
+
+        // ---- pass 列表：基线（关闭遮挡剔除，行为与 M1 一致）/ 两阶段遮挡剔除 + [阴影, 逐三角形剔除] 追加 ----
+        const extraCullPasses: PassEncoder[] = [];
+
+        if (shadowsActive && shadowUniformsComputed)
+        {
+            const shadowPipeline = {
+                label: 'VirtualMeshShadow',
+                vertex: { code: shaders.shadowVertex },
+                primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
+                depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
+            };
+            const shadowBindings = {
+                vmShadowUniforms: { value: shadowUniformsComputed },
+                clusters: { bufferView: clusterU32 },
+                selectedClusters: { bufferView: selectedU32 },
+                vertexPos: { bufferView: vertexPos },
+                indices: { bufferView: indices },
+            } as unknown as BindingResources;
+            const shadowObjects: RenderObject[] = [];
+
+            for (let b = 0; b < 4; b++)
+            {
+                shadowObjects.push({
+                    pipeline: shadowPipeline,
+                    indices: indicesBuffer,
+                    draw: { __type__: 'DrawIndexedIndirect', buffer: indirectBuffer, offset: b * 20 } as DrawIndexedIndirect,
+                    bindingResources: shadowBindings,
+                });
+            }
+            extraCullPasses.push({
+                __type__: 'RenderPass',
+                descriptor: {
+                    label: 'VirtualMeshShadow',
+                    colorAttachments: [],
+                    depthStencilAttachment: {
+                        view: shadowView,
+                        depthClearValue: 1,
+                        depthLoadOp: 'clear',
+                        depthStoreOp: 'store',
+                    },
+                },
+                renderPassObjects: shadowObjects,
+            } as RenderPass);
+        }
+
+        if (triCullActive && triUniformsComputed)
+        {
+            ensureVisibleTris();
+            const triResetObject: ComputeObject = {
+                pipeline: { compute: { code: shaders.triCull.reset } },
+                bindingResources: { triStats: { bufferView: triStatsU32 } } as unknown as BindingResources,
+                workgroups: { workgroupCountX: 1 },
+            };
+            const triCullObject: ComputeObject = {
+                pipeline: { compute: { code: shaders.triCull.cull } },
+                bindingResources: {
+                    vmTriCullUniforms: { value: triUniformsComputed },
+                    clusters: { bufferView: clusterU32 },
+                    selectedClusters: { bufferView: selectedU32 },
+                    vertexPos: { bufferView: vertexPos },
+                    counters: { bufferView: countersU32 },
+                    indices: { bufferView: indices },
+                    visibleTris: { bufferView: visibleTrisU32 },
+                    triStats: { bufferView: triStatsU32 },
+                } as unknown as BindingResources,
+                workgroups: { workgroupCountX: Math.max(1, Math.ceil(totalClusters / 64)) },
+            };
+            const triFinalizeObject: ComputeObject = {
+                pipeline: { compute: { code: shaders.triCull.finalize } },
+                bindingResources: {
+                    vmTriCullUniforms: { value: triUniformsComputed },
+                    triStats: { bufferView: triStatsU32 },
+                    triArgs: { bufferView: triArgsU32 },
+                } as unknown as BindingResources,
+                workgroups: { workgroupCountX: 1 },
+            };
+
+            extraCullPasses.push({ __type__: 'ComputePass', computeObjects: [triResetObject] } as ComputePass);
+            extraCullPasses.push({ __type__: 'ComputePass', computeObjects: [triCullObject] } as ComputePass);
+            extraCullPasses.push({ __type__: 'ComputePass', computeObjects: [triFinalizeObject] } as ComputePass);
+        }
+
         const baselineList: PassEncoder[] = [resetPass, cullPass, finalizePass, updateStatePass];
 
+        for (const p of extraCullPasses) baselineList.push(p);
         if (feedbackPass) baselineList.push(feedbackPass);
         baselineCullPassList = baselineList;
 
@@ -1400,21 +1738,25 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         // updateOcclusionState 在 finalize 前运行，使本帧 HIZ_APPLIED 计数进入 stats 快照
         occlusionList.push(updateStatePass);
         occlusionList.push(finalizePass);
+        for (const p of extraCullPasses) occlusionList.push(p);
         if (feedbackPass) occlusionList.push(feedbackPass);
         occlusionCullPassList = occlusionList;
 
         // ---- shade（基线 / 遮挡剔除深度 load 变体）与全屏调试可视化 ----
-        const pbrBindings = pbrMaterial
+        const pbrBindings: Record<string, unknown> = pbrMaterialNow && pbrUniformsComputed && shadowUniformsComputed
             ? {
                 vmPbrMaterialUniforms: { value: pbrUniformsComputed },
-                baseColorTexture_texture: { texture: pbrMaterial.textures.baseColor },
-                baseColorTexture: {},
-                normalTexture_texture: { texture: pbrMaterial.textures.normal },
-                normalTexture: {},
-                ormTexture_texture: { texture: pbrMaterial.textures.orm },
-                ormTexture: {},
-                emissiveTexture_texture: { texture: pbrMaterial.textures.emissive },
-                emissiveTexture: {},
+                baseColorTexture_texture: { texture: pbrMaterialNow.textures.baseColor },
+                baseColorTexture: pbrSampler,
+                normalTexture_texture: { texture: pbrMaterialNow.textures.normal },
+                normalTexture: pbrSampler,
+                ormTexture_texture: { texture: pbrMaterialNow.textures.orm },
+                ormTexture: pbrSampler,
+                emissiveTexture_texture: { texture: pbrMaterialNow.textures.emissive },
+                emissiveTexture: pbrSampler,
+                vmShadowUniforms: { value: shadowUniformsComputed },
+                shadowMap_texture: { texture: shadowTexture },
+                shadowMap: shadowSampler,
             }
             : {};
         const shadeBindings = {
@@ -1426,23 +1768,49 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             indices: { bufferView: indices },
             ...pbrBindings,
         } as unknown as BindingResources;
-        const shadeShader = pbrMaterial ? shaders.pbr : shaders.shade;
-
+        const triShadeBindings = {
+            vmRenderUniforms: { value: renderUniformsComputed },
+            clusters: { bufferView: clusterU32 },
+            vertexPos: { bufferView: vertexPos },
+            vertexNormal: { bufferView: vertexNormal },
+            indices: { bufferView: indices },
+            visibleTris: { bufferView: visibleTrisU32 },
+            ...pbrBindings,
+        } as unknown as BindingResources;
+        const shadeShader = pbrMaterialNow ? shaders.pbr : shaders.shade;
         const shadePipelineBaseline = {
-            label: pbrMaterial ? 'VirtualMeshPbrShade' : 'VirtualMeshShade',
+            label: pbrMaterialNow ? 'VirtualMeshPbrShade' : 'VirtualMeshShade',
             vertex: { code: shadeShader.vertex },
             fragment: { code: shadeShader.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
             depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
         };
         const shadePipelineOcclusion = {
-            label: pbrMaterial ? 'VirtualMeshPbrShadeOcclusion' : 'VirtualMeshShadeOcclusion',
+            label: pbrMaterialNow ? 'VirtualMeshPbrShadeOcclusion' : 'VirtualMeshShadeOcclusion',
             vertex: { code: shadeShader.vertex },
             fragment: { code: shadeShader.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
             depthStencil: { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
         };
-        const makeShadeObjects = (pipeline: RenderPipeline): RenderObject[] =>
+        const pbrTriPipelineBaseline = pbrMaterialNow
+            ? {
+                label: 'VirtualMeshPbrTriShade',
+                vertex: { code: shaders.pbrTri.vertex },
+                fragment: { code: shaders.pbrTri.fragment },
+                primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
+                depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
+            }
+            : shadePipelineBaseline;
+        const pbrTriPipelineOcclusion = pbrMaterialNow
+            ? {
+                label: 'VirtualMeshPbrTriShadeOcclusion',
+                vertex: { code: shaders.pbrTri.vertex },
+                fragment: { code: shaders.pbrTri.fragment },
+                primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
+                depthStencil: { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
+            }
+            : shadePipelineOcclusion;
+        const makeClusterShadeObjects = (pipeline: RenderPipeline): RenderObject[] =>
         {
             const objects: RenderObject[] = [];
 
@@ -1458,34 +1826,133 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
             return objects;
         };
+        const makeTriShadeObjects = (pipeline: RenderPipeline): RenderObject[] => [{
+            pipeline,
+            draw: { __type__: 'DrawIndirect', buffer: triArgsBuffer, offset: 0 } as unknown as RenderObject['draw'],
+            bindingResources: triShadeBindings,
+        }];
+        const bgClearValue: [number, number, number, number] = [
+            VIRTUAL_MESH_BACKGROUND[0],
+            VIRTUAL_MESH_BACKGROUND[1],
+            VIRTUAL_MESH_BACKGROUND[2],
+            VIRTUAL_MESH_BACKGROUND[3],
+        ];
         const makeShadePass = (
             label: string,
             pipeline: RenderPipeline,
             depthLoad: 'clear' | 'load',
+            options: { readonly objects: RenderObject[]; readonly hdrTarget: boolean },
         ): RenderPass => ({
             __type__: 'RenderPass',
             descriptor: {
                 label,
-                colorAttachments: [{
-                    view: canvasView,
-                    clearValue: [
-                        VIRTUAL_MESH_BACKGROUND[0],
-                        VIRTUAL_MESH_BACKGROUND[1],
-                        VIRTUAL_MESH_BACKGROUND[2],
-                        VIRTUAL_MESH_BACKGROUND[3],
-                    ],
-                    loadOp: shadeOverlay ? 'load' : 'clear',
-                    storeOp: 'store',
-                }],
+                colorAttachments: [options.hdrTarget
+                    ? {
+                        view: hdrView,
+                        clearValue: [0, 0, 0, 0] as [number, number, number, number],
+                        loadOp: 'clear' as const,
+                        storeOp: 'store' as const,
+                    }
+                    : {
+                        view: canvasView,
+                        clearValue: bgClearValue,
+                        loadOp: overlayColor ? 'load' as const : 'clear' as const,
+                        storeOp: 'store' as const,
+                    }],
                 depthStencilAttachment: depthLoad === 'clear'
                     ? { view: depthView, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' }
                     : { view: depthView, depthLoadOp: 'load', depthStoreOp: 'store' },
                 ...(enableTimestamp ? { timestampQuery } : {}),
             },
-            renderPassObjects: makeShadeObjects(pipeline),
+            renderPassObjects: options.objects,
         });
-        const shadePassBaseline = makeShadePass('VirtualMeshShade', shadePipelineBaseline, 'clear');
-        const shadePassOcclusion = makeShadePass('VirtualMeshShadeOcclusion', shadePipelineOcclusion, 'load');
+        const hdrTargetMode = pbrMaterialNow != null;
+        const shadePassBaseline = makeShadePass('VirtualMeshShade', shadePipelineBaseline, 'clear', {
+            objects: makeClusterShadeObjects(shadePipelineBaseline),
+            hdrTarget: hdrTargetMode && postActive,
+        });
+        const shadePassOcclusion = makeShadePass('VirtualMeshShadeOcclusion', shadePipelineOcclusion, 'load', {
+            objects: makeClusterShadeObjects(shadePipelineOcclusion),
+            hdrTarget: hdrTargetMode && postActive,
+        });
+
+        // ---- #1061 Phase B：HDR 后处理全屏 pass（PBR 路径） ----
+        let postPass: RenderPass | null = null;
+
+        if (postActive && postUniformsComputed)
+        {
+            const postPipeline = {
+                label: 'VirtualMeshPostProcess',
+                vertex: { code: shaders.post.vertex },
+                fragment: {
+                    code: shaders.post.fragment,
+                    targets: [{
+                        blend: {
+                            color: { srcFactor: 'src-alpha' as const, dstFactor: 'one-minus-src-alpha' as const, operation: 'add' as const },
+                            alpha: { srcFactor: 'one' as const, dstFactor: 'one-minus-src-alpha' as const, operation: 'add' as const },
+                        },
+                    }],
+                },
+                primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
+            };
+            const postBindings = {
+                vmPostUniforms: { value: postUniformsComputed },
+                hdrTexture_texture: { texture: hdrTexture },
+                hdrTexture: postSampler,
+            } as unknown as BindingResources;
+            const postObject: RenderObject = {
+                pipeline: postPipeline,
+                draw: { __type__: 'DrawVertex', vertexCount: 3, instanceCount: 1 } as unknown as RenderObject['draw'],
+                bindingResources: postBindings,
+            };
+            const postColorAttachment = overlayColor
+                ? { view: canvasView, clearValue: bgClearValue, loadOp: 'load' as const, storeOp: 'store' as const }
+                : { view: canvasView, clearValue: bgClearValue, loadOp: 'clear' as const, storeOp: 'store' as const };
+
+            postPass = {
+                __type__: 'RenderPass',
+                descriptor: {
+                    label: 'VirtualMeshPostProcess',
+                    colorAttachments: [postColorAttachment],
+                    ...(enableTimestamp ? { timestampQuery } : {}),
+                },
+                renderPassObjects: [postObject],
+            };
+        }
+        const withPost = (pass: RenderPass): RenderPass[] => (postActive && postPass ? [pass, postPass] : [pass]);
+        let pbrBaselinePasses: readonly RenderPass[] | null = null;
+        let pbrOcclusionPasses: readonly RenderPass[] | null = null;
+        let pbrTriBaselinePasses: readonly RenderPass[] | null = null;
+        let pbrTriOcclusionPasses: readonly RenderPass[] | null = null;
+
+        if (pbrMaterialNow)
+        {
+            const pbrPassBaseline = makeShadePass('VirtualMeshPbrShade', shadePipelineBaseline, 'clear', {
+                objects: makeClusterShadeObjects(shadePipelineBaseline),
+                hdrTarget: postActive,
+            });
+            const pbrPassOcclusion = makeShadePass('VirtualMeshPbrShadeOcclusion', shadePipelineOcclusion, 'load', {
+                objects: makeClusterShadeObjects(shadePipelineOcclusion),
+                hdrTarget: postActive,
+            });
+
+            pbrBaselinePasses = withPost(pbrPassBaseline);
+            pbrOcclusionPasses = withPost(pbrPassOcclusion);
+            if (triCullActive)
+            {
+                const triPassBaseline = makeShadePass('VirtualMeshPbrTriShade', pbrTriPipelineBaseline, 'clear', {
+                    objects: makeTriShadeObjects(pbrTriPipelineBaseline),
+                    hdrTarget: postActive,
+                });
+                const triPassOcclusion = makeShadePass('VirtualMeshPbrTriShadeOcclusion', pbrTriPipelineOcclusion, 'load', {
+                    objects: makeTriShadeObjects(pbrTriPipelineOcclusion),
+                    hdrTarget: postActive,
+                });
+
+                pbrTriBaselinePasses = withPost(triPassBaseline);
+                pbrTriOcclusionPasses = withPost(triPassOcclusion);
+            }
+        }
 
         const debugPipeline = {
             label: 'VirtualMeshDebugFullscreen',
@@ -1517,7 +1984,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                         VIRTUAL_MESH_BACKGROUND[2],
                         VIRTUAL_MESH_BACKGROUND[3],
                     ],
-                    loadOp: shadeOverlay ? 'load' : 'clear',
+                    loadOp: overlayColor ? 'load' : 'clear',
                     storeOp: 'store',
                 }],
                 depthStencilAttachment: {
@@ -1613,6 +2080,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             visPass,
             classifyPass,
             resolvePass,
+            pbrBaseline: pbrBaselinePasses,
+            pbrOcclusion: pbrOcclusionPasses,
+            pbrTriBaseline: pbrTriBaselinePasses,
+            pbrTriOcclusion: pbrTriOcclusionPasses,
         };
     }
 
@@ -1631,6 +2102,13 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
             rDepth[0] = w;
             rDepth[1] = h;
+            const rHdr = reactive(hdrSize) as [number, number];
+
+            if (rHdr[0] !== w || rHdr[1] !== h)
+            {
+                rHdr[0] = w;
+                rHdr[1] = h;
+            }
             // 重建 Hi-Z 金字塔缓冲（头部 64 float 元数据 + 各级数据）
             const offsets: number[] = [];
             let cursor = HIZ_HEADER_FLOATS;
@@ -1674,9 +2152,26 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 rVisDepth[1] = h;
             }
         }
-        if (sizeChanged || visEnabled !== qualityResVisEnabled)
+        // #1061 Phase B：阴影/后处理/逐三角形剔除/保留背景/PBR 材质变化时重建 pass 数据对象
+        const shadowsActive = pbrMaterial != null && r_scene.shadows === true;
+        const postActive = pbrMaterial != null && r_scene.postProcess !== false;
+        const triCullActive = pbrMaterial != null && r_scene.triangleCulling === true;
+        const preserveBg = r_scene.preserveBackground === true;
+        const buildKey = [
+            `${w}x${h}`,
+            `v${visEnabled ? 1 : 0}`,
+            `s${shadowsActive ? 1 : 0}`,
+            `p${postActive ? 1 : 0}`,
+            `t${triCullActive ? 1 : 0}`,
+            `b${preserveBg ? 1 : 0}`,
+            `m${pbrMaterialVersion}`,
+            `o${shadeOverlay ? 1 : 0}`,
+        ].join('|');
+
+        if (sizeChanged || visEnabled !== qualityResVisEnabled || buildKey !== qualityResBuildKey)
         {
             qualityResVisEnabled = visEnabled;
+            qualityResBuildKey = buildKey;
             rebuildQualityPasses(w, h, visEnabled, mips);
         }
     }
@@ -1687,6 +2182,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         ensureUniforms(context);
         // 读取 computed 建立响应式依赖（相机/视口/阈值/缩放变化 → submit computed 失效 → 版本变化重提交）
         void cullUniformsComputed!.value;
+        void shadowUniformsComputed!.value;
+        void postUniformsComputed!.value;
+        void triUniformsComputed!.value;
 
         const vp = context.viewport.value;
         const w = Math.max(1, Math.floor(vp[0]));
@@ -1736,6 +2234,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         void visResolveUniformsComputed!.value;
         void visClassifyUniformsComputed!.value;
         void visDebugUniformsComputed!.value;
+        void shadowUniformsComputed!.value;
+        void postUniformsComputed!.value;
+        void triUniformsComputed!.value;
 
         const vp = context.viewport.value;
         const w = Math.max(1, Math.floor(vp[0]));
@@ -1750,9 +2251,25 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
         if (!passes) return [];
         const isFullscreenDebug = debugNum === 7 || debugNum === 8 || debugNum === 9;
-        const selectedShade = isFullscreenDebug
-            ? passes.fullscreen
-            : (occlusionEnabled ? passes.occlusion : passes.baseline);
+
+        if (isFullscreenDebug)
+        {
+            return visEnabled
+                ? [passes.visPass, passes.classifyPass, passes.resolvePass, passes.fullscreen]
+                : [passes.fullscreen];
+        }
+        if (pbrMaterial)
+        {
+            const triCull = r_scene.triangleCulling === true;
+            const clusterList = occlusionEnabled ? (passes.pbrOcclusion ?? [passes.occlusion]) : (passes.pbrBaseline ?? [passes.baseline]);
+            const triList = occlusionEnabled ? (passes.pbrTriOcclusion ?? clusterList) : (passes.pbrTriBaseline ?? clusterList);
+            const selected = triCull ? triList : clusterList;
+
+            if (visEnabled) return [passes.visPass, passes.classifyPass, passes.resolvePass, ...selected];
+
+            return selected;
+        }
+        const selectedShade = occlusionEnabled ? passes.occlusion : passes.baseline;
 
         if (visEnabled) return [passes.visPass, passes.classifyPass, passes.resolvePass, selectedShade];
 
@@ -1869,6 +2386,22 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         const hiz = occlusionEnabledNow && width > 0 && height > 0
             ? { width, height, mipCount: qualityResMips }
             : null;
+        const shadow: VirtualMeshShadowStats = {
+            ...lastShadowStats,
+            enabled: pbrMaterial != null && r_scene.shadows === true,
+        };
+        let triCull: VirtualMeshTriCullStats | null = null;
+
+        if (pbrMaterial != null && r_scene.triangleCulling === true)
+        {
+            const statsCopied = await webgpu.readBuffer(triStatsU32);
+            const statsWords = new Uint32Array(statsCopied);
+            const argsCopied = await webgpu.readBuffer(triArgsU32);
+            const argsWords = new Uint32Array(argsCopied);
+
+            triCull = parseTriCullStats(statsWords, argsWords, triCapacity);
+        }
+        const postActiveNow = pbrMaterial != null && r_scene.postProcess !== false;
 
         return {
             bucketCounts,
@@ -1886,6 +2419,15 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             overdraw,
             visibility,
             hiz,
+            shadow,
+            triCull,
+            material: {
+                pbr: pbrMaterial != null,
+                postProcess: postActiveNow,
+                exposure: lighting.exposure,
+                toneMap: lighting.toneMap,
+                hdrTarget: postActiveNow,
+            },
         };
     }
 
@@ -2135,13 +2677,76 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         return copied instanceof Float32Array ? copied : new Float32Array(copied);
     }
 
-    function getMobileCompatReport(): MobileCompatReport
+    async function verifyTriangleCulling(): Promise<VirtualMeshTriCullVerification>
+    {
+        if (pbrMaterial == null || r_scene.triangleCulling !== true)
+        {
+            throw new Error('triangleCulling 未启用（请设置 scene.triangleCulling=true 并使用 PBR 材质）');
+        }
+        const gpu = await readGpuStats();
+        const tri = gpu.triCull;
+
+        if (!tri) throw new Error('逐三角形剔除统计不可用（尚无提交帧）');
+        const snapshot = lastTriCullSnapshot;
+
+        if (!snapshot) throw new Error('尚无逐三角形剔除快照（请先渲染至少一帧）');
+        const selected = await readSelectedClusters();
+        const cpu = cullTrianglesReference(selected, bucketLayout.bases, gpu.bucketCounts, {
+            clusterWords: clusterU32,
+            vertexPos,
+            indices,
+            modelScale: snapshot.modelScale,
+            viewProj: snapshot.viewProj,
+            width: snapshot.width,
+            height: snapshot.height,
+        }, {
+            minPixels: snapshot.minPixels,
+            backfaceEnabled: snapshot.backfaceEnabled,
+            maxVisible: triCapacity,
+        });
+        const copied = await webgpu.readBuffer(visibleTrisU32, 0, Math.max(4, tri.storedTriangles * 4));
+        const gpuRecordsRaw = new Uint32Array(copied);
+        const gpuRecords = gpuRecordsRaw.slice(0, Math.min(tri.storedTriangles, gpuRecordsRaw.length));
+        const summary = compareTriCullResults(tri, cpu, gpuRecords);
+
+        return {
+            pass: summary.pass,
+            countsMatch: summary.countsMatch,
+            recordsMatch: summary.recordsMatch,
+            missingCount: summary.missingCount,
+            extraCount: summary.extraCount,
+            gpu: tri,
+            cpu: {
+                inputTriangles: cpu.inputTriangles,
+                visibleTriangles: cpu.visibleTriangles,
+                culledBackface: cpu.culledBackface,
+                culledDegenerate: cpu.culledDegenerate,
+                culledSmall: cpu.culledSmall,
+                keptNearClip: cpu.keptNearClip,
+            },
+            params: {
+                minPixels: snapshot.minPixels,
+                backfaceEnabled: snapshot.backfaceEnabled,
+                modelScale: snapshot.modelScale,
+                width: snapshot.width,
+                height: snapshot.height,
+            },
+        };
+    }
+
+    function getQualityProfile(): MobileQualityProfile
+    {
+        return recommendQualityProfile(buildMobileCompatInput());
+    }
+
+    function buildMobileCompatInput(): Parameters<typeof assessMobileCompatibility>[0]
     {
         const features = Array.from(device.features ?? []) as string[];
         const limits = device.limits;
         const geometryBytes = vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength + clusterU32.byteLength;
+        const textureStats = summarizePbrTextureBytes(pbrMaterial);
 
-        return assessMobileCompatibility({
+        return {
             features,
             limits: {
                 maxStorageBuffersPerShaderStage: limits?.maxStorageBuffersPerShaderStage,
@@ -2153,7 +2758,19 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             streaming: streamingSetup !== null,
             occlusionCulling: r_scene.occlusionCulling !== false,
             visibilityBuffer: qualityResVisEnabled,
-        });
+            pbr: pbrMaterial != null,
+            shadows: pbrMaterial != null && r_scene.shadows === true,
+            postProcess: pbrMaterial != null && r_scene.postProcess !== false,
+            triangleCulling: pbrMaterial != null && r_scene.triangleCulling === true,
+            textureCount: textureStats.textureCount,
+            textureRawBytes: textureStats.textureRawBytes,
+            textureStoredBytes: Math.round(textureStats.textureRawBytes * 0.25),
+        };
+    }
+
+    function getMobileCompatReport(): MobileCompatReport
+    {
+        return assessMobileCompatibility(buildMobileCompatInput());
     }
 
     function getMemoryStats(): VirtualMeshMemoryStats
@@ -2191,11 +2808,27 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             + occlusionStateU32.byteLength
             + cameraHistoryF32.byteLength
             + visStatsU32.byteLength;
+        // #1061 Phase B 显存分项：阴影贴图 / HDR 目标 / 逐三角形剔除资源
+        const phaseBExtra = computePhaseBMemoryBytes({
+            pbr: pbrMaterial != null,
+            shadows: r_scene.shadows === true,
+            postProcess: r_scene.postProcess !== false,
+            triangleCulling: r_scene.triangleCulling === true,
+            width: qualityResW,
+            height: qualityResH,
+            shadowMapSize: VM_SHADOW_MAP_SIZE,
+            visibleTrisBytes: visibleTrisU32.byteLength,
+            triStatsBytes: triStatsU32.byteLength,
+            triArgsBytes: triArgsU32.byteLength,
+        });
         const qualityBytes = {
             hizPyramids: hizBytes,
             visibilityTextures,
             visibilityBuffers,
-            total: hizBytes + visibilityTextures + visibilityBuffers,
+            shadowMap: phaseBExtra.shadowMap,
+            hdrTarget: phaseBExtra.hdrTarget,
+            triCullBuffers: phaseBExtra.triCullBuffers,
+            total: hizBytes + visibilityTextures + visibilityBuffers + phaseBExtra.total,
         };
 
         return {
@@ -2329,6 +2962,16 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         readHizPyramid,
         readHizRawData,
         getMobileCompatReport,
+        getQualityProfile,
+        setPbrMaterial: (material: VirtualMeshPbrMaterial | null) =>
+        {
+            pbrMaterial = material;
+            pbrMaterialVersion++;
+            if (pbrUniformsComputed) pbrUniformsComputed = null;
+            qualityResBuildKey = '';
+        },
+        getPbrMaterial: () => pbrMaterial,
+        verifyTriangleCulling,
         buildCullPass,
         buildShadePass,
     };
