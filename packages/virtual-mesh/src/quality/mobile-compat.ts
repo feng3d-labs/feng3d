@@ -17,6 +17,8 @@
  *    10M+ 资产的几何缓冲（~500 MiB）必须申请提高 limit 或走流式/分页（#1059）。
  */
 
+import { TRI_CULL_DEFAULT_MIN_PIXELS } from './tri-cull';
+
 /** 移动端兼容性检查状态 */
 export type MobileCheckStatus = 'pass' | 'warn' | 'fail';
 
@@ -51,6 +53,19 @@ export interface MobileCompatInput
     readonly occlusionCulling?: boolean;
     /** 是否启用 Visibility Buffer 延迟解析 */
     readonly visibilityBuffer?: boolean;
+    /** #1061 Phase B：是否使用 PBR 贴图材质 */
+    readonly pbr?: boolean;
+    /** #1061 Phase B：是否启用阴影贴图（虚拟几何自阴影） */
+    readonly shadows?: boolean;
+    /** #1061 Phase B：是否启用 HDR 后处理链（色调映射/色彩空间） */
+    readonly postProcess?: boolean;
+    /** #1061 Phase B：是否启用逐三角形剔除 + 间接绘制 */
+    readonly triangleCulling?: boolean;
+    /** #1061 Phase B：PBR 贴图存储/原始字节（VTC1 统计口径） */
+    readonly textureStoredBytes?: number;
+    readonly textureRawBytes?: number;
+    /** #1061 Phase B：PBR 贴图数量 */
+    readonly textureCount?: number;
 }
 
 /** 移动端兼容性评估结果 */
@@ -164,11 +179,78 @@ export function assessMobileCompatibility(input: MobileCompatInput): MobileCompa
     checks.push({
         id: 'pipeline-bypass',
         title: '与 feng3d 阴影/后处理/天空盒统一',
-        status: 'warn',
-        detail: input.visibilityBuffer
-            ? 'Visibility Buffer 延迟解析（Phase A 最小闭环）当前独立于 ForwardRenderer 主 pass：不参与 feng3d 阴影贴图/后处理/天空盒，示例中虚拟几何 pass 在 main 之后独立渲染'
-            : '虚拟几何当前使用独立 TSL 最小材质 pass，不参与 feng3d 阴影/后处理/天空盒',
-        recommendation: 'Phase A 文档明确旁路边界（docs/virtual-mesh-quality.md §4）；完整统一（阴影/后处理/天空盒/材质）留 #1061 Phase B',
+        status: (input.pbr || input.shadows || input.postProcess) ? 'pass' : 'warn',
+        detail: (input.pbr || input.shadows || input.postProcess)
+            ? 'Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界'
+            : (input.visibilityBuffer
+                ? 'Visibility Buffer 延迟解析（Phase A 最小闭环）当前独立于 ForwardRenderer 主 pass：不参与 feng3d 阴影贴图/后处理/天空盒，示例中虚拟几何 pass 在 main 之后独立渲染'
+                : '虚拟几何当前使用独立 TSL 最小材质 pass，不参与 feng3d 阴影/后处理/天空盒'),
+        recommendation: 'Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）',
+    });
+
+    // ---- #1061 Phase B：PBR 贴图/阴影/后处理/逐三角形剔除/画质档位 ----
+    const hasBc = features.includes('texture-compression-bc');
+    const hasPbr = input.pbr === true;
+    const textureCount = input.textureCount ?? 0;
+    const textureStored = input.textureStoredBytes ?? 0;
+    const textureRaw = input.textureRawBytes ?? 0;
+
+    checks.push({
+        id: 'texture-compression-bc',
+        title: 'PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）',
+        status: hasBc ? 'pass' : 'warn',
+        detail: hasBc
+            ? `支持 texture-compression-bc：BC1（baseColor/emissive）可直传 bc1-rgba-unorm(-srgb)；BC5/BC4x3 仍 CPU 解码 RGBA8${hasPbr ? `（贴图 ${textureCount} 张：${(textureStored / 1024).toFixed(1)} KiB 存储 → ${(textureRaw / 1024).toFixed(1)} KiB 解码）` : ''}`
+            : `不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 ${(textureStored / 1024).toFixed(1)} KiB → 显存 ${(textureRaw / 1024).toFixed(1)} KiB，约 4× 放大；功能完整、无 feature 依赖）`,
+        recommendation: hasBc ? '桌面/高端保持直传；BC5/BC4x3 如需省显存可扩展为 bc5/bc4 直传（后续）' : '无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸',
+    });
+
+    checks.push({
+        id: 'pbr-texture-pipeline',
+        title: 'PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）',
+        status: 'pass',
+        detail: `baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）${hasPbr ? '；当前 PBR 通道已启用' : '；当前为无贴图 Lambert 基线（可切换 PBR）'}`,
+        recommendation: '保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）',
+    });
+
+    checks.push({
+        id: 'shadow-map',
+        title: '方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）',
+        status: 'pass',
+        detail: input.shadows
+            ? '已启用虚拟几何自阴影：1024×1024 depth32float 阴影贴图（4 MiB）+ sampler_comparison 3×3 PCF；偏置按纹素世界尺寸归一化（0.1×/1×/10× 尺度一致）'
+            : '未启用（scene.shadows=false）；depth32float 与 comparison sampler 均为 WebGPU 1.0 Core 必需能力',
+        recommendation: '低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C',
+    });
+
+    checks.push({
+        id: 'postprocess-hdr',
+        title: 'HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）',
+        status: 'pass',
+        detail: input.postProcess
+            ? '已启用：PBR 着色写 rgba16float HDR 目标（Core 可渲染格式），全屏后处理做曝光 + ACES/Reinhard 色调映射 + sRGB 编码；保留主 pass 背景时使用 loadOp:load + src-alpha 混合'
+            : '未启用（默认直写画布，保持既有基线）；rgba16float 与全屏混合均为 WebGPU 1.0 Core 必需能力',
+        recommendation: '低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续',
+    });
+
+    checks.push({
+        id: 'triangle-culling',
+        title: '逐三角形剔除 + 间接绘制（compute + DrawIndirect）',
+        status: 'pass',
+        detail: input.triangleCulling
+            ? '已启用：compute 逐三角形剔除（退化/背面/微三角形阈值）+ 可见三角形压缩 + GPU 写 DrawIndirect 参数（3 顶点 × 可见三角形数）；compute 7 storage buffer ≤ 8 默认上限'
+            : '未启用（scene.triangleCulling=false）；compute 与 DrawIndirect 均为 WebGPU 1.0 Core 必需能力',
+        recommendation: '低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）',
+    });
+
+    const profile = recommendQualityProfile(input);
+
+    checks.push({
+        id: 'mobile-quality-profile',
+        title: `建议画质档位：${profile.name}`,
+        status: 'pass',
+        detail: `档位 ${profile.name}（${profile.reasons.join('；')}）：遮挡剔除=${profile.occlusionCulling} 可见性缓冲=${profile.visibilityBuffer} PBR 贴图=${profile.pbrTextures} mipmap=${profile.generateMipmaps} 阴影=${profile.shadows}/${profile.shadowMapSize} 后处理=${profile.postProcess} 逐三角形剔除=${profile.triangleCulling}/${profile.triCullMinPixels}px 流式=${profile.streaming} 页池=${profile.memoryBudgetMB}MB`,
+        recommendation: '按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调',
     });
 
     let pass = 0;
@@ -189,4 +271,125 @@ export function assessMobileCompatibility(input: MobileCompatInput): MobileCompa
         fail,
         overall: fail > 0 ? 'fail' : (warn > 0 ? 'warn' : 'pass'),
     };
+}
+
+/** 画质档位名称（低端移动 / 中端移动或集成 GPU / 桌面高端） */
+export type MobileQualityProfileName = 'low' | 'medium' | 'high';
+
+/** 画质档位建议（纯数据；可序列化到 HUD/文档） */
+export interface MobileQualityProfile
+{
+    readonly name: MobileQualityProfileName;
+    readonly reasons: readonly string[];
+    readonly occlusionCulling: boolean;
+    readonly visibilityBuffer: boolean;
+    /** full = 全部 VTC1 贴图 + mipmap；compressed-fallback = 保留贴图但无 BC 时 CPU 解码回退、无 mipmap；none = 无贴图 */
+    readonly pbrTextures: 'full' | 'compressed-fallback' | 'none';
+    readonly generateMipmaps: boolean;
+    readonly shadows: boolean;
+    readonly shadowMapSize: number;
+    readonly postProcess: boolean;
+    readonly triangleCulling: boolean;
+    readonly triCullMinPixels: number;
+    readonly streaming: boolean;
+    readonly memoryBudgetMB: number;
+}
+
+/**
+ * 依据设备能力/资产规模给出推荐画质档位（纯函数，可单测；无真实 Android 设备时的降级策略口径）。
+ *
+ * - low：缺少 `bgra8unorm-storage`、每 stage storage < 8、或 10M+ 且未流式 / storage binding ≤ 128 MiB；
+ *   关闭可见性缓冲/阴影/后处理/mipmap，保留 Hi-Z 遮挡与逐三角形剔除，强制/建议流式与 16 MB 页池；
+ * - medium：storage binding < 512 MiB 或 10M+ 资产（已流式）；阴影 1024、后处理开、贴图 mipmap 开、页池 24 MB；
+ * - high：其余（桌面高端）；全部画质功能开启、页池 48 MB。
+ */
+export function recommendQualityProfile(input: MobileCompatInput): MobileQualityProfile
+{
+    const features = input.features ?? [];
+    const limits = input.limits ?? {};
+    const hasBgraStorage = features.includes('bgra8unorm-storage');
+    const maxStorageBuffers = limits.maxStorageBuffersPerShaderStage ?? 8;
+    const maxBinding = limits.maxStorageBufferBindingSize ?? VM_DEFAULT_STORAGE_BUFFER_BINDING_LIMIT;
+    const sourceTriangles = input.sourceTriangles ?? 0;
+    const geometryBytes = input.geometryBytes ?? 0;
+    const reasons: string[] = [];
+
+    if (!hasBgraStorage) reasons.push('无 bgra8unorm-storage（移动端常见）');
+    if (maxStorageBuffers < 8) reasons.push(`每 stage storage 上限 ${maxStorageBuffers} < 8`);
+    if (maxBinding <= 128 * 1024 * 1024) reasons.push(`storage binding 上限 ${Math.round(maxBinding / 1024 / 1024)} MiB ≤ 128 MiB`);
+    if (sourceTriangles >= 10_000_000 && !input.streaming) reasons.push(`10M+ 资产（${sourceTriangles} 三角形）未启用流式`);
+    if (sourceTriangles >= 10_000_000 && input.streaming) reasons.push(`10M+ 资产（${sourceTriangles} 三角形）流式加载`);
+    if (geometryBytes > 64 * 1024 * 1024) reasons.push(`几何缓冲 ${(geometryBytes / 1024 / 1024).toFixed(1)} MiB > 64 MiB`);
+
+    const isLow = !hasBgraStorage
+        || maxStorageBuffers < 8
+        || (maxBinding <= 128 * 1024 * 1024 && (sourceTriangles >= 10_000_000 || geometryBytes > 64 * 1024 * 1024))
+        || (sourceTriangles >= 10_000_000 && !input.streaming && geometryBytes > maxBinding);
+    const isMedium = !isLow && (maxBinding < 512 * 1024 * 1024 || sourceTriangles >= 10_000_000 || geometryBytes > 64 * 1024 * 1024);
+
+    if (reasons.length === 0) reasons.push('能力/规模满足桌面高端条件');
+
+    if (isLow)
+    {
+        return {
+            name: 'low',
+            reasons,
+            occlusionCulling: true,
+            visibilityBuffer: false,
+            pbrTextures: 'compressed-fallback',
+            generateMipmaps: false,
+            shadows: false,
+            shadowMapSize: 512,
+            postProcess: false,
+            triangleCulling: maxStorageBuffers >= 7,
+            triCullMinPixels: 0.5,
+            streaming: true,
+            memoryBudgetMB: 16,
+        };
+    }
+    if (isMedium)
+    {
+        return {
+            name: 'medium',
+            reasons,
+            occlusionCulling: true,
+            visibilityBuffer: false,
+            pbrTextures: 'full',
+            generateMipmaps: true,
+            shadows: true,
+            shadowMapSize: 1024,
+            postProcess: true,
+            triangleCulling: true,
+            triCullMinPixels: TRI_CULL_DEFAULT_MIN_PIXELS,
+            streaming: sourceTriangles >= 10_000_000 || input.streaming === true,
+            memoryBudgetMB: 24,
+        };
+    }
+
+    return {
+        name: 'high',
+        reasons,
+        occlusionCulling: true,
+        visibilityBuffer: false,
+        pbrTextures: 'full',
+        generateMipmaps: true,
+        shadows: true,
+        shadowMapSize: 1024,
+        postProcess: true,
+        triangleCulling: true,
+        triCullMinPixels: TRI_CULL_DEFAULT_MIN_PIXELS,
+        streaming: input.streaming === true,
+        memoryBudgetMB: 48,
+    };
+}
+
+/** PBR 贴图上传路径选择（BC1 直传 vs CPU 解码 RGBA8 回退；纯函数）。 */
+export function selectTextureUploadPath(
+    features: readonly string[] | undefined,
+    encoding: 'bc1' | 'bc5' | 'bc4x3' | 'raw',
+): 'bc1-direct' | 'rgba8-cpu-decode'
+{
+    const hasBc = (features ?? []).includes('texture-compression-bc');
+
+    return encoding === 'bc1' && hasBc ? 'bc1-direct' : 'rgba8-cpu-decode';
 }
