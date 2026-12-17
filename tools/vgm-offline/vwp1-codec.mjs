@@ -158,6 +158,39 @@ export function buildVwp1(input)
     if (assets.length === 0) throw new Error('VWP1 至少需要 1 个资产');
     if (assets.length > 0xffff || textures.length > 0xffff) throw new Error('VWP1 资产/贴图数量超出 u16 索引范围');
 
+    // Phase C：内容级贴图去重（相同 sha256 的贴图条目共享同一 blob 偏移；非重复世界输出逐字节不变）
+    const dedupeTextures = input.dedupeTextures !== false;
+    const uniqueTextures = [];
+    const texBySha = new Map();
+    const logicalTexturesBytes = textures.reduce((s, t) => s + t.bytes.length, 0);
+
+    for (const t of textures)
+    {
+        if (dedupeTextures && texBySha.has(t.sha256))
+        {
+            t.blob = texBySha.get(t.sha256);
+            t.deduped = true;
+        }
+        else
+        {
+            t.blob = t;
+            t.deduped = false;
+            uniqueTextures.push(t);
+            texBySha.set(t.sha256, t);
+        }
+    }
+    const uniqueTexturesBytes = uniqueTextures.reduce((s, t) => s + t.bytes.length, 0);
+    const dedupeSavedBytes = logicalTexturesBytes - uniqueTexturesBytes;
+    const dedupeSummary = {
+        enabled: dedupeTextures,
+        textureEntries: textures.length,
+        uniqueTextures: uniqueTextures.length,
+        duplicateEntries: textures.length - uniqueTextures.length,
+        logicalBytes: logicalTexturesBytes,
+        storedBytes: uniqueTexturesBytes,
+        savedBytes: dedupeSavedBytes,
+    };
+
     // 材质与实例校验（id → index 映射，缺省引用必须存在）
     const texIndex = new Map(textures.map((t, i) => [t.id, i]));
     const assetIndex = new Map(assets.map((a, i) => [a.id, i]));
@@ -244,6 +277,8 @@ export function buildVwp1(input)
         materials,
         instances,
         fallback: { mode: 'static-full-file', rangeCompat: 'vgc1-slice-unaligned-relative' },
+        // 仅在发生贴图去重时写入，避免改变无重复世界（如 world_demo）的字节布局
+        ...(dedupeSavedBytes > 0 ? { dedupe: dedupeSummary } : {}),
     };
 
     // 2) 表字节（偏移字段后回填）
@@ -378,21 +413,22 @@ export function buildVwp1(input)
             a.offset = cursor;
             cursor = alignUp(cursor + a.bytes.length, VWP1_ALIGNMENT);
         }
-        for (const t of textures)
+        for (const t of uniqueTextures)
         {
             t.offset = cursor;
             cursor = alignUp(cursor + t.bytes.length, VWP1_ALIGNMENT);
         }
+        for (const t of textures) t.offset = t.blob.offset;
         let lastEnd = blobRegionOffset;
 
         for (const a of assets) lastEnd = Math.max(lastEnd, a.offset + a.bytes.length);
-        for (const t of textures) lastEnd = Math.max(lastEnd, t.offset + t.bytes.length);
+        for (const t of uniqueTextures) lastEnd = Math.max(lastEnd, t.offset + t.bytes.length);
         const nextManifest = {
             ...manifestBase,
             blobRegionOffset,
             fileBytes: lastEnd,
             assets: manifestBase.assets.map((m, i) => ({ ...m, offset: assets[i].offset, length: assets[i].bytes.length })),
-            textures: manifestBase.textures.map((m, i) => ({ ...m, offset: textures[i].offset, length: textures[i].bytes.length })),
+            textures: manifestBase.textures.map((m, i) => ({ ...m, offset: textures[i].blob.offset, length: textures[i].blob.bytes.length })),
         };
         const nextJson = Buffer.from(JSON.stringify(nextManifest, null, 2) + '\n', 'utf8');
 
@@ -423,7 +459,7 @@ export function buildVwp1(input)
     for (let i = 0; i < textures.length; i++)
     {
         const idLen = Buffer.from(textures[i].id, 'utf8').length;
-        writeU64(textureTable, textureEntryOffsets[i] + 2 + idLen, textures[i].offset);
+        writeU64(textureTable, textureEntryOffsets[i] + 2 + idLen, textures[i].blob.offset);
     }
 
     // 5) 组装文件
@@ -435,7 +471,7 @@ export function buildVwp1(input)
     out.set(materialTable, materialTableOffset);
     out.set(instanceTable, instanceTableOffset);
     for (const a of assets) out.set(a.bytes, a.offset);
-    for (const t of textures) out.set(t.bytes, t.offset);
+    for (const t of uniqueTextures) out.set(t.bytes, t.offset);
 
     const h = out.subarray(0, VWP1_HEADER_BYTES);
 
@@ -467,7 +503,7 @@ export function buildVwp1(input)
     writeU32(h, 124, VWP1_HEADER_BYTES);
     writeU32(h, 128, VWP1_ALIGNMENT);
     writeU64(h, 132, assets.reduce((s, a) => s + a.bytes.length, 0));
-    writeU64(h, 140, textures.reduce((s, t) => s + t.bytes.length, 0));
+    writeU64(h, 140, uniqueTexturesBytes);
     writeU64(h, 148, fileBytes);
     writeU32(h, 248, crc32(h, 0, 248));
 
@@ -491,11 +527,13 @@ export function buildVwp1(input)
             materialTable: materialTable.length,
             instanceTable: instanceTable.length,
             assetsBytes: assets.reduce((s, a) => s + a.bytes.length, 0),
-            texturesBytes: textures.reduce((s, t) => s + t.bytes.length, 0),
-            alignmentPadding: fileBytes - (VWP1_HEADER_BYTES + finalManifestJson.length + assetTable.length + textureTable.length + materialTable.length + instanceTable.length + assets.reduce((s, a) => s + a.bytes.length, 0) + textures.reduce((s, t) => s + t.bytes.length, 0)),
+            texturesBytes: uniqueTexturesBytes,
+            texturesLogicalBytes: logicalTexturesBytes,
+            alignmentPadding: fileBytes - (VWP1_HEADER_BYTES + finalManifestJson.length + assetTable.length + textureTable.length + materialTable.length + instanceTable.length + assets.reduce((s, a) => s + a.bytes.length, 0) + uniqueTexturesBytes),
         },
+        dedupe: dedupeSummary,
         assetOffsets: Object.fromEntries(assets.map((a) => [a.id, { offset: a.offset, length: a.bytes.length, slices: a.summary.sliceCount, pagesPerSlice: a.summary.pagesPerSlice }])),
-        textureOffsets: Object.fromEntries(textures.map((t) => [t.id, { offset: t.offset, length: t.bytes.length }])),
+        textureOffsets: Object.fromEntries(textures.map((t) => [t.id, { offset: t.blob.offset, length: t.blob.bytes.length, deduped: t.deduped }])),
         packMs,
     };
 

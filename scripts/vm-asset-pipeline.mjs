@@ -22,6 +22,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generatePbrSet } from '../tools/vgm-offline/pbr-procedural.mjs';
+import {
+    VTC1_COLOR_LINEAR, VTC1_COLOR_SRGB, VTC1_ENC_BC1_RGB, VTC1_ENC_BC4X3_RGB, VTC1_ENC_BC5_RG,
+    VTC1_SEM_BASE_COLOR, VTC1_SEM_EMISSIVE, VTC1_SEM_NORMAL, VTC1_SEM_ORM, encodeVtc1, verifyVtc1Structure,
+} from '../tools/vgm-offline/vtc1.mjs';
+import { buildWtx1Bundle, verifyWtx1Structure } from '../tools/vgm-offline/wtx1.mjs';
+import { encodePng } from '../tools/vgm-offline/avif-interop.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -332,6 +339,62 @@ let worldArtifact = null;
 }
 
 // ---------------------------------------------------------------------------
+// 4c) Phase C 贴图管线最小回归（#1060 Phase C）：64² 程序化 PBR → VTC1 4 通道 → WTX1 世界贴图包
+//     （纯 JS/零 npm 依赖；大尺寸 1K/2K 与 AVIF 评估由 scripts/bench-virtual-mesh-textures-phasec.mjs
+//      与 scripts/verify-virtual-mesh-textures-phasec.mjs 在本地/GPU 环境执行，不入 CI 常规链路）
+// ---------------------------------------------------------------------------
+let phaseCTextures;
+{
+    const texDir = join(outDir, 'textures');
+
+    rmSync(texDir, { recursive: true, force: true });
+    mkdirSync(texDir, { recursive: true });
+    const t0 = performance.now();
+    const texSize = 64;
+    const maps = generatePbrSet(texSize);
+    const defs = [
+        { name: 'baseColor', semantic: VTC1_SEM_BASE_COLOR, encoding: VTC1_ENC_BC1_RGB, colorSpace: VTC1_COLOR_SRGB },
+        { name: 'normal', semantic: VTC1_SEM_NORMAL, encoding: VTC1_ENC_BC5_RG, colorSpace: VTC1_COLOR_LINEAR },
+        { name: 'orm', semantic: VTC1_SEM_ORM, encoding: VTC1_ENC_BC4X3_RGB, colorSpace: VTC1_COLOR_LINEAR },
+        { name: 'emissive', semantic: VTC1_SEM_EMISSIVE, encoding: VTC1_ENC_BC1_RGB, colorSpace: VTC1_COLOR_SRGB },
+    ];
+    const entries = [];
+    const vtcStats = {};
+    let vtcOk = true;
+
+    for (const def of defs)
+    {
+        const enc = encodeVtc1(maps[def.name], texSize, texSize, { encoding: def.encoding, semantic: def.semantic, colorSpace: def.colorSpace });
+
+        if (!verifyVtc1Structure(enc.buffer).ok) vtcOk = false;
+        entries.push({ url: `textures/pbr_${def.name}.vtc1`, mime: 'application/x-vtc1', bytes: enc.buffer });
+        vtcStats[def.name] = { bytes: enc.buffer.length, sha256: enc.stats.sha256, ratioPct: round(enc.stats.ratio * 100, 2) };
+    }
+    const png = encodePng(maps.baseColor, texSize, texSize);
+
+    entries.push({ url: 'textures/pbr_baseColor.png', mime: 'image/png', bytes: png });
+    const bundle = buildWtx1Bundle(entries);
+    const wtx1Path = join(texDir, 'phasec_textures_64.wtx1');
+
+    writeFileSync(wtx1Path, bundle.buffer);
+    const vr = verifyWtx1Structure(bundle.buffer);
+    const roundtrip = vr.ok && bundle.stats.entryCount === entries.length && entries.every((e, i) => bundle.stats.entries[i].url === e.url && bundle.stats.entries[i].bytes === e.bytes.length);
+
+    check('phasec.vtc1.4maps', vtcOk && entries.length === 5, `vtc1=${vtcStats.baseColor.bytes + vtcStats.normal.bytes + vtcStats.orm.bytes + vtcStats.emissive.bytes} B`);
+    check('phasec.wtx1.verify', vr.ok, `bytes=${bundle.buffer.length} entries=${bundle.stats.entryCount} data=${bundle.stats.dataBytes} crc32=${bundle.stats.crc32}`);
+    check('phasec.wtx1.roundtrip', roundtrip, `entries=${bundle.stats.entries.map((e) => `${e.url}:${e.bytes}`).join(',')}`);
+    phaseCTextures = {
+        dir: 'textures',
+        file: 'textures/phasec_textures_64.wtx1',
+        bytes: bundle.buffer.length,
+        sha256: bundle.stats.crc32 !== undefined ? sha256File(wtx1Path) : null,
+        textures: vtcStats,
+        pngBytes: png.length,
+        timingsMs: round(performance.now() - t0),
+    };
+}
+
+// ---------------------------------------------------------------------------
 // 5) 报告
 // ---------------------------------------------------------------------------
 timings.totalMs = round(performance.now() - totalStart);
@@ -361,6 +424,7 @@ const report = {
         smallVgc: { file: `assets/${SMALL_NAME}.vgc`, bytes: statSync(SMALL_VGC).size, sha256: sha256File(SMALL_VGC), deterministic: smallVgcDeterministic },
         citadel128Vgc: citadelVgc,
         world: worldArtifact,
+        phaseCTextures,
     },
     checks,
     summary: { passed: checks.length - failed.length, total: checks.length, result: failed.length === 0 ? 'PASS' : 'FAIL' },

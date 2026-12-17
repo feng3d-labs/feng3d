@@ -62,6 +62,53 @@ export function heightAt(u, v)
 }
 
 /**
+ * 分辨率自适应的额外细节倍频（1K/2K 程序化贴图专用；size≤128 时为 0，与 Phase B 输出逐字节一致）。
+ * @param {number} size
+ * @returns {number}
+ */
+function detailOctaves(size)
+{
+    if (!(size > 128)) return 0;
+
+    return Math.max(0, Math.min(4, Math.floor(Math.log2(size / 128) + 0.0001)));
+}
+
+function heightAtSize(u, v, detail)
+{
+    let h = heightAt(u, v);
+
+    if (detail <= 0) return h;
+    // 细颗粒/微凹凸：每倍频频率 ×2，振幅 ×0.55（只作用于 >128 分辨率）
+    for (let o = 0; o < detail; o++)
+    {
+        const freq = 48 * Math.pow(2, o);
+        const amp = 0.045 * Math.pow(0.55, o);
+
+        h += (valueNoise(u * freq + o * 7.3, v * freq + o * 11.7) - 0.5) * amp;
+    }
+
+    return clamp01(h);
+}
+
+function grainDetail(u, v, detail)
+{
+    if (detail <= 0) return valueNoise(u * 24, v * 24);
+    let g = valueNoise(u * 24, v * 24);
+    let total = 1;
+
+    for (let o = 0; o < detail; o++)
+    {
+        const freq = 48 * Math.pow(2, o);
+        const f = 0.55 * Math.pow(0.55, o);
+
+        g += valueNoise(u * freq + o * 3.7, v * freq + o * 9.1) * f;
+        total += f;
+    }
+
+    return g / total;
+}
+
+/**
  * 生成 PBR 贴图集（RGBA8）。
  * @param {number} size
  * @returns {{ baseColor: Uint8Array, normal: Uint8Array, orm: Uint8Array, emissive: Uint8Array }}
@@ -75,6 +122,7 @@ export function generatePbrSet(size)
     const emissive = new Uint8Array(count * 4);
     const rows = 4;
     const cols = 4;
+    const detail = detailOctaves(size);
 
     for (let y = 0; y < size; y++)
     {
@@ -92,7 +140,7 @@ export function generatePbrSet(size)
             const edge = Math.min(uu, 1 - uu, vv, 1 - vv);
             const bevel = smoothstep(0.02, 0.16, edge);
             const tileVar = hash2(tileCol + 11, row + 7);
-            const grain = valueNoise(u * 24, v * 24);
+            const grain = grainDetail(u, v, detail);
 
             // baseColor（sRGB）：砖面色调变化 + 砂浆灰 + 颗粒
             const tileR = 0.52 + 0.28 * tileVar;
@@ -107,10 +155,10 @@ export function generatePbrSet(size)
             baseColor[idx + 3] = 255;
 
             // normal（切线空间）：由高度场差分得到（+x 右，+y 下）
-            const hx0 = heightAt((x - 1 + 0.5) / size, v);
-            const hx1 = heightAt((x + 1 + 0.5) / size, v);
-            const hy0 = heightAt(u, (y - 1 + 0.5) / size);
-            const hy1 = heightAt(u, (y + 1 + 0.5) / size);
+            const hx0 = heightAtSize((x - 1 + 0.5) / size, v, detail);
+            const hx1 = heightAtSize((x + 1 + 0.5) / size, v, detail);
+            const hy0 = heightAtSize(u, (y - 1 + 0.5) / size, detail);
+            const hy1 = heightAtSize(u, (y + 1 + 0.5) / size, detail);
             const strength = 4.2;
             let nx = -(hx1 - hx0) * strength;
             let ny = -(hy1 - hy0) * strength;

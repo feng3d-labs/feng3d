@@ -16,11 +16,15 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { encodeVgc1, verifyVgc1Structure } from '../tools/vgm-offline/vgc-codec.mjs';
 import { encodeVmr3, decodeVmr3, verifyVmr3Structure, vmr3Crc32 } from '../tools/vgm-offline/vmr3-codec.mjs';
 import { encodeVtc1, decodeVtc1, verifyVtc1Structure, vtc1Crc32 } from '../tools/vgm-offline/vtc1.mjs';
 import { buildVwp1, verifyVwp1Structure } from '../tools/vgm-offline/vwp1-codec.mjs';
+import { buildWtx1Bundle, verifyWtx1Structure } from '../tools/vgm-offline/wtx1.mjs';
+import { decodePng, encodePng } from '../tools/vgm-offline/avif-interop.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -65,7 +69,27 @@ const iterations = args.iterations ? Number(args.iterations) : 300;
 const seed = args.seed ? Number(args.seed) : 0x1060;
 const next = prng(seed);
 const failures = [];
-const stats = { total: 0, accepted: 0, rejected: 0, byTarget: {} };
+const stats = { total: 0, accepted: 0, rejected: 0, validVariantIterations: 0, byTarget: {} };
+
+function sanitizeText(text)
+{
+    let s = String(text);
+
+    s = s.split(repoRoot).join('<repo>');
+    s = s.replace(/(?<![A-Za-z])[A-Za-z]:[\\/][^\s"'`,;)]*/g, '<local-path>');
+
+    return s;
+}
+
+function gitBinding()
+{
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' });
+    const status = spawnSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: repoRoot, encoding: 'utf8' });
+    const gitHead = head.status === 0 ? head.stdout.trim() : null;
+    const dirtyEntries = status.status === 0 ? status.stdout.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.slice(3).trim()) : [];
+
+    return { gitHead, workingTreeDirtyAtRun: dirtyEntries.length > 0, dirtyEntries };
+}
 
 function buildSeeds()
 {
@@ -87,11 +111,81 @@ function buildSeeds()
         materials: [{ id: 'mat', baseColorTexture: 'tex' }],
         instances: [{ name: 'inst', asset: 'cube', material: 'mat' }],
     }).buffer;
+    const png = encodePng(rgba, 11, 9);
+    const wtx1 = buildWtx1Bundle([
+        { url: 'tex/base.vtc1', mime: 'application/x-vtc1', bytes: vtc1 },
+        { url: 'tex/base.png', mime: 'image/png', bytes: png },
+    ]).buffer;
+
+    // Phase C 修复（审核 P2-3）：每目标构造多个合法变体（语料/种子），让 accepted 覆盖所有格式而不只靠损坏变异；
+    // VMR3/VTC1/VWP1 原先 2000 次中 accepted=0，加入合法变体 + 良性保留字节变异后可稳定产生 accepted 样本。
+    const makeRgba = (w, h, s2) =>
+    {
+        const out = new Uint8Array(w * h * 4);
+
+        for (let i = 0; i < out.length; i++) out[i] = (i * 17 + (s2 & 0xff)) & 0xff;
+        for (let i = 3; i < out.length; i += 4) out[i] = 255;
+
+        return out;
+    };
+    const vgcVariants = [];
+
+    for (const pagesPerSlice of [4, 1, 2]) vgcVariants.push(encodeVgc1(cubeVgm, { pagesPerSlice, metadataCodec: 'auto' }).buffer);
+    const small16Vgm = fs.readFileSync(path.join(repoRoot, 'packages/virtual-mesh/test/fixtures/small_16.vgm'));
+
+    for (const [pagesPerSlice, metadataCodec] of [[4, 'auto'], [2, 'auto'], [4, 'vmt3'], [4, 'vmr3'], [2, 'vmr3']])
+    {
+        vgcVariants.push(encodeVgc1(small16Vgm, { pagesPerSlice, metadataCodec }).buffer);
+    }
+    const vmr3Variants = [];
+
+    for (const [len, blockSize, s2] of [[1500, 512, 11], [1, 64, 12], [333, 128, 13], [2048, 1024, 14], [777, 256, 15]])
+    {
+        const buf = Buffer.alloc(len);
+
+        for (let i = 0; i < len; i++) buf[i] = i % 89 < 60 ? (i * 7 + s2) & 0x3f : (s2 + i * 13) & 0xff;
+        vmr3Variants.push(encodeVmr3(buf, { blockSize }).buffer);
+    }
+    const vtc1Variants = [];
+
+    for (const [w, h, encoding, semantic, colorSpace, s2] of [[11, 9, 1, 0, 0, 1], [8, 8, 0, 0, 0, 2], [13, 7, 2, 1, 1, 3], [9, 10, 3, 2, 1, 4], [5, 3, 1, 3, 0, 5], [16, 16, 3, 4, 1, 6]])
+    {
+        vtc1Variants.push(encodeVtc1(makeRgba(w, h, s2), w, h, { encoding, semantic, colorSpace }).buffer);
+    }
+    const vwp1Variants = [];
+
+    for (const [dedupeTextures, textureCount, matCount, instCount] of [[true, 1, 1, 1], [true, 2, 2, 2], [false, 2, 1, 1], [true, 3, 2, 3]])
+    {
+        const textures = [];
+
+        for (let i = 0; i < textureCount; i++) textures.push({ id: `tex${i}`, bytes: vtc1Variants[i % vtc1Variants.length] });
+        const materials = [];
+
+        for (let i = 0; i < matCount; i++) materials.push({ id: `mat${i}`, baseColorTexture: `tex${i % textureCount}`, normalTexture: null });
+        const instances = [];
+
+        for (let i = 0; i < instCount; i++) instances.push({ name: `inst${i}`, asset: 'cube', material: `mat${i % matCount}`, translation: [i, 0, 0] });
+        vwp1Variants.push(buildVwp1({ worldId: `fuzz_world_${textureCount}_${dedupeTextures}_${matCount}_${instCount}`, dedupeTextures, assets: [{ id: 'cube', bytes: cubeVgc }], textures, materials, instances }).buffer);
+    }
+    const wtx1Variants = [];
+
+    for (let k = 1; k <= 4; k++)
+    {
+        const entries = [];
+
+        for (let i = 0; i < k; i++) entries.push({ url: `tex/e${i}.vtc1`, mime: 'application/x-vtc1', bytes: vtc1Variants[i % vtc1Variants.length] });
+        if (k % 2 === 0) entries.push({ url: `tex/e.png`, mime: 'image/png', bytes: encodePng(makeRgba(4 + k, 3, k), 4 + k, 3) });
+        wtx1Variants.push(buildWtx1Bundle(entries).buffer);
+    }
+    const pngVariants = [];
+
+    for (const [w, h, s2] of [[11, 9, 1], [1, 1, 2], [5, 3, 3], [17, 16, 4], [8, 8, 5]]) pngVariants.push(encodePng(makeRgba(w, h, s2), w, h));
 
     return [
         {
             name: 'VGC1',
             buffer: cubeVgc,
+            variants: vgcVariants,
             prefix: /VGC1|VMR3|VMT3|VGS1/,
             run: (b) => verifyVgc1Structure(b),
             isRejected: (result) => result && result.ok === false,
@@ -101,6 +195,7 @@ function buildSeeds()
         {
             name: 'VMR3',
             buffer: vmr3,
+            variants: vmr3Variants,
             prefix: /VMR3/,
             run: (b) =>
             {
@@ -115,6 +210,7 @@ function buildSeeds()
         {
             name: 'VTC1',
             buffer: vtc1,
+            variants: vtc1Variants,
             prefix: /VTC1/,
             run: (b) =>
             {
@@ -129,10 +225,43 @@ function buildSeeds()
         {
             name: 'VWP1',
             buffer: vwp1,
+            variants: vwp1Variants,
             prefix: /VWP1|VGC1|VTC1/,
             run: (b) => verifyVwp1Structure(b, { decodeEmbedded: false }),
             isRejected: (result) => result && result.ok === false,
             fixHeader: (b) => b.writeUInt32LE(crc32(b, 0, 248), 248),
+        },
+        {
+            // Phase C：WTX1 世界贴图包（无文件 CRC；结构/边界/UTF-8/重复 url 校验）
+            name: 'WTX1',
+            buffer: wtx1,
+            variants: wtx1Variants,
+            prefix: /WTX1/,
+            run: (b) => verifyWtx1Structure(b),
+            isRejected: (result) => result && result.ok === false,
+            fixHeader: () => {},
+        },
+        {
+            // Phase C：PNG 互转编解码（magic/chunk 截断/CRC/IHDR/IDAT 解压/filter）
+            name: 'PNG',
+            buffer: png,
+            variants: pngVariants,
+            prefix: /PNG/,
+            run: (b) =>
+            {
+                try
+                {
+                    const d = decodePng(b);
+
+                    return { ok: d.width > 0 && d.height > 0 && d.rgba.length === d.width * d.height * 4 };
+                }
+                catch (err)
+                {
+                    return { ok: false, errors: [err instanceof Error ? err.message : String(err)] };
+                }
+            },
+            isRejected: (result) => result.ok === false,
+            fixHeader: () => {},
         },
     ];
 }
@@ -163,10 +292,25 @@ let crcTable = null;
 function mutate(target, iter)
 {
     const b = Buffer.from(target.buffer);
-    const mode = iter % 6;
+    const mode = iter % 7;
 
+    if (mode === 6)
+    {
+        // 合法语料变体（accepted 覆盖所有格式；确定性按 seed/iter 选取）
+        const variants = target.variants || [target.buffer];
+
+        return Buffer.from(variants[iter % variants.length]);
+    }
     if (mode === 0)
     {
+        // VTC1 保留区（offset 40..59）翻转 + 重算头 CRC：合法接受路径
+        if (target.name === 'VTC1')
+        {
+            b[40 + (iter % 20)] ^= 1 << (iter % 8);
+            target.fixHeader(b);
+
+            return b;
+        }
         const flips = 1 + (next() % 5);
 
         for (let k = 0; k < flips; k++) b[next() % b.length] ^= 1 << (next() % 8);
@@ -196,6 +340,20 @@ function mutate(target, iter)
         {
             b.writeUInt32LE(next() & 0x7fffffff, 8 + (next() % 4) * 4);
             target.fixHeader(b);
+        }
+        else if (target.name === 'WTX1')
+        {
+            // 头 count/reserved 或首个条目头字段（urlLen/mimeCode/dataLen）
+            const off = [4, 8, 12, 14, 16][next() % 5];
+
+            if (off + 4 <= b.length) b.writeUInt32LE(next() & 0x7fffffff, off);
+        }
+        else if (target.name === 'PNG')
+        {
+            // 篡改 IHDR 宽度/高度/位深或 IDAT 长度（绕过/触发 CRC 失败）
+            const off = [16, 20, 24, 25][next() % 4];
+
+            b[off] ^= 1 << (next() % 8);
         }
         else if (target.name === 'VMR3')
         {
@@ -230,20 +388,25 @@ function mutate(target, iter)
 
 const seeds = buildSeeds();
 
-// 种子自检：未变异必须通过
+// 种子自检：未变异必须通过（含全部合法变体）
 for (const t of seeds)
 {
-    const r = t.run(Buffer.from(t.buffer));
+    for (const [vi, variant] of [t.buffer, ...(t.variants || [])].entries())
+    {
+        const r = t.run(Buffer.from(variant));
 
-    if (!r || !r.ok) failures.push({ iter: -1, target: t.name, reason: `seed ${t.name} 自检失败：${(r?.errors || []).slice(0, 3).join('; ')}` });
+        if (!r || !r.ok) failures.push({ iter: -1, target: t.name, reason: `seed ${t.name} variant#${vi} 自检失败：${(r?.errors || []).slice(0, 3).join('; ')}` });
+    }
 }
 
 for (let iter = 0; iter < iterations; iter++)
 {
     const target = seeds[iter % seeds.length];
     const mutated = mutate(target, iter);
+    const isVariantIteration = iter % 7 === 6;
 
     stats.total++;
+    if (isVariantIteration) stats.validVariantIterations++;
     stats.byTarget[target.name] = stats.byTarget[target.name] || { total: 0, accepted: 0, rejected: 0 };
     stats.byTarget[target.name].total++;
     try
@@ -255,7 +418,7 @@ for (let iter = 0; iter < iterations; iter++)
         {
             const msg = String((result.errors || []).join('; ') || 'rejected');
 
-            if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference/.test(msg))
+            if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|WTX1|PNG|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference|IEND|IHDR|IDAT|filter|chunk|unsupported|metadataCodec|page cluster|cluster sum/.test(msg))
             {
                 failures.push({ iter, target: target.name, reason: `拒绝原因未命中可预期格式：${msg.slice(0, 160)}` });
             }
@@ -279,7 +442,7 @@ for (let iter = 0; iter < iterations; iter++)
         {
             failures.push({ iter, target: target.name, reason: `抛出非 Error：${msg.slice(0, 160)}` });
         }
-        else if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference/.test(msg))
+        else if (!/VGC1|VMR3|VTC1|VWP1|VGS1|VMT3|WTX1|PNG|magic|CRC|crc|截断|越界|非法|不支持|不一致|过短|长度|频次|尾随|duplicate|bad |out of|invalid|range|table|truncated|mismatch|missing|hash|fileBytes|actual|counts|trailing|expected|difference|IEND|IHDR|IDAT|filter|chunk|unsupported|metadataCodec|page cluster|cluster sum/.test(msg))
         {
             failures.push({ iter, target: target.name, reason: `异常信息未命中可预期格式：${msg.slice(0, 160)}` });
         }
@@ -292,22 +455,33 @@ for (let iter = 0; iter < iterations; iter++)
     }
 }
 
+const gitInfo = gitBinding();
 const report = {
-    format: 'f3d-vm-codec-fuzz/1',
+    format: 'f3d-vm-codec-fuzz/2',
+    runId: `1060c-fuzz-${new Date().toISOString()}`,
+    measuredAt: new Date().toISOString(),
+    measuredCodeCommit: gitInfo.gitHead,
+    gitHead: gitInfo.gitHead,
+    workingTreeDirtyAtRun: gitInfo.workingTreeDirtyAtRun,
+    command: sanitizeText(`node scripts/fuzz-virtual-mesh-codec.mjs ${process.argv.slice(2).join(' ')}`.trim()),
+    env: { node: process.version, platform: process.platform, arch: process.arch, osRelease: `${os.type()} ${os.release()}` },
     seed,
     iterations,
     deterministic: true,
-    targets: seeds.map((t) => ({ name: t.name, bytes: t.buffer.length })),
+    targets: seeds.map((t) => ({ name: t.name, bytes: t.buffer.length, validVariants: (t.variants || []).length })),
     stats,
     failures,
 };
 
 if (args.json)
 {
-    fs.mkdirSync(path.dirname(path.resolve(args.json)), { recursive: true });
-    fs.writeFileSync(path.resolve(args.json), JSON.stringify(report, null, 2) + '\n');
+    const jsonPath = path.resolve(args.json);
+
+    fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
+    fs.writeFileSync(jsonPath, JSON.stringify(report, null, 2) + '\n');
 }
-console.log(`[fuzz] targets=${seeds.map((t) => `${t.name}(${t.buffer.length}B)`).join(', ')} iterations=${iterations} seed=${seed} accepted=${stats.accepted} rejected=${stats.rejected} failures=${failures.length}`);
+console.log(`[fuzz] targets=${seeds.map((t) => `${t.name}(${t.buffer.length}B,variants=${(t.variants || []).length})`).join(', ')} iterations=${iterations} seed=${seed} accepted=${stats.accepted} rejected=${stats.rejected} validVariantIters=${stats.validVariantIterations} failures=${failures.length}`);
+console.log(`[fuzz] byTarget=${Object.entries(stats.byTarget).map(([k, v]) => `${k}:${v.accepted}/${v.total} accepted`).join(', ')}`);
 for (const f of failures.slice(0, 10)) console.error(`FAIL iter=${f.iter} target=${f.target}: ${f.reason}`);
 if (failures.length > 0) process.exit(1);
 console.log('RESULT=OK');

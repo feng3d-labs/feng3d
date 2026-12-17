@@ -101,7 +101,6 @@ export function decodeVmr3(wrapper: Uint8Array): Uint8Array
 
         p += 2;
         if (symCount < 1 || symCount > 256) throw new Error(`VGC1 VMR3 块 ${b} symCount=${symCount} 非法`);
-        lut.fill(0);
         seen.fill(0);
         let acc = 0;
 
@@ -139,7 +138,69 @@ export function decodeVmr3(wrapper: Uint8Array): Uint8Array
         p += 16;
         const payEnd = blockEnd;
 
-        for (let i = 0; i < rawLen; i++)
+        // Phase C：4 路通道展开（每 4 个符号一次循环，保持 i&3 顺序与字节消费顺序不变），
+        // 消除逐字节 lane 分支与状态回写；尾部（rawLen%4）仍按 lane 顺序处理。
+        const rawLen4 = rawLen & ~3;
+
+        let i = 0;
+
+        for (; i < rawLen4; i += 4)
+        {
+            let e = lut[x0 & 2047];
+
+            out[outPos++] = e & 0xff;
+            x0 = (Math.imul((e >>> 8) & 0xfff, x0 >>> RANS4_BITS) + (e >>> 20)) | 0;
+            if (x0 < RANS4_L)
+            {
+                if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                x0 = ((x0 << 8) | wrapper[p++]) >>> 0;
+                if (x0 < RANS4_L)
+                {
+                    if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                    x0 = ((x0 << 8) | wrapper[p++]) >>> 0;
+                }
+            }
+            e = lut[x1 & 2047];
+            out[outPos++] = e & 0xff;
+            x1 = (Math.imul((e >>> 8) & 0xfff, x1 >>> RANS4_BITS) + (e >>> 20)) | 0;
+            if (x1 < RANS4_L)
+            {
+                if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                x1 = ((x1 << 8) | wrapper[p++]) >>> 0;
+                if (x1 < RANS4_L)
+                {
+                    if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                    x1 = ((x1 << 8) | wrapper[p++]) >>> 0;
+                }
+            }
+            e = lut[x2 & 2047];
+            out[outPos++] = e & 0xff;
+            x2 = (Math.imul((e >>> 8) & 0xfff, x2 >>> RANS4_BITS) + (e >>> 20)) | 0;
+            if (x2 < RANS4_L)
+            {
+                if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                x2 = ((x2 << 8) | wrapper[p++]) >>> 0;
+                if (x2 < RANS4_L)
+                {
+                    if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                    x2 = ((x2 << 8) | wrapper[p++]) >>> 0;
+                }
+            }
+            e = lut[x3 & 2047];
+            out[outPos++] = e & 0xff;
+            x3 = (Math.imul((e >>> 8) & 0xfff, x3 >>> RANS4_BITS) + (e >>> 20)) | 0;
+            if (x3 < RANS4_L)
+            {
+                if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                x3 = ((x3 << 8) | wrapper[p++]) >>> 0;
+                if (x3 < RANS4_L)
+                {
+                    if (p >= payEnd) throw new Error(`VGC1 VMR3 块 ${b} 载荷截断`);
+                    x3 = ((x3 << 8) | wrapper[p++]) >>> 0;
+                }
+            }
+        }
+        for (; i < rawLen; i++)
         {
             const lane = i & 3;
             let x = lane === 0 ? x0 : lane === 1 ? x1 : lane === 2 ? x2 : x3;

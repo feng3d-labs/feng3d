@@ -59,8 +59,15 @@ async function main()
     if (!fs.existsSync(vgmPath)) throw new Error(`Input .vgm not found: ${vgmPath}`);
     const pagesPerSlice = args.pagesPerSlice ? Number(args.pagesPerSlice) : 4;
     const metadataCodec = args.metadataCodec || 'auto';
+    // Phase C：可选 VMR3 blockSize（'auto' 或 64..1MiB 整数；不传保持 Phase B 默认 16384 逐字节兼容）
+    const vmr3BlockSize = args.vmr3BlockSize === undefined ? undefined : (args.vmr3BlockSize === 'auto' ? 'auto' : Number(args.vmr3BlockSize));
+
+    if (vmr3BlockSize !== undefined && vmr3BlockSize !== 'auto' && (!Number.isInteger(vmr3BlockSize) || vmr3BlockSize < 64 || vmr3BlockSize > (1 << 20)))
+    {
+        throw new Error(`非法 --vmr3-block-size：${args.vmr3BlockSize}`);
+    }
     const input = fs.readFileSync(vgmPath);
-    const { buffer, stats } = encodeVgc1(input, { pagesPerSlice, metadataCodec, verify: !!args.verify });
+    const { buffer, stats } = encodeVgc1(input, { pagesPerSlice, metadataCodec, vmr3BlockSize, verify: !!args.verify });
     const verification = verifyVgc1Structure(buffer);
 
     if (!verification.ok)
@@ -88,6 +95,7 @@ async function main()
             rootPages: stats.output.rootPages,
             numCodebooks: stats.output.numCodebooks,
             metadataCodec: stats.output.metadataCodec,
+vmr3BlockSize: vmr3BlockSize ?? null,
             metadataStoredBytes: stats.output.metadataStoredBytes,
             metadataVmt3Bytes: stats.output.metadataVmt3Bytes,
         },

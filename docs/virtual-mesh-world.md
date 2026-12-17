@@ -416,8 +416,7 @@ node scripts/bench-virtual-mesh-assets.mjs \
    仅在 VMR3 更小时启用，默认 `auto` 在极小资产（如 `cube.vgm` RAW）不改变行为。
 7. **测试/门禁**：新示例页未加入 e2e 黄金基线（#1063 负责视觉基线/跨平台）；10M+ 大资产仅在本地复现（不入库）；
    共享主机负载导致基准绝对耗时有波动，建议独占机/CI 复测（#1063）。
-8. **截图/证据**：示例页截图位于 PR 评论 `pr-screenshots/1060b/`（commit-pinned raw 链接），不入库；本机 headless Chrome
-   为 RTX 3070（NVIDIA Ampere）环境，非跨 GPU 矩阵结论。
+8. **截图/证据**：示例页截图位于 PR 评论 `pr-screenshots/1060b/`（commit-pinned raw 链接），不入库；本机 headless Chrome 报告仅暴露 adapter `nvidia`/`ampere`（未暴露具体 GPU 型号），非跨 GPU 矩阵结论。
 
 ---
 
@@ -444,3 +443,216 @@ node scripts/bench-virtual-mesh-assets.mjs \
 - **阴影/后处理/环境光**：WorldDemo 默认开启虚拟几何自阴影（`shadows: true`，`?shadows=0` 关闭）与 HDR 后处理（rgba16float → ACES + sRGB），并通过 `lighting` 传入示例场景方向光/环境色（`lightIntensity 2.4`、`ambientSkyColor/Intensity`、`ambientGroundColor/Intensity`）；`VirtualMeshWorldDemo` 20/20 headless 验收回归通过（多 runtime 共享 View + `shadeOverlay` 下各自 HDR/post 以 `src-alpha` 叠加）。
 - **流式分支画质参数修复（#1061/#1059 后续）**：原先 `?streaming=1` 分支调用 `createVirtualMeshScene` 时未传 `shadows/postProcess/triangleCulling`，导致流式下 `?shadows=1&tricull=1` 被静默丢弃（GPU 统计 `shadow.enabled=false`、`triCull=null`，且流式 `shadows=0/1` 截图像素差为 0）；现静态与流式共用 `WORLD_SCENE_OPTIONS`，`?streaming=1&shadows=1&tricull=1` 三 runtime 的 `shadow.enabled=true`（1024²）、`triCull` 生效（world_demo 3 实例输入 2,688/12/127 → 可见 1,128/8/127，`drawArgs=[3,visible,0,0]`，`overflow=0`），流式阴影开/关画面强差异 8,885 px（0.735%），与静态同参数强差异 3,220 px（0.266%，阈值内）；流式收敛 `[true,true,true]`、0 error；`verify-virtual-mesh-streaming-phaseb.mjs` 新增 A2 场景（本地无 10M+ 资产时 35/35 PASS，含 10M+ 为 52/52），Phase A 50/50、WorldDemo 20/20、Phase B quality verify 15/15（未传 `--big`；10M+ 需本地资产）不回归。
 - **边界**：VTC1 的 BC1 直传路径仍由 `uploadVtc1ToGpuTexture` 提供（需设备 `texture-compression-bc`）；PBR 数据对象走 CPU 解码 RGBA8 + mip（WebGPU 1.0 Core 必需格式，不依赖可选 BC 特性）；流式模式下 `verifyTriangleCulling()` 的 CPU 参考（CPU 侧 arena 镜像）与逐记录校验未维护，流式验收改用 `getRuntimeStates()` 的 GPU 统计与画面对照（留 Phase C）；完整 cubemap IBL/ForwardRenderer 共享阴影图集留 Phase C。
+
+---
+
+## 13. Phase C 更新（#1060 Phase C）：1K/2K 程序化 PBR 贴图、AVIF/WTX1 互转评估、BC5/BC4x3 GPU 直传与 mip、VWP1 去重、VMR3 优化
+
+> 本节为 #1060 **Phase C** 的增量交付（Phase B 契约/资源/示例保持兼容，`world_demo.vwp1` 仍 92,480 B / sha256 `57607832…` 不变）。
+> **唯一 canonical 基准**：`docs/benchmarks/1060c-assets-bench.{json,csv}`（`format=f3d-vm-1060c-assets-bench/2`，`runId=1060c-2026-12-17T09:10:35.879Z`，
+> `measuredCodeCommit=gitHead=dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93`，`workingTreeDirtyAtRun=false`，环境 Node v22.24.0 / Windows 10 Pro（Windows_NT 10.0.19045）/ i7-10700F 16 线程 / 49,066 MB；命令见 JSON `command`，`--citadel1024` 的本地路径已脱敏为 `<local-path>`）。
+> 证据 JSON 无本机绝对路径；其后仅文档/基准落盘提交，代码未变。GPU 证据见 PR 评论 `pr-screenshots/1060c/`（`report.json` + 3 张 PNG，commit-pinned）。
+> 关闭口径：**#1060 保持 OPEN**（Phase C 为部分/主体交付，剩余项与 AC-1/AC-2/AC-3 逐条状态见 §13.8）。
+
+### 13.1 交付摘要
+
+1. **VTC1 GPU 直传（BC1/BC5/BC4x3）与完整 mip 链**：`src/format/vtc1-mip.ts` + `src/GPU/texture-upload.ts`
+   - `resolveVtc1GpuFormat` 纯函数映射：`BC1_RGB → bc1-rgba-unorm(-srgb)`、`BC5_RG → bc5-rg-unorm`（normal 语义 `requiresNormalReconstructZ=true`，采样 `.rg` 后重建 Z）、
+     `BC4X3_RGB → 3 × bc4-r-unorm`（R/G/B 各一张，`textures=[R,G,B]`）、`RAW_RGBA8 → rgba8unorm(-srgb)` CPU 路径；
+   - `uploadVtc1ToGpuTexture` 默认生成完整 mip 链（`floor(log2(max(w,h)))+1` 层）：直传 BC 的 level 0 复用原始 payload（逐字节不变），
+     level ≥1 在 CPU 侧按同一 encoding 重编码（sRGB 线性空间平均 / normal 单位向量平均归一化）；无 BC feature 或 `preferCompressedGpuFormat:false`
+     回退 RGBA8 + CPU 下采样 mip 链；`generateMipmaps:false` / `mipLevels` 可控层数；新增 `baseGpuBytes`/`gpuByteLength`/`mipLevelCount`/
+     `mipGenerated`/`mipMs`/`textures`/`formats` 等统计，`dispose()` 销毁 BC4x3 全部 3 张纹理；
+   - 修复 GPU 验证发现的 WebGPU 约束：压缩格式 `writeTexture` 的 `copySize` 宽高必须按 4 像素块向上对齐（2×2/1×1 mip 传 4×4），
+     行数据按 256 B 对齐（在 headless Chrome 真实 WebGPU 上验证 0 validation error）。
+2. **1K/2K 程序化 PBR 贴图集**：`tools/vgm-offline/pbr-procedural.mjs` 在 size > 128 时启用分辨率自适应细节倍频
+   （size ≤ 128 输出与 Phase B 逐字节一致，仓库内 4 张 128² VTC1 资源与 `world_demo.vwp1` 不变）；`pack-textures.mjs --size` 上限提升到 2048；
+   1K/2K 贴图只写 `tmp/`（不入库）。**本批素材为程序化生成，非外部照片级/扫描素材**。
+3. **VTC1 ↔ PNG ↔ AVIF 互转/评估 + WTX1 世界贴图包**：`tools/vgm-offline/{avif-interop.mjs,wtx1.mjs}`
+   - WTX1 容器与 VM `world_<id>.wtex` 布局兼容（12 B 头 + `[u16 urlLen, u16 mimeCode, u32 dataLen, url, bytes]`；mime 0 avif/1 webp/2 jpeg/3 png，
+     扩展 16 = `application/x-vtc1`）；`buildWtx1Bundle`/`parseWtx1Bundle`/`verifyWtx1Structure` + CLI `--pack-wtx1/--unpack-wtx1/--verify-wtx1`；
+   - VTC1 ↔ PNG 纯 JS 编解码（无依赖；用于与外部工具/视觉对比）；VTC1 ↔ AVIF 通过**可选外部工具链**：
+     `@jsquash/avif`（libavif 1.0.1 WASM，Apache-2.0，仅临时安装到 `tmp/` 做离线评估，**不写入仓库 package.json/package-lock**）或系统 `avifenc/avifdec`；
+     无工具链时 `--probe`/`loadAvifToolchain` 如实报告不可用，不虚构数字；
+   - AVIF 参数对齐 VM `compress-textures.py` 口径：BT.709 4:4:4（jsquash `subsample: 3`，经 checkerboard 实测 0/1/2 为色度下采样、3 才是 4:4:4）、
+     quality baseColor 62 / normal 66 / orm 58 / emissive 62、normal 使用 BT.709 Cb-null（`B = round((0.2126R + 0.7152G)/0.9278)` 使 Cb 恒为 0）；
+     ORM 默认保留完整 RGB 三通道（metallic 不丢）。
+4. **VWP1 贴图去重/复用与运行时一次解码**：`buildVwp1` 默认按内容 sha256 对相同贴图 blob 去重（共享偏移；仅在 `savedBytes>0` 时写 manifest `dedupe` 字段，
+   无重复世界逐字节不变）；`loadVirtualWorldAsset` 按偏移缓存解码结果、重复 id 共享同一解码对象，新增统计
+   `textureUniqueCount`/`textureUniqueStoredBytes`/`textureDedupeSavedBytes`。
+5. **VMR3 元数据 Phase C 优化**：运行时 `decodeVmr3` 4 路 rANS 展开（去掉逐字节 lane 分支/状态回写，语义与校验完全不变）；离线
+   `encodeVmr3({blockSize:'auto'})` 在 `[8192, 16384, 24576]` 中取更小输出（**opt-in**：默认仍 16384，保持 Phase B 逐字节 golden sha `9dcca53a…`/`1841d6c9…` 不变；
+   `encodeVgc1({vmr3BlockSize:'auto'})` / `pack-vgc1 --vmr3-block-size auto`）。量化只采用 canonical JSON：`citadel_1024` 解码中位 **31.517 → 23.851 ms（1.32×，9 次原始数组见 JSON）**，
+   `citadel_128` 为 **0.691 → 1.545 ms（0.45×，非加速，元数据仅 56 KB 受调度/预热抖动）**。
+6. **大 fuzz / 边缘 / 测试（审核 P2-3 修复后）**：fuzz 6 目标均加入合法语料变体（`variants`）+ VTC1 保留字节良性变异 + 补全拒绝原因白名单；
+   实跑 `--iterations 2000 --seed 1060 --json docs/benchmarks/1060c-fuzz-report.json`：**accepted 516 / rejected 1484 / validVariantIters 285 / failures 0**，
+   分目标 accepted/total：VGC1 76/334、VMR3 49/334、VTC1 96/333、VWP1 49/333、WTX1 151/333、PNG 95/333（入库 `1060c-fuzz-report.json`，`gitHead=dac0a92a5`、dirty=false）。
+   新增 `packages/virtual-mesh/test/texturesPhaseC.spec.ts`（10 条）与 `pbr.spec.ts` 更新（4 条）；`vm-asset-pipeline.mjs` 新增 Phase C 64² VTC1→WTX1 回归 3 项检查。
+
+### 13.2 1K/2K 程序化 PBR 贴图量化（canonical：`1060c-assets-bench.json` `textures.*`）
+
+| 贴图（1024²） | encoding | RGBA8 B | VTC1 B | 占比 | 压缩比 | PNG B | VTC1 PSNR | 法线角 | 编码 ms | 解码 ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseColor | BC1 | 4,194,304 | 524,352 | 12.50% | 8.00× | 436,041 | 42.58 dB | — | 75.879 | 19.303 |
+| normal | BC5 | 4,194,304 | 1,048,640 | 25.00% | 4.00× | 852,644 | 63.26 dB | 0.03°（max 2.07°） | 144.979 | 47.458 |
+| orm | BC4x3 | 4,194,304 | 1,572,928 | 37.50% | 2.67× | 499,268 | 58.62 dB | — | 155.956 | 48.142 |
+| emissive | BC1 | 4,194,304 | 524,352 | 12.50% | 8.00× | 260,712 | 44.99 dB | — | 74.980 | 19.973 |
+| **合计** | — | **16,777,216** | **3,670,272** | **21.88%** | **4.57×** | **2,048,665** | — | — | **451.794** | **134.877** |
+
+| 贴图（2048²） | RGBA8 B | VTC1 B | 占比 | PSNR | 法线角 | 编码 ms | 解码 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseColor BC1 | 16,777,216 | 2,097,216 | 12.50% | 42.46 dB | — | 263.240 | 77.344 |
+| normal BC5 | 16,777,216 | 4,194,368 | 25.00% | 68.97 dB | 0.00°（max 1.27°） | 457.127 | 177.776 |
+| orm BC4x3 | 16,777,216 | 6,291,520 | 37.50% | 77.89 dB | — | 531.281 | 189.256 |
+| emissive BC1 | 16,777,216 | 2,097,216 | 12.50% | 45.19 dB | — | 251.881 | 94.954 |
+| **合计** | **67,108,864** | **14,680,320** | **21.88%** | — | — | **1,503.529** | **539.329** |
+
+- 生成耗时（canonical `textures.*.genMs`）：1024² **854.287 ms**、2048² **6,521.618 ms**（确定性 hash/value-noise，无随机数/外部素材）；1K/2K 合计同为 21.88%（4.57×）。
+- 相对 Phase B 128²（57,600 B / 262,144 B = 21.97%、4.55×）量级一致（>128 细节倍频提升高频细节后占比略降）；PNG 占原始 RGBA8：1024² 12.211%、2048² 7.892%；VTC1 相对 PNG 体积比 1.792× / 2.772×。
+- 复现：`node tools/vgm-offline/pack-textures.mjs --size 1024 --out tmp/pbr-1k --verify`（或 2048；大文件只写 `tmp/`）。
+
+### 13.3 AVIF 4:4:4 互转评估与 WTX1（canonical `textures.*.maps.*.avif`、`wtx1`、`avifRoundtrip`）
+
+工具链探测（`node tools/vgm-offline/avif-interop.mjs --probe`）：本机无系统 `avifenc/avifdec`；评估使用临时目录安装的
+`@jsquash/avif@2.1.1`（libavif 1.0.1 WASM，Apache-2.0；`npm install --prefix tmp/avif-toolchain @jsquash/avif@2.1.1`，不入库/不写入
+`package.json`/`package-lock`）。
+
+| 1024² 贴图 | VTC1 B | AVIF 4:4:4 B（q/speed6） | 体积比 | VTC1 PSNR | AVIF PSNR | VTC1 法线角 | AVIF 法线角 | VTC1 解码 ms | AVIF 解码 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseColor（BC1 / q62） | 524,352 | 11,156 | 47.00× | 42.58 dB | 42.48 dB | — | — | 19.303 | 129.225 |
+| normal（BC5 / q66，Cb-null RG） | 1,048,640 | 15,248 | 68.77× | 63.26 dB | 45.53 dB（RG） | 0.03° | 0.737°（max 9.619°） | 47.458 | 102.964 |
+| orm（BC4x3 / q58，全 RGB） | 1,572,928 | 15,372 | 102.32× | 58.62 dB | 45.23 dB | — | — | 48.142 | 93.916 |
+| emissive（BC1 / q62） | 524,352 | 11,933 | 43.94× | 44.99 dB | 44.92 dB | — | — | 19.973 | 66.983 |
+| **合计 1K** | **3,670,272** | **53,709** | **68.34×** | — | — | — | — | **134.877** | **393.087** |
+
+- **2K 合计**：VTC1 14,680,320 B vs AVIF **95,334 B（153.99×）**；VTC1 编码 1,503.529 ms / 解码 539.329 ms；AVIF 编码 30,327.594 ms / 解码 1,160.097 ms；
+  分贴图 AVIF：baseColor 28,255 B（74.22×、42.56 dB）、normal 21,302 B（196.90×、47.87 dB、角 0.554°）、orm 24,133 B（260.70×、47.24 dB）、emissive 21,644 B（96.90×、45.24 dB）。
+- **1K 合计**：VTC1 编码 451.794 ms / 解码 134.877 ms；AVIF（jsquash 单线程 speed 6）编码 6,199.308 ms / 解码 393.087 ms；AVIF 解码为 VTC1 的 **2.91×**（2K 为 **2.15×**）。
+- **WTX1 1K 世界贴图包**（4×VTC1 + 4×AVIF = 8 条目）：`world_1k.wtx1` **3,724,237 B**（data 3,723,981 B + 头/条目 256 B；VTC1 3,670,272 + AVIF 53,709），
+  **pack 19.135 ms / parse 8.505 ms / verify 8.446 ms**，verify ok，sha256 `10d9aee6…`；CLI 往返（`--pack-wtx1`/`--verify-wtx1`/`--unpack-wtx1`）实测通过；与 VM WTX1 布局兼容（mime 0/1/2/3；VTC1 用扩展码 16 仅用于我方容器/测试）。
+- **AVIF→VTC1 互转闭环**（1K baseColor）：AVIF 11,156 B → 解码 79.919 ms → BC1 VTC1 524,352 B（编码 65.744 ms、总 148.029 ms；verify true；相对原始 PSNR 42.48 dB）。
+- **口径分级（现状 / VM 对照）**：
+  - **可直接对比**（同输入/同环境/同口径）：VTC1 vs RGBA8/PNG；AVIF vs VTC1 同源 1K/2K 程序化贴图；VGC1 VMT3 vs VMR3 vs auto；VWP1 去重开关；GPU 直传 BC vs RGBA8 回退（同机同脚本）。
+  - **仅量级参考**：VTC1 vs AVIF 的部署路径权衡（体积/解码/显存口径不同）；Phase B 128² 与 Phase C 1K/2K 程序化；VM 公开真实照片级素材 AVIF 数据（42.92→20.95 MB、−51.2%、37.5–40 dB、法线 1.91°，`avifenc -j2 -s4`，素材/编码器/分辨率均不同）。
+  - **不可比**：VM 真实照片级素材数字与本批程序化素材/单线程 jsquash speed 6 数字**不可直接横比**；不同机器/GPU 的绝对耗时不可横比。
+- 结论：对平滑/程序化内容 AVIF 4:4:4 体积小 68.34×（1K）/153.99×（2K）、PSNR 同量级；但需外部编码器 + CPU 解码为 RGBA8 上传（GPU 无 BC 直传格式，显存为直传 BC 的 4.57×），解码比 VTC1 慢 2.15–2.91×；VTC1 定位为同步零依赖解码 + GPU BC 直传。本批实现离线互转与评估，**不把 AVIF 引入运行时默认链路**。
+- 可复现命令：
+  ```bash
+  # 可选工具链（仅评估；不写入仓库依赖）
+  npm install --prefix tmp/avif-toolchain @jsquash/avif@2.1.1
+  node tools/vgm-offline/avif-interop.mjs --probe
+  node tools/vgm-offline/avif-interop.mjs --vtc1-to-png tmp/pbr-1k/pbr_baseColor.vtc1 --out tmp/interop/baseColor.png
+  node tools/vgm-offline/avif-interop.mjs --vtc1-to-avif tmp/pbr-1k/pbr_baseColor.vtc1 --out tmp/interop/baseColor.avif --jsquash tmp/avif-toolchain/node_modules/@jsquash/avif
+  node tools/vgm-offline/avif-interop.mjs --avif-to-vtc1 tmp/interop/baseColor.avif --out tmp/interop/baseColor.vtc1 --encoding 1 --semantic 0 --color-space 0 --jsquash tmp/avif-toolchain/node_modules/@jsquash/avif
+  node tools/vgm-offline/avif-interop.mjs --pack-wtx1 <spec.json> --out tmp/interop/bundle.wtx1
+  node tools/vgm-offline/avif-interop.mjs --verify-wtx1 tmp/interop/bundle.wtx1
+  # 也可用系统 avifenc/avifdec（自动探测 PATH）
+  ```
+
+### 13.4 GPU 直传 / mip / 真实渲染验收（canonical GPU report；`verify-virtual-mesh-textures-phasec.mjs`）
+
+环境（仅报告可证实字段；`report.json` runId `1060c-gpu-2026-12-17T09:10:25.824Z`、`gitHead=dac0a92a5`、`workingTreeDirtyAtRun=false`）：
+- Node v22.24.0 / Windows 10 Pro（10.0.19045）/ x64；Chrome **159.0.8154.60** headless（UA `HeadlessChrome/159.0.0.0`），viewport **1440×840**、DPR=1；
+- WebGPU adapter info：`vendor=nvidia`、`architecture=ampere`（`device`/`description` 为空；**报告未暴露具体 GPU 型号，故不写具体型号**）；`texture-compression-bc=true`；
+- 1024² 程序化 PBR 贴图，**27/27 checks PASS**，0 console/page/validation error。
+
+| 1024² 贴图 | 直传格式（BC feature） | 直传 base / 完整 mip 显存 | 回退 RGBA8 base / 完整 mip | mip 层数 |
+|---|---|---:|---:|---:|
+| baseColor | `bc1-rgba-unorm-srgb` | 524,288 / 699,064 B | 4,194,304 / 5,592,404 B | 11 |
+| normal | `bc5-rg-unorm`（`requiresNormalReconstructZ=true`） | 1,048,576 / 1,398,128 B | 4,194,304 / 5,592,404 B | 11 |
+| orm | 3 × `bc4-r-unorm` | 1,572,864 / 2,097,192 B | 4,194,304 / 5,592,404 B | 11 |
+| emissive | `bc1-rgba-unorm-srgb` | 524,288 / 699,064 B | 4,194,304 / 5,592,404 B | 11 |
+| **合计** | — | **3,670,016 / 4,893,448 B** | **16,777,216 / 22,369,616 B** | — |
+
+- 显存：直传完整 mip 链 **4,893,448 B** vs 回退 RGBA8 **22,369,616 B** = **4.57× 节省（17,476,168 B）**；mip 链相对 base 为 1.333×。
+- 上传/mip 耗时（每次上传 3 次取中位合计；canonical browser timing）：直传 **298.6 ms**（其中 mip 生成/重编码 **285.1 ms**）；回退 **251.8 ms**（mip 下采样 **114.4 ms**）。
+  直传路径 CPU 侧 BC mip 重编码比 RGBA8 下采样慢 ~171 ms（4 张 1K 合计），换来 4.57× 显存节省；该 mip 计算可在 Worker/离线预生成分摊。
+- 渲染 PSNR（直传 BC vs RGBA8 CPU 回退，256×256，含 mip 链差异）：baseColor **35.17 dB**（maxDiff 33）、normal **51.32 dB**（maxDiff 4）、
+  ORM **43.69 dB**（maxDiff 13）、PBR-lite 合成 **36.11 dB**（maxDiff 28）；四象限 mosaic 整体 **40.89 dB**。
+- mip 效果：256×256 输出、uv×16 平铺缩小（采样 mip6）；线性 mip 链相对 CPU box 参考 **33.31 dB**，仅 level 0 **23.15 dB**（+10.16 dB）；
+  mip 与 no-mip 画面 PSNR 22.77 dB（差异显著）；能量指标（信息性）mip 8.08 / no-mip 4.37 不作质量判据。
+- 截图（本地 `tmp/vm-texture-evidence/`，已随 PR 上传 `pr-screenshots` 分支 `1060c/`，commit-pinned raw 嵌入 PR 正文；不入库）：
+  - `mosaicDirect.png`（512×512，298,531 B；四象限：baseColor BC1 / normal BC5 重建 Z / ORM BC4x3 / PBR-lite 光照；nonBg 100%、159 色桶）；
+  - `mosaicFallback.png`（512×512，336,732 B；同一场景 RGBA8+mip 回退；nonBg 100%、131 色桶）；
+  - `mipComparison.png`（512×256，4,704 B；左 no-mip 走样 / 右 mip 线性过滤；nonBg 100%、21 色桶）；
+  - `report.json`（27/27 checks + 每贴图上传耗时/显存/PSNR/mip 指标 + gitHead/dirty/命令/Node/OS/Chrome/adapter/UA，无本机绝对路径）。
+- 可复现命令：`node scripts/verify-virtual-mesh-textures-phasec.mjs --out tmp/vm-texture-evidence`（需 Chrome/Playwright；无可见窗口）。
+- 边界：该脚本直接消费 `packages/virtual-mesh/src/GPU/texture-upload.ts` 与 WebGPU 采样（含 BC5 normal 重建 Z / BC4x3 三通道 / BC1 sRGB），
+  **未改** #1061 Phase B 引擎 PBR 路径（`createVtc1TextureData` 仍走 RGBA8 + `generateMipmap`，WebGPU 1.0 Core 兼容）；把引擎 `Texture` 对象升级为可选 BC 直传为后续项。
+
+### 13.5 VWP1 贴图去重/复用（canonical `vwp1`）
+
+- 打包：`buildVwp1` 新增 `dedupeTextures`（默认 true）：对相同 sha256 的贴图条目共享同一 64 B 对齐 blob 偏移；`header.totalTextureBytes` 与
+  `breakdown.texturesBytes` 为去重后存储字节，新增 `dedupe` 统计（`textureEntries/uniqueTextures/duplicateEntries/logicalBytes/storedBytes/savedBytes`）
+  与 `breakdown.texturesLogicalBytes`；仅在 `savedBytes > 0` 时写 manifest `dedupe` 字段，故 **Phase B `world_demo.vwp1` 逐字节不变（92,480 B / sha256 `57607832…`）**；
+  `verify-vwp1`/`parseVwp1` 对共享偏移条目逐条校验 CRC/sha256/magic 通过。
+- 运行时：`loadVirtualWorldAsset` 以 `entry.offset` 缓存 `decodeVtc1` 结果，重复贴图 id 共享同一 `Vtc1DecodedTexture` 对象；
+  新增统计 `textureUniqueCount` / `textureUniqueStoredBytes` / `textureDedupeSavedBytes`（`textureStoredBytes`/`textureRawBytes` 保持 Phase B 口径/唯一内存口径）。
+- 1K 基准（1 个 cube VGC1 + 7 个贴图条目 = 4 唯一（1K BC1×2/BC5/BC4x3）+ 3 个重复 + 2 材质/2 实例）：
+  - 去重后 **3,676,992 B** vs 不去重 **5,774,144 B**（文件 **−2,097,152 B / −36.3%**；`dedupeStats.logicalBytes=5,767,616`、`storedBytes=3,670,272`、`savedBytes=2,097,344`，文件差含对齐/manifest 变化）；
+  - 打包 **447.958 ms**（不去重 463.645 ms）、`verify-vwp1` **21.570 ms**、运行时 `parseVwp1` **13.319 ms**、唯一 blob 偏移 4（7 条目共享）。
+- 多材质：从 Phase B 已支持（`instance.materialId` → `Vwp1Material`）；本批 1K 世界包 2 材质/2 实例验证通过。
+  **限定**：实例旋转/非均匀缩放/同实例多材质未支持；同资产多实例仍需各自独立加载；流式 Range 下贴图按共享 blob 调度的优化未做。
+
+### 13.6 VMR3 元数据 Phase C 优化与量化（canonical `vmr3`）
+
+- **运行时解码展开（默认生效，字节格式不变）**：`decodeVmr3` 将 4 路 rANS 解码按 4 符号展开，消除逐字节 lane 分支与状态回写；16 KB 块/尾部字节走原尾循环，
+  校验（频次和/终态/载荷长度/CRC/尾随/安全上限）全部保留。canonical 结果（预热后 9 次中位 + 原始数组见 JSON `vmr3DecodeRawMs`/`runtimeDecodeVmr3RawMs`）：
+  - `citadel_1024`（元数据 2,445,359 B）：离线循环 **31.517 ms** → 运行时展开 **23.851 ms（1.32×）**；`decodeMedianIterations=9`；
+  - `citadel_128`（元数据 56 KB）：离线循环 **0.691 ms** → 运行时展开 **1.545 ms（0.45×，非加速）**，受 JIT/调度抖动影响（原始数组可见双峰），不作为加速宣称；
+  - 运行时 `parseVgc` 中位（5 次）：`citadel_1024` VMT3 **42.822 ms** / VMR3 **63.839 ms**（额外 **21.018 ms**，约占全包 decode 0.4%，与 Phase B +25 ms 同量级）/ auto 65.596 ms；
+    `citadel_128` VMT3 2.543 ms / VMR3 3.944 ms（额外 1.401 ms）/ auto 3.701 ms。
+- **`blockSize:'auto'`（opt-in，格式兼容）**：`encodeVmr3` 允许 `blockSize:'auto'`，在 `[8192,16384,24576]` 中编码并取最小输出；`encodeVgc1({vmr3BlockSize:'auto'})`、`pack-vgc1 --vmr3-block-size auto`。
+  **默认仍 16384**，`citadel_128` 默认 sha256 `9dcca53a…`（1,254,817 B）与 `vmt3` Phase A sha256 `1841d6c9…` 逐字节不变。
+  | 资产 | VMT3 元数据 B | VMR3 默认(16384) B | VMR3 auto B（选中 blockSize） | auto 节省 | auto 总包 B | 总包占比（vs .vgm） |
+  |---|---:|---:|---:|---:|---:|---:|
+  | citadel_128 | 56,295 | 45,758 | 44,660（8192） | −1,098 B（−2.40%） | 1,253,729（原 1,254,817，−1,088 B） | 50.80% → 50.75% |
+  | citadel_1024 | 3,620,922 | 2,445,359 | 2,442,145（24576） | −3,214 B（−0.13%） | 62,815,096（原 62,818,296，−3,200 B） | 40.74% |
+  - 编码耗时（canonical）：VMT3 168.529/7,625.455 ms；VMR3 默认 103.289/7,553.557 ms；auto 106.190/7,661.767 ms（auto 多试 2 个 blockSize，1024 约 +108 ms，相对 ~7.5 s 编码 ~1.4%；128 约 +3 ms）。
+  - 相对 M1 `VGS1+VMS1(gzip)` 参考 62,099,119 B（40.3%）：VMR3 默认 62,818,296 B 为 **+719,177 B（+1.16%）**（来源见 `prototypeComparison.vgc.citadel_1024.m1RefSource`）。
+  - 更强建模（Order-1/列级语义编码、免重组 VGS1→VMZ8 直解）未做，留后续。
+
+### 13.7 测试、fuzz、基准与门禁
+
+- **新增/更新测试**：`packages/virtual-mesh/test/texturesPhaseC.spec.ts` 10 条（mip 链/重编码与离线逐字节一致/下采样/显存口径/GPU 上传直传与回退/WTX1/PNG+AVIF 互转管线/VWP1 去重/VMR3 展开与 auto/程序化贴图 128 不变与 256 质量）；`pbr.spec.ts` 4 条更新（BC5/BC4x3 直传、BC4x3 3 纹理、无 BC 回退、显存/格式解析）；
+  本包全量 `vitest run packages/virtual-mesh`：**32 passed files + 3 skipped (35) / 247 passed + 3 skipped (250)**。
+- **fuzz（修复后 canonical）**：`node scripts/fuzz-virtual-mesh-codec.mjs --iterations 2000 --seed 1060 --json docs/benchmarks/1060c-fuzz-report.json`
+  → `1060c-fuzz-report.json`（format `f3d-vm-codec-fuzz/2`、gitHead `dac0a92a5`、dirty=false）：6 目标 2000 次 **accepted 516 / rejected 1484 / validVariantIters 285 / failures 0**；
+  分目标 accepted/total：VGC1 76/334、VMR3 49/334、VTC1 96/333、VWP1 49/333、WTX1 151/333、PNG 95/333（均 >0；同 seed 同结果）；CI 默认 300 次也可用（accepted 73/rejected 227/0 failure）。
+- **基准（canonical）**：`node scripts/bench-virtual-mesh-textures-phasec.mjs --out docs/benchmarks/1060c-assets-bench.json --jsquash <dir> --sizes 1024,2048 --iterations 3 --citadel1024 <local-path> --browser-report tmp/vm-texture-evidence/report.json`
+  （大资产不入库，缺失自动跳过；AVIF 工具链缺失时如实 `avifToolchain.available=false`；输出 JSON + CSV 同源，`prototypeComparison` 给出相对原型/Phase B 对照与口径分级）。
+- **CI**：`scripts/vm-asset-pipeline.mjs` 新增 Phase C 64² PBR → VTC1 4 通道 → WTX1 校验/回环 3 项检查（纯 JS、零 npm 依赖），原有 Phase A/B golden（citadel_128 v1.1 1,254,817 B / v1.0 1,265,377 B、world_demo 92,480 B）与 handoff/e2e 断言不变。
+- **完整覆盖率/门禁读数**：见 `docs/CI.md` §1.3 与 PR body（以 CI 账本为准；本机全量 461 passed files + 3 skipped / 5,061 passed + 4 skipped，全局 68.76/59.53/62.82/69.76，`virtual-mesh` 58/61 文件、行 83.5/语句 81.1/分支 75.1/函数 87.9）。
+
+### 13.8 AC / Phase C 状态表（审核 P2-4 修订；如实标注）
+
+#### 13.8.1 issue #1060 AC-1 / AC-2 / AC-3 逐条闭合
+
+| issue #1060 AC | 状态 | 证据 | 未闭合项 |
+|---|---|---|---|
+| **AC-1**：给出格式规范文档、离线编码器/解码器、压缩率与解码耗时量化对比（相对原型格式） | **部分达成** | 规范：`docs/virtual-mesh-codec.md`（VGC1/VMR3）、`docs/virtual-mesh-world.md` §2–§4 + §13（VTC1/VWP1/Phase C）；离线编码/解码器：`tools/vgm-offline/*` + 运行时 `src/format/*`；canonical 量化 `docs/benchmarks/1060c-assets-bench.{json,csv}`（`prototypeComparison`：VGC1 vs `.vgm`/M1 `VGS1+VMS1(gzip)` 40.74% vs 40.3%（+1.16%）；VTC1 21.88%/4.57× vs RGBA8、PNG 参考；VTC1 vs AVIF 68.34×/153.99× 且解码 2.91×/2.15× 慢；VMR3 decode 31.517→23.851 ms/1.32×） | 外部真实/照片级 1K/2K 素材与托管；AVIF 默认运行时/发布链路决策；更强 VMR3 建模/免重组直解；跨机/跨 GPU 基准（#1063） |
+| **AC-2**：有单元测试/不变量测试（与「工程化」衔接） | **达成（Phase C 范围）** | `texturesPhaseC.spec.ts` 10 条 + `pbr.spec.ts` 4 条；`fuzz-virtual-mesh-codec.mjs` 修复后 2000 次 6 目标均 accepted>0、0 failure，入库 `1060c-fuzz-report.json`；`vm-asset-pipeline.mjs` Phase C 3 检查；全量测试/覆盖率门禁通过（CI 账本为准） | 跨 GPU/移动端矩阵、CI 端到端大资产（#1063/#1065）；引擎 PBR `Texture` 对象 BC 直传/GPU mip 验证待后续 |
+| **AC-3**：明确与流式加载的分片/页边界兼容 | **部分达成/未闭合** | 契约与代码位置：VGC1 页/slice 边界未改（`src/format/vgc-format.ts` `parseVgcStreaming`/`sliceEntries`/页记录偏移校验；`src/streaming/slice-source.ts`/`range-source.ts`）；VWP1 世界级 Range = `asset.offset + slice.byteOffset`（`src/world/vwp1-format.ts` `getVwp1AssetBootstrapRange`/`resolveVwp1SliceRange`/`resolveVwp1SliceRangeFromParsed`）；Phase C 的 VWP1 贴图去重仅共享 texture blob 偏移，不改 asset/slice 边界与页/slice 记录（`buildVwp1` 仍 64 B 对齐、内嵌 `.vgc` 原字节不变）；验证：`packages/virtual-mesh/test/streamingPhaseB.spec.ts`（Range/slice 独立解码逐页 bit-exact）、`vwp1.spec.ts`/`streamingRange.spec.ts`/`streamingSliceSource.spec.ts`，`verify-virtual-mesh-world-demo.mjs` 线上预览 Range 0-255 206（vwp1/vtc1） | Phase C 未新增浏览器端 VWP1 多资产并发 Range 流式消费/贴图按共享 blob 调度（归 #1059 Phase B/C）；WTX1 仅为离线评估容器，未接入运行时流式；需在 #1059/#1063 做浏览器 Range/跨资产并发端到端验收 |
+
+#### 13.8.2 Phase C 分项状态（如实）
+
+| Phase C 要求 | 状态 | 证据 / 限定 |
+|---|---|---|
+| **程序化 1K/2K PBR 素材（1024²/2048²，baseColor/normal/ORM/emissive）** | ✅（**限定程序化生成**；真实/照片级素材未做） | §13.2；1K/2K 21.88%（4.57×）、PSNR 42.46–77.89 dB、法线角 0.03°/0.00°（max 2.07°/1.27°）；大资产只写 `tmp/` |
+| **AVIF/WTX1 评估 + 最小互转** | ✅（评估/互转；**可选外部工具链**；默认运行时仍 VTC1） | §13.3；1K AVIF 53,709 B（68.34×）、2K 95,334 B（153.99×）；WTX1 3,724,237 B；AVIF→VTC1 闭环；口径分级明确；未引入仓库依赖 |
+| **BC5/BC4x3/BC1 GPU 直传 + mip + 真实渲染验证** | 🔶 **部分达成**：上传辅助 + 独立 WebGPU 验证（27/27 PASS）；**引擎 #1061B PBR `Texture` 仍 RGBA8+mip，可选 BC 直传留后续** | §13.4；显存 4.89 MB vs 22.37 MB（4.57×）；渲染 PSNR 35.17–51.32 dB；mip 33.31 vs 23.15 dB；Chrome 159.0.8154.60 headless 1440×840 / adapter nvidia/ampere |
+| **VWP1 多材质/贴图/实例（复用/去重/压缩）** | 🔶 **部分达成**：贴图去重/一次解码/多材质已完成；**实例旋转/非均匀缩放/同实例多材质未做** | §13.5；1K 世界 −36.3%（−2,097,152 B）；world_demo 92,480 B 不变 |
+| **VMR3 元数据进一步优化/避免重复重组** | 🔶 **部分达成**：canonical 解码 **31.517→23.851 ms（1.32×）** + blockSize auto opt-in；`citadel_128` **0.691→1.545 ms（0.45×，非加速）**；更强 Order-1/列级建模与免重组直解未做 | §13.6；默认 16384 字节兼容 golden 不变；auto 仅 opt-in（128 −1,098 B / 1024 −3,214 B 元数据） |
+| **大 fuzz / 边缘（损坏/截断/非法/极端尺寸/纹理格式错误）** | ✅（修复后 6 目标均产生 accepted>0；2000 次 0 failure） | `1060c-fuzz-report.json`：VGC1 76/334、VMR3 49/334、VTC1 96/333、VWP1 49/333、WTX1 151/333、PNG 95/333；`texturesPhaseC.spec.ts` 10 条 |
+| **量化/测试/文档/证据/PR** | ✅（与 canonical JSON/CSV/fuzz report 一致；CI/预览/线上实测与链接表见 PR 正文） | `1060c-assets-bench.{json,csv}` + `1060c-fuzz-report.json`；3 图 + report.json（`pr-screenshots/1060c/`）；文档同步 |
+
+**关闭口径**：#1060 仍 **OPEN**（本 PR 为 Phase C 部分/主体，不关闭 issue；`Refs #1060`）。剩余：真实/照片级 PBR 素材来源与许可/托管、AVIF 默认运行时/离线发布链路决策、引擎 PBR 纹理对象可选 BC 直传与 GPU mip 预生成/Worker 分摊、VMR3 更强建模与免重组直解、VWP1 实例旋转/非均匀缩放/同实例多材质、流式分片/页边界端到端验证（#1059/#1063）、跨 GPU/移动端矩阵与 CI 端到端（#1063/#1065）、与 VM 同资源 1:1 AVIF 对照（#1075）。
+
+### 13.9 风险与后续
+
+1. **AVIF 工具链非仓库依赖**：评估使用临时安装的 `@jsquash/avif`（8.4 MB WASM，Apache-2.0）；若要进入常规 CI/发布链路需决策是否允许 devDependency 或使用外部 `avifenc` 预生成 + 缓存（部署/许可需评审）。
+2. **程序化素材 vs 真实照片素材**：1K/2K 为确定性程序化砖墙（含细节倍频），AVIF 压缩优势在平滑内容上被放大；真实扫描素材应重跑基准并标注来源/许可（不入库）；与 VM 照片级 AVIF 数据**不可直接横比**。
+3. **直传 mip CPU 成本与内存峰值**：4 张 1K 直传 mip 重编码 ~285.1 ms（canonical 3 次上传中位合计），且 mip 链生成临时 RGBA/块缓冲；后续可在 Worker/离线预生成 VTC1 mip 容器，或将引擎 PBR 路径切换为可选 BC 直传并复用 GPU 上传。
+4. **BC4x3 需 3 张纹理/3 次采样**：ORM 用 3×`bc4-r-unorm`（显存为 RGBA8 的 1/2，为 BC5 的 1.5× 于分块），采样绑定增至 3 纹理；也可评估 BC5(RG)+BC4(B) 两纹理方案（未做）。
+5. **VMR3 优化**：blockSize auto 对 1024 仅 −0.13% 元数据（−3,214 B），对 128 −2.40%；默认保持 16384 避免 golden/阈值漂移；解码展开在 1024 为 1.32×（128 因元数据过小反而 0.45×，已如实记录）；更强建模才可能接近/超过 deflate。
+6. **证据一致性/环境**：canonical bench/GPU report/fuzz report 均绑定 `gitHead=dac0a92a5`、`workingTreeDirtyAtRun=false` 与脱敏 `command`/环境字段；GPU 报告只包含可验证的 Chrome 159.0.8154.60 / 1440×840 / adapter nvidia-ampere / Node/OS，不写未入库的 GPU 具体型号；共享主机负载使绝对耗时波动，建议独占机/CI 复测（#1063）。

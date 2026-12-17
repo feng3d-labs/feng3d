@@ -164,15 +164,25 @@ function normalizeFreqs(counts, total)
     return freqs;
 }
 
-function encodeBlock(block)
+function createBlockScratch(maxBlockBytes)
 {
-    const counts = new Uint32Array(256);
+    return {
+        counts: new Uint32Array(256),
+        cum: new Uint16Array(256),
+        invF: new Float64Array(256),
+        lim: new Uint32Array(256),
+        scratch: new Uint8Array(maxBlockBytes * 2 + 256),
+    };
+}
 
+function encodeBlock(block, ctx)
+{
+    const { counts, cum, invF, lim, scratch } = ctx;
+
+    counts.fill(0);
     for (let i = 0; i < block.length; i++) counts[block[i]]++;
     const freqs = normalizeFreqs(counts, block.length);
-    const cum = new Uint16Array(256);
-    const invF = new Float64Array(256);
-    const lim = new Uint32Array(256);
+
     let acc = 0;
     let symCount = 0;
 
@@ -188,9 +198,12 @@ function encodeBlock(block)
             invF[s] = 1.0 / f;
             lim[s] = SHIFT_LIM4 * f;
         }
+        else
+        {
+            lim[s] = 0;
+        }
     }
 
-    const scratch = new Uint8Array(block.length * 2 + 256);
     let wPos = scratch.length;
     let x0 = RANS4_L;
     let x1 = RANS4_L;
@@ -263,22 +276,26 @@ function encodeBlock(block)
  * @param {Uint8Array|Buffer} raw
  * @param {{ blockSize?: number }} [options]
  */
-export function encodeVmr3(raw, options = {})
-{
-    const blockSize = options.blockSize ?? VMR3_DEFAULT_BLOCK_SIZE;
+/**
+ * auto block-size 候选（Phase C：按元数据规模自适应；显式传数字 blockSize 时逐字节保持 Phase B 默认口径）。
+ * 8312/16384/24576 实测对 citadel_128 / 512 / 1024 元数据分别取到更小输出（见 docs/virtual-mesh-codec.md §13）。
+ */
+export const VMR3_AUTO_BLOCK_SIZES = [8192, 16384, 24576];
 
+function encodeVmr3WithBlockSize(rawBuf, blockSize)
+{
     if (!Number.isInteger(blockSize) || blockSize < 64 || blockSize > (1 << 20)) throw new Error(`VMR3 非法 blockSize: ${blockSize}`);
-    const rawBuf = Buffer.isBuffer(raw) ? raw : Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength);
     const rawBytes = rawBuf.length;
     const blockCount = rawBytes === 0 ? 0 : Math.ceil(rawBytes / blockSize);
     const parts = [];
+    const ctx = createBlockScratch(Math.min(blockSize, Math.max(1, rawBytes)));
     let total = VMR3_HEADER_BYTES;
 
     for (let b = 0; b < blockCount; b++)
     {
         const start = b * blockSize;
         const block = rawBuf.subarray(start, Math.min(rawBytes, start + blockSize));
-        const enc = encodeBlock(block);
+        const enc = encodeBlock(block, ctx);
 
         parts.push(enc);
         total += enc.length;
@@ -314,6 +331,35 @@ export function encodeVmr3(raw, options = {})
             ratio: rawBytes > 0 ? total / rawBytes : 0,
         },
     };
+}
+
+export function encodeVmr3(raw, options = {})
+{
+    const rawBuf = Buffer.isBuffer(raw) ? raw : Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength);
+    const requested = options.blockSize ?? VMR3_DEFAULT_BLOCK_SIZE;
+
+    if (requested === 'auto')
+    {
+        const candidates = (options.autoBlockSizes ?? VMR3_AUTO_BLOCK_SIZES).filter((v) => Number.isInteger(v) && v >= 64 && v <= (1 << 20));
+
+        if (candidates.length === 0) throw new Error('VMR3 auto blockSize 候选为空');
+        let best = null;
+        const tried = [];
+
+        for (const bs of candidates)
+        {
+            const r = encodeVmr3WithBlockSize(rawBuf, bs);
+
+            tried.push({ blockSize: bs, storedBytes: r.buffer.length });
+            if (!best || r.buffer.length < best.buffer.length) best = r;
+        }
+        best.stats.auto = true;
+        best.stats.autoTried = tried;
+
+        return best;
+    }
+
+    return encodeVmr3WithBlockSize(rawBuf, requested);
 }
 
 /**

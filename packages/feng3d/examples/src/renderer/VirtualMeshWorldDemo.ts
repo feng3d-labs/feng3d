@@ -269,6 +269,16 @@ function makeWorldViewFromStreaming(sw: Vwp1StreamingWorld, loadMs: number): Loa
     }
     for (const t of sw.parsed.textures) textureStoredBytes += t.length;
     for (const d of sw.textures.values()) textureRawBytes += d.rgba.byteLength;
+    const seenOffsets = new Set<number>();
+    let textureUniqueStoredBytes = 0;
+
+    for (const t of sw.parsed.textures)
+    {
+        if (seenOffsets.has(t.offset)) continue;
+        seenOffsets.add(t.offset);
+        textureUniqueStoredBytes += t.length;
+    }
+    const textureUniqueCount = new Set(Array.from(sw.textures.values())).size;
     const stats = {
         url: sw.url,
         worldBytes: sw.fileBytes,
@@ -280,9 +290,12 @@ function makeWorldViewFromStreaming(sw: Vwp1StreamingWorld, loadMs: number): Loa
         assetCount: sw.parsed.assets.length,
         loadedAssetCount: sw.assets.size,
         textureCount: sw.textures.size,
+        textureUniqueCount,
         materialCount: sw.materials.size,
         instanceCount: sw.instances.length,
         textureStoredBytes,
+        textureUniqueStoredBytes,
+        textureDedupeSavedBytes: textureStoredBytes - textureUniqueStoredBytes,
         textureRawBytes,
         textureDecodeMs: 0,
         sourceTriangles,

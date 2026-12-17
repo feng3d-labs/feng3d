@@ -237,7 +237,39 @@ npm run test:coverage
 
 - 测试资产：全部复用仓库内小型确定性夹具（`cube.vgm` 439 B、`small_16.vgm` 36,631 B）与测试内合成数据/临时目录（`os.tmpdir()`，测试后清理），不新增二进制资产入库、不写仓库目录、不联网；CLI 用例通过 `process.execPath` 在临时目录执行真实脚本，跨平台确定性无时间戳断言（`--stats` 只断言 `timingsMs`/`env` 存在，不比较具体耗时）。
 
-## 11. #1062 Phase C（编辑器侧补全，2026-12-17）
+---
+
+## 11. Phase C 新增测试与 fuzz（#1060 Phase C，2026-12-17；canonical 修复版）
+
+### 11.1 新增/更新测试文件
+
+| 文件 | 条数 | 覆盖点 |
+|---|---:|---|
+| `packages/virtual-mesh/test/texturesPhaseC.spec.ts` | 10 | VTC1 mip 链（4 encoding×1×1/3×5/17×9/1024 层数、level 0 复用、确定性）；运行时 mip 重编码与离线编码器逐字节一致（含边缘块/非法参数）；下采样（sRGB 线性平均 vs 普通平均、normal 向量归一化、非法尺寸）；1K/2K GPU 显存口径；`uploadVtc1ToGpuTexture`（BC1/BC5/BC4x3 直传、mip 11 层/写入 mipLevel/行对齐/块对齐、BC4x3 3 纹理与 dispose、无 BC 回退 RGBA8+下采样 mip、RAW/1×1/mipLevels 上限）；WTX1 pack/parse/verify/错误输入（损坏 magic/截断/尾随/reserved/重复 url/mime）；PNG 编解码与 VTC1↔AVIF 互转管线（Cb-null YUV Cb≈0、语义默认质量、假工具链互转、PSNR/法线角、无工具链错误、损坏 PNG）；VWP1 贴图去重（共享偏移/verify/parse/运行时一次解码共享对象/统计、无重复 world_demo 92,480 B 不变）；VMR3 `blockSize:'auto'` 取最小/默认 16384 逐字节不变/运行时展开解码含 1..4097 字节尾部 bit-exact；程序化贴图 128 与仓库资源逐字节一致、256 细节倍频确定性与质量阈值 |
+| `packages/virtual-mesh/test/pbr.spec.ts`（更新） | 4 | 新增 `resolveVtc1GpuFormat` 映射；BC5/BC4x3 直传、BC4x3 3 纹理/dispose、无 BC 与 `preferCompressedGpuFormat:false` 回退、RAW、usage 透传、256 B 行对齐 |
+
+- 本包全量（本机 `npx vitest run packages/virtual-mesh`）：**32 passed files + 3 skipped (35) / 247 passed + 3 skipped (250)**；3 个 skip 为默认跳过的基准 spec（`vgc-codec-bench.spec.ts`、`assets-bench.spec.ts`、`streamingPhaseBBench.spec.ts`）。
+- 全量覆盖率（本机 Windows 排除无关 `scripts/test/gateExitCodesRoster.spec.ts` 已知 EBUSY 抖动；CI Linux 全量以 actual run 为准）：461 passed files + 3 skipped / 5,061 passed + 4 skipped；全局 68.76 / 59.53 / 62.82 / 69.76；`virtual-mesh` 文件 58/61、行 83.5 / 语句 81.1 / 分支 75.1 / 函数 87.9；`coverage-floors`/`coverage-inflation`/`coverage-by-package --check` 通过（详见 `docs/CI.md` §1.3 与 CI 账本）。
+
+### 11.2 大 fuzz（Phase C 审核 P2-3 修复后 canonical）
+
+- 命令：`node scripts/fuzz-virtual-mesh-codec.mjs --iterations 2000 --seed 1060 --json docs/benchmarks/1060c-fuzz-report.json`
+- 修复内容：每目标加入确定性合法语料变体（`variants`：VGC1 8 / VMR3 5 / VTC1 6 / VWP1 4 / WTX1 4 / PNG 5；variant 迭代 `iter % 7 === 6`），新增 VTC1 保留字节（offset 40..59）翻转 + 重算头 CRC 的良性变异，并补全 VGC1/VWP1 拒绝原因白名单（`unsupported flags`/`metadataCodec`/`page cluster`/`cluster sum`）。
+- 目标：VGC1(768B)、VMR3(2322B)、VTC1(136B)、VWP1(3336B)、WTX1(654B)、PNG(465B)；变异：位翻转/截断/覆盖/头字段篡改（同步头 CRC）/极端长度/尾部注入（WTX1 头 count/reserved/条目头；PNG IHDR/IDAT）+ 合法语料变体。
+- 结果（入库 `docs/benchmarks/1060c-fuzz-report.json`，`format=f3d-vm-codec-fuzz/2`、`gitHead=dac0a92a5`、`workingTreeDirtyAtRun=false`）：
+  - **iterations=2000 seed=1060 accepted=516 rejected=1484 validVariantIters=285 failures=0 / RESULT=OK**（确定性，同 seed 同结果）；
+  - **分目标 accepted/total**：VGC1 **76/334**、VMR3 **49/334**、VTC1 **96/333**、VWP1 **49/333**、WTX1 **151/333**、PNG **95/333**（6 目标均产生有效 accepted 样本，旧版 VMR3/VTC1/VWP1 accepted=0 缺口已闭合）；
+  - CI 默认 300 次同样可跑：accepted 73 / rejected 227 / failures 0（VGC1 8/50、VMR3 8/50、VTC1 14/50、VWP1 7/50、WTX1 21/50、PNG 15/50）。
+- 运行时确定性模糊：`vmr3-edge.spec.ts`（160 次）+ `vtc1.spec.ts`（120 次）保持通过；Phase C 新格式（VTC1 mip/BC 上传/WTX1/PNG/VWP1 去重/VMR3 auto）由 `texturesPhaseC.spec.ts` 覆盖。
+
+### 11.3 覆盖缺口与原因（Phase C 后仍留）
+
+- `uploadVtc1ToGpuTexture` 真实 GPU 路径由 `scripts/verify-virtual-mesh-textures-phasec.mjs`（headless Chrome 159.0.8154.60，1440×840 DPR=1，adapter nvidia/ampere，27/27 PASS）验证，CI 无 GPU 的 vitest 仅用模拟 device 验证调用/格式/统计；
+- AVIF 编解码是可选外部工具链（`@jsquash/avif` 临时安装或系统 `avifenc/avifdec`），CI 零依赖链路只测 VTC1↔PNG/WTX1 与工具链缺失保护；
+- VMR3 Order-1/列级建模/免重组直解、VWP1 实例旋转/非均匀缩放/同实例多材质、跨 GPU/移动端矩阵未实现（见 world.md §13.8）；流式分片/页边界的 Phase C 端到端浏览器验证未做（归 #1059/#1063）。
+---
+
+## 12. #1062 Phase C（编辑器侧补全，2026-12-17）
 
 - **新增单测（6 文件 / 25 条）**：`packages/virtual-mesh/test/phaseCSharedCache.spec.ts`（4：共享资产实例缓存并发去重/引用计数/统计/失败重试/隔离/在途重置、assetId-only 校验）；`packages/editor/test/virtualMeshSceneLighting.spec.ts`（4：场景方向光/环境/阴影提取、局部光方向变换、默认共享 PBR 材质）；`packages/editor/test/editorWebGPU.spec.ts`（4：统一 `initEditorWebGPU` 成功/失败/无效设备销毁、预览 `waitForWebGPU` 共享/自建设备与生命周期）；`packages/editor/test/virtualMeshViewportPhaseC.spec.ts`（5：`overlayDepth`/共享资产缓存/场景光照与 `setLighting`/异步 GPU 统计与节流失败恢复/`frameMs` 与独立 passCount/assetId 引用与回退）；`packages/editor/test/virtualMeshProjectPhaseC.spec.ts`（5：确定性 assetId/清单/`.meta` 重命名/引用解析回退/`assetId:` 令牌/批量导入错误隔离）；`packages/editor/test/virtualMeshBrowser.spec.ts`（3：虚拟几何文件识别/缩略图映射/文件缩略图优先级与占位）。
 - **Headless**：新增 `scripts/virtual-mesh-editor-phasec-verify.mjs`（`citadel_128.vgm` + `cube.vgm` + 右键导入 `cube-import.vgm`，headless Chrome）**48/48 PASS**，0 pageerror/0 console error/0 失败请求；Phase B 脚本 57/57 在 Phase C 代码上回归通过。覆盖主视口共享深度/场景光照/阴影（34 pass/组件、阴影 mapSize=1024、方向光旋转差异 2.24%）、共享资产缓存（双组件 `loads=1/hits=1/savedGeometryBytes=8,144,896 B`、引用计数 2→1→0→重建）、异步 GPU 统计（回读簇/三角/LOD/阴影/三角剔除 + `frameMs`）、资源浏览器缩略图网格/列表/右键菜单/导入登记 `.meta`、assetId 仅 id 引用保存重载与缺失回退/报错、预览 `deviceSource=editor`。
