@@ -1,8 +1,8 @@
 # 虚拟几何 M2 性能基准与回归阈值（#1063 Phase A + Phase B 权威基线）
 
-> 现状：🔶 **Phase A 已落地 + Phase B 干净 head 权威基线完成**（2026-12-17）：
+> 现状：🔶 **Phase A 已落地 + Phase B 干净 head 权威基线完成（审核修复后于包含合并 #1091 的代码线重采）**（2026-12-17）：
 > - Phase A：轻量可重复基准脚本、参考基线 JSON/CSV、硬门禁 + 环境相关性能阈值比较脚本、比较器单测与 CI 离线校验。
-> - Phase B（本批）：在**干净 head `17f26db7bd5279a2b918578d42fab9b60658c304`**（`workingTreeDirtyAtRun=false`）上连续两次重跑基准（均 29/29 PASS、比较器 22/22 PASS），把基线从 Phase A「脏工作树参考运行（`30b1aeb3d` / `workingTreeDirtyAtRun=true`）」升级为**权威基线**（`baselineKind=authoritative`），并加固校验器强制绑定 40 位 `gitHeadAtRun` 与 `workingTreeDirtyAtRun=false`；同时补齐跨浏览器（Edge）/软件（SwiftShader）/降级阈值与 10M+ 方案说明。
+> - Phase B（本批）：最终权威基线采样于**干净 head `adda5c00182ed1c289f9bc8fcbc10bf2d9860c92`**（`workingTreeDirtyAtRun=false`）——该 commit **已包含 5a3507077 合并 origin/master `e3a642bc1`（#1091，带入 `packages/virtual-mesh` 运行时/流式等 34 文件改动）**；连续两次重跑基准（均 29/29 PASS、比较器硬门禁 15/15 + 性能阈值 22/22 PASS），并在同 head 补采 Edge/SwiftShader 记录。基线为 `baselineKind=authoritative`，校验器强制绑定 40 位 `gitHeadAtRun` 与 `workingTreeDirtyAtRun=false`。**历史说明**：`17f26db7b` 为合并 #1091 **之前**的历史采样（审核 P1-1 指出的旧权威基线，仅作历史记录，不再作为阈值来源）；采样后仅提交基线/CSV/文档/证据，不修改运行时（`git diff adda5c001..<新head> --stat -- packages/virtual-mesh/src` 为空）。
 > - 仍未闭合（Phase C）：AMD/Intel/Linux GPU/macOS/Safari/Firefox/Android 多机硬件矩阵、自托管 GPU 性能门禁、10M+ `citadel_1024` 跨机权威基准、按环境分基线。
 >
 > 关联 issue：[feng3d-labs/feng3d#1063](https://github.com/feng3d-labs/feng3d/issues/1063)（M2 里程碑 #11；**issue 保持 OPEN**）。既有输入：#1056 指标采集与数据（[virtual-mesh-benchmarks.md](./virtual-mesh-benchmarks.md)）、#1059 流式基准（[virtual-mesh-streaming.md](./virtual-mesh-streaming.md)）、#1060 编解码基准（[virtual-mesh-codec.md](./virtual-mesh-codec.md)）、#1061 画质验证（[virtual-mesh-quality.md](./virtual-mesh-quality.md)）、#1075 同资产对比（[virtual-mesh-same-asset.md](./virtual-mesh-same-asset.md)）、#1076 轻量预览资产。验证矩阵与 e2e 基线见 [virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md)。
@@ -28,7 +28,7 @@
   2. `VirtualMeshMetricsDemo`：冷缓存加载分项（fetch/parse/decode/unpack/baseline/hash/upload、`initToFirstFrameMs`、`pipelineTotalMs`）、视角 A 虚拟几何采样（`--warmup 30 --frames 120 --runs 1`：rAF p50/p95、CPU 帧时 p50、`webgpu.submit` p50、GPU timestamp p50/p95（仅 `VirtualMeshShade` RenderPass，需 `timestamp-query`））、`readGpuStats`/`verifyCpuReference`、`?assetCache=1` Cache Storage 热缓存（fill → warm：`fillFetchMs`/`warmFetchMs`/`assetCache.hit`）；
   3. `VirtualMeshStreamingDemo`：VGC1 Range 206 + Worker 解码 + 页池/反馈收敛（`waitForConverged`）后的 `rangeRequestsTotal`/`rangeBytesFetched`/`workerMode`/`workerDecodeMs`/`sliceDecodeMs`/`decodedPages`/`integrity`（200 页 CRC 校验）、`fullResponses=0`、`fullFallbacks=0`、`unpackMismatchCount=0`、`verifyCpuReference`。
 - **冷 dev server 口径（Phase B 如实标注）**：权威运行每次都在干净工作树上启动**全新 dev server**（Vite 首次按需编译示例模块、并在首次 Range 请求时按需编码 VGC1）：
-  - 因此 `VirtualMeshDemo.loadMs` 约 2.3 s（Phase A 参考运行复用了已预热 dev server，约 1.3 s）；`VirtualMeshStreamingDemo.bootstrapMs` 约 193 ms（Phase A 预热后约 10 ms）。二者均已写入阈值口径与 note，并与预热口径分列说明，不混写。
+  - 因此 `VirtualMeshDemo.loadMs` 约 2.3 s（Phase A 参考运行复用了已预热 dev server，约 1.3 s）；`VirtualMeshStreamingDemo.bootstrapMs` 约 220 ms（Phase A 预热后约 10 ms）。二者均已写入阈值口径与 note，并与预热口径分列说明，不混写。
   - VGC1 默认元数据编码在 #1060 Phase B 已升级为 v1.1/VMR3：`citadel_128.vgc` 整包字节 `1,254,817 B`（Phase A v1.0/vmt3 为 `1,265,377 B`），因此流式首次收敛传输字节由 Phase A 参考的 `707,129 B` 变为 `696,569 B`；阈值 `rangeBytesFetched` 上限 `1,044,853.5 B` 仍显著低于整包 `1,254,817 B`，可捕获整包回退。
 - **统计口径**：nearest-rank percentile（与 #1056/`scripts/bench-virtual-mesh.mjs` 一致）；输出中不含逐帧原始数组（保持 JSON 小型）。
 - **硬门禁（29 项，始终执行）**：资产 sha256/字节、三页非回退且页面诊断与 Playwright 收集的 console/page/validation error 为 0（软件渲染下仅放行 device/gpu/instance dropped 环境噪声）、源三角形 196,608 / 簇 3,520 / 页 200、Metrics 采样帧数 120/120 与 CPU 参考校验通过、流式收敛/页 CRC/Worker/Range 206 无整包回退/解包 0 mismatch、画布亮像素（截图开启时）。任一项失败 → 基准脚本退出码 1、实测 `summary.result=FAIL`，比较器硬门禁失败。
@@ -40,40 +40,40 @@
 | 项 | 值 |
 |---|---|
 | 基线类型 | **权威基线**（`baselineKind=authoritative`；干净 head + 干净工作树） |
-| 采样代码（实际超时绑定） | `feat/virtual-mesh-m2p2-engineering`。**基线数据取自 commit `17f26db7bd5279a2b918578d42fab9b60658c304`**：`referenceRun.gitHeadAtRun=17f26db7bd5279a2b918578d42fab9b60658c304`、`workingTreeDirtyAtRun=false`（`git status --porcelain` 为空；基准脚本与比较器均已纳入该提交）。后续仅提交基线 JSON/CSV 与文档，不改变被测代码；最终 PR head 见 PR 正文/CI run。 |
-| 采样时间 | 2026-12-17（UTC 06:07 / 06:10 两次独立运行；本机 CST 14:07 / 14:10） |
+| 采样代码（实际超时绑定） | `feat/virtual-mesh-m2p2-engineering`。**基线数据取自 commit `adda5c00182ed1c289f9bc8fcbc10bf2d9860c92`**：`referenceRun.gitHeadAtRun=adda5c00182ed1c289f9bc8fcbc10bf2d9860c92`、`workingTreeDirtyAtRun=false`（运行前后 `git status --porcelain` 均为空）。该 commit **包含 `5a3507077` 合并 origin/master `e3a642bc1`（#1091，带入 `packages/virtual-mesh` 运行时/流式等 34 文件）**；采样后仅提交基线 JSON/CSV/文档/证据，不修改 `packages/virtual-mesh/src`（运行时零差异，`git diff adda5c001..<新head> --stat -- packages/virtual-mesh/src` 为空）。**历史采样 `17f26db7b`（合并 #1091 前）仅作历史记录**（见 §3.2）。 |
+| 采样时间 | 2026-12-17（UTC 07:01 / 07:04 两次独立运行；本机 CST 15:01 / 15:04） |
 | 环境 | Windows 10 Pro 19045 · Intel i7-10700F（16 线程）· 48 GB · Node v22.24.0 · Chrome 159.0.8154.60 headless · adapter `nvidia / ampere /  / `（RTX 3070，驱动 32.0.15.6094）· `software=false` · `timestamp-query` 可用 |
-| 命令 | `node scripts/bench-virtual-mesh-m2.mjs --url-base http://127.0.0.1:3100 --out tmp/authoritative/bench2.json --screenshots tmp/authoritative/bench-shots2`（端口 3100 为本机并行工作树避让 3000；协议与默认端口 3000 相同） |
+| 命令 | `node scripts/bench-virtual-mesh-m2.mjs --url-base http://127.0.0.1:3100 --out tmp/authoritative-v2/bench2.json --screenshots tmp/authoritative-v2/shots2`（端口 3100 为本机并行工作树避让 3000；协议与默认端口 3000 相同） |
 | 结果 | run1、run2 均 `RESULT: PASS (29/29 checks)`；比较器硬门禁 **15/15**（含 3 项截图亮像素）+ 性能阈值 **22/22 PASS**；`--check-baseline` 离线校验通过 |
-| 稳定性对照 | run1 / run2（同 head 两次全新 dev server 运行）关键读数：`Demo.loadMs` 2411 / 2300；`Metrics.loadMs` 1038 / 1064；`pipelineTotalMs` 198.5 / 205.6；`rafP50Ms` 17.6 / 17.9；`gpuP50Ms` 0.036 / 0.036；`Streaming.loadMs` 1245 / 1331；`firstConvergedMs` 737.4 / 836.1；`rangeBytesFetched` 696,569 / 696,569；`decodedPages` 104 / 104；`workerDecodeMs` 238.7 / 315。两套读数均满足权威基线阈值（run1 用 22/22 复核通过）；完整两份 metrics 留档在基线 JSON `referenceRun.validationRuns` |
-| 存储 | 基线 JSON `referenceRun.metrics` 取 run2；`baselineKind=authoritative`；`updatedAt=2026-12-17` |
+| 稳定性对照 | run1 / run2（同 head 两次全新 dev server 运行）关键读数：`Demo.loadMs` 2314 / 2281；`Metrics.loadMs` 1096 / 1024；`pipelineTotalMs` 199.6 / 201.2；`rafP50Ms` 17.7 / 17.8；`gpuP50Ms` 0.126 / 0.126；`Streaming.loadMs` 1307 / 1385；`firstConvergedMs` 737.7 / 751.2；`rangeBytesFetched` 696,569 / 696,569；`decodedPages` 104 / 104；`workerDecodeMs` 246.3 / 220.1。两套读数均满足权威基线阈值（run1 用 22/22 复核通过）；完整两份 metrics 留档在基线 JSON `referenceRun.validationRuns` |
+| 存储 | 基线 JSON `referenceRun.metrics` 取 run2；`baselineKind=authoritative`；`updatedAt=2026-12-17`；历史采样摘要保留在 `referenceRun.history` |
 
-关键读数（权威基线 vs Phase A 历史参考 vs 跨浏览器/软件记录）：
+关键读数（最终权威基线 vs 同 head run1 vs 跨浏览器/软件记录 vs 历史参考）：
 
-| 指标 | 权威基线（clean `17f26db7b` Chrome，run2） | 同 head run1 对照 | Edge 159（跨浏览器记录） | SwiftShader 软件（记录，不作性能证据） | Phase A 参考（`30b1aeb3d` dirty，保留历史） |
+| 指标 | 权威基线（clean `adda5c001` Chrome，run2） | 同 head run1 对照 | Edge 159（同 head 跨浏览器记录） | SwiftShader 软件（同 head 记录，不作性能证据） | Phase A 参考（`30b1aeb3d` dirty，历史） |
 |---|---:|---:|---:|---:|---:|
-| `VirtualMeshDemo.loadMs` | 2300 | 2411 | 4617 | 1410 | 1275 |
-| `VirtualMeshMetricsDemo.loadMs` | 1064 | 1038 | 1897 | 1060 | 985 |
-| `VirtualMeshMetricsDemo.pipelineTotalMs` | 205.6 | 198.5 | 329.5 | 192.4 | 191.1 |
-| `VirtualMeshMetricsDemo.rafP50Ms` | 17.9 | 17.6 | 17.8 | 44.4 | 17.4 |
-| `VirtualMeshMetricsDemo.gpuP50Ms`（Shade pass） | 0.036 | 0.036 | 0.135 | 12.427 | 0.127 |
-| `VirtualMeshStreamingDemo.loadMs` | 1331 | 1245 | 1681 | 1370 | 1017 |
-| `VirtualMeshStreamingDemo.firstConvergedMs` | 836.1 | 737.4 | 916.1 | 728.8 | 524.4 |
-| `VirtualMeshStreamingDemo.bootstrapMs` | 193.2 | 196.3 | 214.1 | 14.6（同服务复用，已预热） | 10.1 |
+| `VirtualMeshDemo.loadMs` | 2281 | 2314 | 2467 | 1402 | 1275 |
+| `VirtualMeshMetricsDemo.loadMs` | 1024 | 1096 | 1114 | 1062 | 985 |
+| `VirtualMeshMetricsDemo.pipelineTotalMs` | 201.2 | 199.6 | 199.1 | 191.5 | 191.1 |
+| `VirtualMeshMetricsDemo.rafP50Ms` | 17.8 | 17.7 | 17.8 | 43.9 | 17.4 |
+| `VirtualMeshMetricsDemo.gpuP50Ms`（Shade pass） | 0.126 | 0.126 | 0.134 | 12.197 | 0.127 |
+| `VirtualMeshStreamingDemo.loadMs` | 1385 | 1307 | 1354 | 1317 | 1017 |
+| `VirtualMeshStreamingDemo.firstConvergedMs` | 751.2 | 737.7 | 791.9 | 719.4 | 524.4 |
+| `VirtualMeshStreamingDemo.bootstrapMs` | 221.5 | 197.3 | 189.7 | 14.3（同服务复用，已预热） | 10.1 |
 | `VirtualMeshStreamingDemo.rangeRequestsTotal` | 28 | 28 | 28 | 28 | 28 |
 | `VirtualMeshStreamingDemo.rangeBytesFetched` | 696,569 | 696,569 | 696,569 | 696,569 | 707,129 |
 | `VirtualMeshStreamingDemo.decodedPages`（CRC 校验通过） | 104 / 200 | 104 / 200 | 104 / 200 | 104 / 200 | 104 / 200 |
-| `VirtualMeshStreamingDemo.workerDecodeMs`（4 workers） | 315 | 238.7 | 293.6 | 403.2 | 225.4 |
+| `VirtualMeshStreamingDemo.workerDecodeMs`（4 workers） | 220.1 | 246.3 | 251 | 358 | 225.4 |
 | 硬门禁 / 性能阈值判定 | 29/29；15/15 + 22/22 PASS | 29/29；22/22 PASS | 29/29；硬门禁 12/12（未开截图）；22 项 `SKIP(cross-env)` | 29/29；硬门禁 12/12；22 项 `SKIP(software-renderer)` | 29/29；15/15 + 22/22 PASS |
 
-> 软件渲染的 `gpuP50=12.427 ms` / `rafP50=44.4 ms` 与硬件 `0.036 ms` / `17.9 ms` 相差两个数量级——这正是「软件 WebGPU 只做功能冒烟、不作性能证据」的实测依据，也是比较器在软件环境跳过性能阈值的原因。
-> Edge/SwiftShader 基准记录未传 `--screenshots`，因此比较器硬门禁为 12/12（无 3 项截图亮像素检查）；硬件权威运行开启截图，硬门禁 15/15。Edge 记录由独立全新 dev server 采集（`Demo.loadMs=4617`、`bootstrapMs=214.1`）；SwiftShader 记录复用了同一已预热 dev server（`Demo.loadMs=1410`、`bootstrapMs=14.6`），均不作性能阈值证据。
+> 软件渲染的 `gpuP50=12.197 ms` / `rafP50=43.9 ms` 与硬件 `0.126 ms` / `17.8 ms` 相差两个数量级——这正是「软件 WebGPU 只做功能冒烟、不作性能证据」的实测依据，也是比较器在软件环境跳过性能阈值的原因。
+> Edge/SwiftShader 基准记录未传 `--screenshots`，因此比较器硬门禁为 12/12（无 3 项截图亮像素检查）；硬件权威运行开启截图，硬门禁 15/15。Edge 记录由独立全新 dev server 采集（`Demo.loadMs=2467`、`bootstrapMs=189.7`）；SwiftShader 记录复用了同一已预热 dev server（`Demo.loadMs=1402`、`bootstrapMs=14.3`），均不作性能阈值证据。
 
-### 3.2 Phase A 参考基线（历史保留，不再作为当前阈值来源）
+### 3.2 历史采样（仅历史记录，不再作为当前阈值来源）
 
-- Phase A 基线在 `30b1aeb3d` 上运行、工作树含未提交改动（`gitHeadAtRun=30b1aeb3d`、`workingTreeDirtyAtRun=true`），且 `vm-asset-pipeline` report 的 `meta.gitHead=null`（WSL 内未取到 git 头）；pr-screenshots `1063/` 的 `1063-bench*.json` 与 `1063-asset-pipeline-report.json` 同为该参考运行。
-- 数值见上表「Phase A 参考」列（本节即历史留档）；其样本为 `citadel_128.vgc` v1.0（707,129 B Range）、预热 dev server，与当前权威基线口径不同，仅作历史对照。
-- Phase A 文档/证据中的「参考基线」表述在当前文档中统一标为历史；**当前 `docs/benchmarks/1063-virtual-mesh-bench-baseline.json` 只保留权威基线**，旧读数不再被 `validateBaseline` 接受（`baselineKind`/`workingTreeDirtyAtRun` 校验会拒绝）。
+- **合并 #1091 前采样（已被替代）**：`17f26db7bd5279a2b918578d42fab9b60658c304` 上 run1/run2（UTC 06:07 / 06:10，`workingTreeDirtyAtRun=false`）读数：`Demo.loadMs` 2411 / 2300；`Metrics.loadMs` 1038 / 1064；`pipelineTotalMs` 198.5 / 205.6；`rafP50` 17.6 / 17.9；`gpuP50` 0.036 / 0.036；`Streaming.loadMs` 1245 / 1331；`firstConvergedMs` 737.4 / 836.1；`bootstrapMs` 196.3 / 193.2；`rangeBytesFetched` 696,569 / 696,569；`decodedPages` 104 / 104；`workerDecodeMs` 238.7 / 315。该采样发生在 `5a3507077` 合并 origin/master `e3a642bc1`（#1091 运行时/流式 34 文件）**之前**，未覆盖最终代码线，**仅作历史记录**；完整旧读数见 git 历史（commit `d8f753eef`）与 pr-screenshots `1063b/bench.json`/`bench2.json`。
+- **Phase A 参考基线**：在 `30b1aeb3d` 上运行、工作树含未提交改动（`gitHeadAtRun=30b1aeb3d`、`workingTreeDirtyAtRun=true`），且 `vm-asset-pipeline` report 的 `meta.gitHead=null`（WSL 内未取到 git 头）；pr-screenshots `1063/` 的 `1063-bench*.json` 与 `1063-asset-pipeline-report.json` 同为该参考运行。其样本为 `citadel_128.vgc` v1.0（707,129 B Range）、预热 dev server，与当前权威基线口径不同，仅作历史对照。
+- 旧读数不再被 `validateBaseline` 接受（`baselineKind`/`workingTreeDirtyAtRun`/40 位 head 校验会拒绝）；**当前 `docs/benchmarks/1063-virtual-mesh-bench-baseline.json` 的 `referenceRun` 只指向最终权威采样 `adda5c001`**，历史采样仅以摘要记于 `referenceRun.history` 与本节。
 
 ## 4. 阈值口径
 
@@ -88,34 +88,34 @@
   1. 硬门禁始终执行（软件渲染/跨环境/真实 GPU 都一样）；
   2. 性能阈值仅在 `measured.environment.software === false` 且环境指纹（`platform` + `browser.name` + `browser.version` + `adapterInfo`）与参考环境一致时判定；
   3. 软件渲染 → 全部 `SKIP(software-renderer)`；跨机/跨浏览器/跨 GPU → 全部 `SKIP(cross-env(...))`；`--enforce-perf` 可强制按参考阈值比较（仅调试用，不作为跨机验收）。
-- **为什么阈值不收紧到窄容差**：加载/帧时/GPU timestamp 受 CPU 调度、驱动缓存、GPU 频率与功耗影响（#1056 记录 GPU timestamp p50 0.217–2.140 ms；本批 `gpuP50` 0.036 ms）；阈值用于拦截**数量级/结构性回归**（流式整包回退、GPU 路径退化、重复解码），而非宣称跨机性能达标。Phase B 把基线读数与阈值 baseline 同步到权威运行值（如 `rangeBytesFetched` 696,569、`bootstrapMs` 193.2），未放宽 `maxRatio`/`allowance` 策略。
+- **为什么阈值不收紧到窄容差**：加载/帧时/GPU timestamp 受 CPU 调度、驱动缓存、GPU 频率与功耗影响（#1056 记录 GPU timestamp p50 0.217–2.140 ms；本批最终采样 `gpuP50` 0.126 ms）；阈值用于拦截**数量级/结构性回归**（流式整包回退、GPU 路径退化、重复解码），而非宣称跨机性能达标。Phase B 把基线读数与阈值 baseline 同步到最终权威运行值（如 `rangeBytesFetched` 696,569、`bootstrapMs` 221.5），未放宽 `maxRatio`/`allowance` 策略。
 - **与 VM 数字的关系**：不采用 webgpu-virtual-mesh（VM）公开数字（5 world SSIM 0.9921 / PSNR 39.80 dB / 787 FPS）作为目标或阈值——场景、资产、管线与口径均不可比，仅作口径参考；同资产同相机 1:1 结果见 [virtual-mesh-same-asset.md](./virtual-mesh-same-asset.md)。
 
 ### 4.1 22 项性能阈值明细（权威基线）
 
 | 指标 | baseline | maxRatio | allowance | limit | 口径/理由 |
 |---|---:|---:|---:|---:|---|
-| `VirtualMeshDemo.loadMs` | 2300 | 2.5 | 1500 | 5750 | 演示页冷加载墙钟（含全新 dev server 首次模块编译；Phase A 复用已预热 server 时约 1.3 s）；环境相关，允许 2.5 倍或 +1500 ms |
-| `VirtualMeshMetricsDemo.loadMs` | 1064 | 2.5 | 1500 | 2660 | 指标页冷加载墙钟；同机同浏览器口径，跨机跳过阈值 |
-| `VirtualMeshMetricsDemo.pipelineTotalMs` | 205.6 | 3 | 600 | 805.6 | 页面内部 fetch+parse+decode+unpack+baseline+hash+upload 合计；抖动来自 CPU 调度 |
-| `VirtualMeshMetricsDemo.coldFetchMs` | 12.4 | 4 | 300 | 312.4 | 冷缓存 fetch 耗时（2.36 MiB 本地 dev server）；含磁盘/缓存抖动，允许 +300 ms |
-| `VirtualMeshMetricsDemo.initToFirstFrameMs` | 365.4 | 3 | 1000 | 1365.4 | 初始化到首帧墙钟；首帧着色器/管线编译受驱动缓存影响，允许 3 倍或 +1000 ms |
-| `VirtualMeshMetricsDemo.rafP50Ms` | 17.9 | 2 | 8 | 35.8 | 视角 A 虚拟几何连续渲染 120 帧 rAF 帧时 p50；60 Hz vsync 上限 16.7 ms，允许 2 倍或 +8 ms |
+| `VirtualMeshDemo.loadMs` | 2281 | 2.5 | 1500 | 5702.5 | 演示页冷加载墙钟（含全新 dev server 首次模块编译；Phase A 复用已预热 server 时约 1.3 s）；环境相关，允许 2.5 倍或 +1500 ms |
+| `VirtualMeshMetricsDemo.loadMs` | 1024 | 2.5 | 1500 | 2560 | 指标页冷加载墙钟；同机同浏览器口径，跨机跳过阈值 |
+| `VirtualMeshMetricsDemo.pipelineTotalMs` | 201.2 | 3 | 600 | 801.2 | 页面内部 fetch+parse+decode+unpack+baseline+hash+upload 合计；抖动来自 CPU 调度 |
+| `VirtualMeshMetricsDemo.coldFetchMs` | 9.7 | 4 | 300 | 309.7 | 冷缓存 fetch 耗时（2.36 MiB 本地 dev server）；含磁盘/缓存抖动，允许 +300 ms |
+| `VirtualMeshMetricsDemo.initToFirstFrameMs` | 354.9 | 3 | 1000 | 1354.9 | 初始化到首帧墙钟；首帧着色器/管线编译受驱动缓存影响，允许 3 倍或 +1000 ms |
+| `VirtualMeshMetricsDemo.rafP50Ms` | 17.8 | 2 | 8 | 35.6 | 视角 A 虚拟几何连续渲染 120 帧 rAF 帧时 p50；60 Hz vsync 上限 16.7 ms，允许 2 倍或 +8 ms |
 | `VirtualMeshMetricsDemo.rafP95Ms` | 18.4 | 2 | 10 | 36.8 | rAF 帧时 p95；允许尾帧抖动 2 倍或 +10 ms |
-| `VirtualMeshMetricsDemo.cpuFrameP50Ms` | 1.1 | 3 | 3 | 4.1 | 主线程 CPU 帧时 p50（ticker 回调）；亚毫秒级指标，允许 +3 ms 吸收调度噪声 |
-| `VirtualMeshMetricsDemo.submitP50Ms` | 0.8 | 4 | 2 | 3.2 | webgpu.submit 调用耗时 p50；亚毫秒级指标，允许 +2 ms |
-| `VirtualMeshMetricsDemo.gpuP50Ms` | 0.036 | 5 | 3 | 3.036 | GPU timestamp 仅 VirtualMeshShade RenderPass；#1056 实测 p50 0.217–2.140 ms 波动大，允许 +3 ms 且只做同机趋势 |
-| `VirtualMeshMetricsDemo.gpuP95Ms` | 0.037 | 5 | 3 | 3.037 | GPU timestamp p95；同上，波动大，跨机不判定 |
-| `VirtualMeshMetricsDemo.warmFetchMs` | 2.8 | 5 | 200 | 202.8 | Cache Storage 热缓存读取 fetch；基准 2.8 ms，允许 5 倍或 +200 ms |
-| `VirtualMeshMetricsDemo.warmLoadMs` | 1036 | 2.5 | 1500 | 2590 | 热缓存场景冷墙钟（?assetCache=1 命中后重新加载）；允许 2.5 倍或 +1500 ms |
-| `VirtualMeshStreamingDemo.loadMs` | 1331 | 2.5 | 1500 | 3327.5 | 流式页冷加载墙钟（含引导/Worker/首帧/收敛）；允许 2.5 倍或 +1500 ms |
-| `VirtualMeshStreamingDemo.loadElapsedMs` | 259.7 | 4 | 500 | 1038.8 | 页面内部加载初始化耗时；允许 4 倍或 +500 ms |
-| `VirtualMeshStreamingDemo.firstConvergedMs` | 836.1 | 3 | 1500 | 2508.3 | 流式首次收敛墙钟（含 GPU feedback 回读与 26 slice 解码安装）；允许 3 倍或 +1500 ms |
-| `VirtualMeshStreamingDemo.bootstrapMs` | 193.2 | 5 | 300 | 966 | VGC1 引导前缀（Range 206）耗时；全新 dev server 首次按需编码 VGC1 时约 193 ms（Phase A 预热后约 10 ms）；允许 5 倍或 +300 ms |
+| `VirtualMeshMetricsDemo.cpuFrameP50Ms` | 0.9 | 3 | 3 | 3.9 | 主线程 CPU 帧时 p50（ticker 回调）；亚毫秒级指标，允许 +3 ms 吸收调度噪声 |
+| `VirtualMeshMetricsDemo.submitP50Ms` | 0.7 | 4 | 2 | 2.8 | webgpu.submit 调用耗时 p50；亚毫秒级指标，允许 +2 ms |
+| `VirtualMeshMetricsDemo.gpuP50Ms` | 0.126 | 5 | 3 | 3.126 | GPU timestamp 仅 VirtualMeshShade RenderPass；#1056 实测 p50 0.217–2.140 ms 波动大，允许 +3 ms 且只做同机趋势 |
+| `VirtualMeshMetricsDemo.gpuP95Ms` | 0.149 | 5 | 3 | 3.149 | GPU timestamp p95；同上，波动大，跨机不判定 |
+| `VirtualMeshMetricsDemo.warmFetchMs` | 2.9 | 5 | 200 | 202.9 | Cache Storage 热缓存读取 fetch；基准 2.9 ms，允许 5 倍或 +200 ms |
+| `VirtualMeshMetricsDemo.warmLoadMs` | 968 | 2.5 | 1500 | 2468 | 热缓存场景冷墙钟（?assetCache=1 命中后重新加载）；允许 2.5 倍或 +1500 ms |
+| `VirtualMeshStreamingDemo.loadMs` | 1385 | 2.5 | 1500 | 3462.5 | 流式页冷加载墙钟（含引导/Worker/首帧/收敛）；允许 2.5 倍或 +1500 ms |
+| `VirtualMeshStreamingDemo.loadElapsedMs` | 300 | 4 | 500 | 1200 | 页面内部加载初始化耗时；允许 4 倍或 +500 ms |
+| `VirtualMeshStreamingDemo.firstConvergedMs` | 751.2 | 3 | 1500 | 2253.6 | 流式首次收敛墙钟（含 GPU feedback 回读与 26 slice 解码安装）；允许 3 倍或 +1500 ms |
+| `VirtualMeshStreamingDemo.bootstrapMs` | 221.5 | 5 | 300 | 1107.5 | VGC1 引导前缀（Range 206）耗时；全新 dev server 首次按需编码 VGC1 时约 222 ms（Phase A 预热后约 10 ms）；允许 5 倍或 +300 ms |
 | `VirtualMeshStreamingDemo.rangeRequestsTotal` | 28 | 1.5 | 8 | 42 | 首次收敛 Range 请求数（基准 28）；需求应稳定，超过 1.5 倍或 +8 视为选择/缓存回归 |
 | `VirtualMeshStreamingDemo.rangeBytesFetched` | 696569 | 1.5 | 150000 | 1044853.5 | 首次收敛 Range 传输字节（基准 696,569 B；VGC1 v1.1/VMR3 整包 1,254,817 B）；阈值上限约 1.04 MB 可捕获整包回退 |
-| `VirtualMeshStreamingDemo.workerDecodeMs` | 315 | 3 | 300 | 945 | Worker 解码耗时（4 workers 并发，基准约 315 ms）；CPU 相关，允许 3 倍或 +300 ms |
-| `VirtualMeshStreamingDemo.sliceDecodeMs` | 315 | 3 | 300 | 945 | slice 解码/往返总耗时；与 workerDecodeMs 同源，允许 3 倍或 +300 ms |
+| `VirtualMeshStreamingDemo.workerDecodeMs` | 220.1 | 3 | 300 | 660.3 | Worker 解码耗时（4 workers 并发，基准约 220 ms）；CPU 相关，允许 3 倍或 +300 ms |
+| `VirtualMeshStreamingDemo.sliceDecodeMs` | 220.1 | 3 | 300 | 660.3 | slice 解码/往返总耗时；与 workerDecodeMs 同源，允许 3 倍或 +300 ms |
 | `VirtualMeshStreamingDemo.workerJobs` | 27 | 2 | 10 | 54 | Worker 解码任务数（基准 27）；允许 2 倍或 +10 捕获重复解码/缓存失效回归 |
 
 ### 4.2 硬门禁常量（`hardExpectations`，防基线被悄悄放宽）

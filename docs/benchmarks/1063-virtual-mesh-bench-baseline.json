@@ -1,13 +1,13 @@
 {
   "format": "feng3d-vm-bench-baseline/1",
   "issue": "#1063",
-  "description": "虚拟几何 M2 轻量基准权威基线（citadel_128.vgm × 三个示例页）：干净 head 重跑（Phase B），硬门禁 + 环境相关性能阈值。由 scripts/bench-virtual-mesh-m2.mjs 采集、scripts/check-virtual-mesh-bench.mjs 比较；Phase A 参考基线（30b1aeb3d 脏工作树）历史见 docs/virtual-mesh-benchmark-thresholds.md。",
+  "description": "虚拟几何 M2 轻量基准权威基线（citadel_128.vgm × 三个示例页）：干净 head 重跑（Phase B；采样 commit adda5c001，已包含合并 master e3a642bc1/#1091 的运行时与流式代码线）。由 scripts/bench-virtual-mesh-m2.mjs 采集、scripts/check-virtual-mesh-bench.mjs 比较；历史采样（合并 #1091 前 17f26db7b、Phase A 参考 30b1aeb3d）见 referenceRun.history 与 docs/virtual-mesh-benchmark-thresholds.md。",
   "updatedAt": "2026-12-17",
   "referenceRun": {
-    "measuredAt": "2026-12-17T06:10:03.568Z",
+    "measuredAt": "2026-12-17T07:04:14.669Z",
     "script": "scripts/bench-virtual-mesh-m2.mjs",
     "command": "node scripts/bench-virtual-mesh-m2.mjs --url-base http://127.0.0.1:<本地端口> --out tmp/vm-bench/bench.json --screenshots tmp/vm-1063b-evidence/bench",
-    "gitHeadAtRun": "17f26db7bd5279a2b918578d42fab9b60658c304",
+    "gitHeadAtRun": "adda5c00182ed1c289f9bc8fcbc10bf2d9860c92",
     "workingTreeDirtyAtRun": false,
     "environment": {
       "node": "v22.24.0",
@@ -39,104 +39,118 @@
       ]
     },
     "metrics": {
-      "VirtualMeshDemo.loadMs": 2300,
+      "VirtualMeshDemo.loadMs": 2281,
       "VirtualMeshDemo.submitCount": 1,
-      "VirtualMeshMetricsDemo.loadMs": 1064,
-      "VirtualMeshMetricsDemo.pipelineTotalMs": 205.6,
-      "VirtualMeshMetricsDemo.coldFetchMs": 12.4,
-      "VirtualMeshMetricsDemo.initToFirstFrameMs": 365.4,
-      "VirtualMeshMetricsDemo.rafP50Ms": 17.9,
+      "VirtualMeshMetricsDemo.loadMs": 1024,
+      "VirtualMeshMetricsDemo.pipelineTotalMs": 201.2,
+      "VirtualMeshMetricsDemo.coldFetchMs": 9.7,
+      "VirtualMeshMetricsDemo.initToFirstFrameMs": 354.9,
+      "VirtualMeshMetricsDemo.rafP50Ms": 17.8,
       "VirtualMeshMetricsDemo.rafP95Ms": 18.4,
-      "VirtualMeshMetricsDemo.fpsP50": 55.9,
-      "VirtualMeshMetricsDemo.cpuFrameP50Ms": 1.1,
-      "VirtualMeshMetricsDemo.submitP50Ms": 0.8,
-      "VirtualMeshMetricsDemo.gpuP50Ms": 0.036,
-      "VirtualMeshMetricsDemo.gpuP95Ms": 0.037,
-      "VirtualMeshStreamingDemo.loadMs": 1331,
-      "VirtualMeshStreamingDemo.loadElapsedMs": 259.7,
-      "VirtualMeshStreamingDemo.firstConvergedMs": 836.1,
-      "VirtualMeshStreamingDemo.bootstrapMs": 193.2,
+      "VirtualMeshMetricsDemo.fpsP50": 56.2,
+      "VirtualMeshMetricsDemo.cpuFrameP50Ms": 0.9,
+      "VirtualMeshMetricsDemo.submitP50Ms": 0.7,
+      "VirtualMeshMetricsDemo.gpuP50Ms": 0.126,
+      "VirtualMeshMetricsDemo.gpuP95Ms": 0.149,
+      "VirtualMeshStreamingDemo.loadMs": 1385,
+      "VirtualMeshStreamingDemo.loadElapsedMs": 300,
+      "VirtualMeshStreamingDemo.firstConvergedMs": 751.2,
+      "VirtualMeshStreamingDemo.bootstrapMs": 221.5,
       "VirtualMeshStreamingDemo.rangeRequestsTotal": 28,
       "VirtualMeshStreamingDemo.rangeBytesFetched": 696569,
-      "VirtualMeshStreamingDemo.workerDecodeMs": 315,
-      "VirtualMeshStreamingDemo.sliceDecodeMs": 315,
+      "VirtualMeshStreamingDemo.workerDecodeMs": 220.1,
+      "VirtualMeshStreamingDemo.sliceDecodeMs": 220.1,
       "VirtualMeshStreamingDemo.decodedPages": 104,
       "VirtualMeshStreamingDemo.workerJobs": 27,
-      "VirtualMeshMetricsDemo.cacheFillFetchMs": 9.8,
-      "VirtualMeshMetricsDemo.warmFetchMs": 2.8,
-      "VirtualMeshMetricsDemo.warmLoadMs": 1036
+      "VirtualMeshMetricsDemo.cacheFillFetchMs": 10.5,
+      "VirtualMeshMetricsDemo.warmFetchMs": 2.9,
+      "VirtualMeshMetricsDemo.warmLoadMs": 968
     },
     "validationRuns": [
       {
         "run": 1,
-        "measuredAt": "2026-12-17T06:07:27.904Z",
+        "measuredAt": "2026-12-17T07:01:50.539Z",
         "result": "PASS",
         "checks": "29/29",
         "metrics": {
-          "VirtualMeshDemo.loadMs": 2411,
+          "VirtualMeshDemo.loadMs": 2314,
           "VirtualMeshDemo.submitCount": 1,
-          "VirtualMeshMetricsDemo.loadMs": 1038,
-          "VirtualMeshMetricsDemo.pipelineTotalMs": 198.5,
-          "VirtualMeshMetricsDemo.coldFetchMs": 13.1,
-          "VirtualMeshMetricsDemo.initToFirstFrameMs": 372.4,
-          "VirtualMeshMetricsDemo.rafP50Ms": 17.6,
-          "VirtualMeshMetricsDemo.rafP95Ms": 18.2,
-          "VirtualMeshMetricsDemo.fpsP50": 56.8,
-          "VirtualMeshMetricsDemo.cpuFrameP50Ms": 0.9,
+          "VirtualMeshMetricsDemo.loadMs": 1096,
+          "VirtualMeshMetricsDemo.pipelineTotalMs": 199.6,
+          "VirtualMeshMetricsDemo.coldFetchMs": 9.9,
+          "VirtualMeshMetricsDemo.initToFirstFrameMs": 363,
+          "VirtualMeshMetricsDemo.rafP50Ms": 17.7,
+          "VirtualMeshMetricsDemo.rafP95Ms": 18.3,
+          "VirtualMeshMetricsDemo.fpsP50": 56.5,
+          "VirtualMeshMetricsDemo.cpuFrameP50Ms": 1,
           "VirtualMeshMetricsDemo.submitP50Ms": 0.7,
-          "VirtualMeshMetricsDemo.gpuP50Ms": 0.036,
-          "VirtualMeshMetricsDemo.gpuP95Ms": 0.142,
-          "VirtualMeshStreamingDemo.loadMs": 1245,
-          "VirtualMeshStreamingDemo.loadElapsedMs": 263.4,
-          "VirtualMeshStreamingDemo.firstConvergedMs": 737.4,
-          "VirtualMeshStreamingDemo.bootstrapMs": 196.3,
+          "VirtualMeshMetricsDemo.gpuP50Ms": 0.126,
+          "VirtualMeshMetricsDemo.gpuP95Ms": 0.268,
+          "VirtualMeshStreamingDemo.loadMs": 1307,
+          "VirtualMeshStreamingDemo.loadElapsedMs": 268.2,
+          "VirtualMeshStreamingDemo.firstConvergedMs": 737.7,
+          "VirtualMeshStreamingDemo.bootstrapMs": 197.3,
           "VirtualMeshStreamingDemo.rangeRequestsTotal": 28,
           "VirtualMeshStreamingDemo.rangeBytesFetched": 696569,
-          "VirtualMeshStreamingDemo.workerDecodeMs": 238.7,
-          "VirtualMeshStreamingDemo.sliceDecodeMs": 238.7,
+          "VirtualMeshStreamingDemo.workerDecodeMs": 246.3,
+          "VirtualMeshStreamingDemo.sliceDecodeMs": 246.3,
           "VirtualMeshStreamingDemo.decodedPages": 104,
           "VirtualMeshStreamingDemo.workerJobs": 27,
-          "VirtualMeshMetricsDemo.cacheFillFetchMs": 10,
-          "VirtualMeshMetricsDemo.warmFetchMs": 3.2,
-          "VirtualMeshMetricsDemo.warmLoadMs": 1012
+          "VirtualMeshMetricsDemo.cacheFillFetchMs": 10.2,
+          "VirtualMeshMetricsDemo.warmFetchMs": 2.7,
+          "VirtualMeshMetricsDemo.warmLoadMs": 987
         }
       },
       {
         "run": 2,
-        "measuredAt": "2026-12-17T06:10:03.568Z",
+        "measuredAt": "2026-12-17T07:04:14.669Z",
         "result": "PASS",
         "checks": "29/29",
         "metrics": {
-          "VirtualMeshDemo.loadMs": 2300,
+          "VirtualMeshDemo.loadMs": 2281,
           "VirtualMeshDemo.submitCount": 1,
-          "VirtualMeshMetricsDemo.loadMs": 1064,
-          "VirtualMeshMetricsDemo.pipelineTotalMs": 205.6,
-          "VirtualMeshMetricsDemo.coldFetchMs": 12.4,
-          "VirtualMeshMetricsDemo.initToFirstFrameMs": 365.4,
-          "VirtualMeshMetricsDemo.rafP50Ms": 17.9,
+          "VirtualMeshMetricsDemo.loadMs": 1024,
+          "VirtualMeshMetricsDemo.pipelineTotalMs": 201.2,
+          "VirtualMeshMetricsDemo.coldFetchMs": 9.7,
+          "VirtualMeshMetricsDemo.initToFirstFrameMs": 354.9,
+          "VirtualMeshMetricsDemo.rafP50Ms": 17.8,
           "VirtualMeshMetricsDemo.rafP95Ms": 18.4,
-          "VirtualMeshMetricsDemo.fpsP50": 55.9,
-          "VirtualMeshMetricsDemo.cpuFrameP50Ms": 1.1,
-          "VirtualMeshMetricsDemo.submitP50Ms": 0.8,
-          "VirtualMeshMetricsDemo.gpuP50Ms": 0.036,
-          "VirtualMeshMetricsDemo.gpuP95Ms": 0.037,
-          "VirtualMeshStreamingDemo.loadMs": 1331,
-          "VirtualMeshStreamingDemo.loadElapsedMs": 259.7,
-          "VirtualMeshStreamingDemo.firstConvergedMs": 836.1,
-          "VirtualMeshStreamingDemo.bootstrapMs": 193.2,
+          "VirtualMeshMetricsDemo.fpsP50": 56.2,
+          "VirtualMeshMetricsDemo.cpuFrameP50Ms": 0.9,
+          "VirtualMeshMetricsDemo.submitP50Ms": 0.7,
+          "VirtualMeshMetricsDemo.gpuP50Ms": 0.126,
+          "VirtualMeshMetricsDemo.gpuP95Ms": 0.149,
+          "VirtualMeshStreamingDemo.loadMs": 1385,
+          "VirtualMeshStreamingDemo.loadElapsedMs": 300,
+          "VirtualMeshStreamingDemo.firstConvergedMs": 751.2,
+          "VirtualMeshStreamingDemo.bootstrapMs": 221.5,
           "VirtualMeshStreamingDemo.rangeRequestsTotal": 28,
           "VirtualMeshStreamingDemo.rangeBytesFetched": 696569,
-          "VirtualMeshStreamingDemo.workerDecodeMs": 315,
-          "VirtualMeshStreamingDemo.sliceDecodeMs": 315,
+          "VirtualMeshStreamingDemo.workerDecodeMs": 220.1,
+          "VirtualMeshStreamingDemo.sliceDecodeMs": 220.1,
           "VirtualMeshStreamingDemo.decodedPages": 104,
           "VirtualMeshStreamingDemo.workerJobs": 27,
-          "VirtualMeshMetricsDemo.cacheFillFetchMs": 9.8,
-          "VirtualMeshMetricsDemo.warmFetchMs": 2.8,
-          "VirtualMeshMetricsDemo.warmLoadMs": 1036
+          "VirtualMeshMetricsDemo.cacheFillFetchMs": 10.5,
+          "VirtualMeshMetricsDemo.warmFetchMs": 2.9,
+          "VirtualMeshMetricsDemo.warmLoadMs": 968
         }
       }
     ],
-    "note": "干净 head 17f26db7bd5279a2b918578d42fab9b60658c304 上连续两次独立运行（各自启动全新 dev server + headless Chrome 159 + RTX 3070）：均 29/29 PASS、workingTreeDirtyAtRun=false；基线读数取 run2，run1 留档用于稳定性对照（差异见 docs/virtual-mesh-benchmark-thresholds.md §3）。"
+    "history": [
+      {
+        "gitHeadAtRun": "17f26db7bd5279a2b918578d42fab9b60658c304",
+        "measuredAt": "2026-12-17T06:10:03.568Z",
+        "workingTreeDirtyAtRun": false,
+        "note": "历史采样（合并 #1091 前，commit 17f26db7bd5279a2b918578d42fab9b60658c304）：仅作历史记录，不再作为当前阈值来源；完整旧读数见 git 历史与 pr-screenshots 1063b/bench.json/bench2.json"
+      },
+      {
+        "gitHeadAtRun": "30b1aeb3d5cfa9e2cbc5cd2be38644644a96159c",
+        "measuredAt": "2026-12-17T00:38:45.669Z",
+        "workingTreeDirtyAtRun": true,
+        "note": "Phase A 参考运行（脏工作树）：仅历史记录，不作为权威基线"
+      }
+    ],
+    "note": "最终验收权威基线：在干净 head adda5c00182ed1c289f9bc8fcbc10bf2d9860c92（已合并 master e3a642bc1/#1091，git status --porcelain 为空）上连续两次独立运行（各自启动全新 dev server + headless Chrome 159 + RTX 3070），均 29/29 PASS、比较器硬门禁 15/15 + 性能阈值 22/22 PASS；基线读数取 run2，run1 留档用于稳定性对照。后续仅提交基线/CSV/文档/证据，不改 packages/virtual-mesh/src（运行时零差异）。"
   },
   "hardExpectations": {
     "assetFile": "packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm",
@@ -157,41 +171,41 @@
       "perfGate": "性能阈值仅在 measured.environment.software=false 且环境指纹（platform + browser.name + browser.version + adapterInfo）与权威基线参考环境一致时按 max(baseline×maxRatio, baseline+allowance) 判定；软件渲染（SwiftShader/llvmpipe）或跨机/跨浏览器/跨 GPU 默认跳过并如实打印 SKIP 原因，不把不可比数字当阈值（跨环境分基线/自托管 GPU runner 留 Phase C）。",
       "formula": "limit = max(baseline * maxRatio, baseline + allowance)",
       "notUseVmNumbers": "不采用 webgpu-virtual-mesh 公开数字（5 world 0.9921 / 39.80 dB / 787 FPS）作为阈值：场景/资产/口径不可比，仅作口径参考。",
-      "authoritative": "本基线为 Phase B 干净 head 权威基线：validateBaseline 强制 baselineKind=authoritative、referenceRun.gitHeadAtRun 为 40 位 commit sha、workingTreeDirtyAtRun=false；Phase A 参考运行（30b1aeb3d / dirty=true）历史保留在 docs/virtual-mesh-benchmark-thresholds.md。"
+      "authoritative": "本基线为 Phase B 最终权威基线：validateBaseline 强制 baselineKind=authoritative、referenceRun.gitHeadAtRun 为 40 位 commit sha、workingTreeDirtyAtRun=false；采样 commit adda5c001 已包含合并 #1091 后的运行时/流式代码线，后续基线/CSV/文档/证据提交不修改 packages/virtual-mesh/src（运行时零差异）。历史采样（17f26db7b 合并 #1091 前、Phase A 30b1aeb3d 参考）保留在 referenceRun.history 与 docs/virtual-mesh-benchmark-thresholds.md。"
     },
     "perf": {
       "VirtualMeshDemo.loadMs": {
-        "baseline": 2300,
+        "baseline": 2281,
         "maxRatio": 2.5,
         "allowance": 1500,
         "note": "演示页冷加载墙钟（含全新 dev server 首次模块编译；Phase A 复用已预热 server 时约 1.3 s）；环境相关，允许 2.5 倍或 +1500 ms"
       },
       "VirtualMeshMetricsDemo.loadMs": {
-        "baseline": 1064,
+        "baseline": 1024,
         "maxRatio": 2.5,
         "allowance": 1500,
         "note": "指标页冷加载墙钟；同机同浏览器口径，跨机跳过阈值"
       },
       "VirtualMeshMetricsDemo.pipelineTotalMs": {
-        "baseline": 205.6,
+        "baseline": 201.2,
         "maxRatio": 3,
         "allowance": 600,
         "note": "页面内部 fetch+parse+decode+unpack+baseline+hash+upload 合计；抖动来自 CPU 调度"
       },
       "VirtualMeshMetricsDemo.coldFetchMs": {
-        "baseline": 12.4,
+        "baseline": 9.7,
         "maxRatio": 4,
         "allowance": 300,
         "note": "冷缓存 fetch 耗时（2.36 MiB 本地 dev server）；含磁盘/缓存抖动，允许 +300 ms"
       },
       "VirtualMeshMetricsDemo.initToFirstFrameMs": {
-        "baseline": 365.4,
+        "baseline": 354.9,
         "maxRatio": 3,
         "allowance": 1000,
         "note": "初始化到首帧墙钟；首帧着色器/管线编译受驱动缓存影响，允许 3 倍或 +1000 ms"
       },
       "VirtualMeshMetricsDemo.rafP50Ms": {
-        "baseline": 17.9,
+        "baseline": 17.8,
         "maxRatio": 2,
         "allowance": 8,
         "note": "视角 A 虚拟几何连续渲染 120 帧 rAF 帧时 p50；60 Hz vsync 上限 16.7 ms，允许 2 倍或 +8 ms"
@@ -203,64 +217,64 @@
         "note": "rAF 帧时 p95；允许尾帧抖动 2 倍或 +10 ms"
       },
       "VirtualMeshMetricsDemo.cpuFrameP50Ms": {
-        "baseline": 1.1,
+        "baseline": 0.9,
         "maxRatio": 3,
         "allowance": 3,
         "note": "主线程 CPU 帧时 p50（ticker 回调）；亚毫秒级指标，允许 +3 ms 吸收调度噪声"
       },
       "VirtualMeshMetricsDemo.submitP50Ms": {
-        "baseline": 0.8,
+        "baseline": 0.7,
         "maxRatio": 4,
         "allowance": 2,
         "note": "webgpu.submit 调用耗时 p50；亚毫秒级指标，允许 +2 ms"
       },
       "VirtualMeshMetricsDemo.gpuP50Ms": {
-        "baseline": 0.036,
+        "baseline": 0.126,
         "maxRatio": 5,
         "allowance": 3,
         "note": "GPU timestamp 仅 VirtualMeshShade RenderPass；#1056 实测 p50 0.217–2.140 ms 波动大，允许 +3 ms 且只做同机趋势"
       },
       "VirtualMeshMetricsDemo.gpuP95Ms": {
-        "baseline": 0.037,
+        "baseline": 0.149,
         "maxRatio": 5,
         "allowance": 3,
         "note": "GPU timestamp p95；同上，波动大，跨机不判定"
       },
       "VirtualMeshMetricsDemo.warmFetchMs": {
-        "baseline": 2.8,
+        "baseline": 2.9,
         "maxRatio": 5,
         "allowance": 200,
-        "note": "Cache Storage 热缓存读取 fetch；基准 2.8 ms，允许 5 倍或 +200 ms"
+        "note": "Cache Storage 热缓存读取 fetch；基准 2.9 ms，允许 5 倍或 +200 ms"
       },
       "VirtualMeshMetricsDemo.warmLoadMs": {
-        "baseline": 1036,
+        "baseline": 968,
         "maxRatio": 2.5,
         "allowance": 1500,
         "note": "热缓存场景冷墙钟（?assetCache=1 命中后重新加载）；允许 2.5 倍或 +1500 ms"
       },
       "VirtualMeshStreamingDemo.loadMs": {
-        "baseline": 1331,
+        "baseline": 1385,
         "maxRatio": 2.5,
         "allowance": 1500,
         "note": "流式页冷加载墙钟（含引导/Worker/首帧/收敛）；允许 2.5 倍或 +1500 ms"
       },
       "VirtualMeshStreamingDemo.loadElapsedMs": {
-        "baseline": 259.7,
+        "baseline": 300,
         "maxRatio": 4,
         "allowance": 500,
         "note": "页面内部加载初始化耗时；允许 4 倍或 +500 ms"
       },
       "VirtualMeshStreamingDemo.firstConvergedMs": {
-        "baseline": 836.1,
+        "baseline": 751.2,
         "maxRatio": 3,
         "allowance": 1500,
         "note": "流式首次收敛墙钟（含 GPU feedback 回读与 26 slice 解码安装）；允许 3 倍或 +1500 ms"
       },
       "VirtualMeshStreamingDemo.bootstrapMs": {
-        "baseline": 193.2,
+        "baseline": 221.5,
         "maxRatio": 5,
         "allowance": 300,
-        "note": "VGC1 引导前缀（Range 206）耗时；全新 dev server 首次按需编码 VGC1 时约 193 ms（Phase A 预热后约 10 ms）；允许 5 倍或 +300 ms"
+        "note": "VGC1 引导前缀（Range 206）耗时；全新 dev server 首次按需编码 VGC1 时约 222 ms（Phase A 预热后约 10 ms）；允许 5 倍或 +300 ms"
       },
       "VirtualMeshStreamingDemo.rangeRequestsTotal": {
         "baseline": 28,
@@ -275,13 +289,13 @@
         "note": "首次收敛 Range 传输字节（基准 696,569 B；VGC1 v1.1/VMR3 整包 1,254,817 B）；阈值上限约 1.04 MB 可捕获整包回退"
       },
       "VirtualMeshStreamingDemo.workerDecodeMs": {
-        "baseline": 315,
+        "baseline": 220.1,
         "maxRatio": 3,
         "allowance": 300,
-        "note": "Worker 解码耗时（4 workers 并发，基准约 315 ms）；CPU 相关，允许 3 倍或 +300 ms"
+        "note": "Worker 解码耗时（4 workers 并发，基准约 220 ms）；CPU 相关，允许 3 倍或 +300 ms"
       },
       "VirtualMeshStreamingDemo.sliceDecodeMs": {
-        "baseline": 315,
+        "baseline": 220.1,
         "maxRatio": 3,
         "allowance": 300,
         "note": "slice 解码/往返总耗时；与 workerDecodeMs 同源，允许 3 倍或 +300 ms"
