@@ -445,3 +445,115 @@ jobs:
             .verify/editor-output/
             /tmp/editor-dev.log
           retention-days: 7
+
+  virtual-mesh-assets:
+    name: 虚拟几何离线资产链路
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: 缓存 vgm-builder（按 tools/vgm-builder 源码哈希）
+        # 构建器编译约 10 s（ubuntu-latest g++ 13.3 / C++20 + OpenMP）；key 绑定源码哈希，
+        # 源码不变时命中缓存直接复用，脚本内 `--builder .ci-cache/vgm-builder` 路径已存在则跳过编译。
+        uses: actions/cache@v4
+        with:
+          path: .ci-cache/vgm-builder
+          key: vgm-builder-${{ runner.os }}-${{ hashFiles('tools/vgm-builder/**') }}
+          restore-keys: |
+            vgm-builder-${{ runner.os }}-
+
+      - name: 离线构建/打包/验证链路（#1063）
+        # 编译/复用 vgm-builder → 小型确定性资产（small --res 32 双次构建逐字节一致）→
+        # verify-vgm / verify-vgm-invariants → pack-vgc1 → verify-vgc --decode（逐页 bit-exact）→
+        # 仓库内 citadel_128.vgm 全量打包与解码校验（固定 VGC sha256，大资产不入库）。
+        run: node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --builder .ci-cache/vgm-builder --res 32
+
+      - name: 虚拟几何性能基线文件校验（离线，无浏览器/GPU）
+        run: node scripts/check-virtual-mesh-bench.mjs --check-baseline
+
+      - name: 上传资产链路报告与清单
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vm-asset-pipeline-${{ github.run_id }}-attempt${{ github.run_attempt }}
+          path: |
+            tmp/vm-asset-pipeline/report.json
+            tmp/vm-asset-pipeline/run.log
+            tmp/vm-asset-pipeline/assets/*.manifest.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  virtual-mesh-e2e:
+    name: 虚拟几何示例 e2e 与基准冒烟
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # 根 playwright.config.ts 默认有头（headless: !!env）；CI 无 X server 必须置 1。
+      PLAYWRIGHT_HEADLESS: '1'
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 安装 Playwright chromium 及系统依赖
+        run: npx playwright install --with-deps chromium
+
+      - name: 启动 feng3d examples dev server（后台）
+        # 与根 playwright.config.ts 的 webServer 同址（127.0.0.1:3000）；Playwright reuseExistingServer=true
+        # 会复用该服务，基准脚本也直接打这个地址。轮询 /index.html 确认就绪，不用固定 sleep。
+        run: |
+          npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000 --strictPort > /tmp/vm-dev-server.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -sf http://127.0.0.1:3000/index.html > /dev/null; then
+              echo "dev server 已就绪（等待 ${i} 轮）"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::feng3d examples dev server 未在 180s 内就绪"
+          tail -n 80 /tmp/vm-dev-server.log
+          exit 1
+
+      - name: 虚拟几何示例 e2e（行为层 + 画布内容；无 GPU 跳过像素基线）
+        # runner 无 GPU：页面由 Chrome 的软件 WebGPU（SwiftShader）渲染，e2e 用例检测到软件适配器后
+        # 跳过与真实 GPU 基线的像素比对，但仍校验 0 error / 非回退 / 资产 citadel_128 / 流式收敛 /
+        # 画布亮像素（防黑屏）。像素基线在真实 GPU 上运行，见 docs/virtual-mesh-ci-matrix.md。
+        run: npm run test:e2e:virtual-mesh
+
+      - name: 虚拟几何 M2 轻量基准（软件渲染：硬门禁 + 记录指标）
+        # 软件适配器下 --allow-software 允许产出指标记录，环境标记 software=true；
+        # 下一步比较脚本只判硬门禁、跳过性能阈值，不把 SwiftShader 耗时当性能证据。
+        run: node scripts/bench-virtual-mesh-m2.mjs --out tmp/vm-bench/bench.json --screenshots tmp/vm-1063-evidence/bench --allow-software
+
+      - name: 基准比较（软件渲染跳过性能阈值，硬门禁必须通过）
+        run: node scripts/check-virtual-mesh-bench.mjs --measured tmp/vm-bench/bench.json --json tmp/vm-bench/compare.json
+
+      - name: 上传 e2e/基准证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vm-e2e-bench-${{ github.run_id }}-attempt${{ github.run_attempt }}
+          path: |
+            tmp/vm-bench/
+            tmp/vm-1063-evidence/
+            /tmp/vm-dev-server.log
+          if-no-files-found: warn
+          retention-days: 14
