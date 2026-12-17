@@ -37,3 +37,10 @@
 - 资源浏览器：网格/列表切换；右键菜单三项；导入 `cube-import.vgm` 写原始资产/描述/缩略图/`.meta`（guid 持久化 assetId）；卡片显示 SVG 缩略图与 `VGM · 12 tri · 1 簇 · id …`。
 - assetId 间接引用：仅 assetId（assetUrl 为空）→ `resolvedVia='assetId'`、`resolvedAssetUrl='virtual-mesh/cube-import.vgm'`；保存/重载保持；缺失 assetId 回退 assetUrl 并 `warning`；仅缺失 id → `status='error'`、回退网格；恢复后 `lastError=null`。
 - 预览设备统一：`deviceSource='editor'`（`snapSource='editor'`，共享主视口 WebGPU 设备，不额外创建设备）。
+
+## 线上 PR 预览验收（只读静态 Pages）
+
+- 预览地址：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/`（`meta.json` sha=`a0fa7b303ea5157d92ccc7d76831c9d69b1452de`，builtAt=`2026-12-17T08:49:15Z`，部署 run `50013921359` success）
+- HTTP 实测（2026-12-17T08:58:52Z）：预览入口 `/` 200（1,945 B，378 ms）；`/meta.json` 200（499 B，294 ms）；`/editor/` 200（2,390 B，309 ms，`<title>feng3d-editor` + `meta viewport`）；`/editor/virtual-mesh/manifest.json` 200（60 B，296 ms）；`/editor/virtual-mesh/citadel_128.vgm` 200（2,470,327 B，1,473 ms）；`citadel_128.vgc` Range `bytes=0-15` → **206**（`Content-Range: bytes 0-15/1254817`、`Accept-Ranges: bytes`、`Content-Length: 16`）。
+- headless Chrome（`online-preview.json` + `screens/phasec-online-preview.png`，1600×1000，非背景像素占比 74.14%，平均亮度 52.01）：面板 `ready=true`、`mode=virtual`、`assetUrl=virtual-mesh/citadel_128.vgm`、`hostAvailable=false`（只读限制如实）；预览设备来源 `deviceSource='editor'`（复用主视口设备，`hasWebGPU=true`）；`mountToScene` 后主视口条目 active、`passCount=34`、`overlayDepthShared=true`、`shadows=true`、`renderedFrames=48`、`frameMs=17.71`、`gpuStatsReadbacks=3`、`gpuStats.shadow.enabled=true`/`mapSize=1024`、`gpuStats.material.pbr=true`/`postProcess=true`、`selectedClusters=551`/`visibleTriangles=65,408`、`sharedAsset={key:'virtual-mesh/citadel_128.vgm', reused:false, refCount:1, geometryBytes:8,144,896}`、`lastError=null`；`0 pageerror / 0 console error / 0 失败请求`。
+- 只读资源浏览器：无宿主时项目虚拟几何缩略图网格为空（`vm-browser-grid` 不可见），导入文件输入存在但无宿主写入不可用（hostAvailable=false 如实）。

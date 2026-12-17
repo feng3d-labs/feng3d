@@ -1,0 +1,187 @@
+{
+  "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/",
+  "checkedAt": "2026-12-17T08:59:23.057Z",
+  "diag": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": []
+  },
+  "ready": true,
+  "previewMode": "virtual",
+  "panelBefore": {
+    "assetUrl": "virtual-mesh/citadel_128.vgm",
+    "hostAvailable": false,
+    "resolvedReference": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/editor/virtual-mesh/citadel_128.vgm",
+    "projectAssets": 0
+  },
+  "device": {
+    "deviceSource": "editor",
+    "snapSource": "editor",
+    "mode": "virtual",
+    "hasWebGPU": true
+  },
+  "mounted": {
+    "objectName": "VirtualMesh",
+    "componentType": "VirtualMeshRenderer"
+  },
+  "viewport": {
+    "webgpuAvailable": true,
+    "active": true,
+    "passCount": 34,
+    "passTypes": [
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "RenderPass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "ComputePass",
+      "RenderPass",
+      "RenderPass",
+      "RenderPass"
+    ],
+    "sceneLighting": {
+      "hasDirectionalLight": true,
+      "lightColor": [
+        1,
+        1,
+        1
+      ],
+      "lightIntensity": 1,
+      "lightDirectionWorld": [
+        -0.49999999999999994,
+        -0.6634139481689384,
+        0.5566703992264195
+      ],
+      "ambientColor": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "shadowsEnabled": true
+    },
+    "sharedTextureCount": 4,
+    "gpuStatsReadbacks": 2,
+    "sharedAssetCache": {
+      "entries": 1,
+      "loads": 1,
+      "hits": 0,
+      "misses": 1,
+      "inFlight": 0,
+      "uniqueGeometryBytes": 8144896,
+      "allocatedGeometryBytes": 8144896,
+      "savedGeometryBytes": 0,
+      "loadMsTotal": 304.0999999977648
+    },
+    "entry": {
+      "entityName": "VirtualMesh",
+      "status": "active",
+      "assetUrl": "virtual-mesh/citadel_128.vgm",
+      "resolvedAssetUrl": "virtual-mesh/citadel_128.vgm",
+      "error": null,
+      "passCount": 34,
+      "renderedFrames": 49,
+      "frameMs": 18.45,
+      "overlayDepthShared": true,
+      "shadows": true,
+      "sharedAsset": {
+        "key": "virtual-mesh/citadel_128.vgm",
+        "reused": false,
+        "refCount": 1,
+        "geometryBytes": 8144896,
+        "loadMs": 304.0999999977648
+      },
+      "gpuStatsAt": 2905.199999999255,
+      "gpuStatsPending": false,
+      "gpuTimeMs": null,
+      "loadStats": {
+        "sourceTriangles": 196608,
+        "totalClusters": 3520,
+        "maxLodLevel": 9
+      },
+      "memoryTotal": 50743105.666666664,
+      "gpuStats": {
+        "selectedClusters": 551,
+        "visibleTriangles": 65408,
+        "cullRate": 0.8434659090909091,
+        "shadow": {
+          "enabled": true,
+          "mapSize": 1024,
+          "texelWorldSize": 0.017046717241180013,
+          "depthRange": 17.78541520865927,
+          "depthBias": 0.0014376991237922067,
+          "lightDirection": [
+            -0.49999999999999994,
+            -0.6634139481689384,
+            0.5566703992264195
+          ],
+          "strength": 1
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        },
+        "lodHistogram": [
+          430,
+          121,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "lastError": null,
+  "panelAfter": {
+    "hostAvailable": false,
+    "mounted": {
+      "objectName": "VirtualMesh",
+      "componentType": "VirtualMeshRenderer"
+    },
+    "viewportActive": true
+  },
+  "browserReadOnly": {
+    "gridVisible": false,
+    "importInputExists": true,
+    "selectedPath": ""
+  },
+  "screenshot": "screens/phasec-online-preview.png"
+}
