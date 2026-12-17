@@ -1,0 +1,287 @@
+#!/usr/bin/env node
+/**
+ * 虚拟几何离线资产构建链路（M2 #1063 Phase A）：一条命令跑通
+ *   「编译 vgm-builder（带缓存复用）→ 确定性生成小型资产 → 结构/不变量校验 →
+ *     pack-vgc1 打包 → verify-vgc 解码逐页 bit-exact 校验 → 仓库内 citadel_128 全量打包/解码校验」
+ *
+ * 设计目标：CI（ubuntu-latest，系统 g++ + Node 22，无需 npm ci/GPU）与本地 Linux/WSL2 均可重复运行；
+ * 大资产不入库，产物写入 `--out` 目录（默认 tmp/vm-asset-pipeline，被 .gitignore 忽略）；
+ * GitHub Actions 上缓存编译好的 `vgm-builder`（按 `tools/vgm-builder/**` 哈希做 key），命中则跳过编译。
+ *
+ * 用法：
+ *   node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline
+ *   node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --builder .ci-cache/vgm-builder
+ * 参数：--out <dir>  --builder <path>（不存在则编译到该路径）  --res <N>（small 预设分辨率，默认 32）
+ *       --cxx <编译器>（默认 env CXX 或 g++）  --skip-citadel（仅调试用）
+ *
+ * 许可：feng3d 原创（MIT）。使用的 builder/codec 脚本为仓库既有实现（见 THIRD_PARTY_NOTICES.md）。
+ */
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+function parseArgs(argv)
+{
+    const out = {};
+
+    for (let i = 0; i < argv.length; i++)
+    {
+        const key = argv[i];
+
+        if (!key.startsWith('--')) continue;
+        const name = key.slice(2);
+        const next = argv[i + 1];
+
+        if (next === undefined || next.startsWith('--')) out[name] = true;
+        else
+        {
+            out[name] = next;
+            i++;
+        }
+    }
+
+    return out;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const outDir = resolve(String(args.out || 'tmp/vm-asset-pipeline'));
+const res = Math.max(4, Math.floor(Number(args.res || 32)));
+const cxx = String(args.cxx || process.env.CXX || 'g++');
+const builderArg = args.builder ? resolve(String(args.builder)) : null;
+const skipCitadel = Boolean(args['skip-citadel']);
+
+mkdirSync(outDir, { recursive: true });
+const assetDir = join(outDir, 'assets');
+mkdirSync(assetDir, { recursive: true });
+
+const SMALL_NAME = `small_${res}`;
+const SMALL_VGM = join(assetDir, `${SMALL_NAME}.vgm`);
+const SMALL_VGC = join(assetDir, `${SMALL_NAME}.vgc`);
+const CITADEL_VGM = join(ROOT, 'packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm');
+const CITADEL_VGC = join(assetDir, 'citadel_128.vgc');
+const EXPECTED_CITADEL_VGM_SHA256 = '7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646';
+const EXPECTED_CITADEL_VGC_BYTES = 1265377;
+const EXPECTED_CITADEL_VGC_SHA256 = '1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b';
+
+const logLines = [];
+const commands = [];
+const timings = {};
+const checks = [];
+
+function log(...parts)
+{
+    const line = parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ');
+
+    logLines.push(line);
+    console.log(line);
+}
+
+function round(n, digits = 1)
+{
+    return Number.isFinite(n) ? Number(n.toFixed(digits)) : null;
+}
+
+function sha256File(file)
+{
+    return createHash('sha256').update(readFileSync(file)).digest('hex');
+}
+
+function check(name, pass, detail)
+{
+    checks.push({ name, pass: Boolean(pass), detail: detail === undefined ? null : detail });
+    log(`${pass ? 'PASS' : 'FAIL'} ${name}${detail !== undefined ? ` :: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}` : ''}`);
+}
+
+function run(cmd, cmdArgs, label, opts = {})
+{
+    const t0 = performance.now();
+    const result = spawnSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts });
+    const ms = performance.now() - t0;
+    commands.push({ label, command: [cmd, ...cmdArgs].join(' '), elapsedMs: round(ms), status: result.status });
+
+    if (result.error) log(`[${label}] spawn error: ${result.error.message}`);
+    if (result.status !== 0)
+    {
+        log(`[${label}] exit=${result.status} elapsed=${round(ms)}ms`);
+        log((result.stdout || '').slice(-2000));
+        log((result.stderr || '').slice(-2000));
+        throw new Error(`${label} 失败（exit=${result.status}）`);
+    }
+    log(`[${label}] OK elapsed=${round(ms)}ms`);
+
+    return { ms, stdout: result.stdout || '', stderr: result.stderr || '' };
+}
+
+const startedAt = new Date().toISOString();
+const totalStart = performance.now();
+let gitHead = null;
+try
+{
+    const r = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
+    if (r.status === 0) gitHead = r.stdout.trim();
+}
+catch
+{
+    // git 不可用时忽略
+}
+
+// ---------------------------------------------------------------------------
+// 1) 编译 / 复用 vgm-builder（缓存策略：传入已缓存的 --builder 路径则跳过编译）
+// ---------------------------------------------------------------------------
+const builderPath = builderArg || join(outDir, 'vgm-builder');
+let builderCacheHit = false;
+let compileMs = null;
+let builderVersion = null;
+
+if (existsSync(builderPath) && statSync(builderPath).size > 0)
+{
+    builderCacheHit = true;
+    log(`[builder] cache hit: ${builderPath}`);
+}
+else
+{
+    mkdirSync(dirname(builderPath), { recursive: true });
+    const versionResult = spawnSync(cxx, ['--version'], { encoding: 'utf8' });
+    builderVersion = (versionResult.stdout || '').split('\n')[0] || null;
+    log(`[builder] compiling with ${cxx} -> ${builderPath}`);
+    const compile = run(cxx, [
+        '-O3', '-std=c++20', '-fopenmp', '-Wall', '-Wextra',
+        join(ROOT, 'tools/vgm-builder/main.cpp'), '-o', builderPath,
+    ], 'compile-vgm-builder');
+    compileMs = compile.ms;
+    check('builder.compiled', existsSync(builderPath), `bytes=${existsSync(builderPath) ? statSync(builderPath).size : 0}`);
+}
+timings.compileMs = round(compileMs);
+
+// ---------------------------------------------------------------------------
+// 2) 小型确定性资产：连续两次构建逐字节一致 + 结构校验 + DAG 不变量
+// ---------------------------------------------------------------------------
+const buildArgs = ['--preset', 'small', '--res', String(res)];
+const smallBuildMs0 = performance.now();
+run(builderPath, [...buildArgs, '--out', SMALL_VGM], 'build-small-run1');
+const SMALL_VGM_RUN2 = join(assetDir, `${SMALL_NAME}.run2.vgm`);
+run(builderPath, [...buildArgs, '--out', SMALL_VGM_RUN2], 'build-small-run2');
+timings.smallBuildMs = round(performance.now() - smallBuildMs0);
+
+const smallSha1 = sha256File(SMALL_VGM);
+const smallSha2 = sha256File(SMALL_VGM_RUN2);
+const smallDeterministic = smallSha1 === smallSha2 && readFileSync(SMALL_VGM).equals(readFileSync(SMALL_VGM_RUN2));
+rmSync(SMALL_VGM_RUN2, { force: true });
+check('small.deterministic', smallDeterministic, `sha256=${smallSha1} bytes=${statSync(SMALL_VGM).size} preset=small res=${res}`);
+
+const smallVerify = run(process.execPath, [join(ROOT, 'tools/vgm-offline/verify-vgm.mjs'), SMALL_VGM], 'verify-vgm-small');
+check('small.verify-vgm', smallVerify.stdout.includes('RESULT=OK'), smallVerify.stdout.trim().split('\n').slice(-1)[0] ?? '');
+const smallInvariants = run(process.execPath, [join(ROOT, 'tools/vgm-offline/verify-vgm-invariants.mjs'), SMALL_VGM], 'verify-vgm-invariants-small');
+check('small.verify-vgm-invariants', smallInvariants.stdout.includes('RESULT=OK'), smallInvariants.stdout.trim().split('\n').slice(-1)[0] ?? '');
+
+// ---------------------------------------------------------------------------
+// 3) pack-vgc1 → verify-vgc --decode → 再次打包比对确定性
+// ---------------------------------------------------------------------------
+const smallManifest = join(assetDir, `${SMALL_NAME}.vgc.manifest.json`);
+const smallStats = join(assetDir, `${SMALL_NAME}.vgc.stats.json`);
+const smallPackMs0 = performance.now();
+run(process.execPath, [
+    join(ROOT, 'tools/vgm-offline/pack-vgc1.mjs'),
+    '--vgm', SMALL_VGM, '--out', SMALL_VGC, '--id', SMALL_NAME,
+    '--pages-per-slice', '4', '--verify', '--manifest', smallManifest, '--stats', smallStats,
+], 'pack-vgc1-small');
+timings.smallPackMs = round(performance.now() - smallPackMs0);
+
+const SMALL_VGC_RUN2 = join(assetDir, `${SMALL_NAME}.run2.vgc`);
+run(process.execPath, [
+    join(ROOT, 'tools/vgm-offline/pack-vgc1.mjs'),
+    '--vgm', SMALL_VGM, '--out', SMALL_VGC_RUN2, '--id', SMALL_NAME, '--pages-per-slice', '4',
+], 'pack-vgc1-small-run2');
+const smallVgcDeterministic = sha256File(SMALL_VGC) === sha256File(SMALL_VGC_RUN2);
+rmSync(SMALL_VGC_RUN2, { force: true });
+check('small.vgc.deterministic', smallVgcDeterministic, `sha256=${sha256File(SMALL_VGC)} bytes=${statSync(SMALL_VGC).size}`);
+
+const smallVgcVerifyMs0 = performance.now();
+const smallVgcVerify = run(process.execPath, [
+    join(ROOT, 'tools/vgm-offline/verify-vgc.mjs'), SMALL_VGC, '--vgm', SMALL_VGM, '--decode',
+], 'verify-vgc-small-decode');
+timings.smallVgcVerifyMs = round(performance.now() - smallVgcVerifyMs0);
+check('small.verify-vgc-decode', smallVgcVerify.stdout.includes('RESULT=OK'), smallVgcVerify.stdout.trim().split('\n').slice(-1)[0] ?? '');
+
+// ---------------------------------------------------------------------------
+// 4) 仓库内预览资产 citadel_128.vgm：打包 → 结构/解码逐页 bit-exact 校验（固定字节/sha256）
+// ---------------------------------------------------------------------------
+let citadelVgc = null;
+if (!skipCitadel)
+{
+    check('citadel128.source-sha256', existsSync(CITADEL_VGM) && sha256File(CITADEL_VGM) === EXPECTED_CITADEL_VGM_SHA256,
+        existsSync(CITADEL_VGM) ? `sha256=${sha256File(CITADEL_VGM)} bytes=${statSync(CITADEL_VGM).size}` : 'missing');
+    if (existsSync(CITADEL_VGM))
+    {
+        const citeInv = run(process.execPath, [join(ROOT, 'tools/vgm-offline/verify-vgm-invariants.mjs'), CITADEL_VGM], 'verify-vgm-invariants-citadel128');
+        check('citadel128.verify-vgm-invariants', citeInv.stdout.includes('RESULT=OK'), citeInv.stdout.trim().split('\n').slice(-1)[0] ?? '');
+
+        const citadelManifest = join(assetDir, 'citadel_128.vgc.manifest.json');
+        const citadelStats = join(assetDir, 'citadel_128.vgc.stats.json');
+        const citadelPackMs0 = performance.now();
+        run(process.execPath, [
+            join(ROOT, 'tools/vgm-offline/pack-vgc1.mjs'),
+            '--vgm', CITADEL_VGM, '--out', CITADEL_VGC, '--id', 'citadel_128',
+            '--pages-per-slice', '4', '--verify', '--manifest', citadelManifest, '--stats', citadelStats,
+        ], 'pack-vgc1-citadel128');
+        timings.citadelPackMs = round(performance.now() - citadelPackMs0);
+
+        const citadelVgcBytes = statSync(CITADEL_VGC).size;
+        const citadelVgcSha = sha256File(CITADEL_VGC);
+        check('citadel128.vgc.bytes', citadelVgcBytes === EXPECTED_CITADEL_VGC_BYTES, `bytes=${citadelVgcBytes} expected=${EXPECTED_CITADEL_VGC_BYTES}`);
+        check('citadel128.vgc.sha256', citadelVgcSha === EXPECTED_CITADEL_VGC_SHA256, `sha256=${citadelVgcSha}`);
+
+        const citadelVerifyMs0 = performance.now();
+        const citadelVerify = run(process.execPath, [
+            join(ROOT, 'tools/vgm-offline/verify-vgc.mjs'), CITADEL_VGC, '--vgm', CITADEL_VGM, '--decode',
+        ], 'verify-vgc-citadel128-decode');
+        timings.citadelVgcVerifyMs = round(performance.now() - citadelVerifyMs0);
+        check('citadel128.verify-vgc-decode', citadelVerify.stdout.includes('RESULT=OK'), citadelVerify.stdout.trim().split('\n').slice(-1)[0] ?? '');
+
+        citadelVgc = { file: `assets/${basename(CITADEL_VGC)}`, bytes: citadelVgcBytes, sha256: citadelVgcSha };
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 5) 报告
+// ---------------------------------------------------------------------------
+timings.totalMs = round(performance.now() - totalStart);
+const failed = checks.filter((c) => !c.pass);
+const report = {
+    format: 'feng3d-vm-asset-pipeline/1',
+    issue: '#1063',
+    meta: {
+        script: 'scripts/vm-asset-pipeline.mjs',
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        gitHead,
+        command: `node scripts/vm-asset-pipeline.mjs ${process.argv.slice(2).join(' ')}`.trim(),
+    },
+    builder: {
+        path: basename(builderPath),
+        externalPathProvided: Boolean(builderArg),
+        cacheHit: builderCacheHit,
+        compileMs: round(compileMs),
+        cxx: builderCacheHit ? null : cxx,
+        version: builderVersion,
+    },
+    timings,
+    artifacts: {
+        smallVgm: { file: `assets/${SMALL_NAME}.vgm`, bytes: statSync(SMALL_VGM).size, sha256: smallSha1, deterministic: smallDeterministic, preset: 'small', res },
+        smallVgc: { file: `assets/${SMALL_NAME}.vgc`, bytes: statSync(SMALL_VGC).size, sha256: sha256File(SMALL_VGC), deterministic: smallVgcDeterministic },
+        citadel128Vgc: citadelVgc,
+    },
+    checks,
+    summary: { passed: checks.length - failed.length, total: checks.length, result: failed.length === 0 ? 'PASS' : 'FAIL' },
+    commands,
+    log: logLines,
+};
+writeFileSync(join(outDir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+writeFileSync(join(outDir, 'run.log'), `${logLines.join('\n')}\n`);
+
+log(`RESULT: ${report.summary.result} (${report.summary.passed}/${report.summary.total} checks), total=${timings.totalMs} ms, report=${join(outDir, 'report.json')}`);
+process.exitCode = failed.length === 0 ? 0 : 1;
