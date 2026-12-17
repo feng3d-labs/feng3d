@@ -12,6 +12,8 @@
  * - TSL 着色器：`getVirtualMeshShaders`。
  */
 export * from './data/VirtualMeshScene';
+export * from './data/VirtualMeshAsset';
+export * from './data/VirtualMeshComponent';
 export * from './data/VirtualMeshStreaming';
 export * from './format/vgm-format';
 export * from './format/decode-pages';
