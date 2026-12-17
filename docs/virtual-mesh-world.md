@@ -705,13 +705,14 @@ node scripts/bench-virtual-mesh-assets.mjs \
   WorldDemo `?bc=1`（默认保持 RGBA8 像素基线；设备支持 `texture-compression-bc` 并请求该特性）由原始 VTC1 字节直接走 BC1/BC5/BC4x3 + ORM 3 纹理拆分 +
   Worker mip，按 materialId 缓存避免多实例重复建纹理；`?bc=0` RGBA8 回退保留；静态与 `?streaming=1` 流式路径均生效。
 - **量化（headless Chrome 159 / adapter `nvidia / ampere /  /`，本地真实 2K DamagedHelmet CC-BY-4.0 仅本地不入库）**：
-  - Demo 2K VTC1 BC 直传 4 通道：加载墙钟 Worker 约 **0.49 s**（pinned 值见 report）vs 同步约 **1.26 s**（主线程阻塞约 1.17–1.21 s）vs 离线 VTCM 约 **0.15 s**
-    （sidecar 合计 4,893,608 B，`pregenHits=4`、`workerJobs=0`、主线程阻塞 0）；GPU 字节 19,573,512 B vs RGBA8 89,478,480 B（−78.13%）、纹理显存 59,660,104 vs 129,565,081 B 与冲刺 C 一致；
+  - Demo 2K VTC1 BC 直传 4 通道：加载验收区间 Worker **0.2–1.5 s**、同步 **0.7–3.5 s**、离线 VTCM **0.04–0.7 s**（canonical `timingBounds`；pinned 原始值见 report）；
+    主线程 mip 阻塞 Worker/pregen **0 ms**（同步非 0，pinned 原始值见 report）；sidecar 合计 4,893,608 B（`pregenHits=4`、`workerJobs=0`）；
+    GPU 字节 19,573,512 B vs RGBA8 89,478,480 B（−78.13%）、纹理显存 59,660,104 vs 129,565,081 B 与冲刺 C 一致；
   - Demo 2K AVIF：Worker 解码 `workerJobs=4`、主线程解码调用耗时 0 ms、与 `?texdec=main` 渲染像素 `diffPixels=0`、纹理显存一致；
   - 世界包（`world_real_eval.vwp1` 15,963,904 B：citadel_128 + small_16 + 2K 4 通道 VTC1）：`?bc=1` 4/4 BC 直传、ORM 拆分、mip Worker 4 通道/主线程阻塞 0，
-    构建耗时约 0.49 s vs 同步约 1.26 s，BC vs RGBA8 强差异 **0.415%**（全画布口径，相机哈希一致）、Worker vs 同步像素 `diffPixels=0`；
-    RGBA8 贴图 Worker 解码 4/4（`textureMainThreadDecodeMs=0`）vs 主线程 4/4（约 0.53 s）像素 `diffPixels=0`；
-    流式世界 `?streaming=1&bc=1`：4/4 贴图 Range 206（0 失败/0 整包）/ 14,680,320 B、`textureLoadMs` 约 0.25 s 级、BC 4/4 直传 + Worker mip、0 error。
+    构建耗时 Worker 约 0.4–0.6 s vs 同步约 1.1–1.4 s（pinned 原始值见 report），BC vs RGBA8 强差异 **0.4148%（5,017 px）**（全画布口径，相机哈希一致）、Worker vs 同步像素 `diffPixels=0`；
+    RGBA8 贴图 Worker 解码 4/4（`textureMainThreadDecodeMs=0`）vs 主线程 4/4（约 0.4–1.0 s，pinned 原始值见 report）像素 `diffPixels=0`；
+    流式世界 `?streaming=1&bc=1`：4/4 贴图 Range 206（0 失败/0 整包）/ 14,680,320 B、`textureLoadMs` 约 0.2–0.5 s（pinned 原始值见 report）、BC 4/4 直传 + Worker mip、0 error。
 - **验证/测试**：新增 `packages/virtual-mesh/test/textureWorkerPhaseE2.spec.ts` 5 条（VTCM 离线↔运行时逐字节/损坏拒绝、Worker 池协议与主线程逐字节/回退/统计、
   decode-vtc1/decode-image、4 通道 BC Worker/pregen 命中与未命中回退/sync/无 BC Worker 解码、世界贴图 BC 直传与 RGBA8 回退）；
   `virtualMeshParityVerify.mjs` 16/16 checks（新增 3 项 E2）；`scripts/verify-virtual-mesh-upload-phasee2.mjs` 8/8 checks（世界静态/流式 BC 直传与 Worker 贴图解码）；
