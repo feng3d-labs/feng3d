@@ -15,7 +15,7 @@
 | 同上（Windows 10 + RTX 3070） | **Edge 159.0.4402.55** headless | `adapterInfo=nvidia / ampere /  / `；UA 含 `Edg/159.0.0.0` | ① `PLAYWRIGHT_CHANNEL=msedge npm run test:e2e:virtual-mesh`（与 Chrome 生成的基线比对）<br>② `node scripts/bench-virtual-mesh-m2.mjs --browser msedge` + 比较器（跨浏览器 → 性能阈值 SKIP） | ① **3/3 PASS**（像素与 Chrome 基线一致）<br>② **29/29 硬门禁 PASS**；比较器硬门禁 12/12，性能阈值 22 项 `SKIP(cross-env: browser msedge≠chrome; browser.version ...)`；记录值：`rafP50=17.5 ms`、`gpuP50=0.036 ms`、流式 `rangeRequests=28 / bytes=707,129 / decodedPages=104` | `pr-screenshots/1063/bench-edge.json` / 日志 |
 | 同上（Windows 10 + RTX 3070 的 CPU/软件渲染） | Chrome 159 headless + **`--use-webgpu-adapter=swiftshader`** | `adapterInfo=google / swiftshader /  / `（软件适配器，`isFallbackAdapter` 语义由 `adapter.info` 判别） | ① `VM_E2E_CHROME_ARGS="--use-webgpu-adapter=swiftshader" npm run test:e2e:virtual-mesh`<br>② `node scripts/bench-virtual-mesh-m2.mjs --adapter swiftshader --allow-software --warmup 10 --frames 30` + 比较器 | ① **3/3 PASS**（行为层 + 画布亮像素；像素基线按设计跳过并记 annotation）<br>② **29/29 硬门禁 PASS**；性能阈值 22 项 `SKIP(software-renderer)`；`gpuP50=12.179 ms`、`rafP50=43 ms`（与硬件 0.127 ms / 17.4 ms 对比证明软件耗时不可作性能依据） | `pr-screenshots/1063/bench-swiftshader.json` / 日志 |
 | WSL2 Ubuntu 24.04 · g++ 13.3.0 · Node v22.24.0（无浏览器/无 GPU） | —（纯离线链路） | — | `node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --res 32`（等价 GitHub Actions `virtual-mesh-assets` job）与 `--builder ...` 缓存复用复跑 | **11/11 PASS**（首次含编译 11.26 s：编译 9.98 s + 链路 1.29 s）；缓存复用 **10/10 PASS / 1.31 s** | `pr-screenshots/1063/vm-asset-pipeline.report.json` / `run.log` |
-| GitHub Actions `ubuntu-latest`（CI） | 系统 Chrome + SwiftShader（无 GPU） | `virtual-mesh-e2e` job 中由页面 `adapterInfo` 判定软件适配器 | `npm run test:e2e:virtual-mesh`；`bench-virtual-mesh-m2.mjs --allow-software`；`check-virtual-mesh-bench.mjs --measured` | 待本 PR 的 CI run 实测回填（与本地 SwiftShader 行同路径） | 本 PR CI run 链接（合并前见 PR Checks） |
+| GitHub Actions `ubuntu-latest`（CI） | 系统 Chrome + SwiftShader（无 GPU） | `virtual-mesh-e2e` job 中由页面 `adapterInfo` 判定软件适配器 | ① `virtual-mesh-assets`：`vm-asset-pipeline.mjs` + `check-virtual-mesh-bench --check-baseline`（23 s 实测 PASS）<br>② `virtual-mesh-e2e`：`npm run test:e2e:virtual-mesh`（软件适配器 → 只严格校验行为层：就绪/非回退/资产/0 error；像素/画布/流式收敛在真实 GPU 上校验） | 见本 PR CI run（待回填）：`virtual-mesh-assets` 通过；`virtual-mesh-e2e` 在软件 WebGPU 下跑行为层（托管 runner 的 SwiftShader 设备数秒后被回收，画布/流式收敛不可靠，不冒充像素/性能证据） | 本 PR CI run 链接（合并前见 PR Checks）；本地 SwiftShader 行仅为强制软件适配器冒烟 |
 | **未验证（Phase B）** | Firefox / Safari / 移动端浏览器 | AMD / Intel / 集成 GPU / 其他驱动；Linux 硬件 GPU；macOS；Android / iOS 真机；Vulkan 后端 | 跨 GPU/浏览器全矩阵、5 world 多资产场景、10M+ 资产跨机基准、Windows 其它驱动 | **未验证**（不虚报；本机仅 NVIDIA RTX 3070 + Chrome/Edge 159） | 见 §7 风险 → Phase B |
 
 ### 1.1 后端证据口径（不虚报）
@@ -38,8 +38,8 @@
 | 基线位置 | `.verify/virtualMesh.spec.ts/{VirtualMeshDemo,VirtualMeshMetricsDemo,VirtualMeshStreamingDemo}.png`（沿用仓库既有 `.verify/` 基线入库约定；`e2e-golden-baseline.json` 共 201 个基线） |
 | 输入资产 | 仓库内轻量预览资产 `packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm`（2,470,327 B / sha256 `7c937be1…e12646`；页面默认清单直接加载，零 404 探测、非回退） |
 | 画面口径 | 1440×840 DPR=1；隐藏覆盖层（`.panel, #banner, #progress`）后只比较 WebGPU 画布；确定性视角：Demo 默认全貌 / Metrics 视角 A / Streaming `near`（收敛后）；`toHaveScreenshot` 容差 `0.01`（未放宽，R8 例外 0/1） |
-| 判定层次 | **行为层**（所有环境含无 GPU CI）：就绪且非回退、资产为 `citadel_128`、页面自身与 Playwright 收集的 console/page/validation error 为 0（软件渲染下仅放行 device/gpu/instance dropped 环境噪声）、画布亮像素 ≥ 20000（防黑屏）、流式收敛且解码页 CRC 校验数=解码页数、Range 请求 > 0；**像素层**（仅真实 GPU）：与基线比对 |
-| CI 能力说明 | GitHub 托管 runner 无 GPU：`virtual-mesh-e2e` job 以系统 Chrome 的软件 WebGPU（SwiftShader）跑 e2e，自动识别软件适配器后跳过像素比对并记 annotation；像素基线在真实 GPU 上运行（本地/自托管 GPU runner，Phase B 可将像素层接到自托管 GPU） |
+| 判定层次 | **行为层**（所有环境含无 GPU CI）：就绪且非回退、资产为 `citadel_128`、页面自身与 Playwright 收集的 console/page/validation error 为 0（软件渲染下仅放行 device/gpu/instance dropped 环境噪声）；**真实 GPU 追加**：画布亮像素 ≥ 20000（防黑屏）、流式收敛且解码页 CRC 校验数=解码页数、Range 请求 > 0、与像素基线比对；**像素层**（仅真实 GPU）：与基线比对 |
+| CI 能力说明 | GitHub 托管 runner 无 GPU：实测其软件 WebGPU（SwiftShader）设备在数秒后被回收、画布截图为黑、流式收敛等待会卡在「提交帧」——与 `docs/CI.md` §2.3 对无 GPU runner 的记录一致。因此 `virtual-mesh-e2e` job 只严格校验行为层（就绪/非回退/资产/0 error），检测到软件适配器后跳过像素基线、画布黑屏与流式收敛断言并记 annotation；像素基线与完整基准在真实 GPU 上运行（本地/自托管 GPU runner，Phase B 可将像素/基准层接到自托管 GPU） |
 
 ### 2.2 基线记录（环境 / commit / 阈值 / 统计）
 
@@ -124,7 +124,7 @@ node scripts/check-virtual-mesh-bench.mjs --check-baseline
 | golden 防无声更新 | `scripts/check-e2e-golden.mjs` 自动纳入 `.verify/virtualMesh.spec.ts/*.png`，清单 `scripts/e2e-golden-baseline.json` 已刷新（201 个） |
 | 文档漂移 | `scripts/check-docs-links.mjs` / `check-doc-refs-in-code.mjs` 覆盖本文件与基准文档/脚本引用；`docs/CI.md` 已同步 §2.4、R8 行、§6/§7 |
 | 许可合规 | 新增脚本/文档/基准为 feng3d 原创 MIT；`node scripts/check-license-compliance.mjs` 99 项判据通过；不新增 / 不扩写许可检查（按负责人 2026-12-16 口径），不因许可阻断 |
-| CI 执行 | `ci.yml` 末尾新增 `virtual-mesh-assets`（资产链路 + 基线校验）与 `virtual-mesh-e2e`（软件 WebGPU e2e 行为层 + 基准硬门禁 + artifact 上传）两个 job，均在现有 job 之后追加，不改既有步骤行号；典型耗时见 §3.2 与 §2 |
+| CI 执行 | `ci.yml` 末尾新增 `virtual-mesh-assets`（资产链路 + 基线离线校验 + artifact，实测 23 s PASS）与 `virtual-mesh-e2e`（无 GPU 行为层 e2e + 失败诊断 artifact）两个 job，均在现有 job 之后追加，不改既有步骤行号；基准硬门禁的实测比较在真实 GPU 上运行（`bench-virtual-mesh-m2` + `check-virtual-mesh-bench --measured`），CI 中由 `virtual-mesh-assets` 的 `--check-baseline` 与质量门禁的比较器单测（9 条）守住基线与判据 |
 
 ## 6. 本地/CI 验收步骤（干净 clone）
 
@@ -156,7 +156,7 @@ node scripts/check-virtual-mesh-bench.mjs --measured tmp/vm-bench/bench.json
 |---|---|---|---|
 | 跨 GPU 矩阵 | 仅本机 NVIDIA RTX 3070（Chrome/Edge 159 + SwiftShader 软件） | AMD/Intel/其他驱动/其他 GPU 未验证；阈值不跨 GPU 判定 | 多机/自托管 GPU runner 分环境基线；Windows/Linux/macOS 矩阵 |
 | Windows D3D12 验证 | `--use-webgpu-adapter=d3d12` 强制路径下 e2e 3/3 + 适配器实测；默认启动同适配器 | 浏览器 API 不暴露后端名，无法打印 Dawn 后端字符串；未单独验证 Vulkan/其他后端 | 使用 Chromium 日志/Dawn 调试开关或独立构建确认后端名，并补 Vulkan/ANGLE 路径对照 |
-| e2e 像素基线进 CI | 真实 GPU 本地/标签环境可跑；CI `virtual-mesh-e2e` 为软件渲染行为层（像素自动跳过） | 托管 runner 无 GPU，像素回归只能本地/自托管发现 | 接入自托管 GPU runner 或可复现软件基线（按环境分基线） |
+| e2e 像素基线进 CI | 真实 GPU 本地/标签环境可跑；CI `virtual-mesh-e2e` 为无 GPU 行为层（像素/画布/流式收敛自动跳过并 annotation） | 托管 runner 无 GPU 且 SwiftShader 设备数秒后被回收——像素/收敛回归只能本地/自托管发现 | 接入自托管 GPU runner（Phase B）；软件环境基线仅作可选冒烟 |
 | 视觉场景覆盖 | 3 个核心页面各 1 个确定性视角（3 张基线） | 未覆盖调试视图、多视角、静态基线并排、Hi-Z/VisBuffer 调试模式等 | 追加更多确定性场景/视角基线并控制基线与时长预算 |
 | 性能基准 | `citadel_128` 轻量基准（29 项硬门禁 + 22 项同环境阈值）+ #1056/#1059/#1060/#1061 既有数据引用 | 非 10M+ 资产吞吐；GPU timestamp 波动大；阈值同机同浏览器才判定 | 10M+ 资产跨机基准与分环境阈值；rAF/GPU timestamp 统计稳定化；独立 perf runner |
 | 流式/多资产/10M+ | 验证 `citadel_128.vgc` Range 206/Worker/页池收敛与 CRC 完整性 | 未覆盖 10M+ `citadel_1024` 流式、多资产世界/共享 arena、Android | #1059/#1061 Phase B + #1063 Phase B 世界级场景与移动端矩阵 |
