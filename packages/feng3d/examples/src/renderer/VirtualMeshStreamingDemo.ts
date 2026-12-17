@@ -877,6 +877,26 @@ const api = {
     },
     getRuntime: () => vmRuntime,
     getWebGPU: () => webgpu,
+    getCameraState: () =>
+    {
+        let viewProjection: number[] | null = null;
+
+        try
+        {
+            const cl = cameraData ? logic(cameraData) as unknown as { viewProjection?: { elements: ArrayLike<number> } } : null;
+
+            if (cl?.viewProjection) viewProjection = Array.from(cl.viewProjection.elements);
+        }
+        catch
+        { /* 相机未就绪时退回 orbit */ }
+        const pos = cameraObject ? (cameraObject as unknown as { position?: { x: number; y: number; z: number } }).position : null;
+
+        return {
+            orbit: { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, target: [...orbit.target] },
+            position: pos ? [pos.x, pos.y, pos.z] : null,
+            viewProjection,
+        };
+    },
 };
 
 (window as unknown as { __vmStream: typeof api }).__vmStream = api;

@@ -39,7 +39,7 @@ export interface VirtualMeshStreamingOptions
      * 未显式提供时：准入控制开启则默认启用（与准入协同），否则关闭。
      */
     readonly budgetLod?: StreamingBudgetLodOptions;
-    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时自动回退主线程拉取） */
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（运行时默认 true；低层 loader 默认关；Worker 不支持时自动回退主线程拉取） */
     readonly workerFetch?: boolean;
     /** #1059 Phase D：Worker 内 fetch 失败时回退主线程拉取（默认 true） */
     readonly workerFetchFallback?: boolean;

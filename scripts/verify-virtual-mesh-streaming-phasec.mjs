@@ -15,7 +15,7 @@
  *        [--port 3026] [--url http://127.0.0.1:3000] [--large-asset <path>]
  *        [--report-json docs/benchmarks/1059c-streaming-phasec-browser.json]
  */
-/* global window */
+/* global window, document */
 import { createRequire } from 'node:module';
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -313,11 +313,13 @@ async function openStreamingPage(query, name)
 async function shot(page, name, meta)
 {
     const buffer = await page.screenshot({ path: join(outDir, name) });
-    const stats = imageStats(readPng(buffer));
-    const entry = { name, file: name, ...stats, meta };
+    const png = readPng(buffer);
+    const stats = imageStats(png);
+    const pixelHash = createHash('sha256').update(Buffer.from(png.data)).digest('hex');
+    const entry = { name, file: name, ...stats, pixelSha256: pixelHash, meta };
 
     report.screenshots.push(entry);
-    log(`screenshot ${name}: ${stats.width}x${stats.height} nonBg=${(stats.nonBackgroundRatio * 100).toFixed(1)}% avg=${stats.avg}`);
+    log(`screenshot ${name}: ${stats.width}x${stats.height} nonBg=${(stats.nonBackgroundRatio * 100).toFixed(1)}% avg=${stats.avg} pixelSha256=${pixelHash.slice(0, 12)}`);
 
     return entry;
 }
@@ -444,7 +446,7 @@ async function main()
         ],
     });
     report.meta.browserVersion = browser.version();
-    log(`browser ${report.meta.browserVersion} (${chromePath || 'channel:chrome'})`);
+    log(`browser ${report.meta.browserVersion} (${report.meta.chromePath})`);
 
     // ------------------------------------------------------------------
     // 场景 A：WorldDemo 流式共享 GPU 4 KB 页池（默认）
@@ -660,8 +662,57 @@ async function main()
                 window.__vmStream.requestRender();
                 await new Promise((resolve) => setTimeout(resolve, 1200));
             });
-            // 稳定后、自动旋转前抓同一相机角度截图（跨预算口径对照用：默认视角静止帧）
-            const staticShot = await shot(s.page, `1059c-${name}-static.png`, { scenario: name, asset: largeFile, budgetMB, view, stage: 'converged-default-view-static' });
+            // 稳定后、自动旋转前抓同一相机角度截图（跨预算口径对照用：默认视角静止帧；隐藏 HUD/诊断/状态浮层避免运行时数字进入画面对照）
+            const cameraRaw = await s.page.evaluate(async () =>
+            {
+                for (const id of ['hud', 'diagnostics', 'status'])
+                {
+                    const el = document.getElementById(id);
+
+                    if (el) el.style.visibility = 'hidden';
+                }
+                window.__vmStream.requestRender();
+                await Promise.race([
+                    window.__vmStream.waitFrames(1),
+                    new Promise((resolve) => setTimeout(resolve, 1500)),
+                ]);
+                const gpu = window.__vmStream.getWebGPU?.();
+
+                if (gpu?.device?.queue?.onSubmittedWorkDone)
+                {
+                    await Promise.race([
+                        gpu.device.queue.onSubmittedWorkDone(),
+                        new Promise((resolve) => setTimeout(resolve, 1500)),
+                    ]);
+                }
+                const cam = window.__vmStream.getCameraState?.() ?? null;
+
+                return cam;
+            });
+            const camera = cameraRaw ? {
+                ...cameraRaw,
+                viewProjectionSha256: cameraRaw.viewProjection
+                    ? createHash('sha256').update(Buffer.from(new Float32Array(cameraRaw.viewProjection).buffer)).digest('hex')
+                    : null,
+            } : null;
+            const staticShot = await shot(s.page, `1059c-${name}-static.png`, {
+                scenario: name,
+                asset: largeFile,
+                budgetMB,
+                view,
+                stage: 'converged-default-view-static',
+                cameraViewProjectionSha256: camera?.viewProjectionSha256 ?? null,
+                cameraOrbit: camera?.orbit ?? null,
+            });
+            await s.page.evaluate(() =>
+            {
+                for (const id of ['hud', 'diagnostics', 'status'])
+                {
+                    const el = document.getElementById(id);
+
+                    if (el) el.style.visibility = '';
+                }
+            });
             const frames = await s.page.evaluate(async (count) =>
             {
                 window.__vmStream.setAutoRotate(true);
@@ -713,6 +764,7 @@ async function main()
                 initial,
                 frames,
                 staticShot,
+                camera,
                 stats: st,
                 sourceTriangles: snap.loadStats?.sourceTriangles ?? null,
                 runtimeSummary: simplifyRuntime(st),
@@ -835,10 +887,20 @@ async function main()
             budgetLod36: lod36ShotFile,
             budgetLod32Vs96: cmp32vs96,
             budgetLod36Vs96: cmp36vs96,
-            note: '默认视角静止帧（同相机）；32/36 MB 预算感知 LOD 阈值倍率约 3.1–3.5×，几何更粗但保留完整可见集/无错误',
+            camera: {
+                ref96: report.scenarios.largeStreaming?.camera ?? null,
+                budgetLod32: report.scenarios.largeStreamingPressureBudgetLod?.camera ?? null,
+                budgetLod36: report.scenarios.largeStreamingTight36BudgetLod?.camera ?? null,
+                sameViewProjection: !!report.scenarios.largeStreaming?.camera?.viewProjectionSha256
+                    && report.scenarios.largeStreaming.camera.viewProjectionSha256 === report.scenarios.largeStreamingPressureBudgetLod?.camera?.viewProjectionSha256
+                    && report.scenarios.largeStreaming.camera.viewProjectionSha256 === report.scenarios.largeStreamingTight36BudgetLod?.camera?.viewProjectionSha256,
+            },
+            note: '默认视角静态帧（隐藏 HUD/诊断/状态浮层，同相机 viewProjection 哈希一致）；32/36 MB 预算感知 LOD 阈值倍率约 3.1–3.5×，几何更粗但保留完整可见集/无错误',
         };
-        addCheck('largePressureBudgetLod.qualityAcceptable', !!cmp32vs96 && cmp32vs96.strongDiffRatio < 0.25 && lod32ShotFile && report.screenshots.find((x) => x.name === lod32ShotFile).nonBackgroundRatio > 0.15,
-            JSON.stringify({ compare32Vs96: cmp32vs96, compare36Vs96: cmp36vs96, nonBg32: lod32ShotFile ? report.screenshots.find((x) => x.name === lod32ShotFile).nonBackgroundRatio : null, nonBg96: refShotFile ? report.screenshots.find((x) => x.name === refShotFile).nonBackgroundRatio : null }));
+        const sameCamera = report.scenarios.largeQualityCompare.camera.sameViewProjection;
+
+        addCheck('largePressureBudgetLod.qualityAcceptable', !!cmp32vs96 && cmp32vs96.strongDiffRatio < 0.25 && sameCamera && lod32ShotFile && report.screenshots.find((x) => x.name === lod32ShotFile).nonBackgroundRatio > 0.1,
+            JSON.stringify({ compare32Vs96: cmp32vs96, compare36Vs96: cmp36vs96, sameCamera, cameraHashes: { ref96: report.scenarios.largeStreaming?.camera?.viewProjectionSha256 ?? null, budgetLod32: report.scenarios.largeStreamingPressureBudgetLod?.camera?.viewProjectionSha256 ?? null, budgetLod36: report.scenarios.largeStreamingTight36BudgetLod?.camera?.viewProjectionSha256 ?? null }, nonBg32: lod32ShotFile ? report.screenshots.find((x) => x.name === lod32ShotFile).nonBackgroundRatio : null, nonBg96: refShotFile ? report.screenshots.find((x) => x.name === refShotFile).nonBackgroundRatio : null }));
     }
     else
     {

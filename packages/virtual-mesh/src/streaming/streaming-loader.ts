@@ -39,7 +39,7 @@ export interface OpenVgcStreamingOptions
     readonly workerCount?: number;
     readonly createWorker?: () => WorkerPort;
     readonly allowMainThreadFallback?: boolean;
-    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时自动回退主线程拉取） */
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（低层 loader 默认关；运行时/示例显式开启；Worker 不支持时自动回退主线程拉取） */
     readonly workerFetch?: boolean;
     /** #1059 Phase D：Worker 内 fetch 失败时回退主线程拉取（默认 true） */
     readonly workerFetchFallback?: boolean;
@@ -179,7 +179,7 @@ export interface CreateVgcStreamingAssetOptions
     readonly maxRetries?: number;
     readonly retryDelayMs?: number;
     readonly timeoutMs?: number;
-    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时回退主线程） */
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（低层 loader 默认关；运行时/示例显式开启；Worker 不支持时回退主线程） */
     readonly workerFetch?: boolean;
     readonly workerFetchFallback?: boolean;
     /** #1059 Phase D：主线程合并 Range 参数（与 sliceSource 配置一致） */

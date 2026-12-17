@@ -1,123 +1,94 @@
 section,metric,value,unit,note
-meta,format,f3d-vm-streaming-phasec-verify/1,,
-meta,finishedAt,2026-12-17T18:48:01.967Z,,
-meta,node,v22.24.0,,
-meta,browserVersion,159.0.8154.60,,
-meta,largeAssetSha256,d003add933b248654c49a90f4c02e98a3a14b2beda2afc3bf3576512c06c6e73,,
+meta,format,f3d-vm-streaming-phased-summary/1,,稳定字段摘要；逐次耗时/像素/相机哈希见 pinned report
+meta,note,full report in pr-screenshots 1059d/report.json,,commit-pinned 链接见 PR 正文
 checks,total,63,checks,
 checks,passed,63,checks,
+checks,failed,0,checks,
 checks,result,PASS,,
-budget96,budgetMB,96,MB,
+budget96,budgetMB,96,,
 budget96,converged,true,,
-budget96,firstConvergedMs,1783.199999999255,ms,
-budget96,firstFeedbackMs,901.6999999992549,ms,
-budget96,firstPageInstallMs,965.8000000007451,ms,
-budget96,capacitySlots,1396,slots,slotBytes=72104
-budget96,residentSlots,1396,slots,peak=1396
-budget96,installs,1405,pages,
-budget96,evictions,9,pages,
-budget96,deferredRequests,0,requests,
-budget96,lastDemandPages,750,pages,
-budget96,lastDemandCoverage,1,ratio,
-budget96,budgetLodScale,1,x,enabled=false est=0 target=1256
-budget96,rangeRequestsTotal,161,requests,main=2 worker=159
-budget96,rangeBytesFetched,15472612,B,main=3003181 worker=12469431
-budget96,workerFetchRequests,159,requests,206=159 fallbacks=0 fetchMs=465.6
-budget96,mergedRangeRequests,64,spans,spans=159 mergedSlices=388
-budget96,mainThreadDecodeMs,0,ms,
-budget96,workerJobs,160,jobs,workerDecodeMs=1568.6
-budget96,frameDtP50,18.199999999254942,ms,p95=60 submitP50=5.5
-budget96,deviceTotalMemory,undefined,B,pagePoolCapacityBytes=100663296 pagePoolDecodedBytes=21076056
-budget96,nonBackgroundRatio,0.2176,ratio,1280x720 static default view
-budget32Baseline,budgetMB,32,MB,
+budget96,capacitySlots,1396,,
+budget96,residentSlots,1396,,
+budget96,deferredRequests,0,,
+budget96,mergedRangeRequests,64,,
+budget96,mergedSlices,388,,
+budget96,workerFetchFallbacks,0,,
+budget96,mainThreadDecodeMs,0,,
+budget96,note,see pinned report,,Range/wire/evictions/耗时逐次微变（约 160 次 Range、Worker 约 159×206、wire 约 15.4 MB、1.8 s 量级），精确值见 pinned report
+budget96,deviceTotalMemory,139032352,B,memory.engine.deviceTotalMemory（最终以 pinned report 为准）
+budget32Baseline,budgetMB,32,,
 budget32Baseline,converged,false,,
-budget32Baseline,firstConvergedMs,0,ms,
-budget32Baseline,firstFeedbackMs,834.2000000011176,ms,
-budget32Baseline,firstPageInstallMs,892.2000000011176,ms,
-budget32Baseline,capacitySlots,465,slots,slotBytes=72104
-budget32Baseline,residentSlots,465,slots,peak=465
-budget32Baseline,installs,19893,pages,
-budget32Baseline,evictions,19428,pages,
-budget32Baseline,deferredRequests,15651,requests,
-budget32Baseline,lastDemandPages,1290,pages,
-budget32Baseline,lastDemandCoverage,0.35968992248062015,ratio,
-budget32Baseline,budgetLodScale,1,x,enabled=false est=0 target=418
-budget32Baseline,rangeRequestsTotal,4348,requests,main=2 worker=4346
-budget32Baseline,rangeBytesFetched,228236836,B,main=3003181 worker=225233655
-budget32Baseline,workerFetchRequests,4346,requests,206=4346 fallbacks=0 fetchMs=9725.0
-budget32Baseline,mergedRangeRequests,1871,spans,spans=4346 mergedSlices=6207
-budget32Baseline,mainThreadDecodeMs,0,ms,
-budget32Baseline,workerJobs,4347,jobs,workerDecodeMs=21608.8
-budget32Baseline,frameDtP50,18,ms,p95=43.19999999925494 submitP50=5.400000000372529
-budget32Baseline,deviceTotalMemory,undefined,B,pagePoolCapacityBytes=33554432 pagePoolDecodedBytes=299104704
-budget32Baseline,nonBackgroundRatio,0.1591,ratio,1280x720 static default view
-budget32AdmissionOnly,budgetMB,32,MB,
+budget32Baseline,capacitySlots,465,,
+budget32Baseline,residentSlots,465,,
+budget32Baseline,workerFetchFallbacks,0,,
+budget32Baseline,mainThreadDecodeMs,0,,
+budget32Baseline,note,see pinned report,,未收敛（如实）；淘汰/Range/wire/耗时逐次微变，精确值见 pinned report
+budget32Baseline,deviceTotalMemory,71903528,B,memory.engine.deviceTotalMemory（最终以 pinned report 为准）
+budget32AdmissionOnly,budgetMB,32,,
 budget32AdmissionOnly,converged,false,,
-budget32AdmissionOnly,firstConvergedMs,0,ms,
-budget32AdmissionOnly,firstFeedbackMs,959,ms,
-budget32AdmissionOnly,firstPageInstallMs,1019.1999999992549,ms,
-budget32AdmissionOnly,capacitySlots,465,slots,slotBytes=72104
-budget32AdmissionOnly,residentSlots,465,slots,peak=465
-budget32AdmissionOnly,installs,510,pages,
-budget32AdmissionOnly,evictions,45,pages,
-budget32AdmissionOnly,deferredRequests,32748,requests,
-budget32AdmissionOnly,lastDemandPages,1289,pages,
-budget32AdmissionOnly,lastDemandCoverage,0.3599689681923972,ratio,
-budget32AdmissionOnly,budgetLodScale,1,x,enabled=false est=0 target=418
-budget32AdmissionOnly,rangeRequestsTotal,148,requests,main=2 worker=146
-budget32AdmissionOnly,rangeBytesFetched,11512816,B,main=3003181 worker=8509635
-budget32AdmissionOnly,workerFetchRequests,146,requests,206=146 fallbacks=0 fetchMs=354.2
-budget32AdmissionOnly,mergedRangeRequests,65,spans,spans=146 mergedSlices=247
-budget32AdmissionOnly,mainThreadDecodeMs,0,ms,
-budget32AdmissionOnly,workerJobs,147,jobs,workerDecodeMs=1041.8
-budget32AdmissionOnly,frameDtP50,18,ms,p95=49.5 submitP50=5.800000000745058
-budget32AdmissionOnly,deviceTotalMemory,undefined,B,pagePoolCapacityBytes=33554432 pagePoolDecodedBytes=7943624
-budget32AdmissionOnly,nonBackgroundRatio,0.1514,ratio,1280x720 static default view
-budget32BudgetLod,budgetMB,32,MB,
+budget32AdmissionOnly,capacitySlots,465,,
+budget32AdmissionOnly,residentSlots,465,,
+budget32AdmissionOnly,installs,510,,
+budget32AdmissionOnly,evictions,45,,
+budget32AdmissionOnly,deferredRequests,32748,,
+budget32AdmissionOnly,lastDemandPages,1289,,
+budget32AdmissionOnly,lastDemandCoverage,0.36,,
+budget32AdmissionOnly,budgetLodEnabled,false,,
+budget32AdmissionOnly,rangeRequestsTotal,148,,
+budget32AdmissionOnly,rangeRequestsFromMainThread,2,,
+budget32AdmissionOnly,rangeBytesFetched,11512816,,
+budget32AdmissionOnly,workerFetchRequests,146,,
+budget32AdmissionOnly,workerFetchBytes,8509635,,
+budget32AdmissionOnly,workerFetch206,146,,
+budget32AdmissionOnly,workerFetchFallbacks,0,,
+budget32AdmissionOnly,mainThreadDecodeMs,0,,
+budget32AdmissionOnly,deviceTotalMemory,71903528,B,memory.engine.deviceTotalMemory（最终以 pinned report 为准）
+budget32BudgetLod,budgetMB,32,,
 budget32BudgetLod,converged,true,,
-budget32BudgetLod,firstConvergedMs,1339.4000000003725,ms,
-budget32BudgetLod,firstFeedbackMs,864.1999999992549,ms,
-budget32BudgetLod,firstPageInstallMs,1038.9000000003725,ms,
-budget32BudgetLod,capacitySlots,465,slots,slotBytes=72104
-budget32BudgetLod,residentSlots,448,slots,peak=448
-budget32BudgetLod,installs,448,pages,
-budget32BudgetLod,evictions,0,pages,
-budget32BudgetLod,deferredRequests,0,requests,
-budget32BudgetLod,lastDemandPages,299,pages,
-budget32BudgetLod,lastDemandCoverage,1,ratio,
-budget32BudgetLod,budgetLodScale,3.4851599880382773,x,enabled=true est=418 target=418
-budget32BudgetLod,rangeRequestsTotal,64,requests,main=2 worker=62
-budget32BudgetLod,rangeBytesFetched,7917191,B,main=3003181 worker=4914010
-budget32BudgetLod,workerFetchRequests,62,requests,206=62 fallbacks=0 fetchMs=154.0
-budget32BudgetLod,mergedRangeRequests,28,spans,spans=62 mergedSlices=142
-budget32BudgetLod,mainThreadDecodeMs,0,ms,
-budget32BudgetLod,workerJobs,63,jobs,workerDecodeMs=650.2
-budget32BudgetLod,frameDtP50,17.90000000037253,ms,p95=28.5 submitP50=5.899999998509884
-budget32BudgetLod,deviceTotalMemory,undefined,B,pagePoolCapacityBytes=33554432 pagePoolDecodedBytes=6932740
-budget32BudgetLod,nonBackgroundRatio,0.2168,ratio,1280x720 static default view
-budget36BudgetLod,budgetMB,36,MB,
+budget32BudgetLod,capacitySlots,465,,
+budget32BudgetLod,residentSlots,448,,
+budget32BudgetLod,installs,448,,
+budget32BudgetLod,evictions,0,,
+budget32BudgetLod,deferredRequests,0,,
+budget32BudgetLod,lastDemandPages,299,,
+budget32BudgetLod,lastDemandCoverage,1,,
+budget32BudgetLod,budgetLodEnabled,true,,
+budget32BudgetLod,budgetLodScale,3.4852,,
+budget32BudgetLod,budgetLodEstimatedPages,418,,
+budget32BudgetLod,budgetLodTargetPages,418,,
+budget32BudgetLod,rangeRequestsTotal,64,,
+budget32BudgetLod,rangeRequestsFromMainThread,2,,
+budget32BudgetLod,rangeBytesFetched,7917191,,
+budget32BudgetLod,workerFetchRequests,62,,
+budget32BudgetLod,workerFetchBytes,4914010,,
+budget32BudgetLod,workerFetch206,62,,
+budget32BudgetLod,workerFetchFallbacks,0,,
+budget32BudgetLod,mergedRangeRequests,28,,
+budget32BudgetLod,mergedSlices,142,,
+budget32BudgetLod,mainThreadDecodeMs,0,,
+budget32BudgetLod,note,see pinned report,,收敛耗时逐次微变（约 1.3 s），精确值见 pinned report
+budget32BudgetLod,deviceTotalMemory,71903528,B,memory.engine.deviceTotalMemory（最终以 pinned report 为准）
+budget36BudgetLod,budgetMB,36,,
 budget36BudgetLod,converged,true,,
-budget36BudgetLod,firstConvergedMs,1377.6000000014901,ms,
-budget36BudgetLod,firstFeedbackMs,852.2000000011176,ms,
-budget36BudgetLod,firstPageInstallMs,1027.9000000003725,ms,
-budget36BudgetLod,capacitySlots,523,slots,slotBytes=72104
-budget36BudgetLod,residentSlots,499,slots,peak=499
-budget36BudgetLod,installs,499,pages,
-budget36BudgetLod,evictions,0,pages,
-budget36BudgetLod,deferredRequests,0,requests,
-budget36BudgetLod,lastDemandPages,322,pages,
-budget36BudgetLod,lastDemandCoverage,1,ratio,
-budget36BudgetLod,budgetLodScale,3.142320478723404,x,enabled=true est=467 target=470
-budget36BudgetLod,rangeRequestsTotal,69,requests,main=2 worker=67
-budget36BudgetLod,rangeBytesFetched,8263040,B,main=3003181 worker=5259859
-budget36BudgetLod,workerFetchRequests,67,requests,206=67 fallbacks=0 fetchMs=178.2
-budget36BudgetLod,mergedRangeRequests,32,spans,spans=67 mergedSlices=154
-budget36BudgetLod,mainThreadDecodeMs,0,ms,
-budget36BudgetLod,workerJobs,68,jobs,workerDecodeMs=680.5
-budget36BudgetLod,frameDtP50,18,ms,p95=31.799999998882413 submitP50=7
-budget36BudgetLod,deviceTotalMemory,undefined,B,pagePoolCapacityBytes=37748736 pagePoolDecodedBytes=7723624
-budget36BudgetLod,nonBackgroundRatio,0.2168,ratio,1280x720 static default view
-quality,budgetLod32Vs96.strongDiffRatio,0.032998,ratio,pixels=30411/921600
-quality,budgetLod32Vs96.diffRatio,0.136618,ratio,meanAbsDiff=3.258
-quality,budgetLod36Vs96.strongDiffRatio,0.029988,ratio,pixels=27637/921600
-quality,budgetLod36Vs96.diffRatio,0.132958,ratio,meanAbsDiff=3.066
+budget36BudgetLod,capacitySlots,523,,
+budget36BudgetLod,residentSlots,499,,
+budget36BudgetLod,installs,499,,
+budget36BudgetLod,evictions,0,,
+budget36BudgetLod,deferredRequests,0,,
+budget36BudgetLod,budgetLodEnabled,true,,
+budget36BudgetLod,budgetLodScale,3.1423,,
+budget36BudgetLod,budgetLodEstimatedPages,467,,
+budget36BudgetLod,budgetLodTargetPages,470,,
+budget36BudgetLod,rangeRequestsTotal,69,,
+budget36BudgetLod,rangeRequestsFromMainThread,2,,
+budget36BudgetLod,rangeBytesFetched,8263040,,
+budget36BudgetLod,workerFetchRequests,67,,
+budget36BudgetLod,workerFetchBytes,5259859,,
+budget36BudgetLod,workerFetch206,67,,
+budget36BudgetLod,workerFetchFallbacks,0,,
+budget36BudgetLod,mergedRangeRequests,32,,
+budget36BudgetLod,mergedSlices,154,,
+budget36BudgetLod,mainThreadDecodeMs,0,,
+budget36BudgetLod,note,see pinned report,,收敛耗时逐次微变（约 1.4 s）；精确值见 pinned report
+budget36BudgetLod,deviceTotalMemory,76085560,B,memory.engine.deviceTotalMemory（最终以 pinned report 为准）
+quality,strongDiff,约 3%,,同相机静止帧（隐藏 HUD/诊断/状态浮层）；逐像素见 pinned report

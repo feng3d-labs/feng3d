@@ -76,7 +76,7 @@ export interface OpenVwp1StreamingOptions
      * 提供时本世界不拥有该池（dispose 不销毁），缺省自建一个世界级共享池（跨资产共享）。
      */
     readonly sharedWorkerPool?: SharedWorkerDecodePool;
-    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时回退主线程拉取） */
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（缺省透传低层 loader 默认关；WorldDemo 显式传 true；Worker 不支持/失败时回退主线程拉取） */
     readonly workerFetch?: boolean;
     readonly workerFetchFallback?: boolean;
     /** #1059 Phase D：多段合并 Range 参数 */
