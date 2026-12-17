@@ -245,7 +245,7 @@ suite('VGC1 codec runtime benchmark (#1060 Phase A)', () =>
                     clusters: vgcParsed.header.totalClusters,
                     groups: vgcParsed.header.totalGroups,
                     codebooks: vgcParsed.header.numCodebooks,
-                    metadataCodec: vgcParsed.header.metadataCodec === 1 ? 'VMT3' : 'RAW_PREFIX',
+                    metadataCodec: vgcParsed.header.metadataCodec === 1 ? 'VMT3' : vgcParsed.header.metadataCodec === 3 ? 'VMR3' : 'RAW_PREFIX',
                 },
                 iterations,
                 parse: {

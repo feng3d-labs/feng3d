@@ -1,0 +1,110 @@
+{
+  "format": "f3d-vwp1-demo-build/1",
+  "worldId": "feng3d_pbr_demo_world",
+  "file": "world_demo.vwp1",
+  "bytes": 92480,
+  "sha256": "576078323fd7b434660d67a95cae4dbe4b4f52a4fdd735c758b754be7ebd18e9",
+  "breakdown": {
+    "header": 256,
+    "manifest": 4704,
+    "assetTable": 236,
+    "textureTable": 322,
+    "materialTable": 51,
+    "instanceTable": 181,
+    "assetsBytes": 28933,
+    "texturesBytes": 57600,
+    "alignmentPadding": 197
+  },
+  "textures": [
+    {
+      "id": "pbr_baseColor",
+      "name": "baseColor",
+      "file": "pbr_baseColor.vtc1",
+      "semantic": 0,
+      "encoding": 1,
+      "width": 128,
+      "height": 128,
+      "rawBytes": 65536,
+      "storedBytes": 8256,
+      "ratioPct": 12.6,
+      "compressionRatio": 7.94,
+      "sha256": "fb864d0cbafe02f6d770b216ca065f30ac8a4cddaac5c3dd33fd87cd44b0d8c6",
+      "psnrDb": 34.24,
+      "normalAngMeanDeg": null
+    },
+    {
+      "id": "pbr_normal",
+      "name": "normal",
+      "file": "pbr_normal.vtc1",
+      "semantic": 1,
+      "encoding": 2,
+      "width": 128,
+      "height": 128,
+      "rawBytes": 65536,
+      "storedBytes": 16448,
+      "ratioPct": 25.1,
+      "compressionRatio": 3.98,
+      "sha256": "c86306bd6839642e922178aa255ea5d9bce5e11e5d7687db98f06ebf31ca222a",
+      "psnrDb": 41.68,
+      "normalAngMeanDeg": 1.11
+    },
+    {
+      "id": "pbr_orm",
+      "name": "orm",
+      "file": "pbr_orm.vtc1",
+      "semantic": 2,
+      "encoding": 3,
+      "width": 128,
+      "height": 128,
+      "rawBytes": 65536,
+      "storedBytes": 24640,
+      "ratioPct": 37.6,
+      "compressionRatio": 2.66,
+      "sha256": "69d9d4c3e97ec5188bc4266f211b5551d4fa891730ba6132648cf64364f1e41a",
+      "psnrDb": 44.35,
+      "normalAngMeanDeg": null
+    },
+    {
+      "id": "pbr_emissive",
+      "name": "emissive",
+      "file": "pbr_emissive.vtc1",
+      "semantic": 3,
+      "encoding": 1,
+      "width": 128,
+      "height": 128,
+      "rawBytes": 65536,
+      "storedBytes": 8256,
+      "ratioPct": 12.6,
+      "compressionRatio": 7.94,
+      "sha256": "e4aefe2621657bb65a7c6bba3d83b6340c3c7787cbc934bf0ad367cf1964aeda",
+      "psnrDb": 35.17,
+      "normalAngMeanDeg": null
+    }
+  ],
+  "assets": [
+    {
+      "id": "cube",
+      "vgmBytes": 439,
+      "vgcBytes": 768,
+      "sha256": "f0d3f03a4a22848016dc8a3d4c02484dab047592366a041eb1d2da4892427ec0",
+      "metadataCodec": "RAW_PREFIX",
+      "version": "1.0"
+    },
+    {
+      "id": "two_components",
+      "vgmBytes": 4621,
+      "vgcBytes": 4608,
+      "sha256": "eb0fca59406289989c85d4cdfc35c45b266cedb59fae58c921d53e2a30b5af1b",
+      "metadataCodec": "VMT3",
+      "version": "1.0"
+    },
+    {
+      "id": "small_16",
+      "vgmBytes": 36631,
+      "vgcBytes": 23557,
+      "sha256": "8320c662dca1197482f5aaf5a94b08591b5d245a7db209118d801c3c982c209d",
+      "metadataCodec": "VMT3",
+      "version": "1.0"
+    }
+  ]
+}

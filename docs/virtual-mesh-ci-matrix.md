@@ -92,7 +92,7 @@ node scripts/check-virtual-mesh-bench.mjs --check-baseline
 2. **小型确定性资产**：`--preset small --res 32` 连续构建两次到临时文件，断言逐字节一致（本次实测 `159,274 B` / sha256 `910aba48…ee4b476`，同参数双次构建一致；不跨编译器冻结 C++ 产物 sha256，避免 runner 升级误红）；
 3. **结构/不变量校验**：`tools/vgm-offline/verify-vgm.mjs` + `verify-vgm-invariants.mjs`（`RESULT=OK`）；
 4. **打包与解码校验**：`pack-vgc1.mjs --verify --manifest --stats --pages-per-slice 4` → 再打包一次比对 `.vgc` 确定性 → `verify-vgc.mjs --vgm <源> --decode`（逐页 VMZ8 重组与源 `.vgm` bit-exact）；
-5. **仓库内预览资产 `citadel_128.vgm` 全量链路**：校验源 sha256= `7c937be1…e12646` → `verify-vgm-invariants` → `pack-vgc1 --verify` → 断言 `.vgc` 字节 `1,265,377 B` 与 sha256 `1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b`（与 #1060 基准/测试记录一致）→ `verify-vgc --decode --vgm`（200 页结构/CRC/逐页解码）；
+5. **仓库内预览资产 `citadel_128.vgm` 全量链路**：校验源 sha256= `7c937be1…e12646` → `verify-vgm-invariants` → `pack-vgc1 --verify` → 断言默认（#1060 Phase B v1.1/VMR3 元数据）`.vgc` 字节 `1,254,817 B` 与 sha256 `9dcca53a7cc0737feaca54aca6ba29d3321f79faa17faccf371211919f0f2750`，另以 `--metadata-codec vmt3` 断言 Phase A v1.0 字节 `1,265,377 B` / sha256 `1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b`（兼容回归）→ `verify-vgc --decode --vgm`（200 页结构/CRC/逐页解码）；
 6. 上传 `report.json` / `run.log` / manifest 为 Actions artifact（`vm-asset-pipeline-<run_id>-attempt<n>`，保留 14 天）。
 
 ### 3.2 缓存策略与耗时（实测）

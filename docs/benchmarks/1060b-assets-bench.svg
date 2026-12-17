@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" font-family="Consolas, Menlo, monospace">
+<rect width="100%" height="100%" fill="#0e141c"/>
+<text x="24" y="30" fill="#8fd3ff" font-size="18" font-weight="bold">#1060 Phase B — VTC1 PBR 贴图 / VGC1 元数据熵压缩 / VWP1 世界包</text>
+<text x="24" y="64" fill="#ffd479" font-size="14">VTC1 PBR 贴图（128x128，RGBA8 → VTC1 容器，PNG 为无损参考）</text>
+<text x="24" y="96" fill="#dbe4ee" font-size="12">baseColor · BC1 · PSNR 34.24</text>
+<text x="24" y="114" fill="#8b98a8" font-size="10">RGBA8 raw</text>
+<rect x="90" y="104" width="300" height="10" fill="#5b6b7f" rx="2"/>
+<text x="396" y="113" fill="#cfe3f7" font-size="10">64.0 KiB</text>
+<text x="24" y="129" fill="#8b98a8" font-size="10">PNG</text>
+<rect x="90" y="119" width="71.0357666015625" height="10" fill="#7ea2c9" rx="2"/>
+<text x="167.0357666015625" y="128" fill="#cfe3f7" font-size="10">15.2 KiB</text>
+<text x="24" y="144" fill="#8b98a8" font-size="10">VTC1</text>
+<rect x="90" y="134" width="37.79296875" height="10" fill="#7ee787" rx="2"/>
+<text x="133.79296875" y="143" fill="#cfe3f7" font-size="10">8.1 KiB</text>
+<text x="24" y="170" fill="#dbe4ee" font-size="12">normal · BC5 · PSNR 41.68 · 法线角 1.11°</text>
+<text x="24" y="188" fill="#8b98a8" font-size="10">RGBA8 raw</text>
+<rect x="90" y="178" width="300" height="10" fill="#5b6b7f" rx="2"/>
+<text x="396" y="187" fill="#cfe3f7" font-size="10">64.0 KiB</text>
+<text x="24" y="203" fill="#8b98a8" font-size="10">PNG</text>
+<rect x="90" y="193" width="86.73248291015625" height="10" fill="#7ea2c9" rx="2"/>
+<text x="182.73248291015625" y="202" fill="#cfe3f7" font-size="10">18.5 KiB</text>
+<text x="24" y="218" fill="#8b98a8" font-size="10">VTC1</text>
+<rect x="90" y="208" width="75.29296875" height="10" fill="#7ee787" rx="2"/>
+<text x="171.29296875" y="217" fill="#cfe3f7" font-size="10">16.1 KiB</text>
+<text x="24" y="244" fill="#dbe4ee" font-size="12">orm · BC4x3 · PSNR 44.35</text>
+<text x="24" y="262" fill="#8b98a8" font-size="10">RGBA8 raw</text>
+<rect x="90" y="252" width="300" height="10" fill="#5b6b7f" rx="2"/>
+<text x="396" y="261" fill="#cfe3f7" font-size="10">64.0 KiB</text>
+<text x="24" y="277" fill="#8b98a8" font-size="10">PNG</text>
+<rect x="90" y="267" width="71.2921142578125" height="10" fill="#7ea2c9" rx="2"/>
+<text x="167.2921142578125" y="276" fill="#cfe3f7" font-size="10">15.2 KiB</text>
+<text x="24" y="292" fill="#8b98a8" font-size="10">VTC1</text>
+<rect x="90" y="282" width="112.79296875" height="10" fill="#7ee787" rx="2"/>
+<text x="208.79296875" y="291" fill="#cfe3f7" font-size="10">24.1 KiB</text>
+<text x="24" y="318" fill="#dbe4ee" font-size="12">emissive · BC1 · PSNR 35.17</text>
+<text x="24" y="336" fill="#8b98a8" font-size="10">RGBA8 raw</text>
+<rect x="90" y="326" width="300" height="10" fill="#5b6b7f" rx="2"/>
+<text x="396" y="335" fill="#cfe3f7" font-size="10">64.0 KiB</text>
+<text x="24" y="351" fill="#8b98a8" font-size="10">PNG</text>
+<rect x="90" y="341" width="50.16632080078125" height="10" fill="#7ea2c9" rx="2"/>
+<text x="146.16632080078125" y="350" fill="#cfe3f7" font-size="10">10.7 KiB</text>
+<text x="24" y="366" fill="#8b98a8" font-size="10">VTC1</text>
+<rect x="90" y="356" width="37.79296875" height="10" fill="#7ee787" rx="2"/>
+<text x="133.79296875" y="365" fill="#cfe3f7" font-size="10">8.1 KiB</text>
+<text x="560" y="64" fill="#ffd479" font-size="14">VGC1 元数据（VMT3 → VMR3）与总包对比</text>
+<text x="560" y="100" fill="#dbe4ee" font-size="12">citadel_128</text>
+<text x="560" y="118" fill="#8b98a8" font-size="10">VMT3 元数据</text>
+<rect x="670" y="108" width="4.026532173156738" height="12" fill="#ff7b72" rx="2"/>
+<text x="680.0265321731567" y="118" fill="#cfe3f7" font-size="10">56295 B</text>
+<text x="560" y="138" fill="#8b98a8" font-size="10">VMR3 元数据</text>
+<rect x="670" y="128" width="3.272867202758789" height="12" fill="#7ee787" rx="2"/>
+<text x="679.2728672027588" y="138" fill="#cfe3f7" font-size="10">45758 B (81.28%)</text>
+<text x="560" y="162" fill="#9fb3c8" font-size="11">总包：1265377 B → 1254817 B（vs .vgm 50.8%，省 10560 B）</text>
+<text x="560" y="180" fill="#9fb3c8" font-size="11">parse 3.74 → 4.96 ms · decode 120.03 → 145.15 ms · 逐页 bit-exact=true</text>
+<text x="560" y="208" fill="#dbe4ee" font-size="12">citadel_512</text>
+<text x="560" y="226" fill="#8b98a8" font-size="10">VMT3 元数据</text>
+<rect x="670" y="216" width="64.67270851135254" height="12" fill="#ff7b72" rx="2"/>
+<text x="740.6727085113525" y="226" fill="#cfe3f7" font-size="10">904190 B</text>
+<text x="560" y="246" fill="#8b98a8" font-size="10">VMR3 元数据</text>
+<rect x="670" y="236" width="44.75276470184326" height="12" fill="#7ee787" rx="2"/>
+<text x="720.7527647018433" y="246" fill="#cfe3f7" font-size="10">625689 B (69.2%)</text>
+<text x="560" y="270" fill="#9fb3c8" font-size="11">总包：17424675 B → 17146211 B（vs .vgm 44.38%，省 278464 B）</text>
+<text x="560" y="288" fill="#9fb3c8" font-size="11">parse 47.33 → 35.51 ms · decode 2053.15 → 2056.88 ms · 逐页 bit-exact=true</text>
+<text x="560" y="316" fill="#dbe4ee" font-size="12">citadel_1024</text>
+<text x="560" y="334" fill="#8b98a8" font-size="10">VMT3 元数据</text>
+<rect x="670" y="324" width="258.98852348327637" height="12" fill="#ff7b72" rx="2"/>
+<text x="934.9885234832764" y="334" fill="#cfe3f7" font-size="10">3620922 B</text>
+<text x="560" y="354" fill="#8b98a8" font-size="10">VMR3 元数据</text>
+<rect x="670" y="344" width="174.90570545196533" height="12" fill="#7ee787" rx="2"/>
+<text x="850.9057054519653" y="354" fill="#cfe3f7" font-size="10">2445359 B (67.53%)</text>
+<text x="560" y="378" fill="#9fb3c8" font-size="11">总包：63993848 B → 62818296 B（vs .vgm 40.74%，省 1175552 B）</text>
+<text x="560" y="396" fill="#9fb3c8" font-size="11">parse 77.53 → 102.52 ms · decode 5805.25 → 5601.16 ms · 逐页 bit-exact=true</text>
+<text x="24" y="520" fill="#7ee787" font-size="13">VTC1 合计：262144 B RGBA8 → 57600 B（22.0%，4.55×） · vs PNG 94.4%</text>
+<text x="24" y="542" fill="#8b98a8" font-size="11">VWP1 世界包 92096 B（3 资产 + 4 贴图 + 1 材质 + 3 实例）· pack 14.47 ms · verify 6.93 ms · 运行时加载中位 7.37 ms</text>
+</svg>

@@ -41,7 +41,7 @@ function parseArgs(argv)
 }
 
 const USAGE = 'Usage: node tools/vgm-offline/pack-vgc1.mjs --vgm <asset.vgm> --out <asset.vgc> ' +
-    '[--id <assetId>] [--pages-per-slice 4] [--verify] [--manifest <path>] [--stats <path>]';
+    '[--id <assetId>] [--pages-per-slice 4] [--metadata-codec auto|vmt3|vmr3] [--verify] [--manifest <path>] [--stats <path>]';
 
 async function main()
 {
@@ -58,8 +58,9 @@ async function main()
 
     if (!fs.existsSync(vgmPath)) throw new Error(`Input .vgm not found: ${vgmPath}`);
     const pagesPerSlice = args.pagesPerSlice ? Number(args.pagesPerSlice) : 4;
+    const metadataCodec = args.metadataCodec || 'auto';
     const input = fs.readFileSync(vgmPath);
-    const { buffer, stats } = encodeVgc1(input, { pagesPerSlice, verify: !!args.verify });
+    const { buffer, stats } = encodeVgc1(input, { pagesPerSlice, metadataCodec, verify: !!args.verify });
     const verification = verifyVgc1Structure(buffer);
 
     if (!verification.ok)
@@ -80,12 +81,15 @@ async function main()
             file: path.basename(outPath),
             bytes: stats.output.bytes,
             sha256: stats.output.sha256,
+            minorVersion: stats.output.minorVersion,
             pagesPerSlice: stats.output.pagesPerSlice,
             sliceCount: stats.output.sliceCount,
             nonRootPages: stats.output.nonRootPages,
             rootPages: stats.output.rootPages,
             numCodebooks: stats.output.numCodebooks,
             metadataCodec: stats.output.metadataCodec,
+            metadataStoredBytes: stats.output.metadataStoredBytes,
+            metadataVmt3Bytes: stats.output.metadataVmt3Bytes,
         },
         breakdown: stats.breakdown,
         ratios: stats.ratios,
@@ -124,7 +128,7 @@ async function main()
     const wallMs = performance.now() - t0;
 
     console.log(`[pack-vgc1] ${assetId}: ${(stats.input.bytes / 1048576).toFixed(2)} MiB .vgm -> ${(stats.output.bytes / 1048576).toFixed(2)} MiB .vgc (${stats.ratios.totalPct.toFixed(1)}%)`);
-    console.log(`  pages=${stats.output.nonRootPages} non-root + ${stats.output.rootPages} root, slices=${stats.output.sliceCount} (${pagesPerSlice} pages/slice), codebooks=${stats.output.numCodebooks}, meta=${stats.output.metadataCodec} (${stats.output.metadataStoredBytes} B)`);
+    console.log(`  version=${stats.version} pages=${stats.output.nonRootPages} non-root + ${stats.output.rootPages} root, slices=${stats.output.sliceCount} (${pagesPerSlice} pages/slice), codebooks=${stats.output.numCodebooks}, meta=${stats.output.metadataCodec} (${stats.output.metadataVmt3Bytes > 0 ? `${stats.output.metadataStoredBytes} B / VMT3 ${stats.output.metadataVmt3Bytes} B = ${stats.ratios.metadataVsVmt3Pct.toFixed(1)}%` : `${stats.output.metadataStoredBytes} B`})`);
     console.log(`  breakdown: header=${stats.breakdown.header} codebooks=${stats.breakdown.codebooks} metadata=${stats.breakdown.metadata} pageDir=${stats.breakdown.pageDir} sliceDir=${stats.breakdown.sliceDir} physOrder=${stats.breakdown.physOrder} rootData=${stats.breakdown.rootData} sliceHeaders=${stats.breakdown.sliceHeaders} pageRecords=${stats.breakdown.pageRecords} padding=${stats.breakdown.alignmentPadding}`);
     console.log(`  encode: parse=${stats.timingsMs.parse.toFixed(1)}ms meta=${stats.timingsMs.metadata.toFixed(1)}ms codebook=${stats.timingsMs.codebooks.toFixed(1)}ms pages=${stats.timingsMs.encodePages.toFixed(1)}ms container=${stats.timingsMs.container.toFixed(1)}ms total=${stats.timingsMs.total.toFixed(1)}ms wall=${wallMs.toFixed(1)}ms`);
     if (stats.verify) console.log(`  verify: bit-exact ${stats.verify.pagesVerified}/${stats.output.nonRootPages} non-root + ${stats.verify.rootPagesVerified} root pages`);

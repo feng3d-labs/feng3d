@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <title>VirtualMeshWorldDemo - feng3d 虚拟几何多资产 PBR 世界包示例</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #080a0d; color: #dbe4ee; font: 12px/1.45 Consolas, "Cascadia Mono", "SFMono-Regular", Menlo, monospace; }
+        #webgpu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
+        #webgpu.dragging { cursor: grabbing; }
+        .panel { position: absolute; background: rgba(8, 12, 18, 0.82); border: 1px solid rgba(120, 160, 210, 0.28); border-radius: 6px; padding: 8px 10px; box-sizing: border-box; backdrop-filter: blur(3px); }
+        #hud { top: 8px; left: 8px; width: 540px; max-height: calc(100% - 16px); overflow: auto; white-space: pre-wrap; }
+        #hud .title { color: #8fd3ff; font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+        #hud .sec { color: #ffd479; margin-top: 4px; }
+        #hud .ok { color: #7ee787; }
+        #hud .bad { color: #ff7b72; }
+        #hud .dim { color: #8b98a8; }
+        #controls { bottom: 8px; left: 8px; width: 700px; max-width: calc(100% - 260px); }
+        #controls .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+        #controls button { background: #131c28; color: #cfe3f7; border: 1px solid rgba(120, 160, 210, 0.35); border-radius: 4px; padding: 2px 7px; font: inherit; cursor: pointer; }
+        #controls button:hover { background: #1d2b3d; }
+        #controls button.active { background: #2b5d8f; border-color: #8fd3ff; color: #ffffff; }
+        #controls label { color: #9fb3c8; margin-left: 4px; }
+        #status { position: absolute; top: 8px; right: 8px; max-width: 440px; }
+        #diagnostics { position: absolute; right: 8px; bottom: 8px; width: 260px; white-space: pre-wrap; max-height: 26%; overflow: auto; }
+        #textures { position: absolute; right: 8px; bottom: 158px; width: 260px; white-space: pre-wrap; }
+        #textures .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 4px; }
+        #textures .cell { text-align: center; color: #9fb3c8; font-size: 11px; }
+        #textures canvas { width: 118px; height: 118px; image-rendering: pixelated; border: 1px solid rgba(120, 160, 210, 0.25); border-radius: 3px; display: block; margin: 0 auto 2px auto; }
+        #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 760px; text-align: center; padding: 18px 22px; display: none; z-index: 20; }
+        #banner h2 { margin: 0 0 8px 0; color: #ffd479; font-size: 16px; }
+        #banner pre { text-align: left; white-space: pre-wrap; color: #cfe3f7; }
+        #progress { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 16px; z-index: 10; }
+    </style>
+</head>
+<body>
+    <canvas id="webgpu" tabindex="0"></canvas>
+
+    <div id="progress" class="panel">初始化 WebGPU / 加载 VWP1 世界包…</div>
+    <div id="hud" class="panel"></div>
+    <div id="status" class="panel">状态：初始化…</div>
+    <div id="diagnostics" class="panel"></div>
+
+    <div id="textures" class="panel">
+        <div class="title" style="color:#8fd3ff;font-weight:bold;">VTC1 PBR 贴图（解码预览）</div>
+        <div class="grid">
+            <div class="cell"><canvas id="tex-baseColor" width="128" height="128"></canvas>baseColor</div>
+            <div class="cell"><canvas id="tex-normal" width="128" height="128"></canvas>normal</div>
+            <div class="cell"><canvas id="tex-orm" width="128" height="128"></canvas>orm</div>
+            <div class="cell"><canvas id="tex-emissive" width="128" height="128"></canvas>emissive</div>
+        </div>
+    </div>
+
+    <div id="controls" class="panel">
+        <div class="row">
+            <span class="dim">视角：</span>
+            <button data-view="default" class="active">默认视角</button>
+            <button data-view="close">近景</button>
+            <button data-view="far">远景</button>
+            <label><input type="checkbox" id="auto-rotate"> 自动旋转</label>
+        </div>
+        <div class="row">
+            <span class="dim">说明：</span>
+            <span class="dim">VWP1 内嵌 3 个 VGC1 资产 + 4 张 VTC1 PBR 贴图（程序化砖墙：albedo/normal/orm/emissive）；世界实例平移/缩放后以 triplanar PBR 虚拟几何着色渲染；Range/slice 契约见 docs/virtual-mesh-world.md。</span>
+        </div>
+    </div>
+
+    <div id="banner" class="panel">
+        <h2 id="banner-title">回退提示</h2>
+        <pre id="banner-detail"></pre>
+    </div>
+
+    <script type="module" src="./VirtualMeshWorldDemo.ts"></script>
+</body>
+</html>

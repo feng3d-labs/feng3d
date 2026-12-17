@@ -3,6 +3,7 @@
  */
 import { buildVmCullShaders, type VmCullShaderSet } from './cull';
 import { buildVmRenderShaders, type VmRenderShaderSet } from './material';
+import { buildVmPbrShaders } from './pbr';
 import { buildVmFeedbackShaders, type VmFeedbackShaderSet } from './feedback';
 import { buildVmHizShaders, type VmHizShaderSet } from './hiz';
 import { buildVmVisibilityShaders, type VmVisibilityShaderSet } from './visibility';
@@ -16,6 +17,7 @@ export interface VirtualMeshShaderSet
     readonly phase2: string;
     readonly updateOcclusionState: string;
     readonly shade: VmRenderShaderSet;
+    readonly pbr: VmRenderShaderSet;
     readonly hiz: VmHizShaderSet;
     readonly visibility: VmVisibilityShaderSet;
 }
@@ -37,6 +39,7 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
             phase2: cullSet.phase2,
             updateOcclusionState: cullSet.updateOcclusionState,
             shade: buildVmRenderShaders(),
+            pbr: buildVmPbrShaders(),
             hiz: buildVmHizShaders(),
             visibility: buildVmVisibilityShaders(),
         };
@@ -45,10 +48,11 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
     return cachedShaders;
 }
 
-export { buildVmCullShaders, buildVmRenderShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders };
+export { buildVmCullShaders, buildVmRenderShaders, buildVmPbrShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders };
 export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet, VmHizShaderSet, VmVisibilityShaderSet };
 export { COUNTER, INVALID_GROUP_ID, RESCUED_CLUSTER_BIT, vmClusterStruct, vmCullUniformsStruct } from './cull';
 export { vmRenderUniformsStruct } from './material';
+export { vmPbrMaterialUniformsStruct } from './pbr';
 export { vmFeedbackUniformsStruct } from './feedback';
 export { buildHizUniformStruct } from './hiz';
 export { vmVisResolveUniformsStruct, vmVisDebugUniformsStruct, vmVisClassifyUniformsStruct } from './visibility';
