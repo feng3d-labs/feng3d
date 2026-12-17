@@ -1,0 +1,533 @@
+{
+  "format": "f3d-vm-phasec-textures-gpu-verify/1",
+  "date": "2026-12-17T08:20:21.959Z",
+  "size": 1024,
+  "checks": [
+    {
+      "id": "adapterWebGPU",
+      "pass": true,
+      "detail": "{\"vendor\":\"nvidia\",\"architecture\":\"ampere\",\"device\":\"\",\"description\":\"\"}"
+    },
+    {
+      "id": "adapterBcFeature",
+      "pass": true,
+      "detail": "texture-compression-bc=true"
+    },
+    {
+      "id": "deviceBcEnabled",
+      "pass": true,
+      "detail": "bcEnabled=true"
+    },
+    {
+      "id": "deviceNoBcFallback",
+      "pass": true,
+      "detail": "noBcEnabled=false"
+    },
+    {
+      "id": "direct_baseColor",
+      "pass": true,
+      "detail": "{\"directCompressed\":true,\"format\":\"bc1-rgba-unorm-srgb\",\"formats\":[\"bc1-rgba-unorm-srgb\"],\"requiresNormalReconstructZ\":false,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":524288,\"gpuByteLength\":699064,\"decodedRgbaBytes\":0,\"textures\":1}"
+    },
+    {
+      "id": "fallback_baseColor",
+      "pass": true,
+      "detail": "{\"directCompressed\":false,\"format\":\"rgba8unorm-srgb\",\"formats\":[\"rgba8unorm-srgb\"],\"requiresNormalReconstructZ\":false,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":4194304,\"gpuByteLength\":5592404,\"decodedRgbaBytes\":4194304,\"textures\":1}"
+    },
+    {
+      "id": "direct_normal",
+      "pass": true,
+      "detail": "{\"directCompressed\":true,\"format\":\"bc5-rg-unorm\",\"formats\":[\"bc5-rg-unorm\"],\"requiresNormalReconstructZ\":true,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":1048576,\"gpuByteLength\":1398128,\"decodedRgbaBytes\":0,\"textures\":1}"
+    },
+    {
+      "id": "fallback_normal",
+      "pass": true,
+      "detail": "{\"directCompressed\":false,\"format\":\"rgba8unorm\",\"formats\":[\"rgba8unorm\"],\"requiresNormalReconstructZ\":false,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":4194304,\"gpuByteLength\":5592404,\"decodedRgbaBytes\":4194304,\"textures\":1}"
+    },
+    {
+      "id": "direct_orm",
+      "pass": true,
+      "detail": "{\"directCompressed\":true,\"format\":\"bc4-r-unorm\",\"formats\":[\"bc4-r-unorm\",\"bc4-r-unorm\",\"bc4-r-unorm\"],\"requiresNormalReconstructZ\":false,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":1572864,\"gpuByteLength\":2097192,\"decodedRgbaBytes\":0,\"textures\":3}"
+    },
+    {
+      "id": "fallback_orm",
+      "pass": true,
+      "detail": "{\"directCompressed\":false,\"format\":\"rgba8unorm\",\"formats\":[\"rgba8unorm\"],\"requiresNormalReconstructZ\":false,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":4194304,\"gpuByteLength\":5592404,\"decodedRgbaBytes\":4194304,\"textures\":1}"
+    },
+    {
+      "id": "direct_emissive",
+      "pass": true,
+      "detail": "{\"directCompressed\":true,\"format\":\"bc1-rgba-unorm-srgb\",\"formats\":[\"bc1-rgba-unorm-srgb\"],\"requiresNormalReconstructZ\":false,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":524288,\"gpuByteLength\":699064,\"decodedRgbaBytes\":0,\"textures\":1}"
+    },
+    {
+      "id": "fallback_emissive",
+      "pass": true,
+      "detail": "{\"directCompressed\":false,\"format\":\"rgba8unorm-srgb\",\"formats\":[\"rgba8unorm-srgb\"],\"requiresNormalReconstructZ\":false,\"mipLevelCount\":11,\"mipGenerated\":true,\"baseGpuBytes\":4194304,\"gpuByteLength\":5592404,\"decodedRgbaBytes\":4194304,\"textures\":1}"
+    },
+    {
+      "id": "gpuMemoryDirect",
+      "pass": true,
+      "detail": "directFullMip=4893448 B base=3670016 B"
+    },
+    {
+      "id": "gpuMemoryFallback",
+      "pass": true,
+      "detail": "fallbackFullMip=22369616 B base=16777216 B"
+    },
+    {
+      "id": "gpuMemorySaving",
+      "pass": true,
+      "detail": "4.57×"
+    },
+    {
+      "id": "renderPsnr_baseColor",
+      "pass": true,
+      "detail": "35.17 dB (maxDiff=33)"
+    },
+    {
+      "id": "renderPsnr_normal",
+      "pass": true,
+      "detail": "51.32 dB (maxDiff=4)"
+    },
+    {
+      "id": "renderPsnr_orm",
+      "pass": true,
+      "detail": "43.69 dB (maxDiff=13)"
+    },
+    {
+      "id": "renderPsnr_lit",
+      "pass": true,
+      "detail": "36.11 dB (maxDiff=28)"
+    },
+    {
+      "id": "mipPsnrMipVsCpuRef",
+      "pass": true,
+      "detail": "mip=33.31 dB vs no-mip=23.15 dB"
+    },
+    {
+      "id": "mipDiffersFromNoMip",
+      "pass": true,
+      "detail": "psnrMipVsNoMip=22.77 dB"
+    },
+    {
+      "id": "mosaicNonBlack",
+      "pass": true,
+      "detail": "nonBg=1"
+    },
+    {
+      "id": "mosaicDirectVsFallback",
+      "pass": true,
+      "detail": "40.89 dB"
+    },
+    {
+      "id": "validationErrors0",
+      "pass": true,
+      "detail": "count=0"
+    },
+    {
+      "id": "consoleErrors0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "pageErrors0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "uploadPaths",
+      "pass": true,
+      "detail": "{\"directAllCompressed\":true,\"fallbackNoneCompressed\":true}"
+    }
+  ],
+  "scenarios": {
+    "adapter": {
+      "hasBc": true,
+      "features": [
+        "depth32float-stencil8",
+        "rg11b10ufloat-renderable",
+        "bgra8unorm-storage",
+        "texture-formats-tier1",
+        "chromium-experimental-multi-draw-indirect",
+        "texture-compression-bc",
+        "dual-source-blending",
+        "core-features-and-limits",
+        "chromium-experimental-sampling-resource-table",
+        "chromium-experimental-timestamp-query-inside-passes",
+        "float32-filterable",
+        "indirect-first-instance",
+        "float32-blendable",
+        "depth-clip-control",
+        "texture-compression-bc-sliced-3d",
+        "shader-f16",
+        "clip-distances",
+        "texture-formats-tier2",
+        "timestamp-query",
+        "primitive-index",
+        "texture-component-swizzle",
+        "subgroups"
+      ],
+      "info": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": ""
+      }
+    },
+    "device": {
+      "bcEnabled": true,
+      "noBcEnabled": false
+    },
+    "direct": {
+      "baseColor": {
+        "info": {
+          "directCompressed": true,
+          "format": "bc1-rgba-unorm-srgb",
+          "formats": [
+            "bc1-rgba-unorm-srgb"
+          ],
+          "requiresNormalReconstructZ": false,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 524288,
+          "gpuByteLength": 699064,
+          "decodedRgbaBytes": 0,
+          "textures": 1
+        },
+        "runs": [
+          {
+            "uploadMs": 78.19999999925494,
+            "mipMs": 77.10000000149012
+          },
+          {
+            "uploadMs": 64.30000000074506,
+            "mipMs": 63.80000000074506
+          },
+          {
+            "uploadMs": 64.80000000074506,
+            "mipMs": 64.30000000074506
+          }
+        ]
+      },
+      "normal": {
+        "info": {
+          "directCompressed": true,
+          "format": "bc5-rg-unorm",
+          "formats": [
+            "bc5-rg-unorm"
+          ],
+          "requiresNormalReconstructZ": true,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 1048576,
+          "gpuByteLength": 1398128,
+          "decodedRgbaBytes": 0,
+          "textures": 1
+        },
+        "runs": [
+          {
+            "uploadMs": 116,
+            "mipMs": 114.89999999850988
+          },
+          {
+            "uploadMs": 96.60000000149012,
+            "mipMs": 95.69999999925494
+          },
+          {
+            "uploadMs": 94.5,
+            "mipMs": 93.5
+          }
+        ]
+      },
+      "orm": {
+        "info": {
+          "directCompressed": true,
+          "format": "bc4-r-unorm",
+          "formats": [
+            "bc4-r-unorm",
+            "bc4-r-unorm",
+            "bc4-r-unorm"
+          ],
+          "requiresNormalReconstructZ": false,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 1572864,
+          "gpuByteLength": 2097192,
+          "decodedRgbaBytes": 0,
+          "textures": 3
+        },
+        "runs": [
+          {
+            "uploadMs": 104.79999999701977,
+            "mipMs": 90.69999999925494
+          },
+          {
+            "uploadMs": 88.60000000149012,
+            "mipMs": 76.39999999850988
+          },
+          {
+            "uploadMs": 88.80000000074506,
+            "mipMs": 76.60000000149012
+          }
+        ]
+      },
+      "emissive": {
+        "info": {
+          "directCompressed": true,
+          "format": "bc1-rgba-unorm-srgb",
+          "formats": [
+            "bc1-rgba-unorm-srgb"
+          ],
+          "requiresNormalReconstructZ": false,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 524288,
+          "gpuByteLength": 699064,
+          "decodedRgbaBytes": 0,
+          "textures": 1
+        },
+        "runs": [
+          {
+            "uploadMs": 61.19999999925494,
+            "mipMs": 60
+          },
+          {
+            "uploadMs": 51.599999997764826,
+            "mipMs": 50.900000002235174
+          },
+          {
+            "uploadMs": 51.70000000298023,
+            "mipMs": 51.20000000298023
+          }
+        ]
+      }
+    },
+    "fallback": {
+      "baseColor": {
+        "info": {
+          "directCompressed": false,
+          "format": "rgba8unorm-srgb",
+          "formats": [
+            "rgba8unorm-srgb"
+          ],
+          "requiresNormalReconstructZ": false,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 4194304,
+          "gpuByteLength": 5592404,
+          "decodedRgbaBytes": 4194304,
+          "textures": 1
+        },
+        "runs": [
+          {
+            "uploadMs": 56.69999999925494,
+            "mipMs": 36.5
+          },
+          {
+            "uploadMs": 55.899999998509884,
+            "mipMs": 36.399999998509884
+          },
+          {
+            "uploadMs": 56.19999999925494,
+            "mipMs": 36.399999998509884
+          }
+        ]
+      },
+      "normal": {
+        "info": {
+          "directCompressed": false,
+          "format": "rgba8unorm",
+          "formats": [
+            "rgba8unorm"
+          ],
+          "requiresNormalReconstructZ": false,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 4194304,
+          "gpuByteLength": 5592404,
+          "decodedRgbaBytes": 4194304,
+          "textures": 1
+        },
+        "runs": [
+          {
+            "uploadMs": 82.80000000074506,
+            "mipMs": 31.199999999254942
+          },
+          {
+            "uploadMs": 74.80000000074506,
+            "mipMs": 30.900000002235174
+          },
+          {
+            "uploadMs": 75.69999999925494,
+            "mipMs": 31.300000000745058
+          }
+        ]
+      },
+      "orm": {
+        "info": {
+          "directCompressed": false,
+          "format": "rgba8unorm",
+          "formats": [
+            "rgba8unorm"
+          ],
+          "requiresNormalReconstructZ": false,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 4194304,
+          "gpuByteLength": 5592404,
+          "decodedRgbaBytes": 4194304,
+          "textures": 1
+        },
+        "runs": [
+          {
+            "uploadMs": 66,
+            "mipMs": 14.099999997764826
+          },
+          {
+            "uploadMs": 54.399999998509884,
+            "mipMs": 13.899999998509884
+          },
+          {
+            "uploadMs": 61.30000000074506,
+            "mipMs": 14.099999997764826
+          }
+        ]
+      },
+      "emissive": {
+        "info": {
+          "directCompressed": false,
+          "format": "rgba8unorm-srgb",
+          "formats": [
+            "rgba8unorm-srgb"
+          ],
+          "requiresNormalReconstructZ": false,
+          "mipLevelCount": 11,
+          "mipGenerated": true,
+          "baseGpuBytes": 4194304,
+          "gpuByteLength": 5592404,
+          "decodedRgbaBytes": 4194304,
+          "textures": 1
+        },
+        "runs": [
+          {
+            "uploadMs": 44.399999998509884,
+            "mipMs": 24.900000002235174
+          },
+          {
+            "uploadMs": 44,
+            "mipMs": 25
+          },
+          {
+            "uploadMs": 52.70000000298023,
+            "mipMs": 33.30000000074506
+          }
+        ]
+      }
+    },
+    "timing": {
+      "directUploadMsTotal": 301.90000000596046,
+      "directMipMsTotal": 287.80000000447035,
+      "fallbackUploadMsTotal": 237.59999999776483,
+      "fallbackMipMsTotal": 106.69999999552965,
+      "directGpuBytesTotal": 4893448,
+      "directBaseGpuBytesTotal": 3670016,
+      "fallbackGpuBytesTotal": 22369616,
+      "fallbackBaseGpuBytesTotal": 16777216
+    },
+    "renderCompare": {
+      "baseColor": {
+        "psnrDb": 35.17,
+        "maxDiff": 33
+      },
+      "normal": {
+        "psnrDb": 51.32,
+        "maxDiff": 4
+      },
+      "orm": {
+        "psnrDb": 43.69,
+        "maxDiff": 13
+      },
+      "lit": {
+        "psnrDb": 36.11,
+        "maxDiff": 28
+      }
+    },
+    "mip": {
+      "width": 256,
+      "height": 256,
+      "tiling": 16,
+      "psnrMipVsCpuRef": 33.31,
+      "psnrNoMipVsCpuRef": 23.15,
+      "energyMip": 8.08,
+      "energyNoMip": 4.37,
+      "psnrMipVsNoMip": 22.77
+    },
+    "mosaicPsnrDirectVsFallback": 40.89,
+    "validationErrors": [],
+    "uploadChecks": {
+      "directAllCompressed": true,
+      "fallbackNoneCompressed": true
+    },
+    "checksFromPage": []
+  },
+  "screenshots": [
+    {
+      "name": "mipComparison",
+      "file": "mipComparison.png",
+      "width": 512,
+      "height": 256,
+      "bytes": 4704,
+      "nonBlack": {
+        "width": 512,
+        "height": 256,
+        "nonBgPixels": 131072,
+        "nonBgRatio": 1,
+        "distinctColorBuckets": 21
+      }
+    },
+    {
+      "name": "mosaicDirect",
+      "file": "mosaicDirect.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 298531,
+      "nonBlack": {
+        "width": 512,
+        "height": 512,
+        "nonBgPixels": 262144,
+        "nonBgRatio": 1,
+        "distinctColorBuckets": 159
+      }
+    },
+    {
+      "name": "mosaicFallback",
+      "file": "mosaicFallback.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 336732,
+      "nonBlack": {
+        "width": 512,
+        "height": 512,
+        "nonBgPixels": 262144,
+        "nonBgRatio": 1,
+        "distinctColorBuckets": 131
+      }
+    }
+  ],
+  "assets": {
+    "baseColor": 524352,
+    "normal": 1048640,
+    "orm": 1572928,
+    "emissive": 524352
+  },
+  "chrome": {
+    "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "headless": true,
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "deviceScaleFactor": 1
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}
