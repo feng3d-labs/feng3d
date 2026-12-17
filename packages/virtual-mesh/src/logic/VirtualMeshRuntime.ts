@@ -375,6 +375,13 @@ export interface CreateVirtualMeshRuntimeOptions
      * Range/失败时默认回退到整包静态加载（`fallbackToStatic: false` 可禁用回退）。
      */
     readonly streaming?: boolean | VirtualMeshStreamingOptions;
+    /**
+     * 叠加渲染（#1062 Phase B）：`true` 时颜色附件使用 `loadOp: 'load'` 保留已有画面（供编辑器主视口
+     * 与现有网格/背景叠加），不清屏；`false`（缺省）沿用替换语义（清屏并绘制虚拟几何背景）。
+     *
+     * 注：深度附件仍为运行时自有的 `depth32float`，只用于本运行时内部遮挡；与主视口的深度合成留后续。
+     */
+    readonly overlay?: boolean;
 }
 
 /** 自定义资产获取结果：原始字节 + fetch/读取分项耗时（ms）。 */
@@ -603,6 +610,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const { webgpu, view, data, onProgress } = options;
     const enableTimestamp = options.enableTimestamp ?? false;
     const buildBaselineOption = options.buildBaseline ?? true;
+    const overlay = options.overlay === true;
     const device = webgpu.device;
 
     if (!device) throw new Error('WebGPU 设备未初始化');
@@ -803,6 +811,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const visDepthView: TextureView = { texture: visDepthTexture, label: 'VirtualMeshVisDepthView' };
 
     // ---- 状态闭包 ----
+    let disposed = false;
     let lastCullParams: VmCullParams | null = null;
     let renderedFrames = 0;
     let uploadSubmitMs = 0;
@@ -1359,7 +1368,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                         VIRTUAL_MESH_BACKGROUND[2],
                         VIRTUAL_MESH_BACKGROUND[3],
                     ],
-                    loadOp: 'clear',
+                    loadOp: overlay ? 'load' : 'clear',
                     storeOp: 'store',
                 }],
                 depthStencilAttachment: depthLoad === 'clear'
@@ -1402,7 +1411,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                         VIRTUAL_MESH_BACKGROUND[2],
                         VIRTUAL_MESH_BACKGROUND[3],
                     ],
-                    loadOp: 'clear',
+                    loadOp: overlay ? 'load' : 'clear',
                     storeOp: 'store',
                 }],
                 depthStencilAttachment: {
@@ -1568,7 +1577,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     function buildCullPass(context: ViewRenderContext): readonly PassEncoder[]
     {
-        if (r_scene.mode !== 'virtual') return [];
+        if (disposed || r_scene.mode !== 'virtual') return [];
         ensureUniforms(context);
         // 读取 computed 建立响应式依赖（相机/视口/阈值/缩放变化 → submit computed 失效 → 版本变化重提交）
         void cullUniformsComputed!.value;
@@ -1615,7 +1624,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     function buildShadePass(context: ViewRenderContext): readonly PassEncoder[]
     {
-        if (r_scene.mode !== 'virtual') return [];
+        if (disposed || r_scene.mode !== 'virtual') return [];
         ensureUniforms(context);
         void renderUniformsComputed!.value;
         void visResolveUniformsComputed!.value;
@@ -2169,11 +2178,15 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         getStreamingStats,
         dispose: () =>
         {
+            if (disposed) return;
+            disposed = true;
             if (streamingSetup)
             {
                 streamingSetup.dispose();
                 streamingSetup = null;
             }
+            // 从 view 登记表移除，避免释放后的运行时继续被 pass 贡献者引用（生命周期清理）
+            getRuntimes().delete(view);
         },
         get uploadSubmitMs() { return uploadSubmitMs; },
         set uploadSubmitMs(value: number) { uploadSubmitMs = value; },
