@@ -2,6 +2,15 @@
 
 本目录为 issue #1056、#1075、#1060（Phase A + Phase B + Phase C）与 #1059 基准采集落盘数据（2026-12-16 / 2026-12-17 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 Phase A 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)；#1060 Phase B 贴图/世界包/元数据熵压缩见 [../virtual-mesh-world.md](../virtual-mesh-world.md)；#1059 流式加载（Range/Worker/页池/淘汰/反馈）见 [../virtual-mesh-streaming.md](../virtual-mesh-streaming.md)（#1056/#1075/#1059 历史浏览器环境为 Chrome 159 headless / Windows / NVIDIA RTX 3070；#1059 视口 1280×720 DPR=1。注：该历史句仅对应 #1056/#1075/#1059 历史条目；#1060 Phase C canonical GPU 报告仅暴露 adapter vendor `nvidia`/architecture `ampere`（`device` 未暴露），故 Phase C 仅写 `nvidia/ampere`、不写具体 GPU 型号）。
 
+## #1061 核心冲刺 A 渲染/素材/画质齐平基准（2026-12-18 实测）
+
+- `1061d-parity-metrics.json`：**唯一入库口径**（`format=f3d-vm-1061d-parity-metrics/1`；`measuredCodeCommit=4243868a6`，环境 Node v22.24.0 / Windows 10 Pro 19045 / Intel i7-10700F / 48 GB / Chrome 159.0.8154.60 headless / 1440×840 DPR=1 / adapter `nvidia / ampere /  /`，不写具体 GPU 型号）；含
+  - `offlineRealAssets`：真实照片级 PBR 素材（Khronos glTF Sample Assets `Models/DamagedHelmet`，CC-BY-4.0）2K/1K × PNG / AVIF 4:4:4（`@jsquash/avif@2.1.1`/libavif 1.0.1，仅临时离线工具链）/ VTC1（BC1/BC5/BC4x3/BC1）逐通道体积/PSNR/法线角/编解码耗时/sha256（素材与生成产物不入库）；
+  - `browser.checks` / `browser.metrics`：128 场景 GTAO 开/关、阴影 2048² vs 1024² 回退、真实 2K AVIF/VTC1/PNG 与 1K AVIF 运行时加载/渲染像素对比（diff/PSNR/SSIM）、缺失回退、示例切换 API、10M+ 本地 `citadel_1024.vgm` 全开指标（加载/剔除/显存/帧时/差异）；
+  - `vmReference`：VM commit `563e2b04` 参考口径声明（未修改 VM 数字；非同一资产/硬件不直接横比）。
+- 脚本：`packages/feng3d/examples/src/renderer/virtualMeshParityVerify.mjs`（headless 10/10 PASS；截图/报告随 `pr-screenshots` 分支 `1061-parity/`，不入库）；离线贴图基准 `tools/vgm-offline/build-real-pbr-bench.mjs`；文档 [`../virtual-mesh-parity-render.md`](../virtual-mesh-parity-render.md)。
+- 易误读点：真实素材与 10M+ 资产仅本地临时放置（不入库）；AVIF 离线编解码耗时为 `@jsquash/avif` WASM Node 口径，浏览器运行时用 Chrome 原生 `createImageBitmap` 解码（2K 4 通道并行 260–299 ms）；`gpuTimestampMs` 仅覆盖 shade/post pass，`gpuDoneWaitMs` 含 vsync/合成抖动，均非跨机性能承诺；Phase C 历史 `1061c-quality-thresholds.json`（10M+ 质量分项 ≤40 MiB）早于 2048² 阴影 + GTAO，本文件为冲刺 A 新口径（10M+ 质量分项 48.43 MiB），历史文件保持不改。
+
 ## #1059 虚拟几何流式加载基准（2026-12-17 实测，Chrome 159 headless）
 
 - `1059-streaming-bench.json`：环境（Node v22.24.0 / Windows / Chrome 159.0.8154.60 headless / 适配器 nvidia ampere / 1280×720 DPR=1 / 单次运行）、命令（`node scripts/virtual-mesh-streaming-demo.mjs --out tmp/vm-streaming-evidence --report-json docs/benchmarks/1059-streaming-bench.json`）、资产（`citadel_128.vgc` 1,265,377 B / 200 页 / 3,520 簇）、三类场景指标（默认 8 MB 逻辑闭环 / 6 MB 视角切换淘汰 / 2 MB 预算不足）、加载时延对照、像素对照、截图统计与 28 项检查结果。
