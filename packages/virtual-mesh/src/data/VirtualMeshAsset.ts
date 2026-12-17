@@ -66,7 +66,10 @@ export interface VirtualMeshAsset
      */
     readonly thumbnail?: string;
 
-    /** 编辑器资源编号（运行时动态附加） */
+    /**
+     * 编辑器资源编号（资产描述文件 `.meta.guid` / 描述内 `assetId`；#1062 Phase C 支持场景/组件
+     * 以 `assetId` 间接引用资产：解析时按 id 查描述取 `assetUrl`，重命名跟随 `.meta`，缺失时回退 `assetUrl`）。
+     */
     readonly assetId?: string;
 }
 
@@ -124,10 +127,18 @@ export function validateVirtualMeshAsset(asset: unknown): VirtualMeshAssetValida
 
     const record = asset as unknown as Record<string, unknown>;
     const assetUrl = record.assetUrl;
+    const assetId = record.assetId;
+    const hasAssetId = typeof assetId === 'string' && assetId.trim() !== '';
+
+    if (assetId !== undefined && typeof assetId !== 'string')
+    {
+        errors.push('assetId 必须为字符串');
+    }
 
     if (typeof assetUrl !== 'string' || assetUrl.trim() === '')
     {
-        errors.push('assetUrl 必须为非空字符串');
+        // #1062 Phase C：允许仅用 assetId 间接引用资产（assetUrl 可空；两者皆空仍判非法）
+        if (!hasAssetId) errors.push('assetUrl 必须为非空字符串（或提供非空 assetId 间接引用）');
     }
     else if (assetUrl.includes('\0'))
     {

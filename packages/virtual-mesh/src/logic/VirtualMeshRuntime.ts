@@ -111,6 +111,11 @@ import {
     type VirtualMeshLighting,
     type VirtualMeshPbrMaterial,
 } from './VirtualMeshPbr';
+import {
+    acquireSharedVirtualMeshAsset,
+    type SharedAssetLease,
+    type VirtualMeshSharedAssetInfo,
+} from './shared-asset-cache';
 
 
 
@@ -432,6 +437,32 @@ export interface VirtualMeshRuntime
     readonly verifyTriangleCulling: () => Promise<VirtualMeshTriCullVerification>;
     /** #1061 Phase B：当前 PBR 贴图材质（只读快照；未启用为 null） */
     readonly getPbrMaterial: () => VirtualMeshPbrMaterial | null;
+    /**
+     * #1062 Phase C：共享资产实例信息（启用 `sharedAssetCache` 时返回缓存键/引用数/复用标记；
+     * 未启用返回 null）。
+     */
+    readonly getSharedAssetInfo: () => VirtualMeshSharedAssetInfo | null;
+    /**
+     * #1062 Phase C：更新光照/环境/阴影/后处理配置（场景方向光/环境色变化时由编辑器调用）。
+     * 会递增场景 revision 触发按需重渲染；缺省参数恢复默认光照。
+     */
+    readonly setLighting: (lighting?: VirtualMeshLighting) => void;
+}
+
+/**
+ * #1062 Phase C：主视口叠加深度目标。
+ *
+ * 提供主场景 View 的深度附件视图（如编辑器主 pass 的 `depth24plus-stencil8`）后，虚拟几何
+ * shade pass 不再使用自有 `depth32float`，而是以 `depthLoadOp:'load'` 复用场景深度并写入自身深度：
+ * - 与现有场景网格互相遮挡（深度比较）；
+ * - 多个虚拟几何组件之间按绘制顺序形成正确遮挡（后绘制者测试先绘制者写入的深度）。
+ */
+export interface VirtualMeshOverlayDepthTarget
+{
+    /** 外部深度附件视图（来自主场景 View 的深度纹理） */
+    readonly view: TextureView;
+    /** 深度格式是否携带 stencil 方面（`depth24plus-stencil8` = true；决定附件是否需要 stencilLoadOp/StoreOp） */
+    readonly hasStencil?: boolean;
 }
 
 export interface CreateVirtualMeshRuntimeOptions
@@ -487,6 +518,18 @@ export interface CreateVirtualMeshRuntimeOptions
      * 10M+ 资产上整表可达 ~100 MB，可按视口可见三角形上界调小（溢出计入 triCull.overflow）。
      */
     readonly triCullCapacity?: number;
+    /**
+     * #1062 Phase C：与主场景共享深度附件（编辑器主视口 overlay 用）。提供后 overlay shade/fullscreen
+     * pass 以 `depthLoadOp:'load'` 复用该深度视图并写回深度，实现与场景网格/其它虚拟几何组件的互相遮挡。
+     */
+    readonly overlayDepth?: VirtualMeshOverlayDepthTarget;
+    /**
+     * #1062 Phase C：共享资产实例缓存（静态加载路径）。为 true 时同一 `sharedAssetKey`（缺省 `assetUrl`）
+     * 只 load/parse/decode/unpack 一次，多个运行时复用同一份预加载资产与 GPU 缓冲（引用计数随 dispose 释放）。
+     */
+    readonly sharedAssetCache?: boolean;
+    /** #1062 Phase C：共享资产缓存键（缺省 `data.assetUrl`；可包含加载参数区分不同变体） */
+    readonly sharedAssetKey?: string;
 }
 
 /** 自定义资产获取结果：原始字节 + fetch/读取分项耗时（ms）。 */
@@ -766,6 +809,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     let geometry!: VmGeometryBuffers;
     let baseline!: BaselineBuildResult;
     let loadStats!: VirtualMeshLoadStats;
+    // #1062 Phase C：共享资产实例缓存（静态路径）租约
+    let sharedAssetLease: SharedAssetLease | null = null;
 
     // 流式页面驻留/淘汰变化时递增响应式 tick，使 computed 失效 → 下一次 submit 重编码（静态收敛后不变 → 仍可跳过提交）
     const streamingTickRaw = { tick: 0 };
@@ -876,12 +921,40 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     return { arrayBuffer: copy.buffer as ArrayBuffer, fetchMs: 0 };
                 }
                 : options.fetchAsset;
-            const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress, fetchAsset);
+            const loadFresh = async () =>
+            {
+                const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress, fetchAsset);
 
-            parsed = loaded.parsed;
-            geometry = loaded.geometry;
-            baseline = loaded.baseline;
-            loadStats = loaded.stats;
+                return {
+                    parsed: loaded.parsed,
+                    geometry: loaded.geometry,
+                    baseline: loaded.baseline,
+                    stats: loaded.stats,
+                };
+            };
+
+            if (options.sharedAssetCache === true)
+            {
+                // 共享实例缓存：同一缓存键的多个运行时复用同一份预加载资产（CPU 解析/解码/解包只做一次；
+                // 同一份 typed array 经 @feng3d/webgpu Buffer 缓存复用 GPU 缓冲）
+                const cacheKey = options.sharedAssetKey ?? data.assetUrl;
+                const lease = await acquireSharedVirtualMeshAsset(cacheKey, loadFresh);
+
+                sharedAssetLease = lease;
+                parsed = lease.asset.parsed;
+                geometry = lease.asset.geometry;
+                baseline = lease.asset.baseline;
+                loadStats = lease.asset.stats;
+            }
+            else
+            {
+                const loaded = await loadFresh();
+
+                parsed = loaded.parsed;
+                geometry = loaded.geometry;
+                baseline = loaded.baseline;
+                loadStats = loaded.stats;
+            }
             streamingStaticLoadMs = performance.now() - staticStart;
             if (streamingAssetKind === 'none' && streamingAttempted)
             {
@@ -907,9 +980,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const shaders = getVirtualMeshShaders();
     let pbrMaterial: VirtualMeshPbrMaterial | null = options.pbrMaterial ?? null;
     let pbrMaterialVersion = 0;
-    const lighting = resolveVirtualMeshLighting(options.lighting);
+    let lighting = resolveVirtualMeshLighting(options.lighting);
     // `overlay`（#1062 Phase B 编辑器叠加）与 `shadeOverlay`（#1060B 多运行时世界包）语义一致
     const shadeOverlay = options.shadeOverlay === true || options.overlay === true;
+    // #1062 Phase C：与主场景共享深度附件（overlay shade/fullscreen 复用主 pass 深度，不清理场景深度）
+    const overlayDepth = options.overlayDepth ?? null;
     const totalClusters = parsed.header.totalClusters;
     const bucketLayout = computeCpuBucketLayout(parsed.clusters.triCount);
 
@@ -1233,7 +1308,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 viewProj: cam.viewProj,
                 camPos: new Float32Array([cam.camPos[0], cam.camPos[1], cam.camPos[2], vp[1]]),
                 params: new Float32Array([debugModeNumber, modelScale, 0, 0]),
-                lightDir: new Float32Array([VIRTUAL_MESH_LIGHT_DIR[0], VIRTUAL_MESH_LIGHT_DIR[1], VIRTUAL_MESH_LIGHT_DIR[2], 0]),
+                // #1062 Phase C：光照方向随统一 lighting 配置（缺省仍为 (0,1,0)，与既有行为一致）
+                lightDir: new Float32Array([lighting.lightDirection[0], lighting.lightDirection[1], lighting.lightDirection[2], 0]),
                 bucketBase: bucketBaseU32,
             };
         });
@@ -1785,12 +1861,16 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
             depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
         };
+        // 共享场景深度时：遮挡剔除路径也写深度（`less`），使后续虚拟几何组件按深度正确遮挡；
+        // 未共享时保持原 `less-equal` + 不写深度（内部深度预通道已写）。
         const shadePipelineOcclusion = {
             label: pbrMaterialNow ? 'VirtualMeshPbrShadeOcclusion' : 'VirtualMeshShadeOcclusion',
             vertex: { code: shadeShader.vertex },
             fragment: { code: shadeShader.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
-            depthStencil: { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
+            depthStencil: overlayDepth
+                ? { depthWriteEnabled: true, depthCompare: 'less' as const }
+                : { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
         };
         const pbrTriPipelineBaseline = pbrMaterialNow
             ? {
@@ -1807,7 +1887,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 vertex: { code: shaders.pbrTri.vertex },
                 fragment: { code: shaders.pbrTri.fragment },
                 primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
-                depthStencil: { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
+                depthStencil: overlayDepth
+                    ? { depthWriteEnabled: true, depthCompare: 'less' as const }
+                    : { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
             }
             : shadePipelineOcclusion;
         const makeClusterShadeObjects = (pipeline: RenderPipeline): RenderObject[] =>
@@ -1837,6 +1919,23 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             VIRTUAL_MESH_BACKGROUND[2],
             VIRTUAL_MESH_BACKGROUND[3],
         ];
+        /** 深附件：共享场景深度（load + store，永不清理）或运行时自有 depth32float */
+        const makeShadeDepthAttachment = (depthLoad: 'clear' | 'load') =>
+        {
+            if (overlayDepth)
+            {
+                return {
+                    view: overlayDepth.view,
+                    depthLoadOp: 'load' as const,
+                    depthStoreOp: 'store' as const,
+                    ...(overlayDepth.hasStencil ? { stencilLoadOp: 'load' as const, stencilStoreOp: 'store' as const } : {}),
+                };
+            }
+
+            return depthLoad === 'clear'
+                ? { view: depthView, depthClearValue: 1, depthLoadOp: 'clear' as const, depthStoreOp: 'store' as const }
+                : { view: depthView, depthLoadOp: 'load' as const, depthStoreOp: 'store' as const };
+        };
         const makeShadePass = (
             label: string,
             pipeline: RenderPipeline,
@@ -1859,9 +1958,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                         loadOp: overlayColor ? 'load' as const : 'clear' as const,
                         storeOp: 'store' as const,
                     }],
-                depthStencilAttachment: depthLoad === 'clear'
-                    ? { view: depthView, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' }
-                    : { view: depthView, depthLoadOp: 'load', depthStoreOp: 'store' },
+                depthStencilAttachment: makeShadeDepthAttachment(depthLoad),
                 ...(enableTimestamp ? { timestampQuery } : {}),
             },
             renderPassObjects: options.objects,
@@ -1987,12 +2084,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     loadOp: overlayColor ? 'load' : 'clear',
                     storeOp: 'store',
                 }],
-                depthStencilAttachment: {
-                    view: depthView,
-                    depthClearValue: 1,
-                    depthLoadOp: 'clear',
-                    depthStoreOp: 'store',
-                },
+                depthStencilAttachment: makeShadeDepthAttachment('clear'),
                 ...(enableTimestamp ? { timestampQuery } : {}),
             },
             renderPassObjects: [fullscreenObject],
@@ -2166,6 +2258,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             `b${preserveBg ? 1 : 0}`,
             `m${pbrMaterialVersion}`,
             `o${shadeOverlay ? 1 : 0}`,
+            `d${overlayDepth ? 1 : 0}`,
         ].join('|');
 
         if (sizeChanged || visEnabled !== qualityResVisEnabled || buildKey !== qualityResBuildKey)
@@ -2934,6 +3027,12 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 streamingSetup.dispose();
                 streamingSetup = null;
             }
+            if (sharedAssetLease)
+            {
+                // 引用计数释放：其它运行时仍持有同一资产时缓存保留
+                sharedAssetLease.release();
+                sharedAssetLease = null;
+            }
         },
         get uploadSubmitMs() { return uploadSubmitMs; },
         set uploadSubmitMs(value: number) { uploadSubmitMs = value; },
@@ -2971,6 +3070,26 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             qualityResBuildKey = '';
         },
         getPbrMaterial: () => pbrMaterial,
+        getSharedAssetInfo: (): VirtualMeshSharedAssetInfo | null =>
+        {
+            if (!sharedAssetLease) return null;
+
+            return {
+                key: sharedAssetLease.key,
+                reused: sharedAssetLease.reused,
+                refCount: sharedAssetLease.refCount,
+                geometryBytes: sharedAssetLease.geometryBytes,
+                loadMs: sharedAssetLease.loadMs,
+            };
+        },
+        setLighting: (next?: VirtualMeshLighting) =>
+        {
+            lighting = resolveVirtualMeshLighting(next);
+            // 触发按需重渲染（render/shadow/pbr/post uniforms computed 依赖 revision）
+            const r_data = reactive(data) as { revision: number };
+
+            r_data.revision = data.revision + 1;
+        },
         verifyTriangleCulling,
         buildCullPass,
         buildShadePass,

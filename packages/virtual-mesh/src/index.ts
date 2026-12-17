@@ -46,6 +46,7 @@ export * from './streaming/streaming-controller';
 export * from './logic/VirtualMeshCpuReference';
 export * from './logic/StaticBaseline';
 export * from './logic/VirtualMeshPbr';
+export * from './logic/shared-asset-cache';
 export * from './logic/VirtualMeshRuntime';
 export * from './quality/hiz';
 export * from './quality/occlusion-culling';
