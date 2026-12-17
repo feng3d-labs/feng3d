@@ -1,6 +1,6 @@
 # 虚拟几何（`@feng3d/virtual-mesh`）变更记录
 
-> 状态：**现行**（2026-12-17）。记录 M1 原型与 M2 Phase A 的版本/变更：特性、关键 PR/commit、已知限制、Phase B 计划。发布前检查与发布步骤见 [virtual-mesh-release.md](../virtual-mesh-release.md) §4；用户入口见 [virtual-mesh-user-guide.md](../virtual-mesh-user-guide.md)。
+> 状态：**现行**（2026-12-17）。记录 M1 原型与 M2 Phase A / Phase B 的版本/变更：特性、关键 PR/commit、已知限制、Phase C 计划。发布前检查与发布步骤见 [virtual-mesh-release.md](../virtual-mesh-release.md) §4；用户入口见 [virtual-mesh-user-guide.md](../virtual-mesh-user-guide.md)。
 
 ## 版本与发布状态
 
@@ -22,7 +22,7 @@
 - **逐三角形剔除 + 间接绘制**：新增 `shaders/tsl/triCull.ts`（reset/cull/finalize compute，7 storage）+ `quality/tri-cull.ts`（CPU 参考/统计解析/对比/uniform/显存纯函数）+ `pbrTri` 顶点路径（`DrawIndirect`：3 顶点 × 可见三角形数，`visibleTris` 记录 `clusterId<<7|triIndex`）；128 资产可见三角形 88,727→49,371（−44.36%，背面 37,530/微三角 1,826），阈值 0 画布 0 差异、0.25 px² 23 px（0.0019%）；10M+ 1,017,816→421,616（−58.58%，overflow 0）；10M+ GPU≈CPU（阈值边界 8 个舍入差/0.0008%）。
 - **移动端/Android 兼容**：`quality/mobile-compat.ts` 15 项检查（新增 BC 直传/回退、PBR 采样、阴影、后处理、逐三角形剔除、画质档位）+ `recommendQualityProfile()` low/medium/high 档位 + `selectTextureUploadPath()`；桌面全链路实测 pass 13/warn 2/fail 0、建议 `high`；无真机如实标注。
 - **10M+ 验收**：`citadel_1024.vgc`（62,818,296 B / 12,582,912 源三角形 / 226,443 簇 / 11,708 页，不入库）headless Chrome 静态加载 ~8.5–9.1 s；Lambert vs PBR 强差异 13.44%、阴影差异 2.81%、遮挡开/关选中簇差=最终剔除 11,323 且画布 1 px tie-break、逐三角形剔除 58.58%；0 error。
-- **测试/文档/验收**：新增 `test/qualityPhaseB.spec.ts` 19 条 + `shaders.spec.ts` 反射存储计数扩至 27 模块 + `quality.spec.ts` 移动端 15 项；`virtual-mesh` 33 文件 / 236 条（234 passed + 2 skipped），覆盖率 语句 79.24 / 分支 74.40 / 函数 87.35 / 行 81.52；新增 `virtualMeshQualityPhaseBVerify.mjs`（20/20 PASS，128 + 10M+）；Phase A 50/50、WorldDemo 20/20 回归；文档 `virtual-mesh-quality.md` §16–§21、`virtual-mesh-world.md` §12、`virtual-mesh-user-guide.md` §8、`virtual-mesh-tests.md`；示例 `VirtualMeshDemo` 新增 `?pbr=1&shadows=1&tricull=1&post=0&preservebg=1&baseline=0&tricullpx=&tricullcap=` 与 `__vm` 新 API；`VirtualMeshWorldDemo` 阴影默认开（`?shadows=0` 关）。
+- **测试/文档/验收**：新增 `test/qualityPhaseB.spec.ts` 21 条 + `shaders.spec.ts` 反射存储计数扩至 27 模块 + `quality.spec.ts` 移动端 15 项；`virtual-mesh`（合并 #1059 Phase B 后）34 文件 / 239 条（236 passed + 3 skipped 基准 spec），覆盖率 文件 57/60、语句 80.6 / 分支 74.7 / 函数 87.6 / 行 83.0（`docs/CI.md` §1.3）；新增 `virtualMeshQualityPhaseBVerify.mjs`（20/20 PASS，128 + 10M+）；Phase A 50/50、WorldDemo 20/20 回归；文档 `virtual-mesh-quality.md` §16–§21、`virtual-mesh-world.md` §12、`virtual-mesh-user-guide.md` §8、`virtual-mesh-tests.md`；示例 `VirtualMeshDemo` 新增 `?pbr=1&shadows=1&tricull=1&post=0&preservebg=1&baseline=0&tricullpx=&tricullcap=` 与 `__vm` 新 API；`VirtualMeshWorldDemo` 阴影默认开（`?shadows=0` 关）。
 
 ---
 
@@ -39,6 +39,18 @@
 - 流式示例页 `VirtualMeshStreamingDemo.*`、Vite dev/preview Range 中间件与独立 Range 服务器 `tools/vgm-offline/range-server.mjs`、验收脚本 `scripts/virtual-mesh-streaming-demo.mjs`（28/28）、量化数据 `docs/benchmarks/1059-streaming-bench.*`。
 - 修复：流式示例默认资产改相对路径（`fca76232f`）；整包静态回退 fetch 强制 `cache:'no-store'` 绕开浏览器把 206 部分响应误用于整包（`b218d7ee8`）。
 - 文档：[virtual-mesh-streaming.md](../virtual-mesh-streaming.md)。
+
+### 流式加载与页缓存（#1059 Phase B，2026-12-17，Draft PR；#1059 保持 OPEN）
+
+- **VWP1 多资产/世界包并发 Range 流式**：`streaming/world-streaming.ts`（`openVwp1StreamingWorld`：世界前缀 2 次 Range → `parseVwp1Header`/`parseVwp1Prefix`；逐资产 Header+引导前缀 Range → `parseVgcStreaming` → 复用 `VgcStreamingAsset`（`createVgcStreamingAssetFromVgc`）；slice/贴图世界绝对偏移 Range；跨资产并发调度 `maxConcurrentSlices`、单资产错误隔离 `isolateAssetErrors`/`failedAssets`、`cancelAsset`/`cancelAll`、`rangePlan()`/`rangeLog()`/`stats()`；200 整包→`range-unsupported`、非 VWP1→`not-vwp1`）。
+- **跨资产共享 4 KB 块 arena/页池**：`GPU/shared-page-arena.ts`（4096 B 块 best-fit 连续分配/释放合并/碎片/峰值统计）、`GPU/shared-page-pool.ts`（`assetId#pageId` 统一预算、按实际页字节分块、LRU 跳过 pinned/引用/保护、`acquire/releaseOwner` 多实例引用计数/回收/`sharedPageHits`、perAsset 统计）；量化 `citadel_128` 8 MB：固定 129 槽 vs 共享 153 页（+18.6%）、同页数省 15.24%、LRU 压测命中 76.5% vs 64.5%。GPU 侧统一缓冲区跨 runtime 偏移装配留 Phase C。
+- **多资产多实例 DAG 驻留**：`streaming/multi-asset-residency.ts`（多根/去重/引用计数/实例释放；world_demo 3 资产×2 实例 unique 6/totalRefs 12/省重复 6/roots 3）。
+- **ghost-ancestor bypass**：`dag-residency.ts` 新增 `computeGhostAncestorBypass`/`planResidencyWithGhostBypass`/`createGhostAncestorTracker`；控制器 `ghostAncestorBypass` 选项与统计（缺失祖先不阻塞、不强制拉取、后代不被错误淘汰）；量化 citadel_128 叶子页 93 vs 闭包 199、跳过 106 祖先/52.25% 块字节/3395 边/深度 7/blocked 0。
+- **feedback 回读降频**：`streaming/feedback-throttle.ts`（`fixed`/`adaptive` + `idleBackoff` + `notifyActivity`）、控制器 `feedbackThrottle` 选项/统计（`feedbackSkippedReads/feedbackEffectiveIntervalFrames/adaptiveIncreases`）；模拟 40 ms/次：adaptive 12 次/480 ms（−84%）、需求发现延迟 3 帧；`notifyActivity` 0 帧；StreamingDemo `?feedbackThrottle=adaptive`/`?ghost=0`/`?ringSize=`。
+- **世界示例流式集成**：`VirtualMeshRuntime` 新增 `streamingAsset` 预打开资产钩子；`VirtualMeshStreamingOptions.instanceTransform`（流式平移+均匀缩放）；`VirtualMeshWorldDemo ?streaming=1`（3 资产/4 贴图/3 实例 VWP1 流式，浏览器 13×206/0 error/与静态渲染强差异 0.266%，单资产 500 错误隔离 2/3 资产继续、流式缺失回退单资产静态）。
+- **10M+ 浏览器实测与 Pages Range**：`verify-virtual-mesh-streaming-phaseb.mjs` 40/40 + `bench-virtual-mesh-streaming-phaseb.mjs`（JSON/CSV）；本地 `citadel_1024.vgc`（62,818,296 B / sha256 `d003add9…` / 12,582,912 源三角 / 11,708 页；临时复制测后删除不入库）headless Chrome：96 MB + `ringSize=32768` 收敛 1.86 s / 482×206 / wire 15.39 MB（24.5%）/ 命中 93.0% / 主线程解码 0 ms / ghost 21,510 祖先；32 MB 压力预算 465/465 槽、16,643 淘汰、13,500 deferred、如实未收敛；主站 Pages `.vgc`/`.vwp1` Range `bytes=0-255` 均 206（2026-12-17T05:02:28Z）；Draft PR 无预览，Phase B 页面待合并部署。
+- **测试**：`packages/virtual-mesh/test/streamingPhaseB.spec.ts` 12 条 + 默认 skip `streamingPhaseBBench.spec.ts`；基准 `docs/benchmarks/1059b-streaming-phaseb.{json,csv}` / `1059b-streaming-phaseb-browser.json`；文档 `virtual-mesh-streaming.md`/`world.md`/`user-guide.md`/`tests.md`。
+- **Phase C 剩余**：跨 runtime 统一 GPU 4 KB 缓冲区偏移装配、大场景 feedback ring 默认容量自适应/截断检测、低预算 churn 准入控制、共享 decode pool/Worker 内 fetch、世界贴图并行 Range、跨 GPU/移动端矩阵、Draft 预览线上实测。
 
 ### 编码/压缩（#1060 Phase A，PR #1081 / merge `4fbc768ac`；前置 #1065 提交 `8683eb5c4`）
 

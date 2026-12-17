@@ -2,7 +2,10 @@
  * #1061 Phase B 单元测试：阴影相机数学、逐三角形剔除 CPU 参考、PBR 材质/贴图数据对象、
  * 移动端画质档位与 Phase B 着色器生成断言。
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { loadVirtualWorldAsset, transformLoadedVirtualMeshAsset } from '../src/world/virtual-world-loader';
 import {
     buildDirectionalShadowCamera as shadowCam,
     buildShadowUniformValues,
@@ -457,6 +460,8 @@ describe('#1061 Phase B PBR 材质/贴图数据对象与场景默认值', () =>
         const srgb = makeDecodedRgba(8, 8, 200, 100, 50, VTC1_COLOR_SRGB);
         const linear = makeDecodedRgba(8, 8, 128, 128, 255, VTC1_COLOR_LINEAR);
         const texSrgb = createVtc1TextureData(srgb, 't-srgb');
+        // label 省略走默认标签分支
+        expect(createVtc1TextureData(srgb).descriptor.label).toBe('Vtc1Texture_8x8');
         const texLinear = createVtc1TextureData(linear, 't-linear', { generateMipmap: false });
 
         expect(texSrgb.descriptor.format).toBe('rgba8unorm-srgb');
@@ -850,6 +855,62 @@ describe('#1061 Phase B 分支补充（不变量与边界默认值）', () =>
         expect(bigMedium.name).toBe('medium');
     });
 
+    it('transformLoadedVirtualMeshAsset：实例平移/均匀缩放同步顶点、簇球/误差、基线位置（Phase B WorldDemo 每实例变换/材质）', async () =>
+    {
+        const worldPath = fileURLToPath(new URL('../../feng3d/examples/resources/virtual-mesh/world/world_demo.vwp1', import.meta.url));
+        const bytes = readFileSync(worldPath);
+        const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        const world = await loadVirtualWorldAsset('/virtual-mesh/world/world_demo.vwp1', {
+            fetchWorld: async () => ({ arrayBuffer: ab as ArrayBuffer, fetchMs: 1 }),
+        });
+        const loaded = world.assets.get('cube')!.loaded!;
+        const before = {
+            vx: loaded.geometry.vertexPos[0],
+            vy: loaded.geometry.vertexPos[1],
+            vz: loaded.geometry.vertexPos[2],
+            sphereR: loaded.parsed.clusters.cullSphere[3],
+            ownError: loaded.parsed.clusters.ownError[0],
+            parentError: loaded.parsed.clusters.parentError[0],
+            baseX: loaded.baseline.positions[0],
+            clusterOwnError: new Float32Array(loaded.geometry.clusterU32.buffer, loaded.geometry.clusterU32.byteOffset, loaded.geometry.clusterU32.byteLength / 4)[16],
+        };
+        const out = transformLoadedVirtualMeshAsset(loaded, { translation: [5, -2, 3], scale: 2 });
+
+        expect(out).toBe(loaded);
+        expect(loaded.geometry.vertexPos[0]).toBeCloseTo(before.vx * 2 + 5, 4);
+        expect(loaded.geometry.vertexPos[1]).toBeCloseTo(before.vy * 2 - 2, 4);
+        expect(loaded.geometry.vertexPos[2]).toBeCloseTo(before.vz * 2 + 3, 4);
+        expect(loaded.parsed.clusters.cullSphere[3]).toBeCloseTo(before.sphereR * 2, 4);
+        expect(loaded.parsed.clusters.ownError[0]).toBeCloseTo(before.ownError * 2, 4);
+        expect(loaded.parsed.clusters.parentError[0]).toBeCloseTo(before.parentError * 2, 4);
+        expect(loaded.baseline.positions[0]).toBeCloseTo(before.baseX * 2 + 5, 4);
+        const clusterF32 = new Float32Array(loaded.geometry.clusterU32.buffer, loaded.geometry.clusterU32.byteOffset, loaded.geometry.clusterU32.byteLength / 4);
+
+        expect(clusterF32[16]).toBeCloseTo(before.clusterOwnError * 2, 4);
+    });
+
+    it('defaultFetchWorld：HTTP 非 200 / 网络失败抛明确错误（世界包加载默认 fetch 分支）', async () =>
+    {
+        const prevFetch = globalThis.fetch;
+
+        try
+        {
+            (globalThis as unknown as { fetch: unknown }).fetch = async () => ({ ok: false, status: 503 });
+
+            await expect(loadVirtualWorldAsset('/virtual-mesh/world/missing.vwp1')).rejects.toThrow(/HTTP 503/);
+            await expect(loadVirtualWorldAsset('/virtual-mesh/world/missing.vwp1', { fetchWorld: undefined })).rejects.toThrow(/HTTP 503/);
+            (globalThis as unknown as { fetch: unknown }).fetch = async () =>
+            {
+                throw new Error('network down');
+            };
+            await expect(loadVirtualWorldAsset('/virtual-mesh/world/missing.vwp1')).rejects.toThrow(/network down/);
+        }
+        finally
+        {
+            (globalThis as unknown as { fetch: unknown }).fetch = prevFetch;
+        }
+    });
+
     it('shadow / tri-cull / PBR 纯函数剩余默认值分支', () =>
     {
         // 负 NdotL 与 >1 钳制
@@ -862,6 +923,17 @@ describe('#1061 Phase B 分支补充（不变量与边界默认值）', () =>
         const nanCluster = new Float32Array(20).fill(Number.NaN);
 
         expect(computeClusterSphereAabb(new Uint32Array(nanCluster.buffer), 1, -2, [1, 2, 3], [4, 5, 6]).min).toEqual([1, 2, 3]);
+        // aabbMin y/z 非有限 + aabbMax 非有限 + 光源方向 y/z 非有限 + 正 modelScale 回退缩放
+        expect(shadowCam([0, Number.NaN, Infinity], [1, 1, 1], [0, 1, 0]).texelWorldSize).toBeGreaterThan(0);
+        // 内层包围球不扩大 AABB（if 分支 false 路径）
+        const nested = new Float32Array(40);
+
+        nested.set([0, 0, 0, 5], 0);
+        nested.set([0, 0, 0, 1], 20);
+        const nestedAabb = computeClusterSphereAabb(new Uint32Array(nested.buffer), 2, 1);
+
+        expect(nestedAabb.min).toEqual([-5, -5, -5]);
+        expect(nestedAabb.max).toEqual([5, 5, 5]);
         // aabbMax 非有限 + 光源方向 y/z 非有限 + 正 modelScale 回退缩放
         expect(shadowCam([0, 0, 0], [Number.NaN, Infinity, -Infinity], [0, 1, 0]).texelWorldSize).toBeGreaterThan(0);
         expect(shadowCam([-1, -1, -1], [1, 1, 1], [1, Number.NaN, 0]).lightDir).toEqual([0, 1, 0]);

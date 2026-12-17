@@ -13,6 +13,8 @@
 import type { VgcStreamingAsset } from './streaming-loader';
 import type { StreamingPagePool } from '../GPU/streaming-page-pool';
 import { decodeFeedbackRing } from './feedback-ring';
+import { createFeedbackThrottle, type FeedbackThrottleOptions } from './feedback-throttle';
+import { computeGhostAncestorBypass, createGhostAncestorTracker } from './dag-residency';
 import { isDecodeAbortError } from './worker-decode-pool';
 
 export interface VirtualMeshStreamingControllerOptions
@@ -29,6 +31,10 @@ export interface VirtualMeshStreamingControllerOptions
     readonly maxConcurrentSlices?: number;
     /** dispose 时是否同时 dispose 资产（默认 true） */
     readonly disposeAssetOnDispose?: boolean;
+    /** #1059 Phase B：feedback 回读降频策略（fixed/adaptive；缺省固定 `feedbackIntervalFrames`） */
+    readonly feedbackThrottle?: FeedbackThrottleOptions;
+    /** #1059 Phase B：启用页级 DAG ghost-ancestor 旁路统计/状态跟踪（缺失祖先不阻塞、不强制拉取） */
+    readonly ghostAncestorBypass?: boolean;
 }
 
 export type StreamingDemandSource = 'gpu-feedback' | 'cpu-fallback' | null;
@@ -69,6 +75,24 @@ export interface VirtualMeshStreamingControllerStats
     readonly lastDemandSource: StreamingDemandSource;
     readonly converged: boolean;
     readonly lastError: string;
+    /** #1059 Phase B：feedback 降频统计 */
+    readonly feedbackThrottleMode: 'fixed' | 'adaptive';
+    readonly feedbackEffectiveIntervalFrames: number;
+    readonly feedbackSkippedReads: number;
+    readonly feedbackIdleSkips: number;
+    readonly feedbackThrottledSkips: number;
+    readonly feedbackLastReadMs: number;
+    readonly feedbackAvgReadMs: number;
+    readonly feedbackAdaptiveIncreases: number;
+    readonly feedbackAdaptiveDecreases: number;
+    /** #1059 Phase B：ghost-ancestor bypass 统计 */
+    readonly ghostBypassEnabled: boolean;
+    readonly ghostBypassFrames: number;
+    readonly ghostAncestorsSkipped: number;
+    readonly ghostBypassedPages: number;
+    readonly ghostBypassedEdges: number;
+    readonly ghostBypassActivations: number;
+    readonly ghostMaxDepth: number;
 }
 
 export interface WaitForConvergedOptions
@@ -110,6 +134,17 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
 
     const feedbackIntervalFrames = Math.max(1, options.feedbackIntervalFrames ?? 1);
     const maxConcurrentSlices = Math.max(1, options.maxConcurrentSlices ?? 2);
+    const throttle = options.feedbackThrottle
+        ? createFeedbackThrottle({
+            mode: options.feedbackThrottle.mode ?? 'fixed',
+            minIntervalFrames: options.feedbackThrottle.minIntervalFrames ?? feedbackIntervalFrames,
+            maxIntervalFrames: options.feedbackThrottle.maxIntervalFrames ?? Math.max(feedbackIntervalFrames, 8),
+            targetReadMs: options.feedbackThrottle.targetReadMs,
+            growFactor: options.feedbackThrottle.growFactor,
+            idleBackoff: options.feedbackThrottle.idleBackoff,
+        })
+        : null;
+    const ghostTracker = options.ghostAncestorBypass ? createGhostAncestorTracker(asset.dag) : null;
     const inFlightPages = new Set<number>();
     let frame = 0;
     let lastFeedbackFrame = -1;
@@ -122,7 +157,18 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
     let lastDemand: number[] = [];
     let lastDemandSource: StreamingDemandSource = null;
     let converged = false;
+    let lastReadEmpty = false;
     const stats = {
+        feedbackReadMsLast: 0,
+        feedbackSkippedReads: 0,
+        feedbackIdleSkips: 0,
+        feedbackThrottledSkips: 0,
+        ghostBypassFrames: 0,
+        ghostAncestorsSkipped: 0,
+        ghostBypassedPages: 0,
+        ghostBypassedEdges: 0,
+        ghostBypassActivations: 0,
+        ghostMaxDepth: 0,
         pumpCalls: 0,
         feedbackReads: 0,
         feedbackReadErrors: 0,
@@ -181,11 +227,20 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         return result.ok;
     }
 
+    function feedbackDue(forceFeedback: boolean): boolean
+    {
+        if (!options.readFeedbackRing) return false;
+        if (forceFeedback) return true;
+        if (throttle) return throttle.due(frame, lastFeedbackFrame);
+
+        return frame - lastFeedbackFrame >= feedbackIntervalFrames;
+    }
+
     async function readDemand(forceFeedback: boolean): Promise<number[]>
     {
         let touches: number[] = [];
         let source: StreamingDemandSource = null;
-        const due = !!options.readFeedbackRing && (forceFeedback || frame - lastFeedbackFrame >= feedbackIntervalFrames);
+        const due = feedbackDue(forceFeedback);
         let attemptedFeedback = false;
 
         if (due && options.readFeedbackRing)
@@ -198,11 +253,15 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             try
             {
                 const ring = await options.readFeedbackRing();
+                const readMs = performance.now() - t0;
 
-                stats.feedbackReadMs += performance.now() - t0;
+                stats.feedbackReadMs += readMs;
+                stats.feedbackReadMsLast = readMs;
                 stats.feedbackRingBytes = ring.byteLength;
                 const decoded = decodeFeedbackRing(ring, totalPages);
 
+                lastReadEmpty = decoded.length === 0;
+                throttle?.recordRead(readMs, decoded.length);
                 stats.feedbackTouches += decoded.length;
                 if (decoded.length === 0)
                 {
@@ -217,6 +276,12 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             }
             catch (err)
             {
+                const readMs = performance.now() - t0;
+
+                stats.feedbackReadMs += readMs;
+                stats.feedbackReadMsLast = readMs;
+                lastReadEmpty = true;
+                throttle?.recordRead(readMs, 0);
                 stats.feedbackReadErrors++;
                 stats.lastError = `feedback ring 回读失败：${err instanceof Error ? err.message : String(err)}`;
             }
@@ -240,6 +305,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
                     stats.cpuFallbackTouches += demand.length;
                     touches = demand;
                     source = 'cpu-fallback';
+                    lastReadEmpty = false;
                 }
             }
             catch (err)
@@ -308,6 +374,24 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         const demand = await readDemand(forceFeedback);
 
         lastDemand = demand;
+        if (ghostTracker)
+        {
+            ghostTracker.updateResident(pool.residentPages());
+            if (demand.length > 0)
+            {
+                const bypass = computeGhostAncestorBypass(asset.dag, demand, {
+                    isResident: (p) => pool.isResident(p),
+                    ghostPages: new Set(ghostTracker.ghostPages()),
+                });
+
+                stats.ghostBypassFrames++;
+                stats.ghostAncestorsSkipped += bypass.ghostAncestors.length;
+                stats.ghostBypassedPages += bypass.bypassedPages.length;
+                stats.ghostBypassedEdges += bypass.bypassedEdges;
+                if (bypass.maxGhostDepth > stats.ghostMaxDepth) stats.ghostMaxDepth = bypass.maxGhostDepth;
+            }
+            stats.ghostBypassActivations = ghostTracker.stats().bypassActivations;
+        }
         if (demand.length === 0)
         {
             converged = false;
@@ -382,6 +466,12 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
                 }
             });
         }
+        if (ghostTracker)
+        {
+            // 安装完成后刷新驻留集合：新驻留子页的缺失祖先进入 ghost 集合（旁路激活计数）
+            ghostTracker.updateResident(pool.residentPages());
+            stats.ghostBypassActivations = ghostTracker.stats().bypassActivations;
+        }
         recomputeConvergence();
     }
 
@@ -395,7 +485,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             if (pendingFrameTrigger && !disposed)
             {
                 pendingFrameTrigger = false;
-                const due = !options.readFeedbackRing || frame - lastFeedbackFrame >= feedbackIntervalFrames;
+                const due = !options.readFeedbackRing || feedbackDue(false);
 
                 // 延迟到当前帧 submit 入队之后执行（微任务），确保 feedback ring 回读 copy 排在渲染 submit 之后
                 if (due && !activePump)
@@ -446,7 +536,15 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         }
         if (options.readFeedbackRing)
         {
-            if (frame - lastFeedbackFrame < feedbackIntervalFrames) return;
+            if (!feedbackDue(false))
+            {
+                stats.feedbackSkippedReads++;
+                if (lastReadEmpty) stats.feedbackIdleSkips++;
+                else stats.feedbackThrottledSkips++;
+                throttle?.recordSkipped(frame, lastReadEmpty);
+
+                return;
+            }
         }
         else if (!options.getCpuDemandPages)
         {
@@ -531,6 +629,22 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             lastDemandSource,
             converged,
             lastError: stats.lastError,
+            feedbackThrottleMode: throttle?.stats().mode ?? 'fixed',
+            feedbackEffectiveIntervalFrames: throttle ? throttle.intervalFrames() : feedbackIntervalFrames,
+            feedbackSkippedReads: stats.feedbackSkippedReads,
+            feedbackIdleSkips: stats.feedbackIdleSkips,
+            feedbackThrottledSkips: stats.feedbackThrottledSkips,
+            feedbackLastReadMs: stats.feedbackReadMsLast,
+            feedbackAvgReadMs: stats.feedbackReads > 0 ? stats.feedbackReadMs / stats.feedbackReads : 0,
+            feedbackAdaptiveIncreases: throttle?.stats().adaptiveIncreases ?? 0,
+            feedbackAdaptiveDecreases: throttle?.stats().adaptiveDecreases ?? 0,
+            ghostBypassEnabled: !!ghostTracker,
+            ghostBypassFrames: stats.ghostBypassFrames,
+            ghostAncestorsSkipped: stats.ghostAncestorsSkipped,
+            ghostBypassedPages: stats.ghostBypassedPages,
+            ghostBypassedEdges: stats.ghostBypassedEdges,
+            ghostBypassActivations: stats.ghostBypassActivations,
+            ghostMaxDepth: stats.ghostMaxDepth,
         };
     }
 

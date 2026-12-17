@@ -590,7 +590,7 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
 
 ## 20. Phase B 测试、验收与交付
 
-- **新增/更新单测**：`packages/virtual-mesh/test/qualityPhaseB.spec.ts` **19 条**（阴影相机/偏置尺度不变/退化回退、逐三角形剔除分类/近平面保守/容量溢出/多簇边界、移动端 15 项与 low/medium/high 档位、PBR 材质/贴图数据对象与回退、uniform/统计纯函数、分支边界补充、Phase B 着色器生成断言）；`shaders.spec.ts` 反射存储计数扩至全部 27 个着色器模块（新增 pbr/pbrTri/shadow/post/triCull 共 10 项均 ≤8 storage）；`quality.spec.ts` 移动端默认检查数 9→15。`virtual-mesh` 包 **33 文件 / 236 条（234 passed + 2 skipped）**；本包覆盖率实测 **语句 79.24 / 分支 74.40 / 函数 87.35 / 行 81.52**（≥ 既有按包地板，未下调基线）。
+- **新增/更新单测**：`packages/virtual-mesh/test/qualityPhaseB.spec.ts` **21 条**（阴影相机/偏置尺度不变/退化回退、逐三角形剔除分类/近平面保守/容量溢出/多簇边界、移动端 15 项与 low/medium/high 档位、PBR 材质/贴图数据对象与回退、uniform/统计纯函数、分支边界补充、`transformLoadedVirtualMeshAsset` 每实例变换、世界包默认 fetch 错误分支、Phase B 着色器生成断言）；`shaders.spec.ts` 反射存储计数扩至全部 27 个着色器模块（新增 pbr/pbrTri/shadow/post/triCull 共 10 项均 ≤8 storage）；`quality.spec.ts` 移动端默认检查数 9→15。`virtual-mesh` 包（合并 #1059 Phase B 后）**34 文件 / 239 条（236 passed + 3 skipped 基准 spec）**；本包覆盖率实测 **文件 57/60、语句 80.6 / 分支 74.7 / 函数 87.6 / 行 83.0**（≥ 既有按包地板 80.34/74.64/87.38/82.96 减 0.2 容差，未下调基线）。
 - **自动验收**：`node packages/feng3d/examples/src/renderer/virtualMeshQualityPhaseBVerify.mjs --url http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html --out <dir> --screenshots <dir> --big` → **RESULT: PASS (20/20 checks)**；证据 `pr-screenshots` 分支 `1061-phase-b/`（12 PNG + report.json + run.log + console.log；commit-pinned raw 链接见 PR 正文）；Phase A 既有 `virtualMeshQualityVerify.mjs` **50/50 PASS**、WorldDemo `verify-virtual-mesh-world-demo.mjs` **20/20 PASS** 回归通过。
 - **证据截图清单（1440×840 纯画布/含 HUD，均 headless Chrome 159 + RTX 3070）**：
 
@@ -609,7 +609,7 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
 | `phaseb-10m-pbr-noocclusion.png` | 10M+ 遮挡关闭 | 162,613 / 13.44% | 21,108 簇；与遮挡开 1 px tie-break 差 |
 | `phaseb-10m-pbr-tricull.png` | 10M+ 逐三角形剔除（cap 2M） | 155,867 / 12.89% | 421,616 可见 / 剔除 58.58%；画布差异 0.56%（微三角） |
 
-- **复现命令（干净 clone）**：`npm ci` → `npm run build --workspace eslint-plugin-feng3d` → `npx vitest run packages/virtual-mesh`（236 条）→ `npm run types:packages` / `npm run lint:ci` / `npm run lint:examples` → dev server `npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000` → 运行 `virtualMeshQualityPhaseBVerify.mjs`（无 `--big` 为 128 干净复现；放 `citadel_1024.vgc` 到 `packages/feng3d/examples/resources/virtual-mesh/` 后加 `--big` 复测 10M+，资产不入库）。
+- **复现命令（干净 clone）**：`npm ci` → `npm run build --workspace eslint-plugin-feng3d` → `npx vitest run packages/virtual-mesh`（34 文件 / 239 条）→ `npm run types:packages` / `npm run lint:ci` / `npm run lint:examples` → dev server `npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000` → 运行 `virtualMeshQualityPhaseBVerify.mjs`（无 `--big` 为 128 干净复现；放 `citadel_1024.vgc` 到 `packages/feng3d/examples/resources/virtual-mesh/` 后加 `--big` 复测 10M+，资产不入库）。
 - **AC 状态（#1061 Phase B 部分）**：
 
 | AC | Phase B 状态 | 证据 |

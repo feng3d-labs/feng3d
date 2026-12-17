@@ -12,7 +12,7 @@
  */
 import type { WebGPU } from '@feng3d/webgpu';
 import { Buffer, WGPUBuffer } from '@feng3d/webgpu';
-import type { VgmParsed } from '../format/vgm-format';
+import type { VgmClusterTable, VgmParsed } from '../format/vgm-format';
 import type { VmGeometryBuffers } from '../GPU/page-pool';
 import { CLUSTER_GPU_BYTES, CLUSTER_GPU_FLOATS } from '../GPU/page-pool';
 import { computePageUnpackLayout, unpackPagePayload, type PageUnpackLayout } from '../GPU/page-unpack';
@@ -114,6 +114,11 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         totalTriangles += ct.triCount[c];
         totalIndexWords += Math.ceil((ct.triCount[c] * 3) / 2);
     }
+    const transform = options.instanceTransform;
+    const transformScale = transform ? transform.scale : 1;
+    const transformTx = transform ? transform.translation[0] : 0;
+    const transformTy = transform ? transform.translation[1] : 0;
+    const transformTz = transform ? transform.translation[2] : 0;
     const maxVerts = Math.max(1, maxVertsPerPage);
     const maxIndexWords = Math.max(1, maxIndexWordsPerPage);
     const slotBytes = maxPageBytes + maxVerts * 20 + maxIndexWords * 4;
@@ -144,16 +149,35 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
 
         for (let k = 0; k < 4; k++)
         {
-            clusterF32[f + k] = ct.cullSphere[cs + k];
-            clusterF32[f + 4 + k] = ct.ownSphere[cs + k];
-            clusterF32[f + 8 + k] = ct.parentSphere[cs + k];
+            const cull = ct.cullSphere[cs + k];
+            const own = ct.ownSphere[cs + k];
+            const parent = ct.parentSphere[cs + k];
+
+            if (transform && k < 3)
+            {
+                clusterF32[f + k] = cull * transformScale + (k === 0 ? transformTx : k === 1 ? transformTy : transformTz);
+                clusterF32[f + 4 + k] = own * transformScale + (k === 0 ? transformTx : k === 1 ? transformTy : transformTz);
+                clusterF32[f + 8 + k] = parent * transformScale + (k === 0 ? transformTx : k === 1 ? transformTy : transformTz);
+            }
+            else if (transform)
+            {
+                clusterF32[f + k] = cull * transformScale;
+                clusterF32[f + 4 + k] = own * transformScale;
+                clusterF32[f + 8 + k] = parent * transformScale;
+            }
+            else
+            {
+                clusterF32[f + k] = cull;
+                clusterF32[f + 4 + k] = own;
+                clusterF32[f + 8 + k] = parent;
+            }
         }
         clusterU32[f + 12] = 0; // 哑页 vertBase
         clusterU32[f + 13] = 0; // 哑页 indexBaseWord
         clusterU32[f + 14] = ct.triCount[c];
         clusterU32[f + 15] = ((ct.vertCount[c] & 0xff) | ((ct.lod[c] & 0xf) << 8) | ((ct.groupId[c] & 0x7fff) << 12)) >>> 0;
-        clusterF32[f + 16] = ct.ownError[c];
-        clusterF32[f + 17] = ct.parentError[c];
+        clusterF32[f + 16] = ct.ownError[c] * transformScale;
+        clusterF32[f + 17] = ct.parentError[c] * transformScale;
         clusterU32[f + 18] = ct.conePacked[c];
         clusterU32[f + 19] = ct.childGroupId[c];
         clusterPageU32[c] = ct.pageId[c];
@@ -194,6 +218,18 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         const t0 = performance.now();
         const layout = pageLayouts[event.pageId];
         const unpacked = unpackPagePayload(parsed, event.pageId, event.payload);
+
+        if (transform)
+        {
+            const vp = unpacked.vertexPos;
+
+            for (let i = 0; i < vp.length; i += 4)
+            {
+                vp[i] = vp[i] * transformScale + transformTx;
+                vp[i + 1] = vp[i + 1] * transformScale + transformTy;
+                vp[i + 2] = vp[i + 2] * transformScale + transformTz;
+            }
+        }
         const slot = event.slot;
         const arenaSlot = slot + 1;
         const slotVertBase = arenaSlot * maxVerts;
@@ -302,6 +338,43 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         return words;
     }
 
+    function transformClustersForCpu(): VgmClusterTable
+    {
+        if (!transform) return ct;
+        const cullSphere = new Float32Array(ct.cullSphere);
+        const ownSphere = new Float32Array(ct.ownSphere);
+        const parentSphere = new Float32Array(ct.parentSphere);
+        const ownError = new Float32Array(ct.ownError);
+        const parentError = new Float32Array(ct.parentError);
+
+        for (const arr of [cullSphere, ownSphere, parentSphere])
+        {
+            for (let i = 0; i < arr.length; i += 4)
+            {
+                arr[i] = arr[i] * transformScale + transformTx;
+                arr[i + 1] = arr[i + 1] * transformScale + transformTy;
+                arr[i + 2] = arr[i + 2] * transformScale + transformTz;
+                arr[i + 3] *= transformScale;
+            }
+        }
+        for (let i = 0; i < ownError.length; i++)
+        {
+            ownError[i] *= transformScale;
+            parentError[i] *= transformScale;
+        }
+
+        return {
+            ...ct,
+            cullSphere,
+            ownSphere,
+            parentSphere,
+            ownError,
+            parentError,
+        };
+    }
+
+    const cpuClusters = transformClustersForCpu();
+
     function getCpuDemandPages(): number[]
     {
         const params = deps.getCullParams();
@@ -309,7 +382,7 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         if (!params) return [];
         try
         {
-            const cpu = cullReference(ct, params);
+            const cpu = cullReference(cpuClusters, params);
             const plan = planResidencyForSelection(asset.vgc, asset.dag, cpu.selected, { includeAncestors: false });
 
             return [...plan.pages];
@@ -326,6 +399,8 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         readFeedbackRing: feedbackPassEnabled ? readFeedbackRing : undefined,
         getCpuDemandPages,
         feedbackIntervalFrames: options.feedbackIntervalFrames ?? 2,
+        feedbackThrottle: options.feedbackThrottle,
+        ghostAncestorBypass: options.ghostAncestorBypass,
         maxConcurrentSlices: options.maxConcurrentSlices ?? Math.max(2, Math.min(4, asset.workerPool.stats().workerCount || 1)),
         disposeAssetOnDispose: true,
     });

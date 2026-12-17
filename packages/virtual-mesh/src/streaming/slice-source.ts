@@ -43,6 +43,13 @@ export interface VgcSliceSourceOptions
     readonly cacheSlices?: boolean;
     /** 可选 Range 日志转发（demo 统计） */
     readonly onRangeLog?: (entry: RangeRequestLogEntry) => void;
+    /**
+     * #1059 Phase B：自定义 slice 的绝对字节段（世界包内嵌资产用：`asset.offset + slice.byteOffset`）。
+     * 缺省按 VGC1 单文件自身偏移计算（Phase A 行为不变）。
+     */
+    readonly resolveSliceRange?: (sliceIndex: number) => { start: number; endInclusive: number; byteLength: number };
+    /** 期望的 Range 所属文件总字节数（缺省 = fileBytes；VWP1 世界包需传世界文件总长） */
+    readonly expectedTotal?: number;
 }
 
 export interface VgcSliceSource
@@ -66,6 +73,7 @@ interface CacheEntry
 export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSource
 {
     const { url, source, vgc, fileBytes } = options;
+    const expectedTotal = options.expectedTotal ?? fileBytes;
     const maxCacheBytes = Math.max(0, options.maxCacheBytes ?? 4 * 1024 * 1024);
     const cacheEnabled = (options.cacheSlices ?? true) && maxCacheBytes > 0;
     const cache = new Map<number, CacheEntry>();
@@ -133,12 +141,28 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
     function sliceRange(sliceIndex: number): { start: number; endInclusive: number; byteLength: number }
     {
         const entry = getSliceEntry(sliceIndex);
+
+        if (options.resolveSliceRange)
+        {
+            const custom = options.resolveSliceRange(sliceIndex);
+
+            if (custom.byteLength !== entry.byteLength || custom.endInclusive !== custom.start + custom.byteLength - 1)
+            {
+                throw new Error(`VGC1 slice ${sliceIndex} 自定义字节段与目录不一致`);
+            }
+            if (custom.start < 0 || custom.endInclusive >= expectedTotal)
+            {
+                throw new Error(`VGC1 slice ${sliceIndex} 越界：end=${custom.endInclusive} >= total=${expectedTotal}`);
+            }
+
+            return custom;
+        }
         const start = entry.byteOffset;
         const endInclusive = entry.byteOffset + entry.byteLength - 1;
 
-        if (endInclusive >= fileBytes)
+        if (endInclusive >= expectedTotal)
         {
-            throw new Error(`VGC1 slice ${sliceIndex} 越界：end=${endInclusive} >= fileBytes=${fileBytes}`);
+            throw new Error(`VGC1 slice ${sliceIndex} 越界：end=${endInclusive} >= fileBytes=${expectedTotal}`);
         }
 
         return { start, endInclusive, byteLength: entry.byteLength };
@@ -147,13 +171,13 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
     async function fetchFromRange(sliceIndex: number, signal?: AbortSignal): Promise<Uint8Array>
     {
         const { start, endInclusive, byteLength } = sliceRange(sliceIndex);
-        const response = await source.fetchRange(url, start, endInclusive, { expectedTotal: fileBytes, signal });
+        const response = await source.fetchRange(url, start, endInclusive, { expectedTotal, signal });
 
         if (response.kind === 'full')
         {
-            if (response.bytes.byteLength !== fileBytes)
+            if (response.bytes.byteLength !== expectedTotal)
             {
-                throw new Error(`VGC1 slice ${sliceIndex} 整包回退长度 ${response.bytes.byteLength} != 期望 ${fileBytes}`);
+                throw new Error(`VGC1 slice ${sliceIndex} 整包回退长度 ${response.bytes.byteLength} != 期望 ${expectedTotal}`);
             }
             fullFallbacks++;
             bytesFetched += response.bytes.byteLength;
