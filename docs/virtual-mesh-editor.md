@@ -169,13 +169,19 @@ node tools/vgm-offline/virtual-mesh-import.mjs --export Assets/virtual-mesh/cita
 ### 6.1 单元测试（Vitest）
 
 ```bash
-npx vitest run packages/virtual-mesh/test/editorAsset.spec.ts packages/editor/test/virtualMeshPanel.spec.ts
+npx vitest run packages/virtual-mesh/test/editorAsset.spec.ts packages/virtual-mesh/test/assetEdge.spec.ts \
+  packages/virtual-mesh/test/importCli.spec.ts packages/editor/test/virtualMeshPanel.spec.ts \
+  packages/editor/test/virtualMeshPreview.spec.ts packages/editor/test/virtualMeshPreviewIntegration.spec.ts \
+  packages/editor/test/virtualMeshView.spec.ts
 # 或全量：npx vitest run packages/virtual-mesh packages/editor
 ```
 
 - `packages/virtual-mesh/test/editorAsset.spec.ts`（9 条）：`VirtualMeshAsset` 默认值/校验逐项错误/格式嗅探/路径归一化与基准解析（文件路径、页面 URL、绝对路径、blob）/序列化往返；`VirtualMeshRenderer` 默认参数与场景映射/参数写入响应式派生/回退网格（Renderable 包围盒+renderObject）/场景保存加载往返（含相对路径与嵌套组件）/相对路径引用解析；覆盖“缺 `geometry`/`material` 的旧数据由工厂补齐”回归。
 - `packages/editor/test/virtualMeshPanel.spec.ts`（11 条）：面板插件清单（标签键/落位 `bottom` order 3/图标/独立插件开关/选中 `VirtualMeshRenderer` 自动打开/视图文件存在）/中英文 i18n 键完整/`VirtualMeshAssetFile` 注册与默认数据/纯数据往返/预览场景纯函数（轨道相机、VM 视图 pass、回退视图 MeshRenderer）/`resolvePreviewAssetUrl`。
 - `packages/editor/test/virtualMeshPreview.spec.ts`（5 条）：Node 环境覆盖预览控制器控制面（默认参数/快照、轨道钳制、视角预设、自动旋转、空资产/模拟无 WebGPU/无 `navigator.gpu` 的 `nowebgpu` 状态、参数合并与重载触发、`loadRenderer`、帧循环空转、释放、`resolvePreviewAssetUrl`、空统计契约）；真实 WebGPU 渲染由 headless 验收覆盖。
+- `packages/editor/test/virtualMeshPreviewIntegration.spec.ts`（#1065 Phase B，5 条）：mock `@feng3d/webgpu` WebGPU 与 `@feng3d/virtual-mesh` 运行时，覆盖共享设备复用/自建设备与释放归属、虚拟几何加载成功与取景、实时参数（派生场景 revision）与重载参数（streaming 选项透传）、回退现有网格渲染/无 WebGPU/初始化失败提示、帧循环画布同步/提交/自动旋转/统计回读与失败/设备 `uncapturederror` 上限 20/提交抛错、流式收敛与并发加载代数取消、`loadRenderer` 透传。
+- `packages/editor/test/virtualMeshView.spec.ts`（#1065 Phase B，6 条）：mock Vue 生命周期与预览控制器/选中同步/editorStore，覆盖 `useVirtualMeshPanel` 的 onMounted（清单抓取成功/失败/缺失、`vmAsset`/`vm-nowebgpu`）、`window.__vmEditor` 调试 API、快照同步、本地文件选择（blob/错误/清空）、挂载到选中/新建对象/无场景报错、选中联动参数同步、鼠标拖拽/平移/滚轮/右键菜单/视角预设、卸载清理。
+- `packages/virtual-mesh/test/assetEdge.spec.ts` 与 `importCli.spec.ts`（#1065 Phase B 各 4 条）：资产校验/格式嗅探/路径解析边界、组件脏数据与基座成员委托、`tools/vgm-offline/virtual-mesh-import.mjs` 导入/导出/校验 CLI 全部错误分支；并修复 `resolveVirtualMeshAssetUrl` 无斜杠基准路径与预览控制器初始化错误原因被覆盖两处边界缺陷。
 - 既有编辑器单测同步更新面板数（9→10）与 `bottom` 面板顺序（`inspector, animation, terrain, virtualMesh`）；`scripts/editor-slots.mjs` 登记新面板标签「虚拟几何」；`packages/editor/docs/PLUGINS.md` 登记新面板插件与贡献点（`pluginTable.spec.ts` 文档一致性门禁）。
 - 本批合计新增 **25 条**单测（virtual-mesh 9 + editor 16）；本机全量（排除 Windows 临时目录抖动的无关 `gateExitCodesRoster.spec.ts`，该 spec 单独 23 条通过）**437 files（436 passed + 1 skipped）/ 4,891 passed + 2 skipped**；CI 全量口径为 **438 files（437 passed + 1 skipped）/ 4,914 passed + 2 skipped**；覆盖率实测：`virtual-mesh` 行 **79.4** / 语句 76.5 / 分支 69.4 / 函数 83.3、`editor` 行 **21.3** / 语句 21.3 / 分支 18.1 / 函数 19.5（均高于按包地板，未改动地板基线）；全局 **66.3 / 56.6 / 60.9 / 67.3**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；`check-coverage-inflation` 通过（基线 5 个不变）、`docs/CI.md` §1.3 表已同步。
 

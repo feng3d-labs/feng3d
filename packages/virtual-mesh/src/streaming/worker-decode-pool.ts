@@ -455,6 +455,8 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
                 slot.port = null;
             }
         }
+        // 已终止的 Worker 不会再回送 ready/error：清空初始化等待计数，避免 initAsset 永久挂起
+        initPending = 0;
         tryInitResolve();
         // 排队中的任务改由主线程执行
         const queued = queue.splice(0, queue.length);

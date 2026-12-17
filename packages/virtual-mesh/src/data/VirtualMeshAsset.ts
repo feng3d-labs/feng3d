@@ -255,7 +255,7 @@ export function resolveVirtualMeshAssetUrl(assetUrl: string, baseUrl?: string): 
     // 文件路径基准：取所在目录（末尾无斜杠时按文件处理）
     const normalizedBase = baseUrl.endsWith('/')
         ? baseUrl
-        : baseUrl.slice(0, Math.max(0, baseUrl.lastIndexOf('/')) + 1);
+        : baseUrl.slice(0, Math.max(0, baseUrl.lastIndexOf('/') + 1));
 
     return normalizeVirtualMeshAssetPath(`${normalizedBase}${trimmed}`);
 }

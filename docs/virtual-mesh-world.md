@@ -353,7 +353,7 @@ node scripts/bench-virtual-mesh-assets.mjs \
 | `packages/virtual-mesh/test/vmr3-edge.spec.ts` | VMR3 多尺寸/块边界往返（离线/运行时一致/确定性）、容器损坏/截断/非法块/重复符号/尾随、VGC1/VMR3/VTC1/VWP1 确定性模糊（160 次变异/截断/头 CRC 重算，全部可预期错误） |
 | `packages/virtual-mesh/test/vtc1.spec.ts` | 4 种 encoding × 5 种尺寸（含 1×1/3×5/17×33 非 4 倍数边缘）往返与离线/运行时逐字节一致、normal Z 重建/ORM/BC1 端点、确定性、示例资源解码、损坏/截断/非法头、确定性模糊（120 次） |
 | `packages/virtual-mesh/test/vwp1.spec.ts` | 示例世界解析/manifest/资产/贴图/材质/实例、内嵌 VGC1 与独立编码逐字节一致、`loadVirtualWorldAsset` 统计/mismatchCount=0、Range（`parseVwp1Prefix`/bootstrap/slice 绝对段独立解码与整包 bit-exact）、静态回退（单资产 + 无回退抛错 + 回退失败组合错误）、损坏/截断/头/表/manifest/内嵌块拒绝 |
-| `packages/virtual-mesh/test/pbr.spec.ts` | PBR TSL 生成 WGSL（5 storage / 4 采样器绑定 / 反射 + pipeline layout）、`createVtc1TextureData` 数据对象 |
+| `packages/virtual-mesh/test/pbr.spec.ts` | PBR TSL 生成 WGSL（5 storage / 4 采样器绑定 / 反射 + pipeline layout）、`createVtc1TextureData` 数据对象、`uploadVtc1ToGpuTexture`（BC1 直传/CPU 回退/sRGB/linear/BC5/BC4x3/RAW/256B 行对齐/dispose） |
 | `packages/virtual-mesh/test/assets-bench.spec.ts` | 环境变量触发的 Phase B 运行时基准采集（默认 skip，不进入 CI 常规） |
 | `scripts/fuzz-virtual-mesh-codec.mjs` | 离线解码/校验入口确定性 fuzz（VGC1/VMR3/VTC1/VWP1；300 次，seed 1060，accepted 1 / rejected 299 / failures 0） |
 | `scripts/verify-virtual-mesh-world-demo.mjs` | 示例页 headless 验收 20 项（默认世界/PBR 帧/截图非背景像素/视角切换/单资产回退/?no-webgpu=1/0 error） |

@@ -1,6 +1,6 @@
 # 虚拟几何单元测试与边缘覆盖（M2 #1065 Phase A：M1 基线）
 
-> 现状：✅ 已落地（Phase A：M1 格式/解码/页池/DAG/CPU 参考/indirect/测试基础设施与 CI 接入 + 合并 #1060 Phase A VGS1/rANS 编解码 + #1059 Phase A 流式/Range/Worker/页池/反馈/DAG/解包 8 文件 36 条 + **#1061 Phase A 画质进阶 19 条 CPU 参考/不变量/边界分支 + shaders.spec 扩至 7 条 + TSL `qualityShaderSupport.spec.ts` 5 条 + webgpu `readPixels.spec.ts` 6 条多字节回读回归**）；#1061 逐三角形剔除/阴影后处理统一/真机移动端与 10M+ 流式边缘随 Phase B/C 或 #1063 补齐。
+> 现状：✅ 已落地（Phase A：M1 格式/解码/页池/DAG/CPU 参考/indirect/测试基础设施与 CI 接入 + 合并 #1060 Phase A VGS1/rANS 编解码 + #1059 Phase A 流式/Range/Worker/页池/反馈/DAG/解包 8 文件 36 条 + **#1061 Phase A 画质进阶 19 条 CPU 参考/不变量/边界分支 + shaders.spec 扩至 7 条 + TSL `qualityShaderSupport.spec.ts` 5 条 + webgpu `readPixels.spec.ts` 6 条多字节回读回归** + **#1065 Phase B 新增 9 文件 64 条边界/集成/CLI 测试**，见 §10）；#1061 逐三角形剔除/阴影后处理统一/真机移动端与 10M+ 流式边缘随 Phase C 或 #1063 补齐。
 >
 > 关联 issue：[feng3d-labs/feng3d#1065](https://github.com/feng3d-labs/feng3d/issues/1065)（M2 里程碑 #11）；分工：e2e 视觉基线、CI 资产构建、跨平台/跨 GPU/性能基准归 [#1063](https://github.com/feng3d-labs/feng3d/issues/1063)，本文件只列单元测试/不变量/边缘用例。
 >
@@ -8,9 +8,9 @@
 >
 > **合并 #1060 Phase A（PR #1081，master `8683eb5c4` 之后）**：新增 `packages/virtual-mesh/test/vgc-codec.spec.ts`（13 条：VGC1 格式/往返/量化容差/分片 Range/截断损坏非法输入/运行时加载）与 `vgc-codec-bench.spec.ts`（仅在设置 `VM_CODEC_BENCH_INPUT` 时运行的基准采集，默认 skip）；VGC1 格式与分片契约见 [virtual-mesh-codec.md](./virtual-mesh-codec.md)。
 >
-> **#1059 Phase A（流式加载与页缓存最小闭环，合并后）**：新增 `packages/virtual-mesh/test/streaming*.spec.ts` **8 个文件 / 36 条**（Range 206/Content-Range/重试/取消/本地真实 Range server、slice 源缓存/合并/整包回退、Worker 解码池池化/取消/错误/主线程降级、GPU 页池/淘汰/feedback ring、页级 DAG 驻留、单页解包 bit-exact、feedback 着色器、Range+Worker+页池+反馈端到端集成/回退）；流式实现/服务端要求/可重复 demo 与量化见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md)。本包命令现为 **18 个常规测试文件 / 125 条通过 + 1 个基准 spec skipped**（含 #1061 Phase A 新增 `quality.spec.ts` 19 条与 `shaders.spec.ts` 扩 1 条；下文 §3/§6/§7/§8 已按合并后实际同步；#1065/#1060 Phase A 的历史批次说明保留）。
+> **#1059 Phase A（流式加载与页缓存最小闭环，合并后）**：新增 `packages/virtual-mesh/test/streaming*.spec.ts` **8 个文件 / 36 条**（Range 206/Content-Range/重试/取消/本地真实 Range server、slice 源缓存/合并/整包回退、Worker 解码池池化/取消/错误/主线程降级、GPU 页池/淘汰/feedback ring、页级 DAG 驻留、单页解包 bit-exact、feedback 着色器、Range+Worker+页池+反馈端到端集成/回退）；流式实现/服务端要求/可重复 demo 与量化见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md)。**#1065 Phase B（2026-12-17）**：本包新增 5 文件 47 条（`vgcEdge` / `streamingEdge` / `qualityEdge` / `assetEdge` / `importCli`），编辑器新增 2 文件 11 条、脚本比较器新增 1 文件 5 条、polyfill 新增 1 文件 1 条（`lazy.spec.ts`，消除覆盖率虚高误报）（详见 §10）。
 >
-> **#1060 Phase B（贴图压缩 VTC1 + 世界包 VWP1 + 元数据熵压缩 VMR3 + fuzz，2026-12-17）**：新增 `test/vtc1.spec.ts`（5 条）、`test/vwp1.spec.ts`（5 条）、`test/vmr3-edge.spec.ts`（3 条，含 VGC1/VMR3/VTC1/VWP1 确定性模糊）、`test/pbr.spec.ts`（2 条）与默认 skip 的 `test/assets-bench.spec.ts`；`test/vgc-codec.spec.ts` 由 13 条扩至 16 条（v1.0 兼容 sha、VMR3↔VMT3 bit-exact、VMR3 损坏/版本/尾随）；本包现为 **23 个常规测试文件 / 152 条通过 + 2 个默认 skip 基准 spec**（共 25 文件 / 152 passed + 2 skipped）；离线确定性 fuzz 脚本 `scripts/fuzz-virtual-mesh-codec.mjs`（300 次/seed 1060/0 failure）；格式/量化/AC 见 [virtual-mesh-world.md](./virtual-mesh-world.md) 与 [virtual-mesh-codec.md](./virtual-mesh-codec.md) §12。
+> **#1060 Phase B（贴图压缩 VTC1 + 世界包 VWP1 + 元数据熵压缩 VMR3 + fuzz，2026-12-17；合并 master #1065 Phase B 后）**：新增 `test/vtc1.spec.ts`（5 条）、`test/vwp1.spec.ts`（5 条）、`test/vmr3-edge.spec.ts`（3 条，含 VGC1/VMR3/VTC1/VWP1 确定性模糊）、`test/pbr.spec.ts`（3 条：PBR WGSL/数据对象 + `uploadVtc1ToGpuTexture` 直传/回退/256B 行对齐/dispose 分支）与默认 skip 的 `test/assets-bench.spec.ts`；`test/vgc-codec.spec.ts` 由 13 条扩至 16 条（v1.0 兼容 sha、VMR3↔VMT3 bit-exact、VMR3 损坏/版本/尾随）；合并 master 的 #1065 Phase B 5 文件 47 条后本包现为 **28 个常规测试文件 / 199 条通过 + 2 个默认 skip 基准 spec**（共 30 文件 / 199 passed + 2 skipped）；离线确定性 fuzz 脚本 `scripts/fuzz-virtual-mesh-codec.mjs`（300 次/seed 1060/0 failure）；格式/量化/AC 见 [virtual-mesh-world.md](./virtual-mesh-world.md) 与 [virtual-mesh-codec.md](./virtual-mesh-codec.md) §12。
 
 ## 1. 范围与非目标（Phase A）
 
@@ -50,7 +50,7 @@ node tools/vgm-offline/verify-test-fixtures.mjs
 bash tools/vgm-offline/build-test-fixtures.sh
 ```
 
-## 3. 测试清单（合并后 9 个常规文件 / 69 条用例 + 1 个默认 skip 基准 spec；#1065 Phase A 新增 5 文件 / 41 条，#1060 Phase A 新增 1 文件 / 13 条 + 1 bench spec）
+## 3. 测试清单（合并后 9 个常规文件 / 69 条用例 + 1 个默认 skip 基准 spec；#1065 Phase A 新增 5 文件 / 41 条，#1060 Phase A 新增 1 文件 / 13 条 + 1 bench spec；#1059/#1061 Phase A 与 #1065 Phase B 增量见 §10 与下文各表）
 
 | 文件 | 用例数 | 覆盖点 |
 |---|---:|---|
@@ -155,7 +155,7 @@ node tools/vgm-offline/verify-vgm-invariants.mjs <asset.vgm> [more.vgm ...]
 
 ## 8. CI 接入与门禁
 
-- **测试命令**：`npx vitest run packages/virtual-mesh`（或 `npm run test:virtual-mesh`）本地全通过（18 个常规文件 / 125 条通过 + 1 个默认 skip 基准 spec；含 #1059 Phase A 新增 8 文件 36 条与 #1061 Phase A 新增 `quality.spec.ts` 19 条 + `shaders.spec.ts` 扩 1 条）；CI 质量门禁 `npm run test:coverage` 自动包含 `packages/*/test/**/*.spec.ts`，新增 spec 无需改 `vitest.config.ts` 或 workflow。
+- **测试命令**：`npx vitest run packages/virtual-mesh`（或 `npm run test:virtual-mesh`）本地全通过（**#1065 Phase B 后 24 个常规文件 / 181 条通过 + 1 个默认 skip 基准 spec**；含 #1059 Phase A 8 文件 36 条、#1061 Phase A `quality.spec.ts` 19 条 + `shaders.spec.ts` 扩 1 条与 #1065 Phase B 5 文件 47 条；编辑器与比较器新测试见 §10）；CI 质量门禁 `npm run test:coverage` 自动包含 `packages/*/test/**/*.spec.ts` 与 `scripts/test/**/*.spec.ts`，新增 spec 无需改 `vitest.config.ts` 或 workflow。
 - **覆盖率读数**：本批（#1065 Phase A）当时 `virtual-mesh` 行 66.2 → **73.2**（语句 70.0 / 分支 62.3 / 函数 75.8；文件 12/13；测试 15 → 56；全量 422 files / 4809 passed / 1 skipped；全局 65.23 / 55.45 / 59.90 / 66.14）。合并 #1060 Phase A 后：`virtual-mesh` 行 **79.6** / 文件 **15/16** / 语句 **74.6** / 分支 **65.6** / 函数 **80.4**；本包 **9 个常规测试文件 / 69 条通过 + 1 个默认 skip 基准 spec**；全量测试 424 files / 4,822 passed + 2 skipped；全局 **65.69 / 55.79 / 60.03 / 66.72**。**#1059 Phase A 合并后（本机 `vitest run --coverage` 实测，见 `docs/CI.md` §1.3）**：`virtual-mesh` 文件 **28/32**（未覆盖：`index.ts` barrel、纯类型 `data/VirtualMeshStreaming.ts`、GPU 装配 `logic/VirtualMeshStreamingSetup.ts`、Worker 入口 `streaming/decode-worker.ts`）、语句 **75.13** / 分支 **67.05** / 函数 **82.11** / 行 **78.88**；本包 **17 个常规测试文件 / 105 条通过 + 1 个默认 skip 基准 spec**；全量测试 **431 files（430 passed + 1 skipped + 1 基准 skipped）/ 4,858 passed + 2 skipped**；全局 **66.11 / 56.38 / 60.58 / 67.16**（语句/分支/函数/行），全局阈值 `52/42/45/52` 未变。**#1061 Phase A 后（本机 `vitest run --coverage`，排除 Windows 临时目录 EBUSY 的无关 `gateExitCodesRoster.spec.ts`，该 spec 23 条单跑通过；CI 为 Linux 全量）**：`virtual-mesh` 文件 **36/40**、语句 **75.78** / 分支 **67.14** / 函数 **84.06** / 行 **78.73**（通过既有按包地板门槛，不改地板基线）；本包 **18 个常规测试文件 / 125 条通过 + 1 个基准 spec skipped**；`tsl` 文件 **96/113**、行 **75.0**；全局读数 **66.45 / 56.57 / 61.03 / 67.48**（语句/分支/函数/行）；`check-coverage-inflation` 通过；`docs/CI.md` §1.3 表已同步实测；测试总览见 [virtual-mesh-quality.md](./virtual-mesh-quality.md) §9。
 - **地板/基线**：`scripts/coverage-floors-baseline.json` 按 #1065 Phase A 实测仅上调 `virtual-mesh` 四项地板（语句 70.05 / 分支 62.28 / 75.81 / 73.16）；合并 #1060 Phase A 后实测高于地板保持不变；**#1059 Phase A 按本机实测再次仅上调 `virtual-mesh` 四项地板（语句 75.13 / 分支 67.05 / 函数 82.11 / 行 78.88），其它包地板未动（history 记录理由）**；`scripts/coverage-inflation-baseline.json` 不变（仍 5 个 `function-count-only` 冻结，`check-coverage-inflation` 通过）；`scripts/coverage-by-package.mjs --check` 与 `docs/CI.md` §1.3 表/全局基线表已按合并后实测同步。
 - **同步文档**：`docs/CI.md` §1.3 读数与注记、`packages/virtual-mesh/README.md`、`docs/virtual-mesh-streaming.md`、`docs/virtual-mesh-runtime.md` 测试行、`docs/virtual-mesh-codec.md` §4.2 落地说明、`docs/virtual-mesh-offline-pipeline.md` 离线校验脚本说明、`docs/README.md` 索引。
@@ -167,3 +167,67 @@ node tools/vgm-offline/verify-vgm-invariants.mjs <asset.vgm> [more.vgm ...]
 - 本批新增测试/辅助脚本/不变量校验脚本/文档与夹具源 OBJ 均为 feng3d 原创（MIT）；夹具由仓内 `tools/vgm-builder`（含 Apache-2.0 声明，见 `THIRD_PARTY_NOTICES.md`）生成，源几何为自写合成 OBJ，无第三方素材/大资产入库。
 - 未修改 `packages/virtual-mesh/src/format/meshlet-decoder.ts`（Apache-2.0 复用文件）与 `tools/vgm-builder/` 核心算法；生产代码改动仅限 M1 自有文件 `vgm-format.ts`（解析健壮性）、`decode-pages.ts`（解码前置校验）与 `VirtualMeshCpuReference.ts`（纯函数 `buildIndirectDrawArgs`）。
 - #1059 Phase A 新增的流式实现（`src/streaming/*`、`src/GPU/{streaming-page-pool,page-unpack}.ts`、`src/shaders/tsl/feedback.ts`、`src/logic/VirtualMeshStreamingSetup.ts`）、Range 服务/验收脚本/测试/文档/基准数据均为 feng3d 原创（MIT），未复制 VM 参考代码；`vgc-codec.mjs`/`vgm-meta.mjs` 为 #1060 既有脚本仅移除首行 shebang（供 Vite 配置按需编码引入，不改变编码结果）；测试夹具复用入库 `citadel_128.vgm` 与 `small_16.vgm`/`cube.vgm`，无新增二进制资产入库。
+
+## 10. #1065 Phase B（VGC1/流式/画质/编辑器/CI 比较器边界，2026-12-17）
+
+> 范围：覆盖 Phase A 已合并模块（#1060 VGC1、#1059 流式/页缓存、#1061 Hi-Z/Visibility Buffer、#1062 编辑器集成、#1063 基准比较器）与既有缺口；不重复既有 69+ 条用例、不新增依赖/二进制资产、不实现新功能。全部为 Node/CPU/可控 mock 测试（无真实网络、无真实 GPU 依赖），可经根 `vitest run` / `npm run test:coverage` 在 CI 直接运行。另含 1 条 `packages/polyfill/test/lazy.spec.ts` 以消除覆盖率虚高判据在 CI Linux worker 分布下对 `polyfill/src/Types.ts` 的误报。
+
+### 10.1 新增测试文件 / 用例数 / 覆盖点（9 文件 / 64 条）
+
+| 文件 | 用例 | 覆盖点 |
+|---|---:|---|
+| `packages/virtual-mesh/test/vgcEdge.spec.ts` | 14 | small_16（多页非根/VMT3）编码往返/逐字节确定性/分片与 `decodeVgcSlice`/`decodeVgcPage`/`parseVgcStreaming` 等价；`encodeVgc1` 非法输入与进度回调；`parseVgcBootstrapHeader` 过短/总长非法/VMZ8 标志/pagesPerSlice；`parseVgc` 页表/physOrder/目录/合计/切片目录与切片头 7 字段错误（刷新 CRC 后仍拒）；RAW_PREFIX（cube）与 VMT3（small_16）元数据损坏/截断/一致性/组依赖/簇 LOD 超限；`decodeVgcRootPage`/`decodeVgcSliceRange`/`decodeVgcPage`/`decodeVgcSlice`/`decodeAllVgcPages` 越界/CRC/头字段/载荷 CRC/码本错误；VGS1 合成最小码本（0 码本/全长度截断扫描/频次和/非法参数）与构造记录（空记录/越界/截断/uvarint 过长/流总长/空符号流载荷/rANS4/1 载荷越界/缺流 LUT/单符号解码/终态不匹配）；`pack-vgc1.mjs`、`verify-vgc.mjs` CLI（帮助/缺参/缺文件/合法/`--verify`/`--decode --vgm` bit-exact/损坏/`--manifest`/`--stats`） |
+| `packages/virtual-mesh/test/streamingEdge.spec.ts` | 18 | 控制器：CPU 兜底需求过滤/空需求/抛错/释放幂等；反馈回读失败与空读→CPU 兜底、未到期不兜底；`onFrameRendered` 间隔节流/微任务触发/无输入不触发；`pumpOnce` 并发合并在途与 `pendingFrameTrigger`/按 slice 分组；取消（AbortError）与失败记录/恢复；`cacheFastInstalls`；init 幂等/根页安装失败/收敛超时与迭代上限；页缓存 LRU/替换/条目上限/禁用/超大跳过；页池 reset 淘汰常驻/非法 pageId/反馈过滤/命中率/LRU tie-break；切片源 LRU 淘汰/单 slice 超限不缓存/整包回退长度校验与成功/失败清理；Range 源解析边界/预取消/超时/重试回调与 backoff/网络重试/非法参数；`probeVgcHeader`/`bootstrapVgcStreaming` 200 整包与第二阶段 200 降级/截断/非法 Content-Range；Worker 可控端口：`postMessage` 抛错→重建、初始化 `onerror` 允许降级/严格失败/空消息、在途取消旧端口迟到响应忽略、重复 `initAsset` 终止旧 Worker、Node 无 Worker 默认主线程、未初始化根页拒绝；页级 DAG 驻留闭包/预算截断/`inFlight` 排除/越界选择；loader mock Range fetch：进度阶段/非法页过滤去重/解码缓存命中/取消/空请求/释放、非 VGC/两阶段 200/404 分支 |
+| `packages/virtual-mesh/test/qualityEdge.spec.ts` | 7 | Hi-Z 金字塔尺寸钳制/短深度缓冲按空深度/NaN/Inf/0 尺寸；无效金字塔/大半径/0 半径/NaN/负半径/相机后方/远平面外/偏置与保护带/非有限投影；两阶段 4 桶边界（1/48/49/84/85/112/113/128）连续布局与可见三角形守恒/补洞高 bit 掩码/阶段组合/空簇表；`compareResolvedAttributes` 长度不一致/零像素约束/容差边界/最大绝对差；`rasterizeVisibilityReference` 空场景/非法 visId 跳过/相机后方/共线/0 尺寸钳制与空解析；移动端评估 fail/warn/pass 汇总与超 `maxBufferSize` 分支 |
+| `packages/virtual-mesh/test/assetEdge.spec.ts` | 4 | `validateVirtualMeshAsset` 类型/URL/各数值字段/哈希非法分支与 `createVirtualMeshAsset` 字段透传；格式嗅探/展示名/路径归一化（反斜杠/越根/根路径）与 URL 解析（data/query/反斜杠/无斜杠基准/非法基准/空基准）；组件脏数据补默认（null asset/geometry/material、缺失 `__type__`）与场景映射容错；Logic 基座成员委托（component/entity/可见性/光源/包围盒/`isLoaded`/局部与世界射线相交/`beforeRender`/`baseBeforeRender`/`update`/响应式派生/序列化往返/dispose） |
+| `packages/virtual-mesh/test/importCli.spec.ts` | 4 | `tools/vgm-offline/virtual-mesh-import.mjs`：`.vgm`/`.vgc` 导入与描述字段/sha256/文件清单、`--pack`/`--name`/`--asset-url`/`--json`/`--help`、非法名/缺参/未知位置参数/缺文件/过短/非法 magic/版本/损坏 VGC1；verify 通过（描述目录/`--base-dir`/URL query）与缺描述/坏 JSON/结构非法/缺资产/sourceBytes/sha256/format/各计数不一致/资产头损坏；export 复制与重写 URL/显式 `--src`/无资产可复制/缺参/缺文件/坏 JSON/结构非法/非法名 |
+| `packages/editor/test/virtualMeshPreviewIntegration.spec.ts` | 5 | mock WebGPU/runtime 的预览控制器：共享编辑器设备复用、加载与取景、实时参数（派生场景 revision）、重载参数 streaming 选项透传、回退现有网格渲染与重新启用、轨道/视角/自动旋转、画布尺寸同步、帧提交与统计回读/失败记录/成功后清除、设备 `uncapturederror` 上限 20、提交抛错记录、共享设备不销毁与释放幂等；自建设备销毁归属/初始化失败 nowebgpu；运行时失败回退与 `loadRenderer` 透传；空资产与 `waitForConverged`（流式/非流式/无 runtime/rAF 路径）；并发加载代数取消旧 runtime 释放；无设备/deviceLost 分支 |
+| `packages/editor/test/virtualMeshView.spec.ts` | 6 | `useVirtualMeshPanel` 组合式逻辑：onMounted 清单成功/失败/非 OK/非数组/空数组、`vmAsset`/`vm-nowebgpu` 查询参数、画布尺寸与 5 类事件监听、`window.__vmEditor` 调试 API（快照/加载/参数/workerCount/开关/调试视图/视角/轨道/请求渲染/收敛/runtime/设备/面板状态）、快照同步 computed、卸载清理与快照失效；本地文件选择（blob/反馈/失败/无文件/无控制器）；`mountToScene` 空地址/替换已有组件/追加/无选中新建/无场景报错；选中联动参数同步与 `loadRenderer` 去重/清理/缺失 workerCount；画布交互拖拽旋转/右键与 Shift 平移/滚轮/右键菜单/视角预设；`canMount`/`reload`/无 canvas 分支 |
+| `scripts/test/virtualMeshBenchThresholdsEdge.spec.ts` | 5 | `evaluateMetricThreshold` 公式两支/上限边界/基线 0；`validateBaseline` 结构缺项/类型/正数约束/环境/硬门禁常量/policy 中文/perf 条目/参考读数脱节/非数字；`compareMeasured` 非法实测与基线、15 类硬门禁失败、亮像素达标、性能缺失/上限相等/超限 ratio/limit；软件/跨环境（platform/adapterInfo/browser.version）SKIP 与 `--enforce-perf`、NaN 指标；CLI `--help`/未知参数/缺值/缺文件/坏 JSON/基线非法/check-baseline/比较通过/`--json` 输出/失败退出 1/软件 SKIP/跨环境 enforce 失败 |
+| `packages/polyfill/test/lazy.spec.ts` | 1 | 执行 `lazy.getvalue` 工厂函数与普通值分支（CI Linux worker 分布下 `polyfill/src/Types.ts` 曾被覆盖率虚高判据 V4 误报为新增 `function-count-only` 候选；补真实调用后函数计数不再与模块加载次数相等，`check-coverage-inflation` 恢复仅 5 个冻结基线） |
+
+### 10.2 边界清单与结果
+
+- **VGC1 编解码往返/错误/边缘**：头/页/slice 往返与 bit-exact（cube、small_16 全页与 `.vgm` VMZ8 解码逐字节一致）；截断/坏 magic/版本/flags/段 CRC/页与 slice CRC/载荷 CRC/越界/重复 physOrder/元数据损坏/空与极短缓冲区均返回带 `VGC1` 前缀的可预期错误，不崩溃/不越界；确定性（同输入同参数两次编码逐字节相同）；小确定性夹具复用 `cube.vgm`/`small_16.vgm`，无大资产入库。
+- **流式/页缓存（#1059）**：Range 206/`Content-Range`/重试/预取消/超时/`?r=`/200 回退/引导第二阶段 200 降级；页缓存 LRU 与超限；页池预算/LRU 淘汰/驻留/收敛/复位；feedback ring/CPU 兜底/间隔节流；DAG 驻留；Worker 池可控端口（postMessage 抛错/初始化失败降级/严格模式/迟到响应/重建/释放/默认主线程）；loader 过滤/去重/缓存/fallback。**发现并修复 1 处生产边界缺陷**：`worker-decode-pool.ts` 在降级切换主线程时未清零 `initPending`，多 Worker 异步初始化失败会永久挂起 `initAsset`（新增手动端口用例覆盖）。
+- **Hi-Z/Visibility Buffer（#1061）**：两阶段 4 桶边界（48/84/112/128 与连续 base）、父子门/二次补洞/潜在漏画边界（`phase2=null` 对照、阶段一无效退化基线）、补洞高 bit 掩码；Hi-Z 金字塔/保守球遮挡/偏置与保护带/小物体尺度边界；r32uint visId 编解码/8×8 tile 边界/软光栅与延迟解析参考对比边界/对比器容差；移动端评估汇总。**无法在 vitest 跑的 GPU 项**：真实 GPU compute/Hi-Z 回读、r32uint 写入/读出与画面对比不在 CI 单测内，由 `packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs`（headless Chrome + Playwright，含漏画/过绘与 tile 数据）与 `virtualMeshVerify.mjs` 承担；CI 运行 `quality.spec.ts` + `qualityEdge.spec.ts` 的 CPU 参考/纯函数最小集合（不冒充 GPU 证据）。
+- **编辑器集成（#1062）**：`VirtualMeshAsset` / `VirtualMeshRenderer` 序列化往返、坏数据/缺字段/null 回退、相对/根/URL/反斜杠/越根路径解析（**修复 `resolveVirtualMeshAssetUrl` 无斜杠基准路径误取首字符**）、面板参数与渲染回退（无 WebGPU → `nowebgpu` 明确提示；虚拟几何失败 → 现有网格 `fallback`；`enabled=false` 回退）、场景挂载/选中联动/调试 API、导入导出校验 CLI 全部错误分支（缺参/缺文件/坏 JSON/非法名/资产头/字段不一致）；**修复预览控制器 WebGPU 初始化失败原因被回退提示清空**。与既有 `editorAsset.spec.ts`/`virtualMeshPanel.spec.ts`/`virtualMeshPreview.spec.ts` 不重复、未削弱断言。
+- **CI 比较器/基准脚本（#1063）**：在既有 9 条之外补阈值公式/上限边界、基线结构错误累积、15 类硬门禁失败、软件/跨环境 SKIP 与 `--enforce-perf`、CLI 退出码 0/1/2 与 `--json` 输出；比较器单测随根 vitest 自动进 CI，无需新增 workflow。
+- **修复范围**：上述 3 处均为小范围边界修复（`streaming/worker-decode-pool.ts`、`data/VirtualMeshAsset.ts`、`editor/src/feng3d/virtualMeshPreview.ts`），不改变公共 API 与已验证行为；既有测试全部保持通过。
+
+### 10.3 覆盖率读数与门禁（本机全量 `vitest run --coverage`）
+
+- 本包：`npx vitest run packages/virtual-mesh` → **24 个常规测试文件 / 181 条通过 + 1 个默认 skip 基准 spec**（新增 5 文件 47 条）；`virtual-mesh` 覆盖率 **行 81.1 / 文件 39/42 / 语句 78.7 / 分支 74.3 / 函数 86.6**（原 79.4 / 39/42 / 76.5 / 69.4 / 83.3；未覆盖仍为 `index.ts` barrel、`data/VirtualMeshStreaming.ts` 类型、`logic/VirtualMeshStreamingSetup.ts` GPU 装配、`streaming/decode-worker.ts` Worker 入口）。
+- 编辑器：`packages/editor/test/virtualMesh*.spec.ts` → **4 文件 / 27 条通过**（新增 2 文件 11 条）；`virtualMeshPreview.ts` 行 **99.1**、`virtualMeshPreviewScene.ts` 100、`VirtualMeshAssetFile.ts` 100、`VirtualMeshView.ts` 行 **100**（语句 98.3 / 分支 70.4）；`editor` 包行 **25.0**（100/201 文件、语句 25.0 / 分支 21.5 / 函数 22.0）。
+- 比较器/脚本：`scripts/test/virtualMeshBenchThresholds*.spec.ts` → **2 文件 / 14 条通过**（新增 1 文件 5 条）。
+- 全量：`npm run test:coverage` 等价的 `vitest run --coverage` → **448 files（447 passed + 1 skipped）/ 4,989 passed + 2 skipped（4,991）**；全局 **67.35 / 58.05 / 61.67 / 68.29**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；`check-coverage-inflation` 通过（基线 5 个 `function-count-only` 不变；新增 `packages/polyfill/test/lazy.spec.ts` 1 条执行 `lazy.getvalue` 消除 CI 上 `polyfill/src/Types.ts` 的 V4 误报）；`coverage-by-package-floors` 通过（`scripts/coverage-floors-baseline.json` 已按实测同步上调 `virtual-mesh` 语句 78.70 / 分支 74.28 / 函数 86.62 / 行 81.08 与 `editor` 24.96 / 21.47 / 22.01 / 25.02，其余包保持原基线）；`coverage-by-package.mjs --check` 与 `docs/CI.md` §1.3 表/全局基线表已同步。
+- 兼容/类型/门禁：`eslint --max-warnings 0`（根配置与 `packages/editor/eslint.config.js` 均通过）、`tsc -p packages/virtual-mesh/tsconfig.json --noEmit`、`vue-tsc -p packages/editor/tsconfig.json --noEmit` 通过。
+
+### 10.4 覆盖缺口与原因（Phase C / 后续）
+
+| 缺口 | 原因 / 现状 | 后续 |
+|---|---|---|
+| GPU compute/选层/Hi-Z/Visibility Buffer 真实 GPU 回读（`virtualMeshQualityVerify.mjs` 的 30+ 项、漏画/过绘/tile 对照） | CI runner 无 GPU；Node 单测只能覆盖 CPU 参考/纯函数/着色器生成/可控 mock 设备 | #1063 的 `virtual-mesh-e2e` 真机/跨 GPU 矩阵（已有行为层 CI；真 GPU 由本地脚本/自托管 runner）；#1061 Phase C 真机数据 |
+| `VirtualMeshRuntime.ts` GPU pass/绑定/回读路径（约 7% 行）与 `logic/VirtualMeshStreamingSetup.ts`（0%）、`streaming/decode-worker.ts`（0%） | 依赖真实 WebGPU device/View 生命周期与浏览器 Worker 全局；不宜在本批改架构造 mock 设备 | 浏览器脚本 `virtualMeshVerify.mjs`（21 项）/`virtual-mesh-streaming-demo.mjs`（28 项）/`virtualMeshQualityVerify.mjs` 覆盖；若后续需要 Node 可测抽象，可在 #1063/#1065 Phase C 做 device 接口注入 |
+| `meshlet-decoder.ts` UV/pos15 分支（约 67% 行）与 `page-pool.ts` UV 跳过/越界分支 | 入库夹具无 UV/pos15 数据；复用 Apache-2.0 解码器按要求只补测试不改算法 | #1060 Phase B 提供带 UV/pos15 合成夹具后补测；或由 #1065 Phase C 合成最小流 |
+| VGS1/容器部分防御性分支（如 `hiz.ts` 近平面与光轴覆盖判定在 `near>0` 下数学上不可达、`range-source.ts` `indexEnd<=256`、`dag-residency.ts` rank/组回退） | 当前编码器/合法输入不会产出该形态；保留为防御代码 | 不追求 100%；若格式扩展改变了不变量再补定向用例 |
+| 10M+ 资产 / 65,535 页上限 / 大规模 `--merge-disconnected` / 多资产 WMT1 / WTX1 贴图 / PBR 材质解析 | 大资产不入库、单测时间/内存约束；跨资产/贴图格式属 #1060 Phase B 与 #1059 Phase B | #1060/#1059 Phase B 实现后补 Phase C；大资产由 #1063 CI 小资产链路与既有 `citadel_1024` 报告承担 |
+| 编辑器真实 WebGPU 渲染/截图/浏览器 e2e（面板加载 `.vgm/.vgc`、流式状态 HUD） | Node 单测用 mock 设备/控制器；真实渲染需 headless Chrome + WebGPU | `scripts/virtual-mesh-editor-verify.mjs`（headless Chrome）与编辑器 e2e；#1062 Phase B/#1063 |
+| 真实 Android/iOS 移动端兼容（VM issue #7）与真机小物体尺度常量 | 本机无 Android 设备；纯评估逻辑与常量审计已覆盖 | #1061 Phase C / #1063 跨平台矩阵 |
+
+### 10.5 统一命令与资产
+
+```bash
+# Phase B 新增测试（可在根直接跑；CI 同一批测试）
+npx vitest run packages/virtual-mesh packages/editor/test/virtualMeshPanel.spec.ts \
+  packages/editor/test/virtualMeshPreview.spec.ts \
+  packages/editor/test/virtualMeshPreviewIntegration.spec.ts \
+  packages/editor/test/virtualMeshView.spec.ts \
+  scripts/test/virtualMeshBenchThresholds.spec.ts \
+  scripts/test/virtualMeshBenchThresholdsEdge.spec.ts
+# 全部虚拟几何单测 + 覆盖率（CI 质量门禁同口径）
+npx vitest run packages/virtual-mesh
+npm run test:coverage
+```
+
+- 测试资产：全部复用仓库内小型确定性夹具（`cube.vgm` 439 B、`small_16.vgm` 36,631 B）与测试内合成数据/临时目录（`os.tmpdir()`，测试后清理），不新增二进制资产入库、不写仓库目录、不联网；CLI 用例通过 `process.execPath` 在临时目录执行真实脚本，跨平台确定性无时间戳断言（`--stats` 只断言 `timingsMs`/`env` 存在，不比较具体耗时）。
