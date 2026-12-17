@@ -1,0 +1,493 @@
+{
+  "checkedAt": "2026-12-17T01:39:55.989Z",
+  "base": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085",
+  "expectedSha": "d4de8d81c4da4446a2aaca563fdb7bfebda69529",
+  "meta": {
+    "pr": 1085,
+    "sha": "d4de8d81c4da4446a2aaca563fdb7bfebda69529",
+    "title": "feat(virtual-mesh): 编辑器集成 Phase A（#1062）",
+    "builtAt": "2026-12-17T01:34:12Z",
+    "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/",
+    "apps": [
+      "engine",
+      "webgpu",
+      "editor"
+    ],
+    "targets": [],
+    "generator": "feng3d/.github/workflows/pr-preview.yml"
+  },
+  "metaShaMatches": true,
+  "http": {
+    "entry": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/",
+      "status": 200,
+      "bytes": 1990,
+      "contentType": "text/html; charset=utf-8",
+      "ms": 311
+    },
+    "editor": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/",
+      "status": 200,
+      "bytes": 2390,
+      "contentType": "text/html; charset=utf-8",
+      "ms": 299
+    },
+    "manifest": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/virtual-mesh/manifest.json",
+      "status": 200,
+      "bytes": 60,
+      "contentType": "application/json; charset=utf-8",
+      "ms": 290,
+      "body": "{\n  \"version\": 1,\n  \"assets\": [\n    \"citadel_128.vgm\"\n  ]\n}"
+    },
+    "asset": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/virtual-mesh/citadel_128.vgm",
+      "status": 200,
+      "bytes": 2470327,
+      "contentType": "application/octet-stream",
+      "ms": 11317
+    },
+    "favicon": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/favicon.ico",
+      "status": 200,
+      "bytes": 67646,
+      "contentType": "image/vnd.microsoft.icon",
+      "ms": 330
+    },
+    "faviconHashed": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/favicon-CTET5hVg.ico",
+      "status": 200,
+      "bytes": 67646,
+      "contentType": "image/vnd.microsoft.icon",
+      "ms": 290
+    }
+  },
+  "browser": "159.0.8154.60",
+  "headless": true,
+  "viewport": [
+    1600,
+    1000
+  ],
+  "pageUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/",
+  "tabs": [
+    "层级",
+    "场景",
+    "项目",
+    "控制台",
+    "panels.host",
+    "示例",
+    "检查器",
+    "动画",
+    "地形",
+    "虚拟几何"
+  ],
+  "ready": true,
+  "loadMs": 37357,
+  "snapshot": {
+    "mode": "virtual",
+    "status": "虚拟几何就绪",
+    "error": null,
+    "fallbackReason": null,
+    "assetUrl": "virtual-mesh/citadel_128.vgm",
+    "frame": 1406,
+    "renderedFrames": 109,
+    "submitCount": 3375,
+    "canvasSize": [
+      262,
+      218
+    ],
+    "loadStats": {
+      "clusters": 3520,
+      "tris": 196608,
+      "pages": 200,
+      "lods": 9,
+      "assetBytes": 2470327
+    },
+    "gpuStats": {
+      "selected": 485,
+      "visible": 51863,
+      "cullRate": 0.8622159090909091
+    },
+    "memoryStats": {
+      "deviceTotal": 16222537.666666666
+    },
+    "streamingStats": {
+      "active": false,
+      "assetKind": "static-vgm"
+    },
+    "diagnostics": {
+      "validationErrors": [],
+      "lastReadbackError": null
+    }
+  },
+  "panelState": {
+    "assetUrl": "virtual-mesh/citadel_128.vgm",
+    "resolvedAssetUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/virtual-mesh/citadel_128.vgm",
+    "selectedComponentType": null,
+    "params": {
+      "enabled": true,
+      "errorThresholdPx": 1,
+      "modelScale": 1,
+      "debugMode": "shaded",
+      "mode": "virtual",
+      "frustumCulling": true,
+      "backfaceCulling": true,
+      "occlusionCulling": true,
+      "visibilityBuffer": false,
+      "materialCount": 1,
+      "streaming": false,
+      "memoryBudgetMB": 8,
+      "feedbackMode": "gpu"
+    }
+  },
+  "mounted": {
+    "objectName": "VirtualMesh",
+    "componentType": "VirtualMeshRenderer"
+  },
+  "afterMount": {
+    "mode": "virtual",
+    "status": "虚拟几何就绪",
+    "fallbackReason": null,
+    "selected": 485,
+    "renderedFrames": 74,
+    "diagnostics": {
+      "validationErrors": [],
+      "lastReadbackError": null
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "badResponses": [],
+  "requests": [
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/index-Y7b5qJpm.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/index-BRD_C73P.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/FolderAsset-CoIZnLR7.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/MenuAdapter-4MnUzmkf.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/main-BysdFley.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/favicon-CTET5hVg.ico",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/main-Bscw0i0h.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/useSelectionSync-CuiNteVQ.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/omit-D4RnY3-c.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/useSlots-CvmiH0ty.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/MainLayout-Ci1ONwkj.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/index-BSRHPIJv.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/MessageAdapter-DFiRvwsl.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/SplitPanel-JUJeN05Y.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/SplitPanel-Csg1mLyg.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/MainLayout-DUuvXVlA.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/favicon-CTET5hVg.ico",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/iconify/mdi.json",
+      "status": 200
+    },
+    {
+      "url": "https://api.iconify.design/mdi.json?icons=animation%2Cbook-open-variant%2Ccode-tags%2Ccog%2Cconsole%2Ccube-outline%2Cfile-document-outline%2Cfile-tree%2Cfolder%2Chelp-circle%2Clandscape%2Cqrcode%2Cvector-triangle",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/themes/themes.json",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/HierarchyView-Bdc4hJ-1.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ConsoleView-nNkzJYCn.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ProjectView-syaQhVSZ.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/SceneView-i-NbJZZV.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/HostView-dFzbHxNj.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/VirtualMeshView-B4GgS0mh.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ExamplesView-gTMTotSv.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/AnimationView-sMoTOVE_.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/TerrainView-bwB0Q8n4.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/InspectorView-QOz998LY.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/HostView-BKcrmfZy.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/HierarchyView-CctYRVDD.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/index-C10mb4_x.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/index-DhfyogVn.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/SceneView-CepEi-rQ.js",
+      "status": 200
+    },
+    {
+      "url": "https://api.iconify.design/mdi.json?icons=arrow-expand-all%2Caxis-arrow%2Ccursor-move%2Cplay%2Crotate-3d-variant%2Cvector-point",
+      "status": 200
+    },
+    {
+      "url": "https://api.iconify.design/material-symbols.json?icons=category%2Cview-in-ar",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ConsoleView-DcRPUb5k.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ProjectView-ulC_XnFO.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/AnimationView-BUrAJmUo.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/InspectorView-DLH5P63I.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ExamplesView-C5LVva3a.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/TerrainView-C2URj5ut.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/index-De-_rKMI.js",
+      "status": 200
+    },
+    {
+      "url": "https://api.iconify.design/mdi.json?icons=arrow-up-down%2Cbrush%2Ctexture%2Cwaves",
+      "status": 200
+    },
+    {
+      "url": "https://api.iconify.design/mdi.json?icons=arrow-down%2Cdelete-outline%2Cfilter-remove%2Cmagnify%2Crefresh",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/themes/dark_modern.json",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/VirtualMeshView-Div1OG7C.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ParticleEffectController-CKE4X7P9.css",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/engine/files.json",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/assets/ParticleEffectController-3hqN3X9m.js",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/themes/dark_plus.json",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/virtual-mesh/manifest.json",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/icons/sun.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/virtual-mesh/citadel_128.vgm",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/icons/camera.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_3.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_5.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_9.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_6.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_4.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_17.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_14.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_16.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_19.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_12.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_7.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_1.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_10.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_18.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_0.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_2.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_13.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_15.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_11.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/assets/3d/terrain/brushes/terrain_brushes_8.png",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/resource/themes/dark_vs.json",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/iconify/material-symbols.json",
+      "status": 200
+    },
+    {
+      "url": "https://api.iconify.design/mdi.json?icons=arrow-left%2Cchevron-right",
+      "status": 200
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1085/editor/virtual-mesh/citadel_128.vgm",
+      "status": 200
+    }
+  ],
+  "shotStats": {
+    "width": 1600,
+    "height": 1000,
+    "nonBgRatio": 0.7059,
+    "meanLuma": 41.04
+  }
+}
