@@ -25,7 +25,7 @@
 /* global window, document */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -72,6 +72,26 @@ function log(...parts)
     console.log(line);
     writeFileSync(join(outDir, 'run.log'), `${runLog.join('\n')}\n`);
 }
+
+/** 证据绑定的仓库提交信息（review：证据必须能指认所验证的 head） */
+function readGitInfo()
+{
+    try
+    {
+        const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+        const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+        const status = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' })
+            .split(/\r?\n/).filter(Boolean);
+
+        return { commit, branch, worktreeDirty: status.length > 0, dirtyFiles: status.map((line) => line.slice(3)) };
+    }
+    catch
+    {
+        return { commit: null, branch: null, worktreeDirty: null, dirtyFiles: [] };
+    }
+}
+
+const gitInfo = readGitInfo();
 
 const checks = [];
 let failed = 0;
@@ -453,6 +473,7 @@ async function main()
     let base = args.url.replace(/\/+$/, '');
     let projectDir = args.projectDir ? resolve(ROOT, args.projectDir) : '';
 
+    log(`证据绑定：commit=${gitInfo.commit ?? 'unknown'} branch=${gitInfo.branch ?? 'unknown'} worktreeDirty=${gitInfo.worktreeDirty}`);
     if (!base)
     {
         projectDir = projectDir || resolve(ROOT, 'tmp', 'vm-editor-verify-project');
@@ -473,6 +494,8 @@ async function main()
 
     const report = {
         startedAt: new Date().toISOString(),
+        commit: gitInfo.commit,
+        branch: gitInfo.branch,
         env: {
             node: process.version,
             browser: await browser.version(),
@@ -480,6 +503,10 @@ async function main()
             headless: true,
             base,
             hasHost,
+            commit: gitInfo.commit,
+            branch: gitInfo.branch,
+            worktreeDirty: gitInfo.worktreeDirty,
+            dirtyFiles: gitInfo.dirtyFiles,
             projectDir: projectDir ? projectDir.replace(ROOT, '<repo>').replace(/\\/g, '/') : null,
             viewport: [1600, 1000],
         },
