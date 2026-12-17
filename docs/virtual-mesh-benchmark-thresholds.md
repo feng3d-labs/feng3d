@@ -171,3 +171,45 @@ node scripts/bench-virtual-mesh-m2.mjs --adapter swiftshader --allow-software --
 - **软件渲染**：SwiftShader 仅用于 CI 功能/硬门禁冒烟，不参与性能阈值；本地强制 `--adapter swiftshader` 的耗时已实测与硬件差两个数量级。
 - **权威基线绑定**：`validateBaseline` 拒绝非干净 head / 脏工作树 / 非 authoritative 基线；更新基线必须先在干净 head 上按 §5 采集，再提交本 JSON/CSV 与文档。
 - **#1063 保持 OPEN**：本文件与 #1056/#1059/#1060/#1061 既有数据共同构成 Phase A + Phase B 性能基线；Phase C 剩余项见 [virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md) §7。
+
+## 7. Phase C 画质/10M+ 自动门禁与阈值（#1061 Phase C 增量）
+
+> 本节只新增 Phase C 的画质/10M+ 阈值与本地实测摘要；§1–§6 的 #1063 Phase A/B 性能基线（`docs/benchmarks/1063-virtual-mesh-bench-baseline.json`、22 项性能阈值、29 项硬门禁）**保持不变**（未改 / 未重采 #1063 权威基线，跨机矩阵/按环境分基线仍留 #1063）。
+
+- **文件与命令**：
+  - `docs/benchmarks/1061c-quality-thresholds.json`：`format=f3d-vm-1061c-quality-thresholds/1`，标准资产（`citadel_128.vgm`）与 10M+ 阈值；
+  - `docs/benchmarks/1061c-quality-summary.json`：`format=f3d-vm-1061c-quality-summary/1`，实测摘要（commit/环境/各项画质/性能/10M+ 指标；无本机盘符绝对路径/localhost；大资产标记 `inRepo=false`）；
+  - 门禁：`npx vitest run packages/virtual-mesh/test/qualityThresholds.spec.ts`（CI 无 GPU 即可跑：阈值/摘要结构 + 逐项数值评测 + 负例）与 `node scripts/check-virtual-mesh-quality-thresholds.mjs`（或 `npm run check:virtual-mesh-quality-thresholds`）；
+  - 真实 GPU 采集：`node packages/feng3d/examples/src/renderer/virtualMeshQualityPhaseCVerify.mjs --big`（`--big` 自动探测本地临时 `citadel_1024.vgc`，缺失则 skipped；大资产不入库）。
+- **标准资产阈值（`citadel_128.vgm`，1440×840，基线 PBR+自阴影）**：
+
+| 项 | 阈值 | 实测（摘要） |
+|---|---|---|
+| 非背景覆盖容差（各画质变体 vs 基线） | ≤1200 px | 0 px（全链路 30 px，微三角阈值） |
+| FXAA 边缘强梯度均值比（vs 基线 45.309） | ≤0.995 | 0.8201（37.158） |
+| FXAA 强差异比例 / 差异像素比例 | ≤0.03 / ≤0.15 | 0.02179 / 0.08337 |
+| MSAA 4× 强差异比例 / 差异像素比例 | ≤0.02 / ≤0.15 | 0.00459 / 0.05854 |
+| MSAA 4× 边缘强梯度均值比 | ≤1.0 | 0.9582（43.414） |
+| MSAA 4× 额外显存 | 精确 1440×840×(8+4)×4 = 58,060,800 B | 58,060,800 B |
+| cubemap IBL 强差异比例 | ≥0.005 | 0.10115（平均绝对差 2.179/255） |
+| 深度 SSAO 平均绝对差 / 变暗像素 | 0.02..12 / ≥200 | 0.655 / 108,995（变亮 0） |
+| 共享主场景阴影图差异像素 / 强差异比例 | ≥100 / <0.1 | 43,633 / 0.01892 |
+| GPU 写 DispatchIndirect 参数 | 簇 `[ceil(totalClusters/64),1,1]`；逐三角形 `[ceil(selected/64),1,1]`，GPU==CPU | `[55,1,1]`（3520 簇）/ `[12,1,1]`（763 选中簇） |
+| 可见三角形压缩 GPU==CPU / overflow | missing=extra=0 / overflow=0 | 0 / 0（输入 88,727 → 可见 49,371） |
+| 提交耗时 p95（基线 / 全链路） | ≤120 ms | 0.80 / 1.10 ms（CPU 提交口径） |
+| 移动端评估（桌面全链路） | 20 项，0 fail | pass 18 / warn 2（android 无真机、BC 特性未请求）/ fail 0 |
+
+- **10M+ 阈值（`citadel_1024.vgc` 不入库；12,582,912 源三角形 / 226,443 簇）**：
+
+| 项 | 阈值 | 实测（摘要） |
+|---|---|---|
+| 资产/簇 | 12,582,912 / 226,443 | 一致（62,818,296 B，sha256 `d003add9…`，11,708 页） |
+| 首帧就绪 | ≤90,000 ms | 8,477 ms（decode 5,700.8 / unpack 1,186.5 ms） |
+| 质量资源显存 | ≤40 MiB（41,943,040 B） | 35,781,244 B（含 triCull 8.00 MB + HDR 9.68 MB + Hi-Z 12.90 MB + shadow 4.19 MB + cubemap 24 KB） |
+| 设备总显存 | ≤800 MiB（838,860,800 B） | 550.6 MB |
+| 簇 cull / 逐三角形 cull DispatchIndirect | `[3539,1,1]` / `[153,1,1]`（GPU==CPU） | 一致（9,785 选中簇） |
+| 逐三角形剔除 | 输入 1,017,816 → 可见 421,616；overflow=0；GPU≈CPU 容差≤16 | 可见 421,616 vs CPU 421,614（差 2），missing+extra=4；overflow 0；DrawIndirect `[3,421616,0,0]` |
+| 统一态 | 共享阴影（`mode=shared`）+ FXAA + IBL + SSAO 全开、0 error | 满足（submit p95 3.40 ms，GPU timestamp 0.217 ms） |
+| 移动端评估（10M+ 非流式） | 20 项 0 fail，推荐档位 medium | pass 17 / warn 3 / fail 0；medium（流式建议 24 MB） |
+
+- **口径声明**：以上阈值来自本仓同机实测留余量（不引用 webgpu-virtual-mesh 公开数字：5 world SSIM 0.9921 / 39.80 dB / 787 FPS 与单资产/单管线口径不可比）；10M+ 摘要为本地单次实测（非跨机权威基线），仅用于防止画质/分发/显存/加载结构性回归；跨机/Android 真机矩阵与按环境分基线仍留 #1063/后续。
