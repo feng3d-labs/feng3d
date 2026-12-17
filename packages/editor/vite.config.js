@@ -90,6 +90,20 @@ function virtualMeshAssetsPlugin()
         },
         configureServer(server)
         {
+            // dev 模式 publicDir 关闭，根路径 favicon 由包根文件直接提供（index.html 引用 ./favicon.ico）
+            const faviconPath = fileURLToPath(new URL('../favicon.ico', import.meta.url));
+
+            server.middlewares.use((req, res, next) =>
+            {
+                if ((req.url ?? '').split('?')[0] !== '/favicon.ico' || !existsSync(faviconPath))
+                {
+                    next();
+
+                    return;
+                }
+                res.setHeader('Content-Type', 'image/x-icon');
+                res.end(readFileSync(faviconPath));
+            });
             server.middlewares.use((req, res, next) =>
             {
                 if ((req.url ?? '').split('?')[0] !== '/virtual-mesh/manifest.json')
@@ -243,6 +257,7 @@ function copyStaticAssets()
             const outDir = resolve(__dirname, 'public');
             const assetsToCopy = [
                 { from: 'resource', to: 'resource' },
+                { from: 'favicon.ico', to: 'favicon.ico' },
             ];
 
             for (const { from, to } of assetsToCopy)
