@@ -73,7 +73,7 @@ const gitHead = git(['rev-parse', 'HEAD']);
 const gitBranch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
 const workingTreeStatus = git(['status', '--porcelain']);
 const workingTreeDirty = workingTreeStatus.length > 0;
-const requireClean = args['require-clean'] === true;
+const requireClean = args.requireClean === true;
 
 if (requireClean && workingTreeDirty)
 {
@@ -335,7 +335,7 @@ function publicScenario(c, extra = {})
 
     return {
         query: c.query,
-        url: c.url,
+        url: c.url.startsWith(baseUrl) ? c.url.slice(baseUrl.length) : c.url,
         zeroErrors: c.zeroErrors,
         errors: c.errors,
         shotFile: c.file,
