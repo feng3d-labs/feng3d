@@ -500,7 +500,7 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 
 | 场景 / 指标 | 实测（跨运行稳定值；逐次耗时/96 MB 计数/像素以 pinned report 为准） |
 |---|---|
-| 10M+ 96 MB（1,396 槽）`budgetLod=0`（Phase C 口径，现启用 Worker fetch+合并） | 收敛约 1.6–1.8 s；容量 1,396 槽、deferred 0；Range 约 160 次（主线程 2 + Worker 约 159×206，0 回退；Phase C 477 次）；wire 约 15.4 MB；合并多 slice span（精确值见 pinned report）；主线程解码 **0 ms**；0 error（驻留/耗时/逐次请求以 pinned report 为准） |
+| 10M+ 96 MB（1,396 槽）`budgetLod=0`（Phase C 口径，现启用 Worker fetch+合并） | 收敛约 1.6–1.8 s；容量 1,396 槽；Range 约 160 次（主线程 2 + Worker 约 159×206，0 回退；Phase C 477 次）；wire 约 15.4 MB；合并多 slice span（精确值见 pinned report）；主线程解码 **0 ms**；0 error（驻留/耗时/逐次请求以 pinned report 为准） |
 | 10M+ 32 MB `admission=0&budgetLod=0` 基线 | 未收敛（如实）：容量 465 槽、驻留 465；0 error；淘汰/Range/wire 逐次微变，以 pinned report 为准 |
 | 10M+ 32 MB `admission=1&budgetLod=0`（Phase C 对照） | 仍未收敛（如实：需求约 1,290 > 465 槽）但 churn 大降：容量 465、驻留 465、主线程解码 0 ms、0 error；淘汰约 40–45 / Range 约 150 次 / wire 约 11.5 MB（逐次微变，以 pinned report 为准） |
 | 10M+ 32 MB `admission=1&budgetLod=1`（Phase D 收敛） | 收敛约 1.3–1.5 s（需求约 290–300 ≤ 目标 418 ≤ 容量 465）；阈值倍率 **3.485×**（1 次升级，CPU 估算 418 = 目标）；驻留 **448/465**、installs 448、**淘汰 0**、deferred 0、coverage **1.0**；Range **64 次**（主线程 2 + Worker **62×206**，0 回退）、wire **7,917,191 B**（Worker 4,914,010 B）；合并 **28 span / 142 slice**；主线程解码 **0 ms**；0 error |
