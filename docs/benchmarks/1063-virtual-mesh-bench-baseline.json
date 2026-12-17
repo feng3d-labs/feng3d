@@ -1,0 +1,222 @@
+{
+  "format": "feng3d-vm-bench-baseline/1",
+  "issue": "#1063",
+  "description": "虚拟几何 M2 轻量基准基线（citadel_128.vgm × 三个示例页）：硬门禁 + 环境相关性能阈值。由 scripts/bench-virtual-mesh-m2.mjs 采集、scripts/check-virtual-mesh-bench.mjs 比较；口径与限制见 docs/virtual-mesh-benchmark-thresholds.md。",
+  "updatedAt": "2026-12-17",
+  "referenceRun": {
+    "measuredAt": "2026-12-17T00:38:45.669Z",
+    "script": "scripts/bench-virtual-mesh-m2.mjs",
+    "command": "node scripts/bench-virtual-mesh-m2.mjs --out docs/benchmarks/1063-virtual-mesh-bench.json --screenshots tmp/vm-1063-evidence/bench",
+    "gitHeadAtRun": "30b1aeb3d5cfa9e2cbc5cd2be38644644a96159c",
+    "workingTreeDirtyAtRun": true,
+    "environment": {
+      "node": "v22.24.0",
+      "platform": "win32",
+      "release": "10.0.19045",
+      "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
+      "browser": {
+        "name": "chrome",
+        "version": "159.0.8154.60",
+        "executablePath": "chrome.exe"
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 840,
+        "dpr": 1
+      },
+      "adapterInfo": "nvidia / ampere /  / ",
+      "software": false,
+      "hasTimestampQuery": true,
+      "launchArgs": [
+        "--enable-unsafe-webgpu",
+        "--ignore-gpu-blocklist",
+        "--enable-unsafe-swiftshader",
+        "--no-sandbox",
+        "--disable-dev-shm-usage"
+      ]
+    },
+    "metrics": {
+      "VirtualMeshDemo.loadMs": 1275,
+      "VirtualMeshDemo.submitCount": 1,
+      "VirtualMeshMetricsDemo.loadMs": 985,
+      "VirtualMeshMetricsDemo.pipelineTotalMs": 191.1,
+      "VirtualMeshMetricsDemo.coldFetchMs": 9.3,
+      "VirtualMeshMetricsDemo.initToFirstFrameMs": 347.6,
+      "VirtualMeshMetricsDemo.rafP50Ms": 17.4,
+      "VirtualMeshMetricsDemo.rafP95Ms": 17.9,
+      "VirtualMeshMetricsDemo.fpsP50": 57.5,
+      "VirtualMeshMetricsDemo.cpuFrameP50Ms": 0.9,
+      "VirtualMeshMetricsDemo.submitP50Ms": 0.7,
+      "VirtualMeshMetricsDemo.gpuP50Ms": 0.127,
+      "VirtualMeshMetricsDemo.gpuP95Ms": 0.149,
+      "VirtualMeshStreamingDemo.loadMs": 1017,
+      "VirtualMeshStreamingDemo.loadElapsedMs": 70.4,
+      "VirtualMeshStreamingDemo.firstConvergedMs": 524.4,
+      "VirtualMeshStreamingDemo.bootstrapMs": 10.1,
+      "VirtualMeshStreamingDemo.rangeRequestsTotal": 28,
+      "VirtualMeshStreamingDemo.rangeBytesFetched": 707129,
+      "VirtualMeshStreamingDemo.workerDecodeMs": 225.4,
+      "VirtualMeshStreamingDemo.sliceDecodeMs": 225.4,
+      "VirtualMeshStreamingDemo.decodedPages": 104,
+      "VirtualMeshStreamingDemo.workerJobs": 27,
+      "VirtualMeshMetricsDemo.cacheFillFetchMs": 9,
+      "VirtualMeshMetricsDemo.warmFetchMs": 2.7,
+      "VirtualMeshMetricsDemo.warmLoadMs": 959
+    }
+  },
+  "hardExpectations": {
+    "assetFile": "packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm",
+    "assetBytes": 2470327,
+    "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+    "metricsSourceTriangles": 196608,
+    "metricsTotalClusters": 3520,
+    "metricsTotalPages": 200,
+    "streamingPages": 200,
+    "streamingRangeFullResponses": 0,
+    "streamingWorkerMode": "worker",
+    "minLitPixels": 20000,
+    "minChecks": 29
+  },
+  "thresholds": {
+    "policy": {
+      "hardGate": "硬门禁始终执行（含软件渲染与跨环境）：资产 sha256/字节、全部基准检查通过、源三角形/簇/页数、流式完整性页数、Range 206 无整包回退、Worker 模式、收敛与 CPU 参考校验。",
+      "perfGate": "性能阈值仅在 measured.environment.software=false 且环境指纹（platform + browser.name + browser.version + adapterInfo）与参考环境一致时按 max(baseline×maxRatio, baseline+allowance) 判定；软件渲染（SwiftShader/llvmpipe）或跨机/跨浏览器/跨 GPU 默认跳过并如实打印 SKIP 原因，不把不可比数字当阈值（Phase B 可按环境分基线）。",
+      "formula": "limit = max(baseline * maxRatio, baseline + allowance)",
+      "notUseVmNumbers": "不采用 webgpu-virtual-mesh 公开数字（5 world 0.9921 / 39.80 dB / 787 FPS）作为阈值：场景/资产/口径不可比，仅作口径参考。"
+    },
+    "perf": {
+      "VirtualMeshDemo.loadMs": {
+        "baseline": 1275,
+        "maxRatio": 2.5,
+        "allowance": 1500,
+        "note": "演示页冷加载墙钟（含 dev server 首次模块编译）；环境相关，允许 2.5 倍或 +1500 ms"
+      },
+      "VirtualMeshMetricsDemo.loadMs": {
+        "baseline": 985,
+        "maxRatio": 2.5,
+        "allowance": 1500,
+        "note": "指标页冷加载墙钟；同机同浏览器口径，跨机跳过阈值"
+      },
+      "VirtualMeshMetricsDemo.pipelineTotalMs": {
+        "baseline": 191.1,
+        "maxRatio": 3,
+        "allowance": 600,
+        "note": "页面内部 fetch+parse+decode+unpack+baseline+hash+upload 合计；抖动来自 CPU 调度"
+      },
+      "VirtualMeshMetricsDemo.coldFetchMs": {
+        "baseline": 9.3,
+        "maxRatio": 4,
+        "allowance": 300,
+        "note": "冷缓存 fetch 耗时（2.36 MiB 本地 dev server）；含磁盘/缓存抖动，允许 +300 ms"
+      },
+      "VirtualMeshMetricsDemo.initToFirstFrameMs": {
+        "baseline": 347.6,
+        "maxRatio": 3,
+        "allowance": 1000,
+        "note": "初始化到首帧墙钟；首帧着色器/管线编译受驱动缓存影响，允许 3 倍或 +1000 ms"
+      },
+      "VirtualMeshMetricsDemo.rafP50Ms": {
+        "baseline": 17.4,
+        "maxRatio": 2,
+        "allowance": 8,
+        "note": "视角 A 虚拟几何连续渲染 120 帧 rAF 帧时 p50；60 Hz vsync 上限 16.7 ms，允许 2 倍或 +8 ms"
+      },
+      "VirtualMeshMetricsDemo.rafP95Ms": {
+        "baseline": 17.9,
+        "maxRatio": 2,
+        "allowance": 10,
+        "note": "rAF 帧时 p95；允许尾帧抖动 2 倍或 +10 ms"
+      },
+      "VirtualMeshMetricsDemo.cpuFrameP50Ms": {
+        "baseline": 0.9,
+        "maxRatio": 3,
+        "allowance": 3,
+        "note": "主线程 CPU 帧时 p50（ticker 回调）；亚毫秒级指标，允许 +3 ms 吸收调度噪声"
+      },
+      "VirtualMeshMetricsDemo.submitP50Ms": {
+        "baseline": 0.7,
+        "maxRatio": 4,
+        "allowance": 2,
+        "note": "webgpu.submit 调用耗时 p50；亚毫秒级指标，允许 +2 ms"
+      },
+      "VirtualMeshMetricsDemo.gpuP50Ms": {
+        "baseline": 0.127,
+        "maxRatio": 5,
+        "allowance": 3,
+        "note": "GPU timestamp 仅 VirtualMeshShade RenderPass；#1056 实测 p50 0.217–2.140 ms 波动大，允许 +3 ms 且只做同机趋势"
+      },
+      "VirtualMeshMetricsDemo.gpuP95Ms": {
+        "baseline": 0.149,
+        "maxRatio": 5,
+        "allowance": 3,
+        "note": "GPU timestamp p95；同上，波动大，跨机不判定"
+      },
+      "VirtualMeshMetricsDemo.warmFetchMs": {
+        "baseline": 2.7,
+        "maxRatio": 5,
+        "allowance": 200,
+        "note": "Cache Storage 热缓存读取 fetch；基准 2.7 ms，允许 5 倍或 +200 ms"
+      },
+      "VirtualMeshMetricsDemo.warmLoadMs": {
+        "baseline": 959,
+        "maxRatio": 2.5,
+        "allowance": 1500,
+        "note": "热缓存场景冷墙钟（?assetCache=1 命中后重新加载）；允许 2.5 倍或 +1500 ms"
+      },
+      "VirtualMeshStreamingDemo.loadMs": {
+        "baseline": 1017,
+        "maxRatio": 2.5,
+        "allowance": 1500,
+        "note": "流式页冷加载墙钟（含引导/Worker/首帧/收敛）；允许 2.5 倍或 +1500 ms"
+      },
+      "VirtualMeshStreamingDemo.loadElapsedMs": {
+        "baseline": 70.4,
+        "maxRatio": 4,
+        "allowance": 500,
+        "note": "页面内部加载初始化耗时；允许 4 倍或 +500 ms"
+      },
+      "VirtualMeshStreamingDemo.firstConvergedMs": {
+        "baseline": 524.4,
+        "maxRatio": 3,
+        "allowance": 1500,
+        "note": "流式首次收敛墙钟（含 GPU feedback 回读与 26 slice 解码安装）；允许 3 倍或 +1500 ms"
+      },
+      "VirtualMeshStreamingDemo.bootstrapMs": {
+        "baseline": 10.1,
+        "maxRatio": 5,
+        "allowance": 300,
+        "note": "VGC1 引导前缀（Range 206）耗时；允许 5 倍或 +300 ms"
+      },
+      "VirtualMeshStreamingDemo.rangeRequestsTotal": {
+        "baseline": 28,
+        "maxRatio": 1.5,
+        "allowance": 8,
+        "note": "首次收敛 Range 请求数（基准 28）；需求应稳定，超过 1.5 倍或 +8 视为选择/缓存回归"
+      },
+      "VirtualMeshStreamingDemo.rangeBytesFetched": {
+        "baseline": 707129,
+        "maxRatio": 1.5,
+        "allowance": 150000,
+        "note": "首次收敛 Range 传输字节（基准 707,129 B）；整包 VGC 为 1,265,377 B，阈值上限约 1.06 MB 可捕获整包回退"
+      },
+      "VirtualMeshStreamingDemo.workerDecodeMs": {
+        "baseline": 225.4,
+        "maxRatio": 3,
+        "allowance": 300,
+        "note": "Worker 解码耗时（4 workers 并发，基准约 225 ms）；CPU 相关，允许 3 倍或 +300 ms"
+      },
+      "VirtualMeshStreamingDemo.sliceDecodeMs": {
+        "baseline": 225.4,
+        "maxRatio": 3,
+        "allowance": 300,
+        "note": "slice 解码/往返总耗时；与 workerDecodeMs 同源，允许 3 倍或 +300 ms"
+      },
+      "VirtualMeshStreamingDemo.workerJobs": {
+        "baseline": 27,
+        "maxRatio": 2,
+        "allowance": 10,
+        "note": "Worker 解码任务数（基准 27）；允许 2 倍或 +10 捕获重复解码/缓存失效回归"
+      }
+    }
+  }
+}
