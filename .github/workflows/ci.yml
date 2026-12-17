@@ -524,6 +524,12 @@ jobs:
       - name: 安装 Playwright chromium 及系统依赖
         run: npx playwright install --with-deps chromium
 
+      - name: 文档站（docsify）构建校验（静态 + 本地 HTTP headless；不部署/不发布）
+        # 复用本 job 已安装的 Playwright chromium：校验 docs-site 源同步/导航/站内链接/示例链接格式（静态），
+        # 以及本地静态服务 headless 打开首页/18 关键页/搜索/深色主题/上一页下一页/0 console error。
+        # 只做本地构建校验，不接入/不触发 Pages 对外部署、不发布任何外部产物。
+        run: node scripts/check-docs-site.mjs && node scripts/check-docs-site.mjs --browser
+
       - name: 下载资产构建 artifact（同 run 交接）
         uses: actions/download-artifact@v4
         with:

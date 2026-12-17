@@ -1,6 +1,6 @@
 # 虚拟几何用户指南与文档索引（M2 Phase A + Phase B）
 
-> 状态：**现行**（2026-12-17；对应 M2 issue [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) 的「文档整合」范围）。本文件是**使用者的唯一入口**：安装/接入、资产构建、运行示例与编辑器、流式与画质开关、回退与已知限制；**不重复**各专项细节，专项说明按文末[文档索引](#11-文档索引避免重复)指向对应文档。#1059 Phase A + Phase B 主体已落地（多资产 VWP1 并发 Range 流式、共享 4 KB 池逻辑层、ghost bypass、feedback 降频、10M+ 浏览器实测；剩余 Phase C 见 [streaming.md](./virtual-mesh-streaming.md) §10），#1059 **仍 OPEN**；**尚未实际发布到 npm / 外部站点**（发布就绪，待维护者授权）。
+> 状态：**现行**（2026-12-17；对应 M2 issue [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) 的「文档整合」范围）。本文件是**使用者的唯一入口**：安装/接入、资产构建、运行示例与编辑器、流式与画质开关、回退与已知限制；**不重复**各专项细节，专项说明按文末[文档索引](#11-文档索引避免重复)指向对应文档。#1059 Phase A + Phase B 主体已落地（多资产 VWP1 并发 Range 流式、共享 4 KB 池逻辑层、ghost bypass、feedback 降频、10M+ 浏览器实测；剩余 Phase C 见 [streaming.md](./virtual-mesh-streaming.md) §10），#1059 **仍 OPEN**；**尚未实际发布到 npm / 外部站点**（发布就绪，待维护者授权）；文档站 docsify 源已在仓库 `docs-site/` 就绪并本地校验（见 [docs-site.md](./virtual-mesh-docs-site.md)），**未对外部署**。
 
 - 包：`@feng3d/virtual-mesh`（[packages/virtual-mesh/README.md](../packages/virtual-mesh/README.md)，包内 API 示例与约束）
 - 发布/站点/版本/许可文件现状：[`virtual-mesh-release.md`](./virtual-mesh-release.md)
@@ -19,7 +19,7 @@
 | 渲染 | cluster DAG 选层/剔除（视锥/背面/父门）、4 桶 `drawIndexedIndirect`、TSL 最小材质；Hi-Z 两阶段遮挡剔除 + 二次补洞、`r32uint` Visibility Buffer + 8×8 tile 分类 + 延迟材质解析最小闭环；10 种调试视图 | 逐三角形剔除/间接 dispatch、与 feng3d 阴影/后处理/天空盒统一、完整 PBR 材质解析、Android 真机验证 | [runtime.md](./virtual-mesh-runtime.md)、[quality.md](./virtual-mesh-quality.md) |
 | 编辑器 | `VirtualMeshAsset` / `VirtualMeshRenderer` 纯数据、导入/导出/校验 CLI、编辑器面板（加载/调参/挂载/状态）、预览与回退、场景保存/加载往返；**Phase B**：主视口虚拟几何 pass/等价相机变换/多组件/增删启禁/拾取与真实包围盒、面板「导入到项目」+ 引用解析 + 确定性缩略图、检查器专属 `OAVVirtualMeshAsset` 控件与分组、宿主 `/virtual-mesh/*` Range 206；主站只读预览 `/preview/editor/` | 主视口与现有网格/阴影/后处理的深度统一、多组件共享页池/资产缓存、资源浏览器完整缩略图网格/右键菜单、主视口 GPU 统计异步回读、独立预览设备统一（Phase C）；大资产基准归 #1063 | [editor.md](./virtual-mesh-editor.md) |
 | 测试/工程化 | **34 个测试文件（31 通过 / 3 默认 skip 基准）/ 236 条通过 + 3 skip（共 34 文件 / 239 条含 skip；合并 #1093 后 2026-12-17 实测，含 `qualityPhaseB.spec.ts` 等 +21 条；计数勘误自旧口径 28/199；以 CI 为准）**；e2e 视觉基线 **8 场景 / 7 张真实 GPU 基线**（Phase B 新增 Demo VisBuffer/Occlusion、WorldDemo PBR/回退、Streaming 回退行为层；合并 #1093 后 WorldDemo 基线按新画面重生成）；CI 离线资产构建链路（`virtual-mesh-assets`，含世界包）→ artifact 交接 `virtual-mesh-e2e`（无 GPU 行为层 + 浏览器交接 2 用例）；M2 干净 head 权威基线（含合并 #1091/#1093 的最终代码线重采）+ 22 项阈值比较器（强制权威绑定）+ 软件适配器共享判据 6 条单测；**VTC1/VWP1/VMR3/fuzz 测试与 `fuzz-virtual-mesh-codec.mjs`、`verify-virtual-mesh-world-demo.mjs`、`verify-virtual-mesh-streaming-phaseb.mjs`（40/40）、`bench-virtual-mesh-streaming-phaseb.mjs`** | 自托管 GPU 像素/性能门禁、跨 GPU/浏览器/Android 全矩阵、10M+ 跨机权威基准、编辑器主视口像素基线、更大规模属性测试（Phase C） | [tests.md](./virtual-mesh-tests.md)、[world.md](./virtual-mesh-world.md)、[ci-matrix.md](./virtual-mesh-ci-matrix.md)、[benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md) |
-| 发布/文档 | 包内容/打包验证、版本策略、发布清单、用户指南/迁移回退/已知限制/站点链接核验（本批） | 实际 npm publish / 正式对外发布（需负责人授权）；GitHub Pages 官网文档站为 2020 快照，未同步 M2 文档 | [release.md](./virtual-mesh-release.md) |
+| 发布/文档 | 包内容/打包验证、版本策略、发布清单、用户指南/迁移回退/已知限制/站点链接核验（Phase A）；**docsify 文档站源 `docs-site/` + 单一来源构建/静态+headless 校验（Phase B）**：首页/导航覆盖/搜索/深色主题/分页/6 个公开示例链接 200 | 实际 npm publish / 推 tag / 正式对外部署文档站（需负责人授权，2026-12-17 决定暂不发布）；GitHub Pages 主站仍为 2020 快照 `packages/feng3d.com`（未接入 `docs-site/`） | [release.md](./virtual-mesh-release.md)、[docs-site.md](./virtual-mesh-docs-site.md) |
 
 > 口径约定：所有性能/显存/画质数字都必须带环境、分辨率/DPR、测量方法与统计量；SwiftShader 软件渲染只做功能冒烟，**不得作为性能依据**；不把 webgpu-virtual-mesh（VM）公开数字当成本项目标或验收阈值（详见 [sprint-report.md](./virtual-mesh-sprint-report.md) §6 与 [same-asset.md](./virtual-mesh-same-asset.md)）。
 
@@ -170,6 +170,7 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 | 多资产 PBR 世界包 | <https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshWorldDemo.html> | #1060 Phase B：VWP1 示例世界（3 资产 / 4 张 VTC1 PBR 贴图 / 3 实例）；`?world=`/`?fallback=`/`?no-webgpu=1`；合并到 master 后生效（PR 阶段按 `preview` 标签构建预览） |
 | 编辑器只读预览 | <https://feng3d-labs.github.io/feng3d/preview/editor/> | 内置默认场景；无 Node 宿主（不可保存/导入项目，见 §6） |
 | PR 预览站 | <https://feng3d-labs.github.io/feng3d-previews/> | `preview/pr-<号>/...`，按需（`preview` 标签）构建；保留期与历史证据见 [release.md](./virtual-mesh-release.md) §5 |
+| 文档站源（本地预览） | `docs-site/`（[docs-site.md](./virtual-mesh-docs-site.md)） | docsify 源与构建/校验脚本；本地 `node scripts/check-docs-site.mjs --serve --port 8080` 预览（`127.0.0.1` 仅本地验收，不是公开验收链接）；**未对外部署**（授权后按 docs-site.md §7 接入 `pages.yml`） |
 
 > 线上资产实测（2026-12-17，见 [release.md](./virtual-mesh-release.md) §5）：`/preview/engine/virtual-mesh/citadel_128.vgm`（2,470,327 B）与 `citadel_128.vgc`（1,265,377 B）返回 200；带 `Range: bytes=0-255` 返回 **206** + `Content-Range: bytes 0-255/<total>` + `Accept-Ranges: bytes`；`?r=0-255` 查询模式在 GitHub Pages 返回 200 整包（按设计回退整包静态加载）。
 
@@ -323,7 +324,8 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 |---|---|---|
 | [virtual-mesh-user-guide.md](./virtual-mesh-user-guide.md)（本文） | 使用者/接入者 | 安装/接入/资产构建/运行示例/编辑器/流式/调试开关/FAQ，全文索引入口 |
 | [virtual-mesh-migration.md](./virtual-mesh-migration.md) | 迁移者/维护者 | 特性开关默认值与关闭方式、从传统网格迁移步骤、回退路径矩阵与验证记录、兼容矩阵、编辑器只读/宿主限制 |
-| [virtual-mesh-release.md](./virtual-mesh-release.md) | 维护者/审核者 | 包内容与打包验证、版本策略与发布清单、示例/文档站点与链接可达性核对、Pages Range 206 实测、已知限制/Phase B 路线 |
+| [virtual-mesh-release.md](./virtual-mesh-release.md) | 维护者/审核者 | 包内容与打包验证、版本策略与发布清单、示例/文档站点与链接可达性核对、Pages Range 206 实测、已知限制/Phase B/C 路线（发布就绪，未发布） |
+| [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md) | 维护者/执行者/审核者 | docsify 文档站源 `docs-site/` 结构、与 `docs/` 单一来源同步/链接重写规则、构建/本地预览/静态+headless+示例链接校验命令与结果、CI 接入（不部署/不发布）、授权后发布/部署步骤与 AC 状态 |
 | [releases/virtual-mesh-changelog.md](./releases/virtual-mesh-changelog.md) | 维护者/使用者 | M1 + M2 Phase A 变更记录（按 PR/commit）、版本策略、已知限制与 Phase B 计划 |
 | [virtual-mesh-prototype.md](./virtual-mesh-prototype.md) | 决策者/执行者 | M1 规划：VM 复用清单/架构映射/里程碑/许可合规（§5，#1057） |
 | [virtual-mesh-offline-pipeline.md](./virtual-mesh-offline-pipeline.md) | 执行者 | #1053 离线资产管线：`vgm-builder` 编译、10M+ 构建、VGS1/VMS1/WMT1/WTX1 最小打包、解析校验、VM 对照 |
