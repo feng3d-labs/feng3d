@@ -13,9 +13,9 @@
 | Windows 10 Pro 19045 · i7-10700F · 48 GB · NVIDIA RTX 3070（驱动 32.0.15.6094） | Chrome 159.0.8154.60 headless | `adapterInfo=nvidia / ampere /  / `；`isFallbackAdapter=false`；22 个 adapter features（含 `timestamp-query`、`bgra8unorm-storage`、`indirect-first-instance`、`chromium-experimental-multi-draw-indirect`）；CDP `SystemInfo`：设备 `NVIDIA GeForce RTX 3070` + `Microsoft Basic Render Driver`，`featureStatus.webgpu=enabled` | ① e2e 视觉基线 `npm run test:e2e:virtual-mesh`（3 页，1440×840 DPR=1）<br>② M2 轻量基准 `npm run bench:virtual-mesh:m2` + `node scripts/check-virtual-mesh-bench.mjs --measured ...`<br>③ 既有 #1061 画质验收脚本 `packages/feng3d/examples/src/renderer/virtualMeshQualityVerify.mjs`（`citadel_128.vgm`）<br>④ 基准比较器单测 `npx vitest run scripts/test/virtualMeshBenchThresholds.spec.ts` | ① **3/3 PASS**（连续 3 次重跑像素差异 0）<br>② **29/29 检查 PASS**，比较器硬门禁 15/15 + 性能阈值 **22/22 PASS**<br>③ **50/50 PASS**（Hi-Z/VisBuffer/回退/静止 60 rAF/0 error）<br>④ **9/9 PASS** | `.verify/virtualMesh.spec.ts/*.png`（基线）；`pr-screenshots` 分支 `1063/`（日志/截图/基准 JSON）；本文件 §3–§5 |
 | 同上（Windows 10 + RTX 3070） | Chrome 159 headless + **`--use-webgpu-adapter=d3d12`**（强制 Windows D3D12 路径） | `adapterInfo=nvidia / ampere /  / `；`hasGpu=true`；强制 flag 下适配器/特性与默认一致 | `VM_E2E_CHROME_ARGS="--use-webgpu-adapter=d3d12" npm run test:e2e:virtual-mesh` | **3/3 PASS**（基线像素与默认 Chrome 完全一致） | `pr-screenshots/1063/` e2e-d3d12 日志 |
 | 同上（Windows 10 + RTX 3070） | **Edge 159.0.4402.55** headless | `adapterInfo=nvidia / ampere /  / `；UA 含 `Edg/159.0.0.0` | ① `PLAYWRIGHT_CHANNEL=msedge npm run test:e2e:virtual-mesh`（与 Chrome 生成的基线比对）<br>② `node scripts/bench-virtual-mesh-m2.mjs --browser msedge` + 比较器（跨浏览器 → 性能阈值 SKIP） | ① **3/3 PASS**（像素与 Chrome 基线一致）<br>② **29/29 硬门禁 PASS**；比较器硬门禁 12/12，性能阈值 22 项 `SKIP(cross-env: browser msedge≠chrome; browser.version ...)`；记录值：`rafP50=17.5 ms`、`gpuP50=0.036 ms`、流式 `rangeRequests=28 / bytes=707,129 / decodedPages=104` | `pr-screenshots/1063/bench-edge.json` / 日志 |
-| 同上（Windows 10 + RTX 3070 的 CPU/软件渲染） | Chrome 159 headless + **`--use-webgpu-adapter=swiftshader`** | `adapterInfo=google / swiftshader /  / `（软件适配器，`isFallbackAdapter` 语义由 `adapter.info` 判别） | ① `VM_E2E_CHROME_ARGS="--use-webgpu-adapter=swiftshader" npm run test:e2e:virtual-mesh`<br>② `node scripts/bench-virtual-mesh-m2.mjs --adapter swiftshader --allow-software --warmup 10 --frames 30` + 比较器 | ① **3/3 PASS**（行为层 + 画布亮像素；像素基线按设计跳过并记 annotation）<br>② **29/29 硬门禁 PASS**；性能阈值 22 项 `SKIP(software-renderer)`；`gpuP50=12.179 ms`、`rafP50=43 ms`（与硬件 0.127 ms / 17.4 ms 对比证明软件耗时不可作性能依据） | `pr-screenshots/1063/bench-swiftshader.json` / 日志 |
+| 同上（Windows 10 + RTX 3070 的 CPU/软件渲染） | Chrome 159 headless + **`--use-webgpu-adapter=swiftshader`** | `adapterInfo=google / swiftshader /  / `（软件适配器，`isFallbackAdapter` 语义由 `adapter.info` 判别） | ① `VM_E2E_CHROME_ARGS="--use-webgpu-adapter=swiftshader" npm run test:e2e:virtual-mesh`<br>② `node scripts/bench-virtual-mesh-m2.mjs --adapter swiftshader --allow-software --warmup 10 --frames 30` + 比较器 | ① **3/3 PASS**（仅行为层：就绪/非回退/资产 `citadel_128`/0 error；软件渲染下记录亮像素 annotation，但**不作亮像素阈值/截图断言**，像素基线按设计跳过）<br>② **29/29 硬门禁 PASS**；性能阈值 22 项 `SKIP(software-renderer)`；`gpuP50=12.179 ms`、`rafP50=43 ms`（与硬件 0.127 ms / 17.4 ms 对比证明软件耗时不可作性能依据） | `pr-screenshots/1063/bench-swiftshader.json` / 日志 |
 | WSL2 Ubuntu 24.04 · g++ 13.3.0 · Node v22.24.0（无浏览器/无 GPU） | —（纯离线链路） | — | `node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --res 32`（等价 GitHub Actions `virtual-mesh-assets` job）与 `--builder ...` 缓存复用复跑 | **11/11 PASS**（首次含编译 11.26 s：编译 9.98 s + 链路 1.29 s）；缓存复用 **10/10 PASS / 1.31 s** | `pr-screenshots/1063/vm-asset-pipeline.report.json` / `run.log` |
-| GitHub Actions `ubuntu-latest`（CI） | 系统 Chrome + SwiftShader（无 GPU） | `virtual-mesh-e2e` job 中由页面 `adapterInfo` 判定软件适配器 | ① `virtual-mesh-assets`：`vm-asset-pipeline.mjs` + `check-virtual-mesh-bench --check-baseline`（CI 实测首次冷编译 23 s / 缓存命中 15 s，PASS）<br>② `virtual-mesh-e2e`：`npm run test:e2e:virtual-mesh`（软件适配器 → 只严格校验行为层：就绪/非回退/资产/0 error；像素/画布/流式收敛在真实 GPU 上校验） | **CI run 49948501462（head `efb9409ac`）全绿**：`virtual-mesh-assets` 15 s pass、`virtual-mesh-e2e` 59 s pass、质量门禁 5m11s pass、编辑器 46 s pass、编辑器 e2e 3m47s pass。首次 run 49947155979 暴露托管 runner 的 SwiftShader 设备数秒后被回收（画布截图为黑、流式收敛卡在提交帧），已按本行口径修正后复跑全绿 | 本地强制 SwiftShader 行仅为软件适配器冒烟；完整像素/基准在真实 GPU 上运行 |
+| GitHub Actions `ubuntu-latest`（CI） | 系统 Chrome + SwiftShader（无 GPU） | `virtual-mesh-e2e` job 中由页面 `adapterInfo` 判定软件适配器 | ① `virtual-mesh-assets`：`vm-asset-pipeline.mjs` + `check-virtual-mesh-bench --check-baseline`（CI 首次冷缓存 job 墙钟 23 s，其中编译 7.54 s / pipeline 8.39 s；缓存命中 job 墙钟 13–15 s，PASS）<br>② `virtual-mesh-e2e`：`npm run test:e2e:virtual-mesh`（软件适配器 → 仅严格校验行为层：就绪/非回退/资产/0 error；像素/亮像素阈值/截图/流式收敛在真实 GPU 上校验） | **CI run 49948501462（head `efb9409ac`）与 49949505855（head `ca13cb878`）均全绿**：`virtual-mesh-assets` 15 s / 13 s pass、`virtual-mesh-e2e` 59 s / 63 s pass、质量门禁 5m11s / 6m24s pass、编辑器 46 s / 44 s pass、编辑器 e2e 3m47s / 3m57s pass。首次 run 49947155979 暴露托管 runner 的 SwiftShader 设备数秒后被回收（画布截图为黑、流式收敛卡在提交帧），已按本行口径修正后连续两次全绿 | 本地强制 SwiftShader 行仅为软件适配器冒烟；完整像素/基准在真实 GPU 上运行 |
 | **未验证（Phase B）** | Firefox / Safari / 移动端浏览器 | AMD / Intel / 集成 GPU / 其他驱动；Linux 硬件 GPU；macOS；Android / iOS 真机；Vulkan 后端 | 跨 GPU/浏览器全矩阵、5 world 多资产场景、10M+ 资产跨机基准、Windows 其它驱动 | **未验证**（不虚报；本机仅 NVIDIA RTX 3070 + Chrome/Edge 159） | 见 §7 风险 → Phase B |
 
 ### 1.1 后端证据口径（不虚报）
@@ -38,8 +38,8 @@
 | 基线位置 | `.verify/virtualMesh.spec.ts/{VirtualMeshDemo,VirtualMeshMetricsDemo,VirtualMeshStreamingDemo}.png`（沿用仓库既有 `.verify/` 基线入库约定；`e2e-golden-baseline.json` 共 201 个基线） |
 | 输入资产 | 仓库内轻量预览资产 `packages/feng3d/examples/resources/virtual-mesh/citadel_128.vgm`（2,470,327 B / sha256 `7c937be1…e12646`；页面默认清单直接加载，零 404 探测、非回退） |
 | 画面口径 | 1440×840 DPR=1；隐藏覆盖层（`.panel, #banner, #progress`）后只比较 WebGPU 画布；确定性视角：Demo 默认全貌 / Metrics 视角 A / Streaming `near`（收敛后）；`toHaveScreenshot` 容差 `0.01`（未放宽，R8 例外 0/1） |
-| 判定层次 | **行为层**（所有环境含无 GPU CI）：就绪且非回退、资产为 `citadel_128`、页面自身与 Playwright 收集的 console/page/validation error 为 0（软件渲染下仅放行 device/gpu/instance dropped 环境噪声）；**真实 GPU 追加**：画布亮像素 ≥ 20000（防黑屏）、流式收敛且解码页 CRC 校验数=解码页数、Range 请求 > 0、与像素基线比对；**像素层**（仅真实 GPU）：与基线比对 |
-| CI 能力说明 | GitHub 托管 runner 无 GPU：实测其软件 WebGPU（SwiftShader）设备在数秒后被回收、画布截图为黑、流式收敛等待会卡在「提交帧」——与 `docs/CI.md` §2.3 对无 GPU runner 的记录一致。因此 `virtual-mesh-e2e` job 只严格校验行为层（就绪/非回退/资产/0 error），检测到软件适配器后跳过像素基线、画布黑屏与流式收敛断言并记 annotation；像素基线与完整基准在真实 GPU 上运行（本地/自托管 GPU runner，Phase B 可将像素/基准层接到自托管 GPU） |
+| 判定层次 | **行为层**（所有环境含无 GPU CI）：就绪且非回退、资产为 `citadel_128`、页面自身与 Playwright 收集的 console/page/validation error 为 0（软件渲染下仅放行 device/gpu/instance dropped 环境噪声；软件渲染下亮像素仅记录 annotation，**不作亮像素阈值/截图断言**）；**真实 GPU 追加**：画布亮像素 ≥ 20000（防黑屏）、流式收敛且解码页 CRC 校验数=解码页数、Range 请求 > 0、与像素基线比对；**像素层**（仅真实 GPU）：与基线比对 |
+| CI 能力说明 | GitHub 托管 runner 无 GPU：实测其软件 WebGPU（SwiftShader）设备在数秒后被回收、画布截图为黑、流式收敛等待会卡在「提交帧」——与 `docs/CI.md` §2.3 对无 GPU runner 的记录一致。因此 `virtual-mesh-e2e` job 只严格校验行为层（就绪/非回退/资产/0 error），检测到软件适配器后跳过像素基线、画布黑屏与流式收敛断言（亮像素仅记 annotation），**不作亮像素阈值/截图断言**；**CI 托管 runner 的 SwiftShader 仅验证行为层；真实 GPU 像素基线由本地实测证据覆盖，自托管 GPU 像素门禁为 Phase B**；完整基准同样在真实 GPU 上运行（本地/自托管 GPU runner） |
 
 ### 2.2 基线记录（环境 / commit / 阈值 / 统计）
 
@@ -68,7 +68,7 @@
 ```bash
 npm ci
 npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000 --strictPort   # 或让 Playwright 自起
-PLAYWRIGHT_HEADLESS=1 npm run test:e2e:virtual-mesh              # 真实 GPU：行为 + 像素基线；无 GPU：行为层 + 跳过像素并记 annotation
+PLAYWRIGHT_HEADLESS=1 npm run test:e2e:virtual-mesh              # 真实 GPU：行为层 + 亮像素≥20000 + 像素基线；软件/无 GPU：仅严格行为层（亮像素只记 annotation，不作阈值/截图断言，跳过像素基线）
 node scripts/check-e2e-thresholds.mjs && node scripts/check-e2e-golden.mjs
 # 跨浏览器/软件冒烟（可选）：
 PLAYWRIGHT_HEADLESS=1 PLAYWRIGHT_CHANNEL=msedge npm run test:e2e:virtual-mesh
@@ -124,7 +124,8 @@ node scripts/check-virtual-mesh-bench.mjs --check-baseline
 | golden 防无声更新 | `scripts/check-e2e-golden.mjs` 自动纳入 `.verify/virtualMesh.spec.ts/*.png`，清单 `scripts/e2e-golden-baseline.json` 已刷新（201 个） |
 | 文档漂移 | `scripts/check-docs-links.mjs` / `check-doc-refs-in-code.mjs` 覆盖本文件与基准文档/脚本引用；`docs/CI.md` 已同步 §2.4、R8 行、§6/§7 |
 | 许可合规 | 新增脚本/文档/基准为 feng3d 原创 MIT；`node scripts/check-license-compliance.mjs` 99 项判据通过；不新增 / 不扩写许可检查（按负责人 2026-12-16 口径），不因许可阻断 |
-| CI 执行 | `ci.yml` 末尾新增 `virtual-mesh-assets`（资产链路 + 基线离线校验 + artifact，CI 实测 23 s 冷编译 / 15 s 缓存命中 PASS）与 `virtual-mesh-e2e`（无 GPU 行为层 e2e + 失败诊断 artifact，CI 实测 59 s PASS）两个 job，均在现有 job 之后追加，不改既有步骤行号；基准硬门禁的实测比较在真实 GPU 上运行（`bench-virtual-mesh-m2` + `check-virtual-mesh-bench --measured`），CI 中由 `virtual-mesh-assets` 的 `--check-baseline` 与质量门禁的比较器单测（9 条）守住基线与判据 |
+| CI 执行 | `ci.yml` 末尾新增 `virtual-mesh-assets`（资产链路 + 基线离线校验 + artifact，CI 首次冷缓存 job 墙钟 23 s（编译 7.54 s / pipeline 8.39 s）、缓存命中 job 墙钟 13–15 s PASS）与 `virtual-mesh-e2e`（无 GPU 仅行为层 e2e + 失败诊断 artifact，CI 实测 59–63 s PASS）两个 job，均在现有 job 之后追加，不改既有步骤行号；基准硬门禁的实测比较在真实 GPU 上运行（`bench-virtual-mesh-m2` + `check-virtual-mesh-bench --measured`），CI 中由 `virtual-mesh-assets` 的 `--check-baseline` 与质量门禁的比较器单测（9 条）守住基线与判据 |
+| 文档漂移 | `check-doc-refs-in-code.mjs` 本机实测 2804 文件 / 231 引用，CI 实测 2784 文件 / 231 引用（差异来自文件集合/平台临时文件，**以 CI 为准**）；`check-docs-links.mjs` 104 文件 / 808 链接坏链 0（本机与 CI 一致） |
 
 ## 6. 本地/CI 验收步骤（干净 clone）
 
@@ -139,7 +140,7 @@ node tools/vgm-offline/verify-test-fixtures.mjs
 # B. 离线资产链路（Linux / WSL2，g++ C++20 + OpenMP + Node 22）
 node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --res 32
 
-# C. e2e 视觉基线（真实 GPU 才像素比对；无 GPU 自动降级为行为层 + 画布亮像素）
+# C. e2e 视觉基线（真实 GPU：行为层 + 亮像素≥20000 + 像素基线比对；软件/无 GPU：仅严格行为层，亮像素只记录 annotation，不作亮像素阈值/截图断言）
 npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000 --strictPort
 PLAYWRIGHT_HEADLESS=1 npm run test:e2e:virtual-mesh
 
@@ -148,7 +149,7 @@ node scripts/bench-virtual-mesh-m2.mjs --out tmp/vm-bench/bench.json --screensho
 node scripts/check-virtual-mesh-bench.mjs --measured tmp/vm-bench/bench.json
 ```
 
-预期：A 全部 `exit 0`（golden 201 个一致、阈值 0/1 放宽）；B `RESULT: PASS (11/11)`（缓存命中 10/10）；C 3 passed（真实 GPU 比对 3 张基线，软件渲染打印 `software-renderer` annotation）；D `RESULT: PASS (29/29)` 且比较器硬门禁 15/15 + 性能阈值 22/22（同参考环境）或 `SKIP(software-renderer)`。
+预期：A 全部 `exit 0`（golden 201 个一致、阈值 0/1 放宽）；B `RESULT: PASS (11/11)`（缓存命中 10/10）；C 3 passed（真实 GPU 比对 3 张基线 + 亮像素≥20000；软件渲染仅严格行为层，亮像素只打印 `software-renderer` annotation，不作亮像素阈值/截图断言）；D `RESULT: PASS (29/29)` 且比较器硬门禁 15/15 + 性能阈值 22/22（同参考环境）或 `SKIP(software-renderer)`。
 
 ## 7. 风险与 Phase B 映射（不虚报）
 
@@ -160,7 +161,7 @@ node scripts/check-virtual-mesh-bench.mjs --measured tmp/vm-bench/bench.json
 | 视觉场景覆盖 | 3 个核心页面各 1 个确定性视角（3 张基线） | 未覆盖调试视图、多视角、静态基线并排、Hi-Z/VisBuffer 调试模式等 | 追加更多确定性场景/视角基线并控制基线与时长预算 |
 | 性能基准 | `citadel_128` 轻量基准（29 项硬门禁 + 22 项同环境阈值）+ #1056/#1059/#1060/#1061 既有数据引用 | 非 10M+ 资产吞吐；GPU timestamp 波动大；阈值同机同浏览器才判定 | 10M+ 资产跨机基准与分环境阈值；rAF/GPU timestamp 统计稳定化；独立 perf runner |
 | 流式/多资产/10M+ | 验证 `citadel_128.vgc` Range 206/Worker/页池收敛与 CRC 完整性 | 未覆盖 10M+ `citadel_1024` 流式、多资产世界/共享 arena、Android | #1059/#1061 Phase B + #1063 Phase B 世界级场景与移动端矩阵 |
-| CI 时长 | CI 实测（run 49948501462）：`virtual-mesh-assets` 15 s（缓存命中）/ 23 s（首次冷编译）；`virtual-mesh-e2e` 59 s；均并行于既有 job，质量门禁 5m11s 未受明显影响 | 托管 runner 无 GPU：完整基准/像素层若接入 Runner 需另行评估耗时 | 按 CI 实测调优；自托管 GPU 时再接像素/基准 |
+| CI 时长 | CI 实测（run 49948501462 / 49949505855）：`virtual-mesh-assets` 缓存命中 job 墙钟 15 s / 13 s、首次冷缓存 job 墙钟 23 s（编译 7.54 s / pipeline 8.39 s）；`virtual-mesh-e2e` 59 s / 63 s；均并行于既有 job，质量门禁 5m11s / 6m24s 未受明显影响 | 托管 runner 无 GPU：完整基准/像素层若接入 Runner 需另行评估耗时 | 按 CI 实测调优；自托管 GPU 时再接像素/基准 |
 | 编辑器集成 | 本次不改编辑器源码（与 #1062 并行分工） | 编辑器内 VM 面板/e2e 由 #1062 负责 | #1062 / #1064 |
 | 许可 | 仅原创新增文件；未复制 VM 代码/资产；不新增许可门禁（按负责人口径） | 许可非商用不阻断；L19（合规清单口径）未扩写 | #1064 发布侧许可自动化 |
 
@@ -169,3 +170,5 @@ node scripts/check-virtual-mesh-bench.mjs --measured tmp/vm-bench/bench.json
 - 本 PR 正文（commit-pinned raw 链接）：`pr-screenshots` 分支 `1063/` 目录——e2e 日志（Chrome/Edge/D3D12/SwiftShader）、benchmark JSON/CSV/日志、资产链路 `report.json`/`run.log`、基线截图与 draw 截图。
 - 仓库内基线：`.verify/virtualMesh.spec.ts/*.png`（3 张，随本 PR 提交并由 golden 清单守护）。
 - 仓库内数据：`docs/benchmarks/1063-virtual-mesh-bench-baseline.json`、`docs/benchmarks/1063-virtual-mesh-bench.csv`、`docs/benchmarks/1060-codec-bench.json`（既有）、`docs/benchmarks/1056-virtual-mesh-metrics.json`（既有）。
+- **参考基线绑定说明（P2）**：`docs/benchmarks/1063-virtual-mesh-bench-baseline.json` 的 `referenceRun.gitHeadAtRun=30b1aeb3d`、`workingTreeDirtyAtRun=true`；pr-screenshots 证据中的 `1063-bench.json` / `1063-bench-edge.json` / `1063-bench-swiftshader.json` 同为 `gitHeadAtRun=30b1aeb3d`、`workingTreeDirtyAtRun=true`；`1063-asset-pipeline-report.json` 的 `meta.gitHead=null`（WSL 内未取到 git 头）。以上均为 **Phase A 参考基线**（在 base `30b1aeb3d` 上运行、工作树含本批未提交改动），**不是干净 head 的权威基线**；权威基线留 Phase B 在干净 checkout head 重跑并更新 JSON（本轮未重跑，避免再改证据/阈值）。
+- **证据文本与本地路径（P3）**：仓库文档与 PR 正文无 Windows 本机绝对路径；pr-screenshots 证据为原始运行产物（不入仓库），其中 `1063-bench-compare-windows.json` 含本机 resolved 路径、`1063-quality-verify-report.json` 含浏览器可执行文件路径，仅存在于证据副本；如需清洗证据文本留 Phase B / 证据归档时处理。
