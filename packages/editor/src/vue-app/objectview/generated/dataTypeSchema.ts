@@ -6,7 +6,7 @@
  * 校验是否为最新（CI 门禁）：`node scripts/gen-objectview-schema.mjs --check`
  *
  * 来源：packages/feng3d 里所有自带 `readonly __type__: '<字面量>'` 的导出 interface
- * （共 128 个类型 / 785 个字段）。判据是接口自己声明的 `__type__`——
+ * （共 128 个类型 / 790 个字段）。判据是接口自己声明的 `__type__`——
  * 新增组件按范式写接口，本表自动跟随，面板无需改代码。
  */
 import type { DataTypeFieldSchema } from '../dataTypeSchema';
@@ -1046,6 +1046,11 @@ export const DATA_TYPE_SCHEMA: DataTypeSchema = {
         { name: 'occlusionCulling', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'visibilityBuffer', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
         { name: 'materialCount', type: 'number', control: 'number', optional: true, readonly: true },
+        { name: 'shadows', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'postProcess', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'preserveBackground', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'triangleCulling', type: 'boolean', control: 'Boolean', optional: true, readonly: true },
+        { name: 'triCullMinPixels', type: 'number', control: 'number', optional: true, readonly: true },
         { name: 'revision', type: 'number', control: 'number', readonly: true },
     ],
     'WaterMaterial': [
