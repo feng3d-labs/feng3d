@@ -178,13 +178,13 @@
     "largeStreamingRegression": {
       "budget96": {
         "converged": true,
-        "rangeRequestsApprox": "162-163",
-        "workerFetchRequestsApprox": "160-161",
+        "rangeRequestsApprox": "161-163",
+        "workerFetchRequestsApprox": "159-161",
         "workerFetchFallbacks": 0,
-        "wireBytesApprox": "15.47-15.52 MB",
+        "wireBytesApprox": "15.47-15.55 MB",
         "mergedApprox": "64 span / 388 slice",
-        "evictionsApprox": "9-11",
-        "firstConvergedMsApprox": "1.8-1.9 s",
+        "evictionsApprox": "9-15",
+        "firstConvergedMsApprox": "1.78-1.9 s",
         "mainThreadDecodeMs": 0
       },
       "budget32BudgetLod": {
@@ -201,13 +201,13 @@
       },
       "budget36BudgetLod": {
         "converged": true,
-        "rangeRequests": 69,
-        "wireBytes": 8263040,
+        "rangeRequestsApprox": "68-70",
+        "wireBytesApprox": "8.23-8.27 MB",
         "evictions": 0,
         "firstConvergedMsApprox": "1.35-1.53 s",
         "scale": 3.142320478723404,
-        "demandPages": 328,
-        "residentSlots": 500,
+        "demandPagesApprox": "328-330",
+        "residentSlotsApprox": "499-500",
         "capacitySlots": 523,
         "mainThreadDecodeMs": 0
       },
