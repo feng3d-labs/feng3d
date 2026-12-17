@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+﻿import { beforeEach, describe, expect, it } from 'vitest';
 import { defineComponent } from 'vue';
 import {
     getPanelContributions,
@@ -145,7 +145,7 @@ describe('内置插件清单', () =>
             .toEqual(expect.arrayContaining(['project', 'console']));
         // bottom：检查器 0 + 动画面板 1 + 地形面板 2（order 决定先后，与注册顺序无关）
         expect(getPanelContributionsAt('bottom').map((panel) => panel.id))
-            .toEqual(['inspector', 'animation', 'terrain']);
+            .toEqual(['inspector', 'animation', 'terrain', 'virtualMesh']);
     });
 
     it('每个面板都有 i18n 标签键与视图 loader', () =>

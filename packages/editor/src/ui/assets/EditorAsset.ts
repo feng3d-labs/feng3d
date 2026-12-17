@@ -8,6 +8,8 @@ import { menu, MenuItem } from '../components/Menu';
 import { assetFileTemplates } from './AssetFileTemplates';
 import { AssetNode } from './AssetNode';
 import { isPureDataAssetFile, object3DToAssetFileData } from './Object3DAssetFile';
+import { VirtualMeshAssetFile } from '../../assets/VirtualMeshAssetFile';
+import { createVirtualMeshAsset } from '@feng3d/virtual-mesh';
 
 export class EditorAsset
 {
@@ -265,6 +267,17 @@ export class EditorAsset
                                         __type__: 'ColorMaterial',
                                         uniforms: { u_diffuseInput: { __type__: 'Color4', r: 1, g: 1, b: 1, a: 1 } },
                                     },
+                                });
+                            }
+                        },
+                        {
+                            label: '虚拟几何资产',
+                            click: () =>
+                            {
+                                // 虚拟几何资产描述（.virtualmesh.json）：引用 .vgm/.vgc 与导入元数据；
+                                // 导入步骤见 docs/virtual-mesh-editor.md（工具脚本生成描述与路径约定）
+                                this.createAsset(folderPath, VirtualMeshAssetFile, 'New VirtualMeshAsset', {
+                                    data: createVirtualMeshAsset({ assetUrl: 'virtual-mesh/' }),
                                 });
                             }
                         },

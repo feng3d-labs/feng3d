@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+﻿import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Object3D } from 'feng3d';
 import {
@@ -42,7 +42,7 @@ describe('地形面板已接线（issue #8）', () =>
         expect(terrain?.source).toBe(TERRAIN_PLUGIN.id);
         expect(typeof terrain?.view).toBe('function');
         expect(getPanelContributionsAt('bottom').map((panel) => panel.id))
-            .toEqual(['inspector', 'animation', 'terrain']);
+            .toEqual(['inspector', 'animation', 'terrain', 'virtualMesh']);
         expect(terrain?.order).toBe(2);
     });
 

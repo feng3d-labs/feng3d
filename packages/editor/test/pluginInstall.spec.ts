@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+﻿import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { objectview, logic } from 'feng3d';
 import {
@@ -188,7 +188,7 @@ describe('内置插件的总量基线', () =>
         const table = getContributionTable();
 
         expect(table.plugins.length).toBe(BUILTIN_PLUGINS.length);
-        expect(table.panels.length).toBe(9);
+        expect(table.panels.length).toBe(10);
         expect(table.sceneOverlays.length).toBe(1);
         expect(table.logics.length).toBe(24);
         expect(table.typeAttributeViews.length).toBe(16);

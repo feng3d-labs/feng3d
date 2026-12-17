@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+﻿import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Object3D } from 'feng3d';
 import {
@@ -53,7 +53,7 @@ describe('动画面板已接线（issue #44）', () =>
 
         // 默认落位在检查器同一组（右下），order 1 排在检查器之后
         expect(getPanelContributionsAt('bottom').map((panel) => panel.id))
-            .toEqual(['inspector', 'animation', 'terrain']);
+            .toEqual(['inspector', 'animation', 'terrain', 'virtualMesh']);
         expect(animation?.order).toBe(1);
     });
 
@@ -71,7 +71,7 @@ describe('动画面板已接线（issue #44）', () =>
         expect(() => setPluginEnabled(ANIMATION_PLUGIN.id, true)).not.toThrow();
         expect(getPanelContributions().map((panel) => panel.id)).toContain('animation');
         expect(getPanelContributionsAt('bottom').map((panel) => panel.id))
-            .toEqual(['inspector', 'animation', 'terrain']);
+            .toEqual(['inspector', 'animation', 'terrain', 'virtualMesh']);
     });
 
     it('视图 loader 指向真实存在的 AnimationView.vue（不是指向一个已删除的文件）', () =>

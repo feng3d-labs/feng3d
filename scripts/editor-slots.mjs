@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * 运行时自检：**界面由插槽驱动**（#276 S2b / S3）。
  *
@@ -48,6 +48,7 @@ const PANEL_IDS = {
     '@feng3d/editor-plugin-inspector': 'inspector',
     '@feng3d/editor-plugin-animation': 'animation',
     '@feng3d/editor-plugin-terrain': 'terrain',
+    '@feng3d/editor-plugin-virtual-mesh': 'virtualMesh',
 };
 
 /**
@@ -67,6 +68,7 @@ const PANEL_LABELS = {
     inspector: '检查器',
     animation: '动画',
     terrain: '地形',
+    virtualMesh: '虚拟几何',
 };
 
 const HIERARCHY = '@feng3d/editor-plugin-hierarchy';

@@ -18,6 +18,7 @@ export {
     INSPECTOR_PLUGIN,
     ANIMATION_PLUGIN,
     TERRAIN_PLUGIN,
+    VIRTUAL_MESH_PLUGIN,
     EXAMPLES_PLUGIN,
 } from './builtinPanels';
 export { LOGIC_PLUGINS } from './builtinLogics';

@@ -231,6 +231,33 @@ export const EXAMPLES_PLUGIN: EditorPluginManifest = {
     },
 };
 
+/**
+ * 虚拟几何面板（M2 #1062 Phase A）：虚拟几何资产导入/预览、参数与调试开关、
+ * 簇/LOD/显存/流式状态，以及「挂载 VirtualMeshRenderer 组件到场景」。
+ *
+ * 选中含 `VirtualMeshRenderer` 组件的对象时由清单规则自动打开并同步参数；
+ * 视图按需加载（`() => import(...)`），不影响编辑器启动。
+ */
+export const VIRTUAL_MESH_PLUGIN: EditorPluginManifest = {
+    id: '@feng3d/editor-plugin-virtual-mesh',
+    name: '虚拟几何面板',
+    description: '虚拟几何资产导入/预览、参数与调试开关、簇/LOD/显存/流式状态、挂载场景组件',
+    apiVersion: '^1.0.0',
+    contributes: {
+        panels: [
+            {
+                id: 'virtualMesh',
+                labelKey: 'panels.virtualMesh',
+                view: () => import('../vue-app/views/VirtualMeshView.vue'),
+                placement: 'bottom',
+                order: 3,
+                icon: 'mdi:vector-triangle',
+                openOnSelectionComponent: 'VirtualMeshRenderer',
+            },
+        ],
+    },
+};
+
 /** 全部面板插件（顺序即设置面板里的展示顺序，不影响布局——布局由 placement / order 决定） */
 export const PANEL_PLUGINS: readonly EditorPluginManifest[] = [
     HIERARCHY_PLUGIN,
@@ -240,6 +267,7 @@ export const PANEL_PLUGINS: readonly EditorPluginManifest[] = [
     INSPECTOR_PLUGIN,
     ANIMATION_PLUGIN,
     TERRAIN_PLUGIN,
+    VIRTUAL_MESH_PLUGIN,
     HOST_PLUGIN,
     EXAMPLES_PLUGIN,
 ];
