@@ -1,0 +1,356 @@
+{
+  "checkedAt": "2026-12-17T07:35:51.269Z",
+  "urls": {
+    "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/": {
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    },
+    "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/meta.json": {
+      "status": 200,
+      "contentType": "application/json; charset=utf-8"
+    },
+    "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/engine/src/renderer/VirtualMeshWorldDemo.html": {
+      "status": 200,
+      "contentType": "text/html; charset=utf-8"
+    },
+    "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/engine/virtual-mesh/world/world_demo.vwp1": {
+      "status": 200,
+      "contentType": "application/octet-stream"
+    }
+  },
+  "scenarios": {
+    "default": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/engine/src/renderer/VirtualMeshWorldDemo.html",
+      "ready": true,
+      "fallback": null,
+      "runtimes": 3,
+      "shadows": true,
+      "triangleCulling": false,
+      "requested": {
+        "shadows": true,
+        "triangleCulling": false,
+        "postProcess": true
+      },
+      "scenes": [
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#small_16",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#cube",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#two_components",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        }
+      ],
+      "conv": null,
+      "streamingActive": null,
+      "streamingRuntimesActive": null,
+      "states": [
+        {
+          "streaming": false,
+          "scene": {
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": false
+          },
+          "shadowEnabled": true,
+          "triCullEnabled": null,
+          "triCull": null,
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        },
+        {
+          "streaming": false,
+          "scene": {
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": false
+          },
+          "shadowEnabled": true,
+          "triCullEnabled": null,
+          "triCull": null,
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        },
+        {
+          "streaming": false,
+          "scene": {
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": false
+          },
+          "shadowEnabled": true,
+          "triCullEnabled": null,
+          "triCull": null,
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        }
+      ],
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "errors": {
+        "console": [],
+        "page": [],
+        "requestFailed": [],
+        "responses4xx": []
+      },
+      "screenshot": {
+        "file": "preview-default.png",
+        "width": 1440,
+        "height": 840,
+        "nonBg": 191246,
+        "nonBgRatio": 0.1581,
+        "avg": 25.27
+      }
+    },
+    "streaming": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/engine/src/renderer/VirtualMeshWorldDemo.html?streaming=1&budget=8&feedbackInterval=2",
+      "ready": true,
+      "fallback": null,
+      "runtimes": 3,
+      "shadows": true,
+      "triangleCulling": false,
+      "requested": {
+        "shadows": true,
+        "triangleCulling": false,
+        "postProcess": true
+      },
+      "scenes": [
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#small_16",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#cube",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#two_components",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        }
+      ],
+      "conv": [
+        true,
+        true,
+        true
+      ],
+      "streamingActive": true,
+      "streamingRuntimesActive": 3,
+      "states": null,
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "errors": {
+        "console": [],
+        "page": [],
+        "requestFailed": [],
+        "responses4xx": []
+      },
+      "screenshot": {
+        "file": "preview-streaming.png",
+        "width": 1440,
+        "height": 840,
+        "nonBg": 203366,
+        "nonBgRatio": 0.1681,
+        "avg": 26.9
+      }
+    },
+    "streaming-flags": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/engine/src/renderer/VirtualMeshWorldDemo.html?streaming=1&shadows=1&tricull=1&budget=8&feedbackInterval=2",
+      "ready": true,
+      "fallback": null,
+      "runtimes": 3,
+      "shadows": true,
+      "triangleCulling": true,
+      "requested": {
+        "shadows": true,
+        "triangleCulling": true,
+        "postProcess": true
+      },
+      "scenes": [
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#small_16",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": true
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#cube",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": true
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#two_components",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": true
+        }
+      ],
+      "conv": [
+        true,
+        true,
+        true
+      ],
+      "streamingActive": true,
+      "streamingRuntimesActive": 3,
+      "states": [
+        {
+          "streaming": true,
+          "scene": {
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": true
+          },
+          "shadowEnabled": true,
+          "triCullEnabled": true,
+          "triCull": {
+            "input": 2688,
+            "visible": 1128,
+            "drawArgs": [
+              3,
+              1128,
+              0,
+              0
+            ],
+            "overflow": 0
+          },
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        },
+        {
+          "streaming": true,
+          "scene": {
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": true
+          },
+          "shadowEnabled": true,
+          "triCullEnabled": true,
+          "triCull": {
+            "input": 12,
+            "visible": 8,
+            "drawArgs": [
+              3,
+              8,
+              0,
+              0
+            ],
+            "overflow": 0
+          },
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        },
+        {
+          "streaming": true,
+          "scene": {
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": true
+          },
+          "shadowEnabled": true,
+          "triCullEnabled": true,
+          "triCull": {
+            "input": 127,
+            "visible": 127,
+            "drawArgs": [
+              3,
+              127,
+              0,
+              0
+            ],
+            "overflow": 0
+          },
+          "material": {
+            "pbr": true,
+            "postProcess": true,
+            "exposure": 1,
+            "toneMap": "aces",
+            "hdrTarget": true
+          }
+        }
+      ],
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "errors": {
+        "console": [],
+        "page": [],
+        "requestFailed": [],
+        "responses4xx": []
+      },
+      "screenshot": {
+        "file": "preview-streaming-flags.png",
+        "width": 1440,
+        "height": 840,
+        "nonBg": 203293,
+        "nonBgRatio": 0.1681,
+        "avg": 26.89
+      }
+    }
+  },
+  "meta": {
+    "pr": 1094,
+    "sha": "a3d572e3c8a6cc756cd7798d2c3fc3343e0660b1",
+    "title": "fix(examples): 修复流式世界包画质参数丢失",
+    "builtAt": "2026-12-17T07:29:57Z",
+    "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1094/",
+    "apps": [
+      "engine"
+    ],
+    "targets": [
+      {
+        "app": "engine",
+        "entry": "src/renderer/VirtualMeshWorldDemo.html"
+      }
+    ],
+    "generator": "feng3d/.github/workflows/pr-preview.yml"
+  }
+}

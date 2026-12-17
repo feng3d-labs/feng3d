@@ -1,0 +1,3529 @@
+{
+  "meta": {
+    "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html",
+    "node": "v22.24.0",
+    "chrome": "159.0.8154.60",
+    "chromePath": "chrome.exe",
+    "viewport": [
+      1440,
+      840
+    ],
+    "startedAt": "2026-12-17T07:25:54.986Z",
+    "big": false,
+    "finishedAt": "2026-12-17T07:26:09.541Z"
+  },
+  "checks": [
+    {
+      "name": "128 基线（Lambert 无贴图）就绪且 0 error",
+      "pass": true,
+      "detail": {
+        "tri": 196608,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": [],
+          "requestFailed": []
+        }
+      }
+    },
+    {
+      "name": "PBR 材质/贴图：4/4 VTC1 通道加载 + 材质参数 + 0 error",
+      "pass": true,
+      "detail": {
+        "pbr": {
+          "enabled": true,
+          "material": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 1,
+            "roughnessFactor": 1,
+            "emissiveStrength": 0.8,
+            "normalScale": 1,
+            "occlusionStrength": 1
+          },
+          "textures": {
+            "loaded": 4,
+            "bytes": 57600,
+            "fallback": 0
+          }
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        },
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": [],
+          "requestFailed": []
+        }
+      }
+    },
+    {
+      "name": "PBR 后处理链：HDR 目标 rgba16float + ACES 启用",
+      "pass": true,
+      "detail": {
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 0,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "total": 22670592
+        }
+      }
+    },
+    {
+      "name": "PBR vs Lambert：几何覆盖一致（nonBg 相同）且画质显著变化（强差异 > 1%）",
+      "pass": true,
+      "detail": {
+        "lambert": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 156104,
+          "brightRatio": 0.1291,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 18.38
+        },
+        "pbr": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 161703,
+          "brightRatio": 0.1337,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 20.33
+        },
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 161703,
+          "diffRatio": 0.13368,
+          "strongDiffPixels": 161670,
+          "strongDiffRatio": 0.13366,
+          "maxDiff": 578,
+          "meanAbsDiff": 4.917
+        }
+      }
+    },
+    {
+      "name": "后处理开/关逐像素一致（maxDiff ≤ 2/255、强差异 0；rgba16float 量化）",
+      "pass": true,
+      "detail": {
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 8848,
+          "diffRatio": 0.00731,
+          "strongDiffPixels": 0,
+          "strongDiffRatio": 0,
+          "maxDiff": 2,
+          "meanAbsDiff": 0.002
+        }
+      }
+    },
+    {
+      "name": "阴影贴图：1024² depth32float + PCF 启用 + 纹素归一化偏置 + 4 MiB 显存",
+      "pass": true,
+      "detail": {
+        "shadow": {
+          "enabled": true,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 4194304,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "total": 26864896
+        }
+      }
+    },
+    {
+      "name": "阴影开/关画布差异可见（自阴影生效且几何覆盖不变）",
+      "pass": true,
+      "detail": {
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 36089,
+          "diffRatio": 0.02984,
+          "strongDiffPixels": 20239,
+          "strongDiffRatio": 0.01673,
+          "maxDiff": 467,
+          "meanAbsDiff": 0.567
+        },
+        "shadow": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 161703,
+          "brightRatio": 0.1337,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 19.76
+        },
+        "base": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 161703,
+          "brightRatio": 0.1337,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 20.33
+        }
+      }
+    },
+    {
+      "name": "逐三角形剔除：GPU 统计 vs CPU 参考计数一致 + 可见记录集合一致",
+      "pass": true,
+      "detail": {
+        "verify": {
+          "pass": true,
+          "countsMatch": true,
+          "recordsMatch": true,
+          "missingCount": 0,
+          "extraCount": 0,
+          "gpu": {
+            "enabled": true,
+            "capacity": 392182,
+            "inputTriangles": 88727,
+            "visibleTriangles": 49371,
+            "storedTriangles": 49371,
+            "culledBackface": 37530,
+            "culledDegenerate": 0,
+            "culledSmall": 1826,
+            "keptNearClip": 0,
+            "overflow": 0,
+            "cullRate": 0.4435628388202013,
+            "drawArgs": [
+              3,
+              49371,
+              0,
+              0
+            ]
+          },
+          "cpu": {
+            "inputTriangles": 88727,
+            "visibleTriangles": 49371,
+            "culledBackface": 37530,
+            "culledDegenerate": 0,
+            "culledSmall": 1826,
+            "keptNearClip": 0
+          },
+          "params": {
+            "minPixels": 0.25,
+            "backfaceEnabled": true,
+            "modelScale": 1,
+            "width": 1440,
+            "height": 840
+          }
+        },
+        "error": ""
+      }
+    },
+    {
+      "name": "逐三角形剔除统计：输入/背面/微三角/溢出 0 + DrawIndirect 参数 [3, visible, 0, 0]",
+      "pass": true,
+      "detail": {
+        "tri": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 49371,
+          "storedTriangles": 49371,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 1826,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4435628388202013,
+          "drawArgs": [
+            3,
+            49371,
+            0,
+            0
+          ]
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 0,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 1568776,
+          "total": 24239368
+        }
+      }
+    },
+    {
+      "name": "逐三角形剔除（0.25 px² 微三角阈值）画布差异 < 0.1%（仅亚像素微三角）",
+      "pass": true,
+      "detail": {
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 23,
+          "diffRatio": 0.00002,
+          "strongDiffPixels": 23,
+          "strongDiffRatio": 0.00002,
+          "maxDiff": 381,
+          "meanAbsDiff": 0.002
+        },
+        "triCull": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 161680,
+          "brightRatio": 0.1337,
+          "nonBgPixels": 161680,
+          "nonBgRatio": 0.1337,
+          "mean": 20.33
+        },
+        "base": {
+          "width": 1440,
+          "height": 840,
+          "brightPixels": 161703,
+          "brightRatio": 0.1337,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "mean": 20.33
+        }
+      }
+    },
+    {
+      "name": "逐三角形剔除（阈值 0：仅背面/退化）画布与基线逐像素 0 差异（光栅化语义一致）",
+      "pass": true,
+      "detail": {
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 0,
+          "diffRatio": 0,
+          "strongDiffPixels": 0,
+          "strongDiffRatio": 0,
+          "maxDiff": 0,
+          "meanAbsDiff": 0
+        },
+        "cpu": {
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0
+        }
+      }
+    },
+    {
+      "name": "组合场景（PBR + 阴影 + 后处理 + 逐三角形剔除）0 error + 阴影/剔除统计自洽",
+      "pass": true,
+      "detail": {
+        "shadow": {
+          "enabled": true,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "tri": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "storedTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4229828575292752,
+          "drawArgs": [
+            3,
+            51197,
+            0,
+            0
+          ]
+        },
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": [],
+          "requestFailed": []
+        }
+      }
+    },
+    {
+      "name": "移动端/Android 兼容评估：15 项（Phase A 9 + Phase B 6），0 fail，Phase A 9 项 + Phase B 6 项齐全",
+      "pass": true,
+      "detail": {
+        "summary": {
+          "pass": 13,
+          "warn": 2,
+          "fail": 0
+        },
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "pass",
+            "detail": "Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 64.0 KiB → 显存 256.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前 PBR 通道已启用",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "已启用虚拟几何自阴影：1024×1024 depth32float 阴影贴图（4 MiB）+ sampler_comparison 3×3 PCF；偏置按纹素世界尺寸归一化（0.1×/1×/10× 尺度一致）",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "已启用：PBR 着色写 rgba16float HDR 目标（Core 可渲染格式），全屏后处理做曝光 + ACES/Reinhard 色调映射 + sRGB 编码；保留主 pass 背景时使用 loadOp:load + src-alpha 混合",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "已启用：compute 逐三角形剔除（退化/背面/微三角形阈值）+ 可见三角形压缩 + GPU 写 DrawIndirect 参数（3 顶点 × 可见三角形数）；compute 7 storage buffer ≤ 8 默认上限",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      }
+    },
+    {
+      "name": "推荐画质档位（桌面实测 PBR+阴影+后处理+逐三角形剔除全开）",
+      "pass": true,
+      "detail": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      }
+    },
+    {
+      "name": "回退：?no-webgpu=1 明确提示且 0 error",
+      "pass": true,
+      "detail": {
+        "status": "状态：回退：无可用 WebGPU",
+        "banner": "block"
+      }
+    }
+  ],
+  "cases": {
+    "phaseb-128-lambert": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0",
+      "firstFrameMs": 901,
+      "ready": true,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 156104,
+        "brightRatio": 0.1291,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 18.38
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327,
+        "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "fetchMs": 12.400000000372529,
+        "parseMs": 2.799999998882413,
+        "decodeMs": 93.89999999850988,
+        "unpackMs": 24.90000000037253,
+        "baselineMs": 7.800000000745058,
+        "hashMs": 5.900000000372529,
+        "sourceTriangles": 196608,
+        "sourceVertices": 98306,
+        "dagTriangles": 392182,
+        "pageSizeBytes": 16384,
+        "totalClusters": 3520,
+        "totalPages": 200,
+        "totalGroups": 405,
+        "maxLodLevel": 9,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "totalIndexWords": 588684,
+        "totalDecodedBytes": 2751088,
+        "aabbMin": [
+          -3.590569496154785,
+          -2.0582077503204346,
+          -3.9354262351989746
+        ],
+        "aabbMax": [
+          3.7469513416290283,
+          5.6841721534729,
+          3.893076181411743
+        ],
+        "decodedAabbMin": [
+          -3.590569496154785,
+          -2.0501737844767183,
+          -3.927302903383343
+        ],
+        "decodedAabbMax": [
+          3.7393372443207946,
+          5.676138426047763,
+          3.8868644602066036
+        ],
+        "bucketBases": [
+          0,
+          264,
+          339,
+          1211
+        ],
+        "bucketCaps": [
+          264,
+          75,
+          872,
+          2309
+        ],
+        "baselineVertexCount": 129211,
+        "baselineTriangleCount": 196608
+      },
+      "stats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "shadow": {
+          "enabled": false,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "triCull": null,
+        "material": {
+          "pbr": false,
+          "postProcess": false,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": false
+        }
+      },
+      "memory": {
+        "geometryBytes": {
+          "vertexPos": 4406848,
+          "vertexNormal": 1101712,
+          "indices": 2354736,
+          "clusters": 281600,
+          "selectedClusters": 14080,
+          "countersIndirectStats": 464,
+          "total": 8159440
+        },
+        "baselineBytes": 7527736,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "assetBytes": 2470327,
+        "bytesPerSourceTriangle": 12.564732869466146,
+        "textureMemory": 9676800,
+        "textureCount": 2,
+        "deviceBufferMemory": 21080608,
+        "deviceTotalMemory": 30757408,
+        "bufferCount": 45,
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 0,
+          "hdrTarget": 0,
+          "triCullBuffers": 0,
+          "total": 12993792
+        }
+      },
+      "pbr": {
+        "enabled": false,
+        "material": null,
+        "textures": {
+          "loaded": 0,
+          "bytes": 0,
+          "fallback": 0
+        }
+      },
+      "triVerify": null,
+      "triError": "triangleCulling 未启用（请设置 scene.triangleCulling=true 并使用 PBR 材质）",
+      "mobile": {
+        "pass": 12,
+        "warn": 3,
+        "fail": 0,
+        "overall": "warn",
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "warn",
+            "detail": "虚拟几何当前使用独立 TSL 最小材质 pass，不参与 feng3d 阴影/后处理/天空盒",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 0.0 KiB → 显存 0.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前为无贴图 Lambert 基线（可切换 PBR）",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "未启用（scene.shadows=false）；depth32float 与 comparison sampler 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "未启用（默认直写画布，保持既有基线）；rgba16float 与全屏混合均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "未启用（scene.triangleCulling=false）；compute 与 DrawIndirect 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      },
+      "profile": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "texture-formats-tier1",
+          "bgra8unorm-storage",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "texture-formats-tier2",
+          "shader-f16",
+          "timestamp-query",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "renderedFrames": 3,
+      "submitCount": 3,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    },
+    "phaseb-128-pbr": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0&pbr=1",
+      "firstFrameMs": 801,
+      "ready": true,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161703,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 20.33
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327,
+        "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "fetchMs": 10.800000000745058,
+        "parseMs": 2.5,
+        "decodeMs": 89.59999999962747,
+        "unpackMs": 24.699999999254942,
+        "baselineMs": 7.900000000372529,
+        "hashMs": 6,
+        "sourceTriangles": 196608,
+        "sourceVertices": 98306,
+        "dagTriangles": 392182,
+        "pageSizeBytes": 16384,
+        "totalClusters": 3520,
+        "totalPages": 200,
+        "totalGroups": 405,
+        "maxLodLevel": 9,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "totalIndexWords": 588684,
+        "totalDecodedBytes": 2751088,
+        "aabbMin": [
+          -3.590569496154785,
+          -2.0582077503204346,
+          -3.9354262351989746
+        ],
+        "aabbMax": [
+          3.7469513416290283,
+          5.6841721534729,
+          3.893076181411743
+        ],
+        "decodedAabbMin": [
+          -3.590569496154785,
+          -2.0501737844767183,
+          -3.927302903383343
+        ],
+        "decodedAabbMax": [
+          3.7393372443207946,
+          5.676138426047763,
+          3.8868644602066036
+        ],
+        "bucketBases": [
+          0,
+          264,
+          339,
+          1211
+        ],
+        "bucketCaps": [
+          264,
+          75,
+          872,
+          2309
+        ],
+        "baselineVertexCount": 129211,
+        "baselineTriangleCount": 196608
+      },
+      "stats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "shadow": {
+          "enabled": false,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "triCull": null,
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        }
+      },
+      "memory": {
+        "geometryBytes": {
+          "vertexPos": 4406848,
+          "vertexNormal": 1101712,
+          "indices": 2354736,
+          "clusters": 281600,
+          "selectedClusters": 14080,
+          "countersIndirectStats": 464,
+          "total": 8159440
+        },
+        "baselineBytes": 7527736,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "assetBytes": 2470327,
+        "bytesPerSourceTriangle": 12.564732869466146,
+        "textureMemory": 23897429.33333333,
+        "textureCount": 8,
+        "deviceBufferMemory": 21080832,
+        "deviceTotalMemory": 44978261.33333333,
+        "bufferCount": 48,
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 0,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "total": 22670592
+        }
+      },
+      "pbr": {
+        "enabled": true,
+        "material": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 1,
+          "roughnessFactor": 1,
+          "emissiveStrength": 0.8,
+          "normalScale": 1,
+          "occlusionStrength": 1
+        },
+        "textures": {
+          "loaded": 4,
+          "bytes": 57600,
+          "fallback": 0
+        }
+      },
+      "triVerify": null,
+      "triError": "triangleCulling 未启用（请设置 scene.triangleCulling=true 并使用 PBR 材质）",
+      "mobile": {
+        "pass": 13,
+        "warn": 2,
+        "fail": 0,
+        "overall": "warn",
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "pass",
+            "detail": "Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 64.0 KiB → 显存 256.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前 PBR 通道已启用",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "未启用（scene.shadows=false）；depth32float 与 comparison sampler 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "已启用：PBR 着色写 rgba16float HDR 目标（Core 可渲染格式），全屏后处理做曝光 + ACES/Reinhard 色调映射 + sRGB 编码；保留主 pass 背景时使用 loadOp:load + src-alpha 混合",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "未启用（scene.triangleCulling=false）；compute 与 DrawIndirect 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      },
+      "profile": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "texture-formats-tier1",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "timestamp-query",
+          "shader-f16",
+          "texture-formats-tier2",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "renderedFrames": 3,
+      "submitCount": 3,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    },
+    "phaseb-128-pbr-postoff": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0&pbr=1&post=0",
+      "firstFrameMs": 743,
+      "ready": true,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161703,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 20.33
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327,
+        "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "fetchMs": 10.300000000745058,
+        "parseMs": 2.400000000372529,
+        "decodeMs": 91.09999999962747,
+        "unpackMs": 25,
+        "baselineMs": 7.400000000372529,
+        "hashMs": 5.899999998509884,
+        "sourceTriangles": 196608,
+        "sourceVertices": 98306,
+        "dagTriangles": 392182,
+        "pageSizeBytes": 16384,
+        "totalClusters": 3520,
+        "totalPages": 200,
+        "totalGroups": 405,
+        "maxLodLevel": 9,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "totalIndexWords": 588684,
+        "totalDecodedBytes": 2751088,
+        "aabbMin": [
+          -3.590569496154785,
+          -2.0582077503204346,
+          -3.9354262351989746
+        ],
+        "aabbMax": [
+          3.7469513416290283,
+          5.6841721534729,
+          3.893076181411743
+        ],
+        "decodedAabbMin": [
+          -3.590569496154785,
+          -2.0501737844767183,
+          -3.927302903383343
+        ],
+        "decodedAabbMax": [
+          3.7393372443207946,
+          5.676138426047763,
+          3.8868644602066036
+        ],
+        "bucketBases": [
+          0,
+          264,
+          339,
+          1211
+        ],
+        "bucketCaps": [
+          264,
+          75,
+          872,
+          2309
+        ],
+        "baselineVertexCount": 129211,
+        "baselineTriangleCount": 196608
+      },
+      "stats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "shadow": {
+          "enabled": false,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "triCull": null,
+        "material": {
+          "pbr": true,
+          "postProcess": false,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": false
+        }
+      },
+      "memory": {
+        "geometryBytes": {
+          "vertexPos": 4406848,
+          "vertexNormal": 1101712,
+          "indices": 2354736,
+          "clusters": 281600,
+          "selectedClusters": 14080,
+          "countersIndirectStats": 464,
+          "total": 8159440
+        },
+        "baselineBytes": 7527736,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "assetBytes": 2470327,
+        "bytesPerSourceTriangle": 12.564732869466146,
+        "textureMemory": 14220629.333333336,
+        "textureCount": 7,
+        "deviceBufferMemory": 21080800,
+        "deviceTotalMemory": 35301429.333333336,
+        "bufferCount": 47,
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 0,
+          "hdrTarget": 0,
+          "triCullBuffers": 0,
+          "total": 12993792
+        }
+      },
+      "pbr": {
+        "enabled": true,
+        "material": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 1,
+          "roughnessFactor": 1,
+          "emissiveStrength": 0.8,
+          "normalScale": 1,
+          "occlusionStrength": 1
+        },
+        "textures": {
+          "loaded": 4,
+          "bytes": 57600,
+          "fallback": 0
+        }
+      },
+      "triVerify": null,
+      "triError": "triangleCulling 未启用（请设置 scene.triangleCulling=true 并使用 PBR 材质）",
+      "mobile": {
+        "pass": 13,
+        "warn": 2,
+        "fail": 0,
+        "overall": "warn",
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "pass",
+            "detail": "Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 64.0 KiB → 显存 256.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前 PBR 通道已启用",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "未启用（scene.shadows=false）；depth32float 与 comparison sampler 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "未启用（默认直写画布，保持既有基线）；rgba16float 与全屏混合均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "未启用（scene.triangleCulling=false）；compute 与 DrawIndirect 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      },
+      "profile": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "texture-formats-tier1",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "timestamp-query",
+          "shader-f16",
+          "texture-formats-tier2",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "renderedFrames": 3,
+      "submitCount": 3,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    },
+    "phaseb-128-pbr-shadow": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0&pbr=1&shadows=1",
+      "firstFrameMs": 771,
+      "ready": true,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161703,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 19.76
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327,
+        "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "fetchMs": 10,
+        "parseMs": 2.5,
+        "decodeMs": 87.5,
+        "unpackMs": 24.699999999254942,
+        "baselineMs": 8,
+        "hashMs": 5.699999999254942,
+        "sourceTriangles": 196608,
+        "sourceVertices": 98306,
+        "dagTriangles": 392182,
+        "pageSizeBytes": 16384,
+        "totalClusters": 3520,
+        "totalPages": 200,
+        "totalGroups": 405,
+        "maxLodLevel": 9,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "totalIndexWords": 588684,
+        "totalDecodedBytes": 2751088,
+        "aabbMin": [
+          -3.590569496154785,
+          -2.0582077503204346,
+          -3.9354262351989746
+        ],
+        "aabbMax": [
+          3.7469513416290283,
+          5.6841721534729,
+          3.893076181411743
+        ],
+        "decodedAabbMin": [
+          -3.590569496154785,
+          -2.0501737844767183,
+          -3.927302903383343
+        ],
+        "decodedAabbMax": [
+          3.7393372443207946,
+          5.676138426047763,
+          3.8868644602066036
+        ],
+        "bucketBases": [
+          0,
+          264,
+          339,
+          1211
+        ],
+        "bucketCaps": [
+          264,
+          75,
+          872,
+          2309
+        ],
+        "baselineVertexCount": 129211,
+        "baselineTriangleCount": 196608
+      },
+      "stats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "shadow": {
+          "enabled": true,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "triCull": null,
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        }
+      },
+      "memory": {
+        "geometryBytes": {
+          "vertexPos": 4406848,
+          "vertexNormal": 1101712,
+          "indices": 2354736,
+          "clusters": 281600,
+          "selectedClusters": 14080,
+          "countersIndirectStats": 464,
+          "total": 8159440
+        },
+        "baselineBytes": 7527736,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "assetBytes": 2470327,
+        "bytesPerSourceTriangle": 12.564732869466146,
+        "textureMemory": 23897429.33333333,
+        "textureCount": 8,
+        "deviceBufferMemory": 21080928,
+        "deviceTotalMemory": 44978357.33333333,
+        "bufferCount": 49,
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 4194304,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "total": 26864896
+        }
+      },
+      "pbr": {
+        "enabled": true,
+        "material": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 1,
+          "roughnessFactor": 1,
+          "emissiveStrength": 0.8,
+          "normalScale": 1,
+          "occlusionStrength": 1
+        },
+        "textures": {
+          "loaded": 4,
+          "bytes": 57600,
+          "fallback": 0
+        }
+      },
+      "triVerify": null,
+      "triError": "triangleCulling 未启用（请设置 scene.triangleCulling=true 并使用 PBR 材质）",
+      "mobile": {
+        "pass": 13,
+        "warn": 2,
+        "fail": 0,
+        "overall": "warn",
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "pass",
+            "detail": "Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 64.0 KiB → 显存 256.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前 PBR 通道已启用",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "已启用虚拟几何自阴影：1024×1024 depth32float 阴影贴图（4 MiB）+ sampler_comparison 3×3 PCF；偏置按纹素世界尺寸归一化（0.1×/1×/10× 尺度一致）",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "已启用：PBR 着色写 rgba16float HDR 目标（Core 可渲染格式），全屏后处理做曝光 + ACES/Reinhard 色调映射 + sRGB 编码；保留主 pass 背景时使用 loadOp:load + src-alpha 混合",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "未启用（scene.triangleCulling=false）；compute 与 DrawIndirect 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      },
+      "profile": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "texture-formats-tier1",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "timestamp-query",
+          "shader-f16",
+          "texture-formats-tier2",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "renderedFrames": 3,
+      "submitCount": 3,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    },
+    "phaseb-128-pbr-tricull": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0&pbr=1&tricull=1",
+      "firstFrameMs": 873,
+      "ready": true,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161680,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 161680,
+        "nonBgRatio": 0.1337,
+        "mean": 20.33
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327,
+        "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "fetchMs": 11.400000000372529,
+        "parseMs": 2.600000001490116,
+        "decodeMs": 92.80000000074506,
+        "unpackMs": 34.40000000037253,
+        "baselineMs": 8.300000000745058,
+        "hashMs": 6,
+        "sourceTriangles": 196608,
+        "sourceVertices": 98306,
+        "dagTriangles": 392182,
+        "pageSizeBytes": 16384,
+        "totalClusters": 3520,
+        "totalPages": 200,
+        "totalGroups": 405,
+        "maxLodLevel": 9,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "totalIndexWords": 588684,
+        "totalDecodedBytes": 2751088,
+        "aabbMin": [
+          -3.590569496154785,
+          -2.0582077503204346,
+          -3.9354262351989746
+        ],
+        "aabbMax": [
+          3.7469513416290283,
+          5.6841721534729,
+          3.893076181411743
+        ],
+        "decodedAabbMin": [
+          -3.590569496154785,
+          -2.0501737844767183,
+          -3.927302903383343
+        ],
+        "decodedAabbMax": [
+          3.7393372443207946,
+          5.676138426047763,
+          3.8868644602066036
+        ],
+        "bucketBases": [
+          0,
+          264,
+          339,
+          1211
+        ],
+        "bucketCaps": [
+          264,
+          75,
+          872,
+          2309
+        ],
+        "baselineVertexCount": 129211,
+        "baselineTriangleCount": 196608
+      },
+      "stats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "shadow": {
+          "enabled": false,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "triCull": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 49371,
+          "storedTriangles": 49371,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 1826,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4435628388202013,
+          "drawArgs": [
+            3,
+            49371,
+            0,
+            0
+          ]
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        }
+      },
+      "memory": {
+        "geometryBytes": {
+          "vertexPos": 4406848,
+          "vertexNormal": 1101712,
+          "indices": 2354736,
+          "clusters": 281600,
+          "selectedClusters": 14080,
+          "countersIndirectStats": 464,
+          "total": 8159440
+        },
+        "baselineBytes": 7527736,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "assetBytes": 2470327,
+        "bytesPerSourceTriangle": 12.564732869466146,
+        "textureMemory": 23897429.33333333,
+        "textureCount": 8,
+        "deviceBufferMemory": 22649832,
+        "deviceTotalMemory": 46547261.33333333,
+        "bufferCount": 53,
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 0,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 1568776,
+          "total": 24239368
+        }
+      },
+      "pbr": {
+        "enabled": true,
+        "material": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 1,
+          "roughnessFactor": 1,
+          "emissiveStrength": 0.8,
+          "normalScale": 1,
+          "occlusionStrength": 1
+        },
+        "textures": {
+          "loaded": 4,
+          "bytes": 57600,
+          "fallback": 0
+        }
+      },
+      "triVerify": {
+        "pass": true,
+        "countsMatch": true,
+        "recordsMatch": true,
+        "missingCount": 0,
+        "extraCount": 0,
+        "gpu": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 49371,
+          "storedTriangles": 49371,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 1826,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4435628388202013,
+          "drawArgs": [
+            3,
+            49371,
+            0,
+            0
+          ]
+        },
+        "cpu": {
+          "inputTriangles": 88727,
+          "visibleTriangles": 49371,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 1826,
+          "keptNearClip": 0
+        },
+        "params": {
+          "minPixels": 0.25,
+          "backfaceEnabled": true,
+          "modelScale": 1,
+          "width": 1440,
+          "height": 840
+        }
+      },
+      "triError": "",
+      "mobile": {
+        "pass": 13,
+        "warn": 2,
+        "fail": 0,
+        "overall": "warn",
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "pass",
+            "detail": "Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 64.0 KiB → 显存 256.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前 PBR 通道已启用",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "未启用（scene.shadows=false）；depth32float 与 comparison sampler 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "已启用：PBR 着色写 rgba16float HDR 目标（Core 可渲染格式），全屏后处理做曝光 + ACES/Reinhard 色调映射 + sRGB 编码；保留主 pass 背景时使用 loadOp:load + src-alpha 混合",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "已启用：compute 逐三角形剔除（退化/背面/微三角形阈值）+ 可见三角形压缩 + GPU 写 DrawIndirect 参数（3 顶点 × 可见三角形数）；compute 7 storage buffer ≤ 8 默认上限",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      },
+      "profile": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "texture-formats-tier1",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "timestamp-query",
+          "shader-f16",
+          "texture-formats-tier2",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "renderedFrames": 3,
+      "submitCount": 3,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    },
+    "phaseb-128-pbr-tricull-px0": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0&pbr=1&tricull=1&tricullpx=0",
+      "firstFrameMs": 956,
+      "ready": true,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161703,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 20.33
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327,
+        "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "fetchMs": 12.5,
+        "parseMs": 4,
+        "decodeMs": 111.70000000111759,
+        "unpackMs": 26.90000000037253,
+        "baselineMs": 9.900000000372529,
+        "hashMs": 6.599999999627471,
+        "sourceTriangles": 196608,
+        "sourceVertices": 98306,
+        "dagTriangles": 392182,
+        "pageSizeBytes": 16384,
+        "totalClusters": 3520,
+        "totalPages": 200,
+        "totalGroups": 405,
+        "maxLodLevel": 9,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "totalIndexWords": 588684,
+        "totalDecodedBytes": 2751088,
+        "aabbMin": [
+          -3.590569496154785,
+          -2.0582077503204346,
+          -3.9354262351989746
+        ],
+        "aabbMax": [
+          3.7469513416290283,
+          5.6841721534729,
+          3.893076181411743
+        ],
+        "decodedAabbMin": [
+          -3.590569496154785,
+          -2.0501737844767183,
+          -3.927302903383343
+        ],
+        "decodedAabbMax": [
+          3.7393372443207946,
+          5.676138426047763,
+          3.8868644602066036
+        ],
+        "bucketBases": [
+          0,
+          264,
+          339,
+          1211
+        ],
+        "bucketCaps": [
+          264,
+          75,
+          872,
+          2309
+        ],
+        "baselineVertexCount": 129211,
+        "baselineTriangleCount": 196608
+      },
+      "stats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "shadow": {
+          "enabled": false,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "triCull": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "storedTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4229828575292752,
+          "drawArgs": [
+            3,
+            51197,
+            0,
+            0
+          ]
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        }
+      },
+      "memory": {
+        "geometryBytes": {
+          "vertexPos": 4406848,
+          "vertexNormal": 1101712,
+          "indices": 2354736,
+          "clusters": 281600,
+          "selectedClusters": 14080,
+          "countersIndirectStats": 464,
+          "total": 8159440
+        },
+        "baselineBytes": 7527736,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "assetBytes": 2470327,
+        "bytesPerSourceTriangle": 12.564732869466146,
+        "textureMemory": 23897429.33333333,
+        "textureCount": 8,
+        "deviceBufferMemory": 22649832,
+        "deviceTotalMemory": 46547261.33333333,
+        "bufferCount": 53,
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 0,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 1568776,
+          "total": 24239368
+        }
+      },
+      "pbr": {
+        "enabled": true,
+        "material": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 1,
+          "roughnessFactor": 1,
+          "emissiveStrength": 0.8,
+          "normalScale": 1,
+          "occlusionStrength": 1
+        },
+        "textures": {
+          "loaded": 4,
+          "bytes": 57600,
+          "fallback": 0
+        }
+      },
+      "triVerify": {
+        "pass": true,
+        "countsMatch": true,
+        "recordsMatch": true,
+        "missingCount": 0,
+        "extraCount": 0,
+        "gpu": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "storedTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4229828575292752,
+          "drawArgs": [
+            3,
+            51197,
+            0,
+            0
+          ]
+        },
+        "cpu": {
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0
+        },
+        "params": {
+          "minPixels": 0,
+          "backfaceEnabled": true,
+          "modelScale": 1,
+          "width": 1440,
+          "height": 840
+        }
+      },
+      "triError": "",
+      "mobile": {
+        "pass": 13,
+        "warn": 2,
+        "fail": 0,
+        "overall": "warn",
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "pass",
+            "detail": "Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 64.0 KiB → 显存 256.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前 PBR 通道已启用",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "未启用（scene.shadows=false）；depth32float 与 comparison sampler 均为 WebGPU 1.0 Core 必需能力",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "已启用：PBR 着色写 rgba16float HDR 目标（Core 可渲染格式），全屏后处理做曝光 + ACES/Reinhard 色调映射 + sRGB 编码；保留主 pass 背景时使用 loadOp:load + src-alpha 混合",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "已启用：compute 逐三角形剔除（退化/背面/微三角形阈值）+ 可见三角形压缩 + GPU 写 DrawIndirect 参数（3 顶点 × 可见三角形数）；compute 7 storage buffer ≤ 8 默认上限",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      },
+      "profile": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "texture-formats-tier1",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "timestamp-query",
+          "shader-f16",
+          "texture-formats-tier2",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "renderedFrames": 3,
+      "submitCount": 3,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    },
+    "phaseb-128-pbr-shadow-tricull": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0&pbr=1&shadows=1&tricull=1&tricullpx=0",
+      "firstFrameMs": 982,
+      "ready": true,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "brightPixels": 161703,
+        "brightRatio": 0.1337,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "mean": 19.76
+      },
+      "loadStats": {
+        "assetUrl": "/virtual-mesh/citadel_128.vgm",
+        "assetBytes": 2470327,
+        "assetSha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "fetchMs": 14.5,
+        "parseMs": 3,
+        "decodeMs": 105.69999999925494,
+        "unpackMs": 28.799999998882413,
+        "baselineMs": 8.599999999627471,
+        "hashMs": 6.099999999627471,
+        "sourceTriangles": 196608,
+        "sourceVertices": 98306,
+        "dagTriangles": 392182,
+        "pageSizeBytes": 16384,
+        "totalClusters": 3520,
+        "totalPages": 200,
+        "totalGroups": 405,
+        "maxLodLevel": 9,
+        "totalVertices": 275428,
+        "totalTriangles": 392182,
+        "totalIndexWords": 588684,
+        "totalDecodedBytes": 2751088,
+        "aabbMin": [
+          -3.590569496154785,
+          -2.0582077503204346,
+          -3.9354262351989746
+        ],
+        "aabbMax": [
+          3.7469513416290283,
+          5.6841721534729,
+          3.893076181411743
+        ],
+        "decodedAabbMin": [
+          -3.590569496154785,
+          -2.0501737844767183,
+          -3.927302903383343
+        ],
+        "decodedAabbMax": [
+          3.7393372443207946,
+          5.676138426047763,
+          3.8868644602066036
+        ],
+        "bucketBases": [
+          0,
+          264,
+          339,
+          1211
+        ],
+        "bucketCaps": [
+          264,
+          75,
+          872,
+          2309
+        ],
+        "baselineVertexCount": 129211,
+        "baselineTriangleCount": 196608
+      },
+      "stats": {
+        "bucketCounts": [
+          63,
+          10,
+          34,
+          656
+        ],
+        "selectedClusters": 763,
+        "selectedClustersSum": 763,
+        "visibleTriangles": 88727,
+        "frustumCulled": 0,
+        "backfaceCulled": 160,
+        "parentGateCulled": 762,
+        "ownFinerCulled": 1429,
+        "lodHistogram": [
+          583,
+          180,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "indirectArgs": [
+          144,
+          63,
+          0,
+          0,
+          0,
+          252,
+          10,
+          0,
+          512,
+          0,
+          336,
+          34,
+          0,
+          1024,
+          0,
+          384,
+          656,
+          0,
+          1536,
+          0
+        ],
+        "cullRate": 0.7832386363636363,
+        "occlusion": {
+          "phase1Occluded": 406,
+          "phase2Occluded": 406,
+          "phase2Rescued": 0,
+          "hizApplied": true,
+          "occlusionCulled": 406,
+          "enabled": true
+        },
+        "overdraw": {
+          "fragmentInvocations": 0,
+          "pixels": 1209600,
+          "coveredPixels": 0,
+          "overdrawRatio": 0,
+          "overdrawOfCovered": 0
+        },
+        "visibility": null,
+        "hiz": {
+          "width": 1440,
+          "height": 840,
+          "mipCount": 12
+        },
+        "shadow": {
+          "enabled": true,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1
+        },
+        "triCull": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "storedTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4229828575292752,
+          "drawArgs": [
+            3,
+            51197,
+            0,
+            0
+          ]
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        }
+      },
+      "memory": {
+        "geometryBytes": {
+          "vertexPos": 4406848,
+          "vertexNormal": 1101712,
+          "indices": 2354736,
+          "clusters": 281600,
+          "selectedClusters": 14080,
+          "countersIndirectStats": 464,
+          "total": 8159440
+        },
+        "baselineBytes": 7527736,
+        "pagePoolCapacityBytes": 3276800,
+        "pagePoolDecodedBytes": 2751088,
+        "assetBytes": 2470327,
+        "bytesPerSourceTriangle": 12.564732869466146,
+        "textureMemory": 23897429.33333333,
+        "textureCount": 8,
+        "deviceBufferMemory": 22649928,
+        "deviceTotalMemory": 46547357.33333333,
+        "bufferCount": 54,
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 4194304,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 1568776,
+          "total": 28433672
+        }
+      },
+      "pbr": {
+        "enabled": true,
+        "material": {
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "metallicFactor": 1,
+          "roughnessFactor": 1,
+          "emissiveStrength": 0.8,
+          "normalScale": 1,
+          "occlusionStrength": 1
+        },
+        "textures": {
+          "loaded": 4,
+          "bytes": 57600,
+          "fallback": 0
+        }
+      },
+      "triVerify": {
+        "pass": true,
+        "countsMatch": true,
+        "recordsMatch": true,
+        "missingCount": 0,
+        "extraCount": 0,
+        "gpu": {
+          "enabled": true,
+          "capacity": 392182,
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "storedTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0,
+          "overflow": 0,
+          "cullRate": 0.4229828575292752,
+          "drawArgs": [
+            3,
+            51197,
+            0,
+            0
+          ]
+        },
+        "cpu": {
+          "inputTriangles": 88727,
+          "visibleTriangles": 51197,
+          "culledBackface": 37530,
+          "culledDegenerate": 0,
+          "culledSmall": 0,
+          "keptNearClip": 0
+        },
+        "params": {
+          "minPixels": 0,
+          "backfaceEnabled": true,
+          "modelScale": 1,
+          "width": 1440,
+          "height": 840
+        }
+      },
+      "triError": "",
+      "mobile": {
+        "pass": 13,
+        "warn": 2,
+        "fail": 0,
+        "overall": "warn",
+        "checks": [
+          {
+            "id": "canvas-bgra8unorm-storage",
+            "title": "画布上下文依赖可选特性 bgra8unorm-storage",
+            "status": "pass",
+            "detail": "适配器支持 bgra8unorm-storage，画布可直接作为 storage/常规渲染目标",
+            "recommendation": "保持现状；跨平台矩阵中记录该特性"
+          },
+          {
+            "id": "timestamp-query-optional",
+            "title": "GPU timestamp 为可选能力",
+            "status": "pass",
+            "detail": "支持 timestamp-query，可采集 GPU 耗时",
+            "recommendation": "性能验收以 CPU 帧时/回读计数为主口径，GPU timestamp 仅作辅助"
+          },
+          {
+            "id": "storage-buffers-per-stage",
+            "title": "每 stage storage buffer 上限（本仓峰值 5）",
+            "status": "pass",
+            "detail": "设备 maxStorageBuffersPerShaderStage=16，本仓 cull=4 / visibility=5 / resolve=4",
+            "recommendation": "满足 WebGPU 1.0 Core 默认 8 约束"
+          },
+          {
+            "id": "storage-binding-size",
+            "title": "大几何缓冲与 maxStorageBufferBindingSize",
+            "status": "pass",
+            "detail": "几何峰值 7.8 MiB，设备 storage binding 上限 512.0 MiB，streaming=false",
+            "recommendation": "启动时按实际缓冲大小申请 requiredLimits（上限 min(adapter, 512 MiB)）；超限时走流式/分页"
+          },
+          {
+            "id": "cpu-decode-memory",
+            "title": "主线程整包解码内存峰值",
+            "status": "pass",
+            "detail": "源三角形 196608（中小资产）",
+            "recommendation": "可接受"
+          },
+          {
+            "id": "hiz-visbuffer-formats",
+            "title": "Hi-Z / Visibility Buffer 使用的纹理格式（r32float / r32uint / depth32float）",
+            "status": "pass",
+            "detail": "r32float storage/texture、r32uint render attachment/storage、depth32float 均为 WebGPU 1.0 Core 必需格式；不依赖 float32-filterable / bgra8unorm-storage 等可选特性；所有 textureLoad 用裸纹理（无采样器过滤）",
+            "recommendation": "满足 Core；若真机驱动存在兼容问题可在 Phase B 降级为「关闭遮挡剔除 + 仅颜色/深度通道」开关（已有 occlusionCulling/visibilityBuffer 开关）"
+          },
+          {
+            "id": "precision",
+            "title": "精度与法线/UV 约定",
+            "status": "pass",
+            "detail": "Hi-Z 使用 NDC 深度相对偏置（与模型尺度无关）；法线八面体 8-bit 解码在 CPU/GPU 同公式；无 16-bit 浮点累加、无依赖 f16 的特性；visibility ID 为 27 bit 整数（不经过浮点）",
+            "recommendation": "真机需验证高 DPI / 小视口下 8×8 tile 与边界清零（已有 CPU tile 边界测试）"
+          },
+          {
+            "id": "android-vm-issue-7",
+            "title": "Android「半数三角形不渲染」现象（VM issue #7）",
+            "status": "warn",
+            "detail": "本机无 Android 设备，无法实测；本仓实现不依赖逐三角形剔除/indirect-first-instance，indirect 参数固定 4 桶 baseVertex=0/512/1024/1536（有 CPU/GPU 不变量测试与回读校验）",
+            "recommendation": "Phase B / #1063 在 Android Chrome/SwiftShader 真机跑 virtualMeshVerify 与截图对比；若复现优先检查 baseVertex、u16 索引打包与 storage 绑定"
+          },
+          {
+            "id": "pipeline-bypass",
+            "title": "与 feng3d 阴影/后处理/天空盒统一",
+            "status": "pass",
+            "detail": "Phase B 最小统一：虚拟几何自阴影贴图（depth32float + sampler_comparison PCF 3×3）、HDR 场景目标 + 全屏后处理（ACES/Reinhard 色调映射 + sRGB 编码）、保留主 pass 背景/天空盒（loadOp:load + 混合）与半球环境光/解析 IBL；与 ForwardRenderer 共享阴影图集/cubemap IBL 仍为明确边界",
+            "recommendation": "Phase B 已提供阴影/后处理/天空盒最小统一开关（scene.shadows/postProcess/preserveBackground + PBR 环境光）；完整共享 feng3d ForwardRenderer 管线留 Phase C（docs/virtual-mesh-quality.md Phase B 边界）"
+          },
+          {
+            "id": "texture-compression-bc",
+            "title": "PBR 贴图压缩（VTC1 BC1 直传 / 无 BC 特性回退 RAW 解码）",
+            "status": "warn",
+            "detail": "不支持 texture-compression-bc（移动端常见）：所有 VTC1 走 CPU 解码 RGBA8 回退（存储 64.0 KiB → 显存 256.0 KiB，约 4× 放大；功能完整、无 feature 依赖）",
+            "recommendation": "无需阻塞：运行时自动 CPU 解码回退；低端可按 recommendQualityProfile 关闭 mipmaps/降低贴图尺寸"
+          },
+          {
+            "id": "pbr-texture-pipeline",
+            "title": "PBR 贴图采样格式/过滤/色彩空间（WebGPU 1.0 Core）",
+            "status": "pass",
+            "detail": "baseColor/emissive 用 rgba8unorm-srgb（硬件 sRGB 解码）；normal/orm 用 rgba8unorm（线性）；采样器 linear/linear/linear mipmap + repeat + maxAnisotropy 4（不依赖 float32-filterable）；VTC1 mip 链在 CPU 端生成（rgba8 核心可渲染格式）；当前 PBR 通道已启用",
+            "recommendation": "保持 rgba8 + sRGB 格式；若真机驱动对 sRGB 采样有差异，可切 linear 纹理并在 shader 手动 pow(2.2)（已有 data 对象封装便于切换）"
+          },
+          {
+            "id": "shadow-map",
+            "title": "方向光阴影贴图（depth32float + sampler_comparison，PCF 3×3）",
+            "status": "pass",
+            "detail": "已启用虚拟几何自阴影：1024×1024 depth32float 阴影贴图（4 MiB）+ sampler_comparison 3×3 PCF；偏置按纹素世界尺寸归一化（0.1×/1×/10× 尺度一致）",
+            "recommendation": "低端设备建议关闭阴影或降为 512×512（见 recommendQualityProfile）；与 ForwardRenderer 共享图集留 Phase C"
+          },
+          {
+            "id": "postprocess-hdr",
+            "title": "HDR 场景目标 + 后处理链（rgba16float + 全屏色调映射/色彩空间）",
+            "status": "pass",
+            "detail": "已启用：PBR 着色写 rgba16float HDR 目标（Core 可渲染格式），全屏后处理做曝光 + ACES/Reinhard 色调映射 + sRGB 编码；保留主 pass 背景时使用 loadOp:load + src-alpha 混合",
+            "recommendation": "低端设备可关闭后处理（降低半分辨率/带宽占用）；抗锯齿（MSAA/FXAA）留后续"
+          },
+          {
+            "id": "triangle-culling",
+            "title": "逐三角形剔除 + 间接绘制（compute + DrawIndirect）",
+            "status": "pass",
+            "detail": "已启用：compute 逐三角形剔除（退化/背面/微三角形阈值）+ 可见三角形压缩 + GPU 写 DrawIndirect 参数（3 顶点 × 可见三角形数）；compute 7 storage buffer ≤ 8 默认上限",
+            "recommendation": "低端设备可关闭（省可见三角形缓冲 4 B/三角形）；开启时建议配合 mip/低阈值避免空洞（minPixels 默认 0.25 px²）"
+          },
+          {
+            "id": "mobile-quality-profile",
+            "title": "建议画质档位：high",
+            "status": "pass",
+            "detail": "档位 high（能力/规模满足桌面高端条件）：遮挡剔除=true 可见性缓冲=false PBR 贴图=full mipmap=true 阴影=true/1024 后处理=true 逐三角形剔除=true/0.25px 流式=false 页池=48MB",
+            "recommendation": "按 recommendQualityProfile() 输出设置场景字段与流式预算；真机仍需按帧时/显存回读微调"
+          }
+        ]
+      },
+      "profile": {
+        "name": "high",
+        "reasons": [
+          "能力/规模满足桌面高端条件"
+        ],
+        "occlusionCulling": true,
+        "visibilityBuffer": false,
+        "pbrTextures": "full",
+        "generateMipmaps": true,
+        "shadows": true,
+        "shadowMapSize": 1024,
+        "postProcess": true,
+        "triangleCulling": true,
+        "triCullMinPixels": 0.25,
+        "streaming": false,
+        "memoryBudgetMB": 48
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "nvidia / ampere /  / ",
+        "adapterFeatures": [
+          "depth32float-stencil8",
+          "rg11b10ufloat-renderable",
+          "bgra8unorm-storage",
+          "texture-formats-tier1",
+          "chromium-experimental-multi-draw-indirect",
+          "texture-compression-bc",
+          "dual-source-blending",
+          "chromium-experimental-sampling-resource-table",
+          "core-features-and-limits",
+          "chromium-experimental-timestamp-query-inside-passes",
+          "float32-filterable",
+          "indirect-first-instance",
+          "float32-blendable",
+          "depth-clip-control",
+          "texture-compression-bc-sliced-3d",
+          "timestamp-query",
+          "shader-f16",
+          "texture-formats-tier2",
+          "clip-distances",
+          "primitive-index",
+          "texture-component-swizzle",
+          "subgroups"
+        ],
+        "deviceFeatures": [
+          "core-features-and-limits",
+          "bgra8unorm-storage",
+          "timestamp-query"
+        ],
+        "adapterLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=2147483644, maxBufferSize=2147483648",
+        "deviceLimits": "maxStorageBuffersPerShaderStage=16, maxStorageBufferBindingSize=536870912, maxBufferSize=536870912"
+      },
+      "renderedFrames": 3,
+      "submitCount": 3,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    },
+    "phaseb-128-nowebgpu": {
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html?asset=..%2F..%2Fvirtual-mesh%2Fcitadel_128.vgm&vis=0&no-webgpu=1",
+      "firstFrameMs": 526,
+      "ready": true,
+      "shotStats": null,
+      "noRuntime": true,
+      "loadStats": null,
+      "stats": null,
+      "memory": null,
+      "pbr": {
+        "enabled": false,
+        "material": null,
+        "textures": {
+          "loaded": 0,
+          "bytes": 0,
+          "fallback": 0
+        }
+      },
+      "triVerify": null,
+      "triError": "",
+      "mobile": null,
+      "profile": null,
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "adapterInfo": "N/A",
+        "adapterFeatures": [],
+        "deviceFeatures": [],
+        "adapterLimits": "",
+        "deviceLimits": ""
+      },
+      "renderedFrames": 0,
+      "submitCount": 0,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": [],
+        "requestFailed": []
+      },
+      "zeroErrors": true
+    }
+  },
+  "bigSkipped": "未传 --big：10M+ 大资产（citadel_1024.vgc 不入库）默认跳过，按需本地复测",
+  "summary": {
+    "passed": 15,
+    "failed": 0,
+    "total": 15,
+    "zeroErrors": true
+  }
+}

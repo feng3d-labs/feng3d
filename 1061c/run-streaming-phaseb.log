@@ -1,0 +1,55 @@
+Vite dev server 就绪：http://127.0.0.1:3025
+browser 159.0.8154.60 (chrome.exe)
+[world-streaming-default] goto http://127.0.0.1:3025/src/renderer/VirtualMeshWorldDemo.html?streaming=1&budget=8&feedbackInterval=2
+[world-streaming-default] converged=[true,true,true] active=true assets=3 range206=13 bytes=92303
+screenshot 1059b-world-streaming-default.png: 1440x840 nonBg=16.8% avg=26.88
+CHECK world.ready: PASS - isReady
+CHECK world.streamingActive: PASS - {"active":true,"opened":3,"failed":0}
+CHECK world.rangeAll206: PASS - {"responses":13,"rangeLog":13,"status206":13,"full200":0,"failed":0,"fileBytes":92480}
+CHECK world.rangeMapping: PASS - {"mappingOk":true,"bootstrapInLog":true,"rootDataInLog":true,"textureInLog":true,"sliceLogs":1,"planAssets":3,"textures":4}
+CHECK world.runtimes3Active: PASS - [{"url":"../../virtual-mesh/world/world_demo.vwp1#small_16","active":true,"kind":"vgc-streaming","worker":"worker","range":13},{"url":"../../virtual-mesh/world/world_demo.vwp1#cube","active":true,"kind":"vgc-streaming","worker":"worker","range":13},{"url":"../../virtual-mesh/world/world_demo.vwp1#two_components","active":true,"kind":"vgc-streaming","worker":"worker","range":13}]
+CHECK world.workerMainZero: PASS - [{"jobs":2,"main":0},{"jobs":1,"main":0},{"jobs":1,"main":0}]
+CHECK world.poolConverged: PASS - [{"res":3,"cap":151,"hits":4,"misses":2,"ev":0,"gpuFb":3,"skip":1,"ghost":3},{"res":1,"cap":504,"hits":3,"misses":0,"ev":0,"gpuFb":3,"skip":2,"ghost":0},{"res":1,"cap":278,"hits":4,"misses":0,"ev":0,"gpuFb":4,"skip":1,"ghost":0}]
+CHECK world.feedbackActive: PASS - [{"gpuFeedbackFrames":3,"cpuFallback":0,"readMs":263.3000000026077,"reads":3},{"gpuFeedbackFrames":3,"cpuFallback":0,"readMs":262.09999999962747,"reads":3},{"gpuFeedbackFrames":4,"cpuFallback":0,"readMs":267.69999999925494,"reads":4}]
+CHECK world.rendered: PASS - rendered=5 runtimes=3
+CHECK world.errors0: PASS - {"console":[],"page":[],"reqFailed":[],"validation":[]}
+CHECK world.screenshotNonBg: PASS - nonBg=16.80%
+screenshot 1059b-world-streaming-far.png: 1440x840 nonBg=11.9% avg=23.72
+CHECK world.viewFarConverged: PASS - [true,true,true]
+CHECK world.viewDefaultReconverged: PASS - [true,true,true]
+screenshot 1059b-world-streaming-render.png: 1440x840 nonBg=14.0% avg=22.11
+[world-static-default] goto http://127.0.0.1:3025/src/renderer/VirtualMeshWorldDemo.html?streaming=0
+screenshot 1059b-world-static-render.png: 1440x840 nonBg=13.9% avg=22.02
+CHECK world.staticCompare: PASS - {"diffPixels":3277,"diffRatio":0.00271,"strongDiff":3220,"strongDiffRatio":0.00266,"meanAbsDiff":0.399}
+CHECK static.errors0: PASS - {"console":[],"page":[]}
+[world-streaming-flags-on] goto http://127.0.0.1:3025/src/renderer/VirtualMeshWorldDemo.html?streaming=1&shadows=1&tricull=1&budget=8&feedbackInterval=2
+screenshot 1061c-world-streaming-flags-on.png: 1440x840 nonBg=14.0% avg=22.11
+CHECK flags.converged: PASS - [true,true,true]
+CHECK flags.streamingActive: PASS - {"active":true,"runtimes":3}
+CHECK flags.sceneApplied: PASS - {"requested":{"shadows":true,"triangleCulling":true,"postProcess":true},"shadows":true,"triangleCulling":true,"scenes":[{"assetUrl":"../../virtual-mesh/world/world_demo.vwp1#small_16","shadows":true,"postProcess":true,"triangleCulling":true},{"assetUrl":"../../virtual-mesh/world/world_demo.vwp1#cube","shadows":true,"postProcess":true,"triangleCulling":true},{"assetUrl":"../../virtual-mesh/world/world_demo.vwp1#two_components","shadows":true,"postProcess":true,"triangleCulling":true}]}
+CHECK flags.pbrShadowGpu: PASS - [{"streaming":true,"scene":{"shadows":true,"postProcess":true,"triangleCulling":true},"shadow":true,"map":1024,"material":{"pbr":true,"postProcess":true,"exposure":1,"toneMap":"aces","hdrTarget":true}},{"streaming":true,"scene":{"shadows":true,"postProcess":true,"triangleCulling":true},"shadow":true,"map":1024,"material":{"pbr":true,"postProcess":true,"exposure":1,"toneMap":"aces","hdrTarget":true}},{"streaming":true,"scene":{"shadows":true,"postProcess":true,"triangleCulling":true},"shadow":true,"map":1024,"material":{"pbr":true,"postProcess":true,"exposure":1,"toneMap":"aces","hdrTarget":true}}]
+CHECK flags.triCullGpu: PASS - [{"triCull":{"enabled":true,"capacity":5502,"inputTriangles":2688,"visibleTriangles":1128,"storedTriangles":1128,"culledBackface":1555,"culledDegenerate":0,"culledSmall":5,"keptNearClip":0,"overflow":0,"cullRate":0.5803571428571428,"drawArgs":[3,1128,0,0]}},{"triCull":{"enabled":true,"capacity":12,"inputTriangles":12,"visibleTriangles":8,"storedTriangles":8,"culledBackface":4,"culledDegenerate":0,"culledSmall":0,"keptNearClip":0,"overflow":0,"cullRate":0.33333333333333337,"drawArgs":[3,8,0,0]}},{"triCull":{"enabled":true,"capacity":703,"inputTriangles":127,"visibleTriangles":127,"storedTriangles":127,"culledBackface":0,"culledDegenerate":0,"culledSmall":0,"keptNearClip":0,"overflow":0,"cullRate":0,"drawArgs":[3,127,0,0]}}]
+CHECK flags.errors0: PASS - {"console":[],"page":[],"reqFailed":[],"validation":[]}
+[world-streaming-flags-off] goto http://127.0.0.1:3025/src/renderer/VirtualMeshWorldDemo.html?streaming=1&shadows=0&tricull=0&budget=8&feedbackInterval=2
+screenshot 1061c-world-streaming-flags-off.png: 1440x840 nonBg=14.0% avg=22.53
+CHECK flags.offApplied: PASS - {"world":{"shadows":false,"triangleCulling":false},"states":[{"shadow":false,"triCull":null},{"shadow":false,"triCull":null},{"shadow":false,"triCull":null}]}
+CHECK flags.screenshotNonBg: PASS - nonBg=13.98%
+CHECK flags.shadowVisualDiff: PASS - {"diffPixels":14454,"diffRatio":0.01195,"strongDiff":8885,"strongDiffRatio":0.00735,"meanAbsDiff":0.421}
+CHECK flags.offErrors0: PASS - {"console":[],"page":[],"reqFailed":[]}
+[world-static-flags-on] goto http://127.0.0.1:3025/src/renderer/VirtualMeshWorldDemo.html?streaming=0&shadows=1&tricull=1
+screenshot 1061c-world-static-flags-on.png: 1440x840 nonBg=13.9% avg=22.02
+CHECK flags.staticParity: PASS - {"diffPixels":3277,"diffRatio":0.00271,"strongDiff":3220,"strongDiffRatio":0.00266,"meanAbsDiff":0.399}
+CHECK flags.staticErrors0: PASS - {"console":[],"page":[],"reqFailed":[]}
+[world-streaming-error-isolation] goto http://127.0.0.1:3025/src/renderer/VirtualMeshWorldDemo.html?streaming=1&budget=8
+screenshot 1059b-world-streaming-error-isolation.png: 1440x840 nonBg=16.3% avg=26.21
+CHECK isolation.ready: PASS - {"ready":true,"active":true}
+CHECK isolation.oneAssetFailed: PASS - [["two_components","VGC1 Range 请求失败：../../virtual-mesh/world/world_demo.vwp1 [6656-6911] 尝试 2/2：HTTP 500"]]
+CHECK isolation.otherAssetsContinue: PASS - {"runtimes":2,"active":2,"conv":[true,true]}
+CHECK isolation.errors0: PASS - {"appConsole":[],"injectedResourceErrors":2,"page":[],"validation":[]}
+[world-streaming-fallback] goto http://127.0.0.1:3025/src/renderer/VirtualMeshWorldDemo.html?streaming=1&world=../../virtual-mesh/world/does-not-exist.vwp1&fallback=../../virtual-mesh/citadel_128.vgm
+CHECK fallback.ready: PASS - {"ready":true,"fallback":"VWP1 magic 不匹配：0x4f44213c"}
+CHECK fallback.streamingInactive: PASS - {"active":false,"reason":"Range 不可用（range-unsupported）"}
+CHECK fallback.singleAssetRendered: PASS - {"reason":"VWP1 magic 不匹配：0x4f44213c","assetUrl":"../../virtual-mesh/citadel_128.vgm","triangles":196608,"pages":200}
+CHECK fallback.errors0: PASS - {"console":[],"page":[],"validation":[]}
+[large-streaming] 未提供 --large-asset，跳过 10M+ 实测（报告如实标注）
+RESULT: PASS (35/35)
