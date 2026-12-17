@@ -1,0 +1,5474 @@
+{
+  "format": "f3d-vm-parity-render/2",
+  "runId": "parity-2026-12-17T21:35:42.339Z",
+  "measuredAt": "2026-12-17T21:35:42.339Z",
+  "meta": {
+    "gitHead": "12181931e92c0009abe00c310c1f46e0e2f47775",
+    "gitBranch": "feat/virtual-mesh-parity-next-render",
+    "collectedAt": "2026-12-17T21:35:42.339Z",
+    "workingTreeDirty": false,
+    "trackedDirty": false,
+    "workingTreeStatus": "",
+    "requireCleanRun": true,
+    "cleanBindingNote": "本次采集于 clean checkout（git status --porcelain 为空；本地真实素材/10M+ 资产由 .gitignore 忽略、不入库）",
+    "node": "v22.24.0",
+    "chrome": "159.0.8154.60",
+    "viewport": [
+      1440,
+      840
+    ],
+    "headless": true,
+    "adapter": "nvidia / ampere /  / ",
+    "cameraDefaults": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "initialPosition": [
+        6,
+        6,
+        9
+      ]
+    },
+    "localAssets": {
+      "realPbr": true,
+      "big": null,
+      "ignoredByGit": true
+    },
+    "assetsSha256": {
+      "citadel128": {
+        "name": "citadel_128.vgm",
+        "bytes": 2470327,
+        "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+        "inRepo": true
+      },
+      "big": null,
+      "realPbr": [
+        {
+          "path": "1k/avif/baseColor.avif",
+          "bytes": 131627,
+          "sha256": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d"
+        },
+        {
+          "path": "1k/avif/emissive.avif",
+          "bytes": 6768,
+          "sha256": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e"
+        },
+        {
+          "path": "1k/avif/normal.avif",
+          "bytes": 29331,
+          "sha256": "177c306082de9bd5d99f4a3aaf18271c327a07725c38e204010117ae65be67c4"
+        },
+        {
+          "path": "1k/avif/orm.avif",
+          "bytes": 167558,
+          "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e"
+        },
+        {
+          "path": "1k/png/baseColor.png",
+          "bytes": 2039998,
+          "sha256": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960"
+        },
+        {
+          "path": "1k/png/emissive.png",
+          "bytes": 83115,
+          "sha256": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6"
+        },
+        {
+          "path": "1k/png/normal.png",
+          "bytes": 968813,
+          "sha256": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec"
+        },
+        {
+          "path": "1k/png/orm.png",
+          "bytes": 2724840,
+          "sha256": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493"
+        },
+        {
+          "path": "1k/png/png/baseColor.png",
+          "bytes": 2039998,
+          "sha256": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960"
+        },
+        {
+          "path": "1k/png/png/emissive.png",
+          "bytes": 83115,
+          "sha256": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6"
+        },
+        {
+          "path": "1k/png/png/normal.png",
+          "bytes": 968813,
+          "sha256": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec"
+        },
+        {
+          "path": "1k/png/png/orm.png",
+          "bytes": 2724840,
+          "sha256": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493"
+        },
+        {
+          "path": "1k/vtc1/baseColor.vtc1",
+          "bytes": 524352,
+          "sha256": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+        },
+        {
+          "path": "1k/vtc1/emissive.vtc1",
+          "bytes": 524352,
+          "sha256": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+        },
+        {
+          "path": "1k/vtc1/normal.vtc1",
+          "bytes": 1048640,
+          "sha256": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+        },
+        {
+          "path": "1k/vtc1/orm.vtc1",
+          "bytes": 1572928,
+          "sha256": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+        },
+        {
+          "path": "1k/vtc1/vtc1/baseColor.vtc1",
+          "bytes": 524352,
+          "sha256": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+        },
+        {
+          "path": "1k/vtc1/vtc1/emissive.vtc1",
+          "bytes": 524352,
+          "sha256": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+        },
+        {
+          "path": "1k/vtc1/vtc1/normal.vtc1",
+          "bytes": 1048640,
+          "sha256": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+        },
+        {
+          "path": "1k/vtc1/vtc1/orm.vtc1",
+          "bytes": 1572928,
+          "sha256": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+        },
+        {
+          "path": "2k/avif/avif/baseColor.avif",
+          "bytes": 565194,
+          "sha256": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072"
+        },
+        {
+          "path": "2k/avif/avif/emissive.avif",
+          "bytes": 19007,
+          "sha256": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999"
+        },
+        {
+          "path": "2k/avif/avif/normal.avif",
+          "bytes": 103764,
+          "sha256": "3f71532e7d502249ae5406368b52215c6900246c3260d5edae6bf5e0c2b819a8"
+        },
+        {
+          "path": "2k/avif/avif/orm.avif",
+          "bytes": 429563,
+          "sha256": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789"
+        },
+        {
+          "path": "2k/avif/baseColor.avif",
+          "bytes": 565194,
+          "sha256": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072"
+        },
+        {
+          "path": "2k/avif/emissive.avif",
+          "bytes": 19007,
+          "sha256": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999"
+        },
+        {
+          "path": "2k/avif/normal.avif",
+          "bytes": 103764,
+          "sha256": "3f71532e7d502249ae5406368b52215c6900246c3260d5edae6bf5e0c2b819a8"
+        },
+        {
+          "path": "2k/avif/orm.avif",
+          "bytes": 429563,
+          "sha256": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789"
+        },
+        {
+          "path": "2k/png/baseColor.png",
+          "bytes": 7013766,
+          "sha256": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2"
+        },
+        {
+          "path": "2k/png/emissive.png",
+          "bytes": 277752,
+          "sha256": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c"
+        },
+        {
+          "path": "2k/png/normal.png",
+          "bytes": 3062798,
+          "sha256": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794"
+        },
+        {
+          "path": "2k/png/orm.png",
+          "bytes": 10004203,
+          "sha256": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5"
+        },
+        {
+          "path": "2k/png/png/baseColor.png",
+          "bytes": 7013766,
+          "sha256": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2"
+        },
+        {
+          "path": "2k/png/png/emissive.png",
+          "bytes": 277752,
+          "sha256": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c"
+        },
+        {
+          "path": "2k/png/png/normal.png",
+          "bytes": 3062798,
+          "sha256": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794"
+        },
+        {
+          "path": "2k/png/png/orm.png",
+          "bytes": 10004203,
+          "sha256": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5"
+        },
+        {
+          "path": "2k/vtc1/baseColor.vtc1",
+          "bytes": 2097216,
+          "sha256": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+        },
+        {
+          "path": "2k/vtc1/emissive.vtc1",
+          "bytes": 2097216,
+          "sha256": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+        },
+        {
+          "path": "2k/vtc1/normal.vtc1",
+          "bytes": 4194368,
+          "sha256": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+        },
+        {
+          "path": "2k/vtc1/orm.vtc1",
+          "bytes": 6291520,
+          "sha256": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+        },
+        {
+          "path": "2k/vtc1/vtc1/baseColor.vtc1",
+          "bytes": 2097216,
+          "sha256": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+        },
+        {
+          "path": "2k/vtc1/vtc1/emissive.vtc1",
+          "bytes": 2097216,
+          "sha256": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+        },
+        {
+          "path": "2k/vtc1/vtc1/normal.vtc1",
+          "bytes": 4194368,
+          "sha256": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+        },
+        {
+          "path": "2k/vtc1/vtc1/orm.vtc1",
+          "bytes": 6291520,
+          "sha256": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+        },
+        {
+          "path": "ATTRIBUTION.md",
+          "bytes": 1464,
+          "sha256": "dad2ece889106c92f88868ab927fb5b2af0229e64f06eb189d42a4e8eb7c750a"
+        },
+        {
+          "path": "LICENSE.md",
+          "bytes": 951,
+          "sha256": "9ee9b071d55c4529173af454db46811b631de2f37182e58106e21865366cf865"
+        },
+        {
+          "path": "metadata.json",
+          "bytes": 1109,
+          "sha256": "73c246a446390b1ced28f4c5685407415b6ccaad3d23ef9ece9c2e09d7f4ebf1"
+        }
+      ]
+    },
+    "canonicalCheck": {
+      "canonicalFile": "docs/benchmarks/1061e-parity-metrics.json",
+      "canonicalPresent": true,
+      "expectedMatch": true,
+      "mismatches": [],
+      "timingBoundsPass": true,
+      "timingItems": [
+        {
+          "scope": "loadMs",
+          "metric": "avif2k",
+          "actual": 422.5,
+          "bounds": [
+            250,
+            800
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "vtc1",
+          "actual": 1572.6,
+          "bounds": [
+            700,
+            3000
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "vtc1Rgba",
+          "actual": 669.3,
+          "bounds": [
+            350,
+            1400
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "png",
+          "actual": 456.3,
+          "bounds": [
+            250,
+            900
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "avif1k",
+          "actual": 94.3,
+          "bounds": [
+            40,
+            220
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "auto1k",
+          "actual": 103.4,
+          "bounds": [
+            40,
+            300
+          ],
+          "pass": true
+        },
+        {
+          "scope": "loadMs",
+          "metric": "noAvif",
+          "actual": 120.5,
+          "bounds": [
+            50,
+            450
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "submitP50",
+          "actual": 1.2,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "submitP95",
+          "actual": 1.8,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "rafP50",
+          "actual": 17.5,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "rafP95",
+          "actual": 18.8,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "gpuDoneP50",
+          "actual": 4.7,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "gpuDoneP95",
+          "actual": 6.1,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "submitP50",
+          "actual": 1.4,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "submitP95",
+          "actual": 2.3,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "rafP50",
+          "actual": 17.9,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "rafP95",
+          "actual": 19.1,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "gpuDoneP50",
+          "actual": 4.9,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "gpuDoneP95",
+          "actual": 7.5,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "submitP50",
+          "actual": 1.1,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "submitP95",
+          "actual": 2.1,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "rafP50",
+          "actual": 17.6,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "rafP95",
+          "actual": 18.6,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "gpuDoneP50",
+          "actual": 5,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "gpuDoneP95",
+          "actual": 6.7,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "submitP50",
+          "actual": 1,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "submitP95",
+          "actual": 2.1,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "rafP50",
+          "actual": 17.9,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "rafP95",
+          "actual": 18.5,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "gpuDoneP50",
+          "actual": 4.7,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "gpuDoneP95",
+          "actual": 6.2,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "submitP50",
+          "actual": 1.1,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "submitP95",
+          "actual": 1.9,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "rafP50",
+          "actual": 17.9,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "rafP95",
+          "actual": 18.3,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "gpuDoneP50",
+          "actual": 5.3,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "real2kAvif",
+          "metric": "gpuDoneP95",
+          "actual": 7.2,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        }
+      ]
+    }
+  },
+  "assets": {
+    "citadel128": {
+      "name": "citadel_128.vgm",
+      "bytes": 2470327,
+      "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+      "inRepo": true
+    },
+    "big": null,
+    "realPbr": {
+      "name": "DamagedHelmet",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet",
+      "license": "CC-BY-4.0",
+      "attribution": "ctxwing / theblueturtle_ (Khronos glTF Sample Assets)",
+      "inRepo": false,
+      "resolution": [
+        "2k (2048²)",
+        "1k (1024²)"
+      ],
+      "channels": [
+        "baseColor",
+        "normal",
+        "orm",
+        "emissive"
+      ],
+      "files": [
+        {
+          "path": "1k/avif/baseColor.avif",
+          "bytes": 131627,
+          "sha256": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d"
+        },
+        {
+          "path": "1k/avif/emissive.avif",
+          "bytes": 6768,
+          "sha256": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e"
+        },
+        {
+          "path": "1k/avif/normal.avif",
+          "bytes": 29331,
+          "sha256": "177c306082de9bd5d99f4a3aaf18271c327a07725c38e204010117ae65be67c4"
+        },
+        {
+          "path": "1k/avif/orm.avif",
+          "bytes": 167558,
+          "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e"
+        },
+        {
+          "path": "1k/png/baseColor.png",
+          "bytes": 2039998,
+          "sha256": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960"
+        },
+        {
+          "path": "1k/png/emissive.png",
+          "bytes": 83115,
+          "sha256": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6"
+        },
+        {
+          "path": "1k/png/normal.png",
+          "bytes": 968813,
+          "sha256": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec"
+        },
+        {
+          "path": "1k/png/orm.png",
+          "bytes": 2724840,
+          "sha256": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493"
+        },
+        {
+          "path": "1k/png/png/baseColor.png",
+          "bytes": 2039998,
+          "sha256": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960"
+        },
+        {
+          "path": "1k/png/png/emissive.png",
+          "bytes": 83115,
+          "sha256": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6"
+        },
+        {
+          "path": "1k/png/png/normal.png",
+          "bytes": 968813,
+          "sha256": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec"
+        },
+        {
+          "path": "1k/png/png/orm.png",
+          "bytes": 2724840,
+          "sha256": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493"
+        },
+        {
+          "path": "1k/vtc1/baseColor.vtc1",
+          "bytes": 524352,
+          "sha256": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+        },
+        {
+          "path": "1k/vtc1/emissive.vtc1",
+          "bytes": 524352,
+          "sha256": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+        },
+        {
+          "path": "1k/vtc1/normal.vtc1",
+          "bytes": 1048640,
+          "sha256": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+        },
+        {
+          "path": "1k/vtc1/orm.vtc1",
+          "bytes": 1572928,
+          "sha256": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+        },
+        {
+          "path": "1k/vtc1/vtc1/baseColor.vtc1",
+          "bytes": 524352,
+          "sha256": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+        },
+        {
+          "path": "1k/vtc1/vtc1/emissive.vtc1",
+          "bytes": 524352,
+          "sha256": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+        },
+        {
+          "path": "1k/vtc1/vtc1/normal.vtc1",
+          "bytes": 1048640,
+          "sha256": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+        },
+        {
+          "path": "1k/vtc1/vtc1/orm.vtc1",
+          "bytes": 1572928,
+          "sha256": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+        },
+        {
+          "path": "2k/avif/avif/baseColor.avif",
+          "bytes": 565194,
+          "sha256": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072"
+        },
+        {
+          "path": "2k/avif/avif/emissive.avif",
+          "bytes": 19007,
+          "sha256": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999"
+        },
+        {
+          "path": "2k/avif/avif/normal.avif",
+          "bytes": 103764,
+          "sha256": "3f71532e7d502249ae5406368b52215c6900246c3260d5edae6bf5e0c2b819a8"
+        },
+        {
+          "path": "2k/avif/avif/orm.avif",
+          "bytes": 429563,
+          "sha256": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789"
+        },
+        {
+          "path": "2k/avif/baseColor.avif",
+          "bytes": 565194,
+          "sha256": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072"
+        },
+        {
+          "path": "2k/avif/emissive.avif",
+          "bytes": 19007,
+          "sha256": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999"
+        },
+        {
+          "path": "2k/avif/normal.avif",
+          "bytes": 103764,
+          "sha256": "3f71532e7d502249ae5406368b52215c6900246c3260d5edae6bf5e0c2b819a8"
+        },
+        {
+          "path": "2k/avif/orm.avif",
+          "bytes": 429563,
+          "sha256": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789"
+        },
+        {
+          "path": "2k/png/baseColor.png",
+          "bytes": 7013766,
+          "sha256": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2"
+        },
+        {
+          "path": "2k/png/emissive.png",
+          "bytes": 277752,
+          "sha256": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c"
+        },
+        {
+          "path": "2k/png/normal.png",
+          "bytes": 3062798,
+          "sha256": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794"
+        },
+        {
+          "path": "2k/png/orm.png",
+          "bytes": 10004203,
+          "sha256": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5"
+        },
+        {
+          "path": "2k/png/png/baseColor.png",
+          "bytes": 7013766,
+          "sha256": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2"
+        },
+        {
+          "path": "2k/png/png/emissive.png",
+          "bytes": 277752,
+          "sha256": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c"
+        },
+        {
+          "path": "2k/png/png/normal.png",
+          "bytes": 3062798,
+          "sha256": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794"
+        },
+        {
+          "path": "2k/png/png/orm.png",
+          "bytes": 10004203,
+          "sha256": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5"
+        },
+        {
+          "path": "2k/vtc1/baseColor.vtc1",
+          "bytes": 2097216,
+          "sha256": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+        },
+        {
+          "path": "2k/vtc1/emissive.vtc1",
+          "bytes": 2097216,
+          "sha256": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+        },
+        {
+          "path": "2k/vtc1/normal.vtc1",
+          "bytes": 4194368,
+          "sha256": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+        },
+        {
+          "path": "2k/vtc1/orm.vtc1",
+          "bytes": 6291520,
+          "sha256": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+        },
+        {
+          "path": "2k/vtc1/vtc1/baseColor.vtc1",
+          "bytes": 2097216,
+          "sha256": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+        },
+        {
+          "path": "2k/vtc1/vtc1/emissive.vtc1",
+          "bytes": 2097216,
+          "sha256": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+        },
+        {
+          "path": "2k/vtc1/vtc1/normal.vtc1",
+          "bytes": 4194368,
+          "sha256": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+        },
+        {
+          "path": "2k/vtc1/vtc1/orm.vtc1",
+          "bytes": 6291520,
+          "sha256": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+        },
+        {
+          "path": "ATTRIBUTION.md",
+          "bytes": 1464,
+          "sha256": "dad2ece889106c92f88868ab927fb5b2af0229e64f06eb189d42a4e8eb7c750a"
+        },
+        {
+          "path": "LICENSE.md",
+          "bytes": 951,
+          "sha256": "9ee9b071d55c4529173af454db46811b631de2f37182e58106e21865366cf865"
+        },
+        {
+          "path": "metadata.json",
+          "bytes": 1109,
+          "sha256": "73c246a446390b1ced28f4c5685407415b6ccaad3d23ef9ece9c2e09d7f4ebf1"
+        }
+      ],
+      "note": "真实照片级 PBR 素材仅本地放置（tmp/ 与 resources/virtual-mesh/real/，.gitignore 忽略，验证后删除，不入库）"
+    },
+    "offlineRealAssets": {
+      "source": {
+        "name": "DamagedHelmet",
+        "license": "CC-BY-4.0",
+        "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet",
+        "files": [
+          {
+            "name": "Default_albedo.jpg",
+            "bytes": 935629
+          },
+          {
+            "name": "Default_normal.jpg",
+            "bytes": 517757
+          },
+          {
+            "name": "Default_metalRoughness.jpg",
+            "bytes": 1300661
+          },
+          {
+            "name": "Default_AO.jpg",
+            "bytes": 361678
+          },
+          {
+            "name": "Default_emissive.jpg",
+            "bytes": 97499
+          }
+        ]
+      },
+      "avifToolchain": {
+        "module": "@jsquash/avif",
+        "libavif": "1.0.1",
+        "note": "AVIF 4:4:4（BT.709）质量 baseColor 62 / normal 66 / orm 58 / emissive 62；speed 6；normal 语义 BT.709 Cb-null 2 通道（着色器按 XY 重建 Z）；仅离线评估，不写入仓库依赖"
+      },
+      "resolutions": {
+        "2k": {
+          "width": 2048,
+          "height": 2048,
+          "channels": {
+            "baseColor": {
+              "pngBytes": 7013766,
+              "avifBytes": 565194,
+              "avifEncodeMs": 6619.77,
+              "avifDecodeMs": 658.97,
+              "avifPsnrDb": 39.64,
+              "avifCbNull": false,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 2097216,
+              "vtc1EncodeMs": 307.5,
+              "vtc1DecodeMs": 74.68,
+              "vtc1PsnrDb": 35.21,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2",
+                "avif": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072",
+                "vtc1": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+              }
+            },
+            "normal": {
+              "pngBytes": 3062798,
+              "avifBytes": 103764,
+              "avifEncodeMs": 4323.52,
+              "avifDecodeMs": 285.28,
+              "avifPsnrDb": 44.57,
+              "avifCbNull": true,
+              "avifNormalMeanDeg": 0.62,
+              "avifQuality": 66,
+              "vtc1Bytes": 4194368,
+              "vtc1EncodeMs": 512.52,
+              "vtc1DecodeMs": 192.25,
+              "vtc1PsnrDb": 53.09,
+              "vtc1NormalMeanDeg": 0.11,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794",
+                "avif": "3f71532e7d502249ae5406368b52215c6900246c3260d5edae6bf5e0c2b819a8",
+                "vtc1": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+              }
+            },
+            "orm": {
+              "pngBytes": 10004203,
+              "avifBytes": 429563,
+              "avifEncodeMs": 11371.64,
+              "avifDecodeMs": 727.17,
+              "avifPsnrDb": 37.71,
+              "avifCbNull": false,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 58,
+              "vtc1Bytes": 6291520,
+              "vtc1EncodeMs": 741.22,
+              "vtc1DecodeMs": 225.65,
+              "vtc1PsnrDb": 45.48,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5",
+                "avif": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789",
+                "vtc1": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+              }
+            },
+            "emissive": {
+              "pngBytes": 277752,
+              "avifBytes": 19007,
+              "avifEncodeMs": 1623.23,
+              "avifDecodeMs": 158.88,
+              "avifPsnrDb": 52.38,
+              "avifCbNull": false,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 2097216,
+              "vtc1EncodeMs": 409.83,
+              "vtc1DecodeMs": 93.36,
+              "vtc1PsnrDb": 45.77,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 16777216,
+              "sha256": {
+                "png": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c",
+                "avif": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999",
+                "vtc1": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+              }
+            }
+          },
+          "totals": {
+            "rgbaBytes": 67108864,
+            "pngBytes": 20358519,
+            "avifBytes": 1117528,
+            "vtc1Bytes": 14680320,
+            "avifVsPngRatio": 0.0549,
+            "vtc1VsPngRatio": 0.7211,
+            "avifVsVtc1Ratio": 0.0761
+          }
+        },
+        "1k": {
+          "width": 1024,
+          "height": 1024,
+          "channels": {
+            "baseColor": {
+              "pngBytes": 2039998,
+              "avifBytes": 131627,
+              "avifEncodeMs": 2431.96,
+              "avifDecodeMs": 317.3,
+              "avifPsnrDb": 37.97,
+              "avifCbNull": false,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 524352,
+              "vtc1EncodeMs": 132.28,
+              "vtc1DecodeMs": 22.81,
+              "vtc1PsnrDb": 34.39,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960",
+                "avif": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d",
+                "vtc1": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+              }
+            },
+            "normal": {
+              "pngBytes": 968813,
+              "avifBytes": 29331,
+              "avifEncodeMs": 1808.66,
+              "avifDecodeMs": 71.9,
+              "avifPsnrDb": 42.99,
+              "avifCbNull": true,
+              "avifNormalMeanDeg": 0.73,
+              "avifQuality": 66,
+              "vtc1Bytes": 1048640,
+              "vtc1EncodeMs": 271.55,
+              "vtc1DecodeMs": 88.38,
+              "vtc1PsnrDb": 50.77,
+              "vtc1NormalMeanDeg": 0.15,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec",
+                "avif": "177c306082de9bd5d99f4a3aaf18271c327a07725c38e204010117ae65be67c4",
+                "vtc1": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+              }
+            },
+            "orm": {
+              "pngBytes": 2724840,
+              "avifBytes": 167558,
+              "avifEncodeMs": 2922.11,
+              "avifDecodeMs": 193.67,
+              "avifPsnrDb": 35.89,
+              "avifCbNull": false,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 58,
+              "vtc1Bytes": 1572928,
+              "vtc1EncodeMs": 196.46,
+              "vtc1DecodeMs": 49.03,
+              "vtc1PsnrDb": 42.63,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493",
+                "avif": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e",
+                "vtc1": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+              }
+            },
+            "emissive": {
+              "pngBytes": 83115,
+              "avifBytes": 6768,
+              "avifEncodeMs": 370.95,
+              "avifDecodeMs": 39.47,
+              "avifPsnrDb": 50.69,
+              "avifCbNull": false,
+              "avifNormalMeanDeg": null,
+              "avifQuality": 62,
+              "vtc1Bytes": 524352,
+              "vtc1EncodeMs": 60.25,
+              "vtc1DecodeMs": 18.98,
+              "vtc1PsnrDb": 45.27,
+              "vtc1NormalMeanDeg": null,
+              "rgbaBytes": 4194304,
+              "sha256": {
+                "png": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6",
+                "avif": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e",
+                "vtc1": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+              }
+            }
+          },
+          "totals": {
+            "rgbaBytes": 16777216,
+            "pngBytes": 5816766,
+            "avifBytes": 335284,
+            "vtc1Bytes": 3670272,
+            "avifVsPngRatio": 0.0576,
+            "vtc1VsPngRatio": 0.631,
+            "avifVsVtc1Ratio": 0.0914
+          }
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "128 基线（PBR + 2048² 阴影，无 GTAO/AA/IBL）0 error 且 ready",
+      "pass": true,
+      "detail": {
+        "shadow": {
+          "enabled": true,
+          "mapSize": 2048,
+          "texelWorldSize": 0.00511347305146046,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0007277396672926844,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1,
+          "mode": "self"
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        },
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.2,
+            "p95": 1.8,
+            "mean": 1.19,
+            "min": 0.6,
+            "max": 2.1
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.5,
+            "p95": 18.8,
+            "mean": 23.125,
+            "min": 15.8,
+            "max": 591.8
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.039,
+            "p95": 0.138,
+            "mean": 0.045,
+            "min": 0.038,
+            "max": 0.144
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 4.7,
+            "p95": 6.1,
+            "mean": 4.67,
+            "min": 2.4,
+            "max": 10.1
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        }
+      }
+    },
+    {
+      "name": "GTAO 2-Mip+LDS 开启（半分辨率 2-Mip 线性深度金字塔 + LDS 共享内存双边去噪）：状态/尺度归一化/0 error",
+      "pass": true,
+      "detail": {
+        "gtao": {
+          "enabled": true,
+          "mode": "gtao",
+          "technique": "2mip",
+          "radiusWorld": 0.19813895396052678,
+          "strength": 1.2000000000000002
+        },
+        "scale": {
+          "1": {
+            "radiusWorld": 0.19813895396052678,
+            "orbitRadius": 14.000000000000002,
+            "ratio": 0.01415278242575191
+          },
+          "10": {
+            "radiusWorld": 1.9813895396052676,
+            "orbitRadius": 140.00000000000003,
+            "ratio": 0.014152782425751909
+          },
+          "0.1": {
+            "radiusWorld": 0.01981389539605268,
+            "orbitRadius": 1.4000000000000001,
+            "ratio": 0.014152782425751912
+          }
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 16777216,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "msaaColor": 0,
+          "msaaDepth": 0,
+          "environmentCube": 0,
+          "indirectDispatch": 16,
+          "gtaoTargets": 2419200,
+          "gtaoDepthPyramid": 1512000,
+          "total": 43379024
+        },
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.4,
+            "p95": 2.3,
+            "mean": 1.489,
+            "min": 0.7,
+            "max": 3
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.9,
+            "p95": 19.1,
+            "mean": 26.97,
+            "min": 16.2,
+            "max": 956.2
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.042,
+            "p95": 0.183,
+            "mean": 0.091,
+            "min": 0.041,
+            "max": 1.013
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 4.9,
+            "p95": 7.5,
+            "mean": 5.087,
+            "min": 2.5,
+            "max": 8.7
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        }
+      }
+    },
+    {
+      "name": "GTAO 画质：凹陷/接触区变暗（前景 meanAbsDiff 0.02..12 且变暗像素 ≥ 200，存在强差异）",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 161392,
+        "diffRatio": 0.1334,
+        "diffRatioPct": 13.343,
+        "strongDiffPixels": 135359,
+        "strongDiffRatio": 0.1119,
+        "strongDiffRatioPct": 11.19,
+        "meanAbsDiff": 2.203,
+        "maxDiff": 280,
+        "darkenedPixels": 135359,
+        "brightenedPixels": 0,
+        "psnrDb": 22.27,
+        "ssim": 0.90538
+      }
+    },
+    {
+      "name": "GTAO 回退（gtaomode=legacy 单 mip 片段路径）：状态/显存分项为 0 error；2-Mip 与 legacy 画面同量级（强差异 < 8%）",
+      "pass": true,
+      "detail": {
+        "legacy": {
+          "enabled": true,
+          "mode": "gtao",
+          "technique": "legacy",
+          "radiusWorld": 0.19813895396052678,
+          "strength": 1.2000000000000002
+        },
+        "legacyQuality": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 16777216,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "msaaColor": 0,
+          "msaaDepth": 0,
+          "environmentCube": 0,
+          "indirectDispatch": 16,
+          "gtaoTargets": 2419200,
+          "gtaoDepthPyramid": 0,
+          "total": 41867024
+        },
+        "twoMipQuality": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 16777216,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "msaaColor": 0,
+          "msaaDepth": 0,
+          "environmentCube": 0,
+          "indirectDispatch": 16,
+          "gtaoTargets": 2419200,
+          "gtaoDepthPyramid": 1512000,
+          "total": 43379024
+        },
+        "diff": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 158433,
+          "diffRatio": 0.131,
+          "diffRatioPct": 13.098,
+          "strongDiffPixels": 59603,
+          "strongDiffRatio": 0.0493,
+          "strongDiffRatioPct": 4.927,
+          "meanAbsDiff": 0.952,
+          "maxDiff": 115,
+          "darkenedPixels": 30740,
+          "brightenedPixels": 28863,
+          "psnrDb": 28.61,
+          "ssim": 0.9352
+        },
+        "legacyPerf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.1,
+            "p95": 2.1,
+            "mean": 1.275,
+            "min": 0.7,
+            "max": 2.4
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.6,
+            "p95": 18.6,
+            "mean": 25.473,
+            "min": 15.7,
+            "max": 828.7
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.042,
+            "p95": 0.162,
+            "mean": 0.094,
+            "min": 0.041,
+            "max": 0.163
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 5,
+            "p95": 6.7,
+            "mean": 5.048,
+            "min": 2.7,
+            "max": 7.1
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        },
+        "twoMipPerf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.4,
+            "p95": 2.3,
+            "mean": 1.489,
+            "min": 0.7,
+            "max": 3
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.9,
+            "p95": 19.1,
+            "mean": 26.97,
+            "min": 16.2,
+            "max": 956.2
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.042,
+            "p95": 0.183,
+            "mean": 0.091,
+            "min": 0.041,
+            "max": 1.013
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 4.9,
+            "p95": 7.5,
+            "mean": 5.087,
+            "min": 2.5,
+            "max": 8.7
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        }
+      }
+    },
+    {
+      "name": "阴影 2048² 默认 / 1024² 回退：状态、画面差异与显存（16 MiB vs 4 MiB）",
+      "pass": true,
+      "detail": {
+        "shadowDiff": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 4068,
+          "diffRatio": 0.0034,
+          "diffRatioPct": 0.336,
+          "strongDiffPixels": 809,
+          "strongDiffRatio": 0.0007,
+          "strongDiffRatioPct": 0.067,
+          "meanAbsDiff": 0.018,
+          "maxDiff": 222,
+          "darkenedPixels": 147,
+          "brightenedPixels": 662,
+          "psnrDb": 45.29,
+          "ssim": 0.99751
+        },
+        "baseShadowBytes": 16777216,
+        "fallbackShadowBytes": 4194304,
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1,
+            "p95": 2.1,
+            "mean": 1.183,
+            "min": 0.6,
+            "max": 3.8
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.9,
+            "p95": 18.5,
+            "mean": 23.814,
+            "min": 16.5,
+            "max": 645.4
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.039,
+            "p95": 0.145,
+            "mean": 0.08,
+            "min": 0.038,
+            "max": 0.146
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 4.7,
+            "p95": 6.2,
+            "mean": 4.802,
+            "min": 1.9,
+            "max": 8.2
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        }
+      }
+    },
+    {
+      "name": "真实照片级 2K PBR 素材（DamagedHelmet；normal AVIF BT.709 Cb-null 2 通道）：AVIF 运行时加载 4/4 通道 0 error",
+      "pass": true,
+      "detail": {
+        "stats": {
+          "format": "avif",
+          "resolution": "2k",
+          "requestedPreference": "auto",
+          "loaded": 4,
+          "fallback": 0,
+          "bytes": 1117528,
+          "loadMs": 422.5,
+          "gpuDirectChannels": 0,
+          "gpuBytes": 89478480,
+          "decodedRgbaBytes": 67108864,
+          "channels": [
+            {
+              "channel": "baseColor",
+              "format": "avif",
+              "url": "../../virtual-mesh/real/2k/avif/baseColor.avif",
+              "bytes": 565194,
+              "width": 2048,
+              "height": 2048,
+              "fetchMs": 12.5,
+              "decodeMs": 299.6000000014901,
+              "failedCandidates": [],
+              "gpu": {
+                "directCompressed": false,
+                "formats": [
+                  "rgba8unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 22369620,
+                "baseGpuBytes": 16777216,
+                "mipMs": 0,
+                "decodedRgbaBytes": 16777216
+              }
+            },
+            {
+              "channel": "normal",
+              "format": "avif",
+              "url": "../../virtual-mesh/real/2k/avif/normal.avif",
+              "bytes": 103764,
+              "width": 2048,
+              "height": 2048,
+              "fetchMs": 10.400000002235174,
+              "decodeMs": 253.29999999701977,
+              "failedCandidates": [],
+              "gpu": {
+                "directCompressed": false,
+                "formats": [
+                  "rgba8unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 22369620,
+                "baseGpuBytes": 16777216,
+                "mipMs": 0,
+                "decodedRgbaBytes": 16777216
+              }
+            },
+            {
+              "channel": "orm",
+              "format": "avif",
+              "url": "../../virtual-mesh/real/2k/avif/orm.avif",
+              "bytes": 429563,
+              "width": 2048,
+              "height": 2048,
+              "fetchMs": 13.5,
+              "decodeMs": 360,
+              "failedCandidates": [],
+              "gpu": {
+                "directCompressed": false,
+                "formats": [
+                  "rgba8unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 22369620,
+                "baseGpuBytes": 16777216,
+                "mipMs": 0,
+                "decodedRgbaBytes": 16777216
+              }
+            },
+            {
+              "channel": "emissive",
+              "format": "avif",
+              "url": "../../virtual-mesh/real/2k/avif/emissive.avif",
+              "bytes": 19007,
+              "width": 2048,
+              "height": 2048,
+              "fetchMs": 13.699999999254942,
+              "decodeMs": 171.59999999776483,
+              "failedCandidates": [],
+              "gpu": {
+                "directCompressed": false,
+                "formats": [
+                  "rgba8unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 22369620,
+                "baseGpuBytes": 16777216,
+                "mipMs": 0,
+                "decodedRgbaBytes": 16777216
+              }
+            }
+          ]
+        },
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.1,
+            "p95": 1.9,
+            "mean": 1.21,
+            "min": 0.7,
+            "max": 2.4
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.9,
+            "p95": 18.3,
+            "mean": 26.51,
+            "min": 16.3,
+            "max": 924.7
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.173,
+            "p95": 0.177,
+            "mean": 0.133,
+            "min": 0.041,
+            "max": 0.18
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 5.3,
+            "p95": 7.2,
+            "mean": 5.347,
+            "min": 1.8,
+            "max": 8.7
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        }
+      }
+    },
+    {
+      "name": "AVIF 体积 vs PNG/VTC1（2K 4 通道）与渲染一致性（AVIF vs PNG/VTC1 强差异 < 1%）",
+      "pass": true,
+      "detail": {
+        "bytes": {
+          "avif": 1117528,
+          "vtc1": 14680320,
+          "png": 20358519
+        },
+        "avifVsPng": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 82423,
+          "diffRatio": 0.0681,
+          "diffRatioPct": 6.814,
+          "strongDiffPixels": 1,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "meanAbsDiff": 0.035,
+          "maxDiff": 58,
+          "darkenedPixels": 0,
+          "brightenedPixels": 1,
+          "psnrDb": 53.28,
+          "ssim": 0.99987
+        },
+        "avifVsVtc1": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 153232,
+          "diffRatio": 0.1267,
+          "diffRatioPct": 12.668,
+          "strongDiffPixels": 5024,
+          "strongDiffRatio": 0.0042,
+          "strongDiffRatioPct": 0.415,
+          "meanAbsDiff": 0.298,
+          "maxDiff": 141,
+          "darkenedPixels": 3152,
+          "brightenedPixels": 1872,
+          "psnrDb": 36.79,
+          "ssim": 0.99426
+        },
+        "vtc1VsPng": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 153535,
+          "diffRatio": 0.1269,
+          "diffRatioPct": 12.693,
+          "strongDiffPixels": 5247,
+          "strongDiffRatio": 0.0043,
+          "strongDiffRatioPct": 0.434,
+          "meanAbsDiff": 0.307,
+          "maxDiff": 141,
+          "darkenedPixels": 1661,
+          "brightenedPixels": 3586,
+          "psnrDb": 36.63,
+          "ssim": 0.99415
+        },
+        "loadMs": {
+          "avif": 422.5,
+          "vtc1": 1572.5999999977648,
+          "png": 456.30000000074506
+        }
+      }
+    },
+    {
+      "name": "真实贴图 1K/2K 切换（1K AVIF 体积更小、分辨率 1024²、画面有差异）",
+      "pass": true,
+      "detail": {
+        "oneK": {
+          "bytes": 335284,
+          "loadMs": 94.30000000074506
+        },
+        "twoK": {
+          "bytes": 1117528,
+          "loadMs": 422.5
+        },
+        "resDiff": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 100416,
+          "diffRatio": 0.083,
+          "diffRatioPct": 8.302,
+          "strongDiffPixels": 5,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "meanAbsDiff": 0.051,
+          "maxDiff": 35,
+          "darkenedPixels": 4,
+          "brightenedPixels": 1,
+          "psnrDb": 50.89,
+          "ssim": 0.9997
+        }
+      }
+    },
+    {
+      "name": "核心冲刺 C：VTC1 BC 直传（BC1/BC5/BC4x3 + mip 链）vs RGBA8 回退：4/4 通道直传、<30% GPU 字节、纹理显存显著下降、画质强差异 < 1%",
+      "pass": true,
+      "detail": {
+        "bc": {
+          "gpuDirectChannels": 4,
+          "gpuBytes": 19573512,
+          "decodedRgbaBytes": 0,
+          "loadMs": 1572.5999999977648,
+          "textureMemory": 59660104,
+          "deviceTotal": 80741736,
+          "formats": [
+            {
+              "channel": "baseColor",
+              "formats": [
+                "bc1-rgba-unorm-srgb"
+              ]
+            },
+            {
+              "channel": "normal",
+              "formats": [
+                "bc5-rg-unorm"
+              ]
+            },
+            {
+              "channel": "orm",
+              "formats": [
+                "bc4-r-unorm",
+                "bc4-r-unorm",
+                "bc4-r-unorm"
+              ]
+            },
+            {
+              "channel": "emissive",
+              "formats": [
+                "bc1-rgba-unorm-srgb"
+              ]
+            }
+          ]
+        },
+        "rgba": {
+          "gpuDirectChannels": 0,
+          "gpuBytes": 89478480,
+          "decodedRgbaBytes": 67108864,
+          "loadMs": 669.3000000007451,
+          "textureMemory": 129565081,
+          "deviceTotal": 150646713
+        },
+        "diff": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 152084,
+          "diffRatio": 0.1257,
+          "diffRatioPct": 12.573,
+          "strongDiffPixels": 6367,
+          "strongDiffRatio": 0.0053,
+          "strongDiffRatioPct": 0.526,
+          "meanAbsDiff": 0.327,
+          "maxDiff": 536,
+          "darkenedPixels": 1719,
+          "brightenedPixels": 4648,
+          "psnrDb": 34.2,
+          "ssim": 0.98988
+        }
+      }
+    },
+    {
+      "name": "核心冲刺 C：auto 默认 1K AVIF（随仓库小样，335,284 B）加载 0 error；noavif=1 跳过 AVIF 回退 PNG（无 PNG/VTC1 时回退程序化）",
+      "pass": true,
+      "detail": {
+        "auto": {
+          "source": "real",
+          "format": "avif",
+          "bytes": 335284,
+          "resolution": "1k",
+          "loadMs": 103.39999999850988
+        },
+        "noavif": {
+          "source": "real",
+          "format": "png",
+          "bytes": 5816766,
+          "loadMs": 120.5
+        }
+      }
+    },
+    {
+      "name": "真实素材缺失回退：回退程序化 VTC1（fallback-procedural + HUD notice + 0 page/validation/应用 error；预期 404 网络日志不计）",
+      "pass": true,
+      "detail": {
+        "materialInfo": {
+          "materialSource": "real",
+          "texturePreference": "auto",
+          "textureResolution": "2k",
+          "source": "fallback-procedural",
+          "notice": "真实 PBR 贴图不可用，已回退程序化 VTC1（真实 PBR 贴图加载失败（baseColor 无可用候选：avif:HTTP 404 / png:HTTP 404 / vtc1:HTTP 404））",
+          "real": null,
+          "textures": {
+            "loaded": 4,
+            "bytes": 57600,
+            "fallback": 0
+          },
+          "bcFeature": true,
+          "forceRgba8": false,
+          "disableAvif": false
+        },
+        "pageErrors": [],
+        "validationErrors": [],
+        "consoleErrors": []
+      }
+    },
+    {
+      "name": "示例可切换：setMaterialSource / setTextureFormat / setTextureResolution / setShadowMapSize 生效且 0 error",
+      "pass": true,
+      "detail": {
+        "sw": {
+          "pbr": true,
+          "materialSource": "real",
+          "texturePreference": "auto",
+          "textureResolution": "1k",
+          "textures": {
+            "loaded": 4,
+            "bytes": 335284,
+            "fallback": 0
+          },
+          "real": {
+            "format": "avif",
+            "resolution": "1k",
+            "requestedPreference": "auto",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 335284,
+            "loadMs": 99.80000000074506,
+            "gpuDirectChannels": 0,
+            "gpuBytes": 22369616,
+            "decodedRgbaBytes": 16777216,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/baseColor.avif",
+                "bytes": 131627,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 4.799999997019768,
+                "decodeMs": 68.70000000298023,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/normal.avif",
+                "bytes": 29331,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 5,
+                "decodeMs": 53.80000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/orm.avif",
+                "bytes": 167558,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 5.099999997764826,
+                "decodeMs": 82.70000000298023,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/emissive.avif",
+                "bytes": 6768,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 5.600000001490116,
+                "decodeMs": 33.100000001490116,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              }
+            ]
+          },
+          "notice": ""
+        },
+        "swVtc1": {
+          "pbr": true,
+          "materialSource": "real",
+          "texturePreference": "vtc1",
+          "textureResolution": "1k",
+          "textures": {
+            "loaded": 4,
+            "bytes": 3670272,
+            "fallback": 0
+          },
+          "real": {
+            "format": "vtc1",
+            "resolution": "1k",
+            "requestedPreference": "vtc1",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 3670272,
+            "loadMs": 483.0999999977648,
+            "gpuDirectChannels": 4,
+            "gpuBytes": 4893448,
+            "decodedRgbaBytes": 0,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/baseColor.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 45.100000001490116,
+                "decodeMs": 118.19999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 117.19999999925494,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/normal.vtc1",
+                "bytes": 1048640,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 163.39999999850988,
+                "decodeMs": 117.19999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc5-rg-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 1398128,
+                  "baseGpuBytes": 1048576,
+                  "mipMs": 117,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/orm.vtc1",
+                "bytes": 1572928,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 280.9000000022352,
+                "decodeMs": 145.09999999776483,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc4-r-unorm",
+                    "bc4-r-unorm",
+                    "bc4-r-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 2097192,
+                  "baseGpuBytes": 1572864,
+                  "mipMs": 127.80000000074506,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/emissive.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 426.30000000074506,
+                "decodeMs": 55.69999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 55.600000001490116,
+                  "decodedRgbaBytes": 0
+                }
+              }
+            ]
+          },
+          "notice": ""
+        },
+        "sw1k": {
+          "pbr": true,
+          "materialSource": "real",
+          "texturePreference": "vtc1",
+          "textureResolution": "1k",
+          "textures": {
+            "loaded": 4,
+            "bytes": 3670272,
+            "fallback": 0
+          },
+          "real": {
+            "format": "vtc1",
+            "resolution": "1k",
+            "requestedPreference": "vtc1",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 3670272,
+            "loadMs": 428.30000000074506,
+            "gpuDirectChannels": 4,
+            "gpuBytes": 4893448,
+            "decodedRgbaBytes": 0,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/baseColor.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 36,
+                "decodeMs": 90.5,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 90.39999999850988,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/normal.vtc1",
+                "bytes": 1048640,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 126.89999999850988,
+                "decodeMs": 119.5,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc5-rg-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 1398128,
+                  "baseGpuBytes": 1048576,
+                  "mipMs": 119.5,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/orm.vtc1",
+                "bytes": 1572928,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 246.69999999925494,
+                "decodeMs": 136.69999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc4-r-unorm",
+                    "bc4-r-unorm",
+                    "bc4-r-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 2097192,
+                  "baseGpuBytes": 1572864,
+                  "mipMs": 123.19999999925494,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/emissive.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 383.69999999925494,
+                "decodeMs": 44.099999997764826,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 44,
+                  "decodedRgbaBytes": 0
+                }
+              }
+            ]
+          },
+          "notice": ""
+        },
+        "swShadow": {
+          "shadow1024": 1024,
+          "state": 1024,
+          "gtao": {
+            "enabled": true,
+            "mode": "gtao",
+            "technique": "2mip",
+            "radiusWorld": 0.19813895396052678,
+            "strength": 1.2000000000000002
+          }
+        },
+        "finalMaterial": "procedural",
+        "finalShadow": {
+          "enabled": true,
+          "mapSize": 2048,
+          "texelWorldSize": 0.00511347305146046,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0007277396672926844,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1,
+          "mode": "self"
+        }
+      }
+    },
+    {
+      "name": "10M+ 本地资产（跳过；大资产不入库，按 docs 命令本地放置后 --big）",
+      "pass": true,
+      "detail": {
+        "skipped": true,
+        "reason": "resources/virtual-mesh/citadel_1024.{vgc,vgm} 不存在或未传 --big"
+      }
+    }
+  ],
+  "metrics": {
+    "standard": {
+      "base": {
+        "shadow": {
+          "enabled": true,
+          "mapSize": 2048,
+          "texelWorldSize": 0.00511347305146046,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0007277396672926844,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1,
+          "mode": "self"
+        },
+        "gtao": {
+          "enabled": false,
+          "mode": "gtao",
+          "technique": "2mip",
+          "radiusWorld": 0,
+          "strength": 0
+        },
+        "material": {
+          "pbr": true,
+          "postProcess": true,
+          "exposure": 1,
+          "toneMap": "aces",
+          "hdrTarget": true
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 16777216,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "msaaColor": 0,
+          "msaaDepth": 0,
+          "environmentCube": 0,
+          "indirectDispatch": 16,
+          "gtaoTargets": 0,
+          "gtaoDepthPyramid": 0,
+          "total": 39447824
+        },
+        "deviceTotalMemory": 58795977.33333334,
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.2,
+            "p95": 1.8,
+            "mean": 1.19,
+            "min": 0.6,
+            "max": 2.1
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.5,
+            "p95": 18.8,
+            "mean": 23.125,
+            "min": 15.8,
+            "max": 591.8
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.039,
+            "p95": 0.138,
+            "mean": 0.045,
+            "min": 0.038,
+            "max": 0.144
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 4.7,
+            "p95": 6.1,
+            "mean": 4.67,
+            "min": 2.4,
+            "max": 10.1
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        },
+        "shotFile": "parity-128-base-canvas.png",
+        "hudFile": "parity-128-base-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.25
+        },
+        "zeroErrors": true
+      },
+      "gtao": {
+        "diffVsBase": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 161392,
+          "diffRatio": 0.1334,
+          "diffRatioPct": 13.343,
+          "strongDiffPixels": 135359,
+          "strongDiffRatio": 0.1119,
+          "strongDiffRatioPct": 11.19,
+          "meanAbsDiff": 2.203,
+          "maxDiff": 280,
+          "darkenedPixels": 135359,
+          "brightenedPixels": 0,
+          "psnrDb": 22.27,
+          "ssim": 0.90538
+        },
+        "gtao": {
+          "enabled": true,
+          "mode": "gtao",
+          "technique": "2mip",
+          "radiusWorld": 0.19813895396052678,
+          "strength": 1.2000000000000002
+        },
+        "scale": {
+          "1": {
+            "radiusWorld": 0.19813895396052678,
+            "orbitRadius": 14.000000000000002,
+            "ratio": 0.01415278242575191
+          },
+          "10": {
+            "radiusWorld": 1.9813895396052676,
+            "orbitRadius": 140.00000000000003,
+            "ratio": 0.014152782425751909
+          },
+          "0.1": {
+            "radiusWorld": 0.01981389539605268,
+            "orbitRadius": 1.4000000000000001,
+            "ratio": 0.014152782425751912
+          }
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 16777216,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "msaaColor": 0,
+          "msaaDepth": 0,
+          "environmentCube": 0,
+          "indirectDispatch": 16,
+          "gtaoTargets": 2419200,
+          "gtaoDepthPyramid": 1512000,
+          "total": 43379024
+        },
+        "deviceTotalMemory": 61517753.33333334,
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.4,
+            "p95": 2.3,
+            "mean": 1.489,
+            "min": 0.7,
+            "max": 3
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.9,
+            "p95": 19.1,
+            "mean": 26.97,
+            "min": 16.2,
+            "max": 956.2
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.042,
+            "p95": 0.183,
+            "mean": 0.091,
+            "min": 0.041,
+            "max": 1.013
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 4.9,
+            "p95": 7.5,
+            "mean": 5.087,
+            "min": 2.5,
+            "max": 8.7
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        },
+        "shotFile": "parity-128-gtao-canvas.png",
+        "hudFile": "parity-128-gtao-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.64
+        },
+        "zeroErrors": true
+      },
+      "gtaoLegacy": {
+        "diffVs2mip": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 158433,
+          "diffRatio": 0.131,
+          "diffRatioPct": 13.098,
+          "strongDiffPixels": 59603,
+          "strongDiffRatio": 0.0493,
+          "strongDiffRatioPct": 4.927,
+          "meanAbsDiff": 0.952,
+          "maxDiff": 115,
+          "darkenedPixels": 30740,
+          "brightenedPixels": 28863,
+          "psnrDb": 28.61,
+          "ssim": 0.9352
+        },
+        "gtao": {
+          "enabled": true,
+          "mode": "gtao",
+          "technique": "legacy",
+          "radiusWorld": 0.19813895396052678,
+          "strength": 1.2000000000000002
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 16777216,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "msaaColor": 0,
+          "msaaDepth": 0,
+          "environmentCube": 0,
+          "indirectDispatch": 16,
+          "gtaoTargets": 2419200,
+          "gtaoDepthPyramid": 0,
+          "total": 41867024
+        },
+        "deviceTotalMemory": 60005657.33333334,
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1.1,
+            "p95": 2.1,
+            "mean": 1.275,
+            "min": 0.7,
+            "max": 2.4
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.6,
+            "p95": 18.6,
+            "mean": 25.473,
+            "min": 15.7,
+            "max": 828.7
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.042,
+            "p95": 0.162,
+            "mean": 0.094,
+            "min": 0.041,
+            "max": 0.163
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 5,
+            "p95": 6.7,
+            "mean": 5.048,
+            "min": 2.7,
+            "max": 7.1
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        },
+        "shotFile": "parity-128-gtao-legacy-canvas.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.68
+        },
+        "zeroErrors": true
+      },
+      "shadow1024": {
+        "diffVsBase": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 4068,
+          "diffRatio": 0.0034,
+          "diffRatioPct": 0.336,
+          "strongDiffPixels": 809,
+          "strongDiffRatio": 0.0007,
+          "strongDiffRatioPct": 0.067,
+          "meanAbsDiff": 0.018,
+          "maxDiff": 222,
+          "darkenedPixels": 147,
+          "brightenedPixels": 662,
+          "psnrDb": 45.29,
+          "ssim": 0.99751
+        },
+        "shadow": {
+          "enabled": true,
+          "mapSize": 1024,
+          "texelWorldSize": 0.01022694610292092,
+          "depthRange": 10.539771187305451,
+          "depthBias": 0.0014554793345853687,
+          "lightDirection": [
+            0,
+            1,
+            0
+          ],
+          "strength": 1,
+          "mode": "self"
+        },
+        "qualityBytes": {
+          "hizPyramids": 12903904,
+          "visibilityTextures": 0,
+          "visibilityBuffers": 89888,
+          "shadowMap": 4194304,
+          "hdrTarget": 9676800,
+          "triCullBuffers": 0,
+          "msaaColor": 0,
+          "msaaDepth": 0,
+          "environmentCube": 0,
+          "indirectDispatch": 16,
+          "gtaoTargets": 0,
+          "gtaoDepthPyramid": 0,
+          "total": 26864912
+        },
+        "perf": {
+          "frames": 90,
+          "submitMs": {
+            "count": 105,
+            "p50": 1,
+            "p95": 2.1,
+            "mean": 1.183,
+            "min": 0.6,
+            "max": 3.8
+          },
+          "rafMs": {
+            "count": 105,
+            "p50": 17.9,
+            "p95": 18.5,
+            "mean": 23.814,
+            "min": 16.5,
+            "max": 645.4
+          },
+          "gpuTimestampMs": {
+            "count": 90,
+            "p50": 0.039,
+            "p95": 0.145,
+            "mean": 0.08,
+            "min": 0.038,
+            "max": 0.146
+          },
+          "gpuDoneWaitMs": {
+            "count": 60,
+            "p50": 4.7,
+            "p95": 6.2,
+            "mean": 4.802,
+            "min": 1.9,
+            "max": 8.2
+          },
+          "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+        },
+        "shotFile": "parity-128-shadow1024-canvas.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.28
+        },
+        "zeroErrors": true
+      },
+      "real": {
+        "avif2k": {
+          "stats": {
+            "format": "avif",
+            "resolution": "2k",
+            "requestedPreference": "auto",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 1117528,
+            "loadMs": 422.5,
+            "gpuDirectChannels": 0,
+            "gpuBytes": 89478480,
+            "decodedRgbaBytes": 67108864,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/2k/avif/baseColor.avif",
+                "bytes": 565194,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 12.5,
+                "decodeMs": 299.6000000014901,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/2k/avif/normal.avif",
+                "bytes": 103764,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 10.400000002235174,
+                "decodeMs": 253.29999999701977,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/2k/avif/orm.avif",
+                "bytes": 429563,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 13.5,
+                "decodeMs": 360,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/2k/avif/emissive.avif",
+                "bytes": 19007,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 13.699999999254942,
+                "decodeMs": 171.59999999776483,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              }
+            ]
+          },
+          "perf": {
+            "frames": 90,
+            "submitMs": {
+              "count": 105,
+              "p50": 1.1,
+              "p95": 1.9,
+              "mean": 1.21,
+              "min": 0.7,
+              "max": 2.4
+            },
+            "rafMs": {
+              "count": 105,
+              "p50": 17.9,
+              "p95": 18.3,
+              "mean": 26.51,
+              "min": 16.3,
+              "max": 924.7
+            },
+            "gpuTimestampMs": {
+              "count": 90,
+              "p50": 0.173,
+              "p95": 0.177,
+              "mean": 0.133,
+              "min": 0.041,
+              "max": 0.18
+            },
+            "gpuDoneWaitMs": {
+              "count": 60,
+              "p50": 5.3,
+              "p95": 7.2,
+              "mean": 5.347,
+              "min": 1.8,
+              "max": 8.7
+            },
+            "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+          },
+          "qualityBytes": {
+            "hizPyramids": 12903904,
+            "visibilityTextures": 0,
+            "visibilityBuffers": 89888,
+            "shadowMap": 16777216,
+            "hdrTarget": 9676800,
+            "triCullBuffers": 0,
+            "msaaColor": 0,
+            "msaaDepth": 0,
+            "environmentCube": 0,
+            "indirectDispatch": 16,
+            "gtaoTargets": 2419200,
+            "gtaoDepthPyramid": 1512000,
+            "total": 43379024
+          },
+          "deviceTotalMemory": 150646713.3333333,
+          "textureMemory": 129565081.33333331,
+          "shotFile": "parity-real-2k-avif-canvas.png",
+          "hudFile": "parity-real-2k-avif-hud.png",
+          "shotStats": {
+            "width": 1440,
+            "height": 840,
+            "pixels": 1209600,
+            "nonBgPixels": 145911,
+            "nonBgRatio": 0.1206,
+            "brightRatio": 0.1044,
+            "meanRgbSum": 51.56
+          },
+          "zeroErrors": true
+        },
+        "vtc1": {
+          "stats": {
+            "format": "vtc1",
+            "resolution": "2k",
+            "requestedPreference": "vtc1",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 14680320,
+            "loadMs": 1572.5999999977648,
+            "gpuDirectChannels": 4,
+            "gpuBytes": 19573512,
+            "decodedRgbaBytes": 0,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/baseColor.vtc1",
+                "bytes": 2097216,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 43.600000001490116,
+                "decodeMs": 346.6000000014901,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 2796216,
+                  "baseGpuBytes": 2097152,
+                  "mipMs": 345.5,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/normal.vtc1",
+                "bytes": 4194368,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 408.5999999977648,
+                "decodeMs": 470.9000000022352,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc5-rg-unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 5592432,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 470.80000000074506,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/orm.vtc1",
+                "bytes": 6291520,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 1066,
+                "decodeMs": 505.19999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc4-r-unorm",
+                    "bc4-r-unorm",
+                    "bc4-r-unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 8388648,
+                  "baseGpuBytes": 6291456,
+                  "mipMs": 456.30000000074506,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/emissive.vtc1",
+                "bytes": 2097216,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 881,
+                "decodeMs": 184.39999999850988,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 2796216,
+                  "baseGpuBytes": 2097152,
+                  "mipMs": 184.20000000298023,
+                  "decodedRgbaBytes": 0
+                }
+              }
+            ]
+          },
+          "perf": {
+            "frames": 90,
+            "submitMs": {
+              "count": 105,
+              "p50": 1.1,
+              "p95": 1.6,
+              "mean": 1.132,
+              "min": 0.7,
+              "max": 2.1
+            },
+            "rafMs": {
+              "count": 105,
+              "p50": 17.9,
+              "p95": 18.3,
+              "mean": 25.462,
+              "min": 5.4,
+              "max": 833.6
+            },
+            "gpuTimestampMs": {
+              "count": 90,
+              "p50": 0.199,
+              "p95": 0.202,
+              "mean": 0.199,
+              "min": 0.196,
+              "max": 0.203
+            },
+            "gpuDoneWaitMs": {
+              "count": 60,
+              "p50": 7,
+              "p95": 8.8,
+              "mean": 7.09,
+              "min": 4.9,
+              "max": 9.6
+            },
+            "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+          },
+          "textureMemory": 59660104,
+          "deviceTotalMemory": 80741736,
+          "shotFile": "parity-real-2k-vtc1-canvas.png",
+          "zeroErrors": true
+        },
+        "vtc1Rgba": {
+          "stats": {
+            "format": "vtc1",
+            "resolution": "2k",
+            "requestedPreference": "vtc1",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 14680320,
+            "loadMs": 669.3000000007451,
+            "gpuDirectChannels": 0,
+            "gpuBytes": 89478480,
+            "decodedRgbaBytes": 67108864,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/baseColor.vtc1",
+                "bytes": 2097216,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 113.5,
+                "decodeMs": 75.10000000149012,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/normal.vtc1",
+                "bytes": 4194368,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 213,
+                "decodeMs": 207.80000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/orm.vtc1",
+                "bytes": 6291520,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 421.1000000014901,
+                "decodeMs": 203.30000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/2k/vtc1/emissive.vtc1",
+                "bytes": 2097216,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 28.100000001490116,
+                "decodeMs": 84.09999999776483,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              }
+            ]
+          },
+          "textureMemory": 129565081.33333331,
+          "deviceTotalMemory": 150646713.3333333,
+          "shotFile": "parity-real-2k-vtc1-rgba8-canvas.png",
+          "zeroErrors": true
+        },
+        "png": {
+          "stats": {
+            "format": "png",
+            "resolution": "2k",
+            "requestedPreference": "png",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 20358519,
+            "loadMs": 456.30000000074506,
+            "gpuDirectChannels": 0,
+            "gpuBytes": 89478480,
+            "decodedRgbaBytes": 67108864,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "png",
+                "url": "../../virtual-mesh/real/2k/png/baseColor.png",
+                "bytes": 7013766,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 108.40000000223517,
+                "decodeMs": 268.5999999977648,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "png",
+                "url": "../../virtual-mesh/real/2k/png/normal.png",
+                "bytes": 3062798,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 35.19999999925494,
+                "decodeMs": 282.9000000022352,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "png",
+                "url": "../../virtual-mesh/real/2k/png/orm.png",
+                "bytes": 10004203,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 220.69999999925494,
+                "decodeMs": 202.80000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "png",
+                "url": "../../virtual-mesh/real/2k/png/emissive.png",
+                "bytes": 277752,
+                "width": 2048,
+                "height": 2048,
+                "fetchMs": 17.100000001490116,
+                "decodeMs": 200.30000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 12,
+                  "gpuByteLength": 22369620,
+                  "baseGpuBytes": 16777216,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 16777216
+                }
+              }
+            ]
+          },
+          "perf": {
+            "frames": 90,
+            "submitMs": {
+              "count": 105,
+              "p50": 1.2,
+              "p95": 2.1,
+              "mean": 1.308,
+              "min": 0.7,
+              "max": 3.3
+            },
+            "rafMs": {
+              "count": 105,
+              "p50": 18,
+              "p95": 18.7,
+              "mean": 26.223,
+              "min": 16.1,
+              "max": 892.6
+            },
+            "gpuTimestampMs": {
+              "count": 90,
+              "p50": 0.042,
+              "p95": 0.177,
+              "mean": 0.095,
+              "min": 0.041,
+              "max": 0.18
+            },
+            "gpuDoneWaitMs": {
+              "count": 60,
+              "p50": 4.6,
+              "p95": 6.3,
+              "mean": 4.522,
+              "min": 1.8,
+              "max": 7.1
+            },
+            "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+          },
+          "shotFile": "parity-real-2k-png-canvas.png",
+          "zeroErrors": true
+        },
+        "avif1k": {
+          "stats": {
+            "format": "avif",
+            "resolution": "1k",
+            "requestedPreference": "auto",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 335284,
+            "loadMs": 94.30000000074506,
+            "gpuDirectChannels": 0,
+            "gpuBytes": 22369616,
+            "decodedRgbaBytes": 16777216,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/baseColor.avif",
+                "bytes": 131627,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 4.5,
+                "decodeMs": 65.80000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/normal.avif",
+                "bytes": 29331,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 4.800000000745058,
+                "decodeMs": 51.900000002235174,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/orm.avif",
+                "bytes": 167558,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 4.800000000745058,
+                "decodeMs": 78.80000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/emissive.avif",
+                "bytes": 6768,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 5.199999999254942,
+                "decodeMs": 33.600000001490116,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              }
+            ]
+          },
+          "perf": {
+            "frames": 90,
+            "submitMs": {
+              "count": 105,
+              "p50": 1,
+              "p95": 1.6,
+              "mean": 1.076,
+              "min": 0.6,
+              "max": 2.3
+            },
+            "rafMs": {
+              "count": 105,
+              "p50": 17.9,
+              "p95": 18.3,
+              "mean": 25.132,
+              "min": 16.7,
+              "max": 779
+            },
+            "gpuTimestampMs": {
+              "count": 90,
+              "p50": 0.042,
+              "p95": 0.178,
+              "mean": 0.084,
+              "min": 0.042,
+              "max": 0.18
+            },
+            "gpuDoneWaitMs": {
+              "count": 60,
+              "p50": 4.7,
+              "p95": 6.1,
+              "mean": 4.64,
+              "min": 1.9,
+              "max": 6.9
+            },
+            "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
+          },
+          "shotFile": "parity-real-1k-avif-canvas.png",
+          "zeroErrors": true
+        },
+        "auto1k": {
+          "materialInfo": {
+            "materialSource": "auto",
+            "texturePreference": "auto",
+            "textureResolution": "1k",
+            "source": "real",
+            "notice": "",
+            "real": {
+              "format": "avif",
+              "resolution": "1k",
+              "requestedPreference": "auto",
+              "loaded": 4,
+              "fallback": 0,
+              "bytes": 335284,
+              "loadMs": 103.39999999850988,
+              "gpuDirectChannels": 0,
+              "gpuBytes": 22369616,
+              "decodedRgbaBytes": 16777216,
+              "channels": [
+                {
+                  "channel": "baseColor",
+                  "format": "avif",
+                  "url": "../../virtual-mesh/real/1k/avif/baseColor.avif",
+                  "bytes": 131627,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 9.299999997019768,
+                  "decodeMs": 71.80000000074506,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm-srgb"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                },
+                {
+                  "channel": "normal",
+                  "format": "avif",
+                  "url": "../../virtual-mesh/real/1k/avif/normal.avif",
+                  "bytes": 29331,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 7.399999998509884,
+                  "decodeMs": 59,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                },
+                {
+                  "channel": "orm",
+                  "format": "avif",
+                  "url": "../../virtual-mesh/real/1k/avif/orm.avif",
+                  "bytes": 167558,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 8.799999997019768,
+                  "decodeMs": 85.80000000074506,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                },
+                {
+                  "channel": "emissive",
+                  "format": "avif",
+                  "url": "../../virtual-mesh/real/1k/avif/emissive.avif",
+                  "bytes": 6768,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 9.5,
+                  "decodeMs": 42.30000000074506,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm-srgb"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                }
+              ]
+            },
+            "textures": {
+              "loaded": 4,
+              "bytes": 335284,
+              "fallback": 0
+            },
+            "bcFeature": true,
+            "forceRgba8": false,
+            "disableAvif": false
+          },
+          "textureMemory": 62456217.33333334,
+          "zeroErrors": true,
+          "shotFile": "parity-real-auto-1k-canvas.png"
+        },
+        "noAvif": {
+          "materialInfo": {
+            "materialSource": "auto",
+            "texturePreference": "auto",
+            "textureResolution": "1k",
+            "source": "real",
+            "notice": "",
+            "real": {
+              "format": "png",
+              "resolution": "1k",
+              "requestedPreference": "auto",
+              "loaded": 4,
+              "fallback": 0,
+              "bytes": 5816766,
+              "loadMs": 120.5,
+              "gpuDirectChannels": 0,
+              "gpuBytes": 22369616,
+              "decodedRgbaBytes": 16777216,
+              "channels": [
+                {
+                  "channel": "baseColor",
+                  "format": "png",
+                  "url": "../../virtual-mesh/real/1k/png/baseColor.png",
+                  "bytes": 2039998,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 27.100000001490116,
+                  "decodeMs": 49.099999997764826,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm-srgb"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                },
+                {
+                  "channel": "normal",
+                  "format": "png",
+                  "url": "../../virtual-mesh/real/1k/png/normal.png",
+                  "bytes": 968813,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 19.899999998509884,
+                  "decodeMs": 42.19999999925494,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                },
+                {
+                  "channel": "orm",
+                  "format": "png",
+                  "url": "../../virtual-mesh/real/1k/png/orm.png",
+                  "bytes": 2724840,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 27.699999999254942,
+                  "decodeMs": 79.69999999925494,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                },
+                {
+                  "channel": "emissive",
+                  "format": "png",
+                  "url": "../../virtual-mesh/real/1k/png/emissive.png",
+                  "bytes": 83115,
+                  "width": 1024,
+                  "height": 1024,
+                  "fetchMs": 12.099999997764826,
+                  "decodeMs": 36.5,
+                  "failedCandidates": [],
+                  "gpu": {
+                    "directCompressed": false,
+                    "formats": [
+                      "rgba8unorm-srgb"
+                    ],
+                    "mipLevelCount": 11,
+                    "gpuByteLength": 5592404,
+                    "baseGpuBytes": 4194304,
+                    "mipMs": 0,
+                    "decodedRgbaBytes": 4194304
+                  }
+                }
+              ]
+            },
+            "textures": {
+              "loaded": 4,
+              "bytes": 5816766,
+              "fallback": 0
+            },
+            "bcFeature": true,
+            "forceRgba8": false,
+            "disableAvif": true
+          },
+          "zeroErrors": true,
+          "shotFile": "parity-real-auto-noavif-canvas.png"
+        },
+        "fallback": {
+          "materialInfo": {
+            "materialSource": "real",
+            "texturePreference": "auto",
+            "textureResolution": "2k",
+            "source": "fallback-procedural",
+            "notice": "真实 PBR 贴图不可用，已回退程序化 VTC1（真实 PBR 贴图加载失败（baseColor 无可用候选：avif:HTTP 404 / png:HTTP 404 / vtc1:HTTP 404））",
+            "real": null,
+            "textures": {
+              "loaded": 4,
+              "bytes": 57600,
+              "fallback": 0
+            },
+            "bcFeature": true,
+            "forceRgba8": false,
+            "disableAvif": false
+          },
+          "zeroErrors": true,
+          "expectedNetwork404": true,
+          "pageErrors": [],
+          "validationErrors": [],
+          "consoleErrors": []
+        },
+        "avifVsPng": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 82423,
+          "diffRatio": 0.0681,
+          "diffRatioPct": 6.814,
+          "strongDiffPixels": 1,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "meanAbsDiff": 0.035,
+          "maxDiff": 58,
+          "darkenedPixels": 0,
+          "brightenedPixels": 1,
+          "psnrDb": 53.28,
+          "ssim": 0.99987
+        },
+        "avifVsVtc1": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 153232,
+          "diffRatio": 0.1267,
+          "diffRatioPct": 12.668,
+          "strongDiffPixels": 5024,
+          "strongDiffRatio": 0.0042,
+          "strongDiffRatioPct": 0.415,
+          "meanAbsDiff": 0.298,
+          "maxDiff": 141,
+          "darkenedPixels": 3152,
+          "brightenedPixels": 1872,
+          "psnrDb": 36.79,
+          "ssim": 0.99426
+        },
+        "vtc1VsPng": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 153535,
+          "diffRatio": 0.1269,
+          "diffRatioPct": 12.693,
+          "strongDiffPixels": 5247,
+          "strongDiffRatio": 0.0043,
+          "strongDiffRatioPct": 0.434,
+          "meanAbsDiff": 0.307,
+          "maxDiff": 141,
+          "darkenedPixels": 1661,
+          "brightenedPixels": 3586,
+          "psnrDb": 36.63,
+          "ssim": 0.99415
+        },
+        "bcVsRgba": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 152084,
+          "diffRatio": 0.1257,
+          "diffRatioPct": 12.573,
+          "strongDiffPixels": 6367,
+          "strongDiffRatio": 0.0053,
+          "strongDiffRatioPct": 0.526,
+          "meanAbsDiff": 0.327,
+          "maxDiff": 536,
+          "darkenedPixels": 1719,
+          "brightenedPixels": 4648,
+          "psnrDb": 34.2,
+          "ssim": 0.98988
+        },
+        "res1kVs2k": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 100416,
+          "diffRatio": 0.083,
+          "diffRatioPct": 8.302,
+          "strongDiffPixels": 5,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "meanAbsDiff": 0.051,
+          "maxDiff": 35,
+          "darkenedPixels": 4,
+          "brightenedPixels": 1,
+          "psnrDb": 50.89,
+          "ssim": 0.9997
+        }
+      },
+      "switch": {
+        "sw": {
+          "pbr": true,
+          "materialSource": "real",
+          "texturePreference": "auto",
+          "textureResolution": "1k",
+          "textures": {
+            "loaded": 4,
+            "bytes": 335284,
+            "fallback": 0
+          },
+          "real": {
+            "format": "avif",
+            "resolution": "1k",
+            "requestedPreference": "auto",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 335284,
+            "loadMs": 99.80000000074506,
+            "gpuDirectChannels": 0,
+            "gpuBytes": 22369616,
+            "decodedRgbaBytes": 16777216,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/baseColor.avif",
+                "bytes": 131627,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 4.799999997019768,
+                "decodeMs": 68.70000000298023,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/normal.avif",
+                "bytes": 29331,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 5,
+                "decodeMs": 53.80000000074506,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/orm.avif",
+                "bytes": 167558,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 5.099999997764826,
+                "decodeMs": 82.70000000298023,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "avif",
+                "url": "../../virtual-mesh/real/1k/avif/emissive.avif",
+                "bytes": 6768,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 5.600000001490116,
+                "decodeMs": 33.100000001490116,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": false,
+                  "formats": [
+                    "rgba8unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 5592404,
+                  "baseGpuBytes": 4194304,
+                  "mipMs": 0,
+                  "decodedRgbaBytes": 4194304
+                }
+              }
+            ]
+          },
+          "notice": ""
+        },
+        "swVtc1": {
+          "pbr": true,
+          "materialSource": "real",
+          "texturePreference": "vtc1",
+          "textureResolution": "1k",
+          "textures": {
+            "loaded": 4,
+            "bytes": 3670272,
+            "fallback": 0
+          },
+          "real": {
+            "format": "vtc1",
+            "resolution": "1k",
+            "requestedPreference": "vtc1",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 3670272,
+            "loadMs": 483.0999999977648,
+            "gpuDirectChannels": 4,
+            "gpuBytes": 4893448,
+            "decodedRgbaBytes": 0,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/baseColor.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 45.100000001490116,
+                "decodeMs": 118.19999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 117.19999999925494,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/normal.vtc1",
+                "bytes": 1048640,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 163.39999999850988,
+                "decodeMs": 117.19999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc5-rg-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 1398128,
+                  "baseGpuBytes": 1048576,
+                  "mipMs": 117,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/orm.vtc1",
+                "bytes": 1572928,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 280.9000000022352,
+                "decodeMs": 145.09999999776483,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc4-r-unorm",
+                    "bc4-r-unorm",
+                    "bc4-r-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 2097192,
+                  "baseGpuBytes": 1572864,
+                  "mipMs": 127.80000000074506,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/emissive.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 426.30000000074506,
+                "decodeMs": 55.69999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 55.600000001490116,
+                  "decodedRgbaBytes": 0
+                }
+              }
+            ]
+          },
+          "notice": ""
+        },
+        "sw1k": {
+          "pbr": true,
+          "materialSource": "real",
+          "texturePreference": "vtc1",
+          "textureResolution": "1k",
+          "textures": {
+            "loaded": 4,
+            "bytes": 3670272,
+            "fallback": 0
+          },
+          "real": {
+            "format": "vtc1",
+            "resolution": "1k",
+            "requestedPreference": "vtc1",
+            "loaded": 4,
+            "fallback": 0,
+            "bytes": 3670272,
+            "loadMs": 428.30000000074506,
+            "gpuDirectChannels": 4,
+            "gpuBytes": 4893448,
+            "decodedRgbaBytes": 0,
+            "channels": [
+              {
+                "channel": "baseColor",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/baseColor.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 36,
+                "decodeMs": 90.5,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 90.39999999850988,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "normal",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/normal.vtc1",
+                "bytes": 1048640,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 126.89999999850988,
+                "decodeMs": 119.5,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc5-rg-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 1398128,
+                  "baseGpuBytes": 1048576,
+                  "mipMs": 119.5,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "orm",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/orm.vtc1",
+                "bytes": 1572928,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 246.69999999925494,
+                "decodeMs": 136.69999999925494,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc4-r-unorm",
+                    "bc4-r-unorm",
+                    "bc4-r-unorm"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 2097192,
+                  "baseGpuBytes": 1572864,
+                  "mipMs": 123.19999999925494,
+                  "decodedRgbaBytes": 0
+                }
+              },
+              {
+                "channel": "emissive",
+                "format": "vtc1",
+                "url": "../../virtual-mesh/real/1k/vtc1/emissive.vtc1",
+                "bytes": 524352,
+                "width": 1024,
+                "height": 1024,
+                "fetchMs": 383.69999999925494,
+                "decodeMs": 44.099999997764826,
+                "failedCandidates": [],
+                "gpu": {
+                  "directCompressed": true,
+                  "formats": [
+                    "bc1-rgba-unorm-srgb"
+                  ],
+                  "mipLevelCount": 11,
+                  "gpuByteLength": 699064,
+                  "baseGpuBytes": 524288,
+                  "mipMs": 44,
+                  "decodedRgbaBytes": 0
+                }
+              }
+            ]
+          },
+          "notice": ""
+        },
+        "swShadow": {
+          "shadow1024": 1024,
+          "state": 1024,
+          "gtao": {
+            "enabled": true,
+            "mode": "gtao",
+            "technique": "2mip",
+            "radiusWorld": 0.19813895396052678,
+            "strength": 1.2000000000000002
+          }
+        },
+        "zeroErrors": true
+      }
+    },
+    "big": null,
+    "vmReference": {
+      "commit": "563e2b04",
+      "note": "VM 数字仅参考、非同一资产同硬件/同口径不直接横比，未修改 VM 原始数据：单方向光 2048² + 5-tap rotated PCF；XeGTAO 半分辨率 2-Mip+LDS 双边去噪；真实素材 AVIF 4:4:4（compress-textures.py：42.92→20.95 MB、−51.2%、37.5–40 dB、法线 1.91°）；VM #1075 A2 同资产 citadel_1024 已记录（GPU 全帧 vs 本仓 shade/post 子集口径）"
+    }
+  },
+  "screenshots": [
+    {
+      "name": "parity-128-base",
+      "shotFile": "parity-128-base-canvas.png",
+      "shotSha256": "46e2cbbcd51464d8ca17ffa3650d5594aed543c3b474fa6ff1260242f7f254ca",
+      "hudFile": "parity-128-base-hud.png",
+      "hudSha256": "b5139cc426fa313518e492fce218a20bc26feae49d9a65c6bb09c6de71b5deeb",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "brightRatio": 0.1337,
+        "meanRgbSum": 59.25
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-128-gtao",
+      "shotFile": "parity-128-gtao-canvas.png",
+      "shotSha256": "700a1f9855eadcad55ac49b8fcccd7ae948bd0857b542a53f7223aa7c26704a4",
+      "hudFile": "parity-128-gtao-hud.png",
+      "hudSha256": "c0c94618be9aca11c83bcd3d9396f5675c94bb9eb5cd128f7750ecad4cb8cf3e",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "brightRatio": 0.1334,
+        "meanRgbSum": 52.64
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-128-gtao-legacy",
+      "shotFile": "parity-128-gtao-legacy-canvas.png",
+      "shotSha256": "b59f798b42f42dcb0584463f00ee4379baad0450dc627af89962ba79241a6c20",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "brightRatio": 0.1334,
+        "meanRgbSum": 52.68
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-128-shadow1024",
+      "shotFile": "parity-128-shadow1024-canvas.png",
+      "shotSha256": "cbe6e7e85bf07e94972eeb69e61efeea0bf1c4690aa79a70e5741e826e062331",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "brightRatio": 0.1337,
+        "meanRgbSum": 59.28
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-2k-avif",
+      "shotFile": "parity-real-2k-avif-canvas.png",
+      "shotSha256": "aa365e775508b8aa0a0136ddb65e1fea0986dbe614e527ab7cd8584fff2096e5",
+      "hudFile": "parity-real-2k-avif-hud.png",
+      "hudSha256": "31153dc278b0d46f1cc129d89819f12e7a42231395d3671a3b319421cea409a0",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 145911,
+        "nonBgRatio": 0.1206,
+        "brightRatio": 0.1044,
+        "meanRgbSum": 51.56
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-2k-vtc1",
+      "shotFile": "parity-real-2k-vtc1-canvas.png",
+      "shotSha256": "1467fc0a58372aaa2dae88e723129f5885248ef031b0d63afa0401431fb02944",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 145807,
+        "nonBgRatio": 0.1205,
+        "brightRatio": 0.1046,
+        "meanRgbSum": 51.87
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-2k-vtc1-rgba8",
+      "shotFile": "parity-real-2k-vtc1-rgba8-canvas.png",
+      "shotSha256": "7b3428fd0f90b49ae114a889b4279bc988b0aa9dd3c9c02bc7a78e034842010f",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 145771,
+        "nonBgRatio": 0.1205,
+        "brightRatio": 0.1041,
+        "meanRgbSum": 51.44
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-2k-png",
+      "shotFile": "parity-real-2k-png-canvas.png",
+      "shotSha256": "ee26d6a4dd1c6ce3b6e14ca1acf5bbc0fc3af9af9da5327b3645a538e33e3a3b",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 145831,
+        "nonBgRatio": 0.1206,
+        "brightRatio": 0.1042,
+        "meanRgbSum": 51.48
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-1k-avif",
+      "shotFile": "parity-real-1k-avif-canvas.png",
+      "shotSha256": "7e44b24dab7baa84f41fca4606065594f3e3ea09b1ce2e28ed73b1966bae03ec",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 145688,
+        "nonBgRatio": 0.1204,
+        "brightRatio": 0.1041,
+        "meanRgbSum": 51.44
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-auto-1k",
+      "shotFile": "parity-real-auto-1k-canvas.png",
+      "shotSha256": "97b64c16dfa1229a36bd1a59439a72aa8879bc53d101ca297e127949d83f672c",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 145564,
+        "nonBgRatio": 0.1203,
+        "brightRatio": 0.1039,
+        "meanRgbSum": 51.33
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-auto-noavif",
+      "shotFile": "parity-real-auto-noavif-canvas.png",
+      "shotSha256": "8ecfd385dba3290b105b7ba667535f998d6cbff5b7fdc7ae5d934597b2b5f3cb",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 145504,
+        "nonBgRatio": 0.1203,
+        "brightRatio": 0.1037,
+        "meanRgbSum": 51.26
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-real-fallback",
+      "shotFile": "parity-real-fallback-canvas.png",
+      "shotSha256": "086d1664e92e3d28793e9ed466f3ef809cfe46613d885f27726608235cf07532",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "brightRatio": 0.1334,
+        "meanRgbSum": 52.45
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    },
+    {
+      "name": "parity-128-switch",
+      "shotFile": "parity-128-switch-canvas.png",
+      "shotSha256": "086d1664e92e3d28793e9ed466f3ef809cfe46613d885f27726608235cf07532",
+      "hudFile": null,
+      "hudSha256": null,
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 161703,
+        "nonBgRatio": 0.1337,
+        "brightRatio": 0.1334,
+        "meanRgbSum": 52.45
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "width": 1440,
+      "height": 840
+    }
+  ],
+  "logs": {
+    "runLogFile": "run.log"
+  },
+  "cases": {
+    "parity-128-base": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1455,
+      "zeroErrors": true,
+      "query": {}
+    },
+    "parity-128-gtao": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1304,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1"
+      }
+    },
+    "parity-128-gtao-legacy": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1044,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "gtaomode": "legacy"
+      }
+    },
+    "parity-128-shadow1024": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1105,
+      "zeroErrors": true,
+      "query": {
+        "shadowmap": "1024"
+      }
+    },
+    "parity-real-2k-avif": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1386,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "auto",
+        "texres": "2k"
+      }
+    },
+    "parity-real-2k-vtc1": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 2508,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "vtc1",
+        "texres": "2k"
+      }
+    },
+    "parity-real-2k-vtc1-rgba8": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1721,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "vtc1",
+        "texres": "2k",
+        "bc": "0"
+      }
+    },
+    "parity-real-2k-png": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1552,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "png",
+        "texres": "2k"
+      }
+    },
+    "parity-real-1k-avif": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1082,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "auto",
+        "texres": "1k"
+      }
+    },
+    "parity-real-auto-1k": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1262,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "auto",
+        "texfmt": "auto",
+        "texres": "1k"
+      }
+    },
+    "parity-real-auto-noavif": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1095,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "auto",
+        "texfmt": "auto",
+        "texres": "1k",
+        "noavif": "1"
+      }
+    },
+    "parity-real-fallback": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1241,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1",
+        "assetmat": "real",
+        "texfmt": "auto",
+        "texres": "2k"
+      }
+    },
+    "parity-128-switch": {
+      "camera": {
+        "preset": "default",
+        "fov": 50,
+        "near": 0.05,
+        "far": 2000,
+        "orbit": {
+          "theta": 0.65,
+          "phi": 1.18,
+          "radius": 14,
+          "target": [
+            0.07819092273712158,
+            1.812982201576233,
+            -0.021175026893615723
+          ]
+        },
+        "orbitScale": 1,
+        "cameraPosition": {
+          "x": 7.912016773933107,
+          "y": 7.145929742712579,
+          "z": 10.283719104373397
+        },
+        "modelScale": 1,
+        "errorThresholdPx": 1,
+        "mode": "virtual",
+        "debugMode": "shaded",
+        "viewport": [
+          1440,
+          840
+        ]
+      },
+      "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+      "loadMs": 1004,
+      "zeroErrors": true,
+      "query": {
+        "ssao": "1"
+      }
+    }
+  },
+  "summary": {
+    "total": 13,
+    "passed": 13,
+    "failed": 0
+  },
+  "canonicalActual": {
+    "checks": {
+      "total": 13,
+      "passed": 13,
+      "failed": 0
+    },
+    "cameraBaseHash": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+    "cameraBase": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.07819092273712158,
+          1.812982201576233,
+          -0.021175026893615723
+        ]
+      },
+      "orbitScale": 1,
+      "cameraPosition": {
+        "x": 7.912016773933107,
+        "y": 7.145929742712579,
+        "z": 10.283719104373397
+      },
+      "modelScale": 1,
+      "errorThresholdPx": 1,
+      "mode": "virtual",
+      "debugMode": "shaded",
+      "viewport": [
+        1440,
+        840
+      ]
+    },
+    "cameraBigHash": null,
+    "cameraBig": null,
+    "cameraConsistent128": true,
+    "cameraConsistentBig": true,
+    "cameraConsistent": true,
+    "gtao": {
+      "enabled": true,
+      "technique": "2mip",
+      "radiusWorld1x": 0.198138954,
+      "strength": 1.2,
+      "scaleRatio": 0.014152782,
+      "diff": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 161392,
+        "diffRatio": 0.1334,
+        "diffRatioPct": 13.343,
+        "strongDiffPixels": 135359,
+        "strongDiffRatio": 0.1119,
+        "strongDiffRatioPct": 11.19,
+        "meanAbsDiff": 2.203,
+        "maxDiff": 280,
+        "darkenedPixels": 135359,
+        "brightenedPixels": 0,
+        "psnrDb": 22.27,
+        "ssim": 0.90538
+      },
+      "quality": {
+        "gtaoTargetsBytes": 2419200,
+        "gtaoTargetsMiB": 2.31,
+        "gtaoDepthPyramidBytes": 1512000,
+        "baseTotalBytes": 39447824,
+        "gtaoTotalBytes": 43379024,
+        "deltaBytes": 3931200
+      },
+      "deviceTotalBytes": {
+        "base": 58795977,
+        "gtao": 61517753
+      },
+      "legacy": {
+        "technique": "legacy",
+        "diffVs2mip": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 158433,
+          "diffRatio": 0.131,
+          "diffRatioPct": 13.098,
+          "strongDiffPixels": 59603,
+          "strongDiffRatio": 0.0493,
+          "strongDiffRatioPct": 4.927,
+          "meanAbsDiff": 0.952,
+          "maxDiff": 115,
+          "darkenedPixels": 30740,
+          "brightenedPixels": 28863,
+          "psnrDb": 28.61,
+          "ssim": 0.9352
+        },
+        "quality": {
+          "gtaoTargetsBytes": 2419200,
+          "gtaoDepthPyramidBytes": 0,
+          "totalBytes": 41867024
+        },
+        "deviceTotalBytes": 60005657
+      }
+    },
+    "shadow": {
+      "defaultMapSize": 2048,
+      "fallbackMapSize": 1024,
+      "mapBytes2048": 16777216,
+      "mapBytes1024": 4194304,
+      "diff": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 4068,
+        "diffRatio": 0.0034,
+        "diffRatioPct": 0.336,
+        "strongDiffPixels": 809,
+        "strongDiffRatio": 0.0007,
+        "strongDiffRatioPct": 0.067,
+        "meanAbsDiff": 0.018,
+        "maxDiff": 222,
+        "darkenedPixels": 147,
+        "brightenedPixels": 662,
+        "psnrDb": 45.29,
+        "ssim": 0.99751
+      }
+    },
+    "real": {
+      "avif2kBytes": 1117528,
+      "vtc1Bytes": 14680320,
+      "pngBytes": 20358519,
+      "avif1kBytes": 335284,
+      "avif2kChannels": [
+        {
+          "channel": "baseColor",
+          "bytes": 565194,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "normal",
+          "bytes": 103764,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "orm",
+          "bytes": 429563,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "emissive",
+          "bytes": 19007,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "avifVsPng": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 82423,
+        "diffRatio": 0.0681,
+        "diffRatioPct": 6.814,
+        "strongDiffPixels": 1,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0,
+        "meanAbsDiff": 0.035,
+        "maxDiff": 58,
+        "darkenedPixels": 0,
+        "brightenedPixels": 1,
+        "psnrDb": 53.28,
+        "ssim": 0.99987
+      },
+      "avifVsVtc1": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 153232,
+        "diffRatio": 0.1267,
+        "diffRatioPct": 12.668,
+        "strongDiffPixels": 5024,
+        "strongDiffRatio": 0.0042,
+        "strongDiffRatioPct": 0.415,
+        "meanAbsDiff": 0.298,
+        "maxDiff": 141,
+        "darkenedPixels": 3152,
+        "brightenedPixels": 1872,
+        "psnrDb": 36.79,
+        "ssim": 0.99426
+      },
+      "vtc1VsPng": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 153535,
+        "diffRatio": 0.1269,
+        "diffRatioPct": 12.693,
+        "strongDiffPixels": 5247,
+        "strongDiffRatio": 0.0043,
+        "strongDiffRatioPct": 0.434,
+        "meanAbsDiff": 0.307,
+        "maxDiff": 141,
+        "darkenedPixels": 1661,
+        "brightenedPixels": 3586,
+        "psnrDb": 36.63,
+        "ssim": 0.99415
+      },
+      "res1kVs2k": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 100416,
+        "diffRatio": 0.083,
+        "diffRatioPct": 8.302,
+        "strongDiffPixels": 5,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0,
+        "meanAbsDiff": 0.051,
+        "maxDiff": 35,
+        "darkenedPixels": 4,
+        "brightenedPixels": 1,
+        "psnrDb": 50.89,
+        "ssim": 0.9997
+      },
+      "bc": {
+        "direct": {
+          "gpuDirectChannels": 4,
+          "gpuBytes": 19573512,
+          "decodedRgbaBytes": 0,
+          "channels": [
+            {
+              "channel": "baseColor",
+              "formats": [
+                "bc1-rgba-unorm-srgb"
+              ]
+            },
+            {
+              "channel": "normal",
+              "formats": [
+                "bc5-rg-unorm"
+              ]
+            },
+            {
+              "channel": "orm",
+              "formats": [
+                "bc4-r-unorm",
+                "bc4-r-unorm",
+                "bc4-r-unorm"
+              ]
+            },
+            {
+              "channel": "emissive",
+              "formats": [
+                "bc1-rgba-unorm-srgb"
+              ]
+            }
+          ],
+          "textureMemory": 59660104,
+          "deviceTotalBytes": 80741736
+        },
+        "rgba8": {
+          "gpuDirectChannels": 0,
+          "gpuBytes": 89478480,
+          "decodedRgbaBytes": 67108864,
+          "formats": [
+            {
+              "channel": "baseColor",
+              "formats": [
+                "rgba8unorm-srgb"
+              ]
+            },
+            {
+              "channel": "normal",
+              "formats": [
+                "rgba8unorm"
+              ]
+            },
+            {
+              "channel": "orm",
+              "formats": [
+                "rgba8unorm"
+              ]
+            },
+            {
+              "channel": "emissive",
+              "formats": [
+                "rgba8unorm-srgb"
+              ]
+            }
+          ],
+          "textureMemory": 129565081,
+          "deviceTotalBytes": 150646713
+        },
+        "diffVsRgba8": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "diffPixels": 152084,
+          "diffRatio": 0.1257,
+          "diffRatioPct": 12.573,
+          "strongDiffPixels": 6367,
+          "strongDiffRatio": 0.0053,
+          "strongDiffRatioPct": 0.526,
+          "meanAbsDiff": 0.327,
+          "maxDiff": 536,
+          "darkenedPixels": 1719,
+          "brightenedPixels": 4648,
+          "psnrDb": 34.2,
+          "ssim": 0.98988
+        }
+      },
+      "auto1k": {
+        "source": "real",
+        "format": "avif",
+        "resolution": "1k",
+        "bytes": 335284,
+        "channels": [
+          {
+            "channel": "baseColor",
+            "width": 1024,
+            "height": 1024,
+            "format": "avif"
+          },
+          {
+            "channel": "normal",
+            "width": 1024,
+            "height": 1024,
+            "format": "avif"
+          },
+          {
+            "channel": "orm",
+            "width": 1024,
+            "height": 1024,
+            "format": "avif"
+          },
+          {
+            "channel": "emissive",
+            "width": 1024,
+            "height": 1024,
+            "format": "avif"
+          }
+        ],
+        "textureMemory": 62456217
+      },
+      "noAvif": {
+        "source": "real",
+        "format": "png",
+        "bytes": 5816766,
+        "avifCandidatesSkipped": true
+      },
+      "fallbackSource": "fallback-procedural",
+      "fallbackLoaded": 4,
+      "fallbackNoticeHasBack": true,
+      "deviceTotalBytesBase": 58795977,
+      "deviceTotalBytesReal": 150646713,
+      "textureMemoryBytesReal": 129565081,
+      "offlineTotals": {
+        "2k": {
+          "rgbaBytes": 67108864,
+          "pngBytes": 20358519,
+          "avifBytes": 1117528,
+          "vtc1Bytes": 14680320,
+          "avifVsPngRatio": 0.0549,
+          "vtc1VsPngRatio": 0.7211,
+          "avifVsVtc1Ratio": 0.0761
+        },
+        "1k": {
+          "rgbaBytes": 16777216,
+          "pngBytes": 5816766,
+          "avifBytes": 335284,
+          "vtc1Bytes": 3670272,
+          "avifVsPngRatio": 0.0576,
+          "vtc1VsPngRatio": 0.631,
+          "avifVsVtc1Ratio": 0.0914
+        }
+      }
+    },
+    "big": null,
+    "screenshots": [
+      {
+        "name": "parity-128-base",
+        "shotFile": "parity-128-base-canvas.png",
+        "hudFile": "parity-128-base-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.25
+        }
+      },
+      {
+        "name": "parity-128-gtao",
+        "shotFile": "parity-128-gtao-canvas.png",
+        "hudFile": "parity-128-gtao-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.64
+        }
+      },
+      {
+        "name": "parity-128-gtao-legacy",
+        "shotFile": "parity-128-gtao-legacy-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.68
+        }
+      },
+      {
+        "name": "parity-128-shadow1024",
+        "shotFile": "parity-128-shadow1024-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.28
+        }
+      },
+      {
+        "name": "parity-real-2k-avif",
+        "shotFile": "parity-real-2k-avif-canvas.png",
+        "hudFile": "parity-real-2k-avif-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145911,
+          "nonBgRatio": 0.1206,
+          "brightRatio": 0.1044,
+          "meanRgbSum": 51.56
+        }
+      },
+      {
+        "name": "parity-real-2k-vtc1",
+        "shotFile": "parity-real-2k-vtc1-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145807,
+          "nonBgRatio": 0.1205,
+          "brightRatio": 0.1046,
+          "meanRgbSum": 51.87
+        }
+      },
+      {
+        "name": "parity-real-2k-vtc1-rgba8",
+        "shotFile": "parity-real-2k-vtc1-rgba8-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145771,
+          "nonBgRatio": 0.1205,
+          "brightRatio": 0.1041,
+          "meanRgbSum": 51.44
+        }
+      },
+      {
+        "name": "parity-real-2k-png",
+        "shotFile": "parity-real-2k-png-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145831,
+          "nonBgRatio": 0.1206,
+          "brightRatio": 0.1042,
+          "meanRgbSum": 51.48
+        }
+      },
+      {
+        "name": "parity-real-1k-avif",
+        "shotFile": "parity-real-1k-avif-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145688,
+          "nonBgRatio": 0.1204,
+          "brightRatio": 0.1041,
+          "meanRgbSum": 51.44
+        }
+      },
+      {
+        "name": "parity-real-auto-1k",
+        "shotFile": "parity-real-auto-1k-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145564,
+          "nonBgRatio": 0.1203,
+          "brightRatio": 0.1039,
+          "meanRgbSum": 51.33
+        }
+      },
+      {
+        "name": "parity-real-auto-noavif",
+        "shotFile": "parity-real-auto-noavif-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145504,
+          "nonBgRatio": 0.1203,
+          "brightRatio": 0.1037,
+          "meanRgbSum": 51.26
+        }
+      },
+      {
+        "name": "parity-real-fallback",
+        "shotFile": "parity-real-fallback-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.45
+        }
+      },
+      {
+        "name": "parity-128-switch",
+        "shotFile": "parity-128-switch-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.45
+        }
+      }
+    ]
+  },
+  "timingActual": {
+    "loadMs": {
+      "avif2k": 422.5,
+      "vtc1": 1572.5999999977648,
+      "vtc1Rgba": 669.3000000007451,
+      "png": 456.30000000074506,
+      "avif1k": 94.30000000074506,
+      "auto1k": 103.39999999850988,
+      "noAvif": 120.5,
+      "bigMaterial": null,
+      "big": null,
+      "bigBase": null
+    },
+    "perfMs": {
+      "base": {
+        "submitP50": 1.2,
+        "submitP95": 1.8,
+        "rafP50": 17.5,
+        "rafP95": 18.8,
+        "gpuDoneP50": 4.7,
+        "gpuDoneP95": 6.1
+      },
+      "gtao": {
+        "submitP50": 1.4,
+        "submitP95": 2.3,
+        "rafP50": 17.9,
+        "rafP95": 19.1,
+        "gpuDoneP50": 4.9,
+        "gpuDoneP95": 7.5
+      },
+      "gtaoLegacy": {
+        "submitP50": 1.1,
+        "submitP95": 2.1,
+        "rafP50": 17.6,
+        "rafP95": 18.6,
+        "gpuDoneP50": 5,
+        "gpuDoneP95": 6.7
+      },
+      "shadow1024": {
+        "submitP50": 1,
+        "submitP95": 2.1,
+        "rafP50": 17.9,
+        "rafP95": 18.5,
+        "gpuDoneP50": 4.7,
+        "gpuDoneP95": 6.2
+      },
+      "real2kAvif": {
+        "submitP50": 1.1,
+        "submitP95": 1.9,
+        "rafP50": 17.9,
+        "rafP95": 18.3,
+        "gpuDoneP50": 5.3,
+        "gpuDoneP95": 7.2
+      }
+    }
+  }
+}
