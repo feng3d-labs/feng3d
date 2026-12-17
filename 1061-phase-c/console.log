@@ -1,0 +1,52 @@
+[phasec-128-base][console.debug] [vite] connecting...
+[phasec-128-base][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-base][console.debug] [vite] connected.
+[phasec-128-base][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-base][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-fxaa][console.debug] [vite] connecting...
+[phasec-128-fxaa][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-fxaa][console.debug] [vite] connected.
+[phasec-128-fxaa][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-fxaa][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-msaa4][console.debug] [vite] connecting...
+[phasec-128-msaa4][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-msaa4][console.debug] [vite] connected.
+[phasec-128-msaa4][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-msaa4][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-ibl][console.debug] [vite] connecting...
+[phasec-128-ibl][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-ibl][console.debug] [vite] connected.
+[phasec-128-ibl][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-ibl][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-ssao][console.debug] [vite] connecting...
+[phasec-128-ssao][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-ssao][console.debug] [vite] connected.
+[phasec-128-ssao][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-ssao][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-shared-shadow][console.debug] [vite] connecting...
+[phasec-128-shared-shadow][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-shared-shadow][console.debug] [vite] connected.
+[phasec-128-shared-shadow][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-shared-shadow][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-shared-shadow][console.assert] 初始化缓冲区时必须设置缓冲区尺寸且必须为4的倍数！
+[phasec-128-shared-shadow][console.assert] 初始化缓冲区时必须设置缓冲区尺寸且必须为4的倍数！
+[phasec-128-shared-shadow][console.warning] Calling [RenderBundleEncoder (unlabeled)].Draw with an index count of 0 is unusual.
+[phasec-128-all][console.debug] [vite] connecting...
+[phasec-128-all][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-all][console.debug] [vite] connected.
+[phasec-128-all][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-all][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-128-all][console.assert] 初始化缓冲区时必须设置缓冲区尺寸且必须为4的倍数！
+[phasec-128-all][console.assert] 初始化缓冲区时必须设置缓冲区尺寸且必须为4的倍数！
+[phasec-128-all][console.warning] Calling [RenderBundleEncoder (unlabeled)].Draw with an index count of 0 is unusual.
+[phasec-128-nowebgpu][console.debug] [vite] connecting...
+[phasec-128-nowebgpu][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-128-nowebgpu][console.debug] [vite] connected.
+[phasec-10m-all][console.debug] [vite] connecting...
+[phasec-10m-all][console.log] === 浏览器环境信息 === {userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb…ike Gecko) HeadlessChrome/159.0.0.0 Safari/537.36, language: zh-CN, platform: Win32, screen: 1440x840, viewport: 1440x840}
+[phasec-10m-all][console.debug] [vite] connected.
+[phasec-10m-all][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-10m-all][console.warning] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
+[phasec-10m-all][console.assert] 初始化缓冲区时必须设置缓冲区尺寸且必须为4的倍数！
+[phasec-10m-all][console.assert] 初始化缓冲区时必须设置缓冲区尺寸且必须为4的倍数！
+[phasec-10m-all][console.warning] Calling [RenderBundleEncoder (unlabeled)].Draw with an index count of 0 is unusual.
