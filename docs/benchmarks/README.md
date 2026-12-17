@@ -8,6 +8,12 @@
 - `1059-streaming-bench.csv`：指标长表（section / metric / value / unit / note）。
 - 易误读点：单资产 `citadel_128`（2.36 MiB VGM → 1.21 MiB VGC）小资产在本机静态整包同步解码 125.5 ms **快于**流式首次收敛 550 ms（含引导/Worker 初始化/3–4 次 feedback 回读/26 个 slice 解码安装），本批流式收益是「主线程零解码阻塞 + 有界显存预算/淘汰 + 按需加载」而非小资产绝对时延；rAF 帧时 p50 17.5 ms 为自动旋转连续 150 帧渲染循环，不是 GPU timestamp；`converged=false` 的 2 MB 场景为预算不足的如实记录，不作为失败掩藏。
 
+## #1059 Phase D 流式紧预算 / Worker 内 fetch / 合并 Range 基准（2026-12-17 实测，Chrome 159 headless）
+
+- `1059d-streaming-phased-browser.json`：`scripts/verify-virtual-mesh-streaming-phasec.mjs --out tmp/vm-streaming-phased --large-asset <citadel_1024.vgc> --report-json docs/benchmarks/1059d-streaming-phased-browser.json` 采集（**63/63 PASS**）；含世界回归 + 10M+ `citadel_1024`（62,818,296 B / sha256 `d003add9…`）96/32/36 MB 对照（32 MB 无准入基线 / 准入-only 对照 / 预算感知 LOD 收敛 / 36 MB LOD 收敛）与同相机静止帧画质对比（32 vs 96 MB strongDiff 3.2998%，36 vs 96 MB 2.9988%）；meta 含 `gitHead`/`workingTreeDirty`/环境/命令，无本机绝对路径。
+- `1059d-streaming-phased.csv`：上述场景关键指标长表（section / metric / value / unit / note）。
+- 口径：单机单次 headless Chrome 159.0.8154.60 / 1280×720 DPR=1 / adapter nvidia·ampere（不写具体型号）/ 4 Worker / 自适应 ring 32768·65536；VM 数字仅参考不直接横比；大资产不入库、测后删除；截图在 `pr-screenshots` 分支 `1059d/`（commit-pinned raw 见 PR 正文）。
+
 ## #1060 Phase B 资产管线基准（2026-12-17 实测，Node 22 / CPU）
 
 - `1060b-assets-bench.json`：VGC1 v1.0（VMT3）vs v1.1（VMR3 元数据熵压缩）逐资产总包/元数据/编码耗时/运行时 parse/decode 与逐页 bit-exact；VTC1 4 通道 PBR 贴图（128×128 程序化：RGBA8/PNG/VTC1 体积、PSNR、法线角误差、编解码耗时、上传显存口径）；VWP1 示例世界包分项/打包/校验/运行时加载分项；Phase A 参考与 M1 `VGS1+VMS1(gzip)` 偏差。详见 [../virtual-mesh-world.md](../virtual-mesh-world.md) §2.3/§6 与 [../virtual-mesh-codec.md](../virtual-mesh-codec.md) §12。
