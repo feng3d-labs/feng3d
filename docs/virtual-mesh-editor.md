@@ -177,7 +177,7 @@ npx vitest run packages/virtual-mesh/test/editorAsset.spec.ts packages/editor/te
 - `packages/editor/test/virtualMeshPanel.spec.ts`（11 条）：面板插件清单（标签键/落位 `bottom` order 3/图标/独立插件开关/选中 `VirtualMeshRenderer` 自动打开/视图文件存在）/中英文 i18n 键完整/`VirtualMeshAssetFile` 注册与默认数据/纯数据往返/预览场景纯函数（轨道相机、VM 视图 pass、回退视图 MeshRenderer）/`resolvePreviewAssetUrl`。
 - `packages/editor/test/virtualMeshPreview.spec.ts`（5 条）：Node 环境覆盖预览控制器控制面（默认参数/快照、轨道钳制、视角预设、自动旋转、空资产/模拟无 WebGPU/无 `navigator.gpu` 的 `nowebgpu` 状态、参数合并与重载触发、`loadRenderer`、帧循环空转、释放、`resolvePreviewAssetUrl`、空统计契约）；真实 WebGPU 渲染由 headless 验收覆盖。
 - 既有编辑器单测同步更新面板数（9→10）与 `bottom` 面板顺序（`inspector, animation, terrain, virtualMesh`）；`scripts/editor-slots.mjs` 登记新面板标签「虚拟几何」；`packages/editor/docs/PLUGINS.md` 登记新面板插件与贡献点（`pluginTable.spec.ts` 文档一致性门禁）。
-- 本批合计新增 **25 条**单测（virtual-mesh 9 + editor 16）；全量（排除 Windows 临时目录抖动的无关 `gateExitCodesRoster.spec.ts`，该 spec 单独 23 条通过）**436 files（436 passed + 1 skipped）/ 4,891 passed + 2 skipped**；覆盖率实测：`virtual-mesh` 行 **79.4** / 语句 76.5 / 分支 69.4 / 函数 83.3、`editor` 行 **21.3** / 语句 21.3 / 分支 18.1 / 函数 19.5（均高于按包地板，未改动地板基线）；全局 **66.3 / 56.6 / 60.9 / 67.3**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；`check-coverage-inflation` 通过（基线 5 个不变）、`docs/CI.md` §1.3 表已同步。
+- 本批合计新增 **25 条**单测（virtual-mesh 9 + editor 16）；本机全量（排除 Windows 临时目录抖动的无关 `gateExitCodesRoster.spec.ts`，该 spec 单独 23 条通过）**437 files（436 passed + 1 skipped）/ 4,891 passed + 2 skipped**；CI 全量口径为 **438 files（437 passed + 1 skipped）/ 4,914 passed + 2 skipped**；覆盖率实测：`virtual-mesh` 行 **79.4** / 语句 76.5 / 分支 69.4 / 函数 83.3、`editor` 行 **21.3** / 语句 21.3 / 分支 18.1 / 函数 19.5（均高于按包地板，未改动地板基线）；全局 **66.3 / 56.6 / 60.9 / 67.3**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；`check-coverage-inflation` 通过（基线 5 个不变）、`docs/CI.md` §1.3 表已同步。
 
 ### 6.2 Headless 验收（Playwright + 本机 Chrome）
 
@@ -191,7 +191,7 @@ node scripts/virtual-mesh-editor-verify.mjs --out tmp/vm-editor-evidence \
   --screenshots tmp/vm-editor-evidence/screens --dev-url http://127.0.0.1:3130
 ```
 
-**实测结果（2026-12-17，本机 Windows + Node v22.24.0 + Chrome 159.0.8154.60 headless，1600×1000）**：**51/51 PASS，0 skipped，0 pageerror / 0 console error / 0 WebGPU validation error**（`report.json`/`run.log` 位于 `tmp/vm-editor-evidence/`，不入库）。
+**实测结果（2026-12-17，本机 Windows + Node v22.24.0 + Chrome 159.0.8154.60 headless，1600×1000）**：**51/51 PASS，0 skipped，0 pageerror / 0 console error / 0 WebGPU validation error**（`report.json`/`run.log` 位于 `tmp/vm-editor-evidence/`，不入库）。**证据绑定**：脚本在 `report.json` 的顶层 `commit`/`branch` 与 `env.commit`/`env.branch`/`env.worktreeDirty` 记录验收时的 git HEAD 与工作区状态，并在 `run.log` 首行打印「证据绑定：commit=… branch=… worktreeDirty=…」；本批最终证据归属的 commit 以 PR #1085 正文和 pr-screenshots 证据目录（`1062/`、`1062-review/`、`1062-online/`、`1062-online-review/`）标注为准。
 
 | 类别 | 关键数据 |
 |---|---|
@@ -220,7 +220,7 @@ node scripts/virtual-mesh-editor-verify.mjs --out tmp/vm-editor-evidence \
 | `vm-editor-canvas-fallback.png` | 262×218 | 23.19% | 48.77 | 关闭虚拟几何后的回退网格画布 |
 | `vm-editor-canvas-streaming.png` | 262×218 | 25.37% | 30.75 | 流式 VGC1 预览画布（收敛后） |
 
-> 因网络/环境限制，本批截图未提交进仓库（AGENTS.md §18.2）；PR 正文/评论按 §18.3 记录绝对路径、尺寸、像素统计与生成方式。合并后可在 GitHub Pages 编辑器只读预览验收：`https://feng3d-labs.github.io/feng3d/preview/editor/`（PR 预览：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-<号>/editor/`，需带 `preview`/`preview:editor` 标签构建；只读预览无宿主，面板资产加载与内存挂载可用，场景磁盘保存/加载需本地宿主）。
+> 因网络/环境限制，本批截图未提交进仓库（AGENTS.md §18.2）；PR 正文/评论按 §18.3 记录绝对路径、尺寸、像素统计与生成方式。合并后可在 GitHub Pages 编辑器只读预览验收：`https://feng3d-labs.github.io/feng3d/preview/editor/`（PR 预览：`https://feng3d-labs.github.io/feng3d-previews/preview/pr-<号>/editor/`，需带 `preview` 标签构建（自动按改动范围包含 `editor`）；只读预览无宿主，面板资产加载与内存挂载可用，场景磁盘保存/加载需本地宿主）。
 
 ## 7. 已知限制与 Phase B 映射
 
