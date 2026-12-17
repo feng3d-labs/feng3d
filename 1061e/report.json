@@ -1,11 +1,11 @@
 {
   "format": "f3d-vm-parity-render/2",
-  "runId": "parity-2026-12-17T21:35:42.339Z",
-  "measuredAt": "2026-12-17T21:35:42.339Z",
+  "runId": "parity-2026-12-17T21:43:39.345Z",
+  "measuredAt": "2026-12-17T21:43:39.345Z",
   "meta": {
-    "gitHead": "12181931e92c0009abe00c310c1f46e0e2f47775",
+    "gitHead": "e2453b171220b72f2e1288928f4729e5a5b5ebcf",
     "gitBranch": "feat/virtual-mesh-parity-next-render",
-    "collectedAt": "2026-12-17T21:35:42.339Z",
+    "collectedAt": "2026-12-17T21:43:39.345Z",
     "workingTreeDirty": false,
     "trackedDirty": false,
     "workingTreeStatus": "",
@@ -291,7 +291,7 @@
         {
           "scope": "loadMs",
           "metric": "avif2k",
-          "actual": 422.5,
+          "actual": 287.1,
           "bounds": [
             250,
             800
@@ -301,7 +301,7 @@
         {
           "scope": "loadMs",
           "metric": "vtc1",
-          "actual": 1572.6,
+          "actual": 1278.4,
           "bounds": [
             700,
             3000
@@ -311,7 +311,7 @@
         {
           "scope": "loadMs",
           "metric": "vtc1Rgba",
-          "actual": 669.3,
+          "actual": 552.5,
           "bounds": [
             350,
             1400
@@ -321,7 +321,7 @@
         {
           "scope": "loadMs",
           "metric": "png",
-          "actual": 456.3,
+          "actual": 342.9,
           "bounds": [
             250,
             900
@@ -331,7 +331,7 @@
         {
           "scope": "loadMs",
           "metric": "avif1k",
-          "actual": 94.3,
+          "actual": 66.4,
           "bounds": [
             40,
             220
@@ -341,7 +341,7 @@
         {
           "scope": "loadMs",
           "metric": "auto1k",
-          "actual": 103.4,
+          "actual": 58.1,
           "bounds": [
             40,
             300
@@ -351,7 +351,7 @@
         {
           "scope": "loadMs",
           "metric": "noAvif",
-          "actual": 120.5,
+          "actual": 71.7,
           "bounds": [
             50,
             450
@@ -361,7 +361,7 @@
         {
           "scope": "base",
           "metric": "submitP50",
-          "actual": 1.2,
+          "actual": 0.8,
           "bounds": [
             0.4,
             3
@@ -370,6 +370,126 @@
         },
         {
           "scope": "base",
+          "metric": "submitP95",
+          "actual": 1.1,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "rafP50",
+          "actual": 17.9,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "rafP95",
+          "actual": 18.1,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "gpuDoneP50",
+          "actual": 4.3,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "base",
+          "metric": "gpuDoneP95",
+          "actual": 5.3,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "submitP50",
+          "actual": 0.7,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "submitP95",
+          "actual": 1.1,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "rafP50",
+          "actual": 18,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "rafP95",
+          "actual": 18.2,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "gpuDoneP50",
+          "actual": 3.8,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "gpuDoneP95",
+          "actual": 4.9,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "submitP50",
+          "actual": 0.7,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
           "metric": "submitP95",
           "actual": 1.8,
           "bounds": [
@@ -379,7 +499,67 @@
           "pass": true
         },
         {
-          "scope": "base",
+          "scope": "gtaoLegacy",
+          "metric": "rafP50",
+          "actual": 17.9,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "rafP95",
+          "actual": 18.2,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "gpuDoneP50",
+          "actual": 3.8,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "gpuDoneP95",
+          "actual": 5.5,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "submitP50",
+          "actual": 0.6,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
+          "metric": "submitP95",
+          "actual": 1,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "shadow1024",
           "metric": "rafP50",
           "actual": 17.5,
           "bounds": [
@@ -389,9 +569,9 @@
           "pass": true
         },
         {
-          "scope": "base",
+          "scope": "shadow1024",
           "metric": "rafP95",
-          "actual": 18.8,
+          "actual": 18.1,
           "bounds": [
             15,
             25
@@ -399,9 +579,9 @@
           "pass": true
         },
         {
-          "scope": "base",
+          "scope": "shadow1024",
           "metric": "gpuDoneP50",
-          "actual": 4.7,
+          "actual": 3.9,
           "bounds": [
             2,
             10
@@ -409,9 +589,9 @@
           "pass": true
         },
         {
-          "scope": "base",
+          "scope": "shadow1024",
           "metric": "gpuDoneP95",
-          "actual": 6.1,
+          "actual": 5.4,
           "bounds": [
             3,
             16
@@ -419,9 +599,9 @@
           "pass": true
         },
         {
-          "scope": "gtao",
+          "scope": "real2kAvif",
           "metric": "submitP50",
-          "actual": 1.4,
+          "actual": 0.7,
           "bounds": [
             0.4,
             3
@@ -429,7 +609,7 @@
           "pass": true
         },
         {
-          "scope": "gtao",
+          "scope": "real2kAvif",
           "metric": "submitP95",
           "actual": 2.3,
           "bounds": [
@@ -439,67 +619,7 @@
           "pass": true
         },
         {
-          "scope": "gtao",
-          "metric": "rafP50",
-          "actual": 17.9,
-          "bounds": [
-            14,
-            22
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtao",
-          "metric": "rafP95",
-          "actual": 19.1,
-          "bounds": [
-            15,
-            25
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtao",
-          "metric": "gpuDoneP50",
-          "actual": 4.9,
-          "bounds": [
-            2,
-            10
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtao",
-          "metric": "gpuDoneP95",
-          "actual": 7.5,
-          "bounds": [
-            3,
-            16
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtaoLegacy",
-          "metric": "submitP50",
-          "actual": 1.1,
-          "bounds": [
-            0.4,
-            3
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtaoLegacy",
-          "metric": "submitP95",
-          "actual": 2.1,
-          "bounds": [
-            0.5,
-            8
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtaoLegacy",
+          "scope": "real2kAvif",
           "metric": "rafP50",
           "actual": 17.6,
           "bounds": [
@@ -509,129 +629,9 @@
           "pass": true
         },
         {
-          "scope": "gtaoLegacy",
-          "metric": "rafP95",
-          "actual": 18.6,
-          "bounds": [
-            15,
-            25
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtaoLegacy",
-          "metric": "gpuDoneP50",
-          "actual": 5,
-          "bounds": [
-            2,
-            10
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtaoLegacy",
-          "metric": "gpuDoneP95",
-          "actual": 6.7,
-          "bounds": [
-            3,
-            16
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "submitP50",
-          "actual": 1,
-          "bounds": [
-            0.4,
-            3
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "submitP95",
-          "actual": 2.1,
-          "bounds": [
-            0.5,
-            8
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "rafP50",
-          "actual": 17.9,
-          "bounds": [
-            14,
-            22
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "rafP95",
-          "actual": 18.5,
-          "bounds": [
-            15,
-            25
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "gpuDoneP50",
-          "actual": 4.7,
-          "bounds": [
-            2,
-            10
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "gpuDoneP95",
-          "actual": 6.2,
-          "bounds": [
-            3,
-            16
-          ],
-          "pass": true
-        },
-        {
-          "scope": "real2kAvif",
-          "metric": "submitP50",
-          "actual": 1.1,
-          "bounds": [
-            0.4,
-            3
-          ],
-          "pass": true
-        },
-        {
-          "scope": "real2kAvif",
-          "metric": "submitP95",
-          "actual": 1.9,
-          "bounds": [
-            0.5,
-            8
-          ],
-          "pass": true
-        },
-        {
-          "scope": "real2kAvif",
-          "metric": "rafP50",
-          "actual": 17.9,
-          "bounds": [
-            14,
-            22
-          ],
-          "pass": true
-        },
-        {
           "scope": "real2kAvif",
           "metric": "rafP95",
-          "actual": 18.3,
+          "actual": 18.2,
           "bounds": [
             15,
             25
@@ -641,7 +641,7 @@
         {
           "scope": "real2kAvif",
           "metric": "gpuDoneP50",
-          "actual": 5.3,
+          "actual": 3.9,
           "bounds": [
             2,
             10
@@ -651,7 +651,7 @@
         {
           "scope": "real2kAvif",
           "metric": "gpuDoneP95",
-          "actual": 7.2,
+          "actual": 7.7,
           "bounds": [
             3,
             16
@@ -1189,35 +1189,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.2,
-            "p95": 1.8,
-            "mean": 1.19,
-            "min": 0.6,
-            "max": 2.1
+            "p50": 0.8,
+            "p95": 1.1,
+            "mean": 0.777,
+            "min": 0.5,
+            "max": 1.4
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.5,
-            "p95": 18.8,
-            "mean": 23.125,
-            "min": 15.8,
-            "max": 591.8
+            "p50": 17.9,
+            "p95": 18.1,
+            "mean": 23.43,
+            "min": 16.9,
+            "max": 604.2
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.138,
-            "mean": 0.045,
+            "p95": 0.04,
+            "mean": 0.039,
             "min": 0.038,
-            "max": 0.144
+            "max": 0.04
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.7,
-            "p95": 6.1,
-            "mean": 4.67,
-            "min": 2.4,
-            "max": 10.1
+            "p50": 4.3,
+            "p95": 5.3,
+            "mean": 4.162,
+            "min": 1.6,
+            "max": 5.8
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1270,35 +1270,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.4,
-            "p95": 2.3,
-            "mean": 1.489,
-            "min": 0.7,
-            "max": 3
+            "p50": 0.7,
+            "p95": 1.1,
+            "mean": 0.758,
+            "min": 0.5,
+            "max": 1.8
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 19.1,
-            "mean": 26.97,
-            "min": 16.2,
-            "max": 956.2
+            "p50": 18,
+            "p95": 18.2,
+            "mean": 24.296,
+            "min": 16.8,
+            "max": 696.8
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.183,
-            "mean": 0.091,
+            "p95": 0.172,
+            "mean": 0.053,
             "min": 0.041,
-            "max": 1.013
+            "max": 0.174
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.9,
-            "p95": 7.5,
-            "mean": 5.087,
-            "min": 2.5,
-            "max": 8.7
+            "p50": 3.8,
+            "p95": 4.9,
+            "mean": 3.672,
+            "min": 1.7,
+            "max": 5
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1387,35 +1387,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.1,
-            "p95": 2.1,
-            "mean": 1.275,
-            "min": 0.7,
-            "max": 2.4
+            "p50": 0.7,
+            "p95": 1.8,
+            "mean": 0.87,
+            "min": 0.5,
+            "max": 2.2
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.6,
-            "p95": 18.6,
-            "mean": 25.473,
-            "min": 15.7,
-            "max": 828.7
+            "p50": 17.9,
+            "p95": 18.2,
+            "mean": 24.212,
+            "min": 16.9,
+            "max": 692.1
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.162,
-            "mean": 0.094,
+            "p95": 0.042,
+            "mean": 0.041,
             "min": 0.041,
-            "max": 0.163
+            "max": 0.043
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 5,
-            "p95": 6.7,
-            "mean": 5.048,
-            "min": 2.7,
-            "max": 7.1
+            "p50": 3.8,
+            "p95": 5.5,
+            "mean": 3.892,
+            "min": 1.7,
+            "max": 10.2
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -1423,35 +1423,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.4,
-            "p95": 2.3,
-            "mean": 1.489,
-            "min": 0.7,
-            "max": 3
+            "p50": 0.7,
+            "p95": 1.1,
+            "mean": 0.758,
+            "min": 0.5,
+            "max": 1.8
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 19.1,
-            "mean": 26.97,
-            "min": 16.2,
-            "max": 956.2
+            "p50": 18,
+            "p95": 18.2,
+            "mean": 24.296,
+            "min": 16.8,
+            "max": 696.8
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.183,
-            "mean": 0.091,
+            "p95": 0.172,
+            "mean": 0.053,
             "min": 0.041,
-            "max": 1.013
+            "max": 0.174
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.9,
-            "p95": 7.5,
-            "mean": 5.087,
-            "min": 2.5,
-            "max": 8.7
+            "p50": 3.8,
+            "p95": 4.9,
+            "mean": 3.672,
+            "min": 1.7,
+            "max": 5
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1484,35 +1484,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1,
-            "p95": 2.1,
-            "mean": 1.183,
-            "min": 0.6,
-            "max": 3.8
+            "p50": 0.6,
+            "p95": 1,
+            "mean": 0.697,
+            "min": 0.5,
+            "max": 2.1
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 18.5,
-            "mean": 23.814,
-            "min": 16.5,
-            "max": 645.4
+            "p50": 17.5,
+            "p95": 18.1,
+            "mean": 23.034,
+            "min": 16.8,
+            "max": 592.9
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.145,
-            "mean": 0.08,
+            "p95": 0.142,
+            "mean": 0.075,
             "min": 0.038,
-            "max": 0.146
+            "max": 0.143
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.7,
-            "p95": 6.2,
-            "mean": 4.802,
-            "min": 1.9,
-            "max": 8.2
+            "p50": 3.9,
+            "p95": 5.4,
+            "mean": 3.88,
+            "min": 1.6,
+            "max": 6.3
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1529,7 +1529,7 @@
           "loaded": 4,
           "fallback": 0,
           "bytes": 1117528,
-          "loadMs": 422.5,
+          "loadMs": 287.0999999977648,
           "gpuDirectChannels": 0,
           "gpuBytes": 89478480,
           "decodedRgbaBytes": 67108864,
@@ -1541,8 +1541,8 @@
               "bytes": 565194,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 12.5,
-              "decodeMs": 299.6000000014901,
+              "fetchMs": 6.600000001490116,
+              "decodeMs": 261.6000000014901,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1563,8 +1563,8 @@
               "bytes": 103764,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 10.400000002235174,
-              "decodeMs": 253.29999999701977,
+              "fetchMs": 6.699999999254942,
+              "decodeMs": 170.69999999925494,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1585,8 +1585,8 @@
               "bytes": 429563,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 13.5,
-              "decodeMs": 360,
+              "fetchMs": 6.900000002235174,
+              "decodeMs": 213,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1607,8 +1607,8 @@
               "bytes": 19007,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 13.699999999254942,
-              "decodeMs": 171.59999999776483,
+              "fetchMs": 6.899999998509884,
+              "decodeMs": 121.5,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1628,35 +1628,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.1,
-            "p95": 1.9,
-            "mean": 1.21,
-            "min": 0.7,
+            "p50": 0.7,
+            "p95": 2.3,
+            "mean": 0.904,
+            "min": 0.5,
             "max": 2.4
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 18.3,
-            "mean": 26.51,
-            "min": 16.3,
-            "max": 924.7
+            "p50": 17.6,
+            "p95": 18.2,
+            "mean": 23.765,
+            "min": 16.6,
+            "max": 663.6
           },
           "gpuTimestampMs": {
             "count": 90,
-            "p50": 0.173,
+            "p50": 0.042,
             "p95": 0.177,
-            "mean": 0.133,
+            "mean": 0.058,
             "min": 0.041,
-            "max": 0.18
+            "max": 0.179
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 5.3,
-            "p95": 7.2,
-            "mean": 5.347,
-            "min": 1.8,
-            "max": 8.7
+            "p50": 3.9,
+            "p95": 7.7,
+            "mean": 4.238,
+            "min": 1.7,
+            "max": 9.7
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1723,9 +1723,9 @@
           "ssim": 0.99415
         },
         "loadMs": {
-          "avif": 422.5,
-          "vtc1": 1572.5999999977648,
-          "png": 456.30000000074506
+          "avif": 287.0999999977648,
+          "vtc1": 1278.3999999985099,
+          "png": 342.8999999985099
         }
       }
     },
@@ -1735,11 +1735,11 @@
       "detail": {
         "oneK": {
           "bytes": 335284,
-          "loadMs": 94.30000000074506
+          "loadMs": 66.39999999850988
         },
         "twoK": {
           "bytes": 1117528,
-          "loadMs": 422.5
+          "loadMs": 287.0999999977648
         },
         "resDiff": {
           "width": 1440,
@@ -1768,7 +1768,7 @@
           "gpuDirectChannels": 4,
           "gpuBytes": 19573512,
           "decodedRgbaBytes": 0,
-          "loadMs": 1572.5999999977648,
+          "loadMs": 1278.3999999985099,
           "textureMemory": 59660104,
           "deviceTotal": 80741736,
           "formats": [
@@ -1804,7 +1804,7 @@
           "gpuDirectChannels": 0,
           "gpuBytes": 89478480,
           "decodedRgbaBytes": 67108864,
-          "loadMs": 669.3000000007451,
+          "loadMs": 552.5,
           "textureMemory": 129565081,
           "deviceTotal": 150646713
         },
@@ -1836,13 +1836,13 @@
           "format": "avif",
           "bytes": 335284,
           "resolution": "1k",
-          "loadMs": 103.39999999850988
+          "loadMs": 58.100000001490116
         },
         "noavif": {
           "source": "real",
           "format": "png",
           "bytes": 5816766,
-          "loadMs": 120.5
+          "loadMs": 71.69999999925494
         }
       }
     },
@@ -1892,7 +1892,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 335284,
-            "loadMs": 99.80000000074506,
+            "loadMs": 59.20000000298023,
             "gpuDirectChannels": 0,
             "gpuBytes": 22369616,
             "decodedRgbaBytes": 16777216,
@@ -1904,8 +1904,8 @@
                 "bytes": 131627,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.799999997019768,
-                "decodeMs": 68.70000000298023,
+                "fetchMs": 4.599999997764826,
+                "decodeMs": 40.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -1926,8 +1926,8 @@
                 "bytes": 29331,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5,
-                "decodeMs": 53.80000000074506,
+                "fetchMs": 4.699999999254942,
+                "decodeMs": 31.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -1948,8 +1948,8 @@
                 "bytes": 167558,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.099999997764826,
-                "decodeMs": 82.70000000298023,
+                "fetchMs": 4.900000002235174,
+                "decodeMs": 47.79999999701977,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -1970,8 +1970,8 @@
                 "bytes": 6768,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.600000001490116,
-                "decodeMs": 33.100000001490116,
+                "fetchMs": 5.200000002980232,
+                "decodeMs": 19.799999997019768,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2006,7 +2006,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 483.0999999977648,
+            "loadMs": 392.5999999977648,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -2018,8 +2018,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 45.100000001490116,
-                "decodeMs": 118.19999999925494,
+                "fetchMs": 22.699999999254942,
+                "decodeMs": 96.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2029,7 +2029,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 117.19999999925494,
+                  "mipMs": 95.80000000074506,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2040,8 +2040,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 163.39999999850988,
-                "decodeMs": 117.19999999925494,
+                "fetchMs": 118.89999999850988,
+                "decodeMs": 107.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2051,7 +2051,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 117,
+                  "mipMs": 107.39999999850988,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2062,8 +2062,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 280.9000000022352,
-                "decodeMs": 145.09999999776483,
+                "fetchMs": 226.59999999776483,
+                "decodeMs": 120.40000000223517,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2075,7 +2075,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 127.80000000074506,
+                  "mipMs": 105.80000000074506,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2086,8 +2086,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 426.30000000074506,
-                "decodeMs": 55.69999999925494,
+                "fetchMs": 347,
+                "decodeMs": 45.099999997764826,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2097,7 +2097,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 55.600000001490116,
+                  "mipMs": 45.099999997764826,
                   "decodedRgbaBytes": 0
                 }
               }
@@ -2122,7 +2122,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 428.30000000074506,
+            "loadMs": 331.5,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -2134,8 +2134,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 36,
-                "decodeMs": 90.5,
+                "fetchMs": 23.399999998509884,
+                "decodeMs": 72.10000000149012,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2145,7 +2145,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 90.39999999850988,
+                  "mipMs": 72,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2156,8 +2156,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 126.89999999850988,
-                "decodeMs": 119.5,
+                "fetchMs": 95.30000000074506,
+                "decodeMs": 88.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2167,7 +2167,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 119.5,
+                  "mipMs": 88.39999999850988,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2178,8 +2178,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 246.69999999925494,
-                "decodeMs": 136.69999999925494,
+                "fetchMs": 223.09999999776483,
+                "decodeMs": 108,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2191,7 +2191,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 123.19999999925494,
+                  "mipMs": 91.60000000149012,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2202,8 +2202,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 383.69999999925494,
-                "decodeMs": 44.099999997764826,
+                "fetchMs": 183.80000000074506,
+                "decodeMs": 39.100000001490116,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2213,7 +2213,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 44,
+                  "mipMs": 39.100000001490116,
                   "decodedRgbaBytes": 0
                 }
               }
@@ -2309,35 +2309,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.2,
-            "p95": 1.8,
-            "mean": 1.19,
-            "min": 0.6,
-            "max": 2.1
+            "p50": 0.8,
+            "p95": 1.1,
+            "mean": 0.777,
+            "min": 0.5,
+            "max": 1.4
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.5,
-            "p95": 18.8,
-            "mean": 23.125,
-            "min": 15.8,
-            "max": 591.8
+            "p50": 17.9,
+            "p95": 18.1,
+            "mean": 23.43,
+            "min": 16.9,
+            "max": 604.2
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.138,
-            "mean": 0.045,
+            "p95": 0.04,
+            "mean": 0.039,
             "min": 0.038,
-            "max": 0.144
+            "max": 0.04
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.7,
-            "p95": 6.1,
-            "mean": 4.67,
-            "min": 2.4,
-            "max": 10.1
+            "p50": 4.3,
+            "p95": 5.3,
+            "mean": 4.162,
+            "min": 1.6,
+            "max": 5.8
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -2416,35 +2416,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.4,
-            "p95": 2.3,
-            "mean": 1.489,
-            "min": 0.7,
-            "max": 3
+            "p50": 0.7,
+            "p95": 1.1,
+            "mean": 0.758,
+            "min": 0.5,
+            "max": 1.8
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 19.1,
-            "mean": 26.97,
-            "min": 16.2,
-            "max": 956.2
+            "p50": 18,
+            "p95": 18.2,
+            "mean": 24.296,
+            "min": 16.8,
+            "max": 696.8
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.183,
-            "mean": 0.091,
+            "p95": 0.172,
+            "mean": 0.053,
             "min": 0.041,
-            "max": 1.013
+            "max": 0.174
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.9,
-            "p95": 7.5,
-            "mean": 5.087,
-            "min": 2.5,
-            "max": 8.7
+            "p50": 3.8,
+            "p95": 4.9,
+            "mean": 3.672,
+            "min": 1.7,
+            "max": 5
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -2506,35 +2506,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1.1,
-            "p95": 2.1,
-            "mean": 1.275,
-            "min": 0.7,
-            "max": 2.4
+            "p50": 0.7,
+            "p95": 1.8,
+            "mean": 0.87,
+            "min": 0.5,
+            "max": 2.2
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.6,
-            "p95": 18.6,
-            "mean": 25.473,
-            "min": 15.7,
-            "max": 828.7
+            "p50": 17.9,
+            "p95": 18.2,
+            "mean": 24.212,
+            "min": 16.9,
+            "max": 692.1
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.162,
-            "mean": 0.094,
+            "p95": 0.042,
+            "mean": 0.041,
             "min": 0.041,
-            "max": 0.163
+            "max": 0.043
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 5,
-            "p95": 6.7,
-            "mean": 5.048,
-            "min": 2.7,
-            "max": 7.1
+            "p50": 3.8,
+            "p95": 5.5,
+            "mean": 3.892,
+            "min": 1.7,
+            "max": 10.2
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -2601,35 +2601,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 1,
-            "p95": 2.1,
-            "mean": 1.183,
-            "min": 0.6,
-            "max": 3.8
+            "p50": 0.6,
+            "p95": 1,
+            "mean": 0.697,
+            "min": 0.5,
+            "max": 2.1
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 18.5,
-            "mean": 23.814,
-            "min": 16.5,
-            "max": 645.4
+            "p50": 17.5,
+            "p95": 18.1,
+            "mean": 23.034,
+            "min": 16.8,
+            "max": 592.9
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.145,
-            "mean": 0.08,
+            "p95": 0.142,
+            "mean": 0.075,
             "min": 0.038,
-            "max": 0.146
+            "max": 0.143
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.7,
-            "p95": 6.2,
-            "mean": 4.802,
-            "min": 1.9,
-            "max": 8.2
+            "p50": 3.9,
+            "p95": 5.4,
+            "mean": 3.88,
+            "min": 1.6,
+            "max": 6.3
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -2654,7 +2654,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 1117528,
-            "loadMs": 422.5,
+            "loadMs": 287.0999999977648,
             "gpuDirectChannels": 0,
             "gpuBytes": 89478480,
             "decodedRgbaBytes": 67108864,
@@ -2666,8 +2666,8 @@
                 "bytes": 565194,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 12.5,
-                "decodeMs": 299.6000000014901,
+                "fetchMs": 6.600000001490116,
+                "decodeMs": 261.6000000014901,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2688,8 +2688,8 @@
                 "bytes": 103764,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 10.400000002235174,
-                "decodeMs": 253.29999999701977,
+                "fetchMs": 6.699999999254942,
+                "decodeMs": 170.69999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2710,8 +2710,8 @@
                 "bytes": 429563,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 13.5,
-                "decodeMs": 360,
+                "fetchMs": 6.900000002235174,
+                "decodeMs": 213,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2732,8 +2732,8 @@
                 "bytes": 19007,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 13.699999999254942,
-                "decodeMs": 171.59999999776483,
+                "fetchMs": 6.899999998509884,
+                "decodeMs": 121.5,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2753,35 +2753,35 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 1.1,
-              "p95": 1.9,
-              "mean": 1.21,
-              "min": 0.7,
+              "p50": 0.7,
+              "p95": 2.3,
+              "mean": 0.904,
+              "min": 0.5,
               "max": 2.4
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.9,
-              "p95": 18.3,
-              "mean": 26.51,
-              "min": 16.3,
-              "max": 924.7
+              "p50": 17.6,
+              "p95": 18.2,
+              "mean": 23.765,
+              "min": 16.6,
+              "max": 663.6
             },
             "gpuTimestampMs": {
               "count": 90,
-              "p50": 0.173,
+              "p50": 0.042,
               "p95": 0.177,
-              "mean": 0.133,
+              "mean": 0.058,
               "min": 0.041,
-              "max": 0.18
+              "max": 0.179
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 5.3,
-              "p95": 7.2,
-              "mean": 5.347,
-              "min": 1.8,
-              "max": 8.7
+              "p50": 3.9,
+              "p95": 7.7,
+              "mean": 4.238,
+              "min": 1.7,
+              "max": 9.7
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -2823,7 +2823,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 1572.5999999977648,
+            "loadMs": 1278.3999999985099,
             "gpuDirectChannels": 4,
             "gpuBytes": 19573512,
             "decodedRgbaBytes": 0,
@@ -2835,8 +2835,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 43.600000001490116,
-                "decodeMs": 346.6000000014901,
+                "fetchMs": 217.80000000074506,
+                "decodeMs": 274.5,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2846,7 +2846,7 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 2796216,
                   "baseGpuBytes": 2097152,
-                  "mipMs": 345.5,
+                  "mipMs": 274.3999999985099,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2857,8 +2857,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 408.5999999977648,
-                "decodeMs": 470.9000000022352,
+                "fetchMs": 492.1000000014901,
+                "decodeMs": 369.8999999985099,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2868,7 +2868,7 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 5592432,
                   "baseGpuBytes": 4194304,
-                  "mipMs": 470.80000000074506,
+                  "mipMs": 369.8999999985099,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2879,8 +2879,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 1066,
-                "decodeMs": 505.19999999925494,
+                "fetchMs": 862.5999999977648,
+                "decodeMs": 414.9000000022352,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2892,7 +2892,7 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 8388648,
                   "baseGpuBytes": 6291456,
-                  "mipMs": 456.30000000074506,
+                  "mipMs": 368.19999999925494,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -2903,8 +2903,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 881,
-                "decodeMs": 184.39999999850988,
+                "fetchMs": 41.900000002235174,
+                "decodeMs": 174.69999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2914,7 +2914,7 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 2796216,
                   "baseGpuBytes": 2097152,
-                  "mipMs": 184.20000000298023,
+                  "mipMs": 173.89999999850988,
                   "decodedRgbaBytes": 0
                 }
               }
@@ -2924,35 +2924,35 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 1.1,
-              "p95": 1.6,
-              "mean": 1.132,
-              "min": 0.7,
-              "max": 2.1
+              "p50": 0.7,
+              "p95": 2.2,
+              "mean": 0.894,
+              "min": 0.5,
+              "max": 2.9
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.9,
-              "p95": 18.3,
-              "mean": 25.462,
-              "min": 5.4,
-              "max": 833.6
+              "p50": 17.8,
+              "p95": 18.2,
+              "mean": 23.813,
+              "min": 16.7,
+              "max": 656.8
             },
             "gpuTimestampMs": {
               "count": 90,
-              "p50": 0.199,
-              "p95": 0.202,
-              "mean": 0.199,
-              "min": 0.196,
-              "max": 0.203
+              "p50": 0.178,
+              "p95": 0.183,
+              "mean": 0.168,
+              "min": 0.042,
+              "max": 0.185
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 7,
-              "p95": 8.8,
-              "mean": 7.09,
-              "min": 4.9,
-              "max": 9.6
+              "p50": 4.9,
+              "p95": 7,
+              "mean": 5.295,
+              "min": 3.8,
+              "max": 8.6
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -2969,7 +2969,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 669.3000000007451,
+            "loadMs": 552.5,
             "gpuDirectChannels": 0,
             "gpuBytes": 89478480,
             "decodedRgbaBytes": 67108864,
@@ -2981,8 +2981,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 113.5,
-                "decodeMs": 75.10000000149012,
+                "fetchMs": 40.399999998509884,
+                "decodeMs": 78.10000000149012,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3003,8 +3003,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 213,
-                "decodeMs": 207.80000000074506,
+                "fetchMs": 119.19999999925494,
+                "decodeMs": 170.59999999776483,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3025,8 +3025,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 421.1000000014901,
-                "decodeMs": 203.30000000074506,
+                "fetchMs": 290.0999999977648,
+                "decodeMs": 171.90000000223517,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3047,8 +3047,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 28.100000001490116,
-                "decodeMs": 84.09999999776483,
+                "fetchMs": 462.0999999977648,
+                "decodeMs": 71.60000000149012,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3077,7 +3077,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 20358519,
-            "loadMs": 456.30000000074506,
+            "loadMs": 342.8999999985099,
             "gpuDirectChannels": 0,
             "gpuBytes": 89478480,
             "decodedRgbaBytes": 67108864,
@@ -3089,8 +3089,8 @@
                 "bytes": 7013766,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 108.40000000223517,
-                "decodeMs": 268.5999999977648,
+                "fetchMs": 41.900000002235174,
+                "decodeMs": 250.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3111,8 +3111,8 @@
                 "bytes": 3062798,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 35.19999999925494,
-                "decodeMs": 282.9000000022352,
+                "fetchMs": 23.5,
+                "decodeMs": 190.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3133,8 +3133,8 @@
                 "bytes": 10004203,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 220.69999999925494,
-                "decodeMs": 202.80000000074506,
+                "fetchMs": 64.60000000149012,
+                "decodeMs": 259.0999999977648,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3155,8 +3155,8 @@
                 "bytes": 277752,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 17.100000001490116,
-                "decodeMs": 200.30000000074506,
+                "fetchMs": 19.300000000745058,
+                "decodeMs": 150.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3176,35 +3176,35 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 1.2,
-              "p95": 2.1,
-              "mean": 1.308,
-              "min": 0.7,
-              "max": 3.3
+              "p50": 0.6,
+              "p95": 0.9,
+              "mean": 0.682,
+              "min": 0.5,
+              "max": 2.2
             },
             "rafMs": {
               "count": 105,
-              "p50": 18,
-              "p95": 18.7,
-              "mean": 26.223,
-              "min": 16.1,
-              "max": 892.6
+              "p50": 17.4,
+              "p95": 18.1,
+              "mean": 23.409,
+              "min": 17,
+              "max": 637.2
             },
             "gpuTimestampMs": {
               "count": 90,
               "p50": 0.042,
-              "p95": 0.177,
-              "mean": 0.095,
+              "p95": 0.175,
+              "mean": 0.079,
               "min": 0.041,
-              "max": 0.18
+              "max": 0.176
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 4.6,
-              "p95": 6.3,
-              "mean": 4.522,
+              "p50": 3.8,
+              "p95": 4.8,
+              "mean": 3.658,
               "min": 1.8,
-              "max": 7.1
+              "max": 5.1
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -3219,7 +3219,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 335284,
-            "loadMs": 94.30000000074506,
+            "loadMs": 66.39999999850988,
             "gpuDirectChannels": 0,
             "gpuBytes": 22369616,
             "decodedRgbaBytes": 16777216,
@@ -3231,8 +3231,8 @@
                 "bytes": 131627,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.5,
-                "decodeMs": 65.80000000074506,
+                "fetchMs": 5,
+                "decodeMs": 45.69999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3253,8 +3253,8 @@
                 "bytes": 29331,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.800000000745058,
-                "decodeMs": 51.900000002235174,
+                "fetchMs": 5.199999999254942,
+                "decodeMs": 35.399999998509884,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3275,8 +3275,8 @@
                 "bytes": 167558,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.800000000745058,
-                "decodeMs": 78.80000000074506,
+                "fetchMs": 5.199999999254942,
+                "decodeMs": 54.100000001490116,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3297,8 +3297,8 @@
                 "bytes": 6768,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.199999999254942,
-                "decodeMs": 33.600000001490116,
+                "fetchMs": 5,
+                "decodeMs": 24.200000002980232,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3318,35 +3318,35 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 1,
-              "p95": 1.6,
-              "mean": 1.076,
-              "min": 0.6,
-              "max": 2.3
+              "p50": 0.7,
+              "p95": 1.1,
+              "mean": 0.736,
+              "min": 0.5,
+              "max": 2.5
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.9,
-              "p95": 18.3,
-              "mean": 25.132,
-              "min": 16.7,
-              "max": 779
+              "p50": 17.4,
+              "p95": 18,
+              "mean": 23.11,
+              "min": 16.6,
+              "max": 611.7
             },
             "gpuTimestampMs": {
               "count": 90,
-              "p50": 0.042,
-              "p95": 0.178,
-              "mean": 0.084,
+              "p50": 0.043,
+              "p95": 0.188,
+              "mean": 0.108,
               "min": 0.042,
-              "max": 0.18
+              "max": 0.191
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 4.7,
-              "p95": 6.1,
-              "mean": 4.64,
-              "min": 1.9,
-              "max": 6.9
+              "p50": 4,
+              "p95": 5.8,
+              "mean": 3.982,
+              "min": 1.7,
+              "max": 6.4
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -3367,7 +3367,7 @@
               "loaded": 4,
               "fallback": 0,
               "bytes": 335284,
-              "loadMs": 103.39999999850988,
+              "loadMs": 58.100000001490116,
               "gpuDirectChannels": 0,
               "gpuBytes": 22369616,
               "decodedRgbaBytes": 16777216,
@@ -3379,8 +3379,8 @@
                   "bytes": 131627,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 9.299999997019768,
-                  "decodeMs": 71.80000000074506,
+                  "fetchMs": 5,
+                  "decodeMs": 40,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3401,8 +3401,8 @@
                   "bytes": 29331,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 7.399999998509884,
-                  "decodeMs": 59,
+                  "fetchMs": 4.099999997764826,
+                  "decodeMs": 32.400000002235174,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3423,8 +3423,8 @@
                   "bytes": 167558,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 8.799999997019768,
-                  "decodeMs": 85.80000000074506,
+                  "fetchMs": 4.800000000745058,
+                  "decodeMs": 48.100000001490116,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3445,8 +3445,8 @@
                   "bytes": 6768,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 9.5,
-                  "decodeMs": 42.30000000074506,
+                  "fetchMs": 5.300000000745058,
+                  "decodeMs": 20.199999999254942,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3489,7 +3489,7 @@
               "loaded": 4,
               "fallback": 0,
               "bytes": 5816766,
-              "loadMs": 120.5,
+              "loadMs": 71.69999999925494,
               "gpuDirectChannels": 0,
               "gpuBytes": 22369616,
               "decodedRgbaBytes": 16777216,
@@ -3501,8 +3501,8 @@
                   "bytes": 2039998,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 27.100000001490116,
-                  "decodeMs": 49.099999997764826,
+                  "fetchMs": 19.700000002980232,
+                  "decodeMs": 38.79999999701977,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3523,8 +3523,8 @@
                   "bytes": 968813,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 19.899999998509884,
-                  "decodeMs": 42.19999999925494,
+                  "fetchMs": 13,
+                  "decodeMs": 36.900000002235174,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3545,8 +3545,8 @@
                   "bytes": 2724840,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 27.699999999254942,
-                  "decodeMs": 79.69999999925494,
+                  "fetchMs": 20,
+                  "decodeMs": 46.19999999925494,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3567,8 +3567,8 @@
                   "bytes": 83115,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 12.099999997764826,
-                  "decodeMs": 36.5,
+                  "fetchMs": 19.599999997764826,
+                  "decodeMs": 18.400000002235174,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -3723,7 +3723,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 335284,
-            "loadMs": 99.80000000074506,
+            "loadMs": 59.20000000298023,
             "gpuDirectChannels": 0,
             "gpuBytes": 22369616,
             "decodedRgbaBytes": 16777216,
@@ -3735,8 +3735,8 @@
                 "bytes": 131627,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.799999997019768,
-                "decodeMs": 68.70000000298023,
+                "fetchMs": 4.599999997764826,
+                "decodeMs": 40.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3757,8 +3757,8 @@
                 "bytes": 29331,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5,
-                "decodeMs": 53.80000000074506,
+                "fetchMs": 4.699999999254942,
+                "decodeMs": 31.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3779,8 +3779,8 @@
                 "bytes": 167558,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.099999997764826,
-                "decodeMs": 82.70000000298023,
+                "fetchMs": 4.900000002235174,
+                "decodeMs": 47.79999999701977,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3801,8 +3801,8 @@
                 "bytes": 6768,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.600000001490116,
-                "decodeMs": 33.100000001490116,
+                "fetchMs": 5.200000002980232,
+                "decodeMs": 19.799999997019768,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3837,7 +3837,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 483.0999999977648,
+            "loadMs": 392.5999999977648,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -3849,8 +3849,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 45.100000001490116,
-                "decodeMs": 118.19999999925494,
+                "fetchMs": 22.699999999254942,
+                "decodeMs": 96.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3860,7 +3860,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 117.19999999925494,
+                  "mipMs": 95.80000000074506,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -3871,8 +3871,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 163.39999999850988,
-                "decodeMs": 117.19999999925494,
+                "fetchMs": 118.89999999850988,
+                "decodeMs": 107.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3882,7 +3882,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 117,
+                  "mipMs": 107.39999999850988,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -3893,8 +3893,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 280.9000000022352,
-                "decodeMs": 145.09999999776483,
+                "fetchMs": 226.59999999776483,
+                "decodeMs": 120.40000000223517,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3906,7 +3906,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 127.80000000074506,
+                  "mipMs": 105.80000000074506,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -3917,8 +3917,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 426.30000000074506,
-                "decodeMs": 55.69999999925494,
+                "fetchMs": 347,
+                "decodeMs": 45.099999997764826,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3928,7 +3928,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 55.600000001490116,
+                  "mipMs": 45.099999997764826,
                   "decodedRgbaBytes": 0
                 }
               }
@@ -3953,7 +3953,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 428.30000000074506,
+            "loadMs": 331.5,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -3965,8 +3965,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 36,
-                "decodeMs": 90.5,
+                "fetchMs": 23.399999998509884,
+                "decodeMs": 72.10000000149012,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3976,7 +3976,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 90.39999999850988,
+                  "mipMs": 72,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -3987,8 +3987,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 126.89999999850988,
-                "decodeMs": 119.5,
+                "fetchMs": 95.30000000074506,
+                "decodeMs": 88.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3998,7 +3998,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 119.5,
+                  "mipMs": 88.39999999850988,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -4009,8 +4009,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 246.69999999925494,
-                "decodeMs": 136.69999999925494,
+                "fetchMs": 223.09999999776483,
+                "decodeMs": 108,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4022,7 +4022,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 123.19999999925494,
+                  "mipMs": 91.60000000149012,
                   "decodedRgbaBytes": 0
                 }
               },
@@ -4033,8 +4033,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 383.69999999925494,
-                "decodeMs": 44.099999997764826,
+                "fetchMs": 183.80000000074506,
+                "decodeMs": 39.100000001490116,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4044,7 +4044,7 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 44,
+                  "mipMs": 39.100000001490116,
                   "decodedRgbaBytes": 0
                 }
               }
@@ -4078,7 +4078,7 @@
       "shotFile": "parity-128-base-canvas.png",
       "shotSha256": "46e2cbbcd51464d8ca17ffa3650d5594aed543c3b474fa6ff1260242f7f254ca",
       "hudFile": "parity-128-base-hud.png",
-      "hudSha256": "b5139cc426fa313518e492fce218a20bc26feae49d9a65c6bb09c6de71b5deeb",
+      "hudSha256": "409e9c3c9153029807351ed21839a9ce75ad50b7e858dc04b378adb7d6ed8321",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -4097,7 +4097,7 @@
       "shotFile": "parity-128-gtao-canvas.png",
       "shotSha256": "700a1f9855eadcad55ac49b8fcccd7ae948bd0857b542a53f7223aa7c26704a4",
       "hudFile": "parity-128-gtao-hud.png",
-      "hudSha256": "c0c94618be9aca11c83bcd3d9396f5675c94bb9eb5cd128f7750ecad4cb8cf3e",
+      "hudSha256": "5af927c68f1d1abac350a4b0e088c365d919c057a748b432707b152862b463e1",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -4154,7 +4154,7 @@
       "shotFile": "parity-real-2k-avif-canvas.png",
       "shotSha256": "aa365e775508b8aa0a0136ddb65e1fea0986dbe614e527ab7cd8584fff2096e5",
       "hudFile": "parity-real-2k-avif-hud.png",
-      "hudSha256": "31153dc278b0d46f1cc129d89819f12e7a42231395d3671a3b319421cea409a0",
+      "hudSha256": "6b7461930aac78eb4bdf782c7b9efe83dd523307f47790b706b1701a430e933c",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -4357,7 +4357,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1455,
+      "loadMs": 1081,
       "zeroErrors": true,
       "query": {}
     },
@@ -4393,7 +4393,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1304,
+      "loadMs": 708,
       "zeroErrors": true,
       "query": {
         "ssao": "1"
@@ -4431,7 +4431,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1044,
+      "loadMs": 757,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4470,7 +4470,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1105,
+      "loadMs": 718,
       "zeroErrors": true,
       "query": {
         "shadowmap": "1024"
@@ -4508,7 +4508,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1386,
+      "loadMs": 969,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4549,7 +4549,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 2508,
+      "loadMs": 1966,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4590,7 +4590,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1721,
+      "loadMs": 1240,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4632,7 +4632,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1552,
+      "loadMs": 1048,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4673,7 +4673,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1082,
+      "loadMs": 783,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4714,7 +4714,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1262,
+      "loadMs": 773,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4755,7 +4755,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1095,
+      "loadMs": 735,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4797,7 +4797,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1241,
+      "loadMs": 793,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -4838,7 +4838,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1004,
+      "loadMs": 680,
       "zeroErrors": true,
       "query": {
         "ssao": "1"
@@ -5417,57 +5417,57 @@
   },
   "timingActual": {
     "loadMs": {
-      "avif2k": 422.5,
-      "vtc1": 1572.5999999977648,
-      "vtc1Rgba": 669.3000000007451,
-      "png": 456.30000000074506,
-      "avif1k": 94.30000000074506,
-      "auto1k": 103.39999999850988,
-      "noAvif": 120.5,
+      "avif2k": 287.0999999977648,
+      "vtc1": 1278.3999999985099,
+      "vtc1Rgba": 552.5,
+      "png": 342.8999999985099,
+      "avif1k": 66.39999999850988,
+      "auto1k": 58.100000001490116,
+      "noAvif": 71.69999999925494,
       "bigMaterial": null,
       "big": null,
       "bigBase": null
     },
     "perfMs": {
       "base": {
-        "submitP50": 1.2,
-        "submitP95": 1.8,
-        "rafP50": 17.5,
-        "rafP95": 18.8,
-        "gpuDoneP50": 4.7,
-        "gpuDoneP95": 6.1
+        "submitP50": 0.8,
+        "submitP95": 1.1,
+        "rafP50": 17.9,
+        "rafP95": 18.1,
+        "gpuDoneP50": 4.3,
+        "gpuDoneP95": 5.3
       },
       "gtao": {
-        "submitP50": 1.4,
-        "submitP95": 2.3,
-        "rafP50": 17.9,
-        "rafP95": 19.1,
-        "gpuDoneP50": 4.9,
-        "gpuDoneP95": 7.5
+        "submitP50": 0.7,
+        "submitP95": 1.1,
+        "rafP50": 18,
+        "rafP95": 18.2,
+        "gpuDoneP50": 3.8,
+        "gpuDoneP95": 4.9
       },
       "gtaoLegacy": {
-        "submitP50": 1.1,
-        "submitP95": 2.1,
-        "rafP50": 17.6,
-        "rafP95": 18.6,
-        "gpuDoneP50": 5,
-        "gpuDoneP95": 6.7
+        "submitP50": 0.7,
+        "submitP95": 1.8,
+        "rafP50": 17.9,
+        "rafP95": 18.2,
+        "gpuDoneP50": 3.8,
+        "gpuDoneP95": 5.5
       },
       "shadow1024": {
-        "submitP50": 1,
-        "submitP95": 2.1,
-        "rafP50": 17.9,
-        "rafP95": 18.5,
-        "gpuDoneP50": 4.7,
-        "gpuDoneP95": 6.2
+        "submitP50": 0.6,
+        "submitP95": 1,
+        "rafP50": 17.5,
+        "rafP95": 18.1,
+        "gpuDoneP50": 3.9,
+        "gpuDoneP95": 5.4
       },
       "real2kAvif": {
-        "submitP50": 1.1,
-        "submitP95": 1.9,
-        "rafP50": 17.9,
-        "rafP95": 18.3,
-        "gpuDoneP50": 5.3,
-        "gpuDoneP95": 7.2
+        "submitP50": 0.7,
+        "submitP95": 2.3,
+        "rafP50": 17.6,
+        "rafP95": 18.2,
+        "gpuDoneP50": 3.9,
+        "gpuDoneP95": 7.7
       }
     }
   }
