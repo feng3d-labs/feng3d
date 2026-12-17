@@ -1,0 +1,1500 @@
+{
+  "format": "f3d-vm-online-preview-verify/1",
+  "startedAt": "2026-12-17T05:52:45.046Z",
+  "base": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091",
+  "checks": [
+    {
+      "id": "online.worldDefault.ready",
+      "pass": true,
+      "detail": "{\"ready\":true,\"fallback\":null,\"assets\":3,\"textures\":4,\"runtimes\":3,\"rendered\":1}"
+    },
+    {
+      "id": "online.worldDefault.errors0",
+      "pass": true,
+      "detail": "{\"console\":[],\"page\":[],\"reqFail\":[],\"validation\":[]}"
+    },
+    {
+      "id": "online.worldDefault.screenshot",
+      "pass": true,
+      "detail": "nonBg=13.49%"
+    },
+    {
+      "id": "online.worldStreaming.active",
+      "pass": true,
+      "detail": "{\"active\":true,\"activeRuntimes\":3,\"opened\":3,\"failed\":0,\"runtimes\":3,\"kinds\":[\"vgc-streaming\",\"vgc-streaming\",\"vgc-streaming\"],\"worker\":[\"worker\",\"worker\",\"worker\"]}"
+    },
+    {
+      "id": "online.worldStreaming.rangeAll206",
+      "pass": true,
+      "detail": "{\"responsesVwp1\":13,\"rangeLog\":13,\"status206\":13,\"full200\":0,\"failed\":0,\"wireBytes\":92303}"
+    },
+    {
+      "id": "online.worldStreaming.vwp1Slice206Consumed",
+      "pass": true,
+      "detail": "{\"sliceRanges\":1,\"sliceLogs\":1,\"sliceResponses\":1,\"matchedLog\":[{\"rangeStart\":20864,\"rangeEnd\":34820,\"status\":206,\"contentRange\":\"bytes 20864-34820/92480\"}],\"matchedResponses\":[{\"url\":\"https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1\",\"status\":206,\"contentRange\":\"bytes 20864-34820/92480\",\"acceptRanges\":\"bytes\",\"len\":\"13957\"}]}"
+    },
+    {
+      "id": "online.worldStreaming.mapping",
+      "pass": true,
+      "detail": "{\"assets\":3,\"textures\":4,\"bootOffsets\":[{\"id\":\"cube\",\"boot\":5888,\"root\":6464,\"slices\":0},{\"id\":\"two_components\",\"boot\":6656,\"root\":7296,\"slices\":0},{\"id\":\"small_16\",\"boot\":11264,\"root\":14976,\"slices\":1}]}"
+    },
+    {
+      "id": "online.worldStreaming.converged",
+      "pass": true,
+      "detail": "[true,true,true]"
+    },
+    {
+      "id": "online.worldStreaming.poolFeedback",
+      "pass": true,
+      "detail": "[{\"res\":3,\"cap\":151,\"gpuFb\":3,\"skipped\":1,\"ghost\":3,\"jobs\":2,\"main\":0},{\"res\":1,\"cap\":504,\"gpuFb\":3,\"skipped\":2,\"ghost\":0,\"jobs\":1,\"main\":0},{\"res\":1,\"cap\":278,\"gpuFb\":3,\"skipped\":2,\"ghost\":0,\"jobs\":1,\"main\":0}]"
+    },
+    {
+      "id": "online.worldStreaming.errors0",
+      "pass": true,
+      "detail": "{\"console\":[],\"page\":[],\"reqFail\":[],\"validation\":[]}"
+    },
+    {
+      "id": "online.worldStreaming.screenshot",
+      "pass": true,
+      "detail": "{\"hud\":0.1423,\"render\":0.1165}"
+    },
+    {
+      "id": "online.streamingDemo.active",
+      "pass": true,
+      "detail": "{\"active\":true,\"kind\":\"vgc-streaming\",\"worker\":\"worker\",\"conv\":true,\"converged\":true,\"firstConvergedMs\":1992}"
+    },
+    {
+      "id": "online.streamingDemo.range206",
+      "pass": true,
+      "detail": "{\"responses\":28,\"all206\":true,\"assetRange\":{\"requests\":28,\"rangeRequests\":28,\"fullResponses\":0,\"retries\":0,\"failures\":0,\"bytesFetched\":696569,\"totalDurationMs\":4187.60000000149}}"
+    },
+    {
+      "id": "online.streamingDemo.pool",
+      "pass": true,
+      "detail": "{\"pool\":{\"budget\":8388608,\"capacity\":129,\"resident\":81,\"hits\":134,\"misses\":80,\"hitRate\":0.6261682242990654,\"evictions\":0},\"gpuFb\":3,\"skipped\":1,\"ghostEnabled\":true,\"mainMs\":0,\"jobs\":27}"
+    },
+    {
+      "id": "online.streamingDemo.errors0",
+      "pass": true,
+      "detail": "{\"console\":[],\"page\":[],\"reqFail\":[],\"validation\":[]}"
+    },
+    {
+      "id": "online.streamingDemo.screenshot",
+      "pass": true,
+      "detail": "nonBg=21.31%"
+    },
+    {
+      "id": "online.worldStaticVsStreaming",
+      "pass": true,
+      "detail": "{\"diffPixels\":3277,\"diffRatio\":0.00271,\"strongDiff\":3220,\"strongDiffRatio\":0.00266,\"meanAbsDiff\":0.399}"
+    }
+  ],
+  "scenarios": {
+    "worldDefault": {
+      "snapshot": {
+        "ready": true,
+        "fallback": null,
+        "runtimes": 3,
+        "assets": 3,
+        "textures": 4,
+        "instances": 3,
+        "renderedFrames": 1,
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      }
+    },
+    "worldStreaming": {
+      "converged": [
+        true,
+        true,
+        true
+      ],
+      "worldStats": {
+        "url": "../../virtual-mesh/world/world_demo.vwp1",
+        "fileBytes": 92480,
+        "worldPrefixBytes": 5877,
+        "worldPrefixRangeRequests": 2,
+        "worldBootstrapMs": 310.7999999988824,
+        "assetCount": 3,
+        "targetAssetCount": 3,
+        "openedAssetCount": 3,
+        "failedAssetCount": 0,
+        "failedAssets": {},
+        "assetOpenMs": {
+          "cube": 369.90000000037253,
+          "two_components": 369.40000000037253,
+          "small_16": 372.40000000037253
+        },
+        "assetBootstrapBytes": {
+          "cube": 759,
+          "two_components": 4573,
+          "small_16": 9537
+        },
+        "rangeRequestsTotal": 13,
+        "rangeRequests206": 13,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0,
+        "rangeBytesFetched": 92303,
+        "sliceRequests": 1,
+        "sliceRequestsFailed": 0,
+        "slicesDecodedByWorkers": 1,
+        "decodedPages": 6,
+        "cacheDecodedHits": 0,
+        "workerJobs": 4,
+        "workerDecodeMs": 15.90000000409782,
+        "mainThreadDecodeMs": 0,
+        "textureRangeRequests": 4,
+        "textureRangeBytes": 57600,
+        "texturesLoaded": 4,
+        "peakConcurrentSlices": 0,
+        "cancelledAssets": 0,
+        "fetchErrorCount": 0,
+        "lastError": ""
+      },
+      "rangePlan": {
+        "assets": [
+          {
+            "assetId": "cube",
+            "entry": {
+              "offset": 5888,
+              "length": 768
+            },
+            "bootstrap": {
+              "worldByteOffset": 5888,
+              "endInclusive": 6646,
+              "byteLength": 759
+            },
+            "rootData": {
+              "worldByteOffset": 6464,
+              "endInclusive": 6646,
+              "byteLength": 183
+            },
+            "slices": []
+          },
+          {
+            "assetId": "two_components",
+            "entry": {
+              "offset": 6656,
+              "length": 4608
+            },
+            "bootstrap": {
+              "worldByteOffset": 6656,
+              "endInclusive": 11228,
+              "byteLength": 4573
+            },
+            "rootData": {
+              "worldByteOffset": 7296,
+              "endInclusive": 11228,
+              "byteLength": 3933
+            },
+            "slices": []
+          },
+          {
+            "assetId": "small_16",
+            "entry": {
+              "offset": 11264,
+              "length": 23557
+            },
+            "bootstrap": {
+              "worldByteOffset": 11264,
+              "endInclusive": 20800,
+              "byteLength": 9537
+            },
+            "rootData": {
+              "worldByteOffset": 14976,
+              "endInclusive": 20800,
+              "byteLength": 5825
+            },
+            "slices": [
+              {
+                "sliceIndex": 0,
+                "worldByteOffset": 20864,
+                "endInclusive": 34820,
+                "byteLength": 13957
+              }
+            ]
+          }
+        ],
+        "textures": [
+          {
+            "id": "pbr_baseColor",
+            "entry": {
+              "offset": 34880,
+              "length": 8256
+            },
+            "range": {
+              "worldByteOffset": 34880,
+              "endInclusive": 43135,
+              "byteLength": 8256
+            }
+          },
+          {
+            "id": "pbr_normal",
+            "entry": {
+              "offset": 43136,
+              "length": 16448
+            },
+            "range": {
+              "worldByteOffset": 43136,
+              "endInclusive": 59583,
+              "byteLength": 16448
+            }
+          },
+          {
+            "id": "pbr_orm",
+            "entry": {
+              "offset": 59584,
+              "length": 24640
+            },
+            "range": {
+              "worldByteOffset": 59584,
+              "endInclusive": 84223,
+              "byteLength": 24640
+            }
+          },
+          {
+            "id": "pbr_emissive",
+            "entry": {
+              "offset": 84224,
+              "length": 8256
+            },
+            "range": {
+              "worldByteOffset": 84224,
+              "endInclusive": 92479,
+              "byteLength": 8256
+            }
+          }
+        ]
+      },
+      "runtimeSummaries": [
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#small_16",
+          "active": true,
+          "assetKind": "vgc-streaming",
+          "workerMode": "worker",
+          "workerCount": 4,
+          "bootstrapMs": 102,
+          "bootstrapBytes": 9537,
+          "rangeRequestsTotal": 13,
+          "rangeBytesFetched": 92303,
+          "decodedPagesTotal": 4,
+          "feedbackReadbackMs": 210.60000000149012,
+          "feedbackReadbackCount": 3,
+          "firstFeedbackMs": 339.59999999962747,
+          "firstPageInstallMs": 365.09999999962747,
+          "firstConvergedMs": 464.5,
+          "pool": {
+            "budgetBytes": 8388608,
+            "slotBytes": 55352,
+            "capacitySlots": 151,
+            "residentSlots": 3,
+            "pinnedSlots": 1,
+            "freeSlots": 148,
+            "usedBytes": 166056,
+            "peakResidentSlots": 3,
+            "installs": 3,
+            "uploads": 3,
+            "uploadBytes": 29072,
+            "evictions": 0,
+            "evictionReasons": {
+              "lru": 0,
+              "budget": 0,
+              "manual": 0,
+              "reset": 0
+            },
+            "evictedBytes": 0,
+            "hits": 4,
+            "misses": 2,
+            "hitRate": 0.6666666666666666,
+            "touches": 7,
+            "touchEvents": 3,
+            "oversizeRejects": 0,
+            "budgetExhausted": 0
+          },
+          "controller": {
+            "frame": 4,
+            "pumpCalls": 3,
+            "feedbackReads": 3,
+            "feedbackReadErrors": 0,
+            "feedbackReadMs": 210.60000000149012,
+            "feedbackTouches": 6,
+            "feedbackEmptyReads": 0,
+            "gpuFeedbackFrames": 3,
+            "cpuFallbackDemandFrames": 0,
+            "cpuFallbackTouches": 0,
+            "feedbackRingBytes": 256,
+            "slicesRequested": 1,
+            "slicesCompleted": 1,
+            "slicesFailed": 0,
+            "slicesCancelled": 0,
+            "sliceJobsAttempted": 1,
+            "pagesInstalled": 3,
+            "pagesRejectedBudget": 0,
+            "pagesEvicted": 0,
+            "decodedPagesTotal": 2,
+            "cacheFastInstalls": 0,
+            "decodeMsTotal": 7.200000001117587,
+            "roundTripMsTotal": 7.5,
+            "mainThreadDecodeMsTotal": 0,
+            "installMsTotal": 2.099999999627471,
+            "plannedRequests": 2,
+            "planEvictions": 0,
+            "deferredRequests": 0,
+            "inFlightPages": 0,
+            "lastDemandPages": 2,
+            "lastUnresolvedPages": 0,
+            "lastDemandSource": "gpu-feedback",
+            "converged": true,
+            "lastError": "",
+            "feedbackThrottleMode": "fixed",
+            "feedbackEffectiveIntervalFrames": 2,
+            "feedbackSkippedReads": 1,
+            "feedbackIdleSkips": 0,
+            "feedbackThrottledSkips": 1,
+            "feedbackLastReadMs": 2.5,
+            "feedbackAvgReadMs": 70.2000000004967,
+            "feedbackAdaptiveIncreases": 0,
+            "feedbackAdaptiveDecreases": 0,
+            "ghostBypassEnabled": true,
+            "ghostBypassFrames": 3,
+            "ghostAncestorsSkipped": 3,
+            "ghostBypassedPages": 6,
+            "ghostBypassedEdges": 6,
+            "ghostBypassActivations": 1,
+            "ghostMaxDepth": 1
+          },
+          "memory": {
+            "budgetBytes": 8388608,
+            "slotBytes": 55352,
+            "capacitySlots": 151,
+            "payloadArenaBytes": 2490368,
+            "renderArenaBytes": 5923136,
+            "clusterMetadataBytes": 4116,
+            "feedbackRingBytes": 260
+          },
+          "integrity": {
+            "format": "VGC1",
+            "version": "1.0",
+            "headerCrc32": 2334491012,
+            "metadataCodec": 1,
+            "pageRecordFormat": 1,
+            "pages": 4,
+            "slices": 1,
+            "pagesDecoded": 4,
+            "pagesCrcVerified": 4,
+            "slicesCrcVerified": 1
+          },
+          "worker": {
+            "mode": "worker",
+            "fallbackReason": null,
+            "workerCount": 4,
+            "activeWorkers": 4,
+            "busyWorkers": 0,
+            "queuedJobs": 0,
+            "inFlightJobs": 0,
+            "totalJobs": 2,
+            "workerJobs": 2,
+            "mainThreadJobs": 0,
+            "cancelledJobs": 0,
+            "failedJobs": 0,
+            "workerErrors": 0,
+            "workerRestarts": 0,
+            "workerDecodeMs": 10.800000002607703,
+            "mainThreadDecodeMs": 0,
+            "roundTripMs": 11.400000000372529,
+            "averageWorkerDecodeMs": 5.400000001303852,
+            "averageRoundTripMs": 5.7000000001862645,
+            "perWorkerJobs": [
+              2,
+              0,
+              0,
+              0
+            ]
+          },
+          "range": {
+            "requests": 13,
+            "rangeRequests": 13,
+            "fullResponses": 0,
+            "retries": 0,
+            "failures": 0,
+            "bytesFetched": 92303,
+            "totalDurationMs": 649.8000000007451
+          }
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#cube",
+          "active": true,
+          "assetKind": "vgc-streaming",
+          "workerMode": "worker",
+          "workerCount": 4,
+          "bootstrapMs": 75.40000000037253,
+          "bootstrapBytes": 759,
+          "rangeRequestsTotal": 13,
+          "rangeBytesFetched": 92303,
+          "decodedPagesTotal": 1,
+          "feedbackReadbackMs": 207.99999999813735,
+          "feedbackReadbackCount": 3,
+          "firstFeedbackMs": 310.59999999962747,
+          "firstPageInstallMs": 0,
+          "firstConvergedMs": 435.5,
+          "pool": {
+            "budgetBytes": 8388608,
+            "slotBytes": 16616,
+            "capacitySlots": 504,
+            "residentSlots": 1,
+            "pinnedSlots": 1,
+            "freeSlots": 503,
+            "usedBytes": 16616,
+            "peakResidentSlots": 1,
+            "installs": 1,
+            "uploads": 1,
+            "uploadBytes": 96,
+            "evictions": 0,
+            "evictionReasons": {
+              "lru": 0,
+              "budget": 0,
+              "manual": 0,
+              "reset": 0
+            },
+            "evictedBytes": 0,
+            "hits": 3,
+            "misses": 0,
+            "hitRate": 1,
+            "touches": 4,
+            "touchEvents": 3,
+            "oversizeRejects": 0,
+            "budgetExhausted": 0
+          },
+          "controller": {
+            "frame": 4,
+            "pumpCalls": 3,
+            "feedbackReads": 3,
+            "feedbackReadErrors": 0,
+            "feedbackReadMs": 208.09999999776483,
+            "feedbackTouches": 3,
+            "feedbackEmptyReads": 0,
+            "gpuFeedbackFrames": 3,
+            "cpuFallbackDemandFrames": 0,
+            "cpuFallbackTouches": 0,
+            "feedbackRingBytes": 256,
+            "slicesRequested": 0,
+            "slicesCompleted": 0,
+            "slicesFailed": 0,
+            "slicesCancelled": 0,
+            "sliceJobsAttempted": 0,
+            "pagesInstalled": 1,
+            "pagesRejectedBudget": 0,
+            "pagesEvicted": 0,
+            "decodedPagesTotal": 0,
+            "cacheFastInstalls": 0,
+            "decodeMsTotal": 0,
+            "roundTripMsTotal": 0,
+            "mainThreadDecodeMsTotal": 0,
+            "installMsTotal": 0.09999999962747097,
+            "plannedRequests": 0,
+            "planEvictions": 0,
+            "deferredRequests": 0,
+            "inFlightPages": 0,
+            "lastDemandPages": 1,
+            "lastUnresolvedPages": 0,
+            "lastDemandSource": "gpu-feedback",
+            "converged": true,
+            "lastError": "",
+            "feedbackThrottleMode": "fixed",
+            "feedbackEffectiveIntervalFrames": 2,
+            "feedbackSkippedReads": 2,
+            "feedbackIdleSkips": 0,
+            "feedbackThrottledSkips": 2,
+            "feedbackLastReadMs": 2.599999999627471,
+            "feedbackAvgReadMs": 69.36666666592161,
+            "feedbackAdaptiveIncreases": 0,
+            "feedbackAdaptiveDecreases": 0,
+            "ghostBypassEnabled": true,
+            "ghostBypassFrames": 3,
+            "ghostAncestorsSkipped": 0,
+            "ghostBypassedPages": 0,
+            "ghostBypassedEdges": 0,
+            "ghostBypassActivations": 0,
+            "ghostMaxDepth": 0
+          },
+          "memory": {
+            "budgetBytes": 8388608,
+            "slotBytes": 16616,
+            "capacitySlots": 504,
+            "payloadArenaBytes": 8273920,
+            "renderArenaBytes": 117160,
+            "clusterMetadataBytes": 84,
+            "feedbackRingBytes": 260
+          },
+          "integrity": {
+            "format": "VGC1",
+            "version": "1.0",
+            "headerCrc32": 464295131,
+            "metadataCodec": 2,
+            "pageRecordFormat": 1,
+            "pages": 1,
+            "slices": 0,
+            "pagesDecoded": 1,
+            "pagesCrcVerified": 1,
+            "slicesCrcVerified": 0
+          },
+          "worker": {
+            "mode": "worker",
+            "fallbackReason": null,
+            "workerCount": 4,
+            "activeWorkers": 4,
+            "busyWorkers": 0,
+            "queuedJobs": 0,
+            "inFlightJobs": 0,
+            "totalJobs": 1,
+            "workerJobs": 1,
+            "mainThreadJobs": 0,
+            "cancelledJobs": 0,
+            "failedJobs": 0,
+            "workerErrors": 0,
+            "workerRestarts": 0,
+            "workerDecodeMs": 1.6000000014901161,
+            "mainThreadDecodeMs": 0,
+            "roundTripMs": 1.900000000372529,
+            "averageWorkerDecodeMs": 1.6000000014901161,
+            "averageRoundTripMs": 1.900000000372529,
+            "perWorkerJobs": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "range": {
+            "requests": 13,
+            "rangeRequests": 13,
+            "fullResponses": 0,
+            "retries": 0,
+            "failures": 0,
+            "bytesFetched": 92303,
+            "totalDurationMs": 649.8000000007451
+          }
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#two_components",
+          "active": true,
+          "assetKind": "vgc-streaming",
+          "workerMode": "worker",
+          "workerCount": 4,
+          "bootstrapMs": 93.09999999962747,
+          "bootstrapBytes": 4573,
+          "rangeRequestsTotal": 13,
+          "rangeBytesFetched": 92303,
+          "decodedPagesTotal": 1,
+          "feedbackReadbackMs": 208.09999999962747,
+          "feedbackReadbackCount": 3,
+          "firstFeedbackMs": 301.7000000011176,
+          "firstPageInstallMs": 0,
+          "firstConvergedMs": 426.6000000014901,
+          "pool": {
+            "budgetBytes": 8388608,
+            "slotBytes": 30148,
+            "capacitySlots": 278,
+            "residentSlots": 1,
+            "pinnedSlots": 1,
+            "freeSlots": 277,
+            "usedBytes": 30148,
+            "peakResidentSlots": 1,
+            "installs": 1,
+            "uploads": 1,
+            "uploadBytes": 4352,
+            "evictions": 0,
+            "evictionReasons": {
+              "lru": 0,
+              "budget": 0,
+              "manual": 0,
+              "reset": 0
+            },
+            "evictedBytes": 0,
+            "hits": 3,
+            "misses": 0,
+            "hitRate": 1,
+            "touches": 4,
+            "touchEvents": 3,
+            "oversizeRejects": 0,
+            "budgetExhausted": 0
+          },
+          "controller": {
+            "frame": 4,
+            "pumpCalls": 3,
+            "feedbackReads": 3,
+            "feedbackReadErrors": 0,
+            "feedbackReadMs": 208.19999999925494,
+            "feedbackTouches": 3,
+            "feedbackEmptyReads": 0,
+            "gpuFeedbackFrames": 3,
+            "cpuFallbackDemandFrames": 0,
+            "cpuFallbackTouches": 0,
+            "feedbackRingBytes": 256,
+            "slicesRequested": 0,
+            "slicesCompleted": 0,
+            "slicesFailed": 0,
+            "slicesCancelled": 0,
+            "sliceJobsAttempted": 0,
+            "pagesInstalled": 1,
+            "pagesRejectedBudget": 0,
+            "pagesEvicted": 0,
+            "decodedPagesTotal": 0,
+            "cacheFastInstalls": 0,
+            "decodeMsTotal": 0,
+            "roundTripMsTotal": 0,
+            "mainThreadDecodeMsTotal": 0,
+            "installMsTotal": 0.2999999988824129,
+            "plannedRequests": 0,
+            "planEvictions": 0,
+            "deferredRequests": 0,
+            "inFlightPages": 0,
+            "lastDemandPages": 1,
+            "lastUnresolvedPages": 0,
+            "lastDemandSource": "gpu-feedback",
+            "converged": true,
+            "lastError": "",
+            "feedbackThrottleMode": "fixed",
+            "feedbackEffectiveIntervalFrames": 2,
+            "feedbackSkippedReads": 2,
+            "feedbackIdleSkips": 0,
+            "feedbackThrottledSkips": 2,
+            "feedbackLastReadMs": 2.5,
+            "feedbackAvgReadMs": 69.39999999975164,
+            "feedbackAdaptiveIncreases": 0,
+            "feedbackAdaptiveDecreases": 0,
+            "ghostBypassEnabled": true,
+            "ghostBypassFrames": 3,
+            "ghostAncestorsSkipped": 0,
+            "ghostBypassedPages": 0,
+            "ghostBypassedEdges": 0,
+            "ghostBypassActivations": 0,
+            "ghostMaxDepth": 0
+          },
+          "memory": {
+            "budgetBytes": 8388608,
+            "slotBytes": 30148,
+            "capacitySlots": 278,
+            "payloadArenaBytes": 4571136,
+            "renderArenaBytes": 3840156,
+            "clusterMetadataBytes": 504,
+            "feedbackRingBytes": 260
+          },
+          "integrity": {
+            "format": "VGC1",
+            "version": "1.0",
+            "headerCrc32": 3394239834,
+            "metadataCodec": 1,
+            "pageRecordFormat": 1,
+            "pages": 1,
+            "slices": 0,
+            "pagesDecoded": 1,
+            "pagesCrcVerified": 1,
+            "slicesCrcVerified": 0
+          },
+          "worker": {
+            "mode": "worker",
+            "fallbackReason": null,
+            "workerCount": 4,
+            "activeWorkers": 4,
+            "busyWorkers": 0,
+            "queuedJobs": 0,
+            "inFlightJobs": 0,
+            "totalJobs": 1,
+            "workerJobs": 1,
+            "mainThreadJobs": 0,
+            "cancelledJobs": 0,
+            "failedJobs": 0,
+            "workerErrors": 0,
+            "workerRestarts": 0,
+            "workerDecodeMs": 3.5,
+            "mainThreadDecodeMs": 0,
+            "roundTripMs": 3.800000000745058,
+            "averageWorkerDecodeMs": 3.5,
+            "averageRoundTripMs": 3.800000000745058,
+            "perWorkerJobs": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "range": {
+            "requests": 13,
+            "rangeRequests": 13,
+            "fullResponses": 0,
+            "retries": 0,
+            "failures": 0,
+            "bytesFetched": 92303,
+            "totalDurationMs": 649.8000000007451
+          }
+        }
+      ],
+      "network": {
+        "requests": [
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=0-255"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=256-5876"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=5888-6143"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=6656-6911"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=11264-11519"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=6144-6646"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=6912-11228"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=11520-20800"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=34880-43135"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=43136-59583"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=59584-84223"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=84224-92479"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "range": "bytes=20864-34820"
+          }
+        ],
+        "responses": [
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 0-255/92480",
+            "acceptRanges": "bytes",
+            "len": "256"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 256-5876/92480",
+            "acceptRanges": "bytes",
+            "len": "5621"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 5888-6143/92480",
+            "acceptRanges": "bytes",
+            "len": "256"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 6656-6911/92480",
+            "acceptRanges": "bytes",
+            "len": "256"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 11264-11519/92480",
+            "acceptRanges": "bytes",
+            "len": "256"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 6144-6646/92480",
+            "acceptRanges": "bytes",
+            "len": "503"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 6912-11228/92480",
+            "acceptRanges": "bytes",
+            "len": "4317"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 11520-20800/92480",
+            "acceptRanges": "bytes",
+            "len": "9281"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 34880-43135/92480",
+            "acceptRanges": "bytes",
+            "len": "8256"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 43136-59583/92480",
+            "acceptRanges": "bytes",
+            "len": "16448"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 59584-84223/92480",
+            "acceptRanges": "bytes",
+            "len": "24640"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 84224-92479/92480",
+            "acceptRanges": "bytes",
+            "len": "8256"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 20864-34820/92480",
+            "acceptRanges": "bytes",
+            "len": "13957"
+          }
+        ],
+        "sliceLogs": [
+          {
+            "url": "../../virtual-mesh/world/world_demo.vwp1",
+            "rangeStart": 20864,
+            "rangeEnd": 34820,
+            "mode": "header",
+            "attempt": 1,
+            "status": 206,
+            "bytes": 13957,
+            "durationMs": 16.800000000745058,
+            "contentRange": "bytes 20864-34820/92480",
+            "kind": "partial"
+          }
+        ],
+        "sliceResponses": [
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 20864-34820/92480",
+            "acceptRanges": "bytes",
+            "len": "13957"
+          }
+        ]
+      },
+      "snapshot": {
+        "ready": true,
+        "fallback": null,
+        "runtimes": 3,
+        "renderedFrames": 4,
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      }
+    },
+    "streamingDemo": {
+      "converged": true,
+      "info": {
+        "loadElapsedMs": 670.5999999996275,
+        "rangeMode": "header",
+        "feedbackMode": "gpu",
+        "feedbackIntervalFrames": 2,
+        "ghostBypassEnabled": true,
+        "feedbackRingSizeParam": null
+      },
+      "stats": {
+        "active": true,
+        "assetKind": "vgc-streaming",
+        "totalPages": 200,
+        "totalAssetBytes": 1254817,
+        "workerMode": "worker",
+        "workerCount": 4,
+        "bootstrapMs": 614.1999999992549,
+        "bootstrapBytes": 86268,
+        "rangeRequestsTotal": 28,
+        "rangeBytesFetched": 696569,
+        "decodedPagesTotal": 104,
+        "firstFeedbackMs": 1028.5,
+        "firstPageInstallMs": 1604.5,
+        "firstConvergedMs": 1992,
+        "memory": {
+          "budgetBytes": 8388608,
+          "slotBytes": 64528,
+          "capacitySlots": 129,
+          "payloadArenaBytes": 2129920,
+          "renderArenaBytes": 6258720,
+          "clusterMetadataBytes": 295680,
+          "feedbackRingBytes": 8196
+        },
+        "pool": {
+          "budgetBytes": 8388608,
+          "slotBytes": 64528,
+          "capacitySlots": 129,
+          "residentSlots": 81,
+          "pinnedSlots": 1,
+          "freeSlots": 48,
+          "usedBytes": 5226768,
+          "peakResidentSlots": 81,
+          "installs": 81,
+          "uploads": 81,
+          "uploadBytes": 1179652,
+          "evictions": 0,
+          "evictionReasons": {
+            "lru": 0,
+            "budget": 0,
+            "manual": 0,
+            "reset": 0
+          },
+          "evictedBytes": 0,
+          "hits": 134,
+          "misses": 80,
+          "hitRate": 0.6261682242990654,
+          "touches": 215,
+          "touchEvents": 3,
+          "oversizeRejects": 0,
+          "budgetExhausted": 0
+        },
+        "controller": {
+          "frame": 23,
+          "pumpCalls": 3,
+          "feedbackReads": 3,
+          "feedbackReadErrors": 0,
+          "feedbackReadMs": 264.5,
+          "feedbackTouches": 214,
+          "feedbackEmptyReads": 0,
+          "gpuFeedbackFrames": 3,
+          "cpuFallbackDemandFrames": 0,
+          "cpuFallbackTouches": 0,
+          "feedbackRingBytes": 8192,
+          "slicesRequested": 26,
+          "slicesCompleted": 26,
+          "slicesFailed": 0,
+          "slicesCancelled": 0,
+          "sliceJobsAttempted": 26,
+          "pagesInstalled": 81,
+          "pagesRejectedBudget": 0,
+          "pagesEvicted": 0,
+          "decodedPagesTotal": 80,
+          "cacheFastInstalls": 0,
+          "decodeMsTotal": 70.70000000111759,
+          "roundTripMsTotal": 79.6000000052154,
+          "mainThreadDecodeMsTotal": 0,
+          "installMsTotal": 17.90000000037253,
+          "plannedRequests": 80,
+          "planEvictions": 0,
+          "deferredRequests": 0,
+          "inFlightPages": 0,
+          "lastDemandPages": 67,
+          "lastUnresolvedPages": 0,
+          "lastDemandSource": "gpu-feedback",
+          "converged": true,
+          "lastError": "",
+          "feedbackThrottleMode": "fixed",
+          "feedbackEffectiveIntervalFrames": 2,
+          "feedbackSkippedReads": 1,
+          "feedbackIdleSkips": 0,
+          "feedbackThrottledSkips": 1,
+          "feedbackLastReadMs": 2.800000000745058,
+          "feedbackAvgReadMs": 88.16666666666667,
+          "feedbackAdaptiveIncreases": 0,
+          "feedbackAdaptiveDecreases": 0,
+          "ghostBypassEnabled": true,
+          "ghostBypassFrames": 3,
+          "ghostAncestorsSkipped": 244,
+          "ghostBypassedPages": 214,
+          "ghostBypassedEdges": 7128,
+          "ghostBypassActivations": 76,
+          "ghostMaxDepth": 7
+        },
+        "worker": {
+          "mode": "worker",
+          "fallbackReason": null,
+          "workerCount": 4,
+          "activeWorkers": 4,
+          "busyWorkers": 0,
+          "queuedJobs": 0,
+          "inFlightJobs": 0,
+          "totalJobs": 27,
+          "workerJobs": 27,
+          "mainThreadJobs": 0,
+          "cancelledJobs": 0,
+          "failedJobs": 0,
+          "workerErrors": 0,
+          "workerRestarts": 0,
+          "workerDecodeMs": 74.3000000026077,
+          "mainThreadDecodeMs": 0,
+          "roundTripMs": 83.6000000052154,
+          "averageWorkerDecodeMs": 2.7518518519484334,
+          "averageRoundTripMs": 3.0962962964894594,
+          "perWorkerJobs": [
+            27,
+            0,
+            0,
+            0
+          ]
+        },
+        "range": {
+          "requests": 28,
+          "rangeRequests": 28,
+          "fullResponses": 0,
+          "retries": 0,
+          "failures": 0,
+          "bytesFetched": 696569,
+          "totalDurationMs": 4187.60000000149
+        },
+        "integrity": {
+          "format": "VGC1",
+          "version": "1.1",
+          "headerCrc32": 2955448396,
+          "metadataCodec": 3,
+          "pageRecordFormat": 1,
+          "pages": 200,
+          "slices": 50,
+          "pagesDecoded": 104,
+          "pagesCrcVerified": 104,
+          "slicesCrcVerified": 26
+        }
+      },
+      "hud": {
+        "renderedFrames": 23,
+        "frameDtP50": 17.59999999962747,
+        "frameDtP95": 18.40000000037253,
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      },
+      "network": {
+        "responses": [
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 0-255/1254817",
+            "acceptRanges": "bytes",
+            "len": "256"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 256-86267/1254817",
+            "acceptRanges": "bytes",
+            "len": "86012"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 453632-481081/1254817",
+            "acceptRanges": "bytes",
+            "len": "27450"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 481088-508705/1254817",
+            "acceptRanges": "bytes",
+            "len": "27618"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 508736-534921/1254817",
+            "acceptRanges": "bytes",
+            "len": "26186"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 534976-562269/1254817",
+            "acceptRanges": "bytes",
+            "len": "27294"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 562304-591959/1254817",
+            "acceptRanges": "bytes",
+            "len": "29656"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 651264-677470/1254817",
+            "acceptRanges": "bytes",
+            "len": "26207"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 677504-703637/1254817",
+            "acceptRanges": "bytes",
+            "len": "26134"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 703680-729825/1254817",
+            "acceptRanges": "bytes",
+            "len": "26146"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 729856-757494/1254817",
+            "acceptRanges": "bytes",
+            "len": "27639"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 757504-782012/1254817",
+            "acceptRanges": "bytes",
+            "len": "24509"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 782016-801937/1254817",
+            "acceptRanges": "bytes",
+            "len": "19922"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 801984-821583/1254817",
+            "acceptRanges": "bytes",
+            "len": "19600"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 821632-841768/1254817",
+            "acceptRanges": "bytes",
+            "len": "20137"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 897792-919652/1254817",
+            "acceptRanges": "bytes",
+            "len": "21861"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 919680-941150/1254817",
+            "acceptRanges": "bytes",
+            "len": "21471"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 941184-963868/1254817",
+            "acceptRanges": "bytes",
+            "len": "22685"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 963904-986652/1254817",
+            "acceptRanges": "bytes",
+            "len": "22749"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 986688-1009719/1254817",
+            "acceptRanges": "bytes",
+            "len": "23032"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1009728-1032960/1254817",
+            "acceptRanges": "bytes",
+            "len": "23233"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1033024-1055689/1254817",
+            "acceptRanges": "bytes",
+            "len": "22666"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1055744-1078563/1254817",
+            "acceptRanges": "bytes",
+            "len": "22820"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1078592-1101343/1254817",
+            "acceptRanges": "bytes",
+            "len": "22752"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1101376-1123300/1254817",
+            "acceptRanges": "bytes",
+            "len": "21925"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1179392-1199184/1254817",
+            "acceptRanges": "bytes",
+            "len": "19793"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1217984-1237294/1254817",
+            "acceptRanges": "bytes",
+            "len": "19311"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 1237312-1254816/1254817",
+            "acceptRanges": "bytes",
+            "len": "17505"
+          }
+        ],
+        "requests": [
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=0-255"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=256-86267"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=453632-481081"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=481088-508705"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=508736-534921"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=534976-562269"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=562304-591959"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=651264-677470"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=677504-703637"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=703680-729825"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=729856-757494"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=757504-782012"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=782016-801937"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=801984-821583"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=821632-841768"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=897792-919652"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=919680-941150"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=941184-963868"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=963904-986652"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=986688-1009719"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1009728-1032960"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1033024-1055689"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1055744-1078563"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1078592-1101343"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1101376-1123300"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1179392-1199184"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1217984-1237294"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1091/engine/virtual-mesh/citadel_128.vgc",
+            "range": "bytes=1237312-1254816"
+          }
+        ]
+      }
+    },
+    "onlineStaticVsStreaming": {
+      "compare": {
+        "diffPixels": 3277,
+        "diffRatio": 0.00271,
+        "strongDiff": 3220,
+        "strongDiffRatio": 0.00266,
+        "meanAbsDiff": 0.399
+      },
+      "note": "hidden HUD render screenshots"
+    }
+  },
+  "screenshots": [
+    {
+      "name": "1059b-online-world-default.png",
+      "file": "1059b-online-world-default.png",
+      "width": 1440,
+      "height": 840,
+      "nonBackground": 163166,
+      "nonBackgroundRatio": 0.1349,
+      "avg": 20.89,
+      "meta": {
+        "scenario": "online-world-default"
+      }
+    },
+    {
+      "name": "1059b-online-world-streaming.png",
+      "file": "1059b-online-world-streaming.png",
+      "width": 1440,
+      "height": 840,
+      "nonBackground": 172123,
+      "nonBackgroundRatio": 0.1423,
+      "avg": 22.72,
+      "meta": {
+        "scenario": "online-world-streaming",
+        "converged": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "1059b-online-world-streaming-render.png",
+      "file": "1059b-online-world-streaming-render.png",
+      "width": 1440,
+      "height": 840,
+      "nonBackground": 140975,
+      "nonBackgroundRatio": 0.1165,
+      "avg": 17.71,
+      "meta": {
+        "scenario": "online-world-streaming-render",
+        "converged": [
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "name": "1059b-online-streaming-demo.png",
+      "file": "1059b-online-streaming-demo.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackground": 196432,
+      "nonBackgroundRatio": 0.2131,
+      "avg": 26.49,
+      "meta": {
+        "scenario": "online-streaming-demo",
+        "converged": true
+      }
+    },
+    {
+      "name": "1059b-online-world-static-render.png",
+      "file": "1059b-online-world-static-render.png",
+      "width": 1440,
+      "height": 840,
+      "nonBackground": 140422,
+      "nonBackgroundRatio": 0.1161,
+      "avg": 17.62,
+      "meta": {
+        "scenario": "online-world-static-render"
+      }
+    }
+  ],
+  "browserVersion": "159.0.8154.60",
+  "finishedAt": "2026-12-17T05:52:55.100Z",
+  "summary": {
+    "total": 17,
+    "passed": 17,
+    "failed": 0,
+    "result": "PASS"
+  }
+}
