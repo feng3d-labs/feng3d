@@ -79,9 +79,9 @@
       "note": "?shareAssets=0 回退每实例独立流式资产副本；网络 Range 约 44–48 次 / wire 约 3.1–3.3 MB（逐次以 pinned report 为准）"
     },
     "instanceShare": {
-      "sharedRangeRequestsApprox": "41-42",
+      "sharedRangeRequestsApprox": "41-43",
       "unsharedRangeRequestsApprox": "45-46",
-      "savedRangeRequestsApprox": "3-5",
+      "savedRangeRequestsApprox": "2-5",
       "savedWireBytesApprox": "约 92.7 KB",
       "savedWirePercentApprox": "约 2.95%",
       "sameCameraViewProjection": true,
@@ -113,9 +113,9 @@
       "boundary": "VWP1 贴图容器为 VTC1（真实 2K PBR 四通道由 AVIF/PNG 离线转换）；世界贴图 decodeVtc1 仍主线程；AVIF 直存 VWP1 / BC 直传世界贴图未做（#1059/#1060 后续）"
     },
     "largeStreamingRegression": {
-      "budget96": { "converged": true, "rangeRequestsApprox": "约 158–165", "workerFetchRequestsApprox": "约 156–163", "workerFetchFallbacks": 0, "mainThreadDecodeMs": 0 },
+      "budget96": { "converged": true, "rangeRequestsApprox": "约 150–165", "workerFetchRequestsApprox": "约 148–163", "workerFetchFallbacks": 0, "mainThreadDecodeMs": 0 },
       "budget32BudgetLod": { "converged": true, "evictions": 0, "rangeRequests": 64, "wireBytes": 7917191, "mainThreadDecodeMs": 0 },
-      "budget36BudgetLod": { "converged": true, "evictions": 0, "rangeRequestsApprox": "约 68–69", "mainThreadDecodeMs": 0 },
+      "budget36BudgetLod": { "converged": true, "evictions": 0, "rangeRequestsApprox": "约 65–70", "wireBytesApprox": "约 8.2–8.4 MB", "mainThreadDecodeMs": 0 },
       "note": "10M+ citadel_1024 96/32/36 MB 对照、世界回归与画质检查沿用 Phase C/D 口径；精确逐次数字见 pinned report 与 1059d 稳定摘要"
     }
   },
