@@ -21,7 +21,7 @@
    设备支持 `texture-compression-bc` 时 BC1 通道（baseColor/emissive）可直传 `bc1-rgba-unorm(-srgb)`，
    显存降至 147,456 B（为存储体积 2.56×）。
 2. **多资产世界包（VWP1）**：单文件自包含 3 个 VGC1 资产（cube / two_components / small_16）+ 4 张 VTC1 贴图 + 1 材质 + 3 实例：
-   **92,096 B（约 90 KiB）**；内嵌 `.vgc` 原始字节与独立编码逐字节一致，VGC1 内部 slice/页边界/CRC 不变；
+   **92,480 B（约 90.3 KiB）**（基准脚本短 manifest 口径 92,096 B，差异为 manifest 文案/对齐填充）；内嵌 `.vgc` 原始字节与独立编码逐字节一致，VGC1 内部 slice/页边界/CRC 不变；
    世界级 slice 绝对 Range 字节段 = `asset.offset + slice.byteOffset`，与 #1059 的引导前缀/按需 slice 契约兼容（测试覆盖）。
    示例页 `VirtualMeshWorldDemo` 加载世界包并以 3 个 runtime 共享同一 View 渲染多资产 triplanar PBR 虚拟几何，
    headless Chrome 验收脚本 20/20 通过、0 console/page/validation error。
@@ -312,8 +312,8 @@ node tools/vgm-offline/verify-vwp1.mjs <world.vwp1>
   （Phase A 记录 5,007 ms，负载差异；VMR3 新增编码工作为 3.62 MB 分块 rANS4，35 ms 量级，包含在 metadata 阶段）。
 - 相对 M1 `VGS1+VMS1(gzip)` 62,099,119 B（40.3%）：VMR3 62,818,296 B 仍多 719,177 B（**+1.16%**，vs Phase A +3.05%），
   换来单文件自包含/分片/CRC/随机访问/免 gzip 同步解压；剩余差值主要是索引/目录/对齐（0.74 MB）。
-- **贴图/世界包**：见 §2.3 与 §3.3；VWP1 demo 92,096 B（含 3 个 `.vgc` 28,933 B + 4 张 VTC1 57,600 B + 表/manifest 5,308 B +
-  对齐 218 B），打包 14.47 ms，离线校验（含全量 VGC1 回环 + VTC1 解码）6.93 ms，运行时 `loadVirtualWorldAsset`（3 资产解码/解包/
+- **贴图/世界包**：见 §2.3 与 §3.3；VWP1 基准世界 92,096 B（仓库示例页资源 `world_demo.vwp1` 为 92,480 B，含更长 manifest 文案；两者均为 3 个 `.vgc` 28,933 B + 4 张 VTC1 57,600 B + 表/manifest 约 5.3 KB +
+  对齐约 0.2 KB），打包 14.47 ms，离线校验（含全量 VGC1 回环 + VTC1 解码）6.93 ms，运行时 `loadVirtualWorldAsset`（3 资产解码/解包/
   基线 + 4 贴图解码）中位 **7.37 ms**（parse 0.49 / assets 4.71 / textures 1.96 ms），贴图解码 4 张 2.34 ms，
   贴图解码内存 4×128×128×4 = 262,144 B；示例页默认加载（fetch+parse+3 runtime GPU setup+首帧）在 headless Chrome 中
   从 goto 到 `isReady` < 2 s（截图见 PR）。
@@ -381,7 +381,7 @@ node scripts/bench-virtual-mesh-assets.mjs \
 | AC / Phase B 要求 | 交付与证据 | 状态 |
 |---|---|---|
 | 贴图压缩 + PBR 资产管线（通道/离线打包/压缩率/解码上传开销/GPU 兼容/文档与 VM 对照） | VTC1 格式 + `tools/vgm-offline/{vtc1.mjs,pack-textures.mjs,pbr-procedural.mjs}` + 运行时 `format/vtc1.ts` / `GPU/texture-upload.ts` / `logic/VirtualMeshPbr.ts` + 测试（`vtc1.spec.ts` / `pbr.spec.ts`）；4 通道 128×128：262,144→57,600 B（21.97%，4.55×），PSNR 34.24/41.68/44.35/35.17 dB，法线角 1.11°；§2.3/§8 | ✅（程序化小型素材；真实 1K/2K/AVIF 互转与直传 BC5/BC4 留 Phase C） |
-| 多资产/世界包（格式 + 离线 packer/verify + 运行时加载 + 流式/Range 兼容 + 静态回退 + 示例） | VWP1 规格 §3；`tools/vgm-offline/{vwp1-codec.mjs,pack-vwp1.mjs,verify-vwp1.mjs,make-world-demo.mjs}`；运行时 `world/{vwp1-format.ts,virtual-world-loader.ts}`；`vwp1.spec.ts`（解析/加载/Range/回退/损坏）；`VirtualMeshWorldDemo.{html,ts}` + `verify-virtual-mesh-world-demo.mjs` 20/20 + 截图；示例世界 92,096 B | ✅（最小闭环；多资产同时流式页池/共享 arena 留 #1059 Phase B） |
+| 多资产/世界包（格式 + 离线 packer/verify + 运行时加载 + 流式/Range 兼容 + 静态回退 + 示例） | VWP1 规格 §3；`tools/vgm-offline/{vwp1-codec.mjs,pack-vwp1.mjs,verify-vwp1.mjs,make-world-demo.mjs}`；运行时 `world/{vwp1-format.ts,virtual-world-loader.ts}`；`vwp1.spec.ts`（解析/加载/Range/回退/损坏）；`VirtualMeshWorldDemo.{html,ts}` + `verify-virtual-mesh-world-demo.mjs` 20/20 + 截图；示例世界 92,480 B（基准口径 92,096 B） | ✅（最小闭环；多资产同时流式页池/共享 arena 留 #1059 Phase B） |
 | 元数据熵压缩/优化（收益量化、随机访问/分片/位精确、与 Phase A 兼容/版本策略） | VGC1 v1.1 `metadataCodec=3 VMR3`（`tools/vgm-offline/vmr3-codec.mjs` + `format/vmr3-decoder.ts`）；`vgc-codec.spec.ts` 兼容/损坏测试；`vmr3-edge.spec.ts`；citadel_1024 元数据 −32.47%、总包 41.50%→40.74%、相对 M1 偏差 +3.05%→+1.16%、逐页 bit-exact 11,708/11,708；v1.0 输出 sha 保持不变 | ✅（免重组直解/scratch 复用/跨块 LUT 留 Phase C） |
 | fuzz/边缘（编码/解码/纹理/多资产损坏、截断、非法输入、极端尺寸） | `scripts/fuzz-virtual-mesh-codec.mjs`（300 次确定性，0 failure）+ 运行时 `vmr3-edge.spec.ts`（160 次）/ `vtc1.spec.ts`（120 次）+ 各损坏/截断/非法头/极端尺寸/空数据用例；fuzz 暴露的离线校验器/解码器边界已修 | ✅（10M+ 大资产 CI 端到端编码/跨平台矩阵留 #1063 / #1065） |
 | 量化/测试/证据/交付（基准/AC 表/干净 clone/链接核对/风险→后续/Draft PR） | `docs/benchmarks/1060b-assets-bench.{json,csv,svg}` + `scripts/bench-virtual-mesh-assets.mjs`；测试/覆盖率/门禁/CI（见 PR 正文与本报告）；Draft PR `Refs #1060`；截图/证据 `pr-screenshots/1060b/` | ✅（PR/CI 状态以最终回报为准） |

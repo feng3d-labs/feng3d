@@ -135,6 +135,6 @@
 ## 未发布 · M2 #1060 Phase B（2026-12-17）
 
 - 新增 VTC1 PBR 贴图容器（BC1/BC5/BC4x3/RAW）+ 离线 `pack-textures.mjs` / `vtc1.mjs` / `pbr-procedural.mjs` + 运行时 `decodeVtc1` / `createVtc1TextureData` / `uploadVtc1ToGpuTexture`；4 通道 128×128 程序化贴图 262,144→57,600 B（21.97%，4.55×），PSNR 34.24/41.68/44.35/35.17 dB、法线角 1.11°。
-- 新增 VWP1 多资产世界包（内嵌 VGC1 + VTC1 + 材质/实例 + 确定性 manifest）+ `pack-vwp1.mjs` / `verify-vwp1.mjs` / `make-world-demo.mjs` + 运行时 `parseVwp1` / `parseVwp1Prefix` / `resolveVwp1SliceRange` / `loadVirtualWorldAsset` / `loadVirtualWorldWithFallback`；示例世界 92,096 B、运行时加载中位 7.37 ms。
+- 新增 VWP1 多资产世界包（内嵌 VGC1 + VTC1 + 材质/实例 + 确定性 manifest）+ `pack-vwp1.mjs` / `verify-vwp1.mjs` / `make-world-demo.mjs` + 运行时 `parseVwp1` / `parseVwp1Prefix` / `resolveVwp1SliceRange` / `loadVirtualWorldAsset` / `loadVirtualWorldWithFallback`；示例世界 92,480 B（基准短 manifest 口径 92,096 B）、基准运行时加载中位 7.31–7.37 ms。
 - VGC1 v1.1 新增 `metadataCodec=3 VMR3` 元数据熵压缩：citadel_1024 元数据 3,620,922→2,445,359 B（−32.47%），总包 41.50%→40.74%；相对 M1 VGS1+VMS1(gzip) 偏差 +3.05%→+1.16%；v1.0 输出逐字节兼容（sha256 不变）。
 - 示例页 `VirtualMeshWorldDemo.{html,ts}` + headless 验收脚本 `verify-virtual-mesh-world-demo.mjs`（20/20）；fuzz 脚本 `fuzz-virtual-mesh-codec.mjs`（300 次确定性，0 failure）；新测试 VTC1/VWP1/VMR3/PBR/基准 spec；基准 `docs/benchmarks/1060b-assets-bench.{json,csv,svg}`；文档 [virtual-mesh-world.md](../../docs/virtual-mesh-world.md) 与 [virtual-mesh-codec.md](../../docs/virtual-mesh-codec.md) §12。
