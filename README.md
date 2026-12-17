@@ -67,6 +67,7 @@ Feng3D 是一个基于 WebGPU 的 Web 3D 引擎 monorepo，统一管理所有 @f
 | [@feng3d/terrain](packages/terrain/) | 地形系统 |
 | [@feng3d/navigation](packages/navigation/) | 导航网格生成与路径查询（导航网格/寻路，issue #1） |
 | [@feng3d/addons](packages/addons/) | 非核心扩展（移植自 three.js 的几何体/函数库、模型加载器与 `<feng3d-viewer>` 网页嵌入查看器），按需显式 import；用法见 [查看器文档](docs/FENG3D_VIEWER.md) |
+| [@feng3d/virtual-mesh](packages/virtual-mesh/) | 虚拟几何（cluster DAG / micro-LOD）运行时与编辑器组件：`.vgm`/`.vgc` 解码、HTTP Range 流式页缓存、Hi-Z 遮挡剔除、Visibility Buffer（M1 + M2 Phase A）；用法见 [用户指南](docs/virtual-mesh-user-guide.md)、迁移回退见 [迁移说明](docs/virtual-mesh-migration.md)、发布/变更见 [发布文档](docs/virtual-mesh-release.md) 与 [变更记录](docs/releases/virtual-mesh-changelog.md) |
 
 ### 工程工具
 
@@ -171,6 +172,8 @@ npm run release:dry-run -- --force   # 发布预演（构建 + 打包校验，�
 | [docs/ARCHITECTURE_V2.md](./docs/ARCHITECTURE_V2.md) | 架构演进规划：分层蓝图、规范 R1–R13、实施路径 P0–P4 |
 | [FRAMEWORK_DESIGN.md](./FRAMEWORK_DESIGN.md) | 目标架构设计：纯数据驱动 + 响应式计算管线（**写的是目标态**，每章带现状标签） |
 | [docs/CI.md](./docs/CI.md) | **CI 与发布**：质量门禁、推 tag 发 npm 包、打包内容校验、已知缺口 |
+| [docs/virtual-mesh-user-guide.md](./docs/virtual-mesh-user-guide.md) | 虚拟几何用户指南与文档索引（接入/资产构建/示例/编辑器/流式/调试开关/FAQ） |
+| [docs/virtual-mesh-release.md](./docs/virtual-mesh-release.md) | 虚拟几何发布与文档站点：包打包验证、版本策略/发布清单、站点与 Range 206 核验、已知限制/Phase B |
 | [packages/webgpu/README.md](packages/webgpu/README.md) | webgpu 库文档（架构速览 + 用法示例） |
 
 ---

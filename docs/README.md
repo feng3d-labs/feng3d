@@ -11,6 +11,7 @@
 | 位置 | 性质 | 一致性靠什么 |
 |---|---|---|
 | `docs/`（顶层） | **现行**：定位 / 架构 / 规范 / 流程 | 人工维护；可机械核对的断言配门禁 |
+| [`docs/releases/`](./releases/) | **版本**：包的变更记录（发布时更新） | 与发布版本/commit 对齐；相对链接由 `check-docs-links.mjs` 守 |
 | [`docs/migrations/`](./migrations/) | **过程**：迁移方案的执行记录，完成即归档 | 标注现状；完成后移入 `archive/` |
 | [`docs/adr/`](./adr/) | **决策**：只增不改 | 天然稳定（决策不随代码变） |
 | [`docs/archive/`](./archive/) | **废弃**：不再作为执行依据 | — |
@@ -122,6 +123,10 @@
 | [virtual-mesh-same-asset.md](./virtual-mesh-same-asset.md) | 执行者/审核者 | 虚拟几何同资产同相机 1:1 对比（#1075）：VM Studio `basalt_citadel`/`obsidian_reliquary` ↔ feng3d `citadel_512`/`reliquary_1536` + A2 `citadel_1024` 本地最小静态包；官方 4+2 Studio 视角、资产对齐、并排截图、指标 JSON/CSV、复现与 #1056 口径关系 |
 | [virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md) | 执行者/审核者 | 虚拟几何 M2 工程化（#1063 Phase A）：跨 GPU/浏览器/Windows D3D12 验证矩阵、e2e 视觉基线（3 页 + 阈值/golden 门禁）、CI 离线资产构建/打包/验证链路、基准/阈值门禁衔接与 Phase B 映射 |
 | [virtual-mesh-benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md) | 执行者/审核者 | 虚拟几何 M2 轻量性能基准（`bench-virtual-mesh-m2.mjs`）协议、参考读数、22 项环境相关回归阈值与硬门禁、比较脚本与口径限制（不把 VM 数字当阈值） |
+| [virtual-mesh-user-guide.md](./virtual-mesh-user-guide.md) | 使用者/接入者 | 虚拟几何用户指南与文档索引（#1064 Phase A）：安装/接入/资产构建/运行示例与编辑器/流式/画质调试开关/FAQ；全部 `virtual-mesh-*` 文档入口与单一事实源说明 |
+| [virtual-mesh-migration.md](./virtual-mesh-migration.md) | 迁移者/维护者 | 虚拟几何迁移与回退说明（#1064 Phase A）：特性开关默认值与关闭方式、从传统网格/旧示例迁移、回退路径矩阵、本批复跑+历史验收证据、编辑器只读/宿主限制、兼容矩阵 |
+| [virtual-mesh-release.md](./virtual-mesh-release.md) | 维护者/审核者 | 虚拟几何发布与文档站点（#1064 Phase A，发布就绪、未实际发布）：包内容/打包安装验证与版本策略/发布清单、示例与文档站点核验+Pages Range 206 实测+链接表、已知限制与 Phase B 路线、AC 状态与证据 |
+| [releases/virtual-mesh-changelog.md](./releases/virtual-mesh-changelog.md) | 维护者/使用者 | 虚拟几何变更记录：M1 0.1.0（未发布）+ M2 Phase A 未发布变更（按 PR/commit/特性/已知限制/Phase B 计划） |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |
 | [../packages/editor/docs/](../packages/editor/docs/) | 理解者/执行者 | 编辑器专属：架构、插件、宿主、门禁全表 |
