@@ -657,3 +657,23 @@ node scripts/bench-virtual-mesh-assets.mjs \
 4. **BC4x3 需 3 张纹理/3 次采样**：ORM 用 3×`bc4-r-unorm`（显存为 RGBA8 的 1/2，为 BC5 的 1.5× 于分块），采样绑定增至 3 纹理；也可评估 BC5(RG)+BC4(B) 两纹理方案（未做）。
 5. **VMR3 优化**：blockSize auto 对 1024 仅 −0.13% 元数据（−3,214 B），对 128 −2.40%；默认保持 16384 避免 golden/阈值漂移；解码展开在 1024 为 1.32×（128 因元数据过小反而 0.45×，已如实记录）；更强建模才可能接近/超过 deflate。
 6. **证据一致性/环境**：canonical bench/GPU report/fuzz report 均绑定 `gitHead=dac0a92a5`、`workingTreeDirtyAtRun=false` 与脱敏 `command`/环境字段；GPU 报告只包含可验证的 Chrome 159.0.8154.60 / 1440×840 / adapter nvidia-ampere / Node/OS，不写未入库的 GPU 具体型号；共享主机负载使绝对耗时波动，建议独占机/CI 复测（#1063）。
+
+## 14. 核心冲刺 C 更新（#1060 剩余）：引擎 PBR 路径 BC 直传/mip 与 Cb-null normal
+
+> 状态：**现行（2026-12-18）**。详细量化/开关/复跑见 [`virtual-mesh-parity-render.md`](./virtual-mesh-parity-render.md) §8 与
+> [`benchmarks/1061e-parity-metrics.json`](./benchmarks/1061e-parity-metrics.json)；§13 为 Phase C 历史记录。
+
+- **引擎接入 BC 直传**：`@feng3d/webgpu` 的 `TextureDataSource`/`TextureDataLayout` 支持显式 `bytesPerRow`/`rowsPerImage`，
+  `WGPUTexture` 支持压缩格式 mip 逐层 `writeTexture`（256 B 行对齐）、BC 格式不请求 `STORAGE_BINDING`/`RENDER_ATTACHMENT`、
+  按 4×4 块逐 mip 精确计显存；`packages/virtual-mesh/src/GPU/texture-upload.ts` 新增 `createVtc1GpuTextureData()`（不建 RGBA8 GPU 中间纹理）。
+- **运行时 PBR 路径**：`VirtualMeshTextureLoader` 对 VTC1 默认 BC 直传（BC1 baseColor/emissive、BC5 normal、BC4x3 ORM 拆 3 张 `bc4-r-unorm`），
+  `hasBcFeature=false` 或 `preferCompressedGpuFormat=false`（示例 `?bc=0`）回退 RGBA8；PBR 材质 `ormSplit` + `params4.w` 控制三纹理 ORM 采样；
+  法线 Z 统一由 XY 重建（兼容 BC5 与 BT.709 Cb-null AVIF 2 通道 normal）。
+- **量化（2K 4 通道 VTC1，1440×840）**：GPU 纹理字节 **19,573,512 B vs 89,478,480 B（RGBA8，−78.13%）**；
+  纹理显存 **59,660,104 vs 129,565,081 B（−69,904,977 B / −53.96%）**；设备总显存 80,741,736 vs 150,646,713 B；
+  `decodedRgbaBytes` 0 vs 67,108,864；BC vs RGBA8 画质强差异 0.526%、PSNR 34.20 dB、SSIM 0.98988；
+  材质加载墙钟验收区间 BC 700–3000 ms（trial 1,638 ms，CPU mip 重编码约 1.2 s）vs RGBA8 350–1400 ms（trial 769 ms）。
+- **AVIF normal Cb-null**：离线 `build-real-pbr-bench.mjs` 对 normal 应用 BT.709 Cb-null 2 通道（B=(0.2126R+0.7152G)/0.9278）；
+  2K 4 通道 AVIF 总量 1,127,042 → **1,117,528 B**（normal 113,278 → 103,764 B，−8.4%），normal PSNR(R/G) 44.57 dB / 法线角 0.62°。
+- **剩余**：CPU mip 重编码主线程耗时（Worker/离线预生成 mip）、AVIF 走 RGBA8 上传（非 BC 直传）、ORM Cb-null（当前保留 metalness B）、
+  10M+ 本批未重跑、跨 GPU/跨机矩阵（#1063）。
