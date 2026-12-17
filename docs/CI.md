@@ -114,12 +114,12 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 > ✅ **本轮（issue #134）已按实测把那笔欠账还上**：旧阈值 `38/34/38/38` 曾落后实测 **12～18 个百分点**——覆盖率**掉 12 个点**门禁都不会红，「防下降」**当时等于失效**（正是上面那条警告说的「阈值变成摆设」）。
 > 清理批（PR #576）留下了建议值 `54/44/51/54`，本批**没有照抄**：按「本项目估数不可靠」的教训**逐项复测了三遍**（同一份代码、同一台机器），实测与建议值吻合，才按「实测基线向下留余量」的口径定为 **`54/44/51/54`**。
 
-| 指标 | 阈值 | 实测基线（2026-12-17 #1065 Phase C 测试补齐批本机全量 `vitest run --coverage --maxWorkers=4` 实测） | 余量 |
-|---|---|---|
-| 语句 | 52 | 69.5%（41741/60094） | 17.5 |
-| 分支 | 42 | 60.8%（17224/28332） | 18.8 |
-| 函数 | 45 | 63.3%（6366/10060） | 18.3 |
-| 行 | 52 | 70.4%（37010/52604） | 18.4 |
+| 指标 | 阈值 | 实测基线（2026-12-18 核心冲刺 C PR #1104 CI 质量门禁 Linux 全量实测） | 余量 |
+|---|---|---|---|
+| 语句 | 52 | 69.8%（43237/61922） | 17.8 |
+| 分支 | 42 | 61.3%（18105/29525） | 19.3 |
+| 函数 | 45 | 63.7%（6514/10226） | 18.7 |
+| 行 | 52 | 70.7%（38363/54261） | 18.7 |
 
 > ✅ **issue #667 本批修掉了读数的「整份虚高」，阈值与新基线同步重定**（2026-10-05）。
 > 根因是**内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目**——`@bcoe/v8-coverage` 的
@@ -202,7 +202,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `event` | 86.6 | 5/8 | 87.0 | 80.3 | 86.0 |
 | `serialization` | 85.9 | 2/2 | 84.7 | 77.2 | 90.8 |
 | `vscode-3dviewer` | 85.7 | 2/2 | 81.6 | 58.0 | 75.0 |
-| `virtual-mesh` | 84.6 | 65/68 | 82.9 | 77.6 | 88.8 |
+| `virtual-mesh` | 84.2 | 69/72 | 82.6 | 76.8 | 88.6 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
 | `particlesystem` | 80.8 | 46/46 | 80.3 | 65.1 | 83.7 |
@@ -215,7 +215,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
 | `polyfill` | 62.4 | 7/9 | 63.5 | 67.5 | 58.3 |
 | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
-| `webgpu` | 47.5 | 70/140 | 47.7 | 40.8 | 51.6 |
+| `webgpu` | 47.8 | 70/140 | 47.9 | 41.4 | 51.7 |
 | `editor` | 31.4 | 108/208 | 31.4 | 29.3 | 26.0 |
 
 > **2026-12-17（issue #1059 Phase C 流式统一 GPU 4 KB 页池/自适应 ring/准入/共享解码池/贴图并行批，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测；CI 为 Linux 全量）**：新增 `packages/virtual-mesh/src/GPU/shared-gpu-page-pool.ts`、`test/{streamingPhaseC,streamingPhaseCEdge}.spec.ts`（9+12 条）与默认 skip `streamingPhaseCBench.spec.ts`；`virtual-mesh` 文件 **60/63**、行 **83.9** / 语句 **81.6** / 分支 **75.0** / 函数 **88.1**（新增 GPU 装配/共享池经 `streamingPhaseC`/`streamingPhaseCEdge` 边界测试与浏览器 42/42 e2e 覆盖；地板未下调：80.34/74.64/87.38/82.96 以上）；本包 **35 passed files + 4 skipped 基准（39 文件）/ 272 passed + 4 skipped**；全量（本机排除 Windows EBUSY 无关 spec）**469 passed files + 4 skipped（473）/ 5,107 passed + 5 skipped**；全局 **69.1 / 60.0 / 63.2 / 70.1**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；本表 virtual-mesh/particlesystem 行与全局基线表同步实测（`coverage-by-package --check` 通过）；`check-coverage-inflation` 通过（基线 5 个 function-count-only 不变）、`coverage-by-package-floors` 通过（26 包×4 指标）；Phase C 浏览器验收 42/42、Phase B 回归 35/35、Phase A 回归 28/28 见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §9.2。
