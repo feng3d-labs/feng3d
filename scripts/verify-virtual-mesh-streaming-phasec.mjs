@@ -694,10 +694,46 @@ async function main()
             const active = (snap.streaming.runtimes ?? []).filter((r) => r.active);
             const errors = s.state.consoleErrors.length === 0 && s.state.pageErrors.length === 0 && s.state.requestFailures.length === 0 && snap.world.diagnostics.validationErrors.length === 0;
             const state = { consoleErrors: s.state.consoleErrors, pageErrors: s.state.pageErrors, requestFailures: s.state.requestFailures, worldRequests: s.state.worldRequests.length };
+            const extraWorldsRaw = snap.streaming.extraWorlds ?? [];
+            const extraWorldsStats = extraWorldsRaw.map((w) => ({
+                rangeRequestsTotal: w.stats?.rangeRequestsTotal ?? 0,
+                rangeRequests206: w.stats?.rangeRequests206 ?? 0,
+                rangeRequestsFull200: w.stats?.rangeRequestsFull200 ?? 0,
+                rangeRequestsFailed: w.stats?.rangeRequestsFailed ?? 0,
+                rangeBytesFetched: w.stats?.rangeBytesFetched ?? 0,
+                workerFetchRequests: w.stats?.workerFetchRequests ?? 0,
+                workerFetchBytes: w.stats?.workerFetchBytes ?? 0,
+                workerFetchFallbacks: w.stats?.workerFetchFallbacks ?? 0,
+                decodedPages: w.stats?.decodedPages ?? 0,
+                workerJobs: w.stats?.workerJobs ?? 0,
+            }));
+            const extraSum = extraWorldsStats.reduce((acc, x) => ({
+                requests: acc.requests + x.rangeRequestsTotal,
+                bytes: acc.bytes + x.rangeBytesFetched,
+                workerFetchRequests: acc.workerFetchRequests + x.workerFetchRequests,
+                workerFetchBytes: acc.workerFetchBytes + x.workerFetchBytes,
+                decodedPages: acc.decodedPages + x.decodedPages,
+                workerJobs: acc.workerJobs + x.workerJobs,
+            }), { requests: 0, bytes: 0, workerFetchRequests: 0, workerFetchBytes: 0, decodedPages: 0, workerJobs: 0 });
+            const primarySt = snap.streaming.world?.stats ?? null;
+            const worldStatsReconciliation = {
+                scope: snap.streaming.worldStatsScope ?? 'primaryStreamingWorldOnly',
+                scopeNote: 'worldStats 仅汇总主 streamingWorld（3 资产）；同资产多实例回退（?shareAssets=0）时额外打开的 extraStreamingWorlds 单独列出，主+额外合计应与浏览器 network(.vwp1 实际请求/字节) 一致',
+                primary: { requests: primarySt?.rangeRequestsTotal ?? 0, bytes: primarySt?.rangeBytesFetched ?? 0, workerFetchRequests: primarySt?.workerFetchRequests ?? 0, workerFetchBytes: primarySt?.workerFetchBytes ?? 0 },
+                extraWorlds: { count: extraWorldsStats.length, totals: extraSum, items: extraWorldsStats },
+                combined: {
+                    requests: (primarySt?.rangeRequestsTotal ?? 0) + extraSum.requests,
+                    bytes: (primarySt?.rangeBytesFetched ?? 0) + extraSum.bytes,
+                    workerFetchRequests: (primarySt?.workerFetchRequests ?? 0) + extraSum.workerFetchRequests,
+                    workerFetchBytes: (primarySt?.workerFetchBytes ?? 0) + extraSum.workerFetchBytes,
+                },
+                network: { requests: network.requests, bytes: network.bytes },
+                matchesNetwork: ((primarySt?.rangeRequestsTotal ?? 0) + extraSum.requests === network.requests) && ((primarySt?.rangeBytesFetched ?? 0) + extraSum.bytes === network.bytes),
+            };
 
             await s.context.close();
 
-            return { conv, snap, camera, hudShot, staticShot, network, active, errors, state };
+            return { conv, snap, camera, hudShot, staticShot, network, active, errors, state, extraWorldsStats, worldStatsReconciliation };
         };
         const shared = await runEvalWorld('eval-world-shared-instances', '', { hud: '1059e-world-eval-shared-hud.png', static: '1059e-world-eval-shared-static.png' });
         const sharedSt = shared.snap.streaming.world?.stats ?? null;
@@ -728,16 +764,16 @@ async function main()
         const savedRequests = unshared.network.requests - shared.network.requests;
         const savedBytes = unshared.network.bytes - shared.network.bytes;
 
-        addCheck('evalWorld.instanceShareDedup', unshared.errors && savedRequests > 0 && savedBytes > 0,
-            JSON.stringify({ shared: { requests: shared.network.requests, bytes: shared.network.bytes, workerFetchRequests: sharedSt?.workerFetchRequests, decodedPages: sharedSt?.decodedPages, workerJobs: sharedSt?.workerJobs }, unshared: { requests: unshared.network.requests, bytes: unshared.network.bytes, workerFetchRequests: unsharedSt?.workerFetchRequests, decodedPages: unsharedSt?.decodedPages, workerJobs: unsharedSt?.workerJobs }, savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256 }));
+        addCheck('evalWorld.instanceShareDedup', unshared.errors && savedRequests > 0 && savedBytes > 0 && shared.worldStatsReconciliation.matchesNetwork && unshared.worldStatsReconciliation.matchesNetwork,
+            JSON.stringify({ authoritativeScope: 'network/instanceShare（浏览器 .vwp1 实际请求/字节）', shared: { networkRequests: shared.network.requests, networkBytes: shared.network.bytes, worldStatsPrimaryRequests: sharedSt?.rangeRequestsTotal, worldStatsPrimaryBytes: sharedSt?.rangeBytesFetched, reconciliation: shared.worldStatsReconciliation }, unshared: { networkRequests: unshared.network.requests, networkBytes: unshared.network.bytes, worldStatsPrimaryRequests: unsharedSt?.rangeRequestsTotal, worldStatsPrimaryBytes: unsharedSt?.rangeBytesFetched, reconciliation: unshared.worldStatsReconciliation }, savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256 }));
         addCheck('evalWorld.instanceShareRenderUnchanged', instanceDiff.strongDiffRatio <= 0.001,
             JSON.stringify({ compare: instanceDiff, sharedGpu: sharedPool ? { gpuBufferBytes: sharedPool.gpuBufferBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages } : null, unsharedGpu: unsharedPool ? { gpuBufferBytes: unsharedPool.gpuBufferBytes, usedBytes: unsharedPool.usedBytes, residentPages: unsharedPool.residentPages } : null, boundary: '同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码去重），实例变换仍各自解包上传 GPU 页（GPU 上传去重仍留 #1059 carry-over）' }));
 
         report.scenarios.worldEval = {
             worldFile: report.meta.evalWorld,
-            shared: { converged: shared.conv, worldStats: sharedSt, sharedGpuPool: sharedPool, runtimeSummaries: sharedRuntimes.map(simplifyRuntime), camera: shared.camera, network: shared.network, screenshots: { hud: shared.hudShot, static: shared.staticShot }, rangeLogSample: shared.snap.streaming.world?.rangeLog?.slice(-20) ?? [] },
-            unshared: { converged: unshared.conv, worldStats: unsharedSt, sharedGpuPool: unsharedPool, runtimeSummaries: (unshared.snap.streaming.runtimes ?? []).map(simplifyRuntime), camera: unshared.camera, network: unshared.network, screenshots: { hud: unshared.hudShot, static: unshared.staticShot } },
-            instanceShare: { savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, renderCompare: instanceDiff, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256 },
+            shared: { converged: shared.conv, worldStats: sharedSt, worldStatsScope: 'primaryStreamingWorldOnly', extraWorldsStats: shared.extraWorldsStats, worldStatsReconciliation: shared.worldStatsReconciliation, sharedGpuPool: sharedPool, runtimeSummaries: sharedRuntimes.map(simplifyRuntime), camera: shared.camera, network: shared.network, screenshots: { hud: shared.hudShot, static: shared.staticShot }, rangeLogSample: shared.snap.streaming.world?.rangeLog?.slice(-20) ?? [] },
+            unshared: { converged: unshared.conv, worldStats: unsharedSt, worldStatsScope: 'primaryStreamingWorldOnly', extraWorldsStats: unshared.extraWorldsStats, worldStatsReconciliation: unshared.worldStatsReconciliation, sharedGpuPool: unsharedPool, runtimeSummaries: (unshared.snap.streaming.runtimes ?? []).map(simplifyRuntime), camera: unshared.camera, network: unshared.network, screenshots: { hud: unshared.hudShot, static: unshared.staticShot } },
+            instanceShare: { authoritativeScope: 'network/instanceShare（浏览器 .vwp1 实际请求/字节；worldStats 仅主 streamingWorld，不含 extraStreamingWorlds）', savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, renderCompare: instanceDiff, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256, worldStatsReconciliation: { shared: shared.worldStatsReconciliation, unshared: unshared.worldStatsReconciliation } },
         };
     }
     report.scenarios.worldRealEval = { skipped: true, reason: '未提供 --eval-real-world' };

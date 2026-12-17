@@ -1125,6 +1125,13 @@ const api = {
                 rangeLog: world.rangeLog().slice(-500),
                 assetErrors: Array.from(world.assetErrors.entries()),
             } : null,
+            // #1059 Phase E 口径：world.stats() 仅汇总主 streamingWorld；同资产多实例回退（?shareAssets=0）时
+            // 额外打开的 extraStreamingWorlds 单独列出，供验收脚本与浏览器 network 计数对账。
+            worldStatsScope: 'primaryStreamingWorldOnly',
+            extraWorlds: extraStreamingWorlds.map((w) => ({
+                stats: w.stats(),
+                rangeLog: w.rangeLog().slice(-200),
+            })),
             sharedGpuPool: sharedGpuPool?.stats() ?? null,
             sharedDecodePool: sharedDecodePool?.stats() ?? null,
             runtimes: runtimeList.map((r) =>

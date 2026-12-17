@@ -235,6 +235,8 @@ describe('@feng3d/virtual-mesh #1059 Phase E HTTP/2 gap planner 与世界跨 sli
         const world = opened.world;
 
         worlds.push(world);
+        expect(world.assets.size).toBe(2);
+        expect(world.assetErrors.size).toBe(0);
         const requests = [
             { assetId: 'a', pageIds: [0, 1, 2, 3] },
             { assetId: 'b', pageIds: [0, 1, 1, 2, 3] },
@@ -274,7 +276,9 @@ describe('@feng3d/virtual-mesh #1059 Phase E HTTP/2 gap planner 与世界跨 sli
         expect(st.workerFetchBytes).toBeGreaterThan(0);
         expect(st.mainThreadDecodeMs).toBe(0);
         expect(st.rangeGapAdaptive).toBe(true);
-        expect(st.rangeGapMode).toBe('h2-parallel');
+        // RTT 由实际 fetch 耗时 EWMA 决定：低/中/高档位均合法（仅档位不同，不影响跨 slice 合并结果）
+        expect(st.rangeGapMode === 'h2-parallel' || st.rangeGapMode === 'merge').toBe(true);
+        expect(st.rangeMaxGapBytes).toBeGreaterThanOrEqual(64);
         expect(st.worldPlanCalls).toBe(1);
         expect(st.worldPlannedSpans).toBe(2);
         expect(st.worldMergedSpans).toBe(2);
