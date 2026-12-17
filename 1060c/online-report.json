@@ -1,0 +1,720 @@
+{
+  "format": "f3d-vm-world-demo-verify/1",
+  "date": "2026-12-17T09:22:13.639Z",
+  "baseUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1095/engine",
+  "chromePath": "chrome.exe",
+  "checks": [
+    {
+      "id": "world.ready",
+      "pass": true,
+      "detail": "isReady"
+    },
+    {
+      "id": "world.notFallback",
+      "pass": true,
+      "detail": "VWP1 世界包加载"
+    },
+    {
+      "id": "world.assets3",
+      "pass": true,
+      "detail": "assets=3"
+    },
+    {
+      "id": "world.textures4",
+      "pass": true,
+      "detail": "textures=4"
+    },
+    {
+      "id": "world.instances3",
+      "pass": true,
+      "detail": "instances=3"
+    },
+    {
+      "id": "world.runtimes3",
+      "pass": true,
+      "detail": "runtimes=3"
+    },
+    {
+      "id": "world.renderedFrames",
+      "pass": true,
+      "detail": "rendered=1 skipped=9"
+    },
+    {
+      "id": "world.consoleErrors0",
+      "pass": true,
+      "detail": "console=[] page=[]"
+    },
+    {
+      "id": "world.validationErrors0",
+      "pass": true,
+      "detail": "validation="
+    },
+    {
+      "id": "world.noRequestFailed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "world.nonBackground",
+      "pass": true,
+      "detail": "nonBg=16.44% buckets=472"
+    },
+    {
+      "id": "close.nonBackground",
+      "pass": true,
+      "detail": "nonBg=33.47% buckets=508"
+    },
+    {
+      "id": "close.viewChanged",
+      "pass": true,
+      "detail": "default=198916 close=404807"
+    },
+    {
+      "id": "fallback.isFallback",
+      "pass": true,
+      "detail": "reason=VWP1 世界包加载失败：__missing_world__.vwp1（HTTP 404）"
+    },
+    {
+      "id": "fallback.ready",
+      "pass": true,
+      "detail": "fallback 渲染就绪"
+    },
+    {
+      "id": "fallback.consoleErrors0",
+      "pass": true,
+      "detail": "console=[] page=[]"
+    },
+    {
+      "id": "fallback.nonBackground",
+      "pass": true,
+      "detail": "nonBg=26.09%"
+    },
+    {
+      "id": "noWebgpu.status",
+      "pass": true,
+      "detail": "状态：回退：无可用 WebGPU（?no-webgpu=1）"
+    },
+    {
+      "id": "noWebgpu.banner",
+      "pass": true,
+      "detail": "当前页面以 ?no-webgpu=1 模拟无 WebGPU 环境：不创建渲染输出，仅展示回退提示。"
+    },
+    {
+      "id": "noWebgpu.noConsoleErrors",
+      "pass": true,
+      "detail": "console=[] page=[]"
+    }
+  ],
+  "scenarios": {
+    "worldDefault": {
+      "ready": true,
+      "fallback": null,
+      "world": {
+        "worldId": "feng3d_pbr_demo_world",
+        "title": "feng3d PBR 虚拟几何多资产示例世界",
+        "stats": {
+          "url": "../../virtual-mesh/world/world_demo.vwp1",
+          "worldBytes": 92480,
+          "fetchMs": 282.3999999985099,
+          "parseMs": 2,
+          "assetsMs": 17.300000000745058,
+          "texturesMs": 7.800000000745058,
+          "totalMs": 309.6000000014901,
+          "assetCount": 3,
+          "loadedAssetCount": 3,
+          "textureCount": 4,
+          "textureUniqueCount": 4,
+          "materialCount": 1,
+          "instanceCount": 3,
+          "textureStoredBytes": 57600,
+          "textureUniqueStoredBytes": 57600,
+          "textureDedupeSavedBytes": 0,
+          "textureRawBytes": 262144,
+          "textureDecodeMs": 7.50000000372529,
+          "sourceTriangles": 3660,
+          "totalPages": 6,
+          "totalClusters": 56
+        },
+        "assets": [
+          {
+            "id": "cube",
+            "length": 768,
+            "sliceCount": 0,
+            "totalPages": 1,
+            "sourceTriangles": 12
+          },
+          {
+            "id": "two_components",
+            "length": 4608,
+            "sliceCount": 0,
+            "totalPages": 1,
+            "sourceTriangles": 576
+          },
+          {
+            "id": "small_16",
+            "length": 23557,
+            "sliceCount": 1,
+            "totalPages": 4,
+            "sourceTriangles": 3072
+          }
+        ],
+        "textures": [
+          {
+            "id": "pbr_baseColor",
+            "length": 8256,
+            "rawBytes": 65536,
+            "encoding": 1,
+            "semantic": 0,
+            "width": 128,
+            "height": 128
+          },
+          {
+            "id": "pbr_normal",
+            "length": 16448,
+            "rawBytes": 65536,
+            "encoding": 2,
+            "semantic": 1,
+            "width": 128,
+            "height": 128
+          },
+          {
+            "id": "pbr_orm",
+            "length": 24640,
+            "rawBytes": 65536,
+            "encoding": 3,
+            "semantic": 2,
+            "width": 128,
+            "height": 128
+          },
+          {
+            "id": "pbr_emissive",
+            "length": 8256,
+            "rawBytes": 65536,
+            "encoding": 1,
+            "semantic": 3,
+            "width": 128,
+            "height": 128
+          }
+        ],
+        "materials": [
+          {
+            "id": "stone_pbr",
+            "baseColorTexture": "pbr_baseColor",
+            "normalTexture": "pbr_normal",
+            "ormTexture": "pbr_orm",
+            "emissiveTexture": "pbr_emissive"
+          }
+        ],
+        "instances": [
+          {
+            "name": "small16_center",
+            "assetId": "small_16",
+            "materialId": "stone_pbr",
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "name": "cube_left",
+            "assetId": "cube",
+            "materialId": "stone_pbr",
+            "translation": [
+              -6,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              0.75,
+              0.75,
+              0.75
+            ]
+          },
+          {
+            "name": "two_components_right",
+            "assetId": "two_components",
+            "materialId": "stone_pbr",
+            "translation": [
+              6,
+              0.800000011920929,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "scale": [
+              0.30000001192092896,
+              0.30000001192092896,
+              0.30000001192092896
+            ]
+          }
+        ]
+      },
+      "instances": [
+        {
+          "name": "small16_center",
+          "assetId": "small_16",
+          "triangles": 3072,
+          "pages": 4,
+          "clusters": 49,
+          "geometryBytes": 110244
+        },
+        {
+          "name": "cube_left",
+          "assetId": "cube",
+          "triangles": 12,
+          "pages": 1,
+          "clusters": 1,
+          "geometryBytes": 312
+        },
+        {
+          "name": "two_components_right",
+          "assetId": "two_components",
+          "triangles": 576,
+          "pages": 1,
+          "clusters": 6,
+          "geometryBytes": 14244
+        }
+      ],
+      "requested": {
+        "shadows": true,
+        "triangleCulling": false,
+        "postProcess": true
+      },
+      "shadows": true,
+      "triangleCulling": false,
+      "scenes": [
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#small_16",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#cube",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        },
+        {
+          "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#two_components",
+          "shadows": true,
+          "postProcess": true,
+          "triangleCulling": false
+        }
+      ],
+      "runtimes": 3,
+      "renderedFrames": 1,
+      "skippedStaticFrames": 9,
+      "rafFrames": 10,
+      "submitCount": 1,
+      "orbit": {
+        "target": [
+          0.6,
+          1.3,
+          0
+        ],
+        "theta": 0.72,
+        "phi": 1.2,
+        "radius": 18
+      },
+      "diagnostics": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "screenshot": {
+        "file": "VirtualMeshWorldDemo-default.png",
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 198916,
+        "nonBgRatio": 0.1644,
+        "distinctColorBuckets": 472
+      }
+    },
+    "worldClose": {
+      "screenshot": {
+        "file": "VirtualMeshWorldDemo-close.png",
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 404807,
+        "nonBgRatio": 0.3347,
+        "distinctColorBuckets": 508
+      },
+      "snapshot": {
+        "ready": true,
+        "fallback": null,
+        "world": {
+          "worldId": "feng3d_pbr_demo_world",
+          "title": "feng3d PBR 虚拟几何多资产示例世界",
+          "stats": {
+            "url": "../../virtual-mesh/world/world_demo.vwp1",
+            "worldBytes": 92480,
+            "fetchMs": 282.3999999985099,
+            "parseMs": 2,
+            "assetsMs": 17.300000000745058,
+            "texturesMs": 7.800000000745058,
+            "totalMs": 309.6000000014901,
+            "assetCount": 3,
+            "loadedAssetCount": 3,
+            "textureCount": 4,
+            "textureUniqueCount": 4,
+            "materialCount": 1,
+            "instanceCount": 3,
+            "textureStoredBytes": 57600,
+            "textureUniqueStoredBytes": 57600,
+            "textureDedupeSavedBytes": 0,
+            "textureRawBytes": 262144,
+            "textureDecodeMs": 7.50000000372529,
+            "sourceTriangles": 3660,
+            "totalPages": 6,
+            "totalClusters": 56
+          },
+          "assets": [
+            {
+              "id": "cube",
+              "length": 768,
+              "sliceCount": 0,
+              "totalPages": 1,
+              "sourceTriangles": 12
+            },
+            {
+              "id": "two_components",
+              "length": 4608,
+              "sliceCount": 0,
+              "totalPages": 1,
+              "sourceTriangles": 576
+            },
+            {
+              "id": "small_16",
+              "length": 23557,
+              "sliceCount": 1,
+              "totalPages": 4,
+              "sourceTriangles": 3072
+            }
+          ],
+          "textures": [
+            {
+              "id": "pbr_baseColor",
+              "length": 8256,
+              "rawBytes": 65536,
+              "encoding": 1,
+              "semantic": 0,
+              "width": 128,
+              "height": 128
+            },
+            {
+              "id": "pbr_normal",
+              "length": 16448,
+              "rawBytes": 65536,
+              "encoding": 2,
+              "semantic": 1,
+              "width": 128,
+              "height": 128
+            },
+            {
+              "id": "pbr_orm",
+              "length": 24640,
+              "rawBytes": 65536,
+              "encoding": 3,
+              "semantic": 2,
+              "width": 128,
+              "height": 128
+            },
+            {
+              "id": "pbr_emissive",
+              "length": 8256,
+              "rawBytes": 65536,
+              "encoding": 1,
+              "semantic": 3,
+              "width": 128,
+              "height": 128
+            }
+          ],
+          "materials": [
+            {
+              "id": "stone_pbr",
+              "baseColorTexture": "pbr_baseColor",
+              "normalTexture": "pbr_normal",
+              "ormTexture": "pbr_orm",
+              "emissiveTexture": "pbr_emissive"
+            }
+          ],
+          "instances": [
+            {
+              "name": "small16_center",
+              "assetId": "small_16",
+              "materialId": "stone_pbr",
+              "translation": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "cube_left",
+              "assetId": "cube",
+              "materialId": "stone_pbr",
+              "translation": [
+                -6,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                0.75,
+                0.75,
+                0.75
+              ]
+            },
+            {
+              "name": "two_components_right",
+              "assetId": "two_components",
+              "materialId": "stone_pbr",
+              "translation": [
+                6,
+                0.800000011920929,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                0.30000001192092896,
+                0.30000001192092896,
+                0.30000001192092896
+              ]
+            }
+          ]
+        },
+        "instances": [
+          {
+            "name": "small16_center",
+            "assetId": "small_16",
+            "triangles": 3072,
+            "pages": 4,
+            "clusters": 49,
+            "geometryBytes": 110244
+          },
+          {
+            "name": "cube_left",
+            "assetId": "cube",
+            "triangles": 12,
+            "pages": 1,
+            "clusters": 1,
+            "geometryBytes": 312
+          },
+          {
+            "name": "two_components_right",
+            "assetId": "two_components",
+            "triangles": 576,
+            "pages": 1,
+            "clusters": 6,
+            "geometryBytes": 14244
+          }
+        ],
+        "requested": {
+          "shadows": true,
+          "triangleCulling": false,
+          "postProcess": true
+        },
+        "shadows": true,
+        "triangleCulling": false,
+        "scenes": [
+          {
+            "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#small_16",
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": false
+          },
+          {
+            "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#cube",
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": false
+          },
+          {
+            "assetUrl": "../../virtual-mesh/world/world_demo.vwp1#two_components",
+            "shadows": true,
+            "postProcess": true,
+            "triangleCulling": false
+          }
+        ],
+        "runtimes": 3,
+        "renderedFrames": 2,
+        "skippedStaticFrames": 39,
+        "rafFrames": 41,
+        "submitCount": 2,
+        "orbit": {
+          "target": [
+            0,
+            1.6,
+            0
+          ],
+          "theta": 0.62,
+          "phi": 1.28,
+          "radius": 10.5
+        },
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      }
+    },
+    "fallback": {
+      "snapshot": {
+        "ready": true,
+        "fallback": {
+          "reason": "VWP1 世界包加载失败：__missing_world__.vwp1（HTTP 404）",
+          "assetUrl": "../../virtual-mesh/citadel_128.vgm",
+          "triangles": 196608,
+          "pages": 200
+        },
+        "world": null,
+        "instances": [],
+        "requested": {
+          "shadows": true,
+          "triangleCulling": false,
+          "postProcess": true
+        },
+        "shadows": false,
+        "triangleCulling": false,
+        "scenes": [
+          {
+            "assetUrl": "../../virtual-mesh/citadel_128.vgm",
+            "shadows": false,
+            "postProcess": true,
+            "triangleCulling": false
+          }
+        ],
+        "runtimes": 1,
+        "renderedFrames": 1,
+        "skippedStaticFrames": 6,
+        "rafFrames": 7,
+        "submitCount": 1,
+        "orbit": {
+          "target": [
+            0,
+            1.6,
+            0
+          ],
+          "theta": 0.62,
+          "phi": 1.28,
+          "radius": 10.5
+        },
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      },
+      "errors": {
+        "console": [
+          "Failed to load resource: the server responded with a status of 404 ()"
+        ],
+        "page": [],
+        "requestFailed": []
+      },
+      "screenshot": {
+        "file": "VirtualMeshWorldDemo-fallback.png",
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 315636,
+        "nonBgRatio": 0.2609,
+        "distinctColorBuckets": 124
+      }
+    },
+    "noWebgpu": {
+      "status": "状态：回退：无可用 WebGPU（?no-webgpu=1）",
+      "banner": "当前页面以 ?no-webgpu=1 模拟无 WebGPU 环境：不创建渲染输出，仅展示回退提示。",
+      "snapshot": {
+        "ready": false,
+        "fallback": null,
+        "world": null,
+        "instances": [],
+        "requested": {
+          "shadows": true,
+          "triangleCulling": false,
+          "postProcess": true
+        },
+        "shadows": true,
+        "triangleCulling": false,
+        "scenes": [],
+        "runtimes": 0,
+        "renderedFrames": 0,
+        "skippedStaticFrames": 0,
+        "rafFrames": 0,
+        "submitCount": 0,
+        "orbit": {
+          "target": [
+            0.6,
+            1.3,
+            0
+          ],
+          "theta": 0.72,
+          "phi": 1.2,
+          "radius": 18
+        },
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      },
+      "errors": {
+        "console": [],
+        "page": [],
+        "requestFailed": []
+      }
+    }
+  },
+  "summary": {
+    "total": 20,
+    "passed": 20,
+    "failed": 0
+  }
+}
