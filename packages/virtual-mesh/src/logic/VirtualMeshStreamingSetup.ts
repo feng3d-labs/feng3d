@@ -594,7 +594,7 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         rangeMergeMaxSlices: options.rangeMergeMaxSlices,
         rangeMergeMaxBytes: options.rangeMergeMaxBytes,
         maxConcurrentSlices: options.maxConcurrentSlices ?? Math.max(2, Math.min(4, asset.workerPool.stats().workerCount || 1)),
-        disposeAssetOnDispose: true,
+        disposeAssetOnDispose: options.disposeAssetOnDispose ?? true,
     });
 
     const memory: VirtualMeshStreamingMemoryBreakdown = {

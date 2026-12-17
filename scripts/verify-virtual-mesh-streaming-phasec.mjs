@@ -103,12 +103,16 @@ const report = {
             + (args.port ? ` --port ${String(args.port)}` : '')
             + (args['report-json'] ? ` --report-json ${String(args['report-json'])}` : '')
             + (args.url ? ` --url ${String(args.url)}` : '')
-            + (args['large-asset'] ? ' --large-asset <large-asset.gvc>' : ''),
+            + (args['large-asset'] ? ' --large-asset <large-asset.vgc>' : '')
+            + (args['eval-world'] ? ' --eval-world <eval-world.vwp1>' : '')
+            + (args['eval-real-world'] ? ' --eval-real-world <eval-real-world.vwp1>' : ''),
         url: null,
         browserVersion: null,
         chromePath: null,
         adapter: null,
         largeAsset: null,
+        evalWorld: null,
+        evalRealWorld: null,
         timing: null,
     },
     checks: [],
@@ -214,6 +218,7 @@ function sha256File(path)
 let vite = null;
 let browser = null;
 let tempLargeCopy = null;
+const tempWorldCopies = [];
 
 async function startViteDevServer(baseUrl)
 {
@@ -269,12 +274,17 @@ async function openWorldPage(query, name)
     page.on('requestfailed', (req) => state.requestFailures.push(`${req.method()} ${req.url()} ${req.failure()?.errorText ?? ''}`));
     page.on('request', (req) =>
     {
-        if (req.url().includes('world_demo.vwp1')) state.worldRequests.push({ url: req.url(), headers: req.headers() });
+        if (/\.vwp1(\?|$)/.test(req.url())) state.worldRequests.push({ url: req.url(), headers: req.headers() });
     });
     page.on('response', async (res) =>
     {
-        if (!res.url().includes('world_demo.vwp1')) return;
-        state.worldResponses.push({ url: res.url(), status: res.status(), contentRange: res.headers()['content-range'] ?? null });
+        if (!/\.vwp1(\?|$)/.test(res.url())) return;
+        state.worldResponses.push({
+            url: res.url(),
+            status: res.status(),
+            contentRange: res.headers()['content-range'] ?? null,
+            contentLength: res.headers()['content-length'] ?? null,
+        });
     });
     state.url = `${report.meta.url}/src/renderer/VirtualMeshWorldDemo.html?${query}`;
     await page.goto(state.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -409,6 +419,39 @@ async function collectSharedLayouts(page)
     });
 }
 
+function summarizeWorldNetwork(responses)
+{
+    let bytes = 0;
+    let r206 = 0;
+    let rFull = 0;
+    let rOther = 0;
+
+    for (const r of responses)
+    {
+        if (r.status === 206) r206++;
+        else if (r.status === 200) rFull++;
+        else rOther++;
+        const m = typeof r.contentRange === 'string' ? /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(r.contentRange) : null;
+
+        if (m) bytes += Number(m[2]) - Number(m[1]) + 1;
+        else if (r.contentLength) bytes += Number(r.contentLength);
+    }
+
+    return { requests: responses.length, r206, rFull, rOther, bytes };
+}
+
+function cameraWithHash(cam)
+{
+    if (!cam) return null;
+
+    return {
+        ...cam,
+        viewProjectionSha256: cam.viewProjection
+            ? createHash('sha256').update(Buffer.from(new Float32Array(cam.viewProjection).buffer)).digest('hex')
+            : null,
+    };
+}
+
 async function main()
 {
     report.meta.url = typeof args.url === 'string' ? args.url.replace(/\/+$/, '') : `http://127.0.0.1:${port}`;
@@ -427,6 +470,20 @@ async function main()
             log(`[large-asset] 临时复制到 resources/virtual-mesh/${baseName}（测试结束删除）`);
         }
         report.meta.largeAsset = { fileName: baseName, bytes: statSync(target).size, sha256: sha256File(target), urlPath: `virtual-mesh/${baseName}` };
+    }
+    for (const [argName, metaKey] of [['eval-world', 'evalWorld'], ['eval-real-world', 'evalRealWorld']])
+    {
+        const raw = typeof args[argName] === 'string' ? resolve(args[argName]) : null;
+
+        if (!raw) continue;
+        if (!existsSync(raw)) throw new Error(`--${argName} 文件不存在：${raw}`);
+        const baseName = raw.split(/[\\/]/).pop();
+        const target = join(resourcesAssetsDir, 'world', baseName);
+
+        copyFileSync(raw, target);
+        tempWorldCopies.push(target);
+        report.meta[metaKey] = { fileName: baseName, bytes: statSync(target).size, sha256: sha256File(target), urlPath: `virtual-mesh/world/${baseName}` };
+        log(`[${argName}] 临时复制到 resources/virtual-mesh/world/${baseName}（测试结束删除）`);
     }
     if (!args.url) vite = await startViteDevServer(report.meta.url);
     const chromePath = chromeExecutable();
@@ -604,6 +661,131 @@ async function main()
         report.scenarios.worldTexturesCompare = {
             parallel: { concurrency: sharedSt?.textureConcurrency, peak: sharedSt?.texturePeakConcurrent, requests: sharedSt?.textureRangeRequests, bytes: sharedSt?.textureRangeBytes, loadMs: sharedSt?.textureLoadMs },
             sequential: { concurrency: worldSt?.textureConcurrency, peak: worldSt?.texturePeakConcurrent, requests: worldSt?.textureRangeRequests, bytes: worldSt?.textureRangeBytes, loadMs: worldSt?.textureLoadMs },
+        };
+        await s.context.close();
+    }
+
+    // ------------------------------------------------------------------
+    // 场景 E：#1059 Phase E 世界级 HTTP/2 gap planner / 跨 slice 合并 / 同资产多实例共享（本地评估世界包）
+    // ------------------------------------------------------------------
+    report.scenarios.worldEval = { skipped: true, reason: '未提供 --eval-world' };
+    if (report.meta.evalWorld)
+    {
+        const evalWorldFile = report.meta.evalWorld.fileName;
+        const runEvalWorld = async (name, extraQuery, shots) =>
+        {
+            const s = await openWorldPage(`world=../../virtual-mesh/world/${evalWorldFile}&streaming=1&budget=64&feedbackInterval=2${extraQuery}`, name);
+            const conv = await s.page.evaluate(async () => window.__vmWorld.waitStreamingConverged({ maxIterations: 80, timeoutMs: 20000 }));
+
+            await s.page.waitForTimeout(600);
+            const snap = await s.page.evaluate(() => ({
+                world: window.__vmWorld.getSnapshot(),
+                streaming: window.__vmWorld.getStreamingSnapshot(),
+                camera: window.__vmWorld.getCameraState ? window.__vmWorld.getCameraState() : null,
+                diagnostics: window.__vmWorld.getDiagnostics ? window.__vmWorld.getDiagnostics() : null,
+            }));
+            const camera = cameraWithHash(snap.camera);
+            const hudShot = await shot(s.page, shots.hud, { scenario: name, converged: conv });
+
+            await s.page.evaluate(() => window.__vmWorld.setHudVisible(false));
+            await s.page.evaluate(async () => { await window.__vmWorld.waitIdle(); });
+            const staticShot = await shot(s.page, shots.static, { scenario: name, converged: conv, cameraViewProjectionSha256: camera?.viewProjectionSha256 ?? null, cameraOrbit: camera?.orbit ?? null });
+            const network = summarizeWorldNetwork(s.state.worldResponses);
+            const active = (snap.streaming.runtimes ?? []).filter((r) => r.active);
+            const errors = s.state.consoleErrors.length === 0 && s.state.pageErrors.length === 0 && s.state.requestFailures.length === 0 && snap.world.diagnostics.validationErrors.length === 0;
+            const state = { consoleErrors: s.state.consoleErrors, pageErrors: s.state.pageErrors, requestFailures: s.state.requestFailures, worldRequests: s.state.worldRequests.length };
+
+            await s.context.close();
+
+            return { conv, snap, camera, hudShot, staticShot, network, active, errors, state };
+        };
+        const shared = await runEvalWorld('eval-world-shared-instances', '', { hud: '1059e-world-eval-shared-hud.png', static: '1059e-world-eval-shared-static.png' });
+        const sharedSt = shared.snap.streaming.world?.stats ?? null;
+        const sharedPool = shared.snap.streaming.sharedGpuPool ?? null;
+        const sharedRuntimes = shared.snap.streaming.runtimes ?? [];
+
+        addCheck('evalWorld.convergedAndErrors', shared.conv.every((v) => v === true) && shared.active.length === 4 && shared.errors,
+            JSON.stringify({ conv: shared.conv, active: shared.active.length, console: shared.state.consoleErrors.slice(0, 2), page: shared.state.pageErrors.slice(0, 2), reqFailed: shared.state.requestFailures.slice(0, 2), validation: shared.snap.world.diagnostics.validationErrors.slice(0, 2) }));
+        addCheck('evalWorld.rangeAll206', shared.network.r206 > 0 && shared.network.rFull === 0 && shared.network.rOther === 0 && sharedSt?.rangeRequestsFailed === 0 && sharedSt?.rangeRequestsFull200 === 0,
+            JSON.stringify({ network: shared.network, world: { requests206: sharedSt?.rangeRequests206, total: sharedSt?.rangeRequestsTotal, failed: sharedSt?.rangeRequestsFailed, full200: sharedSt?.rangeRequestsFull200, bytes: sharedSt?.rangeBytesFetched } }));
+        addCheck('evalWorld.gapPlannerMerged', sharedSt?.rangeGapAdaptive === true && (sharedSt?.rangeGapMode === 'h2-parallel' || sharedSt?.rangeGapMode === 'merge') && (sharedSt?.rangeMaxGapBytes ?? 0) > 0 && (sharedSt?.mergedRangeRequests ?? 0) > 0 && (sharedSt?.mergedSlices ?? 0) > 0,
+            JSON.stringify({ adaptive: sharedSt?.rangeGapAdaptive, mode: sharedSt?.rangeGapMode, tier: sharedSt?.rangeGapRttTier, rttMs: sharedSt?.rangeRttMs, maxGapBytes: sharedSt?.rangeMaxGapBytes, maxBytes: sharedSt?.rangeMaxBytes, spans: sharedSt?.rangeSpansRequested, mergedRangeRequests: sharedSt?.mergedRangeRequests, mergedSlices: sharedSt?.mergedSlices, bridgedSlices: sharedSt?.bridgedSlices, bridgedCacheHits: sharedSt?.bridgedCacheHits, gapBytesFetched: sharedSt?.gapBytesFetched }));
+        addCheck('evalWorld.workerFetchMain0', sharedSt?.workerFetchRequests > 0 && sharedSt?.workerFetch206 > 0 && sharedSt?.workerFetchFallbacks === 0 && sharedSt?.mainThreadDecodeMs === 0 && sharedSt?.decodePoolWorkerCount === 4
+            && sharedRuntimes.every((r) => r.active && r.workerMode === 'worker' && (r.worker?.mainThreadDecodeMs ?? -1) === 0 && (r.worker?.workerJobs ?? 0) > 0),
+            JSON.stringify({ workerFetch: { requests: sharedSt?.workerFetchRequests, status206: sharedSt?.workerFetch206, fallbacks: sharedSt?.workerFetchFallbacks, bytes: sharedSt?.workerFetchBytes }, mainThreadDecodeMs: sharedSt?.mainThreadDecodeMs, workers: sharedSt?.decodePoolWorkerCount, runtimes: sharedRuntimes.map((r) => ({ mode: r.workerMode, jobs: r.worker?.workerJobs, mainMs: r.worker?.mainThreadDecodeMs })) }));
+        addCheck('evalWorld.sharedGpuPool', !!sharedPool && sharedPool.owners === 4 && sharedPool.gpuBufferBytes > 0 && sharedPool.gpuBufferBytes <= sharedPool.budgetBytes && sharedPool.usedBytes > 0 && sharedPool.residentPages > 0,
+            JSON.stringify(sharedPool ? { owners: sharedPool.owners, gpuBufferBytes: sharedPool.gpuBufferBytes, budgetBytes: sharedPool.budgetBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages, installs: sharedPool.installs, evictions: sharedPool.evictions } : null));
+        addCheck('evalWorld.screenshotNonBg', shared.hudShot.nonBackgroundRatio > 0.02 && shared.staticShot.nonBackgroundRatio > 0.02,
+            JSON.stringify({ hud: { px: shared.hudShot.nonBackground, ratio: shared.hudShot.nonBackgroundRatio }, static: { px: shared.staticShot.nonBackground, ratio: shared.staticShot.nonBackgroundRatio } }));
+
+        // E2：同资产多实例回退为每实例独立流式资产副本（?shareAssets=0）—— 对照 Range/字节/Worker 去重与画面一致
+        const unshared = await runEvalWorld('eval-world-unshared-instances', '&shareAssets=0', { hud: '1059e-world-eval-unshared-hud.png', static: '1059e-world-eval-unshared-static.png' });
+        const unsharedSt = unshared.snap.streaming.world?.stats ?? null;
+        const unsharedPool = unshared.snap.streaming.sharedGpuPool ?? null;
+        const sharedStatic = readPng(join(outDir, shared.staticShot.file));
+        const unsharedStatic = readPng(join(outDir, unshared.staticShot.file));
+        const instanceDiff = compareImages(sharedStatic, unsharedStatic);
+        const savedRequests = unshared.network.requests - shared.network.requests;
+        const savedBytes = unshared.network.bytes - shared.network.bytes;
+
+        addCheck('evalWorld.instanceShareDedup', unshared.errors && savedRequests > 0 && savedBytes > 0,
+            JSON.stringify({ shared: { requests: shared.network.requests, bytes: shared.network.bytes, workerFetchRequests: sharedSt?.workerFetchRequests, decodedPages: sharedSt?.decodedPages, workerJobs: sharedSt?.workerJobs }, unshared: { requests: unshared.network.requests, bytes: unshared.network.bytes, workerFetchRequests: unsharedSt?.workerFetchRequests, decodedPages: unsharedSt?.decodedPages, workerJobs: unsharedSt?.workerJobs }, savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256 }));
+        addCheck('evalWorld.instanceShareRenderUnchanged', instanceDiff.strongDiffRatio <= 0.001,
+            JSON.stringify({ compare: instanceDiff, sharedGpu: sharedPool ? { gpuBufferBytes: sharedPool.gpuBufferBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages } : null, unsharedGpu: unsharedPool ? { gpuBufferBytes: unsharedPool.gpuBufferBytes, usedBytes: unsharedPool.usedBytes, residentPages: unsharedPool.residentPages } : null, boundary: '同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码去重），实例变换仍各自解包上传 GPU 页（GPU 上传去重仍留 #1059 carry-over）' }));
+
+        report.scenarios.worldEval = {
+            worldFile: report.meta.evalWorld,
+            shared: { converged: shared.conv, worldStats: sharedSt, sharedGpuPool: sharedPool, runtimeSummaries: sharedRuntimes.map(simplifyRuntime), camera: shared.camera, network: shared.network, screenshots: { hud: shared.hudShot, static: shared.staticShot }, rangeLogSample: shared.snap.streaming.world?.rangeLog?.slice(-20) ?? [] },
+            unshared: { converged: unshared.conv, worldStats: unsharedSt, sharedGpuPool: unsharedPool, runtimeSummaries: (unshared.snap.streaming.runtimes ?? []).map(simplifyRuntime), camera: unshared.camera, network: unshared.network, screenshots: { hud: unshared.hudShot, static: unshared.staticShot } },
+            instanceShare: { savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, renderCompare: instanceDiff, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256 },
+        };
+    }
+    report.scenarios.worldRealEval = { skipped: true, reason: '未提供 --eval-real-world' };
+    if (report.meta.evalRealWorld)
+    {
+        const realFile = report.meta.evalRealWorld.fileName;
+        const s = await openWorldPage(`world=../../virtual-mesh/world/${realFile}&streaming=1&budget=64&feedbackInterval=2`, 'eval-real-world');
+        const conv = await s.page.evaluate(async () => window.__vmWorld.waitStreamingConverged({ maxIterations: 80, timeoutMs: 30000 }));
+
+        await s.page.waitForTimeout(800);
+        const snap = await s.page.evaluate(() => ({
+            world: window.__vmWorld.getSnapshot(),
+            streaming: window.__vmWorld.getStreamingSnapshot(),
+            camera: window.__vmWorld.getCameraState ? window.__vmWorld.getCameraState() : null,
+            diagnostics: window.__vmWorld.getDiagnostics ? window.__vmWorld.getDiagnostics() : null,
+        }));
+        const camera = cameraWithHash(snap.camera);
+        const hudShot = await shot(s.page, '1059e-world-real-2k-hud.png', { scenario: 'eval-real-world', converged: conv });
+
+        await s.page.evaluate(() => window.__vmWorld.setHudVisible(false));
+        await s.page.evaluate(async () => { await window.__vmWorld.waitIdle(); });
+        const staticShot = await shot(s.page, '1059e-world-real-2k-static.png', { scenario: 'eval-real-world', converged: conv, cameraViewProjectionSha256: camera?.viewProjectionSha256 ?? null, cameraOrbit: camera?.orbit ?? null });
+        const network = summarizeWorldNetwork(s.state.worldResponses);
+        const active = (snap.streaming.runtimes ?? []).filter((r) => r.active);
+        const errors = s.state.consoleErrors.length === 0 && s.state.pageErrors.length === 0 && s.state.requestFailures.length === 0 && snap.world.diagnostics.validationErrors.length === 0;
+        const worldSt = snap.streaming.world?.stats ?? null;
+        const realTexCount = snap.world.world?.textures?.length ?? 0;
+
+        addCheck('realWorld.convergedAndErrors', conv.every((v) => v === true) && active.length === 2 && errors,
+            JSON.stringify({ conv, active: active.length, console: s.state.consoleErrors.slice(0, 2), page: s.state.pageErrors.slice(0, 2), validation: snap.world.diagnostics.validationErrors.slice(0, 2) }));
+        addCheck('realWorld.textureStreamingRange206', worldSt?.texturesLoaded === 4 && realTexCount === 4 && worldSt?.textureRangeRequests === 4 && (worldSt?.textureRangeBytes ?? 0) > 10 * 1024 * 1024 && worldSt?.textureLoadMs > 0 && network.r206 > 0 && network.rFull === 0 && network.rOther === 0 && worldSt?.rangeRequestsFailed === 0 && worldSt?.rangeRequestsFull200 === 0,
+            JSON.stringify({ texturesLoaded: worldSt?.texturesLoaded, textureRangeRequests: worldSt?.textureRangeRequests, textureRangeBytes: worldSt?.textureRangeBytes, textureLoadMs: worldSt?.textureLoadMs, texturePeakConcurrent: worldSt?.texturePeakConcurrent, network, world: { requests206: worldSt?.rangeRequests206, failed: worldSt?.rangeRequestsFailed, full200: worldSt?.rangeRequestsFull200 } }));
+        addCheck('realWorld.workerFetchMain0', worldSt?.workerFetchRequests > 0 && worldSt?.mainThreadDecodeMs === 0 && worldSt?.decodePoolWorkerCount === 4
+            && active.every((r) => r.workerMode === 'worker' && (r.worker?.mainThreadDecodeMs ?? -1) === 0),
+            JSON.stringify({ workerFetchRequests: worldSt?.workerFetchRequests, workerFetch206: worldSt?.workerFetch206, mainThreadDecodeMs: worldSt?.mainThreadDecodeMs, workers: worldSt?.decodePoolWorkerCount, runtimes: active.map((r) => ({ mode: r.workerMode, jobs: r.worker?.workerJobs, mainMs: r.worker?.mainThreadDecodeMs })) }));
+        addCheck('realWorld.screenshotNonBg', hudShot.nonBackgroundRatio > 0.02 && staticShot.nonBackgroundRatio > 0.02,
+            JSON.stringify({ hud: { px: hudShot.nonBackground, ratio: hudShot.nonBackgroundRatio }, static: { px: staticShot.nonBackground, ratio: staticShot.nonBackgroundRatio } }));
+
+        report.scenarios.worldRealEval = {
+            worldFile: report.meta.evalRealWorld,
+            license: 'Khronos DamagedHelmet（CC-BY-4.0，作者 ctxwing / theblueturtle_，本地离线转 VTC1 2K，不入库不随仓库分发）',
+            converged: conv,
+            worldStats: worldSt,
+            runtimeSummaries: (snap.streaming.runtimes ?? []).map(simplifyRuntime),
+            camera,
+            network,
+            screenshots: { hud: hudShot, static: staticShot },
+            boundary: 'VWP1 贴图容器为 VTC1（真实 2K PBR 四通道由 AVIF/PNG 离线转换）；世界贴图仍主线程 decodeVtc1（textureLoadMs 含 4 张 2K 解码+Range）；AVIF 直存 VWP1 与 BC 直传世界贴图未做（#1059/#1060 后续）',
         };
         await s.context.close();
     }
@@ -950,5 +1132,13 @@ finally
     {
         rmSync(tempLargeCopy, { force: true });
         log(`[large-asset] 已清理临时复制`);
+    }
+    for (const target of tempWorldCopies)
+    {
+        if (existsSync(target))
+        {
+            rmSync(target, { force: true });
+            log(`[eval-world] 已清理临时复制：${target.split(/[\\/]/).pop()}`);
+        }
     }
 }

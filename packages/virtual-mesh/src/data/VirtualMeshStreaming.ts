@@ -47,6 +47,10 @@ export interface VirtualMeshStreamingOptions
     readonly rangeMergeGapBytes?: number;
     readonly rangeMergeMaxSlices?: number;
     readonly rangeMergeMaxBytes?: number;
+    /** #1059 Phase E：RTT 自适应 HTTP/2 gap planner（单资产默认关；传入 streamingAsset 的世界运行时由世界选项决定） */
+    readonly rangeGapAdaptive?: boolean;
+    /** #1059 Phase E：runtime dispose 时是否同时 dispose 传入/打开的流式资产（默认 true；同资产多实例共享资产时由世界统一释放设为 false） */
+    readonly disposeAssetOnDispose?: boolean;
     /** 并发 slice 取回上限（默认 2） */
     readonly maxConcurrentSlices?: number;
     /** 流式不可用/失败时回退整包静态加载（默认 true） */
