@@ -1,0 +1,72 @@
+启动编辑器宿主（port=3191，项目=<repo>\tmp\vm-editor-verify-project）…
+编辑器宿主就绪：<local-editor-host>
+浏览器：159.0.8154.60（<system-chrome>，headless）
+
+== 1. 面板接线与资产加载 ==
+  PASS  面板标签「虚拟几何」可见并已打开
+  PASS  预览控制器就绪（loadAsset 完成） — ready=true
+  PASS  虚拟几何预览模式为 virtual — mode=virtual status=虚拟几何就绪
+  PASS  资产为仓库自带 citadel_128.vgm — virtual-mesh/citadel_128.vgm
+  PASS  簇总数 3520（.vgm 头） — 3520
+  PASS  源三角形 196608 — 196608
+  PASS  页总数 200 / 最大 LOD 9 — pages=200 maxLod=9
+  PASS  GPU 统计已回读（选中簇 > 0 且可见三角形 > 0） — selected=485 visible=51863
+  PASS  显存统计已回读（设备 buffer/tex 合计 > 0） — total=11704824
+  PASS  流式统计可读（静态路径 active=false） — active=false kind=static-vgm
+  PASS  预览渲染循环在出帧 — renderedFrames=74
+  PASS  面板 DOM 显示簇/GPU/显存数值 — clusters=3,520
+  PASS  虚拟几何预览画布有非背景像素 — nonBg=0.2451 meanLuma=29.37
+
+== 2. 参数 / 调试开关实时生效 ==
+  PASS  阈值/缩放/调试视图/开关写入快照 — {"enabled":true,"errorThresholdPx":2.5,"modelScale":0.1,"debugMode":"lod","mode":"virtual","frustumCulling":true,"backfaceCulling":true,"occlusionCulling":false,"visibilityBuffer":true,"materialCount":4,"streaming":false,"memoryBudgetMB":8,"feedbackMode":"gpu"}
+  PASS  参数变化驱动渲染提交（帧计数前进） — 79 → 208
+  PASS  GPU 统计随参数更新（可见三角形数变化） — 51863 → 2438
+  PASS  调试视图/缩放变化使画布像素发生变化 — diffPixels=10597 (0.1855)
+  PASS  视角预设可切换（near → default） — radius=14.091304349899293
+
+== 3. 挂载 VirtualMeshRenderer 组件到场景 ==
+  PASS  面板挂载返回对象与组件类型 — {"objectName":"VirtualMesh","componentType":"VirtualMeshRenderer"}
+  PASS  场景树中存在新建对象 /Untitled/VirtualMesh — ["/Untitled/VirtualMesh"]
+  PASS  对象上挂载了 VirtualMeshRenderer 组件 — ["VirtualMeshRenderer"]
+  PASS  组件参数与面板一致（assetUrl / threshold / debugMode） — {"__type__":"VirtualMeshRenderer","asset":{"__type__":"VirtualMeshAsset","assetUrl":"virtual-mesh/citadel_128.vgm","format":"vgm"},"enabled":true,"errorThresholdPx":1.5,"modelScale":1,"debugMode":"cluster","mode":"virtual","frustumCulling":true,"backfaceCulling":true,"occlusionCulling":true,"visibilityBuffer":false,"materialCount":1,"streaming":false,"memoryBudgetMB":8,"feedbackMode":"gpu","geometry":{"__type__":"CubeGeometry"},"material":{"__type__":"StandardMaterial","uniforms":{"u_diffuse":{"__type__":"Color4","r":0.55,"g":0.65,"b":0.8,"a":1}}}}
+  PASS  挂载后面板同步选中组件 — VirtualMeshRenderer
+  PASS  再次挂载更新已选组件（不重复添加） — count=1
+  PASS  更新后的组件参数同步（debugMode=lod threshold=2） — {"debugMode":"lod","threshold":2}
+
+== 4. 场景保存 / 加载往返 ==
+  PASS  scene.save 写回 scenes/default.scene.json — {"saved":"scenes/default.scene.json","childCount":5}
+  PASS  磁盘场景文件含 VirtualMeshRenderer + VirtualMeshAsset — bytes=6714
+  PASS  保存的组件保留资产引用/相对路径/参数/回退几何与材质 — {"assetUrl":"virtual-mesh/citadel_128.vgm","debugMode":"lod","errorThresholdPx":2,"enabled":true,"geometry":{"__type__":"CubeGeometry"},"material":{"__type__":"StandardMaterial","uniforms":{"u_diffuse":{"__type__":"Color4","r":0.55,"g":0.65,"b":0.8,"a":1}}}}
+  PASS  内存场景移除 VirtualMesh 对象后找不到它 — []
+  PASS  editor.reloadScene 从磁盘恢复 VirtualMesh 对象 — ["/Untitled/VirtualMesh"]
+  PASS  重载后的组件参数与保存前一致（assetUrl/debugMode/threshold/enabled） — {"asset":"virtual-mesh/citadel_128.vgm","debugMode":"lod","threshold":2}
+  PASS  重载后选中对象，面板同步组件参数并预览 — {"selectedType":"VirtualMeshRenderer","assetUrl":"virtual-mesh/citadel_128.vgm","params":{"enabled":true,"errorThresholdPx":2,"modelScale":1,"debugMode":"lod","mode":"virtual","frustumCulling":true,"backfaceCulling":true,"occlusionCulling":true,"visibilityBuffer":false,"materialCount":1,"streaming":false,"memoryBudgetMB":8,"feedbackMode":"gpu"},"mode":"virtual"}
+
+== 5. 回退：关闭虚拟几何 → 现有网格渲染 ==
+  PASS  关闭虚拟几何后模式回退为 fallback — mode=fallback reason=虚拟几何已关闭（enabled=false）
+  PASS  回退原因记录 enabled=false — 虚拟几何已关闭（enabled=false）
+  PASS  回退后 loadStats/GPU 统计清空（不再持有 VM 运行时）
+  PASS  回退视图用现有网格渲染出图（非背景像素 > 1%） — nonBg=0.2319 meanLuma=48.77
+  PASS  回退后渲染循环继续出帧 — renderedFrames=145
+  PASS  重新开启虚拟几何恢复 virtual 模式 — mode=virtual
+
+== 6. 无 WebGPU 回退（?vm-nowebgpu=1） ==
+  PASS  模拟无 WebGPU：模式为 nowebgpu — mode=nowebgpu status=无 WebGPU：无法渲染（已明确提示，未崩溃）
+  PASS  模拟无 WebGPU：给出明确状态提示 — 无 WebGPU：无法渲染（已明确提示，未崩溃）
+  PASS  模拟无 WebGPU：不抛出页面/控制台错误 — pageErrors=0 consoleErrors=0
+
+== 7. 流式状态（vite dev server，HTTP Range 206 + Worker + 页池） ==
+  PASS  流式模式加载 VGC1 成功（virtual + vgc-streaming） — mode=virtual active=true kind=vgc-streaming
+  PASS  流式页驻留收敛 — converged=true controller=true
+  PASS  Worker 解码池生效（workerMode=worker） — workerMode=worker workers=2
+  PASS  HTTP Range 请求已发生（206 分片） — requests=25 bytes=680782
+  PASS  页池预算 8 MB 有驻留/容量数据 — resident=56/129
+  PASS  流式模式 GPU 统计回读 — selected=489
+  PASS  流式页面无 console/page 错误 — pageErrors=0 consoleErrors=0
+
+== 8. 诊断 ==
+  PASS  主页面 0 pageerror
+  PASS  主页面 0 console error
+  PASS  主页面 0 WebGPU validation error — 0
+
+RESULT: PASS (51/51 checks, skipped=0)
