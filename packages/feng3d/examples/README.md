@@ -13,6 +13,15 @@ npm run build --workspace feng3d-examples   # 或 npx vite build --config vite.c
 
 ## 虚拟几何示例页资产
 
+在线入口（GitHub Pages；合并到 master 后自动重建）：
+
+- 验收入口：<https://feng3d-labs.github.io/feng3d/preview/>
+- 虚拟几何运行时 / 画质调试：<https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html>
+- 虚拟几何指标与调试：<https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html>
+- 虚拟几何流式加载：<https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshStreamingDemo.html>
+- 编辑器只读预览：<https://feng3d-labs.github.io/feng3d/preview/editor/>
+- 用户指南 / 迁移回退 / 发布文档：[`docs/virtual-mesh-user-guide.md`](../../../docs/virtual-mesh-user-guide.md)、[`docs/virtual-mesh-migration.md`](../../../docs/virtual-mesh-migration.md)、[`docs/virtual-mesh-release.md`](../../../docs/virtual-mesh-release.md)
+
 相关页面：
 
 - [`src/renderer/VirtualMeshMetricsDemo.html`](./src/renderer/VirtualMeshMetricsDemo.html)（指标/调试/采样示例页，支持在线预览轻量资产与 `?asset=`）

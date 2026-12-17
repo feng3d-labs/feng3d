@@ -1,4 +1,16 @@
-# `@feng3d/virtual-mesh`（M1 #1055 原型 + M2 #1060 Phase A 编解码 + #1059 Phase A 流式加载 + #1061 Phase A 画质进阶 + #1062 Phase A 编辑器集成）
+# `@feng3d/virtual-mesh`
+
+> 状态：**现行**（M1 原型 + M2 Phase A：#1059 流式加载、#1060 VGC1 编解码、#1061 画质进阶、#1062 编辑器集成、#1063 工程化、#1065 单测；Phase B 项见各文档与 [虚拟几何发布与文档站点](../../docs/virtual-mesh-release.md) §6）。
+
+入口导航（从哪读起）：
+
+- 第一次使用 / 接入 / 资产构建 / 示例与编辑器 / 调试开关：[`docs/virtual-mesh-user-guide.md`](../../docs/virtual-mesh-user-guide.md)
+- 从传统网格迁移、特性开关与回退路径：[`docs/virtual-mesh-migration.md`](../../docs/virtual-mesh-migration.md)
+- npm 包内容、版本策略、发布清单与站点/链接核验：[`docs/virtual-mesh-release.md`](../../docs/virtual-mesh-release.md)
+- 变更记录（M1 + M2 Phase A，按 PR/commit）：[`docs/releases/virtual-mesh-changelog.md`](../../docs/releases/virtual-mesh-changelog.md)
+- 全套虚拟几何文档索引：[`docs/README.md`](../../docs/README.md) §四「virtual-mesh-*」条目
+
+包本身：`@feng3d/virtual-mesh`（MIT，源码发布策略：入口 `./src/index.ts`，`files: ["src", "lib"]`，当前版本 `0.1.0`；完整打包验证与发布步骤见 [发布文档](../../docs/virtual-mesh-release.md) §2–§4，尚未实际发布到 npm，需维护者授权）。
 
 虚拟几何（cluster DAG / micro-LOD）运行时最小闭环：加载 `.vgm` v3（#1053 离线管线产物）或 **VGC1 压缩分片容器**（`.vgc`，#1060 Phase A）→ VMZ8 页解码（VGC1 经 VGS1/rANS 解码还原）→ 单资产 GPU 页池 → compute 选层/剔除 + **Hi-Z 两阶段遮挡剔除/二次补洞**（#1061 Phase A）+ 4 桶压缩 → `drawIndexedIndirect`（baseVertex = 0/512/1024/1536）→ TSL 最小材质/调试视图 + **r32uint Visibility Buffer / 8×8 tile 分类 / 延迟材质解析最小闭环**（#1061 Phase A）；通过 feng3d `View.passes` 显式声明接入（`VirtualMeshCull` + `VirtualMeshShade`）。#1061 Phase A 为 `hi-Z/vis buffer` 新增 `@feng3d/tsl` 能力（统一语句块栈、fragment `outputType`、usampler2D `textureOnly`）与 `@feng3d/webgpu` `readPixels` 多字节格式回读修复，未改 feng3d 核心渲染链。
 
@@ -7,6 +19,12 @@
 - 画质进阶 Phase A（#1061：Hi-Z 两阶段+二次补洞 / Visibility Buffer+8×8 tile 延迟解析 / 调试可视化与数据 / 小物体与移动端结论）：[`docs/virtual-mesh-quality.md`](../../docs/virtual-mesh-quality.md)
 - 流式加载与页缓存（#1059 Phase A：HTTP Range 206 + Worker 解码 + GPU 页池/淘汰/feedback + DAG 驻留 + 回退）：[`docs/virtual-mesh-streaming.md`](../../docs/virtual-mesh-streaming.md)（含 Range 服务端要求/本地 Vite 中间件与 `tools/vgm-offline/range-server.mjs`、可重复 demo 与 28 项验收、量化数据 [`docs/benchmarks/1059-streaming-bench.json`](../../docs/benchmarks/1059-streaming-bench.json)）
 - 压缩分片格式与编解码契约（#1060 Phase A）：[`docs/virtual-mesh-codec.md`](../../docs/virtual-mesh-codec.md)（VGC1 格式/分片与 #1059 Range 契约/离线编码器 `tools/vgm-offline/pack-vgc1.mjs`/运行时解码 API/量化基准 [`docs/benchmarks/1060-codec-bench.json`](../../docs/benchmarks/1060-codec-bench.json)）
+- 在线示例（GitHub Pages，合并到 master 后自动更新；PR 预览站按需构建）：
+  - 验收入口：<https://feng3d-labs.github.io/feng3d/preview/>
+  - 运行时 / 画质调试：<https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html>
+  - 指标与量化：<https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html>
+  - 流式加载：<https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshStreamingDemo.html>
+  - 编辑器只读预览：<https://feng3d-labs.github.io/feng3d/preview/editor/>
 - 示例页：`packages/feng3d/examples/src/renderer/VirtualMeshDemo.html`（默认按同源资产清单 `virtual-mesh/manifest.json` 选择：清单含完整 `citadel_1024.vgm` 时优先完整资产，否则/失败回退随仓库发布的轻量 `citadel_128.vgm`；资产路径相对示例页解析，支持 `/preview/...` 子路径部署；完整 10M+ 生成方式与放置路径见 `docs/virtual-mesh-runtime.md` §6，大资产不入库；`?asset=` 仍可指定同源地址或相对路径）
 - 流式示例页（#1059 Phase A）：`packages/feng3d/examples/src/renderer/VirtualMeshStreamingDemo.html`（默认 `../../virtual-mesh/citadel_128.vgc`——相对示例页路径，dev 下即 `/virtual-mesh/citadel_128.vgc`，PR 预览/Pages 子路径下即 `<base>/virtual-mesh/citadel_128.vgc`；Vite dev/preview 中间件由 `citadel_128.vgm` 按需生成并支持 Range 206；参数 `?streaming=1|0`、`?budget=`、`?workers=`、`?range=header|query`、`?feedback=gpu|cpu`；自动化验收见 `scripts/virtual-mesh-streaming-demo.mjs`）
 - 指标示例页（#1056/#1076，固定视角书签/调试开关/HUD/采样 API）：`packages/feng3d/examples/src/renderer/VirtualMeshMetricsDemo.html`（加载顺序 `?asset=` → 资产清单 `virtual-mesh/manifest.json`：在线预览只含预览轻量资产 `citadel_128.vgm` 时直接加载且零 404 探测，本地含完整 `citadel_1024.vgm` 时先用完整资产，清单不可用/完整资产 404 或失败时自动回退 `citadel_128.vgm`；完整 10M+ 放置方式与 `?asset=` 示例见 [`docs/virtual-mesh-benchmarks.md`](../../docs/virtual-mesh-benchmarks.md) §3.1 与 [`packages/feng3d/examples/README.md`](../feng3d/examples/README.md)）
