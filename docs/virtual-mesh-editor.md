@@ -337,17 +337,23 @@ node scripts/virtual-mesh-editor-phaseb-verify.mjs --out tmp/vm-editor-phaseb-ev
 ### 6.4 GitHub Pages Range 与链接可达性（实测）
 
 - **Pages Range 实测（2026-12-17 04:33–04:45 UTC，GitHub Pages 公开地址）**：`preview/editor/virtual-mesh/citadel_128.vgc` 带 `Range: bytes=0-15` 返回 **206**、`Accept-Ranges: bytes`、`Content-Range: bytes 0-15/<total>`、响应体 16 B（`content-length=16`）；`.vgm` 后缀 Range `bytes=-16` 返回 206（`Content-Range: bytes 2470311-2470326/2470327`）。结论：**GitHub Pages 当前支持静态资源 Range 206**（早先「Pages 不支持 Range」的假设已不成立）；但运行时仍保留 `fallbackToStatic` 整包回退，以防其它不支持 Range 的静态托管返回 200。
-- **注意**：测量时公开主站 `/preview/editor/` 由 master/dev 构建（实测 root 200、manifest 200、`citadel_128.vgm` HEAD 200 但 size 1,474,144 B、`.vgc` Range 206 total 1,254,817 B，与本地本批构建的 2,470,327 / 1,265,377 B 不同，说明该时刻公开站点并非本 PR 构建）；Phase B 线上验收以 **PR 预览**（`preview` 标签触发 `pr-preview.yml` 构建，`https://feng3d-labs.github.io/feng3d-previews/preview/pr-<号>/editor/`）为准；PR 预览未部署/仅只读时如实记录。PR 预览为只读静态站：无宿主，面板资产加载/主视口/检查器内置资产选择可用，项目导入到磁盘/场景磁盘保存加载需本地宿主。
-- **链接可达性核对表（实测时间 2026-12-17 04:45 UTC）**：
+- **注意**：测量时公开主站 `/preview/editor/` 由 master/dev 构建（实测 root 200、manifest 200、`citadel_128.vgm` HEAD 200 但 size 1,474,144 B、`.vgc` Range 206 total 1,254,817 B，与本地本批构建的 2,470,327 / 1,265,377 B 不同，说明该时刻公开站点并非本 PR 构建）。
+- **PR 预览实测（2026-12-17 05:06 UTC，`https://feng3d-labs.github.io/feng3d-previews/preview/pr-1090/editor/`，构建 commit `6a84bfe`）**：入口 200（2,390 B HTML、`meta viewport` 存在、标题 `feng3d-editor -- newproject`）；`virtual-mesh/manifest.json` 200（60 B）；`virtual-mesh/citadel_128.vgm` 200（2,470,327 B，与仓库一致）；`virtual-mesh/citadel_128.vgc` Range `bytes=0-15` → 206（`Accept-Ranges: bytes`、`Content-Range: bytes 0-15/1254817`、16 B）；headless Chrome 打开后切虚拟几何面板 `ready=true`、`assetUrl=virtual-mesh/citadel_128.vgm`、缩略图占位/解析 URL 正常、`mountToScene` 挂载 `VirtualMeshRenderer` 后主视口条目 active、追加 pass 32、`196,608 tri / 3,520 簇`、`error=null`，**0 console error / 0 pageerror / 0 失败请求**。只读限制如实：`hostAvailable=false`，无宿主不能磁盘导入/保存场景（导入到项目按钮 disabled）；验证完成后 PR 恢复为 Draft（预览产物仍保留在 `preview/pr-1090/`，合并/关闭后默认保留 30 天）；PR 预览由 `preview` 标签触发（`pr-preview.yml` 仅对非 Draft 同仓库 PR 构建）。
+- **链接可达性核对表（实测时间 2026-12-17 04:45–05:06 UTC）**：
 
 | URL | 状态 | 说明/时间 |
 |---|---|---|
 | `https://github.com/feng3d-labs/feng3d/issues/1062` | 200/OPEN | 目标 issue（Phase A 已合并，Phase B 交付，保持 OPEN） |
-| `https://feng3d-labs.github.io/feng3d/preview/editor/` | 200 | 380 ms（1193 B HTML）；部署时刻为 master/dev 构建，非本 PR 预览 |
+| `https://github.com/feng3d-labs/feng3d/pull/1090` | 200/Draft | 本 PR（Refs #1062，不关闭；已恢复 Draft） |
+| `https://github.com/feng3d-labs/feng3d/actions/runs/49979373647` | success | PR CI（质量门禁、编辑器 lint+类型、编辑器 e2e、VM e2e/资产链、Pages 组装均通过） |
+| `https://github.com/feng3d-labs/feng3d/actions/runs/49980049301` | success | PR 预览构建/部署（commit `6a84bfe`） |
+| `https://raw.githubusercontent.com/feng3d-labs/feng3d/cbe4ae121a79dfdfbc2dd11fbdcfac2a31195054/1062-phaseb/report.json` | 200 | 证据报告（绑定 `6a84bfe`、57/57 PASS） |
+| `https://raw.githubusercontent.com/feng3d-labs/feng3d/cbe4ae121a79dfdfbc2dd11fbdcfac2a31195054/1062-phaseb/online-preview.json` | 200 | 线上 PR 预览验收数据（URL 状态/浏览器结果/0 error） |
+| `https://feng3d-labs.github.io/feng3d/preview/editor/` | 200 | 380 ms（1193 B HTML）；测量时刻为 master/dev 构建，非本 PR 预览 |
 | `https://feng3d-labs.github.io/feng3d/preview/editor/virtual-mesh/manifest.json` | 200 | 322 ms，`{version:1, assets:["citadel_128.vgm"]}` |
-| `https://feng3d-labs.github.io/feng3d/preview/editor/virtual-mesh/citadel_128.vgm` | 200 (HEAD) | 485 ms，len 1,474,144 B（当前公开部署版本，非本地 2,470,327 B） |
+| `https://feng3d-labs.github.io/feng3d/preview/editor/virtual-mesh/citadel_128.vgm` | 200 (HEAD) | 485 ms，len 1,474,144 B（公开部署版本，与本地 2,470,327 B 不同） |
 | `https://feng3d-labs.github.io/feng3d/preview/editor/virtual-mesh/citadel_128.vgc` | 206 | 452 ms，Range `bytes=0-15` → `bytes 0-15/1254817`，16 B |
-| PR 预览 `.../feng3d-previews/preview/pr-<号>/editor/` | 待部署 | 依赖 `preview` 标签触发；若合并前未完成部署如实标未部署（见 PR 评论） |
+| `https://feng3d-labs.github.io/feng3d-previews/preview/pr-1090/editor/` | 200 | 81 ms（2,390 B HTML）；PR 预览；资产/主视口/面板/检查器内置资产可用，无宿主（只读） |
 
 ## 7. 已知限制与后续（Phase C / 其他 issue）
 
