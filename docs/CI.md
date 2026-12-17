@@ -112,12 +112,12 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 > ✅ **本轮（issue #134）已按实测把那笔欠账还上**：旧阈值 `38/34/38/38` 曾落后实测 **12～18 个百分点**——覆盖率**掉 12 个点**门禁都不会红，「防下降」**当时等于失效**（正是上面那条警告说的「阈值变成摆设」）。
 > 清理批（PR #576）留下了建议值 `54/44/51/54`，本批**没有照抄**：按「本项目估数不可靠」的教训**逐项复测了三遍**（同一份代码、同一台机器），实测与建议值吻合，才按「实测基线向下留余量」的口径定为 **`54/44/51/54`**。
 
-| 指标 | 阈值 | 实测基线（2026-12-17 合并 #1059 Phase A 后本机实测） | 余量 |
+| 指标 | 阈值 | 实测基线（2026-12-17 #1065 Phase B 后本机 `vitest run --coverage` 实测） | 余量 |
 |---|---|---|---|
-| 语句 | 52 | 66.11%（34433/52081） | 14.11 |
-| 分支 | 42 | 56.38%（13437/23830） | 14.38 |
-| 函数 | 45 | 60.58%（5571/9196） | 15.58 |
-| 行 | 52 | 67.16%（30595/45552） | 15.16 |
+| 语句 | 52 | 67.34%（36607/54360） | 15.34 |
+| 分支 | 42 | 58.03%（14402/24814） | 16.03 |
+| 函数 | 45 | 61.67%（5839/9467） | 16.67 |
+| 行 | 52 | 68.28%（32517/47623） | 16.28 |
 
 > ✅ **issue #667 本批修掉了读数的「整份虚高」，阈值与新基线同步重定**（2026-10-05）。
 > 根因是**内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目**——`@bcoe/v8-coverage` 的
@@ -202,20 +202,22 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `vscode-3dviewer` | 85.7 | 2/2 | 81.6 | 58.0 | 75.0 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
-| `particlesystem` | 80.7 | 46/46 | 80.1 | 64.2 | 83.7 |
+| `virtual-mesh` | 81.1 | 39/42 | 78.7 | 74.3 | 86.6 |
+| `particlesystem` | 80.5 | 46/46 | 80.0 | 63.6 | 83.7 |
 | `ui` | 79.9 | 15/16 | 78.9 | 65.3 | 79.9 |
-| `virtual-mesh` | 79.4 | 39/42 | 76.5 | 69.4 | 83.3 |
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
-| `feng3d` | 76.2 | 132/147 | 75.0 | 65.3 | 69.7 |
+| `feng3d` | 76.3 | 132/147 | 75.2 | 65.7 | 69.9 |
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
 | `tsl` | 75.0 | 96/113 | 71.7 | 62.5 | 65.7 |
 | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
 | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
-| `polyfill` | 62.1 | 7/9 | 63.2 | 66.9 | 58.3 |
+| `polyfill` | 62.4 | 7/9 | 63.5 | 67.5 | 58.3 |
 | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
 | `webgpu` | 47.2 | 69/139 | 47.4 | 40.1 | 51.3 |
-| `editor` | 21.3 | 99/201 | 21.3 | 18.1 | 19.5 |
+| `editor` | 25.0 | 100/201 | 25.0 | 21.5 | 22.0 |
 
+> **2026-12-17（issue #1065 Phase B 虚拟几何单测与边缘覆盖批，本机全量 `vitest run --coverage` 实测）**：新增 8 个测试文件 / 63 条用例——`packages/virtual-mesh/test/{vgcEdge,streamingEdge,qualityEdge,assetEdge,importCli}.spec.ts`（47 条：VGC1 头/容器/VMT3/RAW/解码 API/VGS1 合成记录边界与 `pack-vgc1`/`verify-vgc` CLI；流式控制器 CPU 兜底/反馈失败/间隔节流/取消/缓存直装/init；页缓存/页池/切片源/Range/引导/Worker 可控端口/loader mock；Hi-Z 两阶段 4 桶边界与补洞掩码；Visibility 对比/软光栅边界；移动端评估汇总；资产校验/路径解析/组件基座；`virtual-mesh-import.mjs` 导入/导出/校验 CLI）、`packages/editor/test/{virtualMeshPreviewIntegration,virtualMeshView}.spec.ts`（11 条：mock WebGPU/runtime 的预览控制器共享/自建设备、回退、流式收敛、统计回读、并发代数取消；面板组合式逻辑 onMounted/调试 API/本地文件/挂载/选中联动/拖拽/卸载）、`scripts/test/virtualMeshBenchThresholdsEdge.spec.ts`（5 条：阈值公式/基线校验/硬门禁/软件与跨环境 SKIP/`--enforce-perf`/CLI 退出码与 `--json` 输出）；并修复测试发现的三处生产边界缺陷：`worker-decode-pool.ts` 降级切换主线程时初始化等待计数未清零（多 Worker 异步初始化失败会挂起 `initAsset`）、`VirtualMeshAsset.ts` 无斜杠基准路径解析误取首字符、`virtualMeshPreview.ts` 初始化失败原因被回退提示覆盖。`virtual-mesh` 行 **79.4 → 81.1**、文件 **39/42**、语句 **76.5 → 78.7** / 分支 **69.4 → 74.3** / 函数 **83.3 → 86.6**（本包 **24 个常规测试文件 / 181 条通过 + 1 个默认 skip 基准 spec**）；`editor` 行 **21.3 → 25.0**（文件 **100/201**，语句 25.0 / 分支 21.5 / 22.0；`virtualMeshPreview.ts` 行 99.1、`VirtualMeshView.ts` 100）；全量测试 **447 files（446 passed + 1 skipped）/ 4,988 passed + 2 skipped（4,990）**；全局读数 **67.34 / 58.03 / 61.67 / 68.28**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；`scripts/coverage-floors-baseline.json` 按本机实测仅上调本批影响的两个包地板（`virtual-mesh` 语句 78.70 / 分支 74.28 / 函数 86.62 / 行 81.08，`editor` 24.96 / 21.47 / 22.01 / 25.02；其余包保持原基线，history 记录）；`check-coverage-inflation` 通过（基线不变，5 个 function-count-only 冻结）；`coverage-by-package --check` 通过；测试资产全部复用仓库小型夹具 + 临时目录生成，无新增二进制资产入库；GPU 回读仍由 `virtualMeshQualityVerify.mjs` / `virtualMeshVerify.mjs` / `virtual-mesh-streaming-demo.mjs`（headless Chrome）承担，CI 仅跑 CPU/纯函数最小集合（缺口清单见 [docs/virtual-mesh-tests.md](virtual-mesh-tests.md) §7/§10）。
+>
 > **2026-12-17（issue #1061 Phase A 画质进阶批，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测（该无关 spec 在 Windows 全量并行时临时目录清理出现 EBUSY 环境抖动，独立 23 条通过；CI 为 Linux 全量））**：新增 `packages/virtual-mesh/src/quality/{hiz,occlusion-culling,visibility,visibility-codec,scale-constants,mobile-compat}.ts`、`src/shaders/tsl/{hiz,visibility}.ts`、`test/quality.spec.ts`（19 条：Hi-Z 金字塔/边界分支、两阶段遮挡+二次补洞/随机 30 组性质/校验器、Visibility r32uint 编解码/8×8 tile/软光栅+解析/退化与边界分支、尺度常量/移动端评估）、`shaders.spec.ts`（扩至 7 条/17 模块反射与 storage ≤8）、`packages/tsl/test/qualityShaderSupport.spec.ts`（5 条：u32 片元输出/块栈/纯纹理 usampler），并新增 `packages/tsl/src/core/blockStack.ts` 与 TSL 块栈迁移、`packages/webgpu/src/utils/readPixels.ts` 多字节格式修复；`virtual-mesh` 文件 **28/32 → 36/40**（新增 8 个源文件全部有覆盖；未覆盖仍为 `index.ts` barrel、纯类型 `data/VirtualMeshStreaming.ts`、GPU 装配 `logic/VirtualMeshStreamingSetup.ts`、Worker 入口 `streaming/decode-worker.ts`，后两者由 50/50 headless GPU 验收覆盖真实路径）、行 78.9 → **78.7** / 语句 75.1 → **75.8** / 分支 67.1 → **67.1** / 函数 82.1 → **84.1**；`tsl` 行 74.9 → **75.0**、文件 95/112 → **96/113**、语句 71.6 → **71.7** / 分支 62.1 → **62.5** / 函数 65.4 → **65.7**；本包 **18 个常规测试文件 / 125 条通过 + 1 个默认 skip 基准 spec**（新增 quality.spec 19 + shaders.spec 扩 1）；全量测试（排除该 spec 的 432 files / 4,860 passed + 2 skipped；该 spec 23 条单跑通过，合计 434 files（433 passed + 1 skipped）/ 4,883 passed + 2 skipped）；全局读数 **66.45 / 56.57 / 61.03 / 67.48**（语句/分支/函数/行；不含被排除 spec 的 scripts 覆盖），阈值 `52/42/45/52` 未变；按包地板通过（`virtual-mesh` 实测 75.78 / 67.14 / 84.06 / 78.73 均 ≥ 门槛 74.93 / 66.85 / 81.91 / 78.68；通过补充边界分支单测恢复，不改地板基线）；`check-coverage-inflation` 通过（基线不变，5 个 function-count-only 冻结；`mobile-compat.ts` 因 4 次调用恰等于模块加载 4 次被旧判据误报，已补默认输入/超单缓冲上限评估用例使调用数 5 且分支覆盖真实）；`node scripts/coverage-by-package.mjs --check` 通过（表已同步实测）；证据见 [virtual-mesh-quality.md](./virtual-mesh-quality.md) §9/§11。
 >
 > **2026-12-17（#1061 Phase A 审核复审补充：`readPixels` 多字节格式针对性单测）**：新增 `packages/webgpu/test/readPixels.spec.ts` **6 条**（真实 `readPixels()` + 最小 GPUDevice 替身；覆盖 r32uint 5×3 / r32float 7×2 / rgba32float 3×2 / rg16uint 5×2 / rgba8unorm 5×2 / r8unorm 65×2 的 256B 行对齐去 padding、TypedArray 类型/元素逐项、buffer size/usage、`copyTextureToBuffer` 参数、提交 1 次/destroy、不支持格式报错），补齐 P2 readPixels 覆盖缺口；本机（排除 Windows 临时目录 EBUSY 的无关 `gateExitCodesRoster.spec.ts`，该 spec 23 条独立通过）`vitest run --coverage` 实测：`webgpu` 文件 **69/139**、语句 **47.4** / 分支 **40.1** / 函数 **51.3** / 行 **47.2**（原 68/139、46.5 / 39.6 / 51.2 / 46.3）；`virtual-mesh` 36/40、75.8 / 67.1 / 84.1 / 78.7 与 `tsl` 96/113、71.7 / 62.5 / 65.7 / 75.0 不变；全量（排除该无关 spec）**433 files（433 passed + 1 skipped）/ 4,866 passed + 2 skipped**（合计 434 files（434 passed + 1 skipped）/ 4,889 passed + 2 skipped；CI Linux 全量以新 head 的 PR #1084 checks 为准）；全局 66.5 / 56.6 / 61.0 / 67.5，阈值 `52/42/45/52` 未变；按包地板通过；`check-coverage-inflation` 通过；`coverage-by-package --check` 表已同步（仅 `webgpu` 行更新）；#1061 其余读数与说明见上一条。
