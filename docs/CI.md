@@ -204,7 +204,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
 | `particlesystem` | 80.7 | 46/46 | 80.1 | 64.2 | 83.7 |
 | `ui` | 79.9 | 15/16 | 78.9 | 65.3 | 79.9 |
-| `virtual-mesh` | 78.7 | 36/40 | 75.8 | 67.1 | 84.1 |
+| `virtual-mesh` | 79.4 | 39/42 | 76.5 | 69.4 | 83.3 |
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
 | `feng3d` | 76.2 | 132/147 | 75.0 | 65.3 | 69.7 |
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
@@ -214,7 +214,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `polyfill` | 62.1 | 7/9 | 63.2 | 66.9 | 58.3 |
 | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
 | `webgpu` | 47.2 | 69/139 | 47.4 | 40.1 | 51.3 |
-| `editor` | 20.1 | 96/197 | 20.2 | 17.1 | 18.4 |
+| `editor` | 21.3 | 99/201 | 21.3 | 18.1 | 19.5 |
 
 > **2026-12-17（issue #1061 Phase A 画质进阶批，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测（该无关 spec 在 Windows 全量并行时临时目录清理出现 EBUSY 环境抖动，独立 23 条通过；CI 为 Linux 全量））**：新增 `packages/virtual-mesh/src/quality/{hiz,occlusion-culling,visibility,visibility-codec,scale-constants,mobile-compat}.ts`、`src/shaders/tsl/{hiz,visibility}.ts`、`test/quality.spec.ts`（19 条：Hi-Z 金字塔/边界分支、两阶段遮挡+二次补洞/随机 30 组性质/校验器、Visibility r32uint 编解码/8×8 tile/软光栅+解析/退化与边界分支、尺度常量/移动端评估）、`shaders.spec.ts`（扩至 7 条/17 模块反射与 storage ≤8）、`packages/tsl/test/qualityShaderSupport.spec.ts`（5 条：u32 片元输出/块栈/纯纹理 usampler），并新增 `packages/tsl/src/core/blockStack.ts` 与 TSL 块栈迁移、`packages/webgpu/src/utils/readPixels.ts` 多字节格式修复；`virtual-mesh` 文件 **28/32 → 36/40**（新增 8 个源文件全部有覆盖；未覆盖仍为 `index.ts` barrel、纯类型 `data/VirtualMeshStreaming.ts`、GPU 装配 `logic/VirtualMeshStreamingSetup.ts`、Worker 入口 `streaming/decode-worker.ts`，后两者由 50/50 headless GPU 验收覆盖真实路径）、行 78.9 → **78.7** / 语句 75.1 → **75.8** / 分支 67.1 → **67.1** / 函数 82.1 → **84.1**；`tsl` 行 74.9 → **75.0**、文件 95/112 → **96/113**、语句 71.6 → **71.7** / 分支 62.1 → **62.5** / 函数 65.4 → **65.7**；本包 **18 个常规测试文件 / 125 条通过 + 1 个默认 skip 基准 spec**（新增 quality.spec 19 + shaders.spec 扩 1）；全量测试（排除该 spec 的 432 files / 4,860 passed + 2 skipped；该 spec 23 条单跑通过，合计 434 files（433 passed + 1 skipped）/ 4,883 passed + 2 skipped）；全局读数 **66.45 / 56.57 / 61.03 / 67.48**（语句/分支/函数/行；不含被排除 spec 的 scripts 覆盖），阈值 `52/42/45/52` 未变；按包地板通过（`virtual-mesh` 实测 75.78 / 67.14 / 84.06 / 78.73 均 ≥ 门槛 74.93 / 66.85 / 81.91 / 78.68；通过补充边界分支单测恢复，不改地板基线）；`check-coverage-inflation` 通过（基线不变，5 个 function-count-only 冻结；`mobile-compat.ts` 因 4 次调用恰等于模块加载 4 次被旧判据误报，已补默认输入/超单缓冲上限评估用例使调用数 5 且分支覆盖真实）；`node scripts/coverage-by-package.mjs --check` 通过（表已同步实测）；证据见 [virtual-mesh-quality.md](./virtual-mesh-quality.md) §9/§11。
 >
