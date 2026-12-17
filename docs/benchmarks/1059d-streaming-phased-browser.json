@@ -28,13 +28,12 @@
       "budgetMB": 96,
       "converged": true,
       "capacitySlots": 1396,
-      "residentSlots": 1396,
       "deferredRequests": 0,
       "mergedRangeRequests": 64,
       "mergedSlices": 388,
       "workerFetchFallbacks": 0,
       "mainThreadDecodeMs": 0,
-      "note": "Range/wire/evictions/耗时逐次微变（约 160 次 Range、Worker 约 159×206、wire 约 15.4 MB、1.8 s 量级），精确值见 pinned report"
+      "note": "Range/wire/resident/evictions/耗时逐次微变（约 160 次 Range、Worker 约 159×206、wire 约 15.4 MB、1.6–1.8 s 量级），精确值见 pinned report"
     },
     "largeStreaming32Baseline": {
       "budgetMB": 32,
@@ -50,20 +49,10 @@
       "converged": false,
       "capacitySlots": 465,
       "residentSlots": 465,
-      "installs": 510,
-      "evictions": 45,
-      "deferredRequests": 32748,
-      "lastDemandPages": 1289,
-      "lastDemandCoverage": 0.36,
       "budgetLodEnabled": false,
-      "rangeRequestsTotal": 148,
-      "rangeRequestsFromMainThread": 2,
-      "rangeBytesFetched": 11512816,
-      "workerFetchRequests": 146,
-      "workerFetchBytes": 8509635,
-      "workerFetch206": 146,
       "workerFetchFallbacks": 0,
-      "mainThreadDecodeMs": 0
+      "mainThreadDecodeMs": 0,
+      "note": "未收敛（如实）；淘汰/Range/wire/需求/覆盖逐次微变（淘汰约 45、Range 约 150 次、wire 约 11.5 MB），精确值见 pinned report"
     },
     "largeStreaming32BudgetLod": {
       "budgetMB": 32,
@@ -73,7 +62,6 @@
       "installs": 448,
       "evictions": 0,
       "deferredRequests": 0,
-      "lastDemandPages": 299,
       "lastDemandCoverage": 1,
       "budgetLodEnabled": true,
       "budgetLodScale": 3.4852,
@@ -117,7 +105,7 @@
     },
     "quality": {
       "method": "同相机默认视角静止帧（隐藏 HUD/诊断/状态浮层），viewProjection 哈希一致",
-      "strongDiffApprox": "约 3%（32/36 MB vs 96 MB）",
+      "strongDiffApprox": "约 2%（32/36 MB vs 96 MB）",
       "note": "逐像素统计/strongDiff/meanAbsDiff 见 pinned report"
     }
   },
