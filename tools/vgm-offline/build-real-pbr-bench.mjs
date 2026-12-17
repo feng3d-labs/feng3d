@@ -27,6 +27,7 @@ import {
     vtc1ToRgba,
     computeAvifMetrics,
     avifDefaultsForSemantic,
+    applyCbNull,
 } from './avif-interop.mjs';
 import {
     VTC1_ENC_BC1_RGB,
@@ -116,7 +117,7 @@ const metrics = {
     avifToolchain: {
         module: toolchain.info.module,
         libavif: toolchain.info.libavif,
-        note: 'AVIF 4:4:4（BT.709）质量 baseColor 62 / normal 66 / orm 58 / emissive 62；speed 6；仅离线评估，不写入仓库依赖',
+        note: 'AVIF 4:4:4（BT.709）质量 baseColor 62 / normal 66 / orm 58 / emissive 62；speed 6；normal 语义 BT.709 Cb-null 2 通道（着色器按 XY 重建 Z）；仅离线评估，不写入仓库依赖',
     },
     resolutions: {},
 };
@@ -160,17 +161,18 @@ for (const [label, size] of [['2k', 2048], ['1k', 1024]])
         const vtcDec = vtc1ToRgba(new Uint8Array(vtcBuf));
         const vtcDecodeMs = performance.now() - tVtcDec;
         const vtcMetrics = computeAvifMetrics(rgba, vtcDec.rgba, ch.semantic);
-        // AVIF（4:4:4，质量按语义对齐 VM compress-textures.py）
+        // AVIF（4:4:4，质量按语义对齐 VM compress-textures.py；normal 语义 BT.709 Cb-null 2 通道：B=round((Kr*R+Kg*G)/(1-Kb))）
         const defaults = avifDefaultsForSemantic(ch.semantic, { speed: 6 });
+        const avifPixels = defaults.cbNull ? applyCbNull(rgba) : rgba;
         const tAvif = performance.now();
-        const avifBuf = await toolchain.encode(rgba, size, size, { quality: defaults.quality, speed: defaults.speed, subsample: 3 });
+        const avifBuf = await toolchain.encode(avifPixels, size, size, { quality: defaults.quality, speed: defaults.speed, subsample: 3 });
         const avifEncodeMs = performance.now() - tAvif;
 
         fs.writeFileSync(path.join(dirs.avif, `${ch.name}.avif`), avifBuf);
         const tAvifDec = performance.now();
         const avifDec = await toolchain.decode(new Uint8Array(avifBuf));
         const avifDecodeMs = performance.now() - tAvifDec;
-        const avifMetrics = computeAvifMetrics(rgba, avifDec.rgba, ch.semantic);
+        const avifMetrics = computeAvifMetrics(rgba, avifDec.rgba, ch.semantic, { cbNull: defaults.cbNull });
 
         res.channels[ch.name] = {
             pngBytes: pngBuf.length,
@@ -178,6 +180,7 @@ for (const [label, size] of [['2k', 2048], ['1k', 1024]])
             avifEncodeMs: +avifEncodeMs.toFixed(2),
             avifDecodeMs: +avifDecodeMs.toFixed(2),
             avifPsnrDb: avifMetrics.psnrDb == null ? null : +avifMetrics.psnrDb.toFixed(2),
+            avifCbNull: defaults.cbNull,
             avifNormalMeanDeg: avifMetrics.normalAngMeanDeg == null ? null : +avifMetrics.normalAngMeanDeg.toFixed(2),
             avifQuality: defaults.quality,
             vtc1Bytes: vtcBuf.length,

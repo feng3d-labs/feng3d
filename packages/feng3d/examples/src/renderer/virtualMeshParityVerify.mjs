@@ -472,7 +472,7 @@ async function openCase(name, query, options = {})
         // 模拟真实素材缺失（404 响应，不产生网络中断噪声；验证示例自动回退程序化 VTC1）
         await page.route('**/virtual-mesh/real/**', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing real asset' }));
     }
-    const url = withQuery(baseUrl, { asset: '../../virtual-mesh/citadel_128.vgm', vis: '0', baseline: '0', pbr: '1', shadows: '1', ...query });
+    const url = withQuery(baseUrl, { asset: '../../virtual-mesh/citadel_128.vgm', vis: '0', baseline: '0', pbr: '1', shadows: '1', assetmat: 'procedural', ...query });
     const t0 = Date.now();
 
     await page.goto(url, { waitUntil: 'load', timeout: 120000 });
@@ -680,8 +680,11 @@ async function main()
     const gtao = await openCase('parity-128-gtao', { ssao: '1' }, { perf: true, hudShot: true, scaleTest: true });
     const gtaoDiff = comparePng(base.shotBuf, gtao.shotBuf, { foregroundOnly: true });
     const gtaoScale = gtao.info.scaleRatios;
-    check('GTAO 开启（半分辨率 AO + 双边去噪）：状态/尺度归一化/0 error', gtao.zeroErrors && gtao.info.phaseC.gtao.enabled === true && gtao.info.phaseC.gtao.mode === 'gtao' && gtao.info.phaseC.gtao.radiusWorld > 0 && Math.abs((gtao.info.phaseC.gtao.radiusWorld / 0.19813895396052678) - 1) < 0.05 && !!gtaoScale && Math.abs(gtaoScale['1'].ratio - gtaoScale['10'].ratio) / gtaoScale['1'].ratio < 0.05 && Math.abs(gtaoScale['1'].ratio - gtaoScale['0.1'].ratio) / gtaoScale['1'].ratio < 0.05, { gtao: gtao.info.phaseC.gtao, scale: gtaoScale, perf: gtao.perf });
+    check('GTAO 2-Mip+LDS 开启（半分辨率 2-Mip 线性深度金字塔 + LDS 共享内存双边去噪）：状态/尺度归一化/0 error', gtao.zeroErrors && gtao.info.phaseC.gtao.enabled === true && gtao.info.phaseC.gtao.mode === 'gtao' && gtao.info.phaseC.gtao.technique === '2mip' && gtao.info.memory.qualityBytes.gtaoDepthPyramid > 0 && gtao.info.phaseC.gtao.radiusWorld > 0 && Math.abs((gtao.info.phaseC.gtao.radiusWorld / 0.19813895396052678) - 1) < 0.05 && !!gtaoScale && Math.abs(gtaoScale['1'].ratio - gtaoScale['10'].ratio) / gtaoScale['1'].ratio < 0.05 && Math.abs(gtaoScale['1'].ratio - gtaoScale['0.1'].ratio) / gtaoScale['1'].ratio < 0.05, { gtao: gtao.info.phaseC.gtao, scale: gtaoScale, qualityBytes: gtao.info.memory.qualityBytes, perf: gtao.perf });
     check('GTAO 画质：凹陷/接触区变暗（前景 meanAbsDiff 0.02..12 且变暗像素 ≥ 200，存在强差异）', gtaoDiff.meanAbsDiff >= 0.02 && gtaoDiff.meanAbsDiff <= 12 && gtaoDiff.darkenedPixels >= 200 && gtaoDiff.strongDiffPixels > 0, gtaoDiff);
+    const gtaoLegacy = await openCase('parity-128-gtao-legacy', { ssao: '1', gtaomode: 'legacy' }, { perf: true });
+    const gtao2mipVsLegacy = comparePng(gtaoLegacy.shotBuf, gtao.shotBuf, { foregroundOnly: true });
+    check('GTAO 回退（gtaomode=legacy 单 mip 片段路径）：状态/显存分项为 0 error；2-Mip 与 legacy 画面同量级（强差异 < 8%）', gtaoLegacy.zeroErrors && gtaoLegacy.info.phaseC.gtao.technique === 'legacy' && gtaoLegacy.info.phaseC.gtao.enabled === true && gtaoLegacy.info.memory.qualityBytes.gtaoDepthPyramid === 0 && gtao.info.memory.qualityBytes.gtaoDepthPyramid > 0 && gtao2mipVsLegacy.strongDiffRatio < 0.08, { legacy: gtaoLegacy.info.phaseC.gtao, legacyQuality: gtaoLegacy.info.memory.qualityBytes, twoMipQuality: gtao.info.memory.qualityBytes, diff: gtao2mipVsLegacy, legacyPerf: gtaoLegacy.perf, twoMipPerf: gtao.perf });
 
     const shadow1024 = await openCase('parity-128-shadow1024', { shadowmap: '1024' }, { perf: true });
     const shadowDiff = comparePng(base.shotBuf, shadow1024.shotBuf, { foregroundOnly: true });
@@ -689,30 +692,48 @@ async function main()
 
     let realAvif = null;
     let realVtc1 = null;
+    let realVtc1Rgba = null;
     let realPng = null;
     let real1k = null;
     let realFallback = null;
+    let realAuto1k = null;
+    let realNoAvif = null;
     let avifVsPng = null;
     let avifVsVtc1 = null;
     let vtc1VsPng = null;
+    let bcVsRgba = null;
     let resDiff = null;
     let bigBaseCase = null;
 
     if (realAssetsPresent)
     {
         realAvif = await openCase('parity-real-2k-avif', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '2k' }, { perf: true, hudShot: true });
+        // 核心冲刺 C：VTC1 默认走 BC 直传（BC1/BC5/BC4x3 + CPU mip 链）；bc=0 强制 RGBA8 回退对照
         realVtc1 = await openCase('parity-real-2k-vtc1', { ssao: '1', assetmat: 'real', texfmt: 'vtc1', texres: '2k' }, { perf: true });
+        realVtc1Rgba = await openCase('parity-real-2k-vtc1-rgba8', { ssao: '1', assetmat: 'real', texfmt: 'vtc1', texres: '2k', bc: '0' }, {});
         realPng = await openCase('parity-real-2k-png', { ssao: '1', assetmat: 'real', texfmt: 'png', texres: '2k' }, { perf: true });
         real1k = await openCase('parity-real-1k-avif', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '1k' }, { perf: true });
         avifVsPng = comparePng(realPng.shotBuf, realAvif.shotBuf, { foregroundOnly: true });
         avifVsVtc1 = comparePng(realVtc1.shotBuf, realAvif.shotBuf, { foregroundOnly: true });
         vtc1VsPng = comparePng(realPng.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
+        bcVsRgba = comparePng(realVtc1Rgba.shotBuf, realVtc1.shotBuf, { foregroundOnly: true });
         resDiff = comparePng(realAvif.shotBuf, real1k.shotBuf, { foregroundOnly: true });
         const s0 = realAvif.info.materialInfo?.real;
 
-        check('真实照片级 2K PBR 素材（DamagedHelmet/CC-BY-4.0）：AVIF 运行时加载 4/4 通道 0 error', realAvif.zeroErrors && realAvif.info.materialInfo?.source === 'real' && s0?.format === 'avif' && s0?.loaded === 4 && s0?.bytes === 1127042 && s0?.channels.every((c) => c.width === 2048 && c.height === 2048), { stats: s0, perf: realAvif.perf });
-        check('AVIF 体积 vs PNG/VTC1（2K 4 通道）与渲染一致性（AVIF vs PNG/VTC1 强差异 < 0.5%）', s0?.bytes < realPng.info.materialInfo.real.bytes / 10 && s0?.bytes < realVtc1.info.materialInfo.real.bytes / 8 && avifVsPng.strongDiffRatio < 0.005 && avifVsVtc1.strongDiffRatio < 0.005 && realVtc1.info.materialInfo?.real?.format === 'vtc1' && realPng.info.materialInfo?.real?.format === 'png', { bytes: { avif: s0?.bytes, vtc1: realVtc1.info.materialInfo?.real?.bytes, png: realPng.info.materialInfo?.real?.bytes }, avifVsPng, avifVsVtc1, vtc1VsPng, loadMs: { avif: s0?.loadMs, vtc1: realVtc1.info.materialInfo?.real?.loadMs, png: realPng.info.materialInfo?.real?.loadMs } });
-        check('真实贴图 1K/2K 切换（1K AVIF 体积更小、分辨率 1024²、画面有差异）', real1k.zeroErrors && real1k.info.materialInfo?.real?.format === 'avif' && real1k.info.materialInfo?.real?.resolution === '1k' && real1k.info.materialInfo?.real?.channels.every((c) => c.width === 1024) && real1k.info.materialInfo?.real?.bytes < s0?.bytes && resDiff.diffPixels > 0, { oneK: real1k.info.materialInfo?.real ? { bytes: real1k.info.materialInfo.real.bytes, loadMs: real1k.info.materialInfo.real.loadMs } : null, twoK: s0 ? { bytes: s0.bytes, loadMs: s0.loadMs } : null, resDiff });
+        check('真实照片级 2K PBR 素材（DamagedHelmet；normal AVIF BT.709 Cb-null 2 通道）：AVIF 运行时加载 4/4 通道 0 error', realAvif.zeroErrors && realAvif.info.materialInfo?.source === 'real' && s0?.format === 'avif' && s0?.loaded === 4 && s0?.bytes === 1117528 && s0?.channels.every((c) => c.width === 2048 && c.height === 2048), { stats: s0, perf: realAvif.perf });
+        check('AVIF 体积 vs PNG/VTC1（2K 4 通道）与渲染一致性（AVIF vs PNG/VTC1 强差异 < 1%）', s0?.bytes < realPng.info.materialInfo.real.bytes / 10 && s0?.bytes < realVtc1.info.materialInfo.real.bytes / 8 && avifVsPng.strongDiffRatio < 0.01 && avifVsVtc1.strongDiffRatio < 0.01 && realVtc1.info.materialInfo?.real?.format === 'vtc1' && realPng.info.materialInfo?.real?.format === 'png', { bytes: { avif: s0?.bytes, vtc1: realVtc1.info.materialInfo?.real?.bytes, png: realPng.info.materialInfo?.real?.bytes }, avifVsPng, avifVsVtc1, vtc1VsPng, loadMs: { avif: s0?.loadMs, vtc1: realVtc1.info.materialInfo?.real?.loadMs, png: realPng.info.materialInfo?.real?.loadMs } });
+        check('真实贴图 1K/2K 切换（1K AVIF 体积更小、分辨率 1024²、画面有差异）', real1k.zeroErrors && real1k.info.materialInfo?.real?.format === 'avif' && real1k.info.materialInfo?.real?.resolution === '1k' && real1k.info.materialInfo?.real?.channels.every((c) => c.width === 1024) && real1k.info.materialInfo?.real?.bytes === 335284 && resDiff.diffPixels > 0, { oneK: real1k.info.materialInfo?.real ? { bytes: real1k.info.materialInfo.real.bytes, loadMs: real1k.info.materialInfo.real.loadMs } : null, twoK: s0 ? { bytes: s0.bytes, loadMs: s0.loadMs } : null, resDiff });
+        const bcStats = realVtc1.info.materialInfo?.real;
+        const rgbaStats = realVtc1Rgba.info.materialInfo?.real;
+
+        check('核心冲刺 C：VTC1 BC 直传（BC1/BC5/BC4x3 + mip 链）vs RGBA8 回退：4/4 通道直传、<30% GPU 字节、纹理显存显著下降、画质强差异 < 1%', realVtc1.zeroErrors && realVtc1Rgba.zeroErrors && bcStats?.gpuDirectChannels === 4 && rgbaStats?.gpuDirectChannels === 0 && bcStats?.decodedRgbaBytes === 0 && rgbaStats?.decodedRgbaBytes === 67108864 && bcStats.gpuBytes < rgbaStats.gpuBytes * 0.3 && realVtc1.info.memory.textureMemory < realVtc1Rgba.info.memory.textureMemory * 0.55 && bcVsRgba.strongDiffRatio < 0.01, { bc: { gpuDirectChannels: bcStats?.gpuDirectChannels, gpuBytes: bcStats?.gpuBytes, decodedRgbaBytes: bcStats?.decodedRgbaBytes, loadMs: bcStats?.loadMs, textureMemory: Math.round(realVtc1.info.memory.textureMemory), deviceTotal: Math.round(realVtc1.info.memory.deviceTotalMemory), formats: bcStats?.channels.map((c) => ({ channel: c.channel, formats: c.gpu?.formats })) }, rgba: { gpuDirectChannels: rgbaStats?.gpuDirectChannels, gpuBytes: rgbaStats?.gpuBytes, decodedRgbaBytes: rgbaStats?.decodedRgbaBytes, loadMs: rgbaStats?.loadMs, textureMemory: Math.round(realVtc1Rgba.info.memory.textureMemory), deviceTotal: Math.round(realVtc1Rgba.info.memory.deviceTotalMemory) }, diff: bcVsRgba });
+        // 核心冲刺 C：示例默认 auto = 1K AVIF（随仓库小样）；无 AVIF 支持（noavif=1）回退本地 1K PNG（缺失则程序化）
+        realAuto1k = await openCase('parity-real-auto-1k', { ssao: '1', assetmat: 'auto', texfmt: 'auto', texres: '1k' }, {});
+        realNoAvif = await openCase('parity-real-auto-noavif', { ssao: '1', assetmat: 'auto', texfmt: 'auto', texres: '1k', noavif: '1' }, {});
+        const autoStats = realAuto1k.info.materialInfo;
+        const noAvifStats = realNoAvif.info.materialInfo;
+
+        check('核心冲刺 C：auto 默认 1K AVIF（随仓库小样，335,284 B）加载 0 error；noavif=1 跳过 AVIF 回退 PNG（无 PNG/VTC1 时回退程序化）', realAuto1k.zeroErrors && realNoAvif.zeroErrors && autoStats?.source === 'real' && autoStats?.real?.format === 'avif' && autoStats?.real?.resolution === '1k' && autoStats?.real?.bytes === 335284 && autoStats?.real?.channels.every((c) => c.width === 1024) && (noAvifStats?.real?.format === 'png' || noAvifStats?.source === 'fallback-procedural') && noAvifStats?.real?.channels.every((c) => !c.failedCandidates.some((f) => f.startsWith('avif:'))), { auto: autoStats?.real ? { source: autoStats.source, format: autoStats.real.format, bytes: autoStats.real.bytes, resolution: autoStats.real.resolution, loadMs: autoStats.real.loadMs } : null, noavif: noAvifStats?.real ? { source: noAvifStats.source, format: noAvifStats.real.format, bytes: noAvifStats.real.bytes, loadMs: noAvifStats.real.loadMs } : { source: noAvifStats?.source, notice: noAvifStats?.notice } });
 
         // 真实素材缺失 → 自动回退程序化 VTC1（拦截 real/* 请求）
         realFallback = await openCase('parity-real-fallback', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '2k' }, { abortReal: true });
@@ -793,16 +814,21 @@ async function main()
         standard: {
             base: { shadow: base.info.shadow, gtao: base.info.phaseC.gtao, material: base.info.material, qualityBytes: base.info.memory?.qualityBytes, deviceTotalMemory: base.info.memory?.deviceTotalMemory, perf: base.perf, shotFile: base.shotFile, hudFile: base.hudFile, shotStats: base.shotStats, zeroErrors: base.zeroErrors },
             gtao: { diffVsBase: gtaoDiff, gtao: gtao.info.phaseC.gtao, scale: gtaoScale, qualityBytes: gtao.info.memory?.qualityBytes, deviceTotalMemory: gtao.info.memory?.deviceTotalMemory, perf: gtao.perf, shotFile: gtao.shotFile, hudFile: gtao.hudFile, shotStats: gtao.shotStats, zeroErrors: gtao.zeroErrors },
+            gtaoLegacy: { diffVs2mip: gtao2mipVsLegacy, gtao: gtaoLegacy.info.phaseC.gtao, qualityBytes: gtaoLegacy.info.memory?.qualityBytes, deviceTotalMemory: gtaoLegacy.info.memory?.deviceTotalMemory, perf: gtaoLegacy.perf, shotFile: gtaoLegacy.shotFile, shotStats: gtaoLegacy.shotStats, zeroErrors: gtaoLegacy.zeroErrors },
             shadow1024: { diffVsBase: shadowDiff, shadow: shadow1024.info.shadow, qualityBytes: shadow1024.info.memory?.qualityBytes, perf: shadow1024.perf, shotFile: shadow1024.shotFile, shotStats: shadow1024.shotStats, zeroErrors: shadow1024.zeroErrors },
             real: realAvif ? {
                 avif2k: { stats: realAvif.info.materialInfo?.real, perf: realAvif.perf, qualityBytes: realAvif.info.memory?.qualityBytes, deviceTotalMemory: realAvif.info.memory?.deviceTotalMemory, textureMemory: realAvif.info.memory?.textureMemory, shotFile: realAvif.shotFile, hudFile: realAvif.hudFile, shotStats: realAvif.shotStats, zeroErrors: realAvif.zeroErrors },
-                vtc1: { stats: realVtc1.info.materialInfo?.real, perf: realVtc1.perf, shotFile: realVtc1.shotFile, zeroErrors: realVtc1.zeroErrors },
+                vtc1: { stats: realVtc1.info.materialInfo?.real, perf: realVtc1.perf, textureMemory: realVtc1.info.memory?.textureMemory, deviceTotalMemory: realVtc1.info.memory?.deviceTotalMemory, shotFile: realVtc1.shotFile, zeroErrors: realVtc1.zeroErrors },
+                vtc1Rgba: { stats: realVtc1Rgba.info.materialInfo?.real, textureMemory: realVtc1Rgba.info.memory?.textureMemory, deviceTotalMemory: realVtc1Rgba.info.memory?.deviceTotalMemory, shotFile: realVtc1Rgba.shotFile, zeroErrors: realVtc1Rgba.zeroErrors },
                 png: { stats: realPng.info.materialInfo?.real, perf: realPng.perf, shotFile: realPng.shotFile, zeroErrors: realPng.zeroErrors },
                 avif1k: { stats: real1k.info.materialInfo?.real, perf: real1k.perf, shotFile: real1k.shotFile, zeroErrors: real1k.zeroErrors },
+                auto1k: { materialInfo: realAuto1k.info.materialInfo, textureMemory: realAuto1k.info.memory?.textureMemory, zeroErrors: realAuto1k.zeroErrors, shotFile: realAuto1k.shotFile },
+                noAvif: { materialInfo: realNoAvif.info.materialInfo, zeroErrors: realNoAvif.zeroErrors, shotFile: realNoAvif.shotFile },
                 fallback: { materialInfo: realFallback.info.materialInfo, zeroErrors: realFallback.zeroErrors, expectedNetwork404: true, pageErrors: realFallback.info.diagnostics.pageErrors, validationErrors: realFallback.info.diagnostics.validationErrors, consoleErrors: realFallback.info.diagnostics.consoleErrors },
                 avifVsPng,
                 avifVsVtc1,
                 vtc1VsPng,
+                bcVsRgba,
                 res1kVs2k: resDiff,
             } : null,
             switch: { sw, swVtc1, sw1k, swShadow, zeroErrors: switchCase.zeroErrors },
@@ -814,8 +840,8 @@ async function main()
         },
     };
 
-    const allCases = [base, gtao, shadow1024, realAvif, realVtc1, realPng, real1k, realFallback, switchCase, big, bigBaseCase].filter(Boolean);
-    const cases128 = [base, gtao, shadow1024, realAvif, realVtc1, realPng, real1k, realFallback, switchCase].filter(Boolean);
+    const allCases = [base, gtao, gtaoLegacy, shadow1024, realAvif, realVtc1, realVtc1Rgba, realPng, real1k, realAuto1k, realNoAvif, realFallback, switchCase, big, bigBaseCase].filter(Boolean);
+    const cases128 = [base, gtao, gtaoLegacy, shadow1024, realAvif, realVtc1, realVtc1Rgba, realPng, real1k, realAuto1k, realNoAvif, realFallback, switchCase].filter(Boolean);
     const casesBig = [big, bigBaseCase].filter(Boolean);
     const cameraSha = (c) => (c.info.camera ? sha256Buffer(JSON.stringify(c.info.camera)) : null);
     const viewModelBase = {};
@@ -861,6 +887,7 @@ async function main()
         cameraConsistent: cameraConsistent128 && cameraConsistentBig,
         gtao: {
             enabled: gtao.info.phaseC.gtao.enabled,
+            technique: gtao.info.phaseC.gtao.technique,
             radiusWorld1x: +gtao.info.phaseC.gtao.radiusWorld.toFixed(9),
             strength: +gtao.info.phaseC.gtao.strength.toFixed(6),
             scaleRatio: gtaoScale ? +gtaoScale['1'].ratio.toFixed(9) : null,
@@ -868,11 +895,22 @@ async function main()
             quality: {
                 gtaoTargetsBytes: gtao.info.memory.qualityBytes.gtaoTargets,
                 gtaoTargetsMiB: +(gtao.info.memory.qualityBytes.gtaoTargets / 1048576).toFixed(2),
+                gtaoDepthPyramidBytes: gtao.info.memory.qualityBytes.gtaoDepthPyramid,
                 baseTotalBytes: base.info.memory.qualityBytes.total,
                 gtaoTotalBytes: gtao.info.memory.qualityBytes.total,
                 deltaBytes: gtao.info.memory.qualityBytes.total - base.info.memory.qualityBytes.total,
             },
             deviceTotalBytes: { base: Math.round(base.info.memory.deviceTotalMemory), gtao: Math.round(gtao.info.memory.deviceTotalMemory) },
+            legacy: {
+                technique: gtaoLegacy.info.phaseC.gtao.technique,
+                diffVs2mip: pickDiff(gtao2mipVsLegacy),
+                quality: {
+                    gtaoTargetsBytes: gtaoLegacy.info.memory.qualityBytes.gtaoTargets,
+                    gtaoDepthPyramidBytes: gtaoLegacy.info.memory.qualityBytes.gtaoDepthPyramid,
+                    totalBytes: gtaoLegacy.info.memory.qualityBytes.total,
+                },
+                deviceTotalBytes: Math.round(gtaoLegacy.info.memory.deviceTotalMemory),
+            },
         },
         shadow: {
             defaultMapSize: base.info.shadow.mapSize,
@@ -891,6 +929,41 @@ async function main()
             avifVsVtc1: pickDiff(avifVsVtc1),
             vtc1VsPng: pickDiff(vtc1VsPng),
             res1kVs2k: pickDiff(resDiff),
+            bc: {
+                direct: {
+                    gpuDirectChannels: realVtc1.info.materialInfo.real.gpuDirectChannels,
+                    gpuBytes: realVtc1.info.materialInfo.real.gpuBytes,
+                    decodedRgbaBytes: realVtc1.info.materialInfo.real.decodedRgbaBytes,
+                    channels: realVtc1.info.materialInfo.real.channels.map((c) => ({ channel: c.channel, formats: c.gpu?.directCompressed ? c.gpu.formats : null })),
+                    textureMemory: Math.round(realVtc1.info.memory.textureMemory),
+                    deviceTotalBytes: Math.round(realVtc1.info.memory.deviceTotalMemory),
+                },
+                rgba8: {
+                    gpuDirectChannels: realVtc1Rgba.info.materialInfo.real.gpuDirectChannels,
+                    gpuBytes: realVtc1Rgba.info.materialInfo.real.gpuBytes,
+                    decodedRgbaBytes: realVtc1Rgba.info.materialInfo.real.decodedRgbaBytes,
+                    formats: realVtc1Rgba.info.materialInfo.real.channels.map((c) => ({ channel: c.channel, formats: c.gpu?.formats })),
+                    textureMemory: Math.round(realVtc1Rgba.info.memory.textureMemory),
+                    deviceTotalBytes: Math.round(realVtc1Rgba.info.memory.deviceTotalMemory),
+                },
+                diffVsRgba8: pickDiff(bcVsRgba),
+            },
+            auto1k: {
+                source: realAuto1k.info.materialInfo.source,
+                format: realAuto1k.info.materialInfo.real?.format ?? null,
+                resolution: realAuto1k.info.materialInfo.real?.resolution ?? null,
+                bytes: realAuto1k.info.materialInfo.real?.bytes ?? null,
+                channels: realAuto1k.info.materialInfo.real?.channels.map((c) => ({ channel: c.channel, width: c.width, height: c.height, format: c.format })) ?? null,
+                textureMemory: Math.round(realAuto1k.info.memory.textureMemory),
+            },
+            noAvif: {
+                source: realNoAvif.info.materialInfo.source,
+                format: realNoAvif.info.materialInfo.real?.format ?? null,
+                bytes: realNoAvif.info.materialInfo.real?.bytes ?? null,
+                avifCandidatesSkipped: realNoAvif.info.materialInfo.real
+                    ? realNoAvif.info.materialInfo.real.channels.every((c) => !c.failedCandidates.some((f) => f.startsWith('avif:')))
+                    : true,
+            },
             fallbackSource: realFallback.info.materialInfo.source,
             fallbackLoaded: realFallback.info.materialInfo.textures.loaded,
             fallbackNoticeHasBack: /回退/.test(realFallback.info.materialInfo.notice ?? ''),
@@ -939,14 +1012,17 @@ async function main()
             // 贴图材质加载墙钟（4 通道并行；不含页面模块加载）；10M+ 为整页 goto→ready 墙钟
             avif2k: realAvif?.info.materialInfo?.real?.loadMs ?? null,
             vtc1: realVtc1?.info.materialInfo?.real?.loadMs ?? null,
+            vtc1Rgba: realVtc1Rgba?.info.materialInfo?.real?.loadMs ?? null,
             png: realPng?.info.materialInfo?.real?.loadMs ?? null,
             avif1k: real1k?.info.materialInfo?.real?.loadMs ?? null,
+            auto1k: realAuto1k?.info.materialInfo?.real?.loadMs ?? null,
+            noAvif: realNoAvif?.info.materialInfo?.real?.loadMs ?? null,
             bigMaterial: bigMetrics?.materialInfo?.loadMs ?? null,
             big: big?.loadMs ?? null,
             bigBase: bigBaseCase?.loadMs ?? null,
         },
         perfMs: Object.fromEntries([
-            ['base', base], ['gtao', gtao], ['shadow1024', shadow1024], ['real2kAvif', realAvif], ['big', big], ['bigBase', bigBaseCase],
+            ['base', base], ['gtao', gtao], ['gtaoLegacy', gtaoLegacy], ['shadow1024', shadow1024], ['real2kAvif', realAvif], ['big', big], ['bigBase', bigBaseCase],
         ].filter(([, c]) => !!c?.perf).map(([k, c]) => [k, {
             submitP50: c.perf.submitMs.p50,
             submitP95: c.perf.submitMs.p95,

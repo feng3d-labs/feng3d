@@ -96,9 +96,12 @@ import { assessMobileCompatibility, recommendQualityProfile, type MobileCompatRe
 import { buildShadowUniformValues, resolveShadowMapSize, VM_SHADOW_MAP_SIZE, type ShadowStatsSnapshot } from '../quality/shadow';
 import {
     buildGtaoUniformValues,
+    computeGtaoDepthPyramidSizes,
     computeGtaoHalfResolution,
-    computeGtaoMemoryBytes,
+    computeGtaoMemoryBytesForMode,
+    parseGtaoMode,
     VM_GTAO_STRENGTH_MULTIPLIER,
+    type VirtualMeshGtaoMode,
 } from '../quality/gtao';
 import {
     buildSharedShadowUniformValues,
@@ -281,7 +284,14 @@ export interface VirtualMeshPhaseCState
     readonly environmentCube: { readonly external: boolean; readonly faceSize: number };
     readonly ssao: { readonly enabled: boolean; readonly intensity: number; readonly radiusWorld: number };
     /** 核心冲刺 A：GTAO 状态（`ssao` 开关升级为 GTAO；关闭即回 Phase B/C 基线） */
-    readonly gtao: { readonly enabled: boolean; readonly mode: 'gtao'; readonly radiusWorld: number; readonly strength: number };
+    readonly gtao: {
+        readonly enabled: boolean;
+        readonly mode: 'gtao';
+        /** 核心冲刺 C：当前 GTAO 技术路径（`2mip` = 2-Mip 线性深度 + LDS 双边去噪；`legacy` = 回退） */
+        readonly technique: VirtualMeshGtaoMode;
+        readonly radiusWorld: number;
+        readonly strength: number;
+    };
     readonly sharedShadow: {
         readonly active: boolean;
         readonly mode: 'self' | 'shared' | 'off';
@@ -437,6 +447,8 @@ export interface VirtualMeshMemoryStats
         readonly shadowMap?: number;
         /** 核心冲刺 A：GTAO 两张半分辨率 rgba8unorm 目标（AO + 双边去噪；启用时 ~2.4 MB@1440×840） */
         readonly gtaoTargets?: number;
+        /** 核心冲刺 C：GTAO 2-Mip 线性深度金字塔（mip0+mip1；rgba8unorm 打包视深，~1.5 MB@1440×840；legacy 为 0） */
+        readonly gtaoDepthPyramid?: number;
         /** #1061 Phase B：HDR 场景目标（rgba16float，8 B/像素） */
         readonly hdrTarget?: number;
         /** #1061 Phase B：逐三角形剔除可见表 + 统计/间接参数缓冲 */
@@ -1117,6 +1129,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         ssao?: boolean;
         ssaoIntensity?: number;
         ssaoRadius?: number;
+        gtaoMode?: VirtualMeshGtaoMode;
         shadowMapSize?: number;
         revision: number;
     };
@@ -1215,6 +1228,32 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const aoTextureB: Texture = { descriptor: { label: 'VirtualMeshGtaoBlurred', size: aoSizeB, format: 'rgba8unorm' } };
     const aoViewA: TextureView = { texture: aoTextureA, label: 'VirtualMeshGtaoRawView' };
     const aoViewB: TextureView = { texture: aoTextureB, label: 'VirtualMeshGtaoBlurredView' };
+    // 核心冲刺 C：GTAO 2-Mip 线性深度金字塔（mip0=半分辨率、mip1=1/4 分辨率；rgba8unorm 打包 16-bit 视深）
+    const aoMipSize0: [number, number] = [1, 1];
+    const aoMipSize1: [number, number] = [1, 1];
+    const aoDepthMip0Texture: Texture = { descriptor: { label: 'VirtualMeshGtaoDepthMip0', size: aoMipSize0, format: 'rgba8unorm' } };
+    const aoDepthMip1Texture: Texture = { descriptor: { label: 'VirtualMeshGtaoDepthMip1', size: aoMipSize1, format: 'rgba8unorm' } };
+    const aoDepthMip0View: TextureView = { texture: aoDepthMip0Texture, label: 'VirtualMeshGtaoDepthMip0View' };
+    const aoDepthMip1View: TextureView = { texture: aoDepthMip1Texture, label: 'VirtualMeshGtaoDepthMip1View' };
+    // 核心冲刺 C：PBR ORM 拆分通道（G/B）未启用时的 1×1 白色占位绑定（uniform 开关关闭时不参与运算）
+    let pbrWhiteTexture: Texture | null = null;
+    const getPbrWhiteTexture = (): Texture =>
+    {
+        if (!pbrWhiteTexture)
+        {
+            pbrWhiteTexture = {
+                descriptor: { label: 'VirtualMeshPbrWhite', size: [1, 1, 1], format: 'rgba8unorm', generateMipmap: false },
+                sources: [{
+                    __type__: 'TextureDataSource',
+                    data: new Uint8Array([255, 255, 255, 255]),
+                    dataLayout: { width: 1, height: 1 },
+                    size: [1, 1, 1],
+                }],
+            };
+        }
+
+        return pbrWhiteTexture;
+    };
     const aoSampler = {
         addressModeU: 'clamp-to-edge' as const,
         addressModeV: 'clamp-to-edge' as const,
@@ -1281,6 +1320,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     let postUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let gtaoUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let gtaoBlurUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let gtaoDepthMip1UniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let gtao2MipUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let triUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visResolveUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visClassifyUniformsComputed: Computed<Record<string, unknown>> | null = null;
@@ -1394,11 +1435,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         visPass: RenderPass;
         classifyPass: ComputePass;
         resolvePass: ComputePass;
-        /** #1061 Phase B：PBR 阴影/后处理/逐三角形剔除路径（数组含可选 post 全屏 pass） */
-        pbrBaseline: readonly RenderPass[] | null;
-        pbrOcclusion: readonly RenderPass[] | null;
-        pbrTriBaseline: readonly RenderPass[] | null;
-        pbrTriOcclusion: readonly RenderPass[] | null;
+        /** #1061 Phase B：PBR 阴影/后处理/逐三角形剔除路径（数组含可选 GTAO compute/render 与 post 全屏 pass） */
+        pbrBaseline: readonly PassEncoder[] | null;
+        pbrOcclusion: readonly PassEncoder[] | null;
+        pbrTriBaseline: readonly PassEncoder[] | null;
+        pbrTriOcclusion: readonly PassEncoder[] | null;
     } | null = null;
 
     /** PBR 材质 uniform computed（动态切换材质时可重建）。 */
@@ -1663,6 +1704,49 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 params: vals.blur.params,
             } as unknown as Record<string, unknown>;
         });
+
+        // 核心冲刺 C：GTAO 2-Mip 深度金字塔 pass uniform
+        // depth mip1：size=[mip1W,mip1H,mip0W,mip0H]；AO 2mip：size=[mip0W,mip0H,mip1W,mip1H]
+        const buildGtaoMipUniforms = (layout: 'mip1' | 'ao'): Record<string, unknown> =>
+        {
+            const vp = viewport.value;
+            const cam = readCameraState(camera, vp);
+            const w = Math.max(1, Math.floor(vp[0]));
+            const h = Math.max(1, Math.floor(vp[1]));
+
+            void r_scene.revision;
+            void r_streamingTick.tick;
+            const modelDiagonalWorld = computeModelDiagonalWorld(
+                loadStats.decodedAabbMin,
+                loadStats.decodedAabbMax,
+                r_scene.modelScale,
+            );
+            const nearFar = extractPerspectiveNearFar(cam.proj.elements);
+            const vals = buildGtaoUniformValues({
+                width: w,
+                height: h,
+                modelDiagonalWorld,
+                radiusFactor: r_scene.ssaoRadius,
+                intensity: r_scene.ssaoIntensity,
+                near: nearFar[0],
+                far: nearFar[1],
+                proj00: cam.proj.elements[0],
+                proj11: cam.proj.elements[5],
+            });
+            const { mip0, mip1 } = computeGtaoDepthPyramidSizes(w, h);
+            const size = layout === 'mip1'
+                ? [mip1[0], mip1[1], mip0[0], mip0[1]]
+                : [mip0[0], mip0[1], mip1[0], mip1[1]];
+
+            return {
+                size: new Float32Array(size),
+                params: vals.ao.params,
+                camera: vals.ao.camera,
+            };
+        };
+
+        gtaoDepthMip1UniformsComputed = computed(() => buildGtaoMipUniforms('mip1'));
+        gtao2MipUniformsComputed = computed(() => buildGtaoMipUniforms('ao'));
 
         // #1061 Phase B：逐三角形剔除 uniform（相机 viewProj/视口/阈值/容量/桶起始）
         triUniformsComputed = computed(() =>
@@ -2185,6 +2269,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 normalTexture: pbrSampler,
                 ormTexture_texture: { texture: pbrMaterialNow.textures.orm },
                 ormTexture: pbrSampler,
+                ormGTexture_texture: { texture: pbrMaterialNow.ormSplit?.g ?? getPbrWhiteTexture() },
+                ormGTexture: pbrSampler,
+                ormBTexture_texture: { texture: pbrMaterialNow.ormSplit?.b ?? getPbrWhiteTexture() },
+                ormBTexture: pbrSampler,
                 emissiveTexture_texture: { texture: pbrMaterialNow.textures.emissive },
                 emissiveTexture: pbrSampler,
                 vmShadowUniforms: { value: shadowUniformsComputed },
@@ -2343,68 +2431,173 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             hdrTarget: hdrTargetMode && postActive,
         });
 
-        // ---- 核心冲刺 A：GTAO 两 pass（半分辨率 AO + 双边去噪；关掉开关即跳过并回退 Phase B/C 基线） ----
+        // ---- 核心冲刺 C：GTAO 2-Mip + LDS（默认）/ 核心冲刺 A 片段路径（`gtaoMode='legacy'` 回退） ----
         const aoActive = pbrMaterialNow != null && postActive && r_scene.ssao === true && !msaaActive && !overlayDepth;
-        let aoPass: RenderPass | null = null;
-        let aoBlurPass: RenderPass | null = null;
+        const gtaoModeNow = parseGtaoMode(r_scene.gtaoMode);
+        const aoPassList: PassEncoder[] = [];
 
         if (aoActive && gtaoUniformsComputed && gtaoBlurUniformsComputed)
         {
-            const aoPipeline = {
-                label: 'VirtualMeshGtao',
-                vertex: { code: shaders.gtao.vertex },
-                fragment: { code: shaders.gtao.aoFragment },
-                primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
-            };
-            const aoBlurPipeline = {
-                label: 'VirtualMeshGtaoBlur',
-                vertex: { code: shaders.gtao.blurVertex },
-                fragment: { code: shaders.gtao.blurFragment },
-                primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
-            };
-            const aoObject: RenderObject = {
-                pipeline: aoPipeline,
-                draw: { __type__: 'DrawVertex', vertexCount: 3, instanceCount: 1 } as unknown as RenderObject['draw'],
-                bindingResources: {
-                    vmGtaoUniforms: { value: gtaoUniformsComputed },
-                    depthTexture_texture: { texture: depthTexture },
-                } as unknown as BindingResources,
-            };
-            const aoBlurObject: RenderObject = {
-                pipeline: aoBlurPipeline,
-                draw: { __type__: 'DrawVertex', vertexCount: 3, instanceCount: 1 } as unknown as RenderObject['draw'],
-                bindingResources: {
-                    vmGtaoBlurUniforms: { value: gtaoBlurUniformsComputed },
-                    aoSrc_texture: { texture: aoTextureA },
-                } as unknown as BindingResources,
-            };
+            const fullscreenPrimitive = { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const };
+            const fullscreenDraw = { __type__: 'DrawVertex', vertexCount: 3, instanceCount: 1 } as unknown as RenderObject['draw'];
 
-            aoPass = {
-                __type__: 'RenderPass',
-                descriptor: {
+            if (gtaoModeNow === '2mip' && gtaoDepthMip1UniformsComputed && gtao2MipUniformsComputed)
+            {
+                const depth0Object: RenderObject = {
+                    pipeline: {
+                        label: 'VirtualMeshGtaoDepthMip0',
+                        vertex: { code: shaders.gtao2Mip.depthMip0Vertex },
+                        fragment: { code: shaders.gtao2Mip.depthMip0Fragment },
+                        primitive: fullscreenPrimitive,
+                    },
+                    draw: fullscreenDraw,
+                    bindingResources: {
+                        vmGtaoUniforms: { value: gtaoUniformsComputed },
+                        depthTexture_texture: { texture: depthTexture },
+                    } as unknown as BindingResources,
+                };
+                const depth0Pass: RenderPass = {
+                    __type__: 'RenderPass',
+                    descriptor: {
+                        label: 'VirtualMeshGtaoDepthMip0',
+                        colorAttachments: [{
+                            view: aoDepthMip0View,
+                            clearValue: [0, 0, 0, 0] as [number, number, number, number],
+                            loadOp: 'clear' as const,
+                            storeOp: 'store' as const,
+                        }],
+                    },
+                    renderPassObjects: [depth0Object],
+                };
+                const depth1Object: RenderObject = {
+                    pipeline: {
+                        label: 'VirtualMeshGtaoDepthMip1',
+                        vertex: { code: shaders.gtao2Mip.depthMip1Vertex },
+                        fragment: { code: shaders.gtao2Mip.depthMip1Fragment },
+                        primitive: fullscreenPrimitive,
+                    },
+                    draw: fullscreenDraw,
+                    bindingResources: {
+                        vmGtaoUniforms: { value: gtaoDepthMip1UniformsComputed },
+                        depthMip0_texture: { texture: aoDepthMip0Texture },
+                    } as unknown as BindingResources,
+                };
+                const depth1Pass: RenderPass = {
+                    __type__: 'RenderPass',
+                    descriptor: {
+                        label: 'VirtualMeshGtaoDepthMip1',
+                        colorAttachments: [{
+                            view: aoDepthMip1View,
+                            clearValue: [0, 0, 0, 0] as [number, number, number, number],
+                            loadOp: 'clear' as const,
+                            storeOp: 'store' as const,
+                        }],
+                    },
+                    renderPassObjects: [depth1Object],
+                };
+                const ao2MipObject: RenderObject = {
+                    pipeline: {
+                        label: 'VirtualMeshGtao2Mip',
+                        vertex: { code: shaders.gtao2Mip.aoVertex },
+                        fragment: { code: shaders.gtao2Mip.aoFragment },
+                        primitive: fullscreenPrimitive,
+                    },
+                    draw: fullscreenDraw,
+                    bindingResources: {
+                        vmGtaoUniforms: { value: gtao2MipUniformsComputed },
+                        depthMip0_texture: { texture: aoDepthMip0Texture },
+                        depthMip1_texture: { texture: aoDepthMip1Texture },
+                    } as unknown as BindingResources,
+                };
+                const ao2MipPass: RenderPass = {
+                    __type__: 'RenderPass',
+                    descriptor: {
+                        label: 'VirtualMeshGtao2Mip',
+                        colorAttachments: [{
+                            view: aoViewA,
+                            clearValue: [1, 0, 0, 1] as [number, number, number, number],
+                            loadOp: 'clear' as const,
+                            storeOp: 'store' as const,
+                        }],
+                    },
+                    renderPassObjects: [ao2MipObject],
+                };
+                const [aoWNow, aoHNow] = computeGtaoHalfResolution(w, h);
+                const blurObject: ComputeObject = {
+                    pipeline: { compute: { code: shaders.gtao2Mip.blurCompute } },
+                    bindingResources: {
+                        vmGtaoBlurUniforms: { value: gtaoBlurUniformsComputed },
+                        aoSrc_texture: { texture: aoTextureA },
+                        aoOut: { texture: aoTextureB },
+                    } as unknown as BindingResources,
+                    workgroups: {
+                        workgroupCountX: Math.max(1, Math.ceil(aoWNow / 8)),
+                        workgroupCountY: Math.max(1, Math.ceil(aoHNow / 8)),
+                    },
+                };
+                const blurPass: ComputePass = { __type__: 'ComputePass', computeObjects: [blurObject] };
+
+                aoPassList.push(depth0Pass, depth1Pass, ao2MipPass, blurPass);
+            }
+            else
+            {
+                const aoPipeline = {
                     label: 'VirtualMeshGtao',
-                    colorAttachments: [{
-                        view: aoViewA,
-                        clearValue: [1, 0, 0, 1] as [number, number, number, number],
-                        loadOp: 'clear' as const,
-                        storeOp: 'store' as const,
-                    }],
-                },
-                renderPassObjects: [aoObject],
-            };
-            aoBlurPass = {
-                __type__: 'RenderPass',
-                descriptor: {
+                    vertex: { code: shaders.gtao.vertex },
+                    fragment: { code: shaders.gtao.aoFragment },
+                    primitive: fullscreenPrimitive,
+                };
+                const aoBlurPipeline = {
                     label: 'VirtualMeshGtaoBlur',
-                    colorAttachments: [{
-                        view: aoViewB,
-                        clearValue: [1, 0, 0, 1] as [number, number, number, number],
-                        loadOp: 'clear' as const,
-                        storeOp: 'store' as const,
-                    }],
-                },
-                renderPassObjects: [aoBlurObject],
-            };
+                    vertex: { code: shaders.gtao.blurVertex },
+                    fragment: { code: shaders.gtao.blurFragment },
+                    primitive: fullscreenPrimitive,
+                };
+                const aoObject: RenderObject = {
+                    pipeline: aoPipeline,
+                    draw: fullscreenDraw,
+                    bindingResources: {
+                        vmGtaoUniforms: { value: gtaoUniformsComputed },
+                        depthTexture_texture: { texture: depthTexture },
+                    } as unknown as BindingResources,
+                };
+                const aoBlurObject: RenderObject = {
+                    pipeline: aoBlurPipeline,
+                    draw: fullscreenDraw,
+                    bindingResources: {
+                        vmGtaoBlurUniforms: { value: gtaoBlurUniformsComputed },
+                        aoSrc_texture: { texture: aoTextureA },
+                    } as unknown as BindingResources,
+                };
+                const legacyAoPass: RenderPass = {
+                    __type__: 'RenderPass',
+                    descriptor: {
+                        label: 'VirtualMeshGtao',
+                        colorAttachments: [{
+                            view: aoViewA,
+                            clearValue: [1, 0, 0, 1] as [number, number, number, number],
+                            loadOp: 'clear' as const,
+                            storeOp: 'store' as const,
+                        }],
+                    },
+                    renderPassObjects: [aoObject],
+                };
+                const legacyBlurPass: RenderPass = {
+                    __type__: 'RenderPass',
+                    descriptor: {
+                        label: 'VirtualMeshGtaoBlur',
+                        colorAttachments: [{
+                            view: aoViewB,
+                            clearValue: [1, 0, 0, 1] as [number, number, number, number],
+                            loadOp: 'clear' as const,
+                            storeOp: 'store' as const,
+                        }],
+                    },
+                    renderPassObjects: [aoBlurObject],
+                };
+
+                aoPassList.push(legacyAoPass, legacyBlurPass);
+            }
         }
 
         // ---- #1061 Phase B：HDR 后处理全屏 pass（PBR 路径） ----
@@ -2453,14 +2646,14 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 renderPassObjects: [postObject],
             };
         }
-        const aoPasses: RenderPass[] = aoPass && aoBlurPass ? [aoPass, aoBlurPass] : [];
-        const withPost = (pass: RenderPass): RenderPass[] => (
+        const aoPasses: readonly PassEncoder[] = aoPassList;
+        const withPost = (pass: PassEncoder): PassEncoder[] => (
             postActive && postPass ? [pass, ...aoPasses, postPass] : [pass]
         );
-        let pbrBaselinePasses: readonly RenderPass[] | null = null;
-        let pbrOcclusionPasses: readonly RenderPass[] | null = null;
-        let pbrTriBaselinePasses: readonly RenderPass[] | null = null;
-        let pbrTriOcclusionPasses: readonly RenderPass[] | null = null;
+        let pbrBaselinePasses: readonly PassEncoder[] | null = null;
+        let pbrOcclusionPasses: readonly PassEncoder[] | null = null;
+        let pbrTriBaselinePasses: readonly PassEncoder[] | null = null;
+        let pbrTriOcclusionPasses: readonly PassEncoder[] | null = null;
 
         if (pbrMaterialNow)
         {
@@ -2663,6 +2856,21 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 rAoB[0] = aoW;
                 rAoB[1] = aoH;
             }
+            // 核心冲刺 C：GTAO 2-Mip 深度金字塔两级尺寸（mip0 同 AO，mip1 为其 1/2）
+            const { mip0: aoMip0, mip1: aoMip1 } = computeGtaoDepthPyramidSizes(w, h);
+            const rMip0 = reactive(aoMipSize0) as [number, number];
+            const rMip1 = reactive(aoMipSize1) as [number, number];
+
+            if (rMip0[0] !== aoMip0[0] || rMip0[1] !== aoMip0[1])
+            {
+                rMip0[0] = aoMip0[0];
+                rMip0[1] = aoMip0[1];
+            }
+            if (rMip1[0] !== aoMip1[0] || rMip1[1] !== aoMip1[1])
+            {
+                rMip1[0] = aoMip1[0];
+                rMip1[1] = aoMip1[1];
+            }
             // 重建 Hi-Z 金字塔缓冲（头部 64 float 元数据 + 各级数据）
             const offsets: number[] = [];
             let cursor = HIZ_HEADER_FLOATS;
@@ -2735,7 +2943,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             `d${overlayDepth ? 1 : 0}`,
             `aa${antiAliasing}`,
             `ibl${r_scene.ibl === true ? 1 : 0}`,
-            `ao${r_scene.ssao === true ? 1 : 0}:${r_scene.ssaoIntensity ?? ''}:${r_scene.ssaoRadius ?? ''}`,
+            `ao${r_scene.ssao === true ? 1 : 0}:${r_scene.ssaoIntensity ?? ''}:${r_scene.ssaoRadius ?? ''}:${parseGtaoMode(r_scene.gtaoMode)}`,
             `sm${selfShadowMapSize}`,
             `sh${sharedShadowNow ? 1 : 0}:${sharedShadowNow?.writeIntoSharedMap ? 1 : 0}:${sharedShadowNow?.mapSizeX ?? 0}x${sharedShadowNow?.mapSizeY ?? 0}:v${r_phaseC.version}`,
         ].join('|');
@@ -2758,6 +2966,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         void postUniformsComputed!.value;
         void gtaoUniformsComputed!.value;
         void gtaoBlurUniformsComputed!.value;
+        void gtaoDepthMip1UniformsComputed!.value;
+        void gtao2MipUniformsComputed!.value;
         void triUniformsComputed!.value;
         void r_phaseC.version;
 
@@ -2813,6 +3023,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         void postUniformsComputed!.value;
         void gtaoUniformsComputed!.value;
         void gtaoBlurUniformsComputed!.value;
+        void gtaoDepthMip1UniformsComputed!.value;
+        void gtao2MipUniformsComputed!.value;
         void triUniformsComputed!.value;
         void r_phaseC.version;
 
@@ -3446,7 +3658,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         });
         // 核心冲刺 A：GTAO 两张半分辨率 rgba8unorm 目标（AO 开启且未被 MSAA/overlay 互斥关闭时）
         const gtaoOnNow = pbrMaterial != null && r_scene.postProcess !== false && r_scene.ssao === true && !msaaNow && !overlayDepth;
-        const gtaoBytes = gtaoOnNow ? computeGtaoMemoryBytes(qualityResW, qualityResH) : 0;
+        const gtaoMemoryNow = gtaoOnNow
+            ? computeGtaoMemoryBytesForMode(qualityResW, qualityResH, parseGtaoMode(r_scene.gtaoMode))
+            : { aoTargets: 0, depthPyramid: 0, total: 0 };
+        const gtaoBytes = gtaoMemoryNow.total;
         const qualityBytes = {
             hizPyramids: hizBytes,
             visibilityTextures,
@@ -3458,7 +3673,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             msaaDepth: phaseCExtra.msaaDepth,
             environmentCube: phaseCExtra.environmentCube,
             indirectDispatch: phaseCExtra.indirectDispatch,
-            gtaoTargets: gtaoBytes,
+            gtaoTargets: gtaoMemoryNow.aoTargets,
+            gtaoDepthPyramid: gtaoMemoryNow.depthPyramid,
             total: hizBytes + visibilityTextures + visibilityBuffers + phaseBExtra.total + phaseCExtra.total + gtaoBytes,
         };
 
@@ -3677,6 +3893,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 gtao: {
                     enabled: gtaoEnabled,
                     mode: 'gtao',
+                    technique: parseGtaoMode(r_scene.gtaoMode),
                     radiusWorld: gtaoEnabled ? modelDiagonalWorld * radiusFactor : 0,
                     strength: gtaoEnabled
                         ? Math.max(0, Math.min(1, Number.isFinite(ssaoIntensityNow) ? ssaoIntensityNow : 0.75))

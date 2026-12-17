@@ -284,3 +284,123 @@ node tools/vgm-offline/build-real-pbr-bench.mjs --src tmp/real-assets/src --modu
   `virtualMeshParityVerify.mjs`（10 项 headless 验收 + clean-head/canonical/相机/资产哈希绑定）。
 - 测试：`packages/virtual-mesh/test/qualityParity.spec.ts`（8 条）、`textureLoaderParity.spec.ts`（8 条），并同步 `qualityPhaseC.spec.ts`/`shaders.spec.ts` 的 2048/GTAO 预期。
 - 工具/数据：`tools/vgm-offline/build-real-pbr-bench.mjs`、`docs/benchmarks/1061d-parity-metrics.json`（v2：`expected` + `timingBounds`）、`docs/benchmarks/README.md`、`docs/virtual-mesh-quality.md` §27、`.gitignore`（忽略本地真实素材目录）。
+
+---
+
+## 8. 核心冲刺 C（#1061 / #1060）：GTAO 2-Mip+LDS、BC 直传/mip、真实素材与 AVIF 默认策略收尾（2026-12-18）
+
+> 状态：**现行（2026-12-18）**。§1–§7 为冲刺 A 历史记录（保留不改）；本批为负责人「对齐 VM 实际剩余差距」的核心冲刺 C，
+> 唯一入库量化数据 [`benchmarks/1061e-parity-metrics.json`](./benchmarks/1061e-parity-metrics.json)（`format=f3d-vm-1061e-parity-metrics/2`）。
+> 验收脚本：`packages/feng3d/examples/src/renderer/virtualMeshParityVerify.mjs`（**13/13 checks**）；本地真实 2K 与 PNG/VTC1 仍不入库，
+> 仅 **1K AVIF 4 文件（335,284 B）+ 许可/署名文本** 入库（`.gitignore` 仅放行该小样）。证据绑定口径同 §1（clean checkout、
+> `meta.gitHead`=最终待审 head、`workingTreeDirty=false`、`canonicalCheck.expectedMatch=true && timingBoundsPass=true`）。
+
+### 8.1 GTAO 2-Mip 线性深度金字塔 + LDS 共享内存双边去噪（默认；保留 legacy 回退）
+
+- 新增 `scene.gtaoMode: '2mip' | 'legacy'`（缺省 `2mip`）：示例 `?gtaomode=2mip|legacy`、面板「GTAO 路径」、`__vm.setGtaoMode()`；
+  `getPhaseCState().gtao.technique` / `getGtaoState().technique` 暴露当前路径。`legacy` 为冲刺 A 单 mip 深度 + 片段 5×5 双边去噪回退。
+- `2mip` 实现（`packages/virtual-mesh/src/shaders/tsl/gtao2mip.ts`，TSL 单源）：
+  - 2 个全屏深度金字塔 pass 将全分辨率 `depth32float` 预线性化为 `rgba8unorm` 16-bit sqrt 打包视深：mip0 半分辨率（720×420）、
+    mip1 为其 2×2 点采样（360×210，避免跨深度边缘平均 halo），共 **1,512,000 B**（mip0 1,209,600 + mip1 302,400）；
+  - AO 片段 pass 的 6 方向×4 步 horizon 积分：中心/法线邻域与近步（step 1–2）读 mip0，远步（step 3–4）读 mip1，
+    **循环内不再读全分辨率深度、也不做逐 tap near/far 逆投影除法**；
+  - 去噪 pass 改为 8×8 工作组 compute + **workgroup 共享内存（LDS 等价，12×12 瓦片 × AO/深度 2 数组 = 1,152 B）**：
+    64 线程预载 144 texel（约 2.25 次读/像素）+ barrier 后从共享内存做 5×5 双边加权（空间权重 [1,0.6,0.25] 可分离 × `exp(-dz²×2.5)`），
+    每像素 1 次纹理写，替代旧片段路径 25 次纹理读。
+- 量化（1440×840 / 128 场景 / 同相机）：
+  - 2-Mip 开 vs 基线（关 GTAO）：前景 diff **161,392 px（13.343%）**、强差异 **135,359 px（11.190%，全部变暗）**、平均绝对差 **2.203/255**、
+    maxDiff 280、PSNR **22.27 dB**、SSIM **0.90538**；尺度归一化 0.1×/1×/10× 半径比恒 **0.014152782**（1× 世界半径 0.198138954）；
+  - 2-Mip vs legacy（同 128 场景/同相机）：diff 158,433 px（13.098%）、强差异 **59,603 px（4.927%）**、平均绝对差 0.952、
+    PSNR **28.61 dB**、SSIM **0.9352**（mip1 粗粒度远步采样与去噪从片段 25 tap 改为 LDS 5×5 导致边缘小幅差异，无结构性变化）；
+  - 显存：`gtaoTargets` 2,419,200 B（不变）+ `gtaoDepthPyramid` **1,512,000 B** → 质量分项 41,867,024 → **43,379,024 B**（legacy 仍 41,867,024 B）；
+    设备总显存 60,005,657 → **61,517,753 B**（+1,512,096 B）；
+  - 性能（验收区间，pinned 原始值见 report）：2-Mip/legacy submit p50 0.4–3 ms、p95 0.5–8 ms、rAF p50 14–22 / p95 15–25 ms、
+    gpuDoneWait p50 2–10 / p95 3–16 ms；GPU timestamp 仅覆盖 shade/post，AO 未纳入 timestamp，仅作同机相对趋势；
+  - 回退：`gtaomode=legacy` / `scene.gtaoMode='legacy'` 走原两 pass 全屏片段路径（`gtaoDepthPyramid=0`，0 error）；MSAA 4×/overlay/关闭开关语义保持。
+
+### 8.2 真实 PBR 素材 + AVIF 默认策略 + Cb-null normal（#1060 剩余，接口/示例/文档侧）
+
+- 素材与许可：Khronos glTF Sample Assets `Models/DamagedHelmet`（上游 `LICENSE.md` 同时列出 **CC-BY-4.0** 与早期版本 **CC-BY-NC-4.0**；
+  署名 ctxwing / theblueturtle_）。**入库小样**：`packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/` 4 文件（335,284 B）
+  + `LICENSE.md` / `metadata.json` / `ATTRIBUTION.md`；2K 与 PNG/VTC1 仍本地生成/放置（`.gitignore` 忽略、不入库）；
+  如不接受 NC 条款可移除小样，`assetmat=auto` 自动回退程序化 VTC1。许可/署名核验见 `ATTRIBUTION.md`、`THIRD_PARTY_NOTICES.md`。
+- AVIF 默认策略落地：示例默认 `assetmat=auto`（缺省先加载随仓库 **1K AVIF** 小样，`texfmt=auto` = AVIF→PNG→VTC1 回退链；
+  `?noavif=1` 模拟无 AVIF 支持跳过 AVIF 候选；真实素材缺失/全部候选失败 → 程序化 VTC1 + HUD notice）。`assetmat=real|procedural` 保留。
+- Cb-null 2 通道：离线 `build-real-pbr-bench.mjs` 对 normal 语义应用 BT.709 Cb-null（`B=(0.2126·R+0.7152·G)/0.9278`，`avifCbNull=true`）；
+  运行时 PBR 着色器法线 Z 统一由 XY 重建（兼容 Cb-null AVIF 2 通道、BC5 直传与普通 3 通道法线图）。
+- 量化（确定性字段见 `1061e-parity-metrics.json`；耗时验收区间见 `timingBounds`）：
+  - 2K 4 通道体积：PNG **20,358,519 B**、AVIF **1,117,528 B**（PNG 的 **5.49%**、VTC1 14,680,320 B 的 **7.61%**）、VTC1 14,680,320 B；
+    AVIF normal 单通道 103,764 B（Cb-null 前 113,278 B，−8.4%）；1K 4 通道：PNG 5,816,766 / AVIF **335,284 B** / VTC1 3,670,272；
+  - 渲染画质（2K，PNG 为参考）：AVIF vs PNG 强差异 **1 px（0%）**、平均绝对差 0.035、PSNR **53.28 dB**、SSIM **0.99987**；
+    AVIF vs VTC1(BC 直传) 强差异 5,024 px（0.415%）、PSNR 36.79 dB、SSIM 0.99426；1K AVIF vs 2K AVIF 强差异 5 px（0%）、PSNR 50.89 dB；
+    离线单通道 PSNR（相对 RGBA8 源）：AVIF baseColor 39.64 / normal 44.57（法线角 0.62°）/ ORM 37.71 / emissive 52.38 dB；
+  - 默认/回退：`assetmat=auto` 1K AVIF 4/4 通道加载 0 error（验收区间 40–300 ms，pinned 原始值见 report）；
+    `noavif=1` 跳过 AVIF（`failedCandidates` 无 `avif:`）回退本地 1K PNG（5,816,766 B，验收区间 50–450 ms）；
+    干净 clone 无本地 PNG/VTC1 时继续回退程序化 VTC1；真实素材全部缺失回退程序化 VTC1 0 error（预期 404 网络日志不计）。
+
+### 8.3 BC 直传 / mip 补齐与 #1102 PBR 路径衔接（#1060 剩余）
+
+- 引擎（`@feng3d/webgpu`）：`TextureDataSource`/`TextureDataLayout` 支持显式 `bytesPerRow`/`rowsPerImage`（256 B 行对齐 + mip 逐层
+  `writeTexture`）；`WGPUTexture` 对 BC 压缩格式不请求 `STORAGE_BINDING`/`RENDER_ATTACHMENT`、按 4×4 块逐 mip 精确统计显存（不再按 0 低估）。
+- 运行时（`packages/virtual-mesh`）：`createVtc1GpuTextureData()` 将 VTC1 直接转为 BC 纹理数据对象（BC1/BC5/BC4x3 + CPU mip 链，
+  level0 直传原始块、level ≥1 重编码并 256 B 行对齐；不保留 RGBA8 GPU 中间纹理）；`VirtualMeshTextureLoader` 在 `hasBcFeature=true`
+  且 `preferCompressedGpuFormat=true` 时对 VTC1 走 BC 直传，否则回退 RGBA8（`?bc=0` 可强制对照）；PBR 材质新增 `ormSplit`
+  （BC4x3 → 3 张 `bc4-r-unorm`，R=AO 主纹理、G=roughness、B=metalness；着色器 `params4.w` 开关），BC5 normal 与 Cb-null AVIF 共用 XY 重建 Z。
+- 量化（2K 4 通道 VTC1，1440×840，同相机）：
+  - 4/4 通道直传：baseColor/emissive `bc1-rgba-unorm-srgb`、normal `bc5-rg-unorm`、ORM `3×bc4-r-unorm`，mip 12 层；
+    `gpuDirectChannels=4`、`decodedRgbaBytes=0`（RGBA8 回退为 0 / 67,108,864 B）；
+  - GPU 纹理字节：**19,573,512 B**（BC 完整 mip）vs **89,478,480 B**（RGBA8 完整 mip，−78.13%）；纹理显存 129,565,081 → **59,660,104 B**
+    （−69,904,977 B / −53.96%）；设备总显存 150,646,713 → **80,741,736 B**（同差值）；
+  - 画质（BC 直传 vs RGBA8 回退）：强差异 6,367 px（**0.526%**）、平均绝对差 0.327、PSNR **34.20 dB**、SSIM **0.98988**
+    （差异来自 CPU BC mip 重编码 vs 引擎 RGBA8 mip 下采样；level0 块一致）；
+  - 加载耗时（材质 4 通道墙钟，验收区间见 `timingBounds`）：BC 直传 **700–3000 ms** vs RGBA8 回退 **350–1400 ms**
+    （pinned 原始值见 report；BC 直传含 CPU mip 重编码，约比 RGBA8 回退慢 0.7–0.9 s）；**代价**：CPU mip 重编码使 2K VTC1 加载明显变慢，
+    换取纹理显存 −70 MB；后续可在 Worker/离线预生成 mip（记录为剩余项）；1K VTC1 直传约 0.3–0.9 s。
+
+### 8.4 文件落点、验证与复跑
+
+- 运行时/着色器：`packages/virtual-mesh/src/shaders/tsl/gtao2mip.ts`（2-Mip 深度金字塔 + AO + LDS compute 去噪）、
+  `quality/gtao.ts`（模式/金字塔尺寸与显存纯函数）、`logic/VirtualMeshRuntime.ts`（默认 2mip + legacy 回退 pass、`gtaoDepthPyramid` 显存分项、
+  `technique` 状态、PBR `ormG/ormB` 绑定）、`logic/VirtualMeshTextureLoader.ts`（BC 直传/回退/`disableAvif`、gpu 统计）、
+  `GPU/texture-upload.ts`（`createVtc1GpuTextureData`）、`logic/VirtualMeshPbr.ts`（`ormSplit` + `params4.w`）、
+  `shaders/tsl/pbr.ts`（法线 Z 重建 + ORM 拆分采样）、`data/VirtualMeshScene.ts`（`gtaoMode`）。
+- 引擎：`packages/webgpu/src/data/TextureSharedTypes.ts`（行布局字段）、`caches/WGPUTexture.ts`（压缩格式 usage/显存/行布局）。
+- 示例/验收：`VirtualMeshDemo.{html,ts}`（GTAO 路径下拉、PBR 默认 auto、`?bc=0`/`?noavif=1`/`?texres`/`?assetmat`、请求 `texture-compression-bc`）、
+  `virtualMeshParityVerify.mjs`（13 checks：基线、GTAO 2mip/legacy、阴影、AVIF、BC 直传/回退、auto/noavif、缺失回退、切换）；
+  `docs/benchmarks/1061e-parity-metrics.json`（v2 expected + timingBounds）、`docs/benchmarks/README.md`、§27/§28 文档同步；
+  许可/署名：`packages/feng3d/examples/resources/virtual-mesh/real/{LICENSE.md,metadata.json,ATTRIBUTION.md}`、`THIRD_PARTY_NOTICES.md`。
+- 测试：新增 7 条（`qualityParity.spec.ts` +1、`textureLoaderParity.spec.ts` +2、`packages/webgpu/test/compressedTextureUpload.spec.ts` +4）；
+  `vitest run packages/virtual-mesh` **44 files passed + 4 skipped（48）/ 359 passed + 4 skipped（363）**；webgpu 压缩纹理单测 4/4。
+- 复跑（干净 clone，Node 22；真实 2K 与 PNG/VTC1 本地放置，1K AVIF 随仓库）：
+
+```bash
+npm ci --ignore-scripts --registry=https://registry.npmmirror.com --replace-registry-host=always
+npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
+node packages/feng3d/examples/src/renderer/virtualMeshParityVerify.mjs \
+  --url http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html \
+  --out ./tmp/vm-parity-evidence --screenshots ./tmp/vm-parity-evidence \
+  --require-clean --offline-metrics tmp/real-assets/out/metrics.json \
+  --canonical docs/benchmarks/1061e-parity-metrics.json
+# 期望 RESULT: PASS (13/13 checks; gitHead=<最终 head>; dirty=false; canonical=expectedMatch=true,timingBoundsPass=true)
+```
+
+### 8.5 更新后的 VM 对比要点（VM 仅参考、未改其数字、不直接横比）
+
+| 能力 | VM 参考（commit `563e2b04`） | 本批已达成 | 仍差什么 / 后续 |
+|---|---|---|---|
+| 环境遮蔽 | XeGTAO 半分辨率 2-Mip 线性深度 + LDS 双边去噪 | 默认 **2-Mip 线性深度金字塔（mip0/mip1）+ 8×8 工作组 LDS 共享内存 5×5 双边去噪**（compute）；保留 legacy 片段回退；显存 +1.51 MB 金字塔；2mip vs legacy 强差异 4.927% / PSNR 28.61 dB；1,152 B 共享内存/瓦片 | VM 为 8×8 可分离 H/V 两 dispatch + r32float 金字塔；本仓用 rgba8 打包 16-bit 视深 + 单 dispatch 5×5；跨 GPU 性能矩阵与 AO pass timestamp 留 #1063 |
+| 真实素材/压缩 | 真实照片世界 + AVIF 4:4:4（normal/ARM Cb-null 2 通道）+ 离线 avifenc | **1K AVIF 小样入库 + auto 默认优先 AVIF + 无 AVIF/失败回退 PNG/VTC1/程序化**；normal Cb-null 2 通道（B 重建 Z）；2K AVIF 1,117,528 B（PNG 5.49%）；AVIF vs PNG 强差异 1 px / PSNR 53.28 dB | ORM 因本仓使用 metalness B 未做 Cb-null（保留 RGB，质量优先）；真实 2K/PNG 大文件不入库（本地生成）；素材托管/商用条款由负责人决策 |
+| BC 直传/mip | 离线 WTX1/BC + 运行时段传（源码未见 PBR 引擎 BC4x3/BC5 三纹理解绑） | **BC1/BC5/BC4x3 GPU 直传 + CPU mip 链 + 256 B 行对齐 + ORM 3 纹理拆分**；2K 4 通道 GPU 字节 19.57 MB vs RGBA8 89.48 MB（−78.1%）、纹理显存 −69.9 MB（−54.0%）；无 BC 特性/`?bc=0` 回退 RGBA8；画质强差异 0.526% | CPU mip 重编码使 2K VTC1 加载约 +0.9 s（trial 1.64 s vs 0.77 s）；Worker/离线预生成 mip、AVIF 直接 GPU 压缩（本仓 AVIF 走 RGBA8）留后续 |
+| 阴影/IBL/AA/剔除/流式 | 2048² PCF / 无预过滤 IBL / 无独立 AA / Hi-Z+逐三角形 / Worker Range | 冲刺 A/B 已达成部分保持（§1–§7）；本批未改 | 同 §6；多光源阴影/图集、预过滤 cubemap IBL/BRDF LUT、完整 TAA 留后续（VM 亦非必须）；10M+ 本批未重跑（沿用冲刺 A/B 数据） |
+
+### 8.6 剩余 / 风险（如实）
+
+| 剩余/边界 | 影响 | 后续映射 |
+|---|---|---|
+| BC 直传需 CPU mip 重编码（2K VTC1 trial 1,638 ms vs RGBA8 769 ms，+869 ms） | 首次材质加载变慢，主线程同步 CPU 峰值 | Worker/离线预生成 VTC1 mip 容器；或设备支持时用压缩格式存储 mip（WebGPU 不能对 BC 做 compute mipmap） |
+| AVIF 解码仍走浏览器 `createImageBitmap` + RGBA8 上传（2K 4 通道 RGBA8 mip 89.48 MB） | AVIF 体积小但 GPU 显存高；AVIF normal 外的通道未 GPU 压缩 | 后续可评估 AVIF→BC 离线转码/BC7 容器；无 AVIF 支持时已回退 PNG/VTC1/程序化 |
+| ORM 未做 Cb-null（保留 metalness B） | AVIF ORM 体积未再降（2K 429,563 B） | 若材质可接受固定 metalness 或拆分金属度贴图，可再评估；当前质量优先（与 VM ARM 仅 RG 不同） |
+| BC 直传 vs RGBA8 画质 PSNR 34.20 dB / 强差异 0.526% | CPU BC mip 重编码 vs 引擎 RGBA8 mip 下采样的固有差异；level0 一致 | 已在 canonical 记录；如追求更高画质可用更高质量 mip 编码或仅 level0 直传 + 后续 mip 方案 |
+| GTAO 2-Mip 与 legacy 差异 4.927% 强差异；AO pass 未纳入 GPU timestamp | 画面小幅变化（mip1 粗采样/LDS 5×5）；性能仅同机相对趋势 | 已在 `?gtaomode=legacy` 保留回退；AO pass timestamp/跨机矩阵留 #1063 |
+| 1K AVIF 小样许可含上游早期版本 CC-BY-NC-4.0 | 再分发/商用需保留署名或替换 | `ATTRIBUTION.md` 已记录；可一行移除小样回退程序化；负责人决策 |
+| 10M+ 未在本批重跑（无本地大资产） | 10M+ 全开 GTAO/BC/AVIF 增量未在本批 pinned 复测 | 沿用冲刺 A/B 记录；本地放置 `citadel_1024.vgm` 后加 `--big` 即可复跑（阈值迁移留 #1063） |

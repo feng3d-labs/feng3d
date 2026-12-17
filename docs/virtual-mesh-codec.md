@@ -583,3 +583,15 @@ Blocks[blockCount]:
   分目标 accepted/total：VGC1 76/334、VMR3 49/334、VTC1 96/333、VWP1 49/333、WTX1 151/333、PNG 95/333；确定性（同 seed 同结果）。
 - `packages/virtual-mesh/test/texturesPhaseC.spec.ts` 10 条（含 VMR3 auto 取最小、默认 16384 逐字节不变、运行时展开解码覆盖 0/1/2/3/5/7/63/64/65/129/4095/4096/4097 字节尾部与多块 bit-exact）。
 - `scripts/vm-asset-pipeline.mjs` 新增 Phase C 3 项检查（64² PBR → VTC1 4 通道 → WTX1 校验/回环），既有 Phase A/B golden 与 handoff/e2e 断言不变。
+
+## 14. 核心冲刺 C 更新（#1060 剩余）：真实素材 normal Cb-null 与 BC 直传/mip 衔接
+
+> 状态：**现行（2026-12-18）**。量化/证据见 [`benchmarks/1061e-parity-metrics.json`](./benchmarks/1061e-parity-metrics.json) 与 [`virtual-mesh-parity-render.md`](./virtual-mesh-parity-render.md) §8。
+
+- 离线真实素材基准（`tools/vgm-offline/build-real-pbr-bench.mjs`）：normal 语义应用 BT.709 Cb-null 2 通道（`applyCbNull`，`avifCbNull=true`）；
+  2K 4 通道 AVIF 1,127,042 → **1,117,528 B**（normal 113,278 → 103,764 B；1K normal 32,380 → 29,331 B）；normal 指标按 R/G 比并 XY 重建 Z
+  （2K PSNR 44.57 dB / 法线角 0.62°；1K 42.99 dB / 0.73°）。
+- 运行时/引擎：`createVtc1GpuTextureData`（BC1/BC5/BC4x3 + CPU mip 链，256 B 行对齐逐层 `TextureDataSource`）与 `@feng3d/webgpu`
+  压缩纹理写入/usage/显存支持，使真实 VTC1 材质真正走 BC 直传并可回退 RGBA8；2K 4 通道 GPU 纹理字节 19,573,512 vs 89,478,480 B（−78.13%）。
+- 边界：Cb-null 仅用于 normal（ORM 保留 RGB 以保 metalness B）；AVIF 仍 CPU 解码后 RGBA8 上传；BC mip 为 CPU 重编码（2K 4 通道约 1.2 s 额外 CPU）；
+  `1060c-assets-bench` 与 §13 canonical 为 Phase C 历史数据，本批未改其数字。

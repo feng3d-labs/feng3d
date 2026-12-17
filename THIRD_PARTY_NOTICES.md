@@ -29,7 +29,8 @@ feng3d 自身以 MIT 许可发布（见根 [LICENSE](./LICENSE)，原文未改�
 
 - 未复制/未引入的上游内容：`src/engine/**`（运行时 TS/WGSL）、`src/world/**`、`src/demo/**`、`bench/**`、`report/**`、`docs/**`、`public/**`、demo 静态资产与贴图、`tools/fetch_*.py`、`tools/static-server.mjs`、`tools/deploy-static.mjs`。
 - 本仓新增的 `tools/vgm-offline/build-vgm-builder.sh`、`build-asset.sh`、`setup-wsl-deps.sh`、`verify-vgm.mjs`、`verify-pack.mjs`、`make-test-textures.py`、`docs/virtual-mesh-offline-pipeline.md` 以及本任务新增的 `docs/virtual-mesh-compliance.md`、`scripts/check-license-compliance.mjs` 为 feng3d 原创（MIT），不来自上游。
-- 第三方素材与 CC0 credits：仓库内**无第三方素材文件**；`make-test-textures.py` 生成的三张 `test_*.jpg` 为纯合成测试夹具（非第三方素材），不随仓库提交。上游 demo 世界的 Poly Haven / ThreeDScans CC0 素材未被复用。另：#1053 的 `.vmesh2` 冒烟在本地另行下载并转换了 Poly Haven `coastal_cliff_01`（CC0 1.0，<https://polyhaven.com/a/coastal_cliff_01>），**仅用于本地验证、不随仓库分发**（工作区文件未入库，仓库内无对应资产）；如后续把该素材或其它 CC0 素材纳入示例/发布，须按 CC0 要求保留来源与署名。
+- 第三方素材与 CC0 credits（#1053 口径）：仓库内**无 VM 上游素材文件**；`make-test-textures.py` 生成的三张 `test_*.jpg` 为纯合成测试夹具（非第三方素材），不随仓库提交。上游 demo 世界的 Poly Haven / ThreeDScans CC0 素材未被复用。另：#1053 的 `.vmesh2` 冒烟在本地另行下载并转换了 Poly Haven `coastal_cliff_01`（CC0 1.0，<https://polyhaven.com/a/coastal_cliff_01>），**仅用于本地验证、不随仓库分发**；如后续把该素材或其它 CC0 素材纳入示例/发布，须按 CC0 要求保留来源与署名。
+- 第三方真实 PBR 小样（核心冲刺 C，#1060/#1061）：`packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/` 下 4 个 AVIF 1K 文件（baseColor/normal/orm/emissive，合计 335,284 B）来自 Khronos glTF Sample Assets `Models/DamagedHelmet`（<https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet>），上游 `LICENSE.md` 同时列出 **CC-BY-4.0**（模型本体，作者 ctxwing / theblueturtle_）与早期版本 **CC-BY-NC-4.0**；署名/许可文本/元数据随小样保存于同目录 `ATTRIBUTION.md` / `LICENSE.md` / `metadata.json`。2K 与 PNG/VTC1 本地生成/放置、不入库（`.gitignore` 忽略）。如不接受上游条款可移除该小样，示例 `assetmat=auto` 会自动回退随仓库的 MIT 程序化 VTC1 材质。
 
 ### 使用范围（#1054 @feng3d/webgpu 能力适配 spike）
 

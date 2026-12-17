@@ -68,6 +68,62 @@ export function computeGtaoHalfResolution(width: number, height: number): readon
     ];
 }
 
+/** GTAO 2-Mip 线性深度金字塔层数（对齐 VM XeGTAO 2-Mip：mip0=半分辨率、mip1=1/4 分辨率） */
+export const VM_GTAO_DEPTH_MIP_COUNT = 2;
+
+/** GTAO 2-Mip 深度金字塔显存字节（每层 rgba8unorm 打包 16-bit 线性视深：R=hi, G=lo） */
+export function computeGtaoDepthPyramidMemoryBytes(width: number, height: number): number
+{
+    if (!(width > 0 && height > 0)) return 0;
+    const [w0, h0] = computeGtaoHalfResolution(width, height);
+    const [w1, h1] = computeGtaoMipResolution(w0, h0);
+
+    return (w0 * h0 + w1 * h1) * 4;
+}
+
+/** 计算 2-Mip 深度金字塔两级尺寸：mip0=半分辨率 AO 尺寸，mip1=其 1/2（至少 1×1） */
+export function computeGtaoMipResolution(width: number, height: number): readonly [number, number]
+{
+    const w = Math.max(1, Math.floor(Number.isFinite(width) ? width : 1));
+    const h = Math.max(1, Math.floor(Number.isFinite(height) ? height : 1));
+
+    return [Math.max(1, Math.ceil(w * 0.5)), Math.max(1, Math.ceil(h * 0.5))];
+}
+
+/** GTAO 深度金字塔两级尺寸（mip0、mip1；仅 2-Mip 模式使用） */
+export function computeGtaoDepthPyramidSizes(width: number, height: number): {
+    readonly mip0: readonly [number, number];
+    readonly mip1: readonly [number, number];
+}
+{
+    const mip0 = computeGtaoHalfResolution(width, height);
+    const mip1 = computeGtaoMipResolution(mip0[0], mip0[1]);
+
+    return { mip0, mip1 };
+}
+
+/** GTAO 画质模式（`2mip` = XeGTAO 2-Mip 线性深度金字塔 + LDS 共享内存双边去噪；`legacy` = 单 mip 深度 + 片段双边去噪回退） */
+export type VirtualMeshGtaoMode = '2mip' | 'legacy';
+
+/** 归一化 GTAO 模式（未知值回退默认 `2mip`） */
+export function parseGtaoMode(value: unknown): VirtualMeshGtaoMode
+{
+    return value === 'legacy' ? 'legacy' : '2mip';
+}
+
+/** GTAO 两模式各自显存口径：2-Mip 额外包含深度金字塔（mip0+mip1），legacy 仅 AO 两张目标 */
+export function computeGtaoMemoryBytesForMode(
+    width: number,
+    height: number,
+    mode: VirtualMeshGtaoMode,
+): { readonly aoTargets: number; readonly depthPyramid: number; readonly total: number }
+{
+    const aoTargets = computeGtaoMemoryBytes(width, height);
+    const depthPyramid = mode === '2mip' ? computeGtaoDepthPyramidMemoryBytes(width, height) : 0;
+
+    return { aoTargets, depthPyramid, total: aoTargets + depthPyramid };
+}
+
 /**
  * 计算 AO 屏幕像素半径（半分辨率 AO 像素）：`radiusWorld * (aoH × 0.5 × proj11) / viewZ`；
  * 下限 1.5 px、上限 0.12 × aoH（避免近处/超半径爆炸）。
