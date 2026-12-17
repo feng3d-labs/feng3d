@@ -405,7 +405,7 @@ tex.dispose(); // BC4x3 销毁全部 3 张纹理
 ```
 - 直传 BC 的 level 0 复用原始 payload（逐字节不变），level ≥1 在 CPU 按同一 encoding 重编码；`generateMipmaps:false` 或 `mipLevels:N` 可关闭/限制 mip 层数。
 - 1K 4 张显存：直传 BC 完整 mip 4,893,448 B vs RGBA8 回退 22,369,616 B（4.57× 节省）；`createVtc1TextureData`（引擎 PBR 路径）仍走 RGBA8 + `generateMipmap`，BC 直传目前通过 `uploadVtc1ToGpuTexture` 消费（引擎 Texture 对象切换留后续）。
-- 真实渲染/mip 验收：`node scripts/verify-virtual-mesh-textures-phasec.mjs --out tmp/vm-texture-evidence`（headless Chrome WebGPU，27/27 checks；输出报告与 3 张截图，不入库）。
+- 真实渲染/mip 验收：`node scripts/verify-virtual-mesh-textures-phasec.mjs --out tmp/vm-texture-evidence`（Chrome 159.0.8154.60 headless、1440×840 DPR=1、adapter nvidia/ampere、27/27 checks、0 validation error；报告含 gitHead/dirty/命令/环境字段并脱敏本机路径；输出报告与 3 张截图，不入库）。
 
 ### 13.3 AVIF / WTX1 互转与评估（可选外部工具链，不是仓库依赖）
 
@@ -420,11 +420,11 @@ node tools/vgm-offline/avif-interop.mjs --pack-wtx1 <spec.json> --out tmp/intero
 node tools/vgm-offline/avif-interop.mjs --verify-wtx1 tmp/interop/bundle.wtx1
 ```
 - 也可用系统 `avifenc/avifdec`（PATH 自动探测）。无工具链时仍可做 VTC1↔PNG、WTX1 打包/解包/校验与工具链评估（`--probe` 如实报告）。
-- AVIF 4:4:4（jsquash `subsample: 3`）对 1K 程序化内容 53,709 B（约 VTC1 的 1/68）、PSNR 42–45 dB；VTC1 的定位是同步零依赖解码 + GPU BC 直传；AVIF 定位是离线/CDN 高压缩源（解码为 RGBA8 上传）。口径与 VM 对照见 [virtual-mesh-world.md](./virtual-mesh-world.md) §13.3。
+- AVIF 4:4:4（jsquash `subsample: 3`）对 1K 程序化内容 53,709 B（约 VTC1 的 1/68.34）、2K 95,334 B（1/153.99）、PSNR 42–45 dB；VTC1 的定位是同步零依赖解码 + GPU BC 直传；AVIF 定位是离线/CDN 高压缩源（解码为 RGBA8 上传）。口径与 VM 对照见 [virtual-mesh-world.md](./virtual-mesh-world.md) §13.3。
 
 ### 13.4 VWP1 贴图去重与 VMR3 优化
 
 - `buildVwp1` 默认按 sha256 去重相同贴图 blob（`dedupeTextures:false` 关闭）；运行时 `loadVirtualWorldAsset` 按 blob 偏移只解码一次并共享解码对象：
   `stats.textureUniqueCount` / `textureUniqueStoredBytes` / `textureDedupeSavedBytes`。1K 世界 7 条目→4 唯一，文件 −36.3%。
-- `pack-vgc1.mjs --vmr3-block-size auto` / `encodeVgc1({ vmr3BlockSize: 'auto' })` 可选启用 VMR3 blockSize 自适应（在 8192/16384/24576 中取最小；默认 16384 字节兼容）；运行时 VMR3 解码已展开 4 路（`citadel_1024` 解码 1.29–1.45×）。
-- Phase C 基准：`node scripts/bench-virtual-mesh-textures-phasec.mjs --out docs/benchmarks/1060c-assets-bench.json --sizes 1024,2048 --jsquash tmp/avif-toolchain/node_modules/@jsquash/avif`（可加 `--browser-report tmp/vm-texture-evidence/report.json` 合并 GPU 证据）。
+- `pack-vgc1.mjs --vmr3-block-size auto` / `encodeVgc1({ vmr3BlockSize: 'auto' })` 可选启用 VMR3 blockSize 自适应（在 8192/16384/24576 中取最小；默认 16384 字节兼容）；运行时 VMR3 解码已展开 4 路（canonical：`citadel_1024` 解码中位 31.517→23.851 ms / 1.32×；`citadel_128` 0.691→1.545 ms / 0.45× 非加速，56 KB 元数据受 JIT/调度双峰影响；见 `docs/benchmarks/1060c-assets-bench.json`）。
+- Phase C canonical 基准：`node scripts/bench-virtual-mesh-textures-phasec.mjs --out docs/benchmarks/1060c-assets-bench.json --sizes 1024,2048 --jsquash tmp/avif-toolchain/node_modules/@jsquash/avif --browser-report tmp/vm-texture-evidence/report.json`（JSON/CSV 唯一口径见 `docs/benchmarks/1060c-assets-bench.{json,csv}`；fuzz 报告 `docs/benchmarks/1060c-fuzz-report.json`，2000 次 6 目标 accepted 516/0 failure）。

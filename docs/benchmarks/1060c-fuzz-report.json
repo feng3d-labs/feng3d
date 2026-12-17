@@ -1,0 +1,89 @@
+{
+  "format": "f3d-vm-codec-fuzz/2",
+  "runId": "1060c-fuzz-2026-12-17T09:10:25.128Z",
+  "measuredAt": "2026-12-17T09:10:25.129Z",
+  "measuredCodeCommit": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+  "gitHead": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+  "workingTreeDirtyAtRun": false,
+  "command": "node scripts/fuzz-virtual-mesh-codec.mjs --iterations 2000 --seed 1060 --json docs/benchmarks/1060c-fuzz-report.json",
+  "env": {
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "osRelease": "Windows_NT 10.0.19045"
+  },
+  "seed": 1060,
+  "iterations": 2000,
+  "deterministic": true,
+  "targets": [
+    {
+      "name": "VGC1",
+      "bytes": 768,
+      "validVariants": 8
+    },
+    {
+      "name": "VMR3",
+      "bytes": 2322,
+      "validVariants": 5
+    },
+    {
+      "name": "VTC1",
+      "bytes": 136,
+      "validVariants": 6
+    },
+    {
+      "name": "VWP1",
+      "bytes": 3336,
+      "validVariants": 4
+    },
+    {
+      "name": "WTX1",
+      "bytes": 654,
+      "validVariants": 4
+    },
+    {
+      "name": "PNG",
+      "bytes": 465,
+      "validVariants": 5
+    }
+  ],
+  "stats": {
+    "total": 2000,
+    "accepted": 516,
+    "rejected": 1484,
+    "validVariantIterations": 285,
+    "byTarget": {
+      "VGC1": {
+        "total": 334,
+        "accepted": 76,
+        "rejected": 258
+      },
+      "VMR3": {
+        "total": 334,
+        "accepted": 49,
+        "rejected": 285
+      },
+      "VTC1": {
+        "total": 333,
+        "accepted": 96,
+        "rejected": 237
+      },
+      "VWP1": {
+        "total": 333,
+        "accepted": 49,
+        "rejected": 284
+      },
+      "WTX1": {
+        "total": 333,
+        "accepted": 151,
+        "rejected": 182
+      },
+      "PNG": {
+        "total": 333,
+        "accepted": 95,
+        "rejected": 238
+      }
+    }
+  },
+  "failures": []
+}

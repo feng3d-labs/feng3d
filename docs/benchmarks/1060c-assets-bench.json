@@ -1,12 +1,24 @@
 {
-  "format": "f3d-vm-1060c-assets-bench/1",
+  "format": "f3d-vm-1060c-assets-bench/2",
   "issue": 1060,
   "phase": "C",
-  "measuredAt": "2026-12-17T08:26:03.521Z",
+  "runId": "1060c-2026-12-17T09:10:35.879Z",
+  "measuredAt": "2026-12-17T09:10:35.879Z",
+  "measuredCodeCommit": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+  "gitHead": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+  "workingTreeDirtyAtRun": false,
+  "dirtyEntries": [],
+  "dirtyCheckExcludedPaths": [
+    "docs/benchmarks/1060c-assets-bench.json",
+    "docs/benchmarks/1060c-assets-bench.csv"
+  ],
+  "command": "node scripts/bench-virtual-mesh-textures-phasec.mjs --out docs/benchmarks/1060c-assets-bench.json --jsquash tmp/avif-toolchain/node_modules/@jsquash/avif --sizes 1024,2048 --iterations 3 --citadel1024 <local-path> --browser-report tmp/vm-texture-evidence/report.json",
   "env": {
     "node": "v22.24.0",
     "platform": "win32",
     "arch": "x64",
+    "osRelease": "Windows_NT 10.0.19045",
+    "osVersion": "Windows 10 Pro",
     "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
     "cpuCount": 16,
     "totalMemMB": 49066
@@ -21,8 +33,9 @@
   "textures": {
     "1024": {
       "size": 1024,
-      "genMs": 1804.003,
-      "rawRgbaBytes": 4194304,
+      "genMs": 854.287,
+      "rawRgbaBytes": 16777216,
+      "rawRgbaBytesPerMap": 4194304,
       "maps": {
         "baseColor": {
           "id": "pbr_1024_baseColor",
@@ -42,8 +55,8 @@
           "psnrDb": 42.58,
           "normalAngMeanDeg": null,
           "normalAngMaxDeg": null,
-          "encodeMs": 135.635,
-          "decodeMs": 39.076,
+          "encodeMs": 75.879,
+          "decodeMs": 19.303,
           "gpuBytes": {
             "base": 524288,
             "fullMip": 699064,
@@ -61,10 +74,10 @@
             "comparedChannels": 3,
             "normalAngMeanDeg": null,
             "normalAngMaxDeg": null,
-            "encodeMs": 5722.018,
-            "decodeMs": 163.91,
+            "encodeMs": 3091.829,
+            "decodeMs": 129.225,
             "vtc1VsAvifSizeRatio": 47,
-            "vtc1VsAvifDecodeRatio": 0.238
+            "vtc1VsAvifDecodeRatio": 0.149
           }
         },
         "normal": {
@@ -85,8 +98,8 @@
           "psnrDb": 63.26,
           "normalAngMeanDeg": 0.03,
           "normalAngMaxDeg": 2.07,
-          "encodeMs": 260.696,
-          "decodeMs": 63.264,
+          "encodeMs": 144.979,
+          "decodeMs": 47.458,
           "gpuBytes": {
             "base": 1048576,
             "fullMip": 1398128,
@@ -104,10 +117,10 @@
             "comparedChannels": 2,
             "normalAngMeanDeg": 0.737,
             "normalAngMaxDeg": 9.619,
-            "encodeMs": 1359.424,
-            "decodeMs": 165.98,
+            "encodeMs": 857.91,
+            "decodeMs": 102.964,
             "vtc1VsAvifSizeRatio": 68.77,
-            "vtc1VsAvifDecodeRatio": 0.381
+            "vtc1VsAvifDecodeRatio": 0.461
           }
         },
         "orm": {
@@ -128,8 +141,8 @@
           "psnrDb": 58.62,
           "normalAngMeanDeg": null,
           "normalAngMaxDeg": null,
-          "encodeMs": 267.803,
-          "decodeMs": 117.999,
+          "encodeMs": 155.956,
+          "decodeMs": 48.142,
           "gpuBytes": {
             "base": 1572864,
             "fullMip": 2097192,
@@ -147,10 +160,10 @@
             "comparedChannels": 3,
             "normalAngMeanDeg": null,
             "normalAngMaxDeg": null,
-            "encodeMs": 2049.151,
-            "decodeMs": 166.839,
+            "encodeMs": 1071.588,
+            "decodeMs": 93.916,
             "vtc1VsAvifSizeRatio": 102.32,
-            "vtc1VsAvifDecodeRatio": 0.707
+            "vtc1VsAvifDecodeRatio": 0.513
           }
         },
         "emissive": {
@@ -171,8 +184,8 @@
           "psnrDb": 44.99,
           "normalAngMeanDeg": null,
           "normalAngMaxDeg": null,
-          "encodeMs": 137.274,
-          "decodeMs": 29.009,
+          "encodeMs": 74.98,
+          "decodeMs": 19.973,
           "gpuBytes": {
             "base": 524288,
             "fullMip": 699064,
@@ -190,10 +203,10 @@
             "comparedChannels": 3,
             "normalAngMeanDeg": null,
             "normalAngMaxDeg": null,
-            "encodeMs": 2487.823,
-            "decodeMs": 148.933,
+            "encodeMs": 1177.98,
+            "decodeMs": 66.983,
             "vtc1VsAvifSizeRatio": 43.94,
-            "vtc1VsAvifDecodeRatio": 0.195
+            "vtc1VsAvifDecodeRatio": 0.298
           }
         }
       },
@@ -205,10 +218,10 @@
         "pngBytes": 2048665,
         "avifBytes": 53709,
         "avifRatioPct": 0.32,
-        "vtc1EncodeMs": 801.408,
-        "vtc1DecodeMs": 249.347,
-        "avifEncodeMs": 11618.415,
-        "avifDecodeMs": 645.661,
+        "vtc1EncodeMs": 451.794,
+        "vtc1DecodeMs": 134.877,
+        "avifEncodeMs": 6199.308,
+        "avifDecodeMs": 393.087,
         "vtc1VsAvifSizeRatio": 68.34
       },
       "gpuBytes": {
@@ -223,8 +236,9 @@
     },
     "2048": {
       "size": 2048,
-      "genMs": 9929.838,
-      "rawRgbaBytes": 16777216,
+      "genMs": 6521.618,
+      "rawRgbaBytes": 67108864,
+      "rawRgbaBytesPerMap": 16777216,
       "maps": {
         "baseColor": {
           "id": "pbr_2048_baseColor",
@@ -244,8 +258,8 @@
           "psnrDb": 42.46,
           "normalAngMeanDeg": null,
           "normalAngMaxDeg": null,
-          "encodeMs": 434.739,
-          "decodeMs": 105.354,
+          "encodeMs": 263.24,
+          "decodeMs": 77.344,
           "gpuBytes": {
             "base": 2097152,
             "fullMip": 2796216,
@@ -263,10 +277,10 @@
             "comparedChannels": 3,
             "normalAngMeanDeg": null,
             "normalAngMaxDeg": null,
-            "encodeMs": 21056.515,
-            "decodeMs": 433.919,
+            "encodeMs": 9594.39,
+            "decodeMs": 313.233,
             "vtc1VsAvifSizeRatio": 74.22,
-            "vtc1VsAvifDecodeRatio": 0.243
+            "vtc1VsAvifDecodeRatio": 0.247
           }
         },
         "normal": {
@@ -287,8 +301,8 @@
           "psnrDb": 68.97,
           "normalAngMeanDeg": 0,
           "normalAngMaxDeg": 1.27,
-          "encodeMs": 717.915,
-          "decodeMs": 230.485,
+          "encodeMs": 457.127,
+          "decodeMs": 177.776,
           "gpuBytes": {
             "base": 4194304,
             "fullMip": 5592432,
@@ -306,10 +320,10 @@
             "comparedChannels": 2,
             "normalAngMeanDeg": 0.554,
             "normalAngMaxDeg": 6.684,
-            "encodeMs": 16622.046,
-            "decodeMs": 498.694,
+            "encodeMs": 8311.864,
+            "decodeMs": 289.102,
             "vtc1VsAvifSizeRatio": 196.9,
-            "vtc1VsAvifDecodeRatio": 0.462
+            "vtc1VsAvifDecodeRatio": 0.615
           }
         },
         "orm": {
@@ -330,8 +344,8 @@
           "psnrDb": 77.89,
           "normalAngMeanDeg": null,
           "normalAngMaxDeg": null,
-          "encodeMs": 706.475,
-          "decodeMs": 263.401,
+          "encodeMs": 531.281,
+          "decodeMs": 189.256,
           "gpuBytes": {
             "base": 6291456,
             "fullMip": 8388648,
@@ -349,10 +363,10 @@
             "comparedChannels": 3,
             "normalAngMeanDeg": null,
             "normalAngMaxDeg": null,
-            "encodeMs": 15970.666,
-            "decodeMs": 443.784,
+            "encodeMs": 9686.883,
+            "decodeMs": 321.995,
             "vtc1VsAvifSizeRatio": 260.7,
-            "vtc1VsAvifDecodeRatio": 0.594
+            "vtc1VsAvifDecodeRatio": 0.588
           }
         },
         "emissive": {
@@ -373,8 +387,8 @@
           "psnrDb": 45.19,
           "normalAngMeanDeg": null,
           "normalAngMaxDeg": null,
-          "encodeMs": 386.234,
-          "decodeMs": 113.059,
+          "encodeMs": 251.881,
+          "decodeMs": 94.954,
           "gpuBytes": {
             "base": 2097152,
             "fullMip": 2796216,
@@ -392,10 +406,10 @@
             "comparedChannels": 3,
             "normalAngMeanDeg": null,
             "normalAngMaxDeg": null,
-            "encodeMs": 4055.656,
-            "decodeMs": 377.017,
+            "encodeMs": 2734.457,
+            "decodeMs": 235.767,
             "vtc1VsAvifSizeRatio": 96.9,
-            "vtc1VsAvifDecodeRatio": 0.3
+            "vtc1VsAvifDecodeRatio": 0.403
           }
         }
       },
@@ -407,10 +421,10 @@
         "pngBytes": 5296309,
         "avifBytes": 95334,
         "avifRatioPct": 0.142,
-        "vtc1EncodeMs": 2245.363,
-        "vtc1DecodeMs": 712.299,
-        "avifEncodeMs": 57704.884,
-        "avifDecodeMs": 1753.414,
+        "vtc1EncodeMs": 1503.529,
+        "vtc1DecodeMs": 539.329,
+        "avifEncodeMs": 30327.594,
+        "avifDecodeMs": 1160.097,
         "vtc1VsAvifSizeRatio": 153.99
       },
       "gpuBytes": {
@@ -424,6 +438,88 @@
       }
     }
   },
+  "prototypeComparison": {
+    "levels": {
+      "directlyComparable": "同输入/同环境/同口径的开关或编码对照（VGC1 VMT3 vs VMR3 vs auto；VTC1 vs RGBA8/PNG；VWP1 去重开关；直传 BC vs RGBA8 回退）",
+      "magnitudeOnly": "同源程序化内容但编码器/路径不同的体积/质量对照（VTC1 vs AVIF 4:4:4；Phase B 128² vs Phase C 1K/2K）；VM 公开 AVIF 数字仅作量级参考",
+      "notComparable": "VM 真实照片级素材 AVIF 数字（42.92→20.95 MB / −51.2% / 37.5–40 dB / 法线 1.91°）与本批程序化素材、不同编码器/分辨率/硬件计时不可直接横比"
+    },
+    "textures": {
+      "1024": {
+        "rawRgbaBytes": 16777216,
+        "vtc1Bytes": 3670272,
+        "vtc1PctOfRaw": 21.88,
+        "vtc1CompressionRatio": 4.57,
+        "pngBytes": 2048665,
+        "pngPctOfRaw": 12.211,
+        "vtc1VsPngSizeRatio": 1.792,
+        "avifBytes": 53709,
+        "avifPctOfRaw": 0.32,
+        "vtc1VsAvifSizeRatio": 68.34,
+        "vtc1DecodeMs": 134.877,
+        "avifDecodeMs": 393.087,
+        "vtc1VsAvifDecodeRatio": 2.91,
+        "gpuDirectFullMipBytes": 4893448,
+        "gpuFallbackRgbaFullMipBytes": 22369616,
+        "gpuDirectVsFallbackRatio": 4.57
+      },
+      "2048": {
+        "rawRgbaBytes": 67108864,
+        "vtc1Bytes": 14680320,
+        "vtc1PctOfRaw": 21.88,
+        "vtc1CompressionRatio": 4.57,
+        "pngBytes": 5296309,
+        "pngPctOfRaw": 7.892,
+        "vtc1VsPngSizeRatio": 2.772,
+        "avifBytes": 95334,
+        "avifPctOfRaw": 0.142,
+        "vtc1VsAvifSizeRatio": 153.99,
+        "vtc1DecodeMs": 539.329,
+        "avifDecodeMs": 1160.097,
+        "vtc1VsAvifDecodeRatio": 2.15,
+        "gpuDirectFullMipBytes": 19573512,
+        "gpuFallbackRgbaFullMipBytes": 89478480,
+        "gpuDirectVsFallbackRatio": 4.57
+      }
+    },
+    "vgc": {
+      "citadel_128": {
+        "inputVgmBytes": 2470327,
+        "vmt3TotalBytes": 1265377,
+        "vmr3DefaultTotalBytes": 1254817,
+        "vmr3DefaultPctOfVgm": 50.8,
+        "vmr3DefaultMetadataBytes": 45758,
+        "vmt3MetadataBytes": 56295,
+        "metadataVsVmt3Pct": 81.28,
+        "vmr3AutoTotalBytes": 1253729,
+        "vmr3AutoBlockSize": 8192,
+        "vmr3AutoSavedBytes": 1088,
+        "parseVmt3Ms": 2.543,
+        "parseVmr3Ms": 3.944,
+        "parseVmr3OverheadMs": 1.401
+      },
+      "citadel_1024": {
+        "inputVgmBytes": 154191370,
+        "vmt3TotalBytes": 63993848,
+        "vmr3DefaultTotalBytes": 62818296,
+        "vmr3DefaultPctOfVgm": 40.74,
+        "vmr3DefaultMetadataBytes": 2445359,
+        "vmt3MetadataBytes": 3620922,
+        "metadataVsVmt3Pct": 67.53,
+        "vmr3AutoTotalBytes": 62815096,
+        "vmr3AutoBlockSize": 24576,
+        "vmr3AutoSavedBytes": 3200,
+        "parseVmt3Ms": 42.822,
+        "parseVmr3Ms": 63.839,
+        "parseVmr3OverheadMs": 21.018,
+        "m1Vgs1Vms1GzipRefBytes": 62099119,
+        "m1Vgs1Vms1GzipRefPctOfVgm": 40.3,
+        "m1RefSource": "docs/virtual-mesh-codec.md §5（M1 VGS1+VMS1(gzip) 参考体积）",
+        "vmr3DeltaVsM1Pct": 1.16,
+        "vmr3DeltaVsM1Bytes": 719177
+      }
+    }
+  },
   "wtx1": {
     "entryCount": 8,
     "fileBytes": 3724237,
@@ -432,9 +528,9 @@
       "application/x-vtc1",
       "image/avif"
     ],
-    "packMs": 32.45,
-    "parseMs": 13.836,
-    "verifyMs": 13.504,
+    "packMs": 19.135,
+    "parseMs": 8.505,
+    "verifyMs": 8.446,
     "verifyOk": true,
     "parsedEntryCount": 8,
     "vtC1Bytes": 3670272,
@@ -472,11 +568,11 @@
       "texturesLogicalBytes": 5767616,
       "alignmentPadding": 137
     },
-    "dedupePackMs": 590.87,
-    "noDedupePackMs": 537.799,
-    "dedupeVerifyMs": 22.543,
+    "dedupePackMs": 447.958,
+    "noDedupePackMs": 463.645,
+    "dedupeVerifyMs": 21.57,
     "dedupeVerifyOk": true,
-    "runtimeParseMs": 14.069,
+    "runtimeParseMs": 13.319,
     "runtimeParsedTextures": 7,
     "runtimeSharedOffsets": 4,
     "manifestDedupe": {
@@ -496,14 +592,14 @@
         "vmt3": {
           "totalBytes": 1265377,
           "metadataBytes": 56295,
-          "encodeMs": 191.028
+          "encodeMs": 168.529
         },
         "vmr3Default": {
           "totalBytes": 1254817,
           "metadataBytes": 45758,
           "metadataRatioPct": 81.28,
           "totalRatioPct": 50.8,
-          "encodeMs": 113.76,
+          "encodeMs": 103.289,
           "verifyOk": true
         },
         "vmr3Auto": {
@@ -511,20 +607,44 @@
           "metadataBytes": 44660,
           "metadataRatioPct": 79.33,
           "totalRatioPct": 50.75,
-          "encodeMs": 118.905,
+          "encodeMs": 106.19,
           "verifyOk": true,
           "blockSize": 8192,
           "savedVsDefaultBytes": 1088,
           "metadataSavedVsDefaultBytes": 1098
         },
-        "vmr3DecodeMedianMs": 0.733,
-        "runtimeDecodeVmr3MedianMs": 1.59,
-        "decoderSpeedupVsOfflineLoop": 0.46,
+        "vmr3DecodeMedianMs": 0.691,
+        "runtimeDecodeVmr3MedianMs": 1.545,
+        "decoderSpeedupVsOfflineLoop": 0.45,
+        "decodeMedianIterations": 9,
+        "vmr3DecodeRawMs": [
+          0.7,
+          0.711,
+          0.692,
+          0.687,
+          0.691,
+          0.685,
+          0.704,
+          0.686,
+          0.679
+        ],
+        "runtimeDecodeVmr3RawMs": [
+          4.017,
+          1.502,
+          3.928,
+          3.919,
+          4.059,
+          1.477,
+          1.545,
+          0.396,
+          0.395
+        ],
+        "parseMedianIterations": 5,
         "runtimeParseMedianMs": {
-          "vmt3": 2.672,
-          "vmr3": 4.219,
-          "vmr3Auto": 3.911,
-          "vmr3OverheadMs": 1.548
+          "vmt3": 2.543,
+          "vmr3": 3.944,
+          "vmr3Auto": 3.701,
+          "vmr3OverheadMs": 1.401
         }
       },
       "citadel_1024": {
@@ -532,14 +652,14 @@
         "vmt3": {
           "totalBytes": 63993848,
           "metadataBytes": 3620922,
-          "encodeMs": 8516.277
+          "encodeMs": 7625.455
         },
         "vmr3Default": {
           "totalBytes": 62818296,
           "metadataBytes": 2445359,
           "metadataRatioPct": 67.53,
           "totalRatioPct": 40.74,
-          "encodeMs": 7805.226,
+          "encodeMs": 7553.557,
           "verifyOk": true
         },
         "vmr3Auto": {
@@ -547,20 +667,44 @@
           "metadataBytes": 2442145,
           "metadataRatioPct": 67.45,
           "totalRatioPct": 40.74,
-          "encodeMs": 12057.336,
+          "encodeMs": 7661.767,
           "verifyOk": true,
           "blockSize": 24576,
           "savedVsDefaultBytes": 3200,
           "metadataSavedVsDefaultBytes": 3214
         },
-        "vmr3DecodeMedianMs": 56.826,
-        "runtimeDecodeVmr3MedianMs": 41.787,
-        "decoderSpeedupVsOfflineLoop": 1.36,
+        "vmr3DecodeMedianMs": 31.517,
+        "runtimeDecodeVmr3MedianMs": 23.851,
+        "decoderSpeedupVsOfflineLoop": 1.32,
+        "decodeMedianIterations": 9,
+        "vmr3DecodeRawMs": [
+          30.873,
+          31.404,
+          30.894,
+          32.717,
+          31.561,
+          31.517,
+          31.526,
+          32.158,
+          31.051
+        ],
+        "runtimeDecodeVmr3RawMs": [
+          23.8,
+          26.766,
+          23.707,
+          23.97,
+          23.851,
+          23.971,
+          23.502,
+          23.568,
+          24.07
+        ],
+        "parseMedianIterations": 5,
         "runtimeParseMedianMs": {
-          "vmt3": 154.792,
-          "vmr3": 177.337,
-          "vmr3Auto": 212.338,
-          "vmr3OverheadMs": 22.545
+          "vmt3": 42.822,
+          "vmr3": 63.839,
+          "vmr3Auto": 65.596,
+          "vmr3OverheadMs": 21.018
         }
       }
     },
@@ -573,16 +717,16 @@
   "runtimeParse": {
     "assets": {
       "citadel_128": {
-        "vmt3": 2.672,
-        "vmr3": 4.219,
-        "vmr3Auto": 3.911,
-        "vmr3OverheadMs": 1.548
+        "vmt3": 2.543,
+        "vmr3": 3.944,
+        "vmr3Auto": 3.701,
+        "vmr3OverheadMs": 1.401
       },
       "citadel_1024": {
-        "vmt3": 154.792,
-        "vmr3": 177.337,
-        "vmr3Auto": 212.338,
-        "vmr3OverheadMs": 22.545
+        "vmt3": 42.822,
+        "vmr3": 63.839,
+        "vmr3Auto": 65.596,
+        "vmr3OverheadMs": 21.018
       }
     }
   },
@@ -608,8 +752,22 @@
     }
   },
   "browser": {
-    "format": "f3d-vm-phasec-textures-gpu-verify/1",
-    "date": "2026-12-17T08:20:21.959Z",
+    "format": "f3d-vm-phasec-textures-gpu-verify/2",
+    "runId": "1060c-gpu-2026-12-17T09:10:25.824Z",
+    "measuredAt": "2026-12-17T09:10:25.824Z",
+    "date": "2026-12-17T09:10:25.824Z",
+    "measuredCodeCommit": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+    "gitHead": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+    "workingTreeDirtyAtRun": false,
+    "dirtyEntries": [],
+    "command": "node scripts/verify-virtual-mesh-textures-phasec.mjs --out tmp/vm-texture-evidence",
+    "env": {
+      "node": "v22.24.0",
+      "platform": "win32",
+      "arch": "x64",
+      "osRelease": "Windows_NT 10.0.19045",
+      "osVersion": "Windows 10 Pro"
+    },
     "size": 1024,
     "checks": [
       {
@@ -749,6 +907,9 @@
       }
     ],
     "scenarios": {
+      "browser": {
+        "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+      },
       "adapter": {
         "hasBc": true,
         "features": [
@@ -767,10 +928,10 @@
           "float32-blendable",
           "depth-clip-control",
           "texture-compression-bc-sliced-3d",
-          "shader-f16",
           "clip-distances",
-          "texture-formats-tier2",
+          "shader-f16",
           "timestamp-query",
+          "texture-formats-tier2",
           "primitive-index",
           "texture-component-swizzle",
           "subgroups"
@@ -804,16 +965,16 @@
           },
           "runs": [
             {
-              "uploadMs": 78.19999999925494,
-              "mipMs": 77.10000000149012
+              "uploadMs": 82.39999999850988,
+              "mipMs": 81.20000000298023
             },
             {
-              "uploadMs": 64.30000000074506,
-              "mipMs": 63.80000000074506
+              "uploadMs": 63.80000000074506,
+              "mipMs": 63.30000000074506
             },
             {
-              "uploadMs": 64.80000000074506,
-              "mipMs": 64.30000000074506
+              "uploadMs": 63.5,
+              "mipMs": 63.099999997764826
             }
           ]
         },
@@ -834,16 +995,16 @@
           },
           "runs": [
             {
-              "uploadMs": 116,
-              "mipMs": 114.89999999850988
+              "uploadMs": 111.90000000223517,
+              "mipMs": 110.90000000223517
             },
             {
-              "uploadMs": 96.60000000149012,
-              "mipMs": 95.69999999925494
+              "uploadMs": 92,
+              "mipMs": 91.30000000074506
             },
             {
-              "uploadMs": 94.5,
-              "mipMs": 93.5
+              "uploadMs": 92.60000000149012,
+              "mipMs": 91.69999999925494
             }
           ]
         },
@@ -866,16 +1027,16 @@
           },
           "runs": [
             {
-              "uploadMs": 104.79999999701977,
-              "mipMs": 90.69999999925494
+              "uploadMs": 102.5,
+              "mipMs": 88.5
+            },
+            {
+              "uploadMs": 91,
+              "mipMs": 79.29999999701977
             },
             {
               "uploadMs": 88.60000000149012,
-              "mipMs": 76.39999999850988
-            },
-            {
-              "uploadMs": 88.80000000074506,
-              "mipMs": 76.60000000149012
+              "mipMs": 76.5
             }
           ]
         },
@@ -896,16 +1057,16 @@
           },
           "runs": [
             {
-              "uploadMs": 61.19999999925494,
-              "mipMs": 60
+              "uploadMs": 60.30000000074506,
+              "mipMs": 59
             },
             {
-              "uploadMs": 51.599999997764826,
-              "mipMs": 50.900000002235174
+              "uploadMs": 50.30000000074506,
+              "mipMs": 49.899999998509884
             },
             {
-              "uploadMs": 51.70000000298023,
-              "mipMs": 51.20000000298023
+              "uploadMs": 51.19999999925494,
+              "mipMs": 50.79999999701977
             }
           ]
         }
@@ -928,16 +1089,16 @@
           },
           "runs": [
             {
-              "uploadMs": 56.69999999925494,
+              "uploadMs": 56.900000002235174,
+              "mipMs": 36.30000000074506
+            },
+            {
+              "uploadMs": 56.099999997764826,
               "mipMs": 36.5
             },
             {
-              "uploadMs": 55.899999998509884,
-              "mipMs": 36.399999998509884
-            },
-            {
-              "uploadMs": 56.19999999925494,
-              "mipMs": 36.399999998509884
+              "uploadMs": 55.600000001490116,
+              "mipMs": 36.19999999925494
             }
           ]
         },
@@ -958,16 +1119,16 @@
           },
           "runs": [
             {
-              "uploadMs": 82.80000000074506,
-              "mipMs": 31.199999999254942
+              "uploadMs": 82,
+              "mipMs": 30.5
+            },
+            {
+              "uploadMs": 73.80000000074506,
+              "mipMs": 30.199999999254942
             },
             {
               "uploadMs": 74.80000000074506,
-              "mipMs": 30.900000002235174
-            },
-            {
-              "uploadMs": 75.69999999925494,
-              "mipMs": 31.300000000745058
+              "mipMs": 31
             }
           ]
         },
@@ -988,16 +1149,16 @@
           },
           "runs": [
             {
-              "uploadMs": 66,
-              "mipMs": 14.099999997764826
+              "uploadMs": 65.5,
+              "mipMs": 13.800000000745058
             },
             {
-              "uploadMs": 54.399999998509884,
-              "mipMs": 13.899999998509884
+              "uploadMs": 55.900000002235174,
+              "mipMs": 14.799999997019768
             },
             {
-              "uploadMs": 61.30000000074506,
-              "mipMs": 14.099999997764826
+              "uploadMs": 64.19999999925494,
+              "mipMs": 15.100000001490116
             }
           ]
         },
@@ -1018,25 +1179,25 @@
           },
           "runs": [
             {
-              "uploadMs": 44.399999998509884,
-              "mipMs": 24.900000002235174
+              "uploadMs": 60,
+              "mipMs": 31.699999999254942
             },
             {
-              "uploadMs": 44,
-              "mipMs": 25
+              "uploadMs": 56.70000000298023,
+              "mipMs": 36
             },
             {
-              "uploadMs": 52.70000000298023,
-              "mipMs": 33.30000000074506
+              "uploadMs": 56.399999998509884,
+              "mipMs": 32.80000000074506
             }
           ]
         }
       },
       "timing": {
-        "directUploadMsTotal": 301.90000000596046,
-        "directMipMsTotal": 287.80000000447035,
-        "fallbackUploadMsTotal": 237.59999999776483,
-        "fallbackMipMsTotal": 106.69999999552965,
+        "directUploadMsTotal": 298.6000000014901,
+        "directMipMsTotal": 285.09999999403954,
+        "fallbackUploadMsTotal": 251.80000000074506,
+        "fallbackMipMsTotal": 114.39999999850988,
         "directGpuBytesTotal": 4893448,
         "directBaseGpuBytesTotal": 3670016,
         "fallbackGpuBytesTotal": 22369616,
@@ -1129,13 +1290,14 @@
       "emissive": 524352
     },
     "chrome": {
-      "path": "chrome.exe",
+      "version": "159.0.8154.60",
       "headless": true,
       "viewport": {
-        "width": 1024,
-        "height": 768
+        "width": 1440,
+        "height": 840
       },
-      "deviceScaleFactor": 1
+      "deviceScaleFactor": 1,
+      "executable": "chrome.exe"
     },
     "consoleErrors": [],
     "pageErrors": []
@@ -1145,11 +1307,11 @@
     "outputVtc1Bytes": 524352,
     "width": 1024,
     "height": 1024,
-    "decodeMs": 99.568,
-    "encodeMs": 87.273,
-    "totalMs": 189.807,
+    "decodeMs": 79.919,
+    "encodeMs": 65.744,
+    "totalMs": 148.029,
     "verifyOk": true,
     "psnrDbVsOriginal": 42.48
   },
-  "totalWallMs": 130048.881
+  "totalWallMs": 78934.79
 }
