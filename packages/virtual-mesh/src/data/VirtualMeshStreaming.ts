@@ -6,7 +6,8 @@
 import type { StreamingPagePool, StreamingPagePoolStats } from '../GPU/streaming-page-pool';
 import type { RangeRequestLogEntry } from '../streaming/range-source';
 import type { VgcStreamingAsset, VgcStreamingAssetStats, VgcStreamingIntegrity } from '../streaming/streaming-loader';
-import type { VirtualMeshStreamingController, VirtualMeshStreamingControllerStats } from '../streaming/streaming-controller';
+import type { StreamingAdmissionControlOptions, VirtualMeshStreamingController, VirtualMeshStreamingControllerStats } from '../streaming/streaming-controller';
+import type { SharedGpuPagePool } from '../GPU/shared-gpu-page-pool';
 import type { WorkerPort } from '../streaming/worker-decode-pool';
 import type { FeedbackThrottleOptions } from '../streaming/feedback-throttle';
 
@@ -31,6 +32,8 @@ export interface VirtualMeshStreamingOptions
     readonly feedbackThrottle?: FeedbackThrottleOptions;
     /** #1059 Phase B：页级 DAG ghost-ancestor 旁路（缺失祖先不阻塞/不强制拉取，仅统计与状态跟踪） */
     readonly ghostAncestorBypass?: boolean;
+    /** #1059 Phase C：低预算准入控制/背压/可见集保护（32MB 等需求超过容量场景抑制 churn） */
+    readonly admissionControl?: StreamingAdmissionControlOptions;
     /** 并发 slice 取回上限（默认 2） */
     readonly maxConcurrentSlices?: number;
     /** 流式不可用/失败时回退整包静态加载（默认 true） */
@@ -41,12 +44,31 @@ export interface VirtualMeshStreamingOptions
     readonly fetchImpl?: typeof fetch;
     /** Range 请求日志回调（demo/验收） */
     readonly onRangeRequest?: (entry: RangeRequestLogEntry) => void;
-    /** feedback ring 槽位数（默认 min(4096, max(64, totalClusters))） */
+    /** feedback ring 槽位数（显式固定值；未提供时默认按场景规模自适应，见 feedbackRingAdaptive） */
     readonly feedbackRingSize?: number;
+    /**
+     * #1059 Phase C：默认启用反馈 ring 自适应容量（初始 `nextPow2(totalClusters * 0.125)`，夹在
+     * `[minSize, maxSize]`，着色器容量 `min(maxSize, nextPow2(totalClusters))`，运行期按 feedbackCount
+     * 截断自动扩容到容量上限）。设为 false 恢复旧默认 `min(2048, max(64, totalClusters))`。
+     */
+    readonly feedbackRingAdaptive?: boolean;
+    /** 自适应 ring 下限（默认 min(2048, max(64, totalClusters))） */
+    readonly feedbackRingMinSize?: number;
+    /** 自适应 ring 上限（默认 65536，向下取整到 64 的倍数） */
+    readonly feedbackRingMaxSize?: number;
+    /** ring 截断且容量已用尽时用 CPU 参考需求并集补全（默认 true） */
+    readonly feedbackOverflowCpuBlend?: boolean;
     /** feedback 驱动模式：`gpu`（默认：反馈着色器 + ring 回读，空时 CPU 兜底）或 `cpu`（仅 CPU 参考选层需求） */
     readonly feedbackMode?: 'gpu' | 'cpu';
     /** Worker 不可用/失败时是否允许降级主线程解码（默认 true） */
     readonly allowMainThreadDecodeFallback?: boolean;
+    /**
+     * #1059 Phase C：跨 runtime 统一 GPU 4 KB 页池（多个 runtime/资产/实例共享同一组 GPUBuffer 与预算）。
+     * 提供时本 runtime 不再独立预分配 payload/render arena；缺省回退为每 runtime 独立 arena（保守路径）。
+     */
+    readonly sharedGpuPool?: SharedGpuPagePool;
+    /** #1059 Phase C：共享 GPU 页池中的 owner 命名空间（缺省自动生成唯一 id） */
+    readonly sharedGpuOwnerId?: string;
     /**
      * #1059 Phase B 可选实例变换（世界包多实例流式：平移 + 均匀缩放）。
      * 仅影响流式渲染几何与 CPU 兜底选层的簇球/误差；不修改共享资产元数据（多实例可各自独立）。
@@ -74,6 +96,16 @@ export interface VirtualMeshStreamingMemoryBreakdown
     readonly renderArenaBytes: number;
     readonly clusterMetadataBytes: number;
     readonly feedbackRingBytes: number;
+    /** #1059 Phase C：是否接入跨 runtime 统一 GPU 4 KB 页池 */
+    readonly sharedGpuArena?: boolean;
+    /** 共享 GPU 页池真实分配字节（vertexPos + vertexNormal + indices + payload） */
+    readonly sharedGpuPoolBytes?: number;
+    /** 共享 GPU 页池当前已用字节（块口径） */
+    readonly sharedGpuUsedBytes?: number;
+    /** 本 runtime 在共享池中的驻留页字节 */
+    readonly sharedGpuOwnerUsedBytes?: number;
+    /** 共享 GPU 页池当前注册的 runtime owner 数 */
+    readonly sharedGpuPoolOwners?: number;
 }
 
 export interface VirtualMeshStreamingStats
@@ -94,6 +126,9 @@ export interface VirtualMeshStreamingStats
     readonly rangeBytesFetched: number;
     readonly decodedPagesTotal: number;
     readonly feedbackRingSize: number;
+    /** #1059 Phase C：feedback ring 着色器/缓冲区容量上限（自适应模式可运行期扩容到该值） */
+    readonly feedbackRingCapacity: number;
+    readonly feedbackRingAdaptive: boolean;
     readonly feedbackPassEnabled: boolean;
     readonly feedbackReadbackMs: number;
     readonly feedbackReadbackCount: number;
@@ -113,6 +148,8 @@ export interface VirtualMeshStreamingStats
     readonly asset: VgcStreamingAssetStats | null;
     readonly integrity: VgcStreamingIntegrity | null;
     readonly memory: VirtualMeshStreamingMemoryBreakdown | null;
+    /** #1059 Phase C：共享 GPU 页池 owner 命名空间（未接入共享池时为 null/空） */
+    readonly sharedGpuOwnerId?: string | null;
 }
 
 export interface VirtualMeshStreamingRuntimeHandle
@@ -121,6 +158,9 @@ export interface VirtualMeshStreamingRuntimeHandle
     readonly pool: StreamingPagePool;
     readonly asset: VgcStreamingAsset;
     readonly ringSize: number;
+    readonly ringCapacity?: number;
+    readonly getRingSize?: () => number;
+    readonly getRingCapacity?: () => number;
     readonly feedbackPassEnabled: boolean;
     readonly waitForConverged: (options?: { maxIterations?: number; timeoutMs?: number; pollIntervalMs?: number }) => Promise<boolean>;
     readonly pumpOnce: () => Promise<void>;

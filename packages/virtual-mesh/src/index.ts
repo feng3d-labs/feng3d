@@ -31,6 +31,7 @@ export * from './world/virtual-world-loader';
 export * from './GPU/streaming-page-pool';
 export * from './GPU/shared-page-arena';
 export * from './GPU/shared-page-pool';
+export * from './GPU/shared-gpu-page-pool';
 export * from './streaming/range-source';
 export * from './streaming/slice-source';
 export * from './streaming/page-cache';

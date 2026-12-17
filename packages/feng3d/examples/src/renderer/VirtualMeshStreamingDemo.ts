@@ -87,6 +87,12 @@ const feedbackIntervalFrames = Number(params.get('feedbackInterval') ?? '2');
 const feedbackThrottleAdaptive = params.get('feedbackThrottle') === 'adaptive' || params.get('throttle') === 'adaptive';
 const ghostBypassEnabled = params.get('ghost') !== '0';
 const feedbackRingSizeParam = params.get('ringSize') ? Math.max(16, Math.floor(Number(params.get('ringSize')) || 0)) : undefined;
+// #1059 Phase C：中低预算（16–48 MB，含 32 MB 压力档）默认启用准入/背压/可见集保护；
+// 更小预算（<16 MB，Phase A 2MB/6MB 极小预算 demo 口径）保持关闭兼容；?admission=1 强制开、=0 关闭
+const admissionParam = params.get('admission');
+const admissionEnabled = admissionParam === '1' || (admissionParam !== '0' && budgetMB >= 16 && budgetMB <= 48);
+const admissionCooldownFrames = Math.max(0, Number(params.get('admissionCooldown') ?? '30') || 30);
+const admissionMaxRequests = params.get('admissionMaxRequests') ? Math.max(1, Math.floor(Number(params.get('admissionMaxRequests')) || 0)) : undefined;
 const initialThreshold = Number(params.get('threshold') ?? '1.0');
 const simulateNoWebGpu = params.get('no-webgpu') === '1';
 
@@ -264,8 +270,9 @@ function updateHud(): void
         const c = s.controller;
         lines.push('');
         lines.push(`<span class="sec">Feedback ring → 驻留闭环</span>`);
-        lines.push(`ring ${s.feedbackRingSize} 槽（${s.feedbackPassEnabled ? 'GPU compute pass' : 'CPU 参考模式'}）；回读 ${s.feedbackReadbackCount} 次 / ${fmt(s.feedbackReadbackMs, 1)} ms；touched ${c.feedbackTouches}，GPU 反馈帧 ${c.gpuFeedbackFrames}，CPU 兜底帧 ${c.cpuFallbackDemandFrames}`);
+        lines.push(`ring ${s.feedbackRingSize}/${s.feedbackRingCapacity} 槽（${s.feedbackRingAdaptive ? '自适应' : '固定'}，${s.feedbackPassEnabled ? 'GPU compute pass' : 'CPU 参考模式'}）；回读 ${s.feedbackReadbackCount} 次 / ${fmt(s.feedbackReadbackMs, 1)} ms；touched ${c.feedbackTouches}，GPU 反馈帧 ${c.gpuFeedbackFrames}，CPU 兜底帧 ${c.cpuFallbackDemandFrames}；截断帧 ${c.feedbackRingOverflowFrames}，扩容 ${c.feedbackRingExpansions}，最大计数 ${c.feedbackMaxFeedbackCount}`);
         lines.push(`pump ${c.pumpCalls}：需求 ${c.lastDemandPages} 页，未解决 ${c.lastUnresolvedPages}，计划请求 ${c.plannedRequests}（延迟 ${c.deferredRequests}），slice 任务 ${c.slicesCompleted}/${c.slicesRequested} 失败 ${c.slicesFailed}，缓存直装 ${c.cacheFastInstalls}，淘汰 ${c.planEvictions}`);
+        lines.push(`准入=${c.admissionEnabled ? '开' : '关'}：准入 ${c.admissionAdmitted} / 延迟 ${c.admissionDeferred} / 冷却跳过 ${c.admissionCooldownSkipped} / 无槽拒绝 ${c.admissionRejectedNoSlot}；需求驻留 ${c.lastDemandResidentPages}/${c.lastDemandPages}（覆盖 ${(c.lastDemandCoverage * 100).toFixed(1)}%）`);
         lines.push(`收敛=${c.converged ? '<span class="ok">true</span>' : '<span class="bad">false</span>'}  源=${c.lastDemandSource ?? '-'}  最后错误：${c.lastError || '-'}`);
         lines.push(`时间分项：worker 解码总 ${fmt(c.decodeMsTotal, 1)} ms，主线程解码总 ${fmt(c.mainThreadDecodeMsTotal, 2)} ms，往返总 ${fmt(c.roundTripMsTotal, 1)} ms，安装 ${fmt(c.installMsTotal, 1)} ms`);
     }
@@ -465,6 +472,15 @@ async function main(): Promise<void>
                 }
                 : undefined,
             ghostAncestorBypass: ghostBypassEnabled,
+            admissionControl: admissionEnabled
+                ? {
+                    enabled: true,
+                    protectDemand: true,
+                    evictionCooldownFrames: admissionCooldownFrames,
+                    maxRequestsPerPump: admissionMaxRequests,
+                    prioritize: 'cluster-count',
+                }
+                : undefined,
             onRangeRequest: (entry) =>
             {
                 if (rangeLog.length < MAX_RANGE_LOG) rangeLog.push(entry);
@@ -763,6 +779,10 @@ const api = {
         feedbackThrottleAdaptive,
         ghostBypassEnabled,
         feedbackRingSizeParam: feedbackRingSizeParam ?? null,
+        feedbackRingAdaptive: feedbackRingSizeParam === undefined,
+        admissionEnabled,
+        admissionCooldownFrames,
+        admissionMaxRequests: admissionMaxRequests ?? null,
         workersParam,
         adapterInfo: adapterInfoText,
         isFallbackAdapter: adapterIsFallback,

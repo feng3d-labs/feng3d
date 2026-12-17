@@ -275,3 +275,17 @@ npm run test:coverage
 - **Headless**：新增 `scripts/virtual-mesh-editor-phasec-verify.mjs`（`citadel_128.vgm` + `cube.vgm` + 右键导入 `cube-import.vgm`，headless Chrome）**48/48 PASS**，0 pageerror/0 console error/0 失败请求；Phase B 脚本 57/57 在 Phase C 代码上回归通过。覆盖主视口共享深度/场景光照/阴影（34 pass/组件、阴影 mapSize=1024、方向光旋转差异 2.24%）、共享资产缓存（双组件 `loads=1/hits=1/savedGeometryBytes=8,144,896 B`、引用计数 2→1→0→重建）、异步 GPU 统计（回读簇/三角/LOD/阴影/三角剔除 + `frameMs`）、资源浏览器缩略图网格/列表/右键菜单/导入登记 `.meta`、assetId 仅 id 引用保存重载与缺失回退/报错、预览 `deviceSource=editor`。
 - **覆盖缺口（仍适用）**：`VirtualMeshRuntime.ts` GPU pass/绑定/overlayDepth/共享缓冲/异步回读路径依赖真实 WebGPU 设备，由 headless 脚本与示例验收覆盖（Node 单测覆盖共享缓存/光照纯函数与编辑器控制器 mock 边界）；流式跨运行时共享 GPU 页池、场景阴影图完全共享、GPU timestamp 帧时、大资产/Android 真机矩阵归 #1059C/#1061C/#1063。
 - **命令**：`npx vitest run packages/virtual-mesh packages/editor`；`node scripts/virtual-mesh-editor-phasec-verify.mjs --out tmp/vm-editor-phasec-evidence`。
+
+---
+
+## 13. #1059 Phase C（流式加载 Phase C 测试与基准，2026-12-17）
+
+| 文件 | 条数 | 覆盖点 |
+|---|---:|---|
+| `packages/virtual-mesh/test/streamingPhaseC.spec.ts` | 9 | feedback ring 场景规模自适应策略（显式固定/旧默认回退/citadel_1024 初始 32768·容量 65536/上下限与 64 对齐/非法值）、`growFeedbackRingSize` 翻倍/按 count 取 2 的幂/封顶、控制器 `feedbackCount` 截断触发扩容回调与容量用尽后 CPU 需求并集；低预算准入控制对比无准入（需求 > 容量时淘汰/重复请求被抑制、覆盖率/未收敛如实）；跨 runtime 统一 GPU 4 KB 页池（统一缓冲布局/流容量 4 KB 对齐/保留哑页块/块基址关系/内容回读/多 owner 共享预算/淘汰复用/LRU/引用计数/释放无泄漏）；共享 GPU 页池适配器 + 双 runtime 控制器并发流式（共享预算/块不冲突/内容隔离/释放）；共享 Worker 解码池（2 Worker 服务 2 资产 bit-exact/每 Worker 2 次带 `assetId` init/句柄释放不销毁池/降级主线程/failInit 降级）；VWP1 世界共享解码池 + 贴图并行 Range（并发 4 峰值 4/顺序 1 峰值 1/请求与字节一致/跨世界复用共享池不新建 Worker） |
+| `packages/virtual-mesh/test/streamingPhaseCEdge.spec.ts` | 12 | `shared-gpu-page-pool` 参数校验/推荐流比例/零顶点仅载荷页/预算耗尽与无牺牲页 budget-exhausted/引用计数保护/复位/四条流读写回读/适配器全部方法（自动 ownerId、未知 extent 回退、本地淘汰映射、释放幂等、统计回退、LRU 淘汰）/SharedPagePool 补充 API（acquirePages/evictLRU/getBlockRange/residentKeys/residentPagesOf/引用释放）；控制器准入优先级 page-id/none/配额/关闭需求保护/冷却 0 与冷却跳过/安装失败无槽拒绝、ring 超容量且关闭 CPU 并集、waitForConverged 轮询延迟；共享 Worker 句柄 root 解码（Worker/主线程）/重复 init/释放后错误/空 assetId/禁止降级抛错；世界贴图缓存命中/未知资产贴图/重复 loadAllTextures/预取消/并发 clamp/空取页/未知资产取页/外部 AbortSignal |
+| `packages/virtual-mesh/test/streamingPhaseCBench.spec.ts`（默认 skip） | 1 | 环境变量 `VM_STREAMING_PHASEC_BENCH_OUT` 触发：统一 GPU 池 vs 独立 arena（世界 3 资产、citadel_128 真实页尺寸 138 页 vs 129 槽/推荐流比例）、feedback ring 策略（citadel_1024 规模参数）、2 MB 准入 churn 模型（20 轮 pump：淘汰 608→0/请求 640→32）、共享解码池 Worker 数（12→4） |
+
+- 测试命令：`npx vitest run packages/virtual-mesh`（Phase C 新增 2 个常规 spec 共 21 条 + 1 个默认 skip 基准 spec；当前 35 passed files + 4 skipped 基准 = 39 文件 / 272 passed + 4 skipped）；浏览器 e2e：`node scripts/verify-virtual-mesh-streaming-phasec.mjs --out tmp/vm-streaming-phasec --report-json docs/benchmarks/1059c-streaming-phasec-browser.json --large-asset <citadel_1024.vgc>`（42/42 PASS，含 10M+ 自适应 ring 96 MB 收敛 + 32 MB 准入 churn 对照；无 `--large-asset` 时如实跳过并标注）。
+- 基准：`node scripts/bench-virtual-mesh-streaming-phasec.mjs --out docs/benchmarks/1059c-streaming-phasec.json --csv docs/benchmarks/1059c-streaming-phasec.csv --browser-report docs/benchmarks/1059c-streaming-phasec-browser.json`。
+- 覆盖缺口：`VirtualMeshStreamingSetup` / `VirtualMeshRuntime` 的 GPU 绑定与共享缓冲上传路径仍由 headless Chrome 浏览器脚本覆盖（Node 侧以 `SharedGpuPagePool` 内存镜像 + 适配器单测覆盖布局/分配/回收/内容/控制器集成）；真实 device 缓冲释放受 View 管线/绑定组缓存持有至重建/GC（逻辑页块与池自身持有已归零）；详见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §9.2。

@@ -147,6 +147,8 @@ export interface CreateVgcStreamingAssetOptions
     readonly onProgress?: (stage: string) => void;
     /** 页面/解码完成回调（多资产世界统计用） */
     readonly onDecodedPage?: (pageId: number) => void;
+    /** #1059 Phase C：复用外部共享解码池句柄（`SharedWorkerDecodePool.bindAsset(assetId)`）；缺省自建 */
+    readonly workerPool?: WorkerDecodePool;
 }
 
 /**
@@ -157,7 +159,7 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
 {
     const { vgc, header, fileBytes, source, sliceSource, rootDataBytes } = options;
     const dag = buildPageDag(vgc);
-    const workerPool = createWorkerDecodePool({
+    const workerPool = options.workerPool ?? createWorkerDecodePool({
         workerCount: options.workerCount,
         createWorker: options.createWorker,
         allowMainThreadFallback: options.allowMainThreadFallback,

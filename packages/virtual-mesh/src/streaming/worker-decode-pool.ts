@@ -6,7 +6,9 @@
  * - 错误传播：Worker 返回 error 消息或 `onerror` 时拒绝对应任务；Worker 崩溃/取消后重建并重新 init；
  * - 降级：`workerCount=0`、环境无 Worker、全部 Worker 初始化/重建失败且允许降级时，切到主线程
  *   同步解码（使用同一 `decodeVgcSliceRange` 实现，bit-exact），并记录 `fallbackReason` 与主线程耗时；
- * - 统计：Worker/主线程解码次数、Worker 内解码耗时、主线程阻塞耗时、往返耗时、取消/失败/重启数。
+ * - 统计：Worker/主线程解码次数、Worker 内解码耗时、主线程阻塞耗时、往返耗时、取消/失败/重启数；
+ * - #1059 Phase C：跨资产共享池——同一组 Worker 可按 assetId 初始化多份资产元数据（`initAssetFor` /
+ *   `bindAsset`），多个资产/实例共享同一池（`initAsset(vgc)` 保持单资产/默认槽兼容语义）。
  */
 import type { VgcParsed } from '../format/vgc-format';
 import { decodeVgcRootPage, decodeVgcSliceRange } from '../format/vgc-decode';
@@ -15,6 +17,7 @@ import type { Vgs1CodebookSet } from '../format/vgs1-decoder';
 import {
     copyToTransferable,
     serializeVgcDecodeInfo,
+    type DecodeWorkerInitRequest,
     type DecodeWorkerRequest,
     type DecodeWorkerResponse,
     type SerializedVgcDecodeInfo,
@@ -97,6 +100,28 @@ export interface WorkerDecodePool
     readonly decodeRootPage: (rootDataBytes: Uint8Array, pageId: number, options?: DecodeCallOptions) => Promise<DecodeTaskResult>;
     readonly stats: () => WorkerDecodePoolStats;
     readonly dispose: () => void;
+    /** #1059 Phase C：共享池按 assetId 初始化（缺省池也实现） */
+    readonly initAssetFor?: (assetId: string, vgc: VgcParsed) => Promise<void>;
+    /** #1059 Phase C：返回绑定到指定 assetId 的资产句柄（共享同一组 Worker；dispose 不销毁共享池） */
+    readonly bindAsset?: (assetId: string) => WorkerDecodePool;
+    /** #1059 Phase C：共享池已初始化的资产数 */
+    readonly assetCount?: () => number;
+}
+
+/** 共享多资产 Worker 解码池（单个池实例可绑定多个资产句柄）。 */
+export interface SharedWorkerDecodePool extends WorkerDecodePool
+{
+    readonly initAssetFor: (assetId: string, vgc: VgcParsed) => Promise<void>;
+    readonly bindAsset: (assetId: string) => WorkerDecodePool;
+    readonly assetCount: () => number;
+}
+
+interface RegisteredAsset
+{
+    readonly key: string;
+    readonly vgc: VgcParsed;
+    readonly info: SerializedVgcDecodeInfo;
+    codebooks: Vgs1CodebookSet | null;
 }
 
 interface WorkerSlot
@@ -107,11 +132,14 @@ interface WorkerSlot
     busyJobId: number;
     alive: boolean;
     jobsCompleted: number;
+    /** 已在本 Worker 上完成 init 的资产键集合（'' 为单资产默认槽） */
+    readyAssets: Set<string>;
 }
 
 interface PendingTask
 {
     readonly id: number;
+    readonly assetId: string;
     readonly kind: 'slice' | 'root';
     readonly sliceIndex: number;
     readonly pageId: number;
@@ -157,8 +185,8 @@ function defaultCreateWorker(): WorkerPort
     return new Worker(new URL('./decode-worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerPort;
 }
 
-/** 创建 Worker 解码池（闭包状态，无模块级副作用）。 */
-export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): WorkerDecodePool
+/** 创建 Worker 解码池（闭包状态，无模块级副作用）；同时支持跨资产共享与单资产默认槽。 */
+export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): SharedWorkerDecodePool
 {
     const allowFallback = options.allowMainThreadFallback ?? true;
     const requestedWorkers = options.workerCount ?? defaultWorkerCount();
@@ -172,16 +200,15 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
     const slots: WorkerSlot[] = [];
     const queue: PendingTask[] = [];
     const pending = new Map<number, PendingTask>();
+    const assets = new Map<string, RegisteredAsset>();
+    const initJobs = new Map<number, { slotIndex: number; assetKey: string; reject: (err: Error) => void }>();
     let nextJobId = 1;
     let nextTaskSeq = 1;
-    let currentVgc: VgcParsed | null = null;
-    let currentInfo: SerializedVgcDecodeInfo | null = null;
-    let codebooks: Vgs1CodebookSet | null = null;
     let disposed = false;
     let initialized = false;
-    let initPromise: Promise<void> | null = null;
     let initPending = 0;
     let initResolvers: Array<() => void> = [];
+    let initChain: Promise<void> = Promise.resolve();
     const stats = {
         totalJobs: 0,
         workerJobs: 0,
@@ -198,12 +225,11 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
     const notify = (): void => { options.onStatsChange?.(); };
     const isMainMode = (): boolean => mode === 'main';
 
-    function getCodebooks(): Vgs1CodebookSet
+    function getCodebooksFor(asset: RegisteredAsset): Vgs1CodebookSet
     {
-        if (!currentVgc) throw new Error('解码池尚未初始化 VGC1 资产');
-        if (!codebooks) codebooks = parseVgcCodebooks(currentVgc);
+        if (!asset.codebooks) asset.codebooks = parseVgcCodebooks(asset.vgc);
 
-        return codebooks;
+        return asset.codebooks;
     }
 
     function mainDecode(task: PendingTask): void
@@ -217,7 +243,9 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
 
             return;
         }
-        if (!currentVgc)
+        const asset = assets.get(task.assetId);
+
+        if (!asset)
         {
             stats.failedJobs++;
             rejectTask(task, new Error('解码池尚未初始化 VGC1 资产'));
@@ -231,13 +259,13 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
             let pages: DecodedPagePayload[];
             if (task.kind === 'slice')
             {
-                const decoded = decodeVgcSliceRange(currentVgc, task.sliceIndex, task.bytes!, getCodebooks());
+                const decoded = decodeVgcSliceRange(asset.vgc, task.sliceIndex, task.bytes!, getCodebooksFor(asset));
 
                 pages = decoded.map((p) => ({ pageId: p.pageId, payload: p.payload }));
             }
             else
             {
-                const payload = decodeVgcRootPage(currentVgc, task.bytes!, task.pageId);
+                const payload = decodeVgcRootPage(asset.vgc, task.bytes!, task.pageId);
 
                 pages = [{ pageId: task.pageId, payload }];
             }
@@ -290,9 +318,88 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         task.onAbort = null;
     }
 
+    /** 向单个 Worker 发送若干资产的 init 请求，全部 ready 后 resolve。 */
+    function sendInit(slot: WorkerSlot, assetKeys: readonly string[]): Promise<void>
+    {
+        if (!slot.port) return Promise.reject(new Error('Worker 端口不存在'));
+        const keys = assetKeys.filter((key, index) => assetKeys.indexOf(key) === index);
+
+        if (keys.length === 0) return Promise.resolve();
+
+        return new Promise<void>((resolve, reject) =>
+        {
+            let remaining = keys.length;
+            let settled = false;
+            const jobIds: number[] = [];
+            const fail = (err: Error): void =>
+            {
+                if (settled) return;
+                settled = true;
+                for (const jobId of jobIds)
+                {
+                    const entry = initJobs.get(jobId);
+
+                    if (entry) initJobs.delete(jobId);
+                }
+                reject(err);
+            };
+
+            for (const key of keys)
+            {
+                const asset = assets.get(key);
+
+                if (!asset)
+                {
+                    fail(new Error(`共享解码池缺少资产 ${key}`));
+
+                    return;
+                }
+                const jobId = nextJobId++;
+
+                jobIds.push(jobId);
+                initJobs.set(jobId, { slotIndex: slot.index, assetKey: key, reject: fail });
+                const req: DecodeWorkerInitRequest = { type: 'init', jobId, info: asset.info };
+                const wireReq = req as { assetId?: string };
+
+                if (key !== '') wireReq.assetId = key;
+                // 为每个 init job 记录完成回调（ready 时在 onmessage 中触发）
+                initJobResolvers.set(jobId, () =>
+                {
+                    slot.readyAssets.add(key);
+                    slot.ready = true;
+                    remaining--;
+                    if (remaining === 0 && !settled)
+                    {
+                        settled = true;
+                        resolve();
+                    }
+                });
+                try
+                {
+                    slot.port!.postMessage(wireReq);
+                }
+                catch (err)
+                {
+                    fail(err instanceof Error ? err : new Error(String(err)));
+
+                    return;
+                }
+            }
+        });
+    }
+    const initJobResolvers = new Map<number, () => void>();
+
     function spawnSlot(index: number): Promise<void>
     {
-        const slot: WorkerSlot = { index, port: null, ready: false, busyJobId: 0, alive: true, jobsCompleted: 0 };
+        const slot: WorkerSlot = {
+            index,
+            port: null,
+            ready: false,
+            busyJobId: 0,
+            alive: true,
+            jobsCompleted: 0,
+            readyAssets: new Set<string>(),
+        };
 
         slots[index] = slot;
         let port: WorkerPort;
@@ -304,10 +411,11 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         catch (err)
         {
             slot.alive = false;
+
             return Promise.reject(err instanceof Error ? err : new Error(String(err)));
         }
         slot.port = port;
-        const initJobId = nextJobId++;
+        const initKeys = Array.from(assets.keys());
 
         return new Promise<void>((resolve, reject) =>
         {
@@ -324,13 +432,33 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
             {
                 const res = ev.data as DecodeWorkerResponse;
 
-                if (res.type === 'ready' && res.jobId === initJobId)
+                if (res.type === 'ready')
                 {
-                    slot.ready = true;
-                    settle(true);
-                    notify();
+                    const resolver = initJobResolvers.get(res.jobId);
+
+                    if (resolver)
+                    {
+                        initJobResolvers.delete(res.jobId);
+                        initJobs.delete(res.jobId);
+                        resolver();
+                        notify();
+
+                        return;
+                    }
 
                     return;
+                }
+                if (res.type === 'error')
+                {
+                    const pendingInit = initJobs.get(res.jobId);
+
+                    if (pendingInit)
+                    {
+                        initJobResolvers.delete(res.jobId);
+                        pendingInit.reject(new Error(res.message));
+
+                        return;
+                    }
                 }
                 handleWorkerResponse(slot, res);
             };
@@ -342,6 +470,14 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
                 stats.workerErrors++;
                 slot.alive = false;
                 slot.ready = false;
+                // 拒绝该 Worker 上所有未完成的 init（含新增资产初始化）
+                for (const [jobId, entry] of Array.from(initJobs.entries()))
+                {
+                    if (entry.slotIndex !== slot.index) continue;
+                    initJobs.delete(jobId);
+                    initJobResolvers.delete(jobId);
+                    entry.reject(new Error(message));
+                }
                 if (inFlight)
                 {
                     slot.busyJobId = 0;
@@ -352,27 +488,31 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
                 if (!settled)
                 {
                     settle(false, new Error(message));
+
                     return;
                 }
                 respawnSlot(slot.index);
             };
-            try
-            {
-                const req: DecodeWorkerRequest = { type: 'init', jobId: initJobId, info: currentInfo! };
+            const initPromise = sendInit(slot, initKeys);
 
-                port.postMessage(req);
-            }
-            catch (err)
+            initPromise.then(() =>
+            {
+                slot.ready = true;
+                settle(true);
+                notify();
+                dispatch();
+            }).catch((err) =>
             {
                 slot.alive = false;
+                stats.workerErrors++;
                 settle(false, err instanceof Error ? err : new Error(String(err)));
-            }
+            });
         });
     }
 
     function respawnSlot(index: number): void
     {
-        if (disposed || mode !== 'worker' || !currentInfo) return;
+        if (disposed || mode !== 'worker' || assets.size === 0) return;
         const old = slots[index];
 
         if (old?.port)
@@ -457,6 +597,12 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         }
         // 已终止的 Worker 不会再回送 ready/error：清空初始化等待计数，避免 initAsset 永久挂起
         initPending = 0;
+        for (const [jobId, entry] of Array.from(initJobs.entries()))
+        {
+            initJobs.delete(jobId);
+            initJobResolvers.delete(jobId);
+            entry.reject(new Error(reason));
+        }
         tryInitResolve();
         // 排队中的任务改由主线程执行
         const queued = queue.splice(0, queue.length);
@@ -533,11 +679,11 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         dispatch();
     }
 
-    function findIdleSlot(): WorkerSlot | null
+    function findIdleSlot(assetId: string): WorkerSlot | null
     {
         for (const slot of slots)
         {
-            if (slot && slot.alive && slot.ready && slot.port && slot.busyJobId === 0) return slot;
+            if (slot && slot.alive && slot.ready && slot.port && slot.busyJobId === 0 && slot.readyAssets.has(assetId)) return slot;
         }
 
         return null;
@@ -548,24 +694,30 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         if (disposed || mode !== 'worker') return;
         while (queue.length > 0)
         {
-            const slot = findIdleSlot();
+            let pickedIndex = -1;
+            let pickedSlot: WorkerSlot | null = null;
 
-            if (!slot) return;
-            let task: PendingTask | undefined;
-
-            while (queue.length > 0)
+            for (let i = 0; i < queue.length; i++)
             {
-                const candidate = queue.shift()!;
+                const candidate = queue[i];
 
                 if (candidate.cancelled) continue;
-                task = candidate;
-                break;
+                const slot = findIdleSlot(candidate.assetId);
+
+                if (slot)
+                {
+                    pickedIndex = i;
+                    pickedSlot = slot;
+                    break;
+                }
             }
-            if (!task) return;
-            slot.busyJobId = task.id;
+            if (pickedIndex < 0 || !pickedSlot) return;
+            const task = queue.splice(pickedIndex, 1)[0];
+
+            pickedSlot.busyJobId = task.id;
             task.sentAt = performance.now();
             task.attempts++;
-            task.slotIndex = slot.index;
+            task.slotIndex = pickedSlot.index;
             task.assignedWorker = true;
             try
             {
@@ -576,27 +728,36 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
                     const copy = copyToTransferable(task.bytes!);
 
                     req = { type: 'decode-slice', jobId: task.id, sliceIndex: task.sliceIndex, sliceBytes: copy };
-                    slot.port!.postMessage(req, [copy]);
+                    if (task.assetId !== '') (req as { assetId?: string }).assetId = task.assetId;
+                    pickedSlot.port!.postMessage(req, [copy]);
                 }
                 else
                 {
                     const copy = copyToTransferable(task.bytes!);
 
                     req = { type: 'decode-root', jobId: task.id, rootDataBytes: copy, pageId: task.pageId };
-                    slot.port!.postMessage(req, [copy]);
+                    if (task.assetId !== '') (req as { assetId?: string }).assetId = task.assetId;
+                    pickedSlot.port!.postMessage(req, [copy]);
                 }
             }
             catch (err)
             {
-                slot.busyJobId = 0;
+                pickedSlot.busyJobId = 0;
                 stats.workerErrors++;
                 rejectTask(task, new Error(`向解码 Worker 派发任务失败：${err instanceof Error ? err.message : String(err)}`));
-                respawnSlot(slot.index);
+                respawnSlot(pickedSlot.index);
             }
         }
     }
 
-    function createTask(kind: 'slice' | 'root', sliceIndex: number, pageId: number, bytes: Uint8Array, callOptions: DecodeCallOptions): Promise<DecodeTaskResult>
+    function createTask(
+        kind: 'slice' | 'root',
+        sliceIndex: number,
+        pageId: number,
+        bytes: Uint8Array,
+        callOptions: DecodeCallOptions,
+        assetId = '',
+    ): Promise<DecodeTaskResult>
     {
         if (disposed) return Promise.reject(new Error('解码池已释放'));
         if (callOptions.signal?.aborted)
@@ -605,12 +766,13 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
 
             return Promise.reject(makeAbortError());
         }
-        if (mode === 'main' || !currentVgc)
+        if (mode === 'main' || !assets.has(assetId))
         {
             return new Promise<DecodeTaskResult>((resolve, reject) =>
             {
                 const task: PendingTask = {
                     id: nextTaskSeq++,
+                    assetId,
                     kind,
                     sliceIndex,
                     pageId,
@@ -634,6 +796,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         {
             const task: PendingTask = {
                 id: nextTaskSeq++,
+                assetId,
                 kind,
                 sliceIndex,
                 pageId,
@@ -693,6 +856,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         });
     }
 
+    /** 单资产兼容初始化（清空旧 Worker/资产，初始化默认槽 `''`）。 */
     async function initAsset(vgc: VgcParsed): Promise<void>
     {
         if (disposed) throw new Error('解码池已释放');
@@ -708,9 +872,10 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         slots.length = 0;
         queue.length = 0;
         pending.clear();
-        currentVgc = vgc;
-        currentInfo = serializeVgcDecodeInfo(vgc);
-        codebooks = null;
+        initJobs.clear();
+        initJobResolvers.clear();
+        assets.clear();
+        assets.set('', { key: '', vgc, info: serializeVgcDecodeInfo(vgc), codebooks: null });
         initialized = true;
         if (mode !== 'worker')
         {
@@ -719,7 +884,7 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
             return;
         }
         initPending = requestedWorkers;
-        initPromise = new Promise<void>((resolve) => { initResolvers.push(resolve); });
+        const initPromise = new Promise<void>((resolve) => { initResolvers.push(resolve); });
         const failures: string[] = [];
 
         for (let i = 0; i < requestedWorkers; i++)
@@ -744,6 +909,87 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
             throw new Error(`解码 Worker 初始化全部失败：${failures.join('; ')}`);
         }
         notify();
+    }
+
+    /** 共享多资产初始化：不清空其他资产/Worker，向已存在 Worker 追加该资产 init（失败按降级策略处理）。 */
+    function initAssetFor(assetId: string, vgc: VgcParsed): Promise<void>
+    {
+        if (disposed) return Promise.reject(new Error('解码池已释放'));
+        if (!assetId) return Promise.reject(new Error('共享解码池 assetId 不能为空'));
+        const run = async (): Promise<void> =>
+        {
+            if (disposed) throw new Error('解码池已释放');
+            const previous = assets.get(assetId);
+
+            assets.set(assetId, { key: assetId, vgc, info: serializeVgcDecodeInfo(vgc), codebooks: previous?.codebooks ?? null });
+            initialized = true;
+            if (mode !== 'worker') return;
+            if (slots.length === 0)
+            {
+                initPending = requestedWorkers;
+                const wait = new Promise<void>((resolve) => { initResolvers.push(resolve); });
+                const failures: string[] = [];
+
+                for (let i = 0; i < requestedWorkers; i++)
+                {
+                    spawnSlot(i).then(() =>
+                    {
+                        initPending--;
+                        tryInitResolve();
+                        dispatch();
+                        notify();
+                    }).catch((err) =>
+                    {
+                        initPending--;
+                        failures.push(err instanceof Error ? err.message : String(err));
+                        handleWorkerUnavailable(`Worker #${i} 初始化失败：${failures[failures.length - 1]}`);
+                        tryInitResolve();
+                    });
+                }
+                await wait;
+                if (isMainMode() && !allowFallback && failures.length >= requestedWorkers)
+                {
+                    throw new Error(`解码 Worker 初始化全部失败：${failures.join('; ')}`);
+                }
+                notify();
+
+                return;
+            }
+            // 已有 Worker：为尚缺该资产的 Worker 追加 init
+            const tasks: Promise<void>[] = [];
+            const failures: string[] = [];
+
+            for (let i = 0; i < slots.length; i++)
+            {
+                const slot = slots[i];
+
+                if (!slot || !slot.port || !slot.alive) continue;
+                if (slot.readyAssets.has(assetId)) continue;
+                tasks.push(sendInit(slot, [assetId]).catch((err) =>
+                {
+                    failures.push(err instanceof Error ? err.message : String(err));
+                    handleWorkerUnavailable(`Worker #${i} 初始化资产 ${assetId} 失败：${failures[failures.length - 1]}`);
+                }));
+            }
+            await Promise.all(tasks);
+            if (mode === 'worker')
+            {
+                const available = slots.filter((s) => s && s.alive && s.ready && s.readyAssets.has(assetId)).length;
+
+                if (available === 0)
+                {
+                    if (allowFallback) switchToMain(`共享解码池无可用 Worker（资产 ${assetId} 初始化失败：${failures.join('; ')}）`);
+                    else throw new Error(`解码 Worker 初始化资产 ${assetId} 失败：${failures.join('; ')}`);
+                }
+            }
+            notify();
+        };
+
+        const p = initChain.then(run, run);
+
+        initChain = p.catch(() => { /* 错误交给调用方，链路继续 */ });
+
+        return p;
     }
 
     function statsSnapshot(): WorkerDecodePoolStats
@@ -785,6 +1031,10 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         }
         pending.clear();
         queue.length = 0;
+        for (const entry of Array.from(initJobs.values())) entry.reject(new Error('解码池已释放'));
+        initJobs.clear();
+        initJobResolvers.clear();
+        assets.clear();
         for (const slot of slots)
         {
             if (slot?.port)
@@ -800,24 +1050,57 @@ export function createWorkerDecodePool(options: WorkerDecodePoolOptions = {}): W
         notify();
     }
 
-    return {
+    const pool: SharedWorkerDecodePool = {
         mode: () => mode,
         initAsset,
         decodeSlice: (sliceIndex, sliceBytes, callOptions = {}) =>
         {
             if (!initialized) return Promise.reject(new Error('解码池尚未初始化 VGC1 资产'));
 
-            return createTask('slice', sliceIndex, -1, sliceBytes, callOptions);
+            return createTask('slice', sliceIndex, -1, sliceBytes, callOptions, '');
         },
         decodeRootPage: (rootDataBytes, pageId, callOptions = {}) =>
         {
             if (!initialized) return Promise.reject(new Error('解码池尚未初始化 VGC1 资产'));
 
-            return createTask('root', -1, pageId, rootDataBytes, callOptions);
+            return createTask('root', -1, pageId, rootDataBytes, callOptions, '');
         },
         stats: statsSnapshot,
         dispose,
+        initAssetFor,
+        assetCount: () => assets.size,
+        bindAsset: (assetId: string): WorkerDecodePool => ({
+            mode: () => mode,
+            initAsset: (vgc) => initAssetFor(assetId, vgc),
+            decodeSlice: (sliceIndex, sliceBytes, callOptions = {}) =>
+            {
+                if (!initialized) return Promise.reject(new Error('解码池尚未初始化 VGC1 资产'));
+
+                return createTask('slice', sliceIndex, -1, sliceBytes, callOptions, assetId);
+            },
+            decodeRootPage: (rootDataBytes, pageId, callOptions = {}) =>
+            {
+                if (!initialized) return Promise.reject(new Error('解码池尚未初始化 VGC1 资产'));
+
+                return createTask('root', -1, pageId, rootDataBytes, callOptions, assetId);
+            },
+            stats: statsSnapshot,
+            // 资产句柄释放不影响共享池（由池拥有者 dispose）
+            dispose: () =>
+            { /* 共享池由创建者释放 */ },
+            initAssetFor,
+            assetCount: () => assets.size,
+            bindAsset: (id: string) => pool.bindAsset!(id),
+        }),
     };
+
+    return pool;
+}
+
+/** #1059 Phase C：创建共享多资产 Worker 解码池（等价于 createWorkerDecodePool，语义化别名）。 */
+export function createSharedWorkerDecodePool(options: WorkerDecodePoolOptions = {}): SharedWorkerDecodePool
+{
+    return createWorkerDecodePool(options);
 }
 
 /** 判断错误是否为取消错误（供上层区分取消与真实失败）。 */

@@ -12,17 +12,39 @@
  */
 import type { VgcStreamingAsset } from './streaming-loader';
 import type { StreamingPagePool } from '../GPU/streaming-page-pool';
-import { decodeFeedbackRing } from './feedback-ring';
+import { decodeFeedbackRing, growFeedbackRingSize, type FeedbackRingReadback } from './feedback-ring';
 import { createFeedbackThrottle, type FeedbackThrottleOptions } from './feedback-throttle';
 import { computeGhostAncestorBypass, createGhostAncestorTracker } from './dag-residency';
 import { isDecodeAbortError } from './worker-decode-pool';
+
+/** #1059 Phase C：低预算准入/背压/可见集保护（32MB 等需求超过容量的场景抑制 churn）。 */
+export interface StreamingAdmissionControlOptions
+{
+    readonly enabled?: boolean;
+    /** 每轮 pump 最多准入的新页数（缺省不额外限制，仅受可容纳槽位约束） */
+    readonly maxRequestsPerPump?: number;
+    /** 保护当前帧需求集中已驻留页不被淘汰（默认 true） */
+    readonly protectDemand?: boolean;
+    /** 被淘汰/安装失败页在 N 帧内不再准入（默认 30；0 禁用） */
+    readonly evictionCooldownFrames?: number;
+    /** 缺页准入优先级（默认 'cluster-count'） */
+    readonly prioritize?: 'none' | 'cluster-count' | 'page-id';
+}
 
 export interface VirtualMeshStreamingControllerOptions
 {
     readonly asset: VgcStreamingAsset;
     readonly pool: StreamingPagePool;
-    /** 异步回读 GPU feedback ring（返回 ring u32 内容）；不提供时只用 CPU 兜底需求 */
-    readonly readFeedbackRing?: () => Promise<Uint32Array>;
+    /** 异步回读 GPU feedback ring（返回 ring u32 内容，或 `{ring, count}` 以便检测截断）；不提供时只用 CPU 兜底需求 */
+    readonly readFeedbackRing?: () => Promise<Uint32Array | FeedbackRingReadback>;
+    /** #1059 Phase C：读取当前生效的 feedback ring 槽位数（自适应扩容后变化） */
+    readonly getFeedbackRingSize?: () => number;
+    /** #1059 Phase C：读取 feedback ring 着色器/缓冲区容量上限 */
+    readonly getFeedbackRingCapacity?: () => number;
+    /** #1059 Phase C：截断时请求扩容，返回扩容后的有效槽位数（上限由着色器容量决定） */
+    readonly applyFeedbackOverflow?: (info: { readonly count: number; readonly currentSize: number; readonly suggestedSize: number }) => number;
+    /** #1059 Phase C：ring 截断且无法继续扩容时，是否用 CPU 参考需求并集补全（默认 true） */
+    readonly feedbackOverflowCpuBlend?: boolean;
     /** 需求兜底：CPU 参考选层选中的簇映射到的页集合（GPU feedback 为空/不可用时） */
     readonly getCpuDemandPages?: () => readonly number[];
     /** feedback ring 回读间隔帧数（默认 1） */
@@ -35,6 +57,8 @@ export interface VirtualMeshStreamingControllerOptions
     readonly feedbackThrottle?: FeedbackThrottleOptions;
     /** #1059 Phase B：启用页级 DAG ghost-ancestor 旁路统计/状态跟踪（缺失祖先不阻塞、不强制拉取） */
     readonly ghostAncestorBypass?: boolean;
+    /** #1059 Phase C：低预算准入控制/背压/可见集保护（默认关闭；低预算压力场景显式启用） */
+    readonly admissionControl?: StreamingAdmissionControlOptions;
 }
 
 export type StreamingDemandSource = 'gpu-feedback' | 'cpu-fallback' | null;
@@ -52,6 +76,14 @@ export interface VirtualMeshStreamingControllerStats
     readonly cpuFallbackDemandFrames: number;
     readonly cpuFallbackTouches: number;
     readonly feedbackRingBytes: number;
+    /** #1059 Phase C：当前生效 ring 槽位数 / 着色器容量 / 截断与自适应扩容统计 */
+    readonly feedbackRingSize: number;
+    readonly feedbackRingCapacity: number;
+    readonly feedbackRingOverflowFrames: number;
+    readonly feedbackRingExpansions: number;
+    readonly feedbackMaxFeedbackCount: number;
+    readonly feedbackCpuBlendFrames: number;
+    readonly feedbackCpuBlendTouches: number;
     readonly slicesRequested: number;
     readonly slicesCompleted: number;
     readonly slicesFailed: number;
@@ -93,6 +125,15 @@ export interface VirtualMeshStreamingControllerStats
     readonly ghostBypassedEdges: number;
     readonly ghostBypassActivations: number;
     readonly ghostMaxDepth: number;
+    /** #1059 Phase C：低预算准入/背压/可见集覆盖统计 */
+    readonly admissionEnabled: boolean;
+    readonly admissionFrames: number;
+    readonly admissionAdmitted: number;
+    readonly admissionDeferred: number;
+    readonly admissionCooldownSkipped: number;
+    readonly admissionRejectedNoSlot: number;
+    readonly lastDemandResidentPages: number;
+    readonly lastDemandCoverage: number;
 }
 
 export interface WaitForConvergedOptions
@@ -145,6 +186,9 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         })
         : null;
     const ghostTracker = options.ghostAncestorBypass ? createGhostAncestorTracker(asset.dag) : null;
+    const admissionEnabled = !!options.admissionControl?.enabled;
+    const admissionCooldown = Math.max(0, Math.floor(options.admissionControl?.evictionCooldownFrames ?? 30));
+    const evictedFrameByPage = new Map<number, number>();
     const inFlightPages = new Set<number>();
     let frame = 0;
     let lastFeedbackFrame = -1;
@@ -158,6 +202,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
     let lastDemandSource: StreamingDemandSource = null;
     let converged = false;
     let lastReadEmpty = false;
+    let currentRingCapacity = options.getFeedbackRingSize ? options.getFeedbackRingSize() : 0;
     const stats = {
         feedbackReadMsLast: 0,
         feedbackSkippedReads: 0,
@@ -169,6 +214,11 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         ghostBypassedEdges: 0,
         ghostBypassActivations: 0,
         ghostMaxDepth: 0,
+        admissionFrames: 0,
+        admissionAdmitted: 0,
+        admissionDeferred: 0,
+        admissionCooldownSkipped: 0,
+        admissionRejectedNoSlot: 0,
         pumpCalls: 0,
         feedbackReads: 0,
         feedbackReadErrors: 0,
@@ -179,6 +229,11 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         cpuFallbackDemandFrames: 0,
         cpuFallbackTouches: 0,
         feedbackRingBytes: 0,
+        feedbackRingOverflowFrames: 0,
+        feedbackRingExpansions: 0,
+        feedbackMaxFeedbackCount: 0,
+        feedbackCpuBlendFrames: 0,
+        feedbackCpuBlendTouches: 0,
         slicesRequested: 0,
         slicesCompleted: 0,
         slicesFailed: 0,
@@ -199,7 +254,53 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         lastError: '',
     };
 
-    function installOne(pageId: number, payload: Uint8Array, pinned: boolean): boolean
+    function blendCpuDemand(existing: readonly number[]): { pages: number[]; added: number }
+    {
+        const known = new Set<number>();
+        const pages: number[] = [];
+
+        for (const page of existing)
+        {
+            if (!Number.isInteger(page) || page < 0 || page >= totalPages || known.has(page)) continue;
+            known.add(page);
+            pages.push(page);
+        }
+        let added = 0;
+
+        if (options.getCpuDemandPages)
+        {
+            try
+            {
+                for (const page of options.getCpuDemandPages())
+                {
+                    if (!Number.isInteger(page) || page < 0 || page >= totalPages || known.has(page)) continue;
+                    known.add(page);
+                    pages.push(page);
+                    added++;
+                }
+            }
+            catch (err)
+            {
+                stats.lastError = `CPU 兜底需求失败：${err instanceof Error ? err.message : String(err)}`;
+            }
+        }
+
+        return { pages, added };
+    }
+
+    function noteEvictedPages(pages: readonly number[], atFrame: number): void
+    {
+        if (!admissionEnabled || admissionCooldown <= 0) return;
+        for (const page of pages) evictedFrameByPage.set(page, atFrame);
+        if (evictedFrameByPage.size > Math.max(4096, pool.capacitySlots * 4))
+        {
+            const cutoff = atFrame - admissionCooldown * 4;
+
+            for (const [page, f] of evictedFrameByPage) if (f < cutoff) evictedFrameByPage.delete(page);
+        }
+    }
+
+    function installOne(pageId: number, payload: Uint8Array, pinned: boolean, protectedPages?: ReadonlySet<number>): boolean
     {
         const entry = pageEntries[pageId];
         const t0 = performance.now();
@@ -209,7 +310,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             clusterCount: entry.clusterCount,
             frame,
             pinned: pinned || rootPages.includes(pageId),
-            protectedPages: inFlightPages,
+            protectedPages: protectedPages ?? inFlightPages,
         });
 
         stats.installMsTotal += performance.now() - t0;
@@ -217,10 +318,16 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         {
             stats.pagesInstalled++;
             stats.pagesEvicted += result.evicted.length;
+            noteEvictedPages(result.evicted, frame);
         }
         else
         {
             stats.pagesRejectedBudget++;
+            if (admissionEnabled)
+            {
+                stats.admissionRejectedNoSlot++;
+                if (admissionCooldown > 0) evictedFrameByPage.set(pageId, frame);
+            }
             stats.lastError = `页 ${pageId} 安装失败：${result.reason ?? '未知'}`;
         }
 
@@ -252,14 +359,59 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
 
             try
             {
-                const ring = await options.readFeedbackRing();
+                const readback = await options.readFeedbackRing();
                 const readMs = performance.now() - t0;
+                const ring = readback instanceof Uint32Array ? readback : readback.ring;
+                const feedbackCount = readback instanceof Uint32Array ? undefined : readback.count;
 
                 stats.feedbackReadMs += readMs;
                 stats.feedbackReadMsLast = readMs;
                 stats.feedbackRingBytes = ring.byteLength;
                 const decoded = decodeFeedbackRing(ring, totalPages);
 
+                if (feedbackCount !== undefined && Number.isFinite(feedbackCount))
+                {
+                    const count = Math.max(0, Math.floor(feedbackCount));
+
+                    if (count > stats.feedbackMaxFeedbackCount) stats.feedbackMaxFeedbackCount = count;
+                    const effectiveSize = options.getFeedbackRingSize ? options.getFeedbackRingSize() : currentRingCapacity;
+                    const capacity = options.getFeedbackRingCapacity
+                        ? options.getFeedbackRingCapacity()
+                        : Math.max(currentRingCapacity, effectiveSize);
+
+                    if (count > effectiveSize)
+                    {
+                        stats.feedbackRingOverflowFrames++;
+                        const suggestedSize = growFeedbackRingSize(effectiveSize, count, capacity);
+                        const newSize = options.applyFeedbackOverflow
+                            ? options.applyFeedbackOverflow({ count, currentSize: effectiveSize, suggestedSize })
+                            : effectiveSize;
+
+                        if (newSize > effectiveSize)
+                        {
+                            stats.feedbackRingExpansions++;
+                            currentRingCapacity = Math.max(currentRingCapacity, newSize);
+                        }
+                        // 已到容量上限仍截断：用 CPU 参考需求并集补全（避免截断丢页）
+                        if (count > Math.max(capacity, newSize) && options.feedbackOverflowCpuBlend !== false && options.getCpuDemandPages)
+                        {
+                            // 容量已用尽：把 CPU 参考需求并入本帧 touches，避免截断丢页
+                            const blended = blendCpuDemand(decoded);
+
+                            if (blended.added > 0 || blended.pages.length > 0)
+                            {
+                                stats.feedbackCpuBlendFrames++;
+                                stats.feedbackCpuBlendTouches += blended.added;
+                            }
+                            decoded.length = 0;
+                            decoded.push(...blended.pages);
+                        }
+                    }
+                    else if (effectiveSize > currentRingCapacity)
+                    {
+                        currentRingCapacity = effectiveSize;
+                    }
+                }
                 lastReadEmpty = decoded.length === 0;
                 throttle?.recordRead(readMs, decoded.length);
                 stats.feedbackTouches += decoded.length;
@@ -400,13 +552,84 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             return;
         }
         const applied = pool.applyFeedback(demand, frame);
+        let planDemand: readonly number[] = applied.touched;
+        let deferredExtra = 0;
+        let protectedForInstall: ReadonlySet<number> = inFlightPages;
 
-        const plan = pool.planAndEvict(applied.touched, frame, inFlightPages);
+        if (admissionEnabled)
+        {
+            stats.admissionFrames++;
+            const admission = options.admissionControl!;
+            const protectDemand = admission.protectDemand !== false;
+            const protect = new Set<number>(inFlightPages);
+
+            if (protectDemand) for (const p of applied.touchedResident) protect.add(p);
+            const demandSet = new Set(applied.touched);
+            // 冷却中的页暂不准入（避免淘汰后立即重拉造成 churn）
+            const candidates: number[] = [];
+
+            for (const page of applied.missingPages)
+            {
+                const evictedAt = evictedFrameByPage.get(page);
+
+                if (admissionCooldown > 0 && evictedAt !== undefined && frame - evictedAt < admissionCooldown)
+                {
+                    stats.admissionCooldownSkipped++;
+
+                    continue;
+                }
+                candidates.push(page);
+            }
+            const prioritize = admission.prioritize ?? 'cluster-count';
+
+            if (prioritize === 'cluster-count')
+            {
+                candidates.sort((a, b) =>
+                    pageEntries[b].clusterCount - pageEntries[a].clusterCount
+                    || pageEntries[a].lodLevel - pageEntries[b].lodLevel
+                    || a - b);
+            }
+            else if (prioritize === 'page-id')
+            {
+                candidates.sort((a, b) => a - b);
+            }
+            // 可容纳槽位 = 空槽 + 可淘汰的非需求/非在途/非常驻页
+            const resident = new Set(pool.residentPages());
+            const pinned = new Set(pool.pinnedPages());
+            let evictable = 0;
+
+            for (const page of resident)
+            {
+                if (pinned.has(page)) continue;
+                if (protectDemand && demandSet.has(page)) continue;
+                if (inFlightPages.has(page)) continue;
+                evictable++;
+            }
+            const freeSlots = Math.max(0, pool.capacitySlots - resident.size);
+            const admittable = freeSlots + evictable;
+            const quota = admission.maxRequestsPerPump !== undefined
+                ? Math.max(1, Math.floor(admission.maxRequestsPerPump))
+                : Number.MAX_SAFE_INTEGER;
+            const take = Math.max(0, Math.min(admittable, quota, candidates.length));
+            const admittedMissing = candidates.slice(0, take);
+
+            stats.admissionAdmitted += admittedMissing.length;
+            stats.admissionDeferred += applied.missingPages.length - admittedMissing.length;
+            deferredExtra = applied.missingPages.length - admittedMissing.length;
+            for (const page of admittedMissing) protect.add(page);
+            protectedForInstall = protect;
+            // 只把驻留需求页 + 本轮准入缺页交给页池规划（避免把全部缺页塞给 planAndEvict 造成超量请求/淘汰）
+            planDemand = protectDemand
+                ? [...applied.touchedResident, ...admittedMissing]
+                : [...applied.touched];
+        }
+        const plan = pool.planAndEvict(planDemand, frame, inFlightPages);
 
         stats.plannedRequests += plan.requests.length;
         stats.planEvictions += plan.evictions.length;
-        stats.deferredRequests += plan.deferred;
+        stats.deferredRequests += plan.deferred + deferredExtra;
         stats.pagesEvicted += plan.evictions.length;
+        noteEvictedPages(plan.evictions, frame);
 
         const toFetch: number[] = [];
 
@@ -418,7 +641,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             if (cached)
             {
                 stats.cacheFastInstalls++;
-                installOne(page, cached, false);
+                installOne(page, cached, false, protectedForInstall);
             }
             else
             {
@@ -445,7 +668,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
                     stats.decodedPagesTotal += result.pages.length;
                     for (const p of result.pages)
                     {
-                        installOne(p.pageId, p.payload, false);
+                        installOne(p.pageId, p.payload, false, protectedForInstall);
                     }
                 }
                 catch (err)
@@ -593,6 +816,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         let unresolved = 0;
 
         for (const page of lastDemand) if (!pool.isResident(page)) unresolved++;
+        const residentDemand = lastDemand.length - unresolved;
 
         return {
             frame,
@@ -606,6 +830,15 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             cpuFallbackDemandFrames: stats.cpuFallbackDemandFrames,
             cpuFallbackTouches: stats.cpuFallbackTouches,
             feedbackRingBytes: stats.feedbackRingBytes,
+            feedbackRingSize: options.getFeedbackRingSize ? options.getFeedbackRingSize() : currentRingCapacity,
+            feedbackRingCapacity: options.getFeedbackRingCapacity
+                ? options.getFeedbackRingCapacity()
+                : Math.max(currentRingCapacity, options.getFeedbackRingSize ? options.getFeedbackRingSize() : 0),
+            feedbackRingOverflowFrames: stats.feedbackRingOverflowFrames,
+            feedbackRingExpansions: stats.feedbackRingExpansions,
+            feedbackMaxFeedbackCount: stats.feedbackMaxFeedbackCount,
+            feedbackCpuBlendFrames: stats.feedbackCpuBlendFrames,
+            feedbackCpuBlendTouches: stats.feedbackCpuBlendTouches,
             slicesRequested: stats.slicesRequested,
             slicesCompleted: stats.slicesCompleted,
             slicesFailed: stats.slicesFailed,
@@ -645,6 +878,14 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             ghostBypassedEdges: stats.ghostBypassedEdges,
             ghostBypassActivations: stats.ghostBypassActivations,
             ghostMaxDepth: stats.ghostMaxDepth,
+            admissionEnabled,
+            admissionFrames: stats.admissionFrames,
+            admissionAdmitted: stats.admissionAdmitted,
+            admissionDeferred: stats.admissionDeferred,
+            admissionCooldownSkipped: stats.admissionCooldownSkipped,
+            admissionRejectedNoSlot: stats.admissionRejectedNoSlot,
+            lastDemandResidentPages: residentDemand,
+            lastDemandCoverage: lastDemand.length > 0 ? residentDemand / lastDemand.length : 0,
         };
     }
 

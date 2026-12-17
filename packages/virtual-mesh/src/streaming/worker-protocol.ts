@@ -26,6 +26,8 @@ export interface DecodeWorkerInitRequest
 {
     readonly type: 'init';
     readonly jobId: number;
+    /** #1059 Phase C：跨资产共享 Worker 池的资产键（缺省沿用单资产默认槽） */
+    readonly assetId?: string;
     readonly info: SerializedVgcDecodeInfo;
 }
 
@@ -33,6 +35,7 @@ export interface DecodeWorkerSliceRequest
 {
     readonly type: 'decode-slice';
     readonly jobId: number;
+    readonly assetId?: string;
     readonly sliceIndex: number;
     readonly sliceBytes: ArrayBuffer;
 }
@@ -41,6 +44,7 @@ export interface DecodeWorkerRootRequest
 {
     readonly type: 'decode-root';
     readonly jobId: number;
+    readonly assetId?: string;
     readonly rootDataBytes: ArrayBuffer;
     readonly pageId: number;
 }

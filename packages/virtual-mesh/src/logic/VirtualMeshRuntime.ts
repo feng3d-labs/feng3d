@@ -1474,10 +1474,16 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         {
             const feedbackSetup = streamingSetup;
             const feedbackShaders = feedbackSetup.feedbackShaders!;
-            const feedbackUniformsComputed = computed(() => ({
-                bucketBase: feedbackSetup.bucketBaseU32,
-                params: new Uint32Array([totalClusters, feedbackSetup.ringSize, 0, 0]),
-            }));
+            const feedbackUniformsComputed = computed(() =>
+            {
+                // #1059 Phase C：自适应 ring 扩容通过 streamingTick 触发 uniform 重算（params.y = 当前有效槽位数）
+                void r_streamingTick.tick;
+
+                return {
+                    bucketBase: feedbackSetup.bucketBaseU32,
+                    params: new Uint32Array([totalClusters, feedbackSetup.getRingSize(), 0, 0]),
+                };
+            });
             const feedbackBindings = {
                 feedbackSelected: { bufferView: selectedU32 },
                 feedbackClusterPage: { bufferView: feedbackSetup.clusterPageU32 },
@@ -1520,7 +1526,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             resetObjects.push({
                 pipeline: { compute: { code: feedbackShaders.clear } },
                 bindingResources: feedbackClearBindings,
-                workgroups: { workgroupCountX: Math.ceil((feedbackSetup.ringSize + 1) / 64) },
+                workgroups: { workgroupCountX: Math.ceil((feedbackSetup.getRingCapacity() + 1) / 64) },
             });
         }
         const resetPass: ComputePass = { __type__: 'ComputePass', computeObjects: resetObjects };
@@ -2836,7 +2842,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     {
         const features = Array.from(device.features ?? []) as string[];
         const limits = device.limits;
-        const geometryBytes = vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength + clusterU32.byteLength;
+        // #1059 Phase C：共享 GPU 页池模式下顶点流缓冲跨 runtime 共享，按本 runtime owner 占用统计
+        const geometryBytes = streamingSetup?.memory.sharedGpuArena
+            ? (streamingSetup.memory.sharedGpuOwnerUsedBytes ?? 0) + clusterU32.byteLength
+            : vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength + clusterU32.byteLength;
         const textureStats = summarizePbrTextureBytes(pbrMaterial);
 
         return {
@@ -2871,15 +2880,17 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         const gpuStats = getGPUDeviceStats(device);
         const baselineBytes = baselineGeometry.positions.byteLength + baselineGeometry.normals.byteLength
             + baselineGeometry.colors.byteLength + baselineGeometry.indices.byteLength;
+        // #1059 Phase C：共享 GPU 页池模式顶点流为跨 runtime 共享缓冲视图，不按单 runtime 重复计入
+        const sharedGpu = streamingSetup?.memory.sharedGpuArena === true;
         const geometryBytes = {
-            vertexPos: vertexPos.byteLength,
-            vertexNormal: vertexNormal.byteLength,
-            indices: indices.byteLength,
+            vertexPos: sharedGpu ? 0 : vertexPos.byteLength,
+            vertexNormal: sharedGpu ? 0 : vertexNormal.byteLength,
+            indices: sharedGpu ? 0 : indices.byteLength,
             clusters: clusterU32.byteLength,
             selectedClusters: selectedU32.byteLength,
             countersIndirectStats: countersU32.byteLength + indirectU32.byteLength + statsU32.byteLength,
-            total: vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength + clusterU32.byteLength
-                + selectedU32.byteLength + countersU32.byteLength + indirectU32.byteLength + statsU32.byteLength,
+            total: (sharedGpu ? 0 : vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength)
+                + clusterU32.byteLength + selectedU32.byteLength + countersU32.byteLength + indirectU32.byteLength + statsU32.byteLength,
         };
 
         const streamingPoolStats = streamingSetup ? streamingSetup.pool.stats() : null;
@@ -2980,6 +2991,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             rangeBytesFetched: 0,
             decodedPagesTotal: loadStats.totalPages,
             feedbackRingSize: 0,
+            feedbackRingCapacity: 0,
+            feedbackRingAdaptive: false,
             feedbackPassEnabled: false,
             feedbackReadbackMs: 0,
             feedbackReadbackCount: 0,
@@ -2999,6 +3012,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             asset: null,
             integrity: null,
             memory: null,
+            sharedGpuOwnerId: null,
         };
     }
 

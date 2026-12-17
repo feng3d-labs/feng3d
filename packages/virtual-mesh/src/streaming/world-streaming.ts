@@ -20,7 +20,7 @@
 import type { VgcHeader, VgcParsed } from '../format/vgc-format';
 import { parseVgcStreaming } from '../format/vgc-format';
 import { decodeVtc1, type Vtc1DecodedTexture } from '../format/vtc1';
-import type { WorkerPort } from './worker-decode-pool';
+import { createSharedWorkerDecodePool, type SharedWorkerDecodePool, type WorkerPort } from './worker-decode-pool';
 import {
     createHttpRangeSource,
     buildRangeQueryUrl,
@@ -69,6 +69,13 @@ export interface OpenVwp1StreamingOptions
     readonly maxConcurrentSlices?: number;
     /** 单资产打开失败是否隔离（默认 true）；false 时首个失败直接抛错 */
     readonly isolateAssetErrors?: boolean;
+    /** #1059 Phase C：世界贴图并行 Range 并发上限（默认 4；1 = 顺序） */
+    readonly textureConcurrency?: number;
+    /**
+     * #1059 Phase C：外部共享解码池（多个世界/资产/实例复用同一组 Worker）。
+     * 提供时本世界不拥有该池（dispose 不销毁），缺省自建一个世界级共享池（跨资产共享）。
+     */
+    readonly sharedWorkerPool?: SharedWorkerDecodePool;
     readonly signal?: AbortSignal;
     readonly onProgress?: (stage: string) => void;
     readonly onRequest?: (entry: RangeRequestLogEntry) => void;
@@ -158,9 +165,19 @@ export interface Vwp1WorldStreamingStats
     readonly workerJobs: number;
     readonly workerDecodeMs: number;
     readonly mainThreadDecodeMs: number;
+    /** #1059 Phase C：共享解码池统计（跨资产/实例复用同一组 Worker） */
+    readonly decodePoolShared: boolean;
+    readonly decodePoolMode: 'worker' | 'main';
+    readonly decodePoolWorkerCount: number;
+    readonly decodePoolAssetCount: number;
+    readonly decodePoolTotalJobs: number;
     readonly textureRangeRequests: number;
     readonly textureRangeBytes: number;
     readonly texturesLoaded: number;
+    /** #1059 Phase C：贴图并行 Range 统计（loadAllTextures 墙钟耗时、并发峰值、配置并发） */
+    readonly textureLoadMs: number;
+    readonly texturePeakConcurrent: number;
+    readonly textureConcurrency: number;
     readonly peakConcurrentSlices: number;
     readonly cancelledAssets: number;
     readonly fetchErrorCount: number;
@@ -231,6 +248,8 @@ export interface Vwp1StreamingWorld
     readonly loadAllTextures: (options?: { signal?: AbortSignal }) => Promise<ReadonlyMap<string, Vtc1DecodedTexture>>;
     readonly rangePlan: () => Vwp1RangePlan;
     readonly rangeLog: () => readonly RangeRequestLogEntry[];
+    /** #1059 Phase C：世界级共享解码池（资产句柄由池分配；世界拥有时 dispose 释放） */
+    readonly workerPool?: SharedWorkerDecodePool;
     readonly stats: () => Vwp1WorldStreamingStats;
     readonly cancelAsset: (assetId: string) => boolean;
     readonly cancelAll: () => number;
@@ -367,6 +386,13 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     }
     const parsed = parseVwp1Prefix(prefix, fileBytes);
     const worldPrefixMs = performance.now() - t0;
+    // #1059 Phase C：世界级共享解码池（跨资产/实例复用同一组 Worker；外部传入时由调用方拥有）
+    const ownsWorkerPool = !options.sharedWorkerPool;
+    const sharedPool: SharedWorkerDecodePool = options.sharedWorkerPool ?? createSharedWorkerDecodePool({
+        workerCount: options.workerCount,
+        createWorker: options.createWorker,
+        allowMainThreadFallback: options.allowMainThreadFallback,
+    });
     const assetControllers = new Map<string, AbortController>();
     const assetBootstrapSegments = new Map<string, Vwp1RangeSegment>();
     const assetRootSegments = new Map<string, Vwp1RangeSegment>();
@@ -381,6 +407,11 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 
     let textureRangeRequests = 0;
     let textureRangeBytes = 0;
+    // #1059 Phase C：世界贴图并行 Range 统计
+    const textureConcurrency = Math.max(1, Math.floor(options.textureConcurrency ?? 4));
+    let textureInFlight = 0;
+    let texturePeakConcurrent = 0;
+    let textureLoadMs = 0;
     let peakConcurrentSlices = 0;
     let activeSliceTasks = 0;
     let cancelledAssets = 0;
@@ -546,9 +577,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
                     pages: header.totalPages,
                     slices: header.sliceCount,
                 },
-                workerCount: options.workerCount,
-                createWorker: options.createWorker,
-                allowMainThreadFallback: options.allowMainThreadFallback,
+                workerPool: sharedPool.bindAsset(assetId),
                 decodedCacheBytes: options.decodedCacheBytes,
                 onProgress: options.onProgress,
             });
@@ -659,13 +688,16 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 
             decodedPages += a.decodedPages;
             cacheDecodedHits += a.cacheDecodedHits;
-            workerJobs += a.worker.totalJobs;
-            workerDecodeMs += a.worker.workerDecodeMs;
-            mainThreadDecodeMs += a.worker.mainThreadDecodeMs;
             slicesDecodedByWorkers += a.decodedSliceRequests;
             sliceRequests += a.slices.sliceRequests;
             sliceRequestsFailed += a.slices.failedFetches;
         }
+        // #1059 Phase C：共享池统计按池口径取一次（不再按资产重复累计）
+        const poolStats = sharedPool.stats();
+
+        workerJobs = poolStats.totalJobs;
+        workerDecodeMs = poolStats.workerDecodeMs;
+        mainThreadDecodeMs = poolStats.mainThreadDecodeMs;
         const failedAssets: Record<string, string> = {};
 
         for (const [id, message] of assetErrors) failedAssets[id] = message;
@@ -696,9 +728,17 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             workerJobs,
             workerDecodeMs,
             mainThreadDecodeMs,
+            decodePoolShared: true,
+            decodePoolMode: poolStats.mode,
+            decodePoolWorkerCount: poolStats.workerCount,
+            decodePoolAssetCount: sharedPool.assetCount(),
+            decodePoolTotalJobs: poolStats.totalJobs,
             textureRangeRequests,
             textureRangeBytes,
             texturesLoaded: textures.size,
+            textureLoadMs,
+            texturePeakConcurrent,
+            textureConcurrency,
             peakConcurrentSlices,
             cancelledAssets,
             fetchErrorCount,
@@ -985,23 +1025,61 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         const signal = textureOptions.signal ?? (worldSignal ?? undefined);
 
         textureRangeRequests++;
-        const resp = await fetchWorldBytes(entry.offset, entry.offset + entry.length - 1, signal);
+        textureInFlight++;
+        if (textureInFlight > texturePeakConcurrent) texturePeakConcurrent = textureInFlight;
+        try
+        {
+            const resp = await fetchWorldBytes(entry.offset, entry.offset + entry.length - 1, signal);
 
-        textureRangeBytes += resp.bytes.byteLength;
-        const decoded = decodeVtc1(resp.bytes);
+            textureRangeBytes += resp.bytes.byteLength;
+            const decoded = decodeVtc1(resp.bytes);
 
-        textures.set(textureId, decoded);
+            textures.set(textureId, decoded);
 
-        return decoded;
+            return decoded;
+        }
+        finally
+        {
+            textureInFlight--;
+        }
     }
 
     async function loadAllTextures(textureOptions: { signal?: AbortSignal } = {}): Promise<ReadonlyMap<string, Vtc1DecodedTexture>>
     {
-        for (const entry of parsed.textures)
+        const pending = parsed.textures.filter((entry) => !textures.has(entry.id));
+        const t0 = performance.now();
+
+        if (textureOptions.signal?.aborted) throw makeAbortError();
+        // #1059 Phase C：并发 Range 加载（上限 textureConcurrency，默认 4；1 = 顺序兼容）
+        let cursor = 0;
+        let firstError: unknown = null;
+
+        const runner = async (): Promise<void> =>
         {
-            if (textures.has(entry.id)) continue;
-            await loadTexture(entry.id, textureOptions);
-        }
+            while (cursor < pending.length)
+            {
+                if (textureOptions.signal?.aborted) throw makeAbortError();
+                if (firstError) return;
+                const entry = pending[cursor++];
+
+                try
+                {
+                    await loadTexture(entry.id, textureOptions);
+                }
+                catch (err)
+                {
+                    if (!firstError) firstError = err;
+
+                    return;
+                }
+            }
+        };
+        const runners: Promise<void>[] = [];
+
+        for (let i = 0; i < Math.min(textureConcurrency, pending.length); i++) runners.push(runner());
+        await Promise.all(runners);
+        textureLoadMs = performance.now() - t0;
+        if (firstError) throw firstError;
 
         return textures;
     }
@@ -1042,6 +1120,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         loadAllTextures,
         rangePlan: buildRangePlan,
         rangeLog: () => source.log(),
+        workerPool: sharedPool,
         stats,
         cancelAsset: (assetId: string) =>
         {
@@ -1076,6 +1155,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             for (const asset of assets.values()) asset.dispose();
             assets.clear();
             textures.clear();
+            if (ownsWorkerPool) sharedPool.dispose();
         },
     };
 
