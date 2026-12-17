@@ -22,6 +22,7 @@ export * from './format/vgs1-decoder';
 export * from './format/vmr3-decoder';
 export * from './format/vgc-decode';
 export * from './format/vtc1';
+export * from './format/vtc1-mip';
 export * from './GPU/page-pool';
 export * from './GPU/page-unpack';
 export * from './GPU/texture-upload';

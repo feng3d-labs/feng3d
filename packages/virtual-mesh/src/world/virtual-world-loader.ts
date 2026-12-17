@@ -45,9 +45,17 @@ export interface VirtualWorldLoadStats
     readonly assetCount: number;
     readonly loadedAssetCount: number;
     readonly textureCount: number;
+    /** 去重后唯一贴图 blob 数（Phase C；无重复时 == textureCount） */
+    readonly textureUniqueCount: number;
     readonly materialCount: number;
     readonly instanceCount: number;
+    /** 逻辑贴图条目存储字节合计（含重复条目；Phase B 口径） */
     readonly textureStoredBytes: number;
+    /** 唯一贴图 blob 存储字节合计（去重后实际占用；无重复时 == textureStoredBytes） */
+    readonly textureUniqueStoredBytes: number;
+    /** 去重节省字节 = textureStoredBytes - textureUniqueStoredBytes */
+    readonly textureDedupeSavedBytes: number;
+    /** 唯一贴图解码后 RGBA8 字节合计（实际内存口径） */
     readonly textureRawBytes: number;
     readonly textureDecodeMs: number;
     readonly sourceTriangles: number;
@@ -202,6 +210,8 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
     let textureDecodeMs = 0;
     let textureRawBytes = 0;
     let textureStoredBytes = 0;
+    let textureUniqueCount = 0;
+    let textureUniqueStoredBytes = 0;
 
     for (const entry of world.textures) textureStoredBytes += entry.length;
 
@@ -209,20 +219,37 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
     {
         onProgress?.('world-textures');
         const tTex = performance.now();
+        const decodedByOffset = new Map<number, Vtc1DecodedTexture>();
+        const uniqueOffsets = new Set<number>();
 
         for (const entry of world.textures)
         {
             try
             {
-                const decoded = decodeVtc1(world.getTextureBytes(entry.id));
+                let decoded = decodedByOffset.get(entry.offset);
 
+                if (!decoded)
+                {
+                    decoded = decodeVtc1(world.getTextureBytes(entry.id));
+                    decodedByOffset.set(entry.offset, decoded);
+                    uniqueOffsets.add(entry.offset);
+                    textureRawBytes += decoded.rgba.byteLength;
+                    textureDecodeMs += decoded.decodeMs;
+                }
                 textures.set(entry.id, decoded);
-                textureRawBytes += decoded.rgba.byteLength;
-                textureDecodeMs += decoded.decodeMs;
             }
             catch (err)
             {
                 throw new Error(`VWP1 贴图 ${entry.id} 解码失败：${err instanceof Error ? err.message : String(err)}`);
+            }
+        }
+        textureUniqueCount = uniqueOffsets.size;
+        for (const entry of world.textures)
+        {
+            if (uniqueOffsets.has(entry.offset))
+            {
+                textureUniqueStoredBytes += entry.length;
+                uniqueOffsets.delete(entry.offset);
             }
         }
         texturesMs = performance.now() - tTex;
@@ -243,9 +270,12 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
         assetCount: world.assets.length,
         loadedAssetCount: assets.size,
         textureCount: world.textures.length,
+        textureUniqueCount,
         materialCount: world.materials.length,
         instanceCount: world.instances.length,
         textureStoredBytes,
+        textureUniqueStoredBytes,
+        textureDedupeSavedBytes: textureStoredBytes - textureUniqueStoredBytes,
         textureRawBytes,
         textureDecodeMs,
         sourceTriangles,
