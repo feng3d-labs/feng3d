@@ -1,6 +1,6 @@
 {
   "format": "f3d-vm-world-demo-verify/1",
-  "date": "2026-12-17T09:22:13.639Z",
+  "date": "2026-12-17T09:44:19.199Z",
   "baseUrl": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1095/engine",
   "chromePath": "chrome.exe",
   "checks": [
@@ -37,7 +37,7 @@
     {
       "id": "world.renderedFrames",
       "pass": true,
-      "detail": "rendered=1 skipped=9"
+      "detail": "rendered=1 skipped=8"
     },
     {
       "id": "world.consoleErrors0",
@@ -67,7 +67,7 @@
     {
       "id": "close.viewChanged",
       "pass": true,
-      "detail": "default=198916 close=404807"
+      "detail": "default=198903 close=404794"
     },
     {
       "id": "fallback.isFallback",
@@ -115,11 +115,11 @@
         "stats": {
           "url": "../../virtual-mesh/world/world_demo.vwp1",
           "worldBytes": 92480,
-          "fetchMs": 282.3999999985099,
-          "parseMs": 2,
-          "assetsMs": 17.300000000745058,
-          "texturesMs": 7.800000000745058,
-          "totalMs": 309.6000000014901,
+          "fetchMs": 282.19999999925494,
+          "parseMs": 2.099999997764826,
+          "assetsMs": 17.199999999254942,
+          "texturesMs": 8,
+          "totalMs": 309.69999999925494,
           "assetCount": 3,
           "loadedAssetCount": 3,
           "textureCount": 4,
@@ -130,7 +130,7 @@
           "textureUniqueStoredBytes": 57600,
           "textureDedupeSavedBytes": 0,
           "textureRawBytes": 262144,
-          "textureDecodeMs": 7.50000000372529,
+          "textureDecodeMs": 7.699999999254942,
           "sourceTriangles": 3660,
           "totalPages": 6,
           "totalClusters": 56
@@ -326,8 +326,8 @@
       ],
       "runtimes": 3,
       "renderedFrames": 1,
-      "skippedStaticFrames": 9,
-      "rafFrames": 10,
+      "skippedStaticFrames": 8,
+      "rafFrames": 9,
       "submitCount": 1,
       "orbit": {
         "target": [
@@ -349,7 +349,7 @@
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBgPixels": 198916,
+        "nonBgPixels": 198903,
         "nonBgRatio": 0.1644,
         "distinctColorBuckets": 472
       }
@@ -360,7 +360,7 @@
         "width": 1440,
         "height": 840,
         "pixels": 1209600,
-        "nonBgPixels": 404807,
+        "nonBgPixels": 404794,
         "nonBgRatio": 0.3347,
         "distinctColorBuckets": 508
       },
@@ -373,11 +373,11 @@
           "stats": {
             "url": "../../virtual-mesh/world/world_demo.vwp1",
             "worldBytes": 92480,
-            "fetchMs": 282.3999999985099,
-            "parseMs": 2,
-            "assetsMs": 17.300000000745058,
-            "texturesMs": 7.800000000745058,
-            "totalMs": 309.6000000014901,
+            "fetchMs": 282.19999999925494,
+            "parseMs": 2.099999997764826,
+            "assetsMs": 17.199999999254942,
+            "texturesMs": 8,
+            "totalMs": 309.69999999925494,
             "assetCount": 3,
             "loadedAssetCount": 3,
             "textureCount": 4,
@@ -388,7 +388,7 @@
             "textureUniqueStoredBytes": 57600,
             "textureDedupeSavedBytes": 0,
             "textureRawBytes": 262144,
-            "textureDecodeMs": 7.50000000372529,
+            "textureDecodeMs": 7.699999999254942,
             "sourceTriangles": 3660,
             "totalPages": 6,
             "totalClusters": 56
@@ -716,5 +716,9 @@
     "total": 20,
     "passed": 20,
     "failed": 0
-  }
+  },
+  "verifiedHead": "8e9a5b4229e213b41547e523ede4f6550672b042",
+  "measuredCodeCommit": "dac0a92a5a5ea8d8ff743edd2f3f68cf1498af93",
+  "command": "node scripts/verify-virtual-mesh-world-demo.mjs --url https://feng3d-labs.github.io/feng3d-previews/preview/pr-1095/engine --out tmp/vm-world-online-phasec2",
+  "note": "新 head 线上重验（docs-only 改动，代码与 measuredCodeCommit 相同）；脱敏副本（chromePath 仅 basename，无本机路径）。"
 }
