@@ -23,6 +23,7 @@
 - **移动端/Android 兼容**：`quality/mobile-compat.ts` 15 项检查（新增 BC 直传/回退、PBR 采样、阴影、后处理、逐三角形剔除、画质档位）+ `recommendQualityProfile()` low/medium/high 档位 + `selectTextureUploadPath()`；桌面全链路实测 pass 13/warn 2/fail 0、建议 `high`；无真机如实标注。
 - **10M+ 验收**：`citadel_1024.vgc`（62,818,296 B / 12,582,912 源三角形 / 226,443 簇 / 11,708 页，不入库）headless Chrome 静态加载 ~8.5–9.1 s；Lambert vs PBR 强差异 13.44%、阴影差异 2.81%、遮挡开/关选中簇差=最终剔除 11,323 且画布 1 px tie-break、逐三角形剔除 58.58%；0 error。
 - **测试/文档/验收**：新增 `test/qualityPhaseB.spec.ts` 21 条 + `shaders.spec.ts` 反射存储计数扩至 27 模块 + `quality.spec.ts` 移动端 15 项；`virtual-mesh`（合并 #1059 Phase B 后）34 文件 / 239 条（236 passed + 3 skipped 基准 spec），覆盖率 文件 57/60、语句 80.6 / 分支 74.7 / 函数 87.6 / 行 83.0（`docs/CI.md` §1.3）；新增 `virtualMeshQualityPhaseBVerify.mjs`（20/20 PASS，128 + 10M+）；Phase A 50/50、WorldDemo 20/20 回归；文档 `virtual-mesh-quality.md` §16–§21、`virtual-mesh-world.md` §12、`virtual-mesh-user-guide.md` §8、`virtual-mesh-tests.md`；示例 `VirtualMeshDemo` 新增 `?pbr=1&shadows=1&tricull=1&post=0&preservebg=1&baseline=0&tricullpx=&tricullcap=` 与 `__vm` 新 API；`VirtualMeshWorldDemo` 阴影默认开（`?shadows=0` 关）。
+- **修复（流式画质参数）**：`VirtualMeshWorldDemo` 流式分支原先未向 `createVirtualMeshScene` 传 `shadows/postProcess/triangleCulling`，`?streaming=1&shadows=1&tricull=1` 静默丢失；现静态/流式共用 `WORLD_SCENE_OPTIONS`，`getSnapshot()` 返回实际场景参数、新增 `getRuntimeStates()` 回读 GPU 阴影/剔除统计；`verify-virtual-mesh-streaming-phaseb.mjs` 新增 A2 场景（流式+阴影+逐三角形剔除：3 runtime 生效、收敛、0 error、阴影画面对照与静态同参数对照；本地无 10M+ 资产 35/35 PASS，含 10M+ 52/52）；流式 `verifyTriangleCulling()` CPU 参考为明确边界（留 Phase C）。
 
 ---
 

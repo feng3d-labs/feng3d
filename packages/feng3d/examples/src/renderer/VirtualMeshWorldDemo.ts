@@ -12,6 +12,10 @@
  * - 渲染：每个世界实例创建一个 `VirtualMeshRuntime`（预加载变换后的虚拟几何 + VTC1 PBR 贴图数据对象，
  *   共享同一 View：`VirtualMeshCull`/`VirtualMeshShade` 贡献者按注册顺序拼接，后续实例 `shadeOverlay`
  *   保留前序颜色；最小 triplanar PBR 着色：albedo/normal/orm/emissive）。
+ * - 画质开关（#1061 Phase B）：静态与 `?streaming=1` 流式分支共用同一 `WORLD_SCENE_OPTIONS`
+ *   （`shadows` 默认开 `?shadows=0` 关、`triangleCulling` `?tricull=1` 开、`postProcess` 开），
+ *   避免流式分支静默丢失参数；流式模式下阴影/逐三角形剔除在 GPU 上生效，但 `verifyTriangleCulling()`
+ *   的 CPU 参考依赖的 CPU 侧 arena 镜像仅在静态路径维护（流式请用 `getRuntimeStates()` 的 GPU 统计与画面对照）。
  * - HUD：世界包字节/分项、资产/贴图/材质/实例计数、各实例三角形/簇/页/几何显存、VTC1 贴图体积与
  *   解码比率、诊断（console/page/validation error 0）；`window.__vmWorld` 调试 API 供 headless 验收驱动。
  */
@@ -102,6 +106,17 @@ const STREAMING_BUDGET_MB = Math.max(1, Number(params.get('budget') ?? '8') || 8
 const STREAMING_FEEDBACK_INTERVAL = Math.max(1, Number(params.get('feedbackInterval') ?? '2') || 2);
 const STREAMING_ADAPTIVE = params.get('feedbackThrottle') === 'adaptive';
 const STREAMING_WORKERS = params.get('workers') !== null ? Math.max(0, Number(params.get('workers')) || 0) : undefined;
+// 静态与流式分支共用同一画质参数，防止流式分支静默丢失 shadows/triangleCulling/postProcess（#1061 Phase B）
+const WORLD_SCENE_OPTIONS = {
+    errorThresholdPx: 1.5,
+    occlusionCulling: false,
+    visibilityBuffer: false,
+    frustumCulling: true,
+    backfaceCulling: true,
+    shadows: SHADOWS_ENABLED,
+    postProcess: true,
+    triangleCulling: TRIANGLE_CULLING_ENABLED,
+} as const;
 
 const canvas = byId<HTMLCanvasElement>('webgpu');
 let webgpu: WebGPU | null = null;
@@ -602,11 +617,7 @@ async function main(): Promise<void>
                     const scale = (inst.scale[0] + inst.scale[1] + inst.scale[2]) / 3;
                     const scene = createVirtualMeshScene({
                         assetUrl,
-                        errorThresholdPx: 1.5,
-                        occlusionCulling: false,
-                        visibilityBuffer: false,
-                        frustumCulling: true,
-                        backfaceCulling: true,
+                        ...WORLD_SCENE_OPTIONS,
                     });
                     const streamingOptions: VirtualMeshStreamingOptions = {
                         memoryBudgetMB: STREAMING_BUDGET_MB,
@@ -697,14 +708,7 @@ async function main(): Promise<void>
                     const pbrMaterial = buildInstancePbrMaterial(world, inst.materialId);
                     const scene = createVirtualMeshScene({
                         assetUrl,
-                        errorThresholdPx: 1.5,
-                        occlusionCulling: false,
-                        visibilityBuffer: false,
-                        frustumCulling: true,
-                        backfaceCulling: true,
-                        shadows: SHADOWS_ENABLED,
-                        postProcess: true,
-                        triangleCulling: TRIANGLE_CULLING_ENABLED,
+                        ...WORLD_SCENE_OPTIONS,
                     });
                     const runtime = await createVirtualMeshRuntime({
                         webgpu,
@@ -891,8 +895,16 @@ const api = {
             instances: worldState.world.instances,
         } : null,
         instances: instanceRows,
-        shadows: SHADOWS_ENABLED,
-        triangleCulling: TRIANGLE_CULLING_ENABLED,
+        // 实际应用到每个 runtime 场景的开关（不是仅回显 URL 常量；#1061 Phase B 流式修复）
+        requested: { shadows: SHADOWS_ENABLED, triangleCulling: TRIANGLE_CULLING_ENABLED, postProcess: true },
+        shadows: sceneList.length > 0 ? sceneList.every((s) => s.shadows === true) : SHADOWS_ENABLED,
+        triangleCulling: sceneList.length > 0 ? sceneList.every((s) => s.triangleCulling === true) : TRIANGLE_CULLING_ENABLED,
+        scenes: sceneList.map((s) => ({
+            assetUrl: s.assetUrl,
+            shadows: s.shadows === true,
+            postProcess: s.postProcess !== false,
+            triangleCulling: s.triangleCulling === true,
+        })),
         runtimes: runtimeList.length,
         renderedFrames,
         skippedStaticFrames,
@@ -909,6 +921,35 @@ const api = {
     },
     setHudVisible,
     requestRender,
+    /** 回读每个 runtime 的 GPU 统计（阴影/逐三角形剔除/PBR 实际生效证据；流式与静态通用） */
+    getRuntimeStates: async () =>
+    {
+        const out = [];
+
+        for (let i = 0; i < runtimeList.length; i++)
+        {
+            const runtime = runtimeList[i];
+            const scene = sceneList[i] ?? runtime.scene;
+            const gpu = await runtime.readGpuStats();
+
+            out.push({
+                index: i,
+                streaming: runtime.streaming !== null,
+                scene: {
+                    shadows: scene.shadows === true,
+                    postProcess: scene.postProcess !== false,
+                    triangleCulling: scene.triangleCulling === true,
+                },
+                shadow: gpu.shadow,
+                triCull: gpu.triCull,
+                material: gpu.material,
+                bucketCounts: gpu.bucketCounts,
+                visibleTriangles: gpu.visibleTriangles,
+            });
+        }
+
+        return out;
+    },
     getStreamingSnapshot: () =>
     {
         const world = streamingWorld;
