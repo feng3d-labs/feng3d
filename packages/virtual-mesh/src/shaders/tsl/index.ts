@@ -5,6 +5,7 @@ import { buildVmClusterDispatchArgsShader, buildVmCullShaders, type VmCullShader
 import { buildVmRenderShaders, type VmRenderShaderSet } from './material';
 import { buildVmPbrShaders, buildVmPbrTriangleShaders } from './pbr';
 import { buildVmPostShaders, type VmPostShaderSet } from './postprocess';
+import { buildVmGtaoShaders, type VmGtaoShaderSet } from './gtao';
 import { buildVmShadowVertexShader } from './shadow';
 import { buildVmTriCullDispatchArgsShader, buildVmTriCullShaders, type VmTriCullShaderSet } from './triCull';
 import { buildVmFeedbackShaders, type VmFeedbackShaderSet } from './feedback';
@@ -29,6 +30,8 @@ export interface VirtualMeshShaderSet
     readonly shadowVertex: string;
     /** #1061 Phase B：HDR 后处理全屏链（色调映射 + sRGB 编码 + 混合叠加） */
     readonly post: VmPostShaderSet;
+    /** 核心冲刺 A：半分辨率 GTAO + 双边去噪两 pass 全屏链 */
+    readonly gtao: VmGtaoShaderSet;
     /** #1061 Phase B：逐三角形剔除 + 间接绘制参数 compute */
     readonly triCull: VmTriCullShaderSet;
     readonly hiz: VmHizShaderSet;
@@ -57,6 +60,7 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
             pbrTri: buildVmPbrTriangleShaders(),
             shadowVertex: buildVmShadowVertexShader(),
             post: buildVmPostShaders(),
+            gtao: buildVmGtaoShaders(),
             triCull: buildVmTriCullShaders(64),
             hiz: buildVmHizShaders(),
             visibility: buildVmVisibilityShaders(),
@@ -66,13 +70,14 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
     return cachedShaders;
 }
 
-export { buildVmCullShaders, buildVmClusterDispatchArgsShader, buildVmRenderShaders, buildVmPbrShaders, buildVmPbrTriangleShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders, buildVmShadowVertexShader, buildVmPostShaders, buildVmTriCullShaders, buildVmTriCullDispatchArgsShader };
-export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet, VmHizShaderSet, VmVisibilityShaderSet, VmPostShaderSet, VmTriCullShaderSet };
+export { buildVmCullShaders, buildVmClusterDispatchArgsShader, buildVmRenderShaders, buildVmPbrShaders, buildVmPbrTriangleShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders, buildVmShadowVertexShader, buildVmPostShaders, buildVmGtaoShaders, buildVmTriCullShaders, buildVmTriCullDispatchArgsShader };
+export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet, VmHizShaderSet, VmVisibilityShaderSet, VmPostShaderSet, VmGtaoShaderSet, VmTriCullShaderSet };
 export { COUNTER, INVALID_GROUP_ID, RESCUED_CLUSTER_BIT, vmClusterStruct, vmCullUniformsStruct } from './cull';
 export { vmRenderUniformsStruct } from './material';
 export { vmPbrMaterialUniformsStruct, VM_PBR_SHADOW_MAP_SIZE } from './pbr';
 export { vmShadowUniformsStruct } from './shadow';
 export { vmPostUniformsStruct } from './postprocess';
+export { vmGtaoUniformsStruct, vmGtaoBlurUniformsStruct } from './gtao';
 export { vmTriCullUniformsStruct, TRI_CULL_STAT } from './triCull';
 export { vmFeedbackUniformsStruct } from './feedback';
 export { buildHizUniformStruct } from './hiz';

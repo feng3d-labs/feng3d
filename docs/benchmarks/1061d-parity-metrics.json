@@ -1,0 +1,975 @@
+{
+  "format": "f3d-vm-1061d-parity-metrics/2",
+  "issue": "#1061 核心冲刺 A（渲染/素材/画质对齐 VM）",
+  "note": "入库 canonical 量化口径：expected 为确定性指标（同 head/资产/相机逐次一致；verify 脚本 --canonical 逐项校验），timingBounds 为耗时/帧时验收区间；pinned 证据报告见 pr-screenshots 分支 1061-parity/report.json（meta.gitHead=待审 head、workingTreeDirty=false、canonicalCheck.pass=true）。",
+  "environment": {
+    "os": "Windows 10 Pro 19045",
+    "cpu": "Intel(R) Core(TM) i7-10700F (8c16t)",
+    "memoryGb": 48,
+    "node": "v22.24.0",
+    "chrome": "159.0.8154.60",
+    "viewport": [
+      1440,
+      840
+    ],
+    "headless": true,
+    "adapter": "nvidia / ampere /  / ",
+    "cameraDefaults": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "initialPosition": [
+        6,
+        6,
+        9
+      ]
+    }
+  },
+  "assets": {
+    "citadel128": {
+      "name": "citadel_128.vgm",
+      "bytes": 2470327,
+      "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646",
+      "inRepo": true
+    },
+    "big": {
+      "name": "citadel_1024.vgm",
+      "bytes": 154191370,
+      "sha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746",
+      "inRepo": false,
+      "ignoredByGit": true
+    },
+    "realPbr": {
+      "name": "DamagedHelmet",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet",
+      "license": "CC-BY-4.0",
+      "attribution": "ctxwing / theblueturtle_ (Khronos glTF Sample Assets)",
+      "inRepo": false,
+      "ignoredByGit": true,
+      "resolution": [
+        "2k (2048²)",
+        "1k (1024²)"
+      ],
+      "channels": [
+        "baseColor",
+        "normal",
+        "orm",
+        "emissive"
+      ],
+      "files": [
+        {
+          "path": "1k/avif/baseColor.avif",
+          "bytes": 131627,
+          "sha256": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d"
+        },
+        {
+          "path": "1k/avif/emissive.avif",
+          "bytes": 6768,
+          "sha256": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e"
+        },
+        {
+          "path": "1k/avif/normal.avif",
+          "bytes": 32380,
+          "sha256": "7fbf0c26711c0a3c5892bc5d9d16f67e84eb925b54b2616f78c6b952b477d72c"
+        },
+        {
+          "path": "1k/avif/orm.avif",
+          "bytes": 167558,
+          "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e"
+        },
+        {
+          "path": "1k/png/baseColor.png",
+          "bytes": 2039998,
+          "sha256": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960"
+        },
+        {
+          "path": "1k/png/emissive.png",
+          "bytes": 83115,
+          "sha256": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6"
+        },
+        {
+          "path": "1k/png/normal.png",
+          "bytes": 968813,
+          "sha256": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec"
+        },
+        {
+          "path": "1k/png/orm.png",
+          "bytes": 2724840,
+          "sha256": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493"
+        },
+        {
+          "path": "1k/vtc1/baseColor.vtc1",
+          "bytes": 524352,
+          "sha256": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+        },
+        {
+          "path": "1k/vtc1/emissive.vtc1",
+          "bytes": 524352,
+          "sha256": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+        },
+        {
+          "path": "1k/vtc1/normal.vtc1",
+          "bytes": 1048640,
+          "sha256": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+        },
+        {
+          "path": "1k/vtc1/orm.vtc1",
+          "bytes": 1572928,
+          "sha256": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+        },
+        {
+          "path": "2k/avif/baseColor.avif",
+          "bytes": 565194,
+          "sha256": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072"
+        },
+        {
+          "path": "2k/avif/emissive.avif",
+          "bytes": 19007,
+          "sha256": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999"
+        },
+        {
+          "path": "2k/avif/normal.avif",
+          "bytes": 113278,
+          "sha256": "1a21207b049c2ca4a0cd4da520b65e16e8b0a47744a788444c212c7782065f89"
+        },
+        {
+          "path": "2k/avif/orm.avif",
+          "bytes": 429563,
+          "sha256": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789"
+        },
+        {
+          "path": "2k/png/baseColor.png",
+          "bytes": 7013766,
+          "sha256": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2"
+        },
+        {
+          "path": "2k/png/emissive.png",
+          "bytes": 277752,
+          "sha256": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c"
+        },
+        {
+          "path": "2k/png/normal.png",
+          "bytes": 3062798,
+          "sha256": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794"
+        },
+        {
+          "path": "2k/png/orm.png",
+          "bytes": 10004203,
+          "sha256": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5"
+        },
+        {
+          "path": "2k/vtc1/baseColor.vtc1",
+          "bytes": 2097216,
+          "sha256": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+        },
+        {
+          "path": "2k/vtc1/emissive.vtc1",
+          "bytes": 2097216,
+          "sha256": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+        },
+        {
+          "path": "2k/vtc1/normal.vtc1",
+          "bytes": 4194368,
+          "sha256": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+        },
+        {
+          "path": "2k/vtc1/orm.vtc1",
+          "bytes": 6291520,
+          "sha256": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+        }
+      ],
+      "note": "真实照片级 PBR 素材仅本地放置（tmp/ 与 resources/virtual-mesh/real/，.gitignore 忽略，验证后删除，不入库）"
+    }
+  },
+  "offlineRealAssets": {
+    "source": {
+      "name": "DamagedHelmet",
+      "license": "CC-BY-4.0",
+      "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet",
+      "files": [
+        {
+          "name": "Default_albedo.jpg",
+          "bytes": 935629
+        },
+        {
+          "name": "Default_AO.jpg",
+          "bytes": 361678
+        },
+        {
+          "name": "Default_emissive.jpg",
+          "bytes": 97499
+        },
+        {
+          "name": "Default_metalRoughness.jpg",
+          "bytes": 1300661
+        },
+        {
+          "name": "Default_normal.jpg",
+          "bytes": 517757
+        }
+      ]
+    },
+    "avifToolchain": {
+      "module": "@jsquash/avif",
+      "libavif": "1.0.1"
+    },
+    "resolutions": {
+      "2k": {
+        "width": 2048,
+        "height": 2048,
+        "channels": {
+          "baseColor": {
+            "pngBytes": 7013766,
+            "pngEncodeMs": 406.76,
+            "avifBytes": 565194,
+            "avifEncodeMs": 6764.49,
+            "avifDecodeMs": 761,
+            "avifPsnrDb": 39.64,
+            "avifNormalMeanDeg": null,
+            "avifQuality": 62,
+            "vtc1Bytes": 2097216,
+            "vtc1EncodeMs": 389.7,
+            "vtc1DecodeMs": 81.33,
+            "vtc1PsnrDb": 35.21,
+            "vtc1NormalMeanDeg": null,
+            "rgbaBytes": 16777216,
+            "sha256": {
+              "png": "6af376635f817fb3496f5d27fb5f08b92db997d91bffd7792787e7f499c278d2",
+              "avif": "fd860d277ffb165d4b0782ea46915793f56849823740be01ab170fa1dc69f072",
+              "vtc1": "ad5dc9128ef96d182b3f06ec0ed119c55dae493531b23a4cc52be12d6d029b28"
+            }
+          },
+          "normal": {
+            "pngBytes": 3062798,
+            "pngEncodeMs": 755.55,
+            "avifBytes": 113278,
+            "avifEncodeMs": 4858.59,
+            "avifDecodeMs": 309.35,
+            "avifPsnrDb": 44.67,
+            "avifNormalMeanDeg": 0.57,
+            "avifQuality": 66,
+            "vtc1Bytes": 4194368,
+            "vtc1EncodeMs": 505.25,
+            "vtc1DecodeMs": 199.7,
+            "vtc1PsnrDb": 53.09,
+            "vtc1NormalMeanDeg": 0.11,
+            "rgbaBytes": 16777216,
+            "sha256": {
+              "png": "be848a0b77e56182ebbee73a7ecd5f6ef6b383527bb245052b32c98f7191f794",
+              "avif": "1a21207b049c2ca4a0cd4da520b65e16e8b0a47744a788444c212c7782065f89",
+              "vtc1": "3edb1bbaff13c0fa7db85c1f821a935024de00b4d6d130fed72eb832203da270"
+            }
+          },
+          "orm": {
+            "pngBytes": 10004203,
+            "pngEncodeMs": 652.61,
+            "avifBytes": 429563,
+            "avifEncodeMs": 9491.24,
+            "avifDecodeMs": 670.78,
+            "avifPsnrDb": 37.71,
+            "avifNormalMeanDeg": null,
+            "avifQuality": 58,
+            "vtc1Bytes": 6291520,
+            "vtc1EncodeMs": 733.79,
+            "vtc1DecodeMs": 196.26,
+            "vtc1PsnrDb": 45.48,
+            "vtc1NormalMeanDeg": null,
+            "rgbaBytes": 16777216,
+            "sha256": {
+              "png": "36c1f82552392044dd287fb51ec0570a5694cba09a5844eda1073c0aab5965d5",
+              "avif": "f1e6972ffe6957e86b6e2a0bfffe11798dd87238d23957ac82863303084f6789",
+              "vtc1": "325d744650c03bed3dfcbebd6bf97f020b3af94fa34965aeed90a808f5d31fb8"
+            }
+          },
+          "emissive": {
+            "pngBytes": 277752,
+            "pngEncodeMs": 73.88,
+            "avifBytes": 19007,
+            "avifEncodeMs": 1304.35,
+            "avifDecodeMs": 130.48,
+            "avifPsnrDb": 52.38,
+            "avifNormalMeanDeg": null,
+            "avifQuality": 62,
+            "vtc1Bytes": 2097216,
+            "vtc1EncodeMs": 239.82,
+            "vtc1DecodeMs": 84.43,
+            "vtc1PsnrDb": 45.77,
+            "vtc1NormalMeanDeg": null,
+            "rgbaBytes": 16777216,
+            "sha256": {
+              "png": "118ead8ab74634c83eddf48f0456d618731c1fd2cf3566cc5187b3838e167e6c",
+              "avif": "1de5e0b30ba74a85a218a33311c8039b7926c9cbf32558e1fb90ef114a384999",
+              "vtc1": "5db17280b2a75a019637e203e22e59d9ae7bb63f13d2476e5136583847491432"
+            }
+          }
+        },
+        "totals": {
+          "rgbaBytes": 67108864,
+          "pngBytes": 20358519,
+          "avifBytes": 1127042,
+          "vtc1Bytes": 14680320,
+          "avifVsPngRatio": 0.0554,
+          "vtc1VsPngRatio": 0.7211,
+          "avifVsVtc1Ratio": 0.0768
+        }
+      },
+      "1k": {
+        "width": 1024,
+        "height": 1024,
+        "channels": {
+          "baseColor": {
+            "pngBytes": 2039998,
+            "pngEncodeMs": 119.86,
+            "avifBytes": 131627,
+            "avifEncodeMs": 2128.32,
+            "avifDecodeMs": 136.34,
+            "avifPsnrDb": 37.97,
+            "avifNormalMeanDeg": null,
+            "avifQuality": 62,
+            "vtc1Bytes": 524352,
+            "vtc1EncodeMs": 77.15,
+            "vtc1DecodeMs": 20.53,
+            "vtc1PsnrDb": 34.39,
+            "vtc1NormalMeanDeg": null,
+            "rgbaBytes": 4194304,
+            "sha256": {
+              "png": "8032dc55190a4d579c1c558dc02981b96609693462ebf77bfa200c088e764960",
+              "avif": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d",
+              "vtc1": "a7a46f49178d95b7a8fbaa4fb017d07b218e1557a0d25de0745141aef4c738d4"
+            }
+          },
+          "normal": {
+            "pngBytes": 968813,
+            "pngEncodeMs": 272.09,
+            "avifBytes": 32380,
+            "avifEncodeMs": 1640.89,
+            "avifDecodeMs": 76.17,
+            "avifPsnrDb": 42.95,
+            "avifNormalMeanDeg": 0.69,
+            "avifQuality": 66,
+            "vtc1Bytes": 1048640,
+            "vtc1EncodeMs": 148.63,
+            "vtc1DecodeMs": 53.61,
+            "vtc1PsnrDb": 50.77,
+            "vtc1NormalMeanDeg": 0.15,
+            "rgbaBytes": 4194304,
+            "sha256": {
+              "png": "f59a54df9bcc641f9c7ce71c70a3103483febe3c25271348da37ff2d7b0c73ec",
+              "avif": "7fbf0c26711c0a3c5892bc5d9d16f67e84eb925b54b2616f78c6b952b477d72c",
+              "vtc1": "b58a7ab043ab415607255f535b116656f80eec87c6da369f942298a322b88d20"
+            }
+          },
+          "orm": {
+            "pngBytes": 2724840,
+            "pngEncodeMs": 164.02,
+            "avifBytes": 167558,
+            "avifEncodeMs": 2922.76,
+            "avifDecodeMs": 176.5,
+            "avifPsnrDb": 35.89,
+            "avifNormalMeanDeg": null,
+            "avifQuality": 58,
+            "vtc1Bytes": 1572928,
+            "vtc1EncodeMs": 178.86,
+            "vtc1DecodeMs": 44.29,
+            "vtc1PsnrDb": 42.63,
+            "vtc1NormalMeanDeg": null,
+            "rgbaBytes": 4194304,
+            "sha256": {
+              "png": "31f5b2c2462458e5eedf5825844668e325bb12deeb9e3edb766c044b24661493",
+              "avif": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e",
+              "vtc1": "b7c2b17c248228b58de516bf96780cf822e3ff0b37e6939d5a0620b09388f7bc"
+            }
+          },
+          "emissive": {
+            "pngBytes": 83115,
+            "pngEncodeMs": 22.09,
+            "avifBytes": 6768,
+            "avifEncodeMs": 358.16,
+            "avifDecodeMs": 34.06,
+            "avifPsnrDb": 50.69,
+            "avifNormalMeanDeg": null,
+            "avifQuality": 62,
+            "vtc1Bytes": 524352,
+            "vtc1EncodeMs": 58.3,
+            "vtc1DecodeMs": 19.94,
+            "vtc1PsnrDb": 45.27,
+            "vtc1NormalMeanDeg": null,
+            "rgbaBytes": 4194304,
+            "sha256": {
+              "png": "15780f475f71b8c43a9092a3559898bd533be5a406cea8879477b831315dc2a6",
+              "avif": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e",
+              "vtc1": "5251ae4ca6430e622adc881c9f27661cde3f99781b6450ad6b23923d70188157"
+            }
+          }
+        },
+        "totals": {
+          "rgbaBytes": 16777216,
+          "pngBytes": 5816766,
+          "avifBytes": 338333,
+          "vtc1Bytes": 3670272,
+          "avifVsPngRatio": 0.0582,
+          "vtc1VsPngRatio": 0.631,
+          "avifVsVtc1Ratio": 0.0922
+        }
+      }
+    }
+  },
+  "verification": {
+    "headlessChecks": "10/10 PASS",
+    "addedUnitTests": 16,
+    "addedTestFiles": {
+      "packages/virtual-mesh/test/qualityParity.spec.ts": 8,
+      "packages/virtual-mesh/test/textureLoaderParity.spec.ts": 8
+    },
+    "virtualMeshTests": {
+      "testFiles": "43 passed + 4 skipped (47)",
+      "tests": "351 passed + 4 skipped (355)"
+    },
+    "typesPackages": 25,
+    "licenseChecksPassed": 99,
+    "note": "单测/类型/许可数据为最终 head 本地与 CI 结果；CI run 与预览核对时间见 PR 正文。"
+  },
+  "expected": {
+    "checks": {
+      "total": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    "cameraBaseHash": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
+    "cameraBase": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.07819092273712158,
+          1.812982201576233,
+          -0.021175026893615723
+        ]
+      },
+      "orbitScale": 1,
+      "cameraPosition": {
+        "x": 7.912016773933107,
+        "y": 7.145929742712579,
+        "z": 10.283719104373397
+      },
+      "modelScale": 1,
+      "errorThresholdPx": 1,
+      "mode": "virtual",
+      "debugMode": "shaded",
+      "viewport": [
+        1440,
+        840
+      ]
+    },
+    "cameraBigHash": "ade063b6762f0a00cad5d4d3c30e82328c31909a566dab18a9c48d83ab30fccb",
+    "cameraBig": {
+      "preset": "default",
+      "fov": 50,
+      "near": 0.05,
+      "far": 2000,
+      "orbit": {
+        "theta": 0.65,
+        "phi": 1.18,
+        "radius": 14,
+        "target": [
+          0.08186280727386475,
+          1.8157249689102173,
+          -0.016817450523376465
+        ]
+      },
+      "orbitScale": 1,
+      "cameraPosition": {
+        "x": 7.9156886584698505,
+        "y": 7.148672510046564,
+        "z": 10.288076680743636
+      },
+      "modelScale": 1,
+      "errorThresholdPx": 1,
+      "mode": "virtual",
+      "debugMode": "shaded",
+      "viewport": [
+        1440,
+        840
+      ]
+    },
+    "cameraConsistent128": true,
+    "cameraConsistentBig": true,
+    "cameraConsistent": true,
+    "gtao": {
+      "enabled": true,
+      "radiusWorld1x": 0.198138954,
+      "strength": 1.2,
+      "scaleRatio": 0.014152782,
+      "diff": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 161578,
+        "diffRatio": 0.1336,
+        "diffRatioPct": 13.358,
+        "strongDiffPixels": 130131,
+        "strongDiffRatio": 0.1076,
+        "strongDiffRatioPct": 10.758,
+        "meanAbsDiff": 2.19,
+        "maxDiff": 173,
+        "darkenedPixels": 130131,
+        "brightenedPixels": 0,
+        "psnrDb": 22.22,
+        "ssim": 0.92525
+      },
+      "quality": {
+        "gtaoTargetsBytes": 2419200,
+        "gtaoTargetsMiB": 2.31,
+        "baseTotalBytes": 39447824,
+        "gtaoTotalBytes": 41867024,
+        "deltaBytes": 2419200
+      },
+      "deviceTotalBytes": {
+        "base": 58795973,
+        "gtao": 60005653
+      }
+    },
+    "shadow": {
+      "defaultMapSize": 2048,
+      "fallbackMapSize": 1024,
+      "mapBytes2048": 16777216,
+      "mapBytes1024": 4194304,
+      "diff": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 4060,
+        "diffRatio": 0.0034,
+        "diffRatioPct": 0.336,
+        "strongDiffPixels": 804,
+        "strongDiffRatio": 0.0007,
+        "strongDiffRatioPct": 0.066,
+        "meanAbsDiff": 0.018,
+        "maxDiff": 209,
+        "darkenedPixels": 149,
+        "brightenedPixels": 655,
+        "psnrDb": 45.28,
+        "ssim": 0.99753
+      }
+    },
+    "real": {
+      "avif2kBytes": 1127042,
+      "vtc1Bytes": 14680320,
+      "pngBytes": 20358519,
+      "avif1kBytes": 338333,
+      "avif2kChannels": [
+        {
+          "channel": "baseColor",
+          "bytes": 565194,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "normal",
+          "bytes": 113278,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "orm",
+          "bytes": 429563,
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "channel": "emissive",
+          "bytes": 19007,
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "avifVsPng": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 82176,
+        "diffRatio": 0.0679,
+        "diffRatioPct": 6.794,
+        "strongDiffPixels": 3,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0,
+        "meanAbsDiff": 0.034,
+        "maxDiff": 40,
+        "darkenedPixels": 3,
+        "brightenedPixels": 0,
+        "psnrDb": 53.46,
+        "ssim": 0.99988
+      },
+      "avifVsVtc1": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 97318,
+        "diffRatio": 0.0805,
+        "diffRatioPct": 8.045,
+        "strongDiffPixels": 9,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0.001,
+        "meanAbsDiff": 0.046,
+        "maxDiff": 132,
+        "darkenedPixels": 5,
+        "brightenedPixels": 4,
+        "psnrDb": 51.23,
+        "ssim": 0.9998
+      },
+      "vtc1VsPng": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 88844,
+        "diffRatio": 0.0734,
+        "diffRatioPct": 7.345,
+        "strongDiffPixels": 8,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0.001,
+        "meanAbsDiff": 0.042,
+        "maxDiff": 103,
+        "darkenedPixels": 5,
+        "brightenedPixels": 3,
+        "psnrDb": 51.56,
+        "ssim": 0.99984
+      },
+      "res1kVs2k": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 99819,
+        "diffRatio": 0.0825,
+        "diffRatioPct": 8.252,
+        "strongDiffPixels": 4,
+        "strongDiffRatio": 0,
+        "strongDiffRatioPct": 0,
+        "meanAbsDiff": 0.051,
+        "maxDiff": 46,
+        "darkenedPixels": 3,
+        "brightenedPixels": 1,
+        "psnrDb": 50.88,
+        "ssim": 0.99969
+      },
+      "fallbackSource": "fallback-procedural",
+      "fallbackLoaded": 4,
+      "fallbackNoticeHasBack": true,
+      "deviceTotalBytesBase": 58795973,
+      "deviceTotalBytesReal": 149134613,
+      "textureMemoryBytesReal": 128053077,
+      "offlineTotals": {
+        "2k": {
+          "rgbaBytes": 67108864,
+          "pngBytes": 20358519,
+          "avifBytes": 1127042,
+          "vtc1Bytes": 14680320,
+          "avifVsPngRatio": 0.0554,
+          "vtc1VsPngRatio": 0.7211,
+          "avifVsVtc1Ratio": 0.0768
+        },
+        "1k": {
+          "rgbaBytes": 16777216,
+          "pngBytes": 5816766,
+          "avifBytes": 338333,
+          "vtc1Bytes": 3670272,
+          "avifVsPngRatio": 0.0582,
+          "vtc1VsPngRatio": 0.631,
+          "avifVsVtc1Ratio": 0.0922
+        }
+      }
+    },
+    "big": {
+      "sourceTriangles": 12582912,
+      "assetBytes": 154191370,
+      "selectedClusters": 9700,
+      "visibleTriangles": 1009043,
+      "cullRate": 0.9572,
+      "occlusion": {
+        "phase1Occluded": 11406,
+        "phase2Rescued": 0,
+        "occlusionCulled": 11406
+      },
+      "triCull": {
+        "inputTriangles": 1009043,
+        "visibleTriangles": 419796,
+        "storedTriangles": 419796,
+        "overflow": 0,
+        "cullRate": 0.584,
+        "drawArgs": [
+          3,
+          419796,
+          0,
+          0
+        ]
+      },
+      "shadowMapSize": 2048,
+      "shadowMode": "shared",
+      "gtaoEnabled": true,
+      "qualityBytes": {
+        "hizPyramids": 12903904,
+        "visibilityTextures": 0,
+        "visibilityBuffers": 981580,
+        "shadowMap": 16777216,
+        "hdrTarget": 9676800,
+        "triCullBuffers": 8000048,
+        "msaaColor": 0,
+        "msaaDepth": 0,
+        "environmentCube": 24576,
+        "indirectDispatch": 32,
+        "gtaoTargets": 2419200,
+        "total": 50783356
+      },
+      "qualityTotalMiB": 48.43,
+      "deviceTotalBytes": 694040893,
+      "deviceTotalMiB": 661.9,
+      "deviceBufferBytes": 549210600,
+      "textureMemoryBytes": 144830293,
+      "diffVsBase": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "diffPixels": 162613,
+        "diffRatio": 0.1344,
+        "diffRatioPct": 13.444,
+        "strongDiffPixels": 162593,
+        "strongDiffRatio": 0.1344,
+        "strongDiffRatioPct": 13.442,
+        "meanAbsDiff": 6.825,
+        "maxDiff": 605,
+        "darkenedPixels": 98814,
+        "brightenedPixels": 63779,
+        "psnrDb": 12.08,
+        "ssim": 0.1137
+      },
+      "material": {
+        "format": "avif",
+        "bytes": 1127042
+      }
+    },
+    "screenshots": [
+      {
+        "name": "parity-128-base",
+        "shotFile": "parity-128-base-canvas.png",
+        "hudFile": "parity-128-base-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.25
+        }
+      },
+      {
+        "name": "parity-128-gtao",
+        "shotFile": "parity-128-gtao-canvas.png",
+        "hudFile": "parity-128-gtao-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.68
+        }
+      },
+      {
+        "name": "parity-128-shadow1024",
+        "shotFile": "parity-128-shadow1024-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1337,
+          "meanRgbSum": 59.28
+        }
+      },
+      {
+        "name": "parity-real-2k-avif",
+        "shotFile": "parity-real-2k-avif-canvas.png",
+        "hudFile": "parity-real-2k-avif-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145745,
+          "nonBgRatio": 0.1205,
+          "brightRatio": 0.1039,
+          "meanRgbSum": 51.67
+        }
+      },
+      {
+        "name": "parity-real-2k-vtc1",
+        "shotFile": "parity-real-2k-vtc1-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145720,
+          "nonBgRatio": 0.1205,
+          "brightRatio": 0.1039,
+          "meanRgbSum": 51.66
+        }
+      },
+      {
+        "name": "parity-real-2k-png",
+        "shotFile": "parity-real-2k-png-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145644,
+          "nonBgRatio": 0.1204,
+          "brightRatio": 0.1038,
+          "meanRgbSum": 51.59
+        }
+      },
+      {
+        "name": "parity-real-1k-avif",
+        "shotFile": "parity-real-1k-avif-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 145495,
+          "nonBgRatio": 0.1203,
+          "brightRatio": 0.1037,
+          "meanRgbSum": 51.55
+        }
+      },
+      {
+        "name": "parity-real-fallback",
+        "shotFile": "parity-real-fallback-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.48
+        }
+      },
+      {
+        "name": "parity-128-switch",
+        "shotFile": "parity-128-switch-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 161703,
+          "nonBgRatio": 0.1337,
+          "brightRatio": 0.1334,
+          "meanRgbSum": 52.48
+        }
+      },
+      {
+        "name": "parity-10m-all",
+        "shotFile": "parity-10m-all-canvas.png",
+        "hudFile": "parity-10m-all-hud.png",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 149640,
+          "nonBgRatio": 0.1237,
+          "brightRatio": 0.114,
+          "meanRgbSum": 55.86
+        }
+      },
+      {
+        "name": "parity-10m-base",
+        "shotFile": "parity-10m-base-canvas.png",
+        "hudFile": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 162613,
+          "nonBgRatio": 0.1344,
+          "brightRatio": 0.1344,
+          "meanRgbSum": 58.79
+        }
+      }
+    ]
+  },
+  "timingBounds": {
+    "loadMs": {
+      "avif2k": [
+        150,
+        500
+      ],
+      "vtc1": [
+        350,
+        900
+      ],
+      "png": [
+        200,
+        600
+      ],
+      "avif1k": [
+        30,
+        150
+      ],
+      "bigMaterial": [
+        100,
+        500
+      ],
+      "big": [
+        6500,
+        9000
+      ],
+      "bigBase": [
+        6500,
+        9000
+      ]
+    },
+    "perfMs": {
+      "submitP50": [
+        0.4,
+        1.2
+      ],
+      "submitP95": [
+        0.5,
+        6
+      ],
+      "rafP50": [
+        15,
+        21
+      ],
+      "rafP95": [
+        16,
+        22
+      ],
+      "gpuDoneP50": [
+        2.5,
+        7
+      ],
+      "gpuDoneP95": [
+        3,
+        12
+      ]
+    },
+    "note": "耗时/帧时随运行与机器负载波动：本文件记录同机 headless 验收区间（verify 脚本逐次校验 pinned report 原始值落入区间），逐次原始值见 pinned report.json。确定性字段（pixels/bytes/PSNR/SSIM/显存/计数/相机哈希）须与 expected 逐项一致。"
+  },
+  "vmReference": {
+    "commit": "563e2b04",
+    "note": "VM 数字仅参考、非同一资产同硬件/同口径不直接横比，未修改 VM 原始数据：单方向光 2048² + 5-tap rotated PCF；XeGTAO 半分辨率 2-Mip+LDS 双边去噪；真实素材 AVIF 4:4:4（compress-textures.py：42.92→20.95 MB、−51.2%、37.5–40 dB、法线 1.91°）；VM #1075 A2 同资产 citadel_1024 已记录（GPU 全帧 vs 本仓 shade/post 子集口径）"
+  }
+}
