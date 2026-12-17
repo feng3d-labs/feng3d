@@ -295,3 +295,287 @@ export function selectMissingPages(plan: ResidencyPlan, isResident: (pageId: num
 
     return missing;
 }
+
+/** ghost-ancestor 旁路选项（#1059 Phase B）：父/祖先页缺失时不阻塞子页、不强制拉取祖先。 */
+export interface GhostAncestorBypassOptions
+{
+    /** 页是否已驻留（缺省 false；根页视为常驻/无需祖先） */
+    readonly isResident?: (pageId: number) => boolean;
+    /** 额外视为 ghost 的页（例如刚被淘汰的祖先页） */
+    readonly ghostPages?: ReadonlySet<number>;
+}
+
+export interface GhostAncestorBypassResult
+{
+    /** 选中页集合（原样保留，不因祖先缺失被丢弃/阻塞） */
+    readonly selectedPages: readonly number[];
+    /** 缺失/被旁路的祖先页（按优先级排序，去重） */
+    readonly ghostAncestors: readonly number[];
+    /** 存在至少一个缺失祖先的选中页 */
+    readonly bypassedPages: readonly number[];
+    /** 子→父边中指向缺失/ghost 祖先的边数 */
+    readonly bypassedEdges: number;
+    /** 从选中页向上遇到 ghost 祖先的最大深度（边数） */
+    readonly maxGhostDepth: number;
+}
+
+/**
+ * 计算选中页的 ghost-ancestor 旁路结果：沿页级 DAG 向上收集缺失（或已 ghost）的祖先页，
+ * 但不把祖先页纳入请求、也不从选中集合中移除子页（非阻塞）；用于统计/验证 ghost bypass 与
+ * 评估「跳过中间祖先下载」的收益。成环安全（已访问集合）。
+ */
+export function computeGhostAncestorBypass(
+    dag: PageDag,
+    selectedPages: Iterable<number>,
+    options: GhostAncestorBypassOptions = {},
+): GhostAncestorBypassResult
+{
+    const isResident = options.isResident ?? (() => false);
+    const extraGhost = options.ghostPages ?? new Set<number>();
+    const rootSet = new Set<number>(dag.rootPages);
+    const selected: number[] = [];
+    const selectedSet = new Set<number>();
+
+    for (const page of selectedPages)
+    {
+        if (!Number.isInteger(page) || page < 0 || page >= dag.totalPages) continue;
+        if (selectedSet.has(page)) continue;
+        selectedSet.add(page);
+        selected.push(page);
+    }
+    selected.sort((a, b) => comparePagePriority(dag, a, b));
+    const ghostAncestors = new Set<number>();
+    const bypassedPages: number[] = [];
+    let bypassedEdges = 0;
+    let maxGhostDepth = 0;
+
+    for (const start of selected)
+    {
+        if (rootSet.has(start)) continue;
+        const visited = new Set<number>([start]);
+        const queue: { page: number; depth: number }[] = [{ page: start, depth: 0 }];
+        let pageBypassed = false;
+
+        while (queue.length > 0)
+        {
+            const { page, depth } = queue.shift()!;
+            const parents = dag.parentPages[page];
+
+            for (let i = 0; i < parents.length; i++)
+            {
+                const parent = parents[i];
+
+                if (visited.has(parent)) continue;
+                visited.add(parent);
+                const missing = extraGhost.has(parent) || (!rootSet.has(parent) && !isResident(parent));
+
+                if (missing)
+                {
+                    ghostAncestors.add(parent);
+                    bypassedEdges++;
+                    pageBypassed = true;
+                    if (depth + 1 > maxGhostDepth) maxGhostDepth = depth + 1;
+                    // 仍继续向上遍历以收集更高层祖先（ghost 链），但不再重复计边（visited 去重）
+                    queue.push({ page: parent, depth: depth + 1 });
+                }
+                else
+                {
+                    queue.push({ page: parent, depth: depth + 1 });
+                }
+            }
+        }
+        if (pageBypassed) bypassedPages.push(start);
+    }
+
+    return {
+        selectedPages: selected,
+        ghostAncestors: Array.from(ghostAncestors).sort((a, b) => comparePagePriority(dag, a, b)),
+        bypassedPages,
+        bypassedEdges,
+        maxGhostDepth,
+    };
+}
+
+export interface GhostBypassResidencyOptions extends SelectionResidencyOptions, GhostAncestorBypassOptions
+{
+}
+
+export interface GhostBypassResidencyPlan extends ResidencyPlan
+{
+    readonly ghostAncestors: readonly number[];
+    readonly bypassedPages: readonly number[];
+    readonly bypassedEdges: number;
+    readonly maxGhostDepth: number;
+    /** 因祖先缺失被阻塞的页（ghost bypass 语义下恒为空，保留字段供断言非阻塞） */
+    readonly blockedPages: readonly number[];
+}
+
+/**
+ * 带 ghost-ancestor 旁路的 DAG 驻留计划：在 `planResidencyForSelection` 基础上计算缺失祖先并统计旁路，
+ * 选中页仍全部进入请求计划（父/祖先缺失不阻塞、不强制下载祖先；仅在显式 `includeAncestors` 时纳入闭包）。
+ */
+export function planResidencyWithGhostBypass(
+    vgc: VgcParsed,
+    dag: PageDag,
+    selectedClusters: ArrayLike<number>,
+    options: GhostBypassResidencyOptions = {},
+): GhostBypassResidencyPlan
+{
+    const base = planResidencyForSelection(vgc, dag, selectedClusters, options);
+    const selectedPages = pageIdsOfSelection(vgc, dag, selectedClusters);
+    const bypass = computeGhostAncestorBypass(dag, selectedPages, {
+        isResident: options.isResident,
+        ghostPages: options.ghostPages,
+    });
+    // includeAncestors=true 时祖先已被纳入请求，不再算作旁路的 ghost 祖先（但保留统计口径说明）
+    const requestedSet = new Set<number>(base.pages);
+
+    for (const root of base.rootPages) requestedSet.add(root);
+    const ghostAncestors = options.includeAncestors ? bypass.ghostAncestors.filter((p) => !requestedSet.has(p)) : bypass.ghostAncestors;
+
+    return {
+        ...base,
+        ghostAncestors,
+        bypassedPages: options.includeAncestors ? bypass.bypassedPages.filter((p) => base.pageSet.has(p)) : bypass.bypassedPages,
+        bypassedEdges: bypass.bypassedEdges,
+        maxGhostDepth: bypass.maxGhostDepth,
+        blockedPages: [],
+    };
+}
+
+export interface GhostAncestorTracker
+{
+    /** 用当前驻留页集合更新 ghost 祖先集合（祖先重新驻留时清除 ghost）；返回旁路统计 */
+    readonly updateResident: (residentPages: Iterable<number>) => GhostAncestorBypassResult;
+    /** 页被淘汰时：若仍有驻留后代，则标记该祖先为 ghost（后代保持驻留/可见，不被错误淘汰） */
+    readonly onPageEvicted: (pageId: number) => { readonly ghosted: boolean; readonly affectedDescendants: readonly number[] };
+    readonly isGhost: (pageId: number) => boolean;
+    readonly ghostPages: () => number[];
+    readonly isResident: (pageId: number) => boolean;
+    readonly stats: () => GhostAncestorTrackerStats;
+    readonly clear: () => void;
+}
+
+export interface GhostAncestorTrackerStats
+{
+    readonly bypassActivations: number;
+    readonly ghostedPages: number;
+    readonly clearedGhosts: number;
+    readonly evictedAncestors: number;
+    readonly affectedDescendantEvents: number;
+    readonly currentGhostPages: number;
+    readonly currentResidentPages: number;
+}
+
+/**
+ * ghost-ancestor 状态跟踪器：维护驻留集合与 ghost 祖先集合，供控制器/多资产驻留统计与断言
+ * 「祖先缺失不阻塞、不错误淘汰驻留后代、祖先回归后清除 ghost」。
+ */
+export function createGhostAncestorTracker(dag: PageDag): GhostAncestorTracker
+{
+    const resident = new Set<number>();
+    let ghosts = new Set<number>();
+    let bypassActivations = 0;
+    let ghostedPages = 0;
+    let clearedGhosts = 0;
+    let evictedAncestors = 0;
+    let affectedDescendantEvents = 0;
+
+    function descendantsOf(pageId: number): number[]
+    {
+        const seen = new Set<number>();
+        const stack: number[] = [pageId];
+        const out: number[] = [];
+
+        while (stack.length > 0)
+        {
+            const page = stack.pop()!;
+            const children = dag.childPages[page] ?? [];
+
+            for (const child of children)
+            {
+                if (seen.has(child)) continue;
+                seen.add(child);
+                out.push(child);
+                if (resident.has(child)) affectedDescendantEvents++;
+                stack.push(child);
+            }
+        }
+
+        return out;
+    }
+
+    function updateResident(residentPages: Iterable<number>): GhostAncestorBypassResult
+    {
+        resident.clear();
+        for (const p of residentPages)
+        {
+            if (Number.isInteger(p) && p >= 0 && p < dag.totalPages) resident.add(p);
+        }
+        for (const root of dag.rootPages) resident.add(root);
+        const bypass = computeGhostAncestorBypass(dag, resident, { isResident: (p) => resident.has(p) });
+        const nextGhosts = new Set<number>(bypass.ghostAncestors);
+
+        for (const page of nextGhosts)
+        {
+            if (!ghosts.has(page))
+            {
+                bypassActivations++;
+                ghostedPages++;
+            }
+        }
+        for (const page of ghosts)
+        {
+            if (!nextGhosts.has(page)) clearedGhosts++;
+        }
+        ghosts = nextGhosts;
+
+        return bypass;
+    }
+
+    function onPageEvicted(pageId: number): { readonly ghosted: boolean; readonly affectedDescendants: readonly number[] }
+    {
+        if (!resident.has(pageId)) return { ghosted: false, affectedDescendants: [] };
+        resident.delete(pageId);
+        const descendants = descendantsOf(pageId);
+        const residentDescendants = descendants.filter((d) => resident.has(d));
+
+        if (residentDescendants.length === 0)
+        {
+            if (ghosts.delete(pageId)) clearedGhosts++;
+
+            return { ghosted: false, affectedDescendants: [] };
+        }
+        if (!ghosts.has(pageId))
+        {
+            ghosts.add(pageId);
+            ghostedPages++;
+            bypassActivations++;
+        }
+        evictedAncestors++;
+
+        return { ghosted: true, affectedDescendants: residentDescendants };
+    }
+
+    return {
+        updateResident,
+        onPageEvicted,
+        isGhost: (pageId: number) => ghosts.has(pageId),
+        ghostPages: () => Array.from(ghosts).sort((a, b) => comparePagePriority(dag, a, b)),
+        isResident: (pageId: number) => resident.has(pageId),
+        stats: () => ({
+            bypassActivations,
+            ghostedPages,
+            clearedGhosts,
+            evictedAncestors,
+            affectedDescendantEvents,
+            currentGhostPages: ghosts.size,
+            currentResidentPages: resident.size,
+        }),
+        clear: () =>
+        {
+            resident.clear();
+            ghosts = new Set<number>();
+        },
+    };
+}

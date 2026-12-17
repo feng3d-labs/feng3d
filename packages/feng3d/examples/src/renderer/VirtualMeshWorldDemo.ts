@@ -4,6 +4,9 @@
  * - URL 参数：`?world=`（默认 `../../virtual-mesh/world/world_demo.vwp1`；相对示例页路径解析，
  *   dev/Pages 子路径均可；资源由 `tools/vgm-offline/make-world-demo.mjs` 确定性生成并随仓库跟踪）、
  *   `?no-webgpu=1`（模拟无 WebGPU 回退提示）、`?fallback=<单资产 .vgc/.vgm>`（世界包不可用时的静态回退）。
+ * - #1059 Phase B：`?streaming=1` 走 VWP1 多资产并发 Range 流式（世界前缀/资产引导/slice/贴图均映射
+ *   为世界绝对偏移 Range 206；`?budget=`、`?workers=`、`?feedbackInterval=`、`?feedbackThrottle=adaptive`），
+ *   每个实例用 `streamingAsset` + `instanceTransform` 装配流式 runtime；流式不可用/失败时回退整包静态 VWP1。
  * - 加载：`loadVirtualWorldWithFallback` 解析 VWP1（manifest/Asset/Texture/Material/Instance 表）
  *   + 逐资产 VGC1 解码 + VTC1 贴图解码；世界包损坏/缺失时回退单资产静态加载（Lambert 着色）。
  * - 渲染：每个世界实例创建一个 `VirtualMeshRuntime`（预加载变换后的虚拟几何 + VTC1 PBR 贴图数据对象，
@@ -22,12 +25,15 @@ import {
     createWorldAssetFetcher,
     loadVirtualMeshAsset,
     loadVirtualWorldWithFallback,
+    openVwp1StreamingWorld,
     transformLoadedVirtualMeshAsset,
     type LoadedVirtualWorld,
     type VirtualMeshPbrMaterial,
     type VirtualMeshPbrTextures,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
+    type VirtualMeshStreamingOptions,
+    type Vwp1StreamingWorld,
 } from '@feng3d/virtual-mesh';
 import {
     logic,
@@ -88,6 +94,12 @@ const FALLBACK_ASSET_PATH = '../../virtual-mesh/citadel_128.vgm';
 const worldUrl = params.get('world') || DEFAULT_WORLD_PATH;
 const fallbackAssetUrl = params.get('fallback') ?? FALLBACK_ASSET_PATH;
 const DISABLE_WEBGPU = params.get('no-webgpu') === '1';
+// #1059 Phase B：?streaming=1 走 VWP1 多资产并发 Range 流式（世界绝对偏移 Range 206 + Worker 解码 + 页池）
+const STREAMING_REQUESTED = params.get('streaming') === '1';
+const STREAMING_BUDGET_MB = Math.max(1, Number(params.get('budget') ?? '8') || 8);
+const STREAMING_FEEDBACK_INTERVAL = Math.max(1, Number(params.get('feedbackInterval') ?? '2') || 2);
+const STREAMING_ADAPTIVE = params.get('feedbackThrottle') === 'adaptive';
+const STREAMING_WORKERS = params.get('workers') !== null ? Math.max(0, Number(params.get('workers')) || 0) : undefined;
 
 const canvas = byId<HTMLCanvasElement>('webgpu');
 let webgpu: WebGPU | null = null;
@@ -96,6 +108,9 @@ let cameraObject: Object3D | null = null;
 let cameraData: Camera | null = null;
 let viewLogic: ReturnType<typeof logic> | null = null;
 let worldState: LoadedVirtualWorld | null = null;
+let streamingWorld: Vwp1StreamingWorld | null = null;
+let streamingFallbackReason: string | null = null;
+const extraStreamingWorlds: Vwp1StreamingWorld[] = [];
 let fallbackState: { reason: string; assetUrl: string; triangles: number; pages: number } | null = null;
 let runtimeList: VirtualMeshRuntime[] = [];
 let sceneList: VirtualMeshScene[] = [];
@@ -242,6 +257,59 @@ function drawTexturePreviews(world: LoadedVirtualWorld): void
     }
 }
 
+/** 由流式世界句柄构造 HUD/材质/贴图预览共用的世界视图（assets 留空，实例几何由流式 runtime 提供）。 */
+function makeWorldViewFromStreaming(sw: Vwp1StreamingWorld, loadMs: number): LoadedVirtualWorld
+{
+    const worldStats = sw.stats();
+    let sourceTriangles = 0;
+    let totalPages = 0;
+    let totalClusters = 0;
+    let assetsMs = 0;
+    let textureRawBytes = 0;
+    let textureStoredBytes = 0;
+
+    for (const asset of sw.assets.values())
+    {
+        sourceTriangles += asset.header.sourceTriangleCount;
+        totalPages += asset.header.totalPages;
+        totalClusters += asset.header.totalClusters;
+        assetsMs += worldStats.assetOpenMs[asset.assetId] ?? 0;
+    }
+    for (const t of sw.parsed.textures) textureStoredBytes += t.length;
+    for (const d of sw.textures.values()) textureRawBytes += d.rgba.byteLength;
+    const stats = {
+        url: sw.url,
+        worldBytes: sw.fileBytes,
+        fetchMs: worldStats.worldBootstrapMs,
+        parseMs: 0,
+        assetsMs,
+        texturesMs: 0,
+        totalMs: loadMs,
+        assetCount: sw.parsed.assets.length,
+        loadedAssetCount: sw.assets.size,
+        textureCount: sw.textures.size,
+        materialCount: sw.materials.size,
+        instanceCount: sw.instances.length,
+        textureStoredBytes,
+        textureRawBytes,
+        textureDecodeMs: 0,
+        sourceTriangles,
+        totalPages,
+        totalClusters,
+    };
+
+    return {
+        url: sw.url,
+        world: sw.parsed,
+        manifest: sw.manifest,
+        assets: new Map(),
+        textures: sw.textures,
+        materials: sw.materials,
+        instances: sw.instances,
+        stats,
+    };
+}
+
 function updateHud(force = false): void
 {
     const now = performance.now();
@@ -276,6 +344,26 @@ function updateHud(force = false): void
             const ratio = t.rawBytes > 0 ? (t.length / t.rawBytes * 100).toFixed(1) : '?';
 
             lines.push(`  ${t.id} · ${t.width}x${t.height} · enc=${t.encoding} sem=${t.semantic} · ${t.length} B / ${t.rawBytes} B = ${ratio}%`);
+        }
+        if (streamingWorld)
+        {
+            const ss = streamingWorld.stats();
+
+            lines.push('<span class="sec">VWP1 多资产流式（Range 206 + Worker + 页池/反馈/ghost 旁路）</span>');
+            lines.push(`  Range ${ss.rangeRequests206}×206 / ${ss.rangeRequestsTotal} 次 · ${fmtBytes(ss.rangeBytesFetched)} · 失败 ${ss.rangeRequestsFailed} · 200 整包 ${ss.rangeRequestsFull200}`);
+            lines.push(`  资产 ${ss.openedAssetCount}/${ss.assetCount} · 并发峰值 ${ss.peakConcurrentSlices} · 贴图 Range ${ss.textureRangeRequests} 次 · Worker 任务 ${ss.workerJobs} / 解码 ${ss.workerDecodeMs.toFixed(1)} ms / 主线程解码 ${ss.mainThreadDecodeMs.toFixed(1)} ms`);
+            for (const r of runtimeList)
+            {
+                const st = r.getStreamingStats();
+                const c = st.controller;
+                const p = st.pool;
+
+                lines.push(`  ${st.assetUrl.split('#').pop()} · ${st.workerMode}/${st.workerCount}w · 驻留 ${p?.residentSlots ?? 0}/${p?.capacitySlots ?? 0} 槽 · 命中 ${((p?.hitRate ?? 0) * 100).toFixed(1)}% · 淘汰 ${p?.evictions ?? 0} · GPU反馈 ${c?.gpuFeedbackFrames ?? 0} · 跳过 ${c?.feedbackSkippedReads ?? 0} · ghost 旁路 ${c?.ghostAncestorsSkipped ?? 0} 祖先/${c?.ghostBypassedEdges ?? 0} 边`);
+            }
+        }
+        else if (streamingFallbackReason)
+        {
+            lines.push(`<span class="bad">流式回退：${streamingFallbackReason} → 整包静态加载</span>`);
         }
     }
     else if (fallbackState)
@@ -387,10 +475,64 @@ async function main(): Promise<void>
     try
     {
         setStatus('加载 VWP1 世界包（manifest/资产/贴图）…');
-        const result = await loadVirtualWorldWithFallback(worldUrl, {
-            fallbackAssetUrl: fallbackAssetUrl || undefined,
-            onProgress: (stage) => setStatus(`加载世界包（${stage}）…`),
-        });
+        let result: Awaited<ReturnType<typeof loadVirtualWorldWithFallback>>;
+        let streamingLoadMs = 0;
+
+        if (STREAMING_REQUESTED)
+        {
+            const tStream = performance.now();
+
+            setStatus('流式加载 VWP1 世界包（世界绝对偏移 Range 206 + Worker 解码 + 页池）…');
+            try
+            {
+                const opened = await openVwp1StreamingWorld({
+                    url: worldUrl,
+                    workerCount: STREAMING_WORKERS,
+                    maxRetries: 1,
+                    retryDelayMs: 50,
+                    maxConcurrentSlices: 4,
+                    onProgress: (stage) => setStatus(`流式世界包（${stage}）…`),
+                });
+
+                if (opened.kind === 'streaming')
+                {
+                    await opened.world.loadAllTextures();
+                    if (opened.world.assets.size > 0 && opened.world.textures.size > 0)
+                    {
+                        streamingWorld = opened.world;
+                        streamingLoadMs = performance.now() - tStream;
+                    }
+                    else
+                    {
+                        opened.world.dispose();
+                        streamingFallbackReason = '流式世界包未打开任何资产或贴图';
+                    }
+                }
+                else
+                {
+                    streamingFallbackReason = `Range 不可用（${opened.reason}）`;
+                }
+            }
+            catch (err)
+            {
+                streamingFallbackReason = `流式加载失败：${err instanceof Error ? err.message : String(err)}`;
+            }
+        }
+        if (streamingWorld)
+        {
+            result = { kind: 'world', world: makeWorldViewFromStreaming(streamingWorld, streamingLoadMs) };
+            if (streamingWorld.assets.size < streamingWorld.parsed.assets.length)
+            {
+                console.warn('[VirtualMeshWorldDemo] 部分资产流式打开失败（已隔离）：', streamingWorld.assetErrors);
+            }
+        }
+        else
+        {
+            result = await loadVirtualWorldWithFallback(worldUrl, {
+                fallbackAssetUrl: fallbackAssetUrl || undefined,
+                onProgress: (stage) => setStatus(`加载世界包（${stage}）…`),
+            });
+        }
         const camObj: Object3D = {
             __type__: 'Object3D',
             name: 'Main Camera',
@@ -438,67 +580,179 @@ async function main(): Promise<void>
             const worldFetcher = createWorldAssetFetcher(world.world);
             const instanceRowsLocal: typeof instanceRows = [];
 
-            for (let i = 0; i < world.instances.length; i++)
+            if (streamingWorld)
             {
-                const inst = world.instances[i];
-                const assetUrl = buildWorldAssetUrl(worldUrl, inst.assetId);
-                let loaded = world.assets.get(inst.assetId)?.loaded;
+                // #1059 Phase B：每个实例复用流式资产（VWP1 内嵌 VGC1 经世界绝对偏移 Range 打开）装配流式运行时
+                const usedStreamingAssets = new Set<string>();
 
-                if (!loaded) throw new Error(`世界包缺少已加载资产 ${inst.assetId}`);
-
-                if (usedAssets.has(inst.assetId))
+                for (let i = 0; i < world.instances.length; i++)
                 {
-                    // 同一资产多实例：重新加载一份独立副本，避免变换互相覆盖
-                    loaded = await loadVirtualMeshAsset(assetUrl, undefined, worldFetcher);
+                    const inst = world.instances[i];
+                    const assetUrl = buildWorldAssetUrl(worldUrl, inst.assetId);
+                    let asset = streamingWorld.getAsset(inst.assetId);
+
+                    if (!asset)
+                    {
+                        // 单资产打开失败已隔离：跳过该实例，其余资产继续渲染（不拖垮全场景）
+                        console.warn('[VirtualMeshWorldDemo] 流式资产打开失败，跳过实例：', inst.assetId, streamingWorld.assetErrors.get(inst.assetId));
+                        instanceRowsLocal.push({
+                            name: inst.name,
+                            assetId: inst.assetId,
+                            triangles: 0,
+                            pages: 0,
+                            clusters: 0,
+                            geometryBytes: 0,
+                        });
+                        continue;
+                    }
+
+                    if (usedStreamingAssets.has(inst.assetId))
+                    {
+                        // 同资产多实例：独立打开一份流式资产副本（独立 Worker/缓存/控制器，避免 dispose 互相影响）
+                        const dup = await openVwp1StreamingWorld({
+                            url: worldUrl,
+                            assetIds: [inst.assetId],
+                            workerCount: STREAMING_WORKERS,
+                            maxRetries: 1,
+                            retryDelayMs: 50,
+                            maxConcurrentSlices: 4,
+                        });
+
+                        if (dup.kind !== 'streaming') throw new Error(`流式重复实例资产 ${inst.assetId} 打开失败`);
+                        extraStreamingWorlds.push(dup.world);
+                        const dupAsset = dup.world.getAsset(inst.assetId);
+
+                        if (!dupAsset) throw new Error(`流式重复实例资产 ${inst.assetId} 缺少`);
+                        asset = dupAsset;
+                    }
+                    usedStreamingAssets.add(inst.assetId);
+                    const scale = (inst.scale[0] + inst.scale[1] + inst.scale[2]) / 3;
+                    const scene = createVirtualMeshScene({
+                        assetUrl,
+                        errorThresholdPx: 1.5,
+                        occlusionCulling: false,
+                        visibilityBuffer: false,
+                        frustumCulling: true,
+                        backfaceCulling: true,
+                    });
+                    const streamingOptions: VirtualMeshStreamingOptions = {
+                        memoryBudgetMB: STREAMING_BUDGET_MB,
+                        workerCount: STREAMING_WORKERS,
+                        feedbackIntervalFrames: STREAMING_FEEDBACK_INTERVAL,
+                        feedbackThrottle: STREAMING_ADAPTIVE
+                            ? {
+                                mode: 'adaptive',
+                                minIntervalFrames: STREAMING_FEEDBACK_INTERVAL,
+                                maxIntervalFrames: Math.max(STREAMING_FEEDBACK_INTERVAL, 8),
+                                targetReadMs: 12,
+                            }
+                            : undefined,
+                        ghostAncestorBypass: true,
+                        instanceTransform: {
+                            translation: [inst.translation[0], inst.translation[1], inst.translation[2]],
+                            scale,
+                        },
+                        maxConcurrentSlices: 4,
+                        feedbackMode: 'gpu',
+                        fallbackToStatic: false,
+                    };
+                    const runtime = await createVirtualMeshRuntime({
+                        webgpu,
+                        view,
+                        data: scene,
+                        streaming: streamingOptions,
+                        streamingAsset: asset,
+                        pbrMaterial,
+                        shadeOverlay: runtimeList.length > 0,
+                        buildBaseline: false,
+                        onProgress: (stage) => setStatus(`流式实例 ${inst.name}（${stage}）…`),
+                    });
+
+                    runtimeList.push(runtime);
+                    sceneList.push(scene);
+                    const st = runtime.getStreamingStats();
+                    const ls = runtime.loadStats;
+
+                    instanceRowsLocal.push({
+                        name: inst.name,
+                        assetId: inst.assetId,
+                        triangles: ls.sourceTriangles,
+                        pages: ls.totalPages,
+                        clusters: ls.totalClusters,
+                        geometryBytes: (st.memory?.payloadArenaBytes ?? 0) + (st.memory?.renderArenaBytes ?? 0) + (st.memory?.clusterMetadataBytes ?? 0),
+                    });
                 }
-                usedAssets.add(inst.assetId);
-                const scale = (inst.scale[0] + inst.scale[1] + inst.scale[2]) / 3;
-
-                transformLoadedVirtualMeshAsset(loaded, {
-                    translation: [inst.translation[0], inst.translation[1], inst.translation[2]],
-                    scale,
-                });
-                const scene = createVirtualMeshScene({
-                    assetUrl,
-                    errorThresholdPx: 1.5,
-                    occlusionCulling: false,
-                    visibilityBuffer: false,
-                    frustumCulling: true,
-                    backfaceCulling: true,
-                });
-                const runtime = await createVirtualMeshRuntime({
-                    webgpu,
-                    view,
-                    data: scene,
-                    preloaded: {
-                        parsed: loaded.parsed,
-                        geometry: loaded.geometry,
-                        baseline: loaded.baseline,
-                        stats: loaded.stats,
-                    },
-                    pbrMaterial,
-                    shadeOverlay: runtimeList.length > 0,
-                    buildBaseline: false,
-                    onProgress: (stage) => setStatus(`加载实例 ${inst.name}（${stage}）…`),
-                });
-
-                runtimeList.push(runtime);
-                sceneList.push(scene);
-                const ls = runtime.loadStats;
-                const geometryBytes = loaded.geometry.vertexPos.byteLength + loaded.geometry.vertexNormal.byteLength
-                    + loaded.geometry.indices.byteLength + loaded.geometry.clusterU32.byteLength;
-
-                instanceRowsLocal.push({
-                    name: inst.name,
-                    assetId: inst.assetId,
-                    triangles: ls.sourceTriangles,
-                    pages: ls.totalPages,
-                    clusters: ls.totalClusters,
-                    geometryBytes,
-                });
+                instanceRows = instanceRowsLocal;
+                setStatus(streamingWorld.assetErrors.size > 0
+                    ? `就绪（VWP1 流式世界包：${streamingWorld.assets.size}/${streamingWorld.parsed.assets.length} 资产，已隔离 ${streamingWorld.assetErrors.size} 个失败资产）`
+                    : `就绪（VWP1 流式世界包：${streamingWorld.assets.size} 资产 / ${streamingWorld.textures.size} 贴图 / ${world.instances.length} 实例，Range + Worker + 流式页池）`);
             }
-            instanceRows = instanceRowsLocal;
-            setStatus(`就绪（VWP1 世界包：${world.assets.size} 资产 / ${world.textures.size} 贴图 / ${world.instances.length} 实例，PBR 渲染）`);
+            else
+            {
+                for (let i = 0; i < world.instances.length; i++)
+                {
+                    const inst = world.instances[i];
+                    const assetUrl = buildWorldAssetUrl(worldUrl, inst.assetId);
+                    let loaded = world.assets.get(inst.assetId)?.loaded;
+
+                    if (!loaded) throw new Error(`世界包缺少已加载资产 ${inst.assetId}`);
+
+                    if (usedAssets.has(inst.assetId))
+                    {
+                        // 同一资产多实例：重新加载一份独立副本，避免变换互相覆盖
+                        loaded = await loadVirtualMeshAsset(assetUrl, undefined, worldFetcher);
+                    }
+                    usedAssets.add(inst.assetId);
+                    const scale = (inst.scale[0] + inst.scale[1] + inst.scale[2]) / 3;
+
+                    transformLoadedVirtualMeshAsset(loaded, {
+                        translation: [inst.translation[0], inst.translation[1], inst.translation[2]],
+                        scale,
+                    });
+                    const scene = createVirtualMeshScene({
+                        assetUrl,
+                        errorThresholdPx: 1.5,
+                        occlusionCulling: false,
+                        visibilityBuffer: false,
+                        frustumCulling: true,
+                        backfaceCulling: true,
+                    });
+                    const runtime = await createVirtualMeshRuntime({
+                        webgpu,
+                        view,
+                        data: scene,
+                        preloaded: {
+                            parsed: loaded.parsed,
+                            geometry: loaded.geometry,
+                            baseline: loaded.baseline,
+                            stats: loaded.stats,
+                        },
+                        pbrMaterial,
+                        shadeOverlay: runtimeList.length > 0,
+                        buildBaseline: false,
+                        onProgress: (stage) => setStatus(`加载实例 ${inst.name}（${stage}）…`),
+                    });
+
+                    runtimeList.push(runtime);
+                    sceneList.push(scene);
+                    const ls = runtime.loadStats;
+                    const geometryBytes = loaded.geometry.vertexPos.byteLength + loaded.geometry.vertexNormal.byteLength
+                        + loaded.geometry.indices.byteLength + loaded.geometry.clusterU32.byteLength;
+
+                    instanceRowsLocal.push({
+                        name: inst.name,
+                        assetId: inst.assetId,
+                        triangles: ls.sourceTriangles,
+                        pages: ls.totalPages,
+                        clusters: ls.totalClusters,
+                        geometryBytes,
+                    });
+                }
+                instanceRows = instanceRowsLocal;
+                setStatus(streamingFallbackReason
+                    ? `就绪（流式回退：${streamingFallbackReason} → 整包静态 VWP1 世界包）`
+                    : `就绪（VWP1 世界包：${world.assets.size} 资产 / ${world.textures.size} 贴图 / ${world.instances.length} 实例，PBR 渲染）`);
+            }
         }
         else
         {
@@ -653,6 +907,82 @@ const api = {
     },
     setHudVisible,
     requestRender,
+    getStreamingSnapshot: () =>
+    {
+        const world = streamingWorld;
+
+        return {
+            requested: STREAMING_REQUESTED,
+            active: !!world,
+            fallbackReason: streamingFallbackReason,
+            world: world ? {
+                stats: world.stats(),
+                rangePlan: world.rangePlan(),
+                rangeLog: world.rangeLog().slice(-500),
+                assetErrors: Array.from(world.assetErrors.entries()),
+            } : null,
+            runtimes: runtimeList.map((r) =>
+            {
+                const s = r.getStreamingStats();
+
+                return {
+                    active: s.active,
+                    assetUrl: s.assetUrl,
+                    assetKind: s.assetKind,
+                    budgetMB: s.budgetMB,
+                    totalPages: s.totalPages,
+                    workerMode: s.workerMode,
+                    workerCount: s.workerCount,
+                    bootstrapMs: s.bootstrapMs,
+                    bootstrapBytes: s.bootstrapBytes,
+                    rangeRequestsTotal: s.rangeRequestsTotal,
+                    rangeBytesFetched: s.rangeBytesFetched,
+                    decodedPagesTotal: s.decodedPagesTotal,
+                    feedbackReadbackMs: s.feedbackReadbackMs,
+                    feedbackReadbackCount: s.feedbackReadbackCount,
+                    firstFeedbackMs: s.firstFeedbackMs,
+                    firstPageInstallMs: s.firstPageInstallMs,
+                    firstConvergedMs: s.firstConvergedMs,
+                    pool: s.pool,
+                    controller: s.controller,
+                    memory: s.memory,
+                    integrity: s.integrity,
+                    worker: s.asset?.worker ?? null,
+                    range: s.asset?.range ?? null,
+                    fallback: s.fallback,
+                };
+            }),
+        };
+    },
+    waitStreamingConverged: async (options?: { maxIterations?: number; timeoutMs?: number; pollIntervalMs?: number }): Promise<boolean[]> =>
+    {
+        const results: boolean[] = [];
+
+        for (const runtime of runtimeList)
+        {
+            if (!runtime.streaming)
+            {
+                results.push(false);
+                continue;
+            }
+            let ok = false;
+
+            for (let round = 0; round < 12 && !ok; round++)
+            {
+                requestRender();
+                await new Promise<void>((resolve) => setTimeout(resolve, 40));
+                ok = await runtime.streaming.waitForConverged({
+                    maxIterations: options?.maxIterations ?? 12,
+                    timeoutMs: options?.timeoutMs ?? 2500,
+                    pollIntervalMs: options?.pollIntervalMs ?? 20,
+                });
+            }
+            results.push(ok || (runtime.streaming.stats().controller?.converged ?? false));
+        }
+        updateHud(true);
+
+        return results;
+    },
 };
 
 (window as unknown as { __vmWorld: typeof api }).__vmWorld = api;

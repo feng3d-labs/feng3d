@@ -41,7 +41,7 @@ import { decodeAllVgcPages } from '../format/vgc-decode';
 import { buildGeometryBuffers, type VmGeometryBuffers } from '../GPU/page-pool';
 import { COUNTER, getVirtualMeshShaders } from '../shaders/tsl/index';
 import { HIZ_HEADER_FLOATS } from '../shaders/tsl/hiz';
-import { openVgcStreamingAsset } from '../streaming/streaming-loader';
+import { openVgcStreamingAsset, type VgcStreamingAsset } from '../streaming/streaming-loader';
 import { createStreamingSetup, type StreamingSetupResult } from './VirtualMeshStreamingSetup';
 import type {
     VirtualMeshStreamingMemoryBreakdown,
@@ -377,6 +377,12 @@ export interface CreateVirtualMeshRuntimeOptions
      */
     readonly streaming?: boolean | VirtualMeshStreamingOptions;
     /**
+     * #1059 Phase B：预打开的流式资产（例如 VWP1 世界包内嵌资产经世界绝对偏移 Range 打开后复用同一
+     * `VgcStreamingAsset` 装配）。提供时跳过 `openVgcStreamingAsset` 探测/引导，直接用其创建流式运行时；
+     * 需同时提供 `streaming` 选项开启流式装配（`streamingAsset` 本身不触发流式）。
+     */
+    readonly streamingAsset?: VgcStreamingAsset;
+    /**
      * #1060 Phase B 可选最小 PBR 贴图材质：提供后 `VirtualMeshShade` 使用 triplanar PBR 着色
      * （baseColor/normal/orm/emissive 四通道 VTC1 数据对象，见 `shaders/tsl/pbr.ts`）；
      * 未提供时走原有最小 Lambert 材质（行为不变）。
@@ -685,21 +691,23 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         onProgress?.('streaming-probe');
         try
         {
-            const opened = await openVgcStreamingAsset({
-                url: data.assetUrl,
-                fetchImpl: streamingRequested.fetchImpl,
-                rangeMode: streamingRequested.rangeMode,
-                maxRetries: streamingRequested.maxRetries,
-                retryDelayMs: streamingRequested.retryDelayMs,
-                timeoutMs: streamingRequested.timeoutMs,
-                sliceCacheBytes: streamingRequested.sliceCacheBytes,
-                decodedCacheBytes: streamingRequested.decodedCacheBytes,
-                workerCount: streamingRequested.workerCount,
-                createWorker: streamingRequested.workerFactory,
-                allowMainThreadFallback: streamingRequested.allowMainThreadDecodeFallback,
-                onProgress,
-                onRequest: streamingRequested.onRangeRequest,
-            });
+            const opened = options.streamingAsset
+                ? { kind: 'streaming' as const, asset: options.streamingAsset }
+                : await openVgcStreamingAsset({
+                    url: data.assetUrl,
+                    fetchImpl: streamingRequested.fetchImpl,
+                    rangeMode: streamingRequested.rangeMode,
+                    maxRetries: streamingRequested.maxRetries,
+                    retryDelayMs: streamingRequested.retryDelayMs,
+                    timeoutMs: streamingRequested.timeoutMs,
+                    sliceCacheBytes: streamingRequested.sliceCacheBytes,
+                    decodedCacheBytes: streamingRequested.decodedCacheBytes,
+                    workerCount: streamingRequested.workerCount,
+                    createWorker: streamingRequested.workerFactory,
+                    allowMainThreadFallback: streamingRequested.allowMainThreadDecodeFallback,
+                    onProgress,
+                    onRequest: streamingRequested.onRangeRequest,
+                });
 
             if (opened.kind === 'streaming')
             {
