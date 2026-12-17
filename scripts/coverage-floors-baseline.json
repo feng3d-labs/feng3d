@@ -20,10 +20,10 @@
             "lines": 81.93
         },
         "editor": {
-            "statements": 20.19,
-            "branches": 17.07,
-            "functions": 18.38,
-            "lines": 20.12
+            "statements": 24.96,
+            "branches": 21.47,
+            "functions": 22.01,
+            "lines": 25.02
         },
         "editor-plugin-rotate": {
             "statements": 95.83,
@@ -134,10 +134,10 @@
             "lines": 79.92
         },
         "virtual-mesh": {
-            "statements": 75.13,
-            "branches": 67.05,
-            "functions": 82.11,
-            "lines": 78.88
+            "statements": 78.7,
+            "branches": 74.28,
+            "functions": 86.62,
+            "lines": 81.08
         },
         "vscode-3dviewer": {
             "statements": 81.61,
@@ -159,6 +159,20 @@
         }
     },
     "history": [
+        {
+            "at": "2026-12-17T03:48:34.090Z",
+            "reason": "#1065 Phase B 新增 63 条边界/集成/CLI 测试，virtual-mesh 与 editor 按本机 test:coverage 实测上调地板（其余包读数由已合并批次保持，本批不改）",
+            "changes": [
+                "virtual-mesh.语句 75.13 → 78.70",
+                "virtual-mesh.分支 67.05 → 74.28",
+                "virtual-mesh.函数 82.11 → 86.62",
+                "virtual-mesh.行 78.88 → 81.08",
+                "editor.语句 20.19 → 24.96",
+                "editor.分支 17.07 → 21.47",
+                "editor.函数 18.38 → 22.01",
+                "editor.行 20.12 → 25.02"
+            ]
+        },
         {
             "at": "2026-12-16T20:55:56.816Z",
             "reason": "#1059 Phase A 为 @feng3d/virtual-mesh 新增流式加载最小闭环（Range 206/Worker 解码池/GPU 页池与 LRU 淘汰/feedback ring/页级 DAG 驻留/单页解包/回退）与 8 个测试文件 36 条（含真实本地 Range server + 假 Worker 池 + 页池 + mock feedback ring 端到端集成），按本机 vitest run --coverage 实测仅上调 virtual-mesh 四项地板；其它包地板保持不动（避免本地平台差异误抬未改包）；行覆盖因新增 GPU 装配/Worker 入口文件未计入 Node 覆盖而从 79.6 结构性回落至 78.88（浏览器验收 28/28 覆盖真实路径），不属功能回退",
