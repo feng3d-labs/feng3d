@@ -104,10 +104,24 @@ function examplesConfig(overrides: string[] = [])
     ].join('\n');
 }
 
-/** R8 阈值门禁的干净底稿：全局默认 0.01、两套配置都没有放宽项 */
+/** 虚拟几何示例套件清单（#1063）：至少登记一个页面，且阈值走默认口径 */
+function virtualMeshConfig(overrides: string[] = [])
+{
+    return [
+        'export const VIRTUAL_MESH_PAGES: readonly VirtualMeshPageSpec[] = [',
+        ...(overrides.length > 0 ? overrides : [
+            "    { name: 'VirtualMeshDemo', maxDiffPixelRatio: 0.01 },",
+        ]),
+        '];',
+        '',
+    ].join('\n');
+}
+
+/** R8 阈值门禁的干净底稿：全局默认 0.01、三套配置都没有放宽项 */
 const E2E_CLEAN: Record<string, string> = {
     'e2e/examples.config.ts': examplesConfig(),
     'e2e/webgpuExamples.config.ts': examplesConfig(),
+    'e2e/virtualMesh.config.ts': virtualMeshConfig(),
     'playwright.config.ts': 'export default { expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.01 } } };\n',
     'e2e/playwright.webgpu-examples.config.ts': 'export default { expect: { toHaveScreenshot: { maxDiffPixels: 0 } } };\n',
 };
@@ -232,6 +246,31 @@ describe('check-e2e-thresholds.mjs 的退出码（R8 视觉回归阈值防漂移
 
         expect(result.status).toBe(1);
         expect(result.stderr).toContain('找不到全局 maxDiffPixelRatio');
+    }, 30000);
+
+    it('★ 虚拟几何清单缺失 → 退出码 1（防止删配置后平凡通过）', () =>
+    {
+        const files = { ...E2E_CLEAN };
+
+        delete files['e2e/virtualMesh.config.ts'];
+        const result = runGate('check-e2e-thresholds.mjs', files);
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('缺少 e2e/virtualMesh.config.ts');
+    }, 30000);
+
+    it('★ 虚拟几何清单放宽项无中文理由 → 退出码 1', () =>
+    {
+        const result = runGate('check-e2e-thresholds.mjs', {
+            ...E2E_CLEAN,
+            'e2e/virtualMesh.config.ts': virtualMeshConfig([
+                "    { name: 'VirtualMeshDemo', maxDiffPixelRatio: 0.2 },",
+            ]),
+        });
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('e2e/virtualMesh.config.ts');
+        expect(result.stderr).toContain('没有中文理由注释');
     }, 30000);
 });
 

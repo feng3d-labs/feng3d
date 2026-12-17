@@ -56,7 +56,8 @@ export default defineConfig({
                 ...devices['Desktop Chrome'],
                 // 优先使用系统已装的 Chrome 稳定版（避免依赖 playwright 下载的 CFT）。
                 // 若未装系统 Chrome，需先 `npx playwright install chromium` 并移除下面 channel。
-                channel: 'chrome',
+                // 可用 PLAYWRIGHT_CHANNEL=msedge 在 Edge 上跑同一套用例（跨浏览器验证，默认仍为 chrome）。
+                channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome',
                 // 显式启用 WebGPU 相关特性
                 launchOptions: {
                     args: [
@@ -67,6 +68,9 @@ export default defineConfig({
                         // 这样 `e2e/particlesystem.spec.ts` 的「运行期无错误」层在 CI 上也真的会执行，
                         // 而不是因为 `navigator.gpu` 不存在、示例初始化就抛错而全红。
                         '--enable-unsafe-swiftshader',
+                        // 可选附加参数（空格分隔）：如 `--use-webgpu-adapter=swiftshader` 强制软件冒烟 /
+                        // `--use-webgpu-adapter=d3d12` 指定 Windows 后端；默认不附加，不影响既有用例。
+                        ...(process.env.VM_E2E_CHROME_ARGS ? process.env.VM_E2E_CHROME_ARGS.split(/\s+/).filter(Boolean) : []),
                     ],
                 },
             },

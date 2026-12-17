@@ -8,23 +8,27 @@
  *     且每项上方必须有中文理由注释；
  *  2. webgpu 独立套件 `e2e/webgpuExamples.config.ts`：放宽项 ≤ 1（当前仅 `worker`：
  *     OffscreenCanvas 由 Worker 驱动，页面级 freeze 补丁进不去），每项同样必须有中文理由；
- *  3. 全局默认：`playwright.config.ts` 的 maxDiffPixelRatio 必须存在且 ≤ 0.01；
+ *  3. 虚拟几何示例套件 `e2e/virtualMesh.config.ts`（M2 #1063）：放宽项 ≤ 1，每项必须有中文理由；
+ *     该文件必须存在且至少登记 1 个页面（防止删掉配置后门禁平凡通过）；
+ *  4. 全局默认：`playwright.config.ts` 的 maxDiffPixelRatio 必须存在且 ≤ 0.01；
  *     `e2e/playwright.webgpu-examples.config.ts` 的默认必须是严格 0（maxDiffPixels: 0）
  *     或比例 ≤ 0.01。
  *
  * 失败即 exit 1；输出放宽项清单便于 review（golden / 阈值变更必须显式）。
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = process.cwd();
 const MAX_DEFAULT = 0.01;
 const MAX_MAIN_EXCEPTIONS = 5;
 const MAX_WEBGPU_EXCEPTIONS = 1;
+const MAX_VM_EXCEPTIONS = 1;
 const REASON_LOOKBACK = 6;
 
 const MAIN_CONFIG = resolve(ROOT, 'e2e/examples.config.ts');
 const WEBGPU_CONFIG = resolve(ROOT, 'e2e/webgpuExamples.config.ts');
+const VM_CONFIG = resolve(ROOT, 'e2e/virtualMesh.config.ts');
 const PLAYWRIGHT_CONFIG = resolve(ROOT, 'playwright.config.ts');
 const WEBGPU_PLAYWRIGHT_CONFIG = resolve(ROOT, 'e2e/playwright.webgpu-examples.config.ts');
 
@@ -71,9 +75,26 @@ function checkOverrides(label, overrides, maxExceptions, errors)
 const errors = [];
 const mainOverrides = collectOverrides(MAIN_CONFIG);
 const webgpuOverrides = collectOverrides(WEBGPU_CONFIG);
+let vmOverrides = [];
 
 checkOverrides('e2e/examples.config.ts', mainOverrides, MAX_MAIN_EXCEPTIONS, errors);
 checkOverrides('e2e/webgpuExamples.config.ts', webgpuOverrides, MAX_WEBGPU_EXCEPTIONS, errors);
+
+// ---- 虚拟几何示例套件（M2 #1063）----
+if (!existsSync(VM_CONFIG))
+{
+    errors.push('缺少 e2e/virtualMesh.config.ts（虚拟几何视觉回归清单）');
+}
+else
+{
+    vmOverrides = collectOverrides(VM_CONFIG);
+    checkOverrides('e2e/virtualMesh.config.ts', vmOverrides, MAX_VM_EXCEPTIONS, errors);
+    const vmText = readFileSync(VM_CONFIG, 'utf8');
+    if (!/export const VIRTUAL_MESH_PAGES\s*:\s*readonly VirtualMeshPageSpec\[\]\s*=\s*\[[\s\S]*?name:\s*'[^']+'/.test(vmText))
+    {
+        errors.push('e2e/virtualMesh.config.ts 未登记任何页面（VIRTUAL_MESH_PAGES 为空）');
+    }
+}
 
 // ---- 全局默认 ----
 const playwrightText = readFileSync(PLAYWRIGHT_CONFIG, 'utf8');
@@ -98,7 +119,8 @@ if (!webgpuStrict && (!webgpuRatioMatched || Number(webgpuRatioMatched[1]) > MAX
 // ---- 输出清单（供 review 直接核对） ----
 console.log(`R8 视觉回归阈值：全局 ${globalMatched ? globalMatched[1] : '(缺失)'}；`
     + `主集放宽项 ${mainOverrides.length}/${MAX_MAIN_EXCEPTIONS}；`
-    + `webgpu 套件放宽项 ${webgpuOverrides.length}/${MAX_WEBGPU_EXCEPTIONS}`);
+    + `webgpu 套件放宽项 ${webgpuOverrides.length}/${MAX_WEBGPU_EXCEPTIONS}；`
+    + `virtual-mesh 套件放宽项 ${vmOverrides.length}/${MAX_VM_EXCEPTIONS}`);
 for (const override of mainOverrides)
 {
     console.log(`  - e2e/examples.config.ts:${override.line} = ${override.value}${override.hasChineseReason ? '（有理由）' : '（缺理由）'}`);
@@ -106,6 +128,10 @@ for (const override of mainOverrides)
 for (const override of webgpuOverrides)
 {
     console.log(`  - e2e/webgpuExamples.config.ts:${override.line} = ${override.value}${override.hasChineseReason ? '（有理由）' : '（缺理由）'}`);
+}
+for (const override of vmOverrides)
+{
+    console.log(`  - e2e/virtualMesh.config.ts:${override.line} = ${override.value}${override.hasChineseReason ? '（有理由）' : '（缺理由）'}`);
 }
 
 if (errors.length)
