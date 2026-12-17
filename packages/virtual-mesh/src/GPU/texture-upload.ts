@@ -17,6 +17,7 @@
  * 上传时每层行数据按 256 B 对齐（writeTexture 对压缩格式/多行要求多行 256 B 对齐），返回的纹理默认
  * `TEXTURE_BINDING | COPY_DST`，调用方用 `dispose()` 释放（BC4x3 会销毁全部 3 张纹理）。
  */
+import type { Texture, TextureSource } from '@feng3d/webgpu';
 import {
     VTC1_COLOR_SRGB,
     VTC1_ENC_BC1_RGB,
@@ -386,5 +387,219 @@ export function uploadVtc1ToGpuTexture(device: GPUDevice, bytes: Uint8Array, opt
         mipMs,
         decodedRgbaBytes: decoded.rgba.byteLength,
         dispose: () => texture.destroy(),
+    };
+}
+
+/** 核心冲刺 C：VTC1 → @feng3d/webgpu `Texture` 数据对象的直传/回退选项 */
+export interface Vtc1GpuTextureDataOptions
+{
+    /** 默认 true；false 强制 RGBA8 回退（对照/无 BC 兼容） */
+    readonly preferCompressedGpuFormat?: boolean;
+    /** 设备是否支持 `texture-compression-bc`（默认 false → RGBA8 回退） */
+    readonly hasBcFeature?: boolean;
+    /** 默认 true：CPU 生成完整 mip 链并逐层随数据源上传；false 仅 level 0 */
+    readonly generateMipmaps?: boolean;
+    /** 可选 mip 层数上限（1..full；与 generateMipmaps=false 同时出现时以 1 为准） */
+    readonly mipLevels?: number;
+}
+
+/**
+ * VTC1 → 纹理数据对象集合结果（直传 BC 或 RGBA8 回退）。
+ *
+ * 直传路径把 CPU 生成的 mip 链按 256 B 行对齐打包为 `TextureDataSource`（带显式
+ * `bytesPerRow`/`rowsPerImage`）与 `mipLevel`，由 `@feng3d/webgpu` 逐层 `writeTexture`；
+ * 不会把整张 RGBA8 中间图上传到 GPU（RGBA8 回退路径才上传 RGBA8 + 引擎 mipmap）。
+ */
+export interface Vtc1GpuTextureData
+{
+    /** true = 直接上传 BC 压缩块（不经过 RGBA8 GPU 纹理）；false = RGBA8 回退数据对象 */
+    readonly directCompressed: boolean;
+    /** 全部纹理数据对象（BC4x3 = [R,G,B]；BC1/BC5/RGBA8 回退 = [main]） */
+    readonly textures: readonly Texture[];
+    /** 主纹理（BC4x3 为 R/AO 通道；其余为唯一纹理） */
+    readonly main: Texture;
+    readonly format: GPUTextureFormat;
+    readonly formats: readonly GPUTextureFormat[];
+    /** 逻辑通道数：BC1/RGBA8=4，BC5=2，BC4x3=3 */
+    readonly channelCount: number;
+    readonly width: number;
+    readonly height: number;
+    /** BC5 直传且 semantic=normal 时着色器需按 `nz=sqrt(1-nx²-ny²)` 重建 Z */
+    readonly requiresNormalReconstructZ: boolean;
+    /** BC4x3 直传：orm 拆成 3 张 bc4-r-unorm（R=AO 主纹理，G=roughness，B=metalness） */
+    readonly ormSeparateChannels: boolean;
+    readonly mipLevelCount: number;
+    /** 完整 mip 链 GPU 字节（直传按 BC 块精确计；回退按 RGBA8 各层计） */
+    readonly gpuByteLength: number;
+    /** level 0 GPU 字节 */
+    readonly baseGpuBytes: number;
+    /** CPU 侧 mip 生成/重编码耗时（ms） */
+    readonly mipMs: number;
+    /** CPU 回退路径解码后的 RGBA8 字节（直传为 0，表示未保留 RGBA8 中间图） */
+    readonly decodedRgbaBytes: number;
+}
+
+/** 把压缩块数据按 256 B 行对齐打包为一个 TextureDataSource（含 mipLevel 与显式行布局） */
+function makeCompressedLevelSource(
+    level: number,
+    width: number,
+    height: number,
+    blocksX: number,
+    blocksY: number,
+    blockBytes: number,
+    payload: Uint8Array,
+): TextureSource
+{
+    const rowBytes = blocksX * blockBytes;
+    const { data, paddedRowBytes } = padRowsTo256(payload, rowBytes, blocksY);
+    const alignedWidth = Math.ceil(width / 4) * 4;
+    const alignedHeight = Math.ceil(height / 4) * 4;
+
+    return {
+        __type__: 'TextureDataSource',
+        data,
+        dataLayout: { width: alignedWidth, height: alignedHeight, bytesPerRow: paddedRowBytes, rowsPerImage: blocksY },
+        size: [alignedWidth, alignedHeight, 1],
+        mipLevel: level,
+    } as unknown as TextureSource;
+}
+
+/**
+ * 把 VTC1 字节转为 @feng3d/webgpu 纹理数据对象（BC1/BC5/BC4x3 GPU 直传 + mip 链；无 BC 特性回退 RGBA8）。
+ *
+ * @param bytes 完整 VTC1 字节
+ * @param label 纹理标签前缀
+ * @param options 直传开关/设备 BC 支持/mip 开关
+ */
+export function createVtc1GpuTextureData(
+    bytes: Uint8Array,
+    label = 'Vtc1Texture',
+    options: Vtc1GpuTextureDataOptions = {},
+): Vtc1GpuTextureData
+{
+    const header = parseVtc1Header(bytes);
+    const preferCompressed = options.preferCompressedGpuFormat ?? true;
+    const hasBc = options.hasBcFeature === true;
+    const resolution = resolveVtc1GpuFormat(header, { preferCompressedGpuFormat: preferCompressed, hasBcFeature: hasBc });
+    const fullMips = fullMipLevelCount(header.width, header.height);
+    const requestedMips = options.generateMipmaps === false ? 1 : Math.min(options.mipLevels ?? fullMips, fullMips, VTC1_GPU_MAX_MIP_LEVELS);
+    const mipCount = Math.max(1, requestedMips);
+
+    if (resolution.directCompressed)
+    {
+        const tMip = performance.now();
+        const chain = mipCount > 1 ? generateVtc1MipChain(bytes, { maxMipLevels: mipCount }) : null;
+        const mipMs = performance.now() - tMip;
+        const channelFormats = resolution.channelFormats;
+        const textures: Texture[] = [];
+        const blockBytes = header.encoding === VTC1_ENC_BC1_RGB ? 8 : header.encoding === VTC1_ENC_BC5_RG ? 16 : 24;
+
+        for (let c = 0; c < channelFormats.length; c++)
+        {
+            const sources: TextureSource[] = [];
+
+            for (let level = 0; level < mipCount; level++)
+            {
+                const mip = chain ? chain.levels[level] : {
+                    level: 0,
+                    width: header.width,
+                    height: header.height,
+                    blocksX: header.blocksX,
+                    blocksY: header.blocksY,
+                    payload: bytes.subarray(VTC1_HEADER_BYTES),
+                    payloadBytes: header.payloadBytes,
+                };
+
+                if (channelFormats.length === 1)
+                {
+                    sources.push(makeCompressedLevelSource(level, mip.width, mip.height, mip.blocksX, mip.blocksY, blockBytes, mip.payload));
+                }
+                else
+                {
+                    // BC4X3：每块 24 B = 3 × 8 B BC4 块；按通道拆分到 3 张 bc4-r-unorm 的对应 mip
+                    const blocks = mip.blocksX * mip.blocksY;
+                    const out = new Uint8Array(blocks * 8);
+
+                    for (let b = 0; b < blocks; b++) out.set(mip.payload.subarray(b * 24 + c * 8, b * 24 + c * 8 + 8), b * 8);
+                    sources.push(makeCompressedLevelSource(level, mip.width, mip.height, mip.blocksX, mip.blocksY, 8, out));
+                }
+            }
+            textures.push({
+                descriptor: {
+                    label: channelFormats.length > 1 ? `${label}_${c}` : label,
+                    size: [header.width, header.height, 1],
+                    format: channelFormats[c],
+                    mipLevelCount: mipCount,
+                    generateMipmap: false,
+                },
+                sources,
+            });
+        }
+        const baseGpuBytes = computeVtc1LevelGpuBytes(header.encoding, header.width, header.height);
+
+        return {
+            directCompressed: true,
+            textures,
+            main: textures[0],
+            format: resolution.format,
+            formats: channelFormats,
+            channelCount: resolution.channelCount,
+            width: header.width,
+            height: header.height,
+            requiresNormalReconstructZ: resolution.requiresNormalReconstructZ,
+            ormSeparateChannels: header.encoding === VTC1_ENC_BC4X3_RGB,
+            mipLevelCount: mipCount,
+            gpuByteLength: computeVtc1GpuByteLength(header.encoding, header.width, header.height, mipCount),
+            baseGpuBytes,
+            mipMs,
+            decodedRgbaBytes: 0,
+        };
+    }
+
+    // 无 BC 特性 / 强制回退 / RAW_RGBA8：解码为 canonical RGBA8 数据对象（由引擎生成 mipmap）
+    const decoded = decodeVtc1(bytes);
+    const isSrgb = decoded.colorSpace === VTC1_COLOR_SRGB;
+    const format: GPUTextureFormat = isSrgb ? 'rgba8unorm-srgb' : 'rgba8unorm';
+    const data = new Uint8Array(decoded.rgba.byteLength);
+
+    data.set(decoded.rgba);
+    const main: Texture = {
+        descriptor: {
+            label,
+            size: [decoded.width, decoded.height, 1],
+            format,
+            generateMipmap: mipCount > 1,
+            ...(mipCount > 1 ? { mipLevelCount: mipCount } : {}),
+        },
+        sources: [{
+            __type__: 'TextureDataSource',
+            data,
+            dataLayout: { width: decoded.width, height: decoded.height },
+            size: [decoded.width, decoded.height, 1],
+        }],
+    };
+    let gpuByteLength = 0;
+
+    for (let level = 0; level < fullMips; level++)
+    {
+        gpuByteLength += Math.max(1, decoded.width >> level) * Math.max(1, decoded.height >> level) * 4;
+    }
+
+    return {
+        directCompressed: false,
+        textures: [main],
+        main,
+        format,
+        formats: [format],
+        channelCount: 4,
+        width: decoded.width,
+        height: decoded.height,
+        requiresNormalReconstructZ: false,
+        ormSeparateChannels: false,
+        mipLevelCount: fullMips,
+        gpuByteLength,
+        baseGpuBytes: decoded.width * decoded.height * 4,
+        mipMs: 0,
+        decodedRgbaBytes: decoded.rgba.byteLength,
     };
 }

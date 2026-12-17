@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildGtaoUniformValues,
+    computeGtaoDepthPyramidMemoryBytes,
+    computeGtaoDepthPyramidSizes,
     computeGtaoHalfResolution,
     computeGtaoMemoryBytes,
+    computeGtaoMemoryBytesForMode,
     computeGtaoRadiusPx,
     packGtaoDepth,
+    parseGtaoMode,
     unpackGtaoDepth,
     VM_GTAO_DIRECTION_COUNT,
     VM_GTAO_MIN_AO,
@@ -21,7 +25,7 @@ import {
 import { normalizeShadowMapSize } from '../src/quality/shared-shadow';
 import { computePhaseBMemoryBytes } from '../src/quality/tri-cull';
 import { createVirtualMeshScene } from '../src/data/VirtualMeshScene';
-import { buildVmGtaoShaders, getVirtualMeshShaders } from '../src/shaders/tsl/index';
+import { buildVmGtao2MipShaders, buildVmGtaoShaders, getVirtualMeshShaders } from '../src/shaders/tsl/index';
 import { recommendQualityProfile } from '../src/quality/mobile-compat';
 
 function collectLetNames(code: string): string[]
@@ -170,6 +174,57 @@ describe('#1061 核心冲刺 A：GTAO 参数/尺度/压缩/着色器', () =>
         expect(shaders.gtao.blurFragment).toContain('vmGtaoBlurUniforms');
         expect(shaders.post.fragment).toContain('aoTexture_texture');
         expect(shaders.post.fragment).toContain('postAoSample');
+    });
+
+    it('核心冲刺 C：GTAO 2-Mip 深度金字塔尺寸/显存/回退模式与 LDS compute 着色器', () =>
+    {
+        expect(computeGtaoDepthPyramidSizes(1440, 840)).toEqual({ mip0: [720, 420], mip1: [360, 210] });
+        expect(computeGtaoDepthPyramidMemoryBytes(1440, 840)).toBe((720 * 420 + 360 * 210) * 4);
+        expect(computeGtaoMemoryBytesForMode(1440, 840, 'legacy')).toEqual({
+            aoTargets: 720 * 420 * 4 * 2,
+            depthPyramid: 0,
+            total: 720 * 420 * 4 * 2,
+        });
+        const twoMip = computeGtaoMemoryBytesForMode(1440, 840, '2mip');
+
+        expect(twoMip.total).toBe(twoMip.aoTargets + twoMip.depthPyramid);
+        expect(twoMip.depthPyramid).toBeLessThan(twoMip.aoTargets);
+        expect(parseGtaoMode(undefined)).toBe('2mip');
+        expect(parseGtaoMode('legacy')).toBe('legacy');
+        expect(parseGtaoMode('unknown')).toBe('2mip');
+        expect(computeGtaoMemoryBytes(0, 0)).toBe(0);
+
+        const s = buildVmGtao2MipShaders();
+
+        expect(s.depthMip0Fragment).toContain('@fragment');
+        expect(s.depthMip0Fragment).toContain('texture_depth_2d');
+        expect(s.depthMip1Fragment).toContain('depthMip0_texture');
+        expect(s.aoFragment).toContain('depthMip0_texture');
+        expect(s.aoFragment).toContain('depthMip1_texture');
+        expect(s.aoFragment).not.toContain('texture_depth_2d');
+        // 2-Mip AO 循环内只做 textureLoad（无深度逆投影除法）：只保留 1 处 near/far 用于深度金字塔
+        expect(s.aoFragment).not.toContain('gtaoFat');
+        expect(s.blurCompute).toContain('@compute @workgroup_size(8, 8)');
+        expect(s.blurCompute).toContain('var<workgroup> g2LdsAo: array<f32, 144>;');
+        expect(s.blurCompute).toContain('var<workgroup> g2LdsZ: array<f32, 144>;');
+        expect(s.blurCompute).toContain('workgroupBarrier();');
+        expect(s.blurCompute).toContain('texture_storage_2d<rgba8unorm, write>');
+        expect(s.blurCompute).toContain('textureStore(');
+        expect(s.blurCompute).not.toContain('@group(0) @binding(1) var<storage');
+        // 变量名唯一（unrolled 采样点/tap 不得重名）
+        for (const [label, code] of [
+            ['depthMip0', s.depthMip0Fragment],
+            ['depthMip1', s.depthMip1Fragment],
+            ['ao2mip', s.aoFragment],
+            ['blurLds', s.blurCompute],
+        ] as const)
+        {
+            const names = collectLetNames(code);
+            const dup = names.filter((name, idx) => names.indexOf(name) !== idx);
+
+            expect(dup, `${label} duplicate let names`).toEqual([]);
+        }
+        expect(getVirtualMeshShaders().gtao2Mip.blurCompute).toContain('textureStore(');
     });
 });
 

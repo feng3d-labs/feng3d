@@ -18,6 +18,37 @@ import {
 } from '../utils/ResourcePool';
 
 /**
+ * 压缩纹理格式的每 4×4 块字节数（非压缩格式返回 0）。
+ *
+ * 仅覆盖 WebGPU 核心/常见可选压缩格式中的 BC 族（bc1/bc2/bc3/bc4/bc5/bc6h/bc7）；
+ * 其它压缩格式（etc2/eac/astc）沿用原口径返回 0（不计显存字节）。
+ */
+function getCompressedBlockBytes(format: string): number
+{
+    switch (format)
+    {
+        case 'bc1-rgba-unorm':
+        case 'bc1-rgba-unorm-srgb':
+        case 'bc4-r-unorm':
+        case 'bc4-r-snorm':
+            return 8;
+        case 'bc2-rgba-unorm':
+        case 'bc2-rgba-unorm-srgb':
+        case 'bc3-rgba-unorm':
+        case 'bc3-rgba-unorm-srgb':
+        case 'bc5-rg-unorm':
+        case 'bc5-rg-snorm':
+        case 'bc6h-rgb-ufloat':
+        case 'bc6h-rgb-float':
+        case 'bc7-rgba-unorm':
+        case 'bc7-rgba-unorm-srgb':
+            return 16;
+        default:
+            return 0;
+    }
+}
+
+/**
  * WebGPU纹理缓存管理器
  *
  * 负责管理WebGPU纹理的完整生命周期，包括：
@@ -357,6 +388,23 @@ export class WGPUTexture extends RefCountedReactiveObject
      */
     static _gpuTextureBytes(gpuTexture: GPUTexture): number
     {
+        const compressedBlockBytes = getCompressedBlockBytes(gpuTexture.format);
+
+        if (compressedBlockBytes > 0)
+        {
+            // 压缩格式精确口径：逐 mip 按 4×4 块计（BC1/BC4=8 B/块，BC2/BC3/BC5/BC6H/BC7=16 B/块）
+            let total = 0;
+
+            for (let level = 0; level < gpuTexture.mipLevelCount; level++)
+            {
+                const w = Math.max(1, gpuTexture.width >> level);
+                const h = Math.max(1, gpuTexture.height >> level);
+
+                total += Math.ceil(w / 4) * Math.ceil(h / 4) * compressedBlockBytes;
+            }
+
+            return total * Math.max(1, gpuTexture.depthOrArrayLayers);
+        }
         const bytesPerPixel = Texture.getTextureBytesPerPixel(gpuTexture.format as TextureFormat) || 0;
 
         return estimateGpuTexturePoolBytes({
@@ -523,8 +571,10 @@ export class WGPUTexture extends RefCountedReactiveObject
             const y = dataImageOrigin?.[1] || 0;
             const depthOrArrayLayers = dataImageOrigin?.[2] || 0;
 
-            // 获取每个像素的字节数（压缩格式取不到，与上面的显存统计一样按 0 处理）
-            const bytesPerPixel = Texture.getTextureBytesPerPixel(gpuTexture.format) || 0;
+            // 获取每个像素的字节数（压缩格式按 0 处理且不查格式表，避免断言告警；压缩格式须显式提供 bytesPerRow/rowsPerImage）
+            const bytesPerPixel = getCompressedBlockBytes(gpuTexture.format) > 0
+                ? 0
+                : (Texture.getTextureBytesPerPixel(gpuTexture.format) || 0);
 
             // 计算GPU缓冲区中的偏移量
             const gpuOffset
@@ -533,11 +583,11 @@ export class WGPUTexture extends RefCountedReactiveObject
                 + (x + (y * width)) * bytesPerPixel // 像素偏移
                 ;
 
-            // 设置数据布局
+            // 设置数据布局（带显式行/行数覆盖：压缩块格式与 256B 行对齐用）
             const gpuDataLayout: GPUTexelCopyBufferLayout = {
                 offset: gpuOffset,
-                bytesPerRow: width * bytesPerPixel,
-                rowsPerImage: height,
+                bytesPerRow: dataLayout?.bytesPerRow ?? width * bytesPerPixel,
+                rowsPerImage: dataLayout?.rowsPerImage ?? height,
             };
 
             // 将缓冲区数据写入纹理
@@ -567,8 +617,15 @@ export class WGPUTexture extends RefCountedReactiveObject
     {
         let usage: GPUTextureUsageFlags;
 
+        // 压缩格式（BC/ETC2/EAC/ASTC）不能作为渲染附件/存储纹理（WebGPU 校验禁止）
+        if (getCompressedBlockBytes(format) > 0)
+        {
+            usage = GPUTextureUsage.COPY_SRC
+                | GPUTextureUsage.COPY_DST
+                | GPUTextureUsage.TEXTURE_BINDING;
+        }
         // 深度纹理、多重采样纹理和某些特定格式不支持存储绑定
-        if (format.indexOf('depth') !== -1 // 深度纹理
+        else if (format.indexOf('depth') !== -1 // 深度纹理
             || format.indexOf('-srgb') !== -1 // sRGB 格式不支持存储绑定
             || sampleCount // 多重采样纹理
             || format === 'r8unorm'

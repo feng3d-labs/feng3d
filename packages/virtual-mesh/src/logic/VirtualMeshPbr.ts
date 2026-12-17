@@ -29,6 +29,11 @@ export interface VirtualMeshPbrTextures
 export interface VirtualMeshPbrMaterial
 {
     readonly textures: VirtualMeshPbrTextures;
+    /**
+     * 核心冲刺 C：BC4x3 ORM 直传时拆分出的 G（roughness）/ B（metalness）通道纹理（orm 主纹理为 R=AO）。
+     * 缺省（未拆分）时着色器从 orm 单纹理 `.g`/`.b` 采样；提供时改从这两张纹理 `.r` 采样。
+     */
+    readonly ormSplit?: { readonly g: Texture; readonly b: Texture };
     readonly baseColorFactor?: readonly [number, number, number, number];
     readonly metallicFactor?: number;
     readonly roughnessFactor?: number;
@@ -113,7 +118,7 @@ export interface PbrMaterialUniformValues
     readonly ambientGround: Float32Array;
     /** Phase C：`[uvScale, uvOffsetX, uvOffsetY, iblEnabled]` */
     readonly params3: Float32Array;
-    /** Phase C：`[environmentIntensity, envMaxLod, 0, 0]` */
+    /** Phase C：`[environmentIntensity, envMaxLod, 0, ormSeparateChannels(1=BC4x3 拆 3 纹理)]` */
     readonly params4: Float32Array;
 }
 
@@ -166,6 +171,7 @@ export function buildPbrUniformValues(
     const f = material.baseColorFactor ?? [1, 1, 1, 1];
     const uvScale = Number.isFinite(material.uvScale) ? material.uvScale as number : VM_PBR_DEFAULT_UV_SCALE;
     const uvOffset = material.uvOffset ?? [0, 0];
+    const ormSeparateChannels = material.ormSplit ? 1 : 0;
 
     return {
         baseColorFactor: new Float32Array([f[0], f[1], f[2], f[3]]),
@@ -205,7 +211,7 @@ export function buildPbrUniformValues(
             Number.isFinite(uvOffset[1]) ? uvOffset[1] : 0,
             iblEnabled,
         ]),
-        params4: new Float32Array([environmentIntensity, envMaxLod, 0, 0]),
+        params4: new Float32Array([environmentIntensity, envMaxLod, 0, ormSeparateChannels]),
     };
 }
 
@@ -284,7 +290,11 @@ export function summarizePbrTextureBytes(material: VirtualMeshPbrMaterial | null
     let textureRawBytes = 0;
     const textures = material.textures;
 
-    for (const tex of [textures.baseColor, textures.normal, textures.orm, textures.emissive])
+    const list = [textures.baseColor, textures.normal, textures.orm, textures.emissive];
+
+    if (material.ormSplit) list.push(material.ormSplit.g, material.ormSplit.b);
+
+    for (const tex of list)
     {
         const size = (tex as { descriptor?: { size?: readonly number[] } } | undefined)?.descriptor?.size;
         const w = Number(size?.[0] ?? 0);

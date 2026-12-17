@@ -37,6 +37,21 @@ export interface TextureDataLayout
      * 默认值为 ITextureDataSource.size[1] 。
      */
     height?: number;
+
+    /**
+     * 每行字节数（`GPUQueue.writeTexture` 的 `bytesPerRow`）。
+     *
+     * 缺省按 `width × 每像素字节数` 计算；压缩格式（BC/ETC2/EAC/ASTC）与 256 字节行对齐等
+     * 场景必须显式提供（WebGPU 要求压缩格式/多行写入的 `bytesPerRow` 为 256 的倍数）。
+     */
+    bytesPerRow?: number;
+
+    /**
+     * 每张图片的行数（`GPUQueue.writeTexture` 的 `rowsPerImage`）。
+     *
+     * 缺省取 `height`；压缩格式按块行数（`ceil(height / 4)`）提供。
+     */
+    rowsPerImage?: number;
 }
 
 /**

@@ -5,6 +5,7 @@
  * 行为由 `@feng3d/virtual-mesh` 的运行时闭包提供；外部通过 `reactive(scene)` 写入字段驱动刷新。
  */
 import type { VirtualMeshAntiAliasing } from '../quality/antialiasing';
+import type { VirtualMeshGtaoMode } from '../quality/gtao';
 
 /** 调试视图（0..9 映射到着色器 debugMode / 全屏调试可视化模式） */
 export type VirtualMeshDebugMode =
@@ -104,6 +105,12 @@ export interface VirtualMeshScene
     /** AO 半径系数（模型世界对角尺寸的比例；缺省 0.015，随 modelScale 尺度归一化） */
     readonly ssaoRadius?: number;
     /**
+     * GTAO 画质模式（核心冲刺 C；缺省 `'2mip'`）：
+     * `'2mip'` = XeGTAO 2-Mip 半分辨率线性深度金字塔（mip0/mip1）+ 8×8 工作组 LDS 共享内存 5×5 双边去噪；
+     * `'legacy'` = 单 mip 全分辨率深度读取 + 片段 5×5 双边去噪回退（对照/兼容）。
+     */
+    readonly gtaoMode?: VirtualMeshGtaoMode;
+    /**
      * 自有阴影贴图边长（像素；缺省 2048²，对齐 VM 单方向光 2048² PCF；低端/回退可设 1024）。
      * 共享主场景阴影源时以光源 `shadowMapSize` 为准；非法/非有限值回退默认 2048。
      */
@@ -137,6 +144,7 @@ export function createVirtualMeshScene(options: Partial<Omit<VirtualMeshScene, '
         ssao: options.ssao ?? false,
         ssaoIntensity: options.ssaoIntensity ?? 0.75,
         ssaoRadius: options.ssaoRadius ?? 0.015,
+        gtaoMode: options.gtaoMode ?? '2mip',
         shadowMapSize: options.shadowMapSize ?? 2048,
         revision: options.revision ?? 0,
     };

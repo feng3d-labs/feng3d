@@ -31,11 +31,13 @@ import {
     decodeVtc1,
     loadPbrMaterialFromUrls,
     parseAntiAliasing,
+    parseGtaoMode,
     parsePbrTexturePreference,
     parsePbrTextureResolution,
     VIRTUAL_MESH_BACKGROUND,
     type VirtualMeshAntiAliasing,
     type VirtualMeshDebugMode,
+    type VirtualMeshGtaoMode,
     type VirtualMeshGpuStats,
     type VirtualMeshLoadStats,
     type VirtualMeshMemoryStats,
@@ -152,10 +154,16 @@ const initialAntiAliasing: VirtualMeshAntiAliasing = parseAntiAliasing(params.ge
 const initialIbl = params.get('ibl') === '1';
 const initialSsao = params.get('ssao') === '1';
 const initialSharedShadow = params.get('sharedshadow') === '1';
-// 核心冲刺 A：真实 PBR 素材（AVIF/PNG/VTC1 可切换、默认程序化 VTC1；真实素材本地放置不入库，缺失自动回退）
-const initialAssetMat: 'procedural' | 'real' = params.get('assetmat') === 'real' ? 'real' : 'procedural';
+// 核心冲刺 A/C：真实 PBR 素材（AVIF 默认优先；auto 默认尝试随仓库 1K AVIF 小样，缺失/解码失败回退 PNG→VTC1→程序化）
+const initialAssetMat: 'auto' | 'real' | 'procedural' = params.get('assetmat') === 'procedural'
+    ? 'procedural'
+    : (params.get('assetmat') === 'real' ? 'real' : 'auto');
 const initialTexPreference: VirtualMeshPbrTexturePreference = parsePbrTexturePreference(params.get('texfmt') ?? 'auto');
-const initialTexResolution = parsePbrTextureResolution(params.get('texres') ?? '2k');
+const initialTexResolution = parsePbrTextureResolution(params.get('texres') ?? (initialAssetMat === 'real' ? '2k' : '1k'));
+// 核心冲刺 C：真实素材 BC 直传默认开启（设备支持 texture-compression-bc 且未强制 ?bc=0）；?noavif=1 模拟无 AVIF 支持
+const initialForceRgba8 = params.get('bc') === '0';
+const initialDisableAvif = params.get('noavif') === '1';
+const initialGtaoMode: VirtualMeshGtaoMode = parseGtaoMode(params.get('gtaomode') ?? '2mip');
 const initialShadowMapSize = (() =>
 {
     const raw = Number(params.get('shadowmap') ?? '2048');
@@ -178,14 +186,25 @@ const PBR_TEXTURE_FILES = {
 let pbrMaterial: VirtualMeshPbrMaterial | null = null;
 let pbrEnabled = initialPbr;
 let pbrTextureStats: { loaded: number; bytes: number; fallback: number } = { loaded: 0, bytes: 0, fallback: 0 };
-let materialSource: 'procedural' | 'real' = initialAssetMat;
+let materialSource: 'auto' | 'procedural' | 'real' = initialAssetMat;
 let texturePreference: VirtualMeshPbrTexturePreference = initialTexPreference;
 let textureResolution = initialTexResolution;
+const forceRgba8 = initialForceRgba8;
+const disableAvif = initialDisableAvif;
 const pbrRealMaterialStats: { source: 'procedural' | 'real' | 'fallback-procedural'; real: VirtualMeshPbrTextureLoadStats | null; notice: string } = {
-    source: initialAssetMat,
+    source: initialAssetMat === 'procedural' ? 'procedural' : 'real',
     real: null,
     notice: '',
 };
+
+/** 核心冲刺 C：当前设备是否允许 VTC1 → BC 直传（?bc=0 可强制 RGBA8 回退对照）。 */
+function canUseBcCompression(): boolean
+{
+    if (forceRgba8) return false;
+    const dev = webgpu?.device as GPUDevice | undefined;
+
+    return !!dev && typeof dev.features?.has === 'function' && dev.features.has('texture-compression-bc');
+}
 let lastTriCullVerification: VirtualMeshTriCullVerification | null = null;
 let lastTriCullVerificationError = '';
 let lastQualityProfile: MobileQualityProfile | null = null;
@@ -240,7 +259,7 @@ async function loadProceduralPbrMaterial(): Promise<VirtualMeshPbrMaterial>
  */
 async function loadSelectedPbrMaterial(): Promise<VirtualMeshPbrMaterial>
 {
-    if (materialSource === 'real')
+    if (materialSource === 'real' || materialSource === 'auto')
     {
         try
         {
@@ -248,6 +267,9 @@ async function loadSelectedPbrMaterial(): Promise<VirtualMeshPbrMaterial>
                 baseUrl: PBR_REAL_BASE,
                 resolution: textureResolution,
                 format: texturePreference,
+                preferCompressedGpuFormat: !forceRgba8,
+                hasBcFeature: canUseBcCompression(),
+                disableAvif,
             });
 
             pbrTextureStats = { loaded: loaded.stats.loaded, bytes: loaded.stats.bytes, fallback: loaded.stats.fallback };
@@ -259,7 +281,8 @@ async function loadSelectedPbrMaterial(): Promise<VirtualMeshPbrMaterial>
         }
         catch (err)
         {
-            const notice = `真实 PBR 贴图不可用，已回退程序化 VTC1（${err instanceof Error ? err.message : String(err)}）`;
+            const prefix = materialSource === 'auto' ? '真实 PBR 默认素材不可用' : '真实 PBR 贴图不可用';
+            const notice = `${prefix}，已回退程序化 VTC1（${err instanceof Error ? err.message : String(err)}）`;
             const material = await loadProceduralPbrMaterial();
 
             pbrRealMaterialStats.source = 'fallback-procedural';
@@ -281,7 +304,7 @@ async function loadSelectedPbrMaterial(): Promise<VirtualMeshPbrMaterial>
 /** 重载当前选择的 PBR 材质并应用到运行时（切换真实/程序化、格式、分辨率共用）。 */
 async function reloadPbrMaterial(): Promise<{
     pbr: boolean;
-    materialSource: 'procedural' | 'real';
+    materialSource: 'auto' | 'procedural' | 'real';
     texturePreference: VirtualMeshPbrTexturePreference;
     textureResolution: string;
     textures: { loaded: number; bytes: number; fallback: number };
@@ -297,7 +320,7 @@ async function reloadPbrMaterial(): Promise<{
 
     return {
         pbr: pbrEnabled,
-        materialSource: materialSource === 'real' ? 'real' : 'procedural',
+        materialSource,
         texturePreference,
         textureResolution,
         textures: { ...pbrTextureStats },
@@ -322,7 +345,8 @@ async function setPbrEnabled(on: boolean): Promise<{ pbr: boolean; textures: { l
 /** 核心冲刺 A：切换 PBR 材质来源（`procedural` 程序化 VTC1 / `real` 真实照片 PBR）。 */
 async function setMaterialSource(source: string): Promise<ReturnType<typeof reloadPbrMaterial>>
 {
-    materialSource = source === 'real' ? 'real' : 'procedural';
+    materialSource = source === 'real' ? 'real' : (source === 'auto' ? 'auto' : 'procedural');
+
     const sel = document.getElementById('asset-mat') as HTMLSelectElement | null;
 
     if (sel) sel.value = materialSource;
@@ -375,7 +399,7 @@ function setShadowMapSize(size: number): number
     return next;
 }
 
-function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels' | 'antiAliasing' | 'ibl' | 'ssao' | 'ssaoIntensity' | 'ssaoRadius' | 'shadowMapSize'>(key: K, value: VirtualMeshScene[K]): void
+function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels' | 'antiAliasing' | 'ibl' | 'ssao' | 'ssaoIntensity' | 'ssaoRadius' | 'gtaoMode' | 'shadowMapSize'>(key: K, value: VirtualMeshScene[K]): void
 {
     if (!vmSceneData) return;
     reactive(vmSceneData as unknown as Record<string, unknown>)[key] = value;
@@ -881,6 +905,12 @@ async function main(): Promise<void>
 
     if (hasTimestampQuery) requestFeatures.push('timestamp-query');
     requestFeatures.push('bgra8unorm-storage');
+    // 核心冲刺 C：真实素材 VTC1 → BC 直传需要设备特性 texture-compression-bc（不支持时自动回退 RGBA8）
+    if (typeof (adapter.features as unknown as { has?: (f: string) => boolean }).has === 'function'
+        && (adapter.features as unknown as { has: (f: string) => boolean }).has('texture-compression-bc'))
+    {
+        requestFeatures.push('texture-compression-bc');
+    }
     const requestedLimits = {
         maxStorageBufferBindingSize: Math.min(adapter.limits.maxStorageBufferBindingSize, 512 * 1024 * 1024),
         maxBufferSize: Math.min(adapter.limits.maxBufferSize, 512 * 1024 * 1024),
@@ -995,6 +1025,7 @@ async function main(): Promise<void>
             antiAliasing: initialAntiAliasing,
             ibl: initialIbl,
             ssao: initialSsao,
+            gtaoMode: initialGtaoMode,
             shadowMapSize: initialShadowMapSize,
         });
         if (initialPbr)
@@ -1525,6 +1556,8 @@ const texFmtEl = document.getElementById('tex-fmt') as HTMLSelectElement | null;
 if (texFmtEl) texFmtEl.addEventListener('change', (ev) => { void setTextureFormat((ev.target as HTMLSelectElement).value); });
 const texResEl = document.getElementById('tex-res') as HTMLSelectElement | null;
 if (texResEl) texResEl.addEventListener('change', (ev) => { void setTextureResolution((ev.target as HTMLSelectElement).value); });
+const gtaoModeEl = document.getElementById('gtao-mode') as HTMLSelectElement | null;
+if (gtaoModeEl) gtaoModeEl.addEventListener('change', (ev) => { setSceneField('gtaoMode', parseGtaoMode((ev.target as HTMLSelectElement).value)); });
 const shadowMapSizeEl = document.getElementById('shadow-map-size') as HTMLSelectElement | null;
 if (shadowMapSizeEl) shadowMapSizeEl.addEventListener('change', (ev) => { setShadowMapSize(Number((ev.target as HTMLSelectElement).value)); });
 byId('btn-verify-vis').addEventListener('click', async () =>
@@ -1764,6 +1797,18 @@ const api = {
     },
     setSsaoIntensity: (value: number) => setSceneField('ssaoIntensity', Math.max(0, Math.min(1, Number(value) || 0))),
     setSsaoRadius: (value: number) => setSceneField('ssaoRadius', Math.max(0, Number(value) || 0)),
+    /** 核心冲刺 C：切换 GTAO 技术路径（`2mip` 默认 / `legacy` 回退对照） */
+    setGtaoMode: (mode: string) =>
+    {
+        const next = parseGtaoMode(mode);
+
+        setSceneField('gtaoMode', next);
+        const sel = document.getElementById('gtao-mode') as HTMLSelectElement | null;
+
+        if (sel) sel.value = next;
+
+        return next;
+    },
     setSharedShadow: (enabled: boolean) => setSharedShadow(enabled),
     getPhaseCState: () =>
     {
@@ -1785,6 +1830,9 @@ const api = {
         notice: pbrRealMaterialStats.notice,
         real: pbrRealMaterialStats.real,
         textures: { ...pbrTextureStats },
+        bcFeature: canUseBcCompression(),
+        forceRgba8,
+        disableAvif,
     }),
     /** 核心冲刺 A：证据采集用相机/场景参数（固定视角复现口径；不含环境相关字段）。 */
     getCameraState: () =>
@@ -1968,6 +2016,8 @@ const texFmtSelEl = document.getElementById('tex-fmt') as HTMLSelectElement | nu
 if (texFmtSelEl) texFmtSelEl.value = texturePreference;
 const texResSelEl = document.getElementById('tex-res') as HTMLSelectElement | null;
 if (texResSelEl) texResSelEl.value = textureResolution;
+const gtaoModeSelEl = document.getElementById('gtao-mode') as HTMLSelectElement | null;
+if (gtaoModeSelEl) gtaoModeSelEl.value = initialGtaoMode;
 const shadowMapSizeSelEl = document.getElementById('shadow-map-size') as HTMLSelectElement | null;
 if (shadowMapSizeSelEl) shadowMapSizeSelEl.value = String(initialShadowMapSize);
 

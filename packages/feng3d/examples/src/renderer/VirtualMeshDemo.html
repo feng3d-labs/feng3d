@@ -82,11 +82,12 @@
             <label>抗锯齿 <select id="aa"><option value="none">关闭</option><option value="fxaa">FXAA</option><option value="msaa4">MSAA 4×</option></select></label>
             <label><input type="checkbox" id="ibl"> cubemap IBL</label>
             <label><input type="checkbox" id="ssao"> GTAO 环境遮蔽</label>
+            <label>GTAO 路径 <select id="gtao-mode"><option value="2mip">2-Mip 线性深度 + LDS</option><option value="legacy">legacy 回退</option></select></label>
             <label><input type="checkbox" id="shared-shadow"> 共享主场景阴影图</label>
         </div>
         <div class="row">
             <span class="dim">画质齐平：</span>
-            <label>PBR 材质 <select id="asset-mat"><option value="procedural">程序化 VTC1</option><option value="real">真实照片 PBR（本地）</option></select></label>
+            <label>PBR 材质 <select id="asset-mat"><option value="auto">自动（1K AVIF 优先）</option><option value="procedural">程序化 VTC1</option><option value="real">真实照片 PBR（本地）</option></select></label>
             <label>贴图格式 <select id="tex-fmt"><option value="auto">auto（AVIF→PNG→VTC1）</option><option value="avif">AVIF</option><option value="png">PNG</option><option value="vtc1">VTC1</option></select></label>
             <label>分辨率 <select id="tex-res"><option value="2k">2K</option><option value="1k">1K</option></select></label>
             <label>阴影贴图 <select id="shadow-map-size"><option value="2048">2048²</option><option value="1024">1024²（回退）</option></select></label>
