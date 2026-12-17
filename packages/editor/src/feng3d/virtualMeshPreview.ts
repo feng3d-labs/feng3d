@@ -442,6 +442,8 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
         {
             clearView();
             fallbackReason = 'WebGPU 不可用';
+            // enterFallbackView 内的 setStatus 会清空 error：先保留初始化失败原因供下面如实报错
+            const initError = error;
 
             if (options.simulateNoWebGpu || typeof navigator === 'undefined' || !navigator.gpu)
             {
@@ -452,7 +454,7 @@ export function createVirtualMeshPreviewController(options: VirtualMeshPreviewCo
                 // 设备初始化失败：退出现有网格也无从渲染，如实报错
                 const ok = enterFallbackView('WebGPU 初始化失败');
 
-                if (!ok) setStatus('nowebgpu', `WebGPU 初始化失败：${error ?? '未知错误'}`, error);
+                if (!ok) setStatus('nowebgpu', `WebGPU 初始化失败：${initError ?? '未知错误'}`, initError);
             }
             settleReady(false);
 
