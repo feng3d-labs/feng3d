@@ -1,0 +1,1579 @@
+{
+  "format": "f3d-vm-upload-phasee2/1",
+  "measuredAt": "2026-12-17T23:43:58.289Z",
+  "meta": {
+    "gitHead": "86c603911044a5052b8d8beb4b312d0ddcd9ccb5",
+    "gitBranch": "feat/virtual-mesh-parity-e-upload",
+    "collectedAt": "2026-12-17T23:43:58.289Z",
+    "workingTreeDirty": false,
+    "requireCleanRun": false,
+    "node": "v22.24.0",
+    "chrome": "159.0.8154.60",
+    "viewport": [
+      1440,
+      840
+    ],
+    "headless": true,
+    "adapter": "nvidia / ampere /  / ",
+    "cameraDefaults": {
+      "preset": "default",
+      "orbit": {
+        "theta": 0.72,
+        "phi": 1.2,
+        "radius": 18,
+        "target": [
+          0.6,
+          1.3,
+          0
+        ]
+      }
+    },
+    "realWorld": {
+      "file": "world_real_eval.vwp1",
+      "bytes": 15963904,
+      "sha256": "0d03c5b0438afd80e6b78f690dc5a3318205f5b2297127d638958add29052b37",
+      "inRepo": false,
+      "ignoredByGit": true
+    }
+  },
+  "checks": [
+    {
+      "id": "world.default：默认世界包 3 runtime / 0 error / 非背景 > 2%（RGBA8 默认路径回归）",
+      "pass": true,
+      "detail": {
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 158310,
+          "nonBgRatio": 0.1309
+        },
+        "runtimes": 3,
+        "worldStats": {
+          "worldBytes": 92480,
+          "totalMs": 48.69999999925494,
+          "fetchMs": 3.099999997764826,
+          "parseMs": 1.9000000022351742,
+          "assetsMs": 16.100000001490116,
+          "texturesMs": 27.5,
+          "textureRawBytes": 262144,
+          "textureDecodeMs": 7.599999997764826,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 3,
+          "textureCount": 4,
+          "instanceCount": 3
+        }
+      }
+    },
+    {
+      "id": "realWorld.rgba8WorkerDecode：bc=0 默认 VTC1 贴图 Worker 解码：4 张全部 Worker 解码、主线程解码 0 ms、2 runtime、0 error",
+      "pass": true,
+      "detail": {
+        "worldStats": {
+          "worldBytes": 15963904,
+          "totalMs": 773.1999999992549,
+          "fetchMs": 54.80000000074506,
+          "parseMs": 31.299999997019768,
+          "assetsMs": 175.10000000149012,
+          "texturesMs": 512,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 490.3999999985099,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      }
+    },
+    {
+      "id": "realWorld.rgba8MainDecode：texdec=main 主线程解码对照：4 张主线程、主线程解码 > 0 ms；与 Worker 解码像素强差异 0、显存一致",
+      "pass": true,
+      "detail": {
+        "main": {
+          "worldBytes": 15963904,
+          "totalMs": 744.1999999992549,
+          "fetchMs": 52.100000001490116,
+          "parseMs": 31.100000001490116,
+          "assetsMs": 171.60000000149012,
+          "texturesMs": 489.29999999701977,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 488.9000000022352,
+          "textureDecodeSource": "main",
+          "textureWorkerJobs": 0,
+          "textureMainThreadDecodeMs": 489.0000000037253,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "worker": {
+          "worldBytes": 15963904,
+          "totalMs": 773.1999999992549,
+          "fetchMs": 54.80000000074506,
+          "parseMs": 31.299999997019768,
+          "assetsMs": 175.10000000149012,
+          "texturesMs": 512,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 490.3999999985099,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 0,
+          "strongDiffPixels": 0,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "strongDiffForegroundRatio": 0,
+          "strongDiffForegroundPct": 0,
+          "meanAbsDiff": 0,
+          "maxDiff": 0
+        }
+      }
+    },
+    {
+      "id": "realWorld.bcDirect：世界贴图全通道 BC 直传（bc=1）：4/4 直传、ORM 3 纹理拆分、GPU 字节 < RGBA8 30%、mip Worker 4 通道、主线程阻塞 0 ms、0 error",
+      "pass": true,
+      "detail": {
+        "bc": {
+          "gpuDirectChannels": 4,
+          "gpuBytes": 19573512,
+          "decodedRgbaBytes": 0,
+          "mip": {
+            "mode": "worker",
+            "workerJobs": 4,
+            "pregenHits": 0,
+            "pregenBytes": 0,
+            "pregenMisses": 0,
+            "syncFallbacks": 0,
+            "workerMs": 1236.8999999985099,
+            "mainThreadBlockMs": 0,
+            "perChannel": [
+              {
+                "channel": "baseColor",
+                "mipSource": "worker",
+                "mipMs": 301.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "normal",
+                "mipSource": "worker",
+                "mipMs": 385,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "orm",
+                "mipSource": "worker",
+                "mipMs": 372.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "emissive",
+                "mipSource": "worker",
+                "mipMs": 177.5,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              }
+            ]
+          },
+          "decode": {
+            "workerJobs": 0,
+            "mainJobs": 0,
+            "workerMs": 0,
+            "mainThreadBlockMs": 0
+          },
+          "channels": [
+            {
+              "channel": "baseColor",
+              "textureId": "pbr_baseColor",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 301.69999999925494,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 301.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 301.69999999925494,
+                "mipRoundTripMs": 302.80000000074506,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "normal",
+              "textureId": "pbr_normal",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc5-rg-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 5592432,
+                "baseGpuBytes": 4194304,
+                "mipMs": 385,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 385,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 385,
+                "mipRoundTripMs": 421.8999999985099,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "orm",
+              "textureId": "pbr_orm",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc4-r-unorm",
+                  "bc4-r-unorm",
+                  "bc4-r-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 8388648,
+                "baseGpuBytes": 6291456,
+                "mipMs": 372.69999999925494,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 372.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 372.69999999925494,
+                "mipRoundTripMs": 374.80000000074506,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "emissive",
+              "textureId": "pbr_emissive",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 177.5,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 177.5,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 177.5,
+                "mipRoundTripMs": 178.80000000074506,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            }
+          ],
+          "buildMs": 423.69999999925494
+        },
+        "rgba8GpuBytesExpected": 89478480,
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      }
+    },
+    {
+      "id": "realWorld.bcSync：mip=sync 同步重编码对照：4 通道同步（主线程阻塞 > 0 ms）、与 Worker mip 像素/GPU 字节完全一致、构建耗时 Worker 更快",
+      "pass": true,
+      "detail": {
+        "worker": {
+          "buildMs": 423.69999999925494,
+          "mip": {
+            "mode": "worker",
+            "workerJobs": 4,
+            "pregenHits": 0,
+            "pregenBytes": 0,
+            "pregenMisses": 0,
+            "syncFallbacks": 0,
+            "workerMs": 1236.8999999985099,
+            "mainThreadBlockMs": 0,
+            "perChannel": [
+              {
+                "channel": "baseColor",
+                "mipSource": "worker",
+                "mipMs": 301.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "normal",
+                "mipSource": "worker",
+                "mipMs": 385,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "orm",
+                "mipSource": "worker",
+                "mipMs": 372.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "emissive",
+                "mipSource": "worker",
+                "mipMs": 177.5,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              }
+            ]
+          },
+          "gpuBytes": 19573512
+        },
+        "sync": {
+          "buildMs": 1213,
+          "mip": {
+            "mode": "sync",
+            "workerJobs": 0,
+            "pregenHits": 0,
+            "pregenBytes": 0,
+            "pregenMisses": 0,
+            "syncFallbacks": 4,
+            "workerMs": 0,
+            "mainThreadBlockMs": 1166.3000000044703,
+            "perChannel": [
+              {
+                "channel": "baseColor",
+                "mipSource": "sync",
+                "mipMs": 289.19999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "normal",
+                "mipSource": "sync",
+                "mipMs": 362.1000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "orm",
+                "mipSource": "sync",
+                "mipMs": 363.9000000022352,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "emissive",
+                "mipSource": "sync",
+                "mipMs": 151,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              }
+            ]
+          },
+          "gpuBytes": 19573512
+        },
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 0,
+          "strongDiffPixels": 0,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "strongDiffForegroundRatio": 0,
+          "strongDiffForegroundPct": 0,
+          "meanAbsDiff": 0,
+          "maxDiff": 0
+        }
+      }
+    },
+    {
+      "id": "realWorld.bcVsRgba8：世界贴图 BC 直传 vs RGBA8 回退像素强差异 < 1%（全画布口径）、相机哈希一致、0 error",
+      "pass": true,
+      "detail": {
+        "diff": {
+          "pixels": 1209600,
+          "diffPixels": 121083,
+          "strongDiffPixels": 5017,
+          "strongDiffRatio": 0.004148,
+          "strongDiffRatioPct": 0.4148,
+          "strongDiffForegroundRatio": 0.028057,
+          "strongDiffForegroundPct": 2.8057,
+          "meanAbsDiff": 0.2675,
+          "maxDiff": 110
+        },
+        "cameras": {
+          "rgba8": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+          "bc": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+          "sync": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+          "streamBc": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f"
+        }
+      }
+    },
+    {
+      "id": "realWorld.streamBc：流式世界 bc=1 全通道 BC 直传：贴图 4/4 Worker 解码 + 4/4 Range 206（0 失败/0 整包）、BC 4/4 直传、mip Worker 4 通道、0 error、非背景 > 1%",
+      "pass": true,
+      "detail": {
+        "stream": {
+          "texturesLoaded": 4,
+          "textureRangeRequests": 4,
+          "textureRangeBytes": 14680320,
+          "textureLoadMs": 241.60000000149012,
+          "textureDecodeSource": "worker",
+          "textureDecodeWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "rangeRequests206": 17,
+          "rangeRequestsFull200": 0,
+          "rangeRequestsFailed": 0,
+          "decodePoolMode": "worker",
+          "workerFetchRequests": 7,
+          "mainThreadDecodeMs": 0
+        },
+        "textureGpu": {
+          "gpuDirectChannels": 4,
+          "gpuBytes": 19573512,
+          "mip": {
+            "mode": "worker",
+            "workerJobs": 4,
+            "pregenHits": 0,
+            "pregenBytes": 0,
+            "pregenMisses": 0,
+            "syncFallbacks": 0,
+            "workerMs": 1277.2000000029802,
+            "mainThreadBlockMs": 0,
+            "perChannel": [
+              {
+                "channel": "baseColor",
+                "mipSource": "worker",
+                "mipMs": 303.6000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "normal",
+                "mipSource": "worker",
+                "mipMs": 388.30000000074506,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "orm",
+                "mipSource": "worker",
+                "mipMs": 404.6000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "emissive",
+                "mipSource": "worker",
+                "mipMs": 180.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              }
+            ]
+          }
+        },
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178799,
+          "nonBgRatio": 0.1478
+        },
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      }
+    },
+    {
+      "id": "realWorld.streamRgba8：流式世界 bc=0 RGBA8 回退：贴图 4/4 Worker 解码 + 4/4 Range 206、无 BC 直传、0 error",
+      "pass": true,
+      "detail": {
+        "stream": {
+          "texturesLoaded": 4,
+          "textureRangeRequests": 4,
+          "textureRangeBytes": 14680320,
+          "textureLoadMs": 236.5,
+          "textureDecodeSource": "worker",
+          "textureDecodeWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "rangeRequests206": 17,
+          "rangeRequestsFull200": 0,
+          "rangeRequestsFailed": 0,
+          "decodePoolMode": "worker",
+          "workerFetchRequests": 7,
+          "mainThreadDecodeMs": 0
+        },
+        "textureGpu": null,
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178817,
+          "nonBgRatio": 0.1478
+        },
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      }
+    }
+  ],
+  "scenarios": {
+    "worldDefault": {
+      "query": "",
+      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "shotFile": "world-default.png",
+      "shotSha256": "85f1c864191c3fcaddbcd1014dcfea96c038da65192e1cd1a9e91828ac168a6b",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 158310,
+        "nonBgRatio": 0.1309
+      },
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "info": {
+        "adapterInfo": "nvidia / ampere /  / ",
+        "hasBcFeature": true,
+        "hasTimestampQuery": true
+      },
+      "worldStats": {
+        "worldBytes": 92480,
+        "totalMs": 48.69999999925494,
+        "fetchMs": 3.099999997764826,
+        "parseMs": 1.9000000022351742,
+        "assetsMs": 16.100000001490116,
+        "texturesMs": 27.5,
+        "textureRawBytes": 262144,
+        "textureDecodeMs": 7.599999997764826,
+        "textureDecodeSource": "worker",
+        "textureWorkerJobs": 4,
+        "textureMainThreadDecodeMs": 0,
+        "assetCount": 3,
+        "textureCount": 4,
+        "instanceCount": 3
+      },
+      "runtimes": 3,
+      "textureGpu": null,
+      "stream": null
+    },
+    "realWorld": {
+      "rgba8Worker": {
+        "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0",
+        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0",
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        },
+        "shotFile": "real-world-rgba8-worker.png",
+        "shotSha256": "e7a2be37c1ffff869ad870bde155a20360c17fa40d287e764f8d99b8e4a6717b",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178817,
+          "nonBgRatio": 0.1478
+        },
+        "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+        "info": {
+          "adapterInfo": "nvidia / ampere /  / ",
+          "hasBcFeature": true,
+          "hasTimestampQuery": true
+        },
+        "worldStats": {
+          "worldBytes": 15963904,
+          "totalMs": 773.1999999992549,
+          "fetchMs": 54.80000000074506,
+          "parseMs": 31.299999997019768,
+          "assetsMs": 175.10000000149012,
+          "texturesMs": 512,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 490.3999999985099,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "runtimes": 2,
+        "textureGpu": null,
+        "stream": null,
+        "diffVsMain": {
+          "pixels": 1209600,
+          "diffPixels": 0,
+          "strongDiffPixels": 0,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "strongDiffForegroundRatio": 0,
+          "strongDiffForegroundPct": 0,
+          "meanAbsDiff": 0,
+          "maxDiff": 0
+        }
+      },
+      "rgba8Main": {
+        "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0&texdec=main",
+        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0&texdec=main",
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        },
+        "shotFile": "real-world-rgba8-main.png",
+        "shotSha256": "e7a2be37c1ffff869ad870bde155a20360c17fa40d287e764f8d99b8e4a6717b",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178817,
+          "nonBgRatio": 0.1478
+        },
+        "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+        "info": {
+          "adapterInfo": "nvidia / ampere /  / ",
+          "hasBcFeature": true,
+          "hasTimestampQuery": true
+        },
+        "worldStats": {
+          "worldBytes": 15963904,
+          "totalMs": 744.1999999992549,
+          "fetchMs": 52.100000001490116,
+          "parseMs": 31.100000001490116,
+          "assetsMs": 171.60000000149012,
+          "texturesMs": 489.29999999701977,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 488.9000000022352,
+          "textureDecodeSource": "main",
+          "textureWorkerJobs": 0,
+          "textureMainThreadDecodeMs": 489.0000000037253,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "runtimes": 2,
+        "textureGpu": null,
+        "stream": null
+      },
+      "bcWorker": {
+        "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=worker",
+        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=worker",
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        },
+        "shotFile": "real-world-bc-worker.png",
+        "shotSha256": "bcf29d60689def45e92eeffe79e81847d3dc42280c1f52d068170ce34d3cf9d4",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178799,
+          "nonBgRatio": 0.1478
+        },
+        "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+        "info": {
+          "adapterInfo": "nvidia / ampere /  / ",
+          "hasBcFeature": true,
+          "hasTimestampQuery": true
+        },
+        "worldStats": {
+          "worldBytes": 15963904,
+          "totalMs": 767.8999999985099,
+          "fetchMs": 53.5,
+          "parseMs": 31.199999999254942,
+          "assetsMs": 171.90000000223517,
+          "texturesMs": 511.0999999977648,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 487.9000000022352,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "runtimes": 2,
+        "textureGpu": {
+          "gpuDirectChannels": 4,
+          "gpuBytes": 19573512,
+          "decodedRgbaBytes": 0,
+          "mip": {
+            "mode": "worker",
+            "workerJobs": 4,
+            "pregenHits": 0,
+            "pregenBytes": 0,
+            "pregenMisses": 0,
+            "syncFallbacks": 0,
+            "workerMs": 1236.8999999985099,
+            "mainThreadBlockMs": 0,
+            "perChannel": [
+              {
+                "channel": "baseColor",
+                "mipSource": "worker",
+                "mipMs": 301.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "normal",
+                "mipSource": "worker",
+                "mipMs": 385,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "orm",
+                "mipSource": "worker",
+                "mipMs": 372.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "emissive",
+                "mipSource": "worker",
+                "mipMs": 177.5,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              }
+            ]
+          },
+          "decode": {
+            "workerJobs": 0,
+            "mainJobs": 0,
+            "workerMs": 0,
+            "mainThreadBlockMs": 0
+          },
+          "channels": [
+            {
+              "channel": "baseColor",
+              "textureId": "pbr_baseColor",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 301.69999999925494,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 301.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 301.69999999925494,
+                "mipRoundTripMs": 302.80000000074506,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "normal",
+              "textureId": "pbr_normal",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc5-rg-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 5592432,
+                "baseGpuBytes": 4194304,
+                "mipMs": 385,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 385,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 385,
+                "mipRoundTripMs": 421.8999999985099,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "orm",
+              "textureId": "pbr_orm",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc4-r-unorm",
+                  "bc4-r-unorm",
+                  "bc4-r-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 8388648,
+                "baseGpuBytes": 6291456,
+                "mipMs": 372.69999999925494,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 372.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 372.69999999925494,
+                "mipRoundTripMs": 374.80000000074506,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "emissive",
+              "textureId": "pbr_emissive",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 177.5,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 177.5,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 177.5,
+                "mipRoundTripMs": 178.80000000074506,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            }
+          ],
+          "buildMs": 423.69999999925494
+        },
+        "stream": null,
+        "diffVsRgba8": {
+          "pixels": 1209600,
+          "diffPixels": 121083,
+          "strongDiffPixels": 5017,
+          "strongDiffRatio": 0.004148,
+          "strongDiffRatioPct": 0.4148,
+          "strongDiffForegroundRatio": 0.028057,
+          "strongDiffForegroundPct": 2.8057,
+          "meanAbsDiff": 0.2675,
+          "maxDiff": 110
+        }
+      },
+      "bcSync": {
+        "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=sync",
+        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=sync",
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        },
+        "shotFile": "real-world-bc-sync.png",
+        "shotSha256": "bcf29d60689def45e92eeffe79e81847d3dc42280c1f52d068170ce34d3cf9d4",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178799,
+          "nonBgRatio": 0.1478
+        },
+        "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+        "info": {
+          "adapterInfo": "nvidia / ampere /  / ",
+          "hasBcFeature": true,
+          "hasTimestampQuery": true
+        },
+        "worldStats": {
+          "worldBytes": 15963904,
+          "totalMs": 770.6000000014901,
+          "fetchMs": 55.100000001490116,
+          "parseMs": 31.300000000745058,
+          "assetsMs": 171.80000000074506,
+          "texturesMs": 512.3000000007451,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 489.20000000298023,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "runtimes": 2,
+        "textureGpu": {
+          "gpuDirectChannels": 4,
+          "gpuBytes": 19573512,
+          "decodedRgbaBytes": 0,
+          "mip": {
+            "mode": "sync",
+            "workerJobs": 0,
+            "pregenHits": 0,
+            "pregenBytes": 0,
+            "pregenMisses": 0,
+            "syncFallbacks": 4,
+            "workerMs": 0,
+            "mainThreadBlockMs": 1166.3000000044703,
+            "perChannel": [
+              {
+                "channel": "baseColor",
+                "mipSource": "sync",
+                "mipMs": 289.19999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "normal",
+                "mipSource": "sync",
+                "mipMs": 362.1000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "orm",
+                "mipSource": "sync",
+                "mipMs": 363.9000000022352,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "emissive",
+                "mipSource": "sync",
+                "mipMs": 151,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              }
+            ]
+          },
+          "decode": {
+            "workerJobs": 0,
+            "mainJobs": 0,
+            "workerMs": 0,
+            "mainThreadBlockMs": 0
+          },
+          "channels": [
+            {
+              "channel": "baseColor",
+              "textureId": "pbr_baseColor",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 289.19999999925494,
+                "mipSource": "sync",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "sync",
+                "mipMs": 289.19999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 0,
+                "mipRoundTripMs": 0,
+                "mipMainThreadMs": 289.30000000074506,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "normal",
+              "textureId": "pbr_normal",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc5-rg-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 5592432,
+                "baseGpuBytes": 4194304,
+                "mipMs": 362.1000000014901,
+                "mipSource": "sync",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "sync",
+                "mipMs": 362.1000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 0,
+                "mipRoundTripMs": 0,
+                "mipMainThreadMs": 362.1000000014901,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "orm",
+              "textureId": "pbr_orm",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc4-r-unorm",
+                  "bc4-r-unorm",
+                  "bc4-r-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 8388648,
+                "baseGpuBytes": 6291456,
+                "mipMs": 363.9000000022352,
+                "mipSource": "sync",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "sync",
+                "mipMs": 363.9000000022352,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 0,
+                "mipRoundTripMs": 0,
+                "mipMainThreadMs": 363.9000000022352,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "emissive",
+              "textureId": "pbr_emissive",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 151,
+                "mipSource": "sync",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "sync",
+                "mipMs": 151,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 0,
+                "mipRoundTripMs": 0,
+                "mipMainThreadMs": 151,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            }
+          ],
+          "buildMs": 1213
+        },
+        "stream": null,
+        "diffVsWorker": {
+          "pixels": 1209600,
+          "diffPixels": 0,
+          "strongDiffPixels": 0,
+          "strongDiffRatio": 0,
+          "strongDiffRatioPct": 0,
+          "strongDiffForegroundRatio": 0,
+          "strongDiffForegroundPct": 0,
+          "meanAbsDiff": 0,
+          "maxDiff": 0
+        }
+      },
+      "streamBc": {
+        "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=1&mip=worker",
+        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=1&mip=worker",
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        },
+        "shotFile": "real-world-stream-bc.png",
+        "shotSha256": "bcf29d60689def45e92eeffe79e81847d3dc42280c1f52d068170ce34d3cf9d4",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178799,
+          "nonBgRatio": 0.1478
+        },
+        "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+        "info": {
+          "adapterInfo": "nvidia / ampere /  / ",
+          "hasBcFeature": true,
+          "hasTimestampQuery": true
+        },
+        "worldStats": {
+          "worldBytes": 15963904,
+          "totalMs": 295.4000000022352,
+          "fetchMs": 6,
+          "parseMs": 0,
+          "assetsMs": 94,
+          "texturesMs": 0,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 0,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "runtimes": 2,
+        "textureGpu": {
+          "gpuDirectChannels": 4,
+          "gpuBytes": 19573512,
+          "decodedRgbaBytes": 0,
+          "mip": {
+            "mode": "worker",
+            "workerJobs": 4,
+            "pregenHits": 0,
+            "pregenBytes": 0,
+            "pregenMisses": 0,
+            "syncFallbacks": 0,
+            "workerMs": 1277.2000000029802,
+            "mainThreadBlockMs": 0,
+            "perChannel": [
+              {
+                "channel": "baseColor",
+                "mipSource": "worker",
+                "mipMs": 303.6000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "normal",
+                "mipSource": "worker",
+                "mipMs": 388.30000000074506,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "orm",
+                "mipSource": "worker",
+                "mipMs": 404.6000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              },
+              {
+                "channel": "emissive",
+                "mipSource": "worker",
+                "mipMs": 180.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false
+              }
+            ]
+          },
+          "decode": {
+            "workerJobs": 0,
+            "mainJobs": 0,
+            "workerMs": 0,
+            "mainThreadBlockMs": 0
+          },
+          "channels": [
+            {
+              "channel": "baseColor",
+              "textureId": "pbr_baseColor",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 303.6000000014901,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 303.6000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 303.6000000014901,
+                "mipRoundTripMs": 304.5,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "normal",
+              "textureId": "pbr_normal",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc5-rg-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 5592432,
+                "baseGpuBytes": 4194304,
+                "mipMs": 388.30000000074506,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 388.30000000074506,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 388.30000000074506,
+                "mipRoundTripMs": 389.69999999925494,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "orm",
+              "textureId": "pbr_orm",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc4-r-unorm",
+                  "bc4-r-unorm",
+                  "bc4-r-unorm"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 8388648,
+                "baseGpuBytes": 6291456,
+                "mipMs": 404.6000000014901,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 404.6000000014901,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 404.6000000014901,
+                "mipRoundTripMs": 406.6000000014901,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            },
+            {
+              "channel": "emissive",
+              "textureId": "pbr_emissive",
+              "source": "vtc1-bytes",
+              "gpu": {
+                "directCompressed": true,
+                "formats": [
+                  "bc1-rgba-unorm-srgb"
+                ],
+                "mipLevelCount": 12,
+                "gpuByteLength": 2796216,
+                "baseGpuBytes": 2097152,
+                "mipMs": 180.69999999925494,
+                "mipSource": "worker",
+                "decodedRgbaBytes": 0
+              },
+              "mipInfo": {
+                "mipSource": "worker",
+                "mipMs": 180.69999999925494,
+                "pregenBytes": 0,
+                "pregenMiss": false,
+                "mipWorkerMs": 180.69999999925494,
+                "mipRoundTripMs": 181.89999999850988,
+                "mipMainThreadMs": 0,
+                "syncFallback": false,
+                "decodeSource": "none",
+                "decodeWorkerMs": 0,
+                "decodeMainThreadMs": 0
+              }
+            }
+          ],
+          "buildMs": 459.3999999985099
+        },
+        "stream": {
+          "texturesLoaded": 4,
+          "textureRangeRequests": 4,
+          "textureRangeBytes": 14680320,
+          "textureLoadMs": 241.60000000149012,
+          "textureDecodeSource": "worker",
+          "textureDecodeWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "rangeRequests206": 17,
+          "rangeRequestsFull200": 0,
+          "rangeRequestsFailed": 0,
+          "decodePoolMode": "worker",
+          "workerFetchRequests": 7,
+          "mainThreadDecodeMs": 0
+        }
+      },
+      "streamRgba8": {
+        "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=0",
+        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=0",
+        "zeroErrors": true,
+        "errors": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        },
+        "shotFile": "real-world-stream-rgba8.png",
+        "shotSha256": "e7a2be37c1ffff869ad870bde155a20360c17fa40d287e764f8d99b8e4a6717b",
+        "shotStats": {
+          "width": 1440,
+          "height": 840,
+          "pixels": 1209600,
+          "nonBgPixels": 178817,
+          "nonBgRatio": 0.1478
+        },
+        "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+        "info": {
+          "adapterInfo": "nvidia / ampere /  / ",
+          "hasBcFeature": true,
+          "hasTimestampQuery": true
+        },
+        "worldStats": {
+          "worldBytes": 15963904,
+          "totalMs": 288.8999999985099,
+          "fetchMs": 6.100000001490116,
+          "parseMs": 0,
+          "assetsMs": 90.89999999850988,
+          "texturesMs": 0,
+          "textureRawBytes": 67108864,
+          "textureDecodeMs": 0,
+          "textureDecodeSource": "worker",
+          "textureWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "assetCount": 2,
+          "textureCount": 4,
+          "instanceCount": 2
+        },
+        "runtimes": 2,
+        "textureGpu": null,
+        "stream": {
+          "texturesLoaded": 4,
+          "textureRangeRequests": 4,
+          "textureRangeBytes": 14680320,
+          "textureLoadMs": 236.5,
+          "textureDecodeSource": "worker",
+          "textureDecodeWorkerJobs": 4,
+          "textureMainThreadDecodeMs": 0,
+          "rangeRequests206": 17,
+          "rangeRequestsFull200": 0,
+          "rangeRequestsFailed": 0,
+          "decodePoolMode": "worker",
+          "workerFetchRequests": 7,
+          "mainThreadDecodeMs": 0
+        }
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "name": "world-default",
+      "file": "world-default.png",
+      "sha256": "85f1c864191c3fcaddbcd1014dcfea96c038da65192e1cd1a9e91828ac168a6b",
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 158310,
+        "nonBgRatio": 0.1309
+      },
+      "query": ""
+    },
+    {
+      "name": "real-world-rgba8-worker",
+      "file": "real-world-rgba8-worker.png",
+      "sha256": "e7a2be37c1ffff869ad870bde155a20360c17fa40d287e764f8d99b8e4a6717b",
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 178817,
+        "nonBgRatio": 0.1478
+      },
+      "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0"
+    },
+    {
+      "name": "real-world-rgba8-main",
+      "file": "real-world-rgba8-main.png",
+      "sha256": "e7a2be37c1ffff869ad870bde155a20360c17fa40d287e764f8d99b8e4a6717b",
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 178817,
+        "nonBgRatio": 0.1478
+      },
+      "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0&texdec=main"
+    },
+    {
+      "name": "real-world-bc-worker",
+      "file": "real-world-bc-worker.png",
+      "sha256": "bcf29d60689def45e92eeffe79e81847d3dc42280c1f52d068170ce34d3cf9d4",
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 178799,
+        "nonBgRatio": 0.1478
+      },
+      "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=worker"
+    },
+    {
+      "name": "real-world-bc-sync",
+      "file": "real-world-bc-sync.png",
+      "sha256": "bcf29d60689def45e92eeffe79e81847d3dc42280c1f52d068170ce34d3cf9d4",
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 178799,
+        "nonBgRatio": 0.1478
+      },
+      "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=sync"
+    },
+    {
+      "name": "real-world-stream-bc",
+      "file": "real-world-stream-bc.png",
+      "sha256": "bcf29d60689def45e92eeffe79e81847d3dc42280c1f52d068170ce34d3cf9d4",
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 178799,
+        "nonBgRatio": 0.1478
+      },
+      "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=1&mip=worker"
+    },
+    {
+      "name": "real-world-stream-rgba8",
+      "file": "real-world-stream-rgba8.png",
+      "sha256": "e7a2be37c1ffff869ad870bde155a20360c17fa40d287e764f8d99b8e4a6717b",
+      "cameraSha256": "67355962dff5777e0718d50949a9589cf3de4dcf2d95db121ffa88318a1ea15f",
+      "shotStats": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "nonBgPixels": 178817,
+        "nonBgRatio": 0.1478
+      },
+      "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=0"
+    }
+  ],
+  "summary": {
+    "total": 8,
+    "passed": 8,
+    "failed": 0
+  }
+}
