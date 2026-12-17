@@ -60,6 +60,138 @@ export function decodeFeedbackRing(ring: ArrayLike<number>, totalPages?: number)
     return out;
 }
 
+/** 回读结果（#1059 Phase C：ring + 可选原子计数，用于检测截断/自适应扩容）。 */
+export interface FeedbackRingReadback
+{
+    readonly ring: Uint32Array;
+    /** 本帧尝试写入的条目总数（feedbackCount 原子计数；> 有效 ring 容量即发生截断） */
+    readonly count?: number;
+}
+
+export interface FeedbackRingPolicyOptions
+{
+    /** 资产总簇数（场景规模） */
+    readonly totalClusters: number;
+    /** 显式 ring 槽位数（提供时为固定模式，保持既有语义） */
+    readonly requestedSize?: number;
+    /** 缺省自适应：未提供 requestedSize 时启用（默认 true） */
+    readonly adaptive?: boolean;
+    /** 自适应下限（默认 min(2048, max(64, totalClusters))） */
+    readonly minSize?: number;
+    /** 自适应上限（默认 65536，向下取整到 64 的倍数） */
+    readonly maxSize?: number;
+    /** 初始容量占 totalClusters 的比例（默认 0.125，向上取 2 的幂） */
+    readonly sceneRatio?: number;
+}
+
+export interface FeedbackRingPolicy
+{
+    readonly mode: 'fixed' | 'adaptive';
+    readonly initialSize: number;
+    /** 着色器/缓冲区容量（自适应模式为可扩容上限，显式固定模式等于 requestedSize） */
+    readonly capacity: number;
+    readonly minSize: number;
+    readonly maxSize: number;
+    readonly sceneRatio: number;
+    readonly reason: string;
+}
+
+function nextPowerOfTwo(value: number): number
+{
+    const n = Math.max(1, Math.ceil(value));
+    let p = 1;
+
+    while (p < n) p *= 2;
+
+    return p;
+}
+
+function clampSize(value: number, min: number, max: number): number
+{
+    return Math.max(min, Math.min(max, Math.floor(value)));
+}
+
+/**
+ * 计算 feedback ring 容量策略（#1059 Phase C）：
+ * - 显式 `feedbackRingSize`：固定容量（兼容 Phase A/B 行为，不自动扩容）；
+ * - 缺省自适应：初始容量按场景规模 `nextPow2(totalClusters * sceneRatio)` 并夹在
+ *   `[minSize, maxSize]`；着色器/缓冲区容量取 `min(maxSize, nextPow2(totalClusters))`
+ *   （保证最大选中簇数 = totalClusters 时也不超过上限），运行期可据 `feedbackCount`
+ *   扩容到容量上限。
+ */
+export function computeFeedbackRingPolicy(options: FeedbackRingPolicyOptions): FeedbackRingPolicy
+{
+    const totalClusters = Math.max(1, Math.floor(options.totalClusters || 1));
+
+    if (options.requestedSize !== undefined)
+    {
+        if (!Number.isFinite(options.requestedSize) || options.requestedSize < 1)
+        {
+            throw new Error(`feedbackRingSize 非法：${options.requestedSize}`);
+        }
+        const size = Math.floor(options.requestedSize);
+
+        return {
+            mode: 'fixed',
+            initialSize: size,
+            capacity: size,
+            minSize: size,
+            maxSize: size,
+            sceneRatio: 0,
+            reason: `explicit:${size}`,
+        };
+    }
+    if (options.adaptive === false)
+    {
+        const size = Math.max(1, Math.floor(Math.min(2048, Math.max(64, totalClusters))));
+
+        return {
+            mode: 'fixed',
+            initialSize: size,
+            capacity: size,
+            minSize: size,
+            maxSize: size,
+            sceneRatio: 0,
+            reason: `legacy-default:${size}`,
+        };
+    }
+    const requestedMax = Math.floor(options.maxSize ?? 65536);
+    const maxSize = Math.max(64, Math.floor(Math.max(64, requestedMax) / 64) * 64);
+    const defaultMin = Math.min(2048, Math.max(64, totalClusters));
+    const minSize = clampSize(options.minSize ?? defaultMin, 1, maxSize);
+    const sceneRatio = Math.max(0.001, Math.min(1, options.sceneRatio ?? 0.125));
+    const desiredInitial = nextPowerOfTwo(Math.max(1, Math.ceil(totalClusters * sceneRatio)));
+    const initialSize = clampSize(Math.max(desiredInitial, minSize), minSize, maxSize);
+    const sceneCapacity = nextPowerOfTwo(Math.min(totalClusters, maxSize));
+    const capacity = clampSize(Math.max(initialSize, Math.min(sceneCapacity, maxSize)), initialSize, maxSize);
+
+    return {
+        mode: 'adaptive',
+        initialSize,
+        capacity,
+        minSize,
+        maxSize,
+        sceneRatio,
+        reason: `scene-scale:clusters=${totalClusters},ratio=${sceneRatio}`,
+    };
+}
+
+/**
+ * 根据 `feedbackCount` 计算扩容后的有效 ring 槽位数（不改变着色器容量上限）。
+ * 未截断返回当前值；截断时至少翻倍，必要时按 count 向上取 2 的幂，并夹在容量上限。
+ */
+export function growFeedbackRingSize(currentSize: number, feedbackCount: number, capacity: number): number
+{
+    const current = Math.max(1, Math.floor(currentSize));
+    const cap = Math.max(current, Math.floor(capacity));
+
+    if (!Number.isFinite(feedbackCount) || feedbackCount <= current) return current;
+    const byCount = nextPowerOfTwo(feedbackCount);
+    const doubled = Math.min(cap, current * 2);
+
+    return Math.max(current, Math.min(cap, Math.max(byCount, doubled)));
+}
+
 export interface FeedbackRingReadResult
 {
     readonly frame: number;

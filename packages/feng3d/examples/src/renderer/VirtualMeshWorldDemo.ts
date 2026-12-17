@@ -19,19 +19,27 @@
  * - HUD：世界包字节/分项、资产/贴图/材质/实例计数、各实例三角形/簇/页/几何显存、VTC1 贴图体积与
  *   解码比率、诊断（console/page/validation error 0）；`window.__vmWorld` 调试 API 供 headless 验收驱动。
  */
-import { WebGPU } from '@feng3d/webgpu';
+import { WebGPU, getGPUDeviceStats } from '@feng3d/webgpu';
 import {
     VIRTUAL_MESH_BACKGROUND,
     buildWorldAssetUrl,
     createPbrMaterialFromTextures,
+    createSharedGpuPagePool,
+    createSharedWorkerDecodePool,
+    computePageUnpackLayout,
     createVirtualMeshRuntime,
     createVirtualMeshScene,
     createWorldAssetFetcher,
+    decodeVgcRootPage,
     loadVirtualMeshAsset,
     loadVirtualWorldWithFallback,
     openVwp1StreamingWorld,
+    recommendSharedGpuStreamShares,
     transformLoadedVirtualMeshAsset,
+    unpackPagePayload,
     type LoadedVirtualWorld,
+    type SharedGpuPagePool,
+    type SharedWorkerDecodePool,
     type VirtualMeshPbrMaterial,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
@@ -86,6 +94,21 @@ function fmtBytes(n: number): string
     return `${n} B`;
 }
 
+function disposeSharedStreamingResources(): void
+{
+    if (sharedGpuPool)
+    {
+        sharedGpuPool.dispose();
+        lastDisposedSharedGpuPoolStats = sharedGpuPool.stats();
+        sharedGpuPool = null;
+    }
+    if (sharedDecodePool)
+    {
+        sharedDecodePool.dispose();
+        sharedDecodePool = null;
+    }
+}
+
 function setHudVisible(visible: boolean): void
 {
     byId('hud').style.display = visible ? 'block' : 'none';
@@ -106,6 +129,17 @@ const STREAMING_BUDGET_MB = Math.max(1, Number(params.get('budget') ?? '8') || 8
 const STREAMING_FEEDBACK_INTERVAL = Math.max(1, Number(params.get('feedbackInterval') ?? '2') || 2);
 const STREAMING_ADAPTIVE = params.get('feedbackThrottle') === 'adaptive';
 const STREAMING_WORKERS = params.get('workers') !== null ? Math.max(0, Number(params.get('workers')) || 0) : undefined;
+// #1059 Phase C：跨 runtime 统一 GPU 4 KB 页池（默认开启；?sharedGpu=0 回退每 runtime 独立 arena 对照）
+const STREAMING_SHARED_GPU = params.get('sharedGpu') !== '0';
+// 低预算（≤48 MB）默认启用准入/背压/可见集保护；?admission=1 强制开、=0 关闭
+const STREAMING_ADMISSION_PARAM = params.get('admission');
+const STREAMING_ADMISSION = STREAMING_ADMISSION_PARAM === '1'
+    || (STREAMING_ADMISSION_PARAM !== '0' && STREAMING_BUDGET_MB <= 48);
+const STREAMING_ADMISSION_COOLDOWN = Math.max(0, Number(params.get('admissionCooldown') ?? '30') || 30);
+// 世界贴图并行 Range 并发（默认 4；?texConcurrency=1 顺序）
+const STREAMING_TEXTURE_CONCURRENCY = Math.max(1, Number(params.get('texConcurrency') ?? '4') || 4);
+// feedback ring 槽位数（缺省按场景规模自适应；?ringSize= 固定）
+const STREAMING_RING_SIZE = params.get('ringSize') ? Math.max(16, Math.floor(Number(params.get('ringSize')) || 0)) : undefined;
 // 静态与流式分支共用同一画质参数，防止流式分支静默丢失 shadows/triangleCulling/postProcess（#1061 Phase B）
 const WORLD_SCENE_OPTIONS = {
     errorThresholdPx: 1.5,
@@ -127,7 +161,11 @@ let viewLogic: ReturnType<typeof logic> | null = null;
 let worldState: LoadedVirtualWorld | null = null;
 let streamingWorld: Vwp1StreamingWorld | null = null;
 let streamingFallbackReason: string | null = null;
+let sharedGpuPool: SharedGpuPagePool | null = null;
+let sharedDecodePool: SharedWorkerDecodePool | null = null;
+let lastDisposedSharedGpuPoolStats: ReturnType<SharedGpuPagePool['stats']> | null = null;
 const extraStreamingWorlds: Vwp1StreamingWorld[] = [];
+const runtimeOwnerInfo: Array<{ ownerId: string; assetId: string; instanceIndex: number }> = [];
 let fallbackState: { reason: string; assetUrl: string; triangles: number; pages: number } | null = null;
 let runtimeList: VirtualMeshRuntime[] = [];
 let sceneList: VirtualMeshScene[] = [];
@@ -354,16 +392,22 @@ function updateHud(force = false): void
         {
             const ss = streamingWorld.stats();
 
-            lines.push('<span class="sec">VWP1 多资产流式（Range 206 + Worker + 页池/反馈/ghost 旁路）</span>');
+            lines.push('<span class="sec">VWP1 多资产流式（Range 206 + 共享 Worker + 统一 GPU 4 KB 页池/反馈/ghost 旁路）</span>');
             lines.push(`  Range ${ss.rangeRequests206}×206 / ${ss.rangeRequestsTotal} 次 · ${fmtBytes(ss.rangeBytesFetched)} · 失败 ${ss.rangeRequestsFailed} · 200 整包 ${ss.rangeRequestsFull200}`);
-            lines.push(`  资产 ${ss.openedAssetCount}/${ss.assetCount} · 并发峰值 ${ss.peakConcurrentSlices} · 贴图 Range ${ss.textureRangeRequests} 次 · Worker 任务 ${ss.workerJobs} / 解码 ${ss.workerDecodeMs.toFixed(1)} ms / 主线程解码 ${ss.mainThreadDecodeMs.toFixed(1)} ms`);
+            lines.push(`  资产 ${ss.openedAssetCount}/${ss.assetCount} · 并发峰值 ${ss.peakConcurrentSlices} · 贴图 Range ${ss.textureRangeRequests} 次 / 并发峰值 ${ss.texturePeakConcurrent} / ${ss.textureLoadMs.toFixed(1)} ms · 共享 Worker ${ss.decodePoolMode}/${ss.decodePoolWorkerCount}w 资产 ${ss.decodePoolAssetCount} 任务 ${ss.workerJobs} / 解码 ${ss.workerDecodeMs.toFixed(1)} ms / 主线程解码 ${ss.mainThreadDecodeMs.toFixed(1)} ms`);
+            if (sharedGpuPool)
+            {
+                const gp = sharedGpuPool.stats();
+
+                lines.push(`  统一 GPU 4 KB 页池：缓冲 ${fmtBytes(gp.gpuBufferBytes)}（pos ${fmtBytes(gp.gpuBuffers.vertexPosBytes)} / normal ${fmtBytes(gp.gpuBuffers.vertexNormalBytes)} / idx ${fmtBytes(gp.gpuBuffers.indicesBytes)} / payload ${fmtBytes(gp.gpuBuffers.payloadBytes)}）· 已用 ${fmtBytes(gp.usedBytes)} 峰值 ${fmtBytes(gp.peakUsedBytes)} · 页 ${gp.residentPages} · owner ${gp.owners} · 安装 ${gp.installs} · 淘汰 ${gp.evictions} · 块复用失败 ${gp.budgetExhausted}`);
+            }
             for (const r of runtimeList)
             {
                 const st = r.getStreamingStats();
                 const c = st.controller;
                 const p = st.pool;
 
-                lines.push(`  ${st.assetUrl.split('#').pop()} · ${st.workerMode}/${st.workerCount}w · 驻留 ${p?.residentSlots ?? 0}/${p?.capacitySlots ?? 0} 槽 · 命中 ${((p?.hitRate ?? 0) * 100).toFixed(1)}% · 淘汰 ${p?.evictions ?? 0} · GPU反馈 ${c?.gpuFeedbackFrames ?? 0} · 跳过 ${c?.feedbackSkippedReads ?? 0} · ghost 旁路 ${c?.ghostAncestorsSkipped ?? 0} 祖先/${c?.ghostBypassedEdges ?? 0} 边`);
+                lines.push(`  ${st.assetUrl.split('#').pop()} · ${st.workerMode}/${st.workerCount}w · ring ${st.feedbackRingSize}/${st.feedbackRingCapacity} · 驻留 ${p?.residentSlots ?? 0}/${p?.capacitySlots ?? 0} 页 · 命中 ${((p?.hitRate ?? 0) * 100).toFixed(1)}% · 淘汰 ${p?.evictions ?? 0} · grounded ${c?.gpuFeedbackFrames ?? 0} · 跳过 ${c?.feedbackSkippedReads ?? 0} · 准入 ${c?.admissionAdmitted ?? 0}/${c?.admissionDeferred ?? 0}（冷却 ${c?.admissionCooldownSkipped ?? 0}，覆盖 ${((c?.lastDemandCoverage ?? 0) * 100).toFixed(1)}%） · ghost 旁路 ${c?.ghostAncestorsSkipped ?? 0} 祖先/${c?.ghostBypassedEdges ?? 0} 边`);
             }
         }
         else if (streamingFallbackReason)
@@ -482,6 +526,14 @@ async function main(): Promise<void>
 
     try
     {
+        if (STREAMING_REQUESTED)
+        {
+            // #1059 Phase C：世界级共享解码池（跨资产/实例）+ 跨 runtime 统一 GPU 4 KB 页池
+            sharedDecodePool = createSharedWorkerDecodePool({
+                workerCount: STREAMING_WORKERS,
+                allowMainThreadFallback: true,
+            });
+        }
         setStatus('加载 VWP1 世界包（manifest/资产/贴图）…');
         let result: Awaited<ReturnType<typeof loadVirtualWorldWithFallback>>;
         let streamingLoadMs = 0;
@@ -496,6 +548,8 @@ async function main(): Promise<void>
                 const opened = await openVwp1StreamingWorld({
                     url: worldUrl,
                     workerCount: STREAMING_WORKERS,
+                    sharedWorkerPool: sharedDecodePool ?? undefined,
+                    textureConcurrency: STREAMING_TEXTURE_CONCURRENCY,
                     maxRetries: 1,
                     retryDelayMs: 50,
                     maxConcurrentSlices: 4,
@@ -536,6 +590,7 @@ async function main(): Promise<void>
         }
         else
         {
+            disposeSharedStreamingResources();
             result = await loadVirtualWorldWithFallback(worldUrl, {
                 fallbackAssetUrl: fallbackAssetUrl || undefined,
                 onProgress: (stage) => setStatus(`加载世界包（${stage}）…`),
@@ -589,6 +644,32 @@ async function main(): Promise<void>
 
             if (streamingWorld)
             {
+                // #1059 Phase C：按世界全部资产真实页数据推荐流预算比例，创建跨 runtime 统一 GPU 4 KB 页池
+                if (STREAMING_SHARED_GPU && !sharedGpuPool)
+                {
+                    const extents: Array<{ vertexCount: number; indexWordCount: number; payloadBytes: number }> = [];
+
+                    for (const a of streamingWorld.assets.values())
+                    {
+                        for (let p = 0; p < a.vgc.header.totalPages; p++)
+                        {
+                            const l = computePageUnpackLayout(a.vgc.parsed, p);
+
+                            extents.push({
+                                vertexCount: l.vertexCount,
+                                indexWordCount: l.indexWordCount,
+                                payloadBytes: a.vgc.pageEntries[p].decodedByteSize,
+                            });
+                        }
+                    }
+                    sharedGpuPool = createSharedGpuPagePool({
+                        device: device!,
+                        webgpu: webgpu!,
+                        memoryBudgetMB: STREAMING_BUDGET_MB,
+                        maxPageBytes: 16384,
+                        streamShares: recommendSharedGpuStreamShares(extents),
+                    });
+                }
                 // #1059 Phase B：每个实例复用流式资产（VWP1 内嵌 VGC1 经世界绝对偏移 Range 打开）装配流式运行时
                 const usedStreamingAssets = new Set<string>();
 
@@ -620,6 +701,8 @@ async function main(): Promise<void>
                             url: worldUrl,
                             assetIds: [inst.assetId],
                             workerCount: STREAMING_WORKERS,
+                            sharedWorkerPool: sharedDecodePool ?? undefined,
+                            textureConcurrency: STREAMING_TEXTURE_CONCURRENCY,
                             maxRetries: 1,
                             retryDelayMs: 50,
                             maxConcurrentSlices: 4,
@@ -641,7 +724,13 @@ async function main(): Promise<void>
                     const streamingOptions: VirtualMeshStreamingOptions = {
                         memoryBudgetMB: STREAMING_BUDGET_MB,
                         workerCount: STREAMING_WORKERS,
+                        sharedGpuPool: sharedGpuPool ?? undefined,
+                        sharedGpuOwnerId: `${inst.assetId}#${i}`,
+                        feedbackRingSize: STREAMING_RING_SIZE,
                         feedbackIntervalFrames: STREAMING_FEEDBACK_INTERVAL,
+                        admissionControl: STREAMING_ADMISSION
+                            ? { enabled: true, evictionCooldownFrames: STREAMING_ADMISSION_COOLDOWN, protectDemand: true, prioritize: 'cluster-count' }
+                            : undefined,
                         feedbackThrottle: STREAMING_ADAPTIVE
                             ? {
                                 mode: 'adaptive',
@@ -685,6 +774,7 @@ async function main(): Promise<void>
 
                     runtimeList.push(runtime);
                     sceneList.push(scene);
+                    runtimeOwnerInfo.push({ ownerId: `${inst.assetId}#${i}`, assetId: inst.assetId, instanceIndex: i });
                     const st = runtime.getStreamingStats();
                     const ls = runtime.loadStats;
 
@@ -694,7 +784,10 @@ async function main(): Promise<void>
                         triangles: ls.sourceTriangles,
                         pages: ls.totalPages,
                         clusters: ls.totalClusters,
-                        geometryBytes: (st.memory?.payloadArenaBytes ?? 0) + (st.memory?.renderArenaBytes ?? 0) + (st.memory?.clusterMetadataBytes ?? 0),
+                        geometryBytes: (st.memory?.sharedGpuArena
+                            ? (st.memory.sharedGpuOwnerUsedBytes ?? 0)
+                            : (st.memory?.payloadArenaBytes ?? 0) + (st.memory?.renderArenaBytes ?? 0))
+                            + (st.memory?.clusterMetadataBytes ?? 0),
                     });
                 }
                 instanceRows = instanceRowsLocal;
@@ -918,6 +1011,8 @@ const api = {
     },
     getSnapshot: () => ({
         ready,
+        adapterInfo: adapterInfoText,
+        isFallbackAdapter: adapterIsFallback,
         fallback: fallbackState,
         world: worldState ? {
             worldId: (worldState.manifest as unknown as { worldId: string }).worldId,
@@ -998,6 +1093,8 @@ const api = {
                 rangeLog: world.rangeLog().slice(-500),
                 assetErrors: Array.from(world.assetErrors.entries()),
             } : null,
+            sharedGpuPool: sharedGpuPool?.stats() ?? null,
+            sharedDecodePool: sharedDecodePool?.stats() ?? null,
             runtimes: runtimeList.map((r) =>
             {
                 const s = r.getStreamingStats();
@@ -1015,6 +1112,10 @@ const api = {
                     rangeRequestsTotal: s.rangeRequestsTotal,
                     rangeBytesFetched: s.rangeBytesFetched,
                     decodedPagesTotal: s.decodedPagesTotal,
+                    feedbackRingSize: s.feedbackRingSize,
+                    feedbackRingCapacity: s.feedbackRingCapacity,
+                    feedbackRingAdaptive: s.feedbackRingAdaptive,
+                    sharedGpuOwnerId: s.sharedGpuOwnerId,
                     feedbackReadbackMs: s.feedbackReadbackMs,
                     feedbackReadbackCount: s.feedbackReadbackCount,
                     firstFeedbackMs: s.firstFeedbackMs,
@@ -1030,6 +1131,117 @@ const api = {
                 };
             }),
         };
+    },
+    getSharedGpuPoolStats: () => sharedGpuPool?.stats() ?? null,
+    getLastDisposedSharedGpuPoolStats: () => lastDisposedSharedGpuPoolStats,
+    getSharedDecodePoolStats: () => sharedDecodePool?.stats() ?? null,
+    getSharedGpuPageLayout: (ownerId: string, pageId: number) => sharedGpuPool?.getLayout(ownerId, pageId) ?? null,
+    getDeviceBufferStats: () =>
+    {
+        return device ? getGPUDeviceStats(device) : null;
+    },
+    /**
+     * 真实 GPU 内容校验：回读共享 4 KB 页池中指定 owner 的根页块，与离线解码 + 解包 + 实例变换后的
+     * 期望字节逐字节对比（vertexPos/vertexNormal/indices/payload）。
+     */
+    verifySharedGpuPageContent: async (ownerId: string, pageId = 0) =>
+    {
+        if (!sharedGpuPool) return { ok: false, reason: 'shared-gpu-pool-disabled' };
+        const layout = sharedGpuPool.getLayout(ownerId, pageId);
+
+        if (!layout) return { ok: false, reason: 'page-not-resident', layout: null };
+        const info = runtimeOwnerInfo.find((r) => r.ownerId === ownerId);
+
+        if (!info) return { ok: false, reason: 'owner-not-found', layout };
+        const allWorlds = [streamingWorld, ...extraStreamingWorlds].filter((w): w is Vwp1StreamingWorld => !!w);
+        let asset = null as null | { vgc: any; rootDataBytes: Uint8Array };
+
+        for (const w of allWorlds)
+        {
+            const a = w.getAsset(info.assetId);
+
+            if (a)
+            {
+                asset = a;
+                break;
+            }
+        }
+        if (!asset) return { ok: false, reason: 'asset-not-found', layout };
+        if (pageId >= asset.vgc.header.rootPageCount) return { ok: false, reason: 'only-root-page-supported', layout };
+        const payload = decodeVgcRootPage(asset.vgc, asset.rootDataBytes, pageId);
+        const unpacked = unpackPagePayload(asset.vgc.parsed, pageId, payload);
+        const inst = worldState?.instances?.[info.instanceIndex];
+        let scale = 1;
+        let tx = 0;
+        let ty = 0;
+        let tz = 0;
+
+        if (inst)
+        {
+            scale = (inst.scale[0] + inst.scale[1] + inst.scale[2]) / 3;
+            tx = inst.translation[0];
+            ty = inst.translation[1];
+            tz = inst.translation[2];
+        }
+        const vp = unpacked.vertexPos;
+
+        for (let i = 0; i < vp.length; i += 4)
+        {
+            vp[i] = vp[i] * scale + tx;
+            vp[i + 1] = vp[i + 1] * scale + ty;
+            vp[i + 2] = vp[i + 2] * scale + tz;
+        }
+        const expected = {
+            vertexPos: new Uint8Array(vp.buffer, 0, Math.min(vp.byteLength, layout.vertexCount * 16)),
+            vertexNormal: new Uint8Array(unpacked.vertexNormal.buffer, 0, Math.min(unpacked.vertexNormal.byteLength, layout.vertexCount * 4)),
+            indices: new Uint8Array(unpacked.indices.buffer, 0, Math.min(unpacked.indices.byteLength, layout.indexWordCount * 4)),
+            payload,
+        };
+        const diffs: Record<string, { mismatches: number; length: number }> = {};
+        const readAndCompare = async (stream: 'vertexPos' | 'vertexNormal' | 'indices' | 'payload', byteOffset: number, exp: Uint8Array) =>
+        {
+            const got = await sharedGpuPool!.readStreamBytes(stream, byteOffset, exp.byteLength);
+            let mismatches = 0;
+
+            for (let i = 0; i < exp.byteLength; i++) if (got[i] !== exp[i]) mismatches++;
+            diffs[stream] = { mismatches, length: exp.byteLength };
+        };
+
+        await readAndCompare('vertexPos', layout.vertexPosByteOffset, expected.vertexPos);
+        await readAndCompare('vertexNormal', layout.vertexNormalByteOffset, expected.vertexNormal);
+        if (layout.indexBlockCount > 0) await readAndCompare('indices', layout.indicesByteOffset, expected.indices);
+        if (layout.payloadBlockCount > 0) await readAndCompare('payload', layout.payloadByteOffset, expected.payload);
+        const ok = Object.values(diffs).every((d) => d.mismatches === 0);
+
+        return {
+            ok,
+            layout,
+            pageId,
+            ownerId,
+            vertexCount: unpacked.vertexCount,
+            indexWordCount: unpacked.indexWordCount,
+            payloadBytes: payload.byteLength,
+            diffs,
+        };
+    },
+    readSharedGpuStream: async (stream: 'vertexPos' | 'vertexNormal' | 'indices' | 'payload', byteOffset: number, byteLength: number): Promise<Uint8Array> =>
+    {
+        if (!sharedGpuPool) throw new Error('共享 GPU 页池未启用');
+        const bytes = await sharedGpuPool.readStreamBytes(stream, byteOffset, byteLength);
+
+        return bytes;
+    },
+    dispose: () =>
+    {
+        for (const runtime of runtimeList) runtime.dispose();
+        runtimeList = [];
+        sceneList = [];
+        streamingWorld?.dispose();
+        streamingWorld = null;
+        for (const w of extraStreamingWorlds) w.dispose();
+        extraStreamingWorlds.length = 0;
+        runtimeOwnerInfo.length = 0;
+        disposeSharedStreamingResources();
     },
     waitStreamingConverged: async (options?: { maxIterations?: number; timeoutMs?: number; pollIntervalMs?: number }): Promise<boolean[]> =>
     {

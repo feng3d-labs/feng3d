@@ -16,6 +16,7 @@ const fixturesDir = join(testDir, '..', 'fixtures');
 
 export const cubeVgmPath = join(fixturesDir, 'cube.vgm');
 export const small16VgmPath = join(fixturesDir, 'small_16.vgm');
+export const twoComponentsVgmPath = join(fixturesDir, 'two_components.vgm');
 export const citadel128VgmPath = join(testDir, '..', '..', '..', 'feng3d', 'examples', 'resources', 'virtual-mesh', 'citadel_128.vgm');
 
 export function readFileBytes(path: string): Uint8Array

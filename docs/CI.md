@@ -116,10 +116,10 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 
 | 指标 | 阈值 | 实测基线（2026-12-17 合并 master #1091（#1059 Phase B 流式）与 #1061 Phase B 后本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测） | 余量 |
 |---|---|---|
-| 语句 | 52 | 68.57%（39928/58224） | 16.57 |
-| 分支 | 42 | 59.37%（16066/27060） | 17.37 |
-| 函数 | 45 | 62.75%（6185/9856） | 17.75 |
-| 行 | 52 | 69.58%（35474/50978） | 17.58 |
+| 语句 | 52 | 69.1%（41516/60093） | 17.1 |
+| 分支 | 42 | 60.0%（16978/28326） | 18.0 |
+| 函数 | 45 | 63.2%（6356/10060） | 18.2 |
+| 行 | 52 | 70.1%（36876/52601） | 18.1 |
 
 > ✅ **issue #667 本批修掉了读数的「整份虚高」，阈值与新基线同步重定**（2026-10-05）。
 > 根因是**内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目**——`@bcoe/v8-coverage` 的
@@ -202,10 +202,10 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `event` | 86.6 | 5/8 | 87.0 | 80.3 | 86.0 |
 | `serialization` | 85.9 | 2/2 | 84.7 | 77.2 | 90.8 |
 | `vscode-3dviewer` | 85.7 | 2/2 | 81.6 | 58.0 | 75.0 |
-| `virtual-mesh` | 83.4 | 59/62 | 81.1 | 75.0 | 87.6 |
+| `virtual-mesh` | 83.9 | 60/63 | 81.6 | 75.0 | 88.1 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
-| `particlesystem` | 80.7 | 46/46 | 80.2 | 64.5 | 83.7 |
+| `particlesystem` | 80.8 | 46/46 | 80.3 | 65.1 | 83.7 |
 | `ui` | 79.9 | 15/16 | 78.9 | 65.3 | 79.9 |
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
 | `feng3d` | 76.3 | 132/147 | 75.2 | 65.7 | 69.9 |
@@ -218,6 +218,8 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `webgpu` | 47.2 | 69/139 | 47.4 | 40.2 | 51.3 |
 | `editor` | 31.0 | 108/208 | 30.8 | 27.9 | 25.8 |
 
+> **2026-12-17（issue #1059 Phase C 流式统一 GPU 4 KB 页池/自适应 ring/准入/共享解码池/贴图并行批，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测；CI 为 Linux 全量）**：新增 `packages/virtual-mesh/src/GPU/shared-gpu-page-pool.ts`、`test/{streamingPhaseC,streamingPhaseCEdge}.spec.ts`（9+12 条）与默认 skip `streamingPhaseCBench.spec.ts`；`virtual-mesh` 文件 **60/63**、行 **83.9** / 语句 **81.6** / 分支 **75.0** / 函数 **88.1**（新增 GPU 装配/共享池经 `streamingPhaseC`/`streamingPhaseCEdge` 边界测试与浏览器 42/42 e2e 覆盖；地板未下调：80.34/74.64/87.38/82.96 以上）；本包 **35 passed files + 4 skipped 基准（39 文件）/ 272 passed + 4 skipped**；全量（本机排除 Windows EBUSY 无关 spec）**469 passed files + 4 skipped（473）/ 5,107 passed + 5 skipped**；全局 **69.1 / 60.0 / 63.2 / 70.1**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；本表 virtual-mesh/particlesystem 行与全局基线表同步实测（`coverage-by-package --check` 通过）；`check-coverage-inflation` 通过（基线 5 个 function-count-only 不变）、`coverage-by-package-floors` 通过（26 包×4 指标）；Phase C 浏览器验收 42/42、Phase B 回归 35/35、Phase A 回归 28/28 见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §9.2。
+>
 > **2026-12-17（issue #1060 Phase C 贴图/GPU 直传/mip/AVIF·WTX1/VWP1 去重/VMR3 优化批，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测（该无关 spec 在 Windows 全量并行时临时目录清理可能 EBUSY；CI 为 Linux 全量））**：新增 `packages/virtual-mesh/src/format/vtc1-mip.ts`（mip 链/BC 重编码/下采样）、`tools/vgm-offline/{wtx1.mjs,avif-interop.mjs}`、`scripts/{bench-virtual-mesh-textures-phasec.mjs,verify-virtual-mesh-textures-phasec.mjs}` 与 `packages/virtual-mesh/test/texturesPhaseC.spec.ts`（10 条）；计数口径（**CI 为权威**）：合并 master `24e80c6ba`（#1096/#1062C）**前**本批独立读数为本机（Windows，排除无关 `scripts/test/gateExitCodesRoster.spec.ts` 25 条）461 files / 5,061 tests、CI（Linux 全量含该 25 条）462 files / 5,086 tests；**合并后**（本 head）本机 **467 passed files + 3 skipped (470) / 5,086 passed + 4 skipped (5,090)**，CI（Linux 全量含该 25 条）**468 files / 5,111 tests**（以 CI 实跑账本为权威，本机计数仅本地参考）；本机全局覆盖率 **68.78 / 59.56 / 62.84 / 69.80**（阈值 52/42/45/52 未变；CI 质量门禁实测通过）；`virtual-mesh` 文件 **59/62**、行 **83.4**、语句 **81.1**、分支 **75.0**、函数 **87.6**（`coverage-floors` 通过、`check-coverage-inflation` 通过、`coverage-by-package --check` 已同步本表）；新增 Phase C 基准 `docs/benchmarks/1060c-assets-bench.{json,csv}`；GPU 无头验收 `verify-virtual-mesh-textures-phasec.mjs` **27/27 PASS**（本机 canonical GPU report：Chrome `159.0.8154.60` headless、UA `HeadlessChrome/159.0.0.0`、viewport 1440×840 DPR=1、adapter vendor `nvidia` / architecture `ampere`（`device` 未暴露，不写具体 GPU 型号）、0 validation error；CI 无 GPU 不跑）；`vm-asset-pipeline.mjs` 新增 64² VTC1→WTX1 3 项离线检查。
 
 > **2026-12-17（issue #1061 Phase B 画质进阶批：PBR 材质/贴图完整整合 + 阴影/后处理/天空盒最小统一 + 逐三角形剔除+间接绘制 + 移动端档位 + 10M+ 验收，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测（该无关 spec 在 Windows 全量并行时临时目录清理出现 EBUSY 环境抖动，独立单跑通过；CI 为 Linux 全量））**：新增 `packages/virtual-mesh/src/quality/{shadow,tri-cull}.ts`、`src/shaders/tsl/{postprocess,shadow,tonemap,triCull}.ts`、`src/logic/VirtualMeshPbr.ts` 纯函数扩展（`resolveVirtualMeshLighting`/`buildPbrUniformValues`/`buildPostUniformValues`/`summarizePbrTextureBytes`/`createPbrMaterialFromTextures`）、`src/quality/mobile-compat.ts` 15 项 + `recommendQualityProfile`/`selectTextureUploadPath`、`test/qualityPhaseB.spec.ts`（21 条，含阴影相机/偏置、逐三角形剔除 CPU 参考、移动端 15 项与 low/medium/high 档位、PBR 材质/uniform、`transformLoadedVirtualMeshAsset` 每实例变换与世界包默认 fetch 分支、Phase B 着色器断言）与 `shaders.spec.ts` 反射扩至 27 模块；合并 master #1091（#1059 Phase B 流式）后：`virtual-mesh` 文件 **51/54 → 57/60**（新增 12 个 Phase B 源文件全部有覆盖；未覆盖仍为纯类型 `data/VirtualMeshStreaming.ts`、GPU 装配 `logic/VirtualMeshStreamingSetup.ts`、Worker 入口 `streaming/decode-worker.ts`）、行 **83.0** / 语句 **80.6** / 分支 **74.7** / 函数 **87.6**，本包 **34 个测试文件 / 239 条（236 passed + 3 skipped 基准 spec）**；全量（排除 Windows EBUSY 无关 spec）**462 files（459 passed + 3 skipped）/ 5,047 tests（5,043 passed + 4 skipped）**；全局 **68.57 / 59.37 / 62.75 / 69.58**（语句/分支/函数/行），阈值 `52/42/45/52` 未变；按包地板通过（`virtual-mesh` 实测 80.57 / 74.65 / 87.58 / 82.99 ≥ 门槛 80.14 / 74.44 / 87.18 / 82.76；**未下调地板基线**，通过补 `transformLoadedVirtualMeshAsset`/默认 fetch 单测恢复行与分支余量）；`check-coverage-inflation` 通过（基线不变）；`coverage-by-package.mjs --check` 通过（本表 virtual-mesh/particlesystem/tsl/webgpu/math 行与全局基线表已同步实测）；证据见 [virtual-mesh-quality.md](./virtual-mesh-quality.md) §16–§21 与 PR 正文。
