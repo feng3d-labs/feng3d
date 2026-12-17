@@ -86,4 +86,8 @@ export enum AssetType
      * 脚本
      */
     script = 'script',
+    /**
+     * 虚拟几何资产（VirtualMeshAsset 纯数据描述，M2 #1062）
+     */
+    virtualMesh = 'virtualMesh',
 }

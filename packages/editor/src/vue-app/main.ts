@@ -48,7 +48,12 @@ import { assetManagerKey } from './composables/useEditorAssets';
 import { editorCacheKey } from './composables/useEditorCache';
 import { EditorCache } from '../caches/Editorcache';
 import { EditorAsset } from '../ui/assets/EditorAsset';
+// 虚拟几何（#1062 Phase A）：导入包内 Logic（VirtualMeshRenderer 组件登记）并注册资产类型类；
+// 注册在应用入口显式完成（对齐编辑器 R2 零模块级副作用，入口白名单见 check-editor-module-effects）
+import '@feng3d/virtual-mesh';
+import { registerVirtualMeshAssetType } from '../assets/VirtualMeshAssetFile';
 installBuiltinPlugins();
+registerVirtualMeshAssetType();
 
 // **显式装配资源系统**（#278 阶段 4a）：原来是 `EditorRS.ts` 的模块顶层副作用
 //（`FS.fs = …` 与 `ReadRS.rs = …`），现在由入口调用——门禁

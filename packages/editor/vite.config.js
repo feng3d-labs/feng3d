@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { fileURLToPath, URL } from 'node:url';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import vue from '@vitejs/plugin-vue';
 import vueDevtools from 'vite-plugin-vue-devtools';
@@ -8,6 +8,150 @@ import AutoImport from 'unplugin-auto-import/vite';
 import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
 import { editorBridgePlugin } from './bridge/vitePlugin.mjs';
+import { encodeVgc1 } from '../../tools/vgm-offline/vgc-codec.mjs';
+import { createStaticRangeHandler } from '../../tools/vgm-offline/range-server.mjs';
+
+/**
+ * 虚拟几何资产服务（M2 #1062 Phase A）：
+ * - 开发/预览：为 `/virtual-mesh/*` 提供静态文件 + HTTP Range 206（`Range` 头或 `?r=start-end`），
+ *   并按需由 `resources/virtual-mesh/<name>.vgm` 编码 `<name>.vgc`（进程内缓存）；
+ * - 清单：`/virtual-mesh/manifest.json` 列出可用 `.vgm`（面板「可用资产」下拉）；
+ * - 构建：把仓库自带的小资产（<= 8 MiB，如 `citadel_128.vgm`）及其 `.vgc`、`manifest.json`
+ *   写入构建产物 `virtual-mesh/`（大资产不入库、不随构建打包）。
+ * 源资产复用 `packages/feng3d/examples/resources/virtual-mesh/`（仓库唯一入库位置），
+ * 本插件只在构建/运行时读取，不复制进 git。
+ */
+function virtualMeshAssetsPlugin()
+{
+    const sourceDir = fileURLToPath(new URL('../feng3d/examples/resources/virtual-mesh', import.meta.url));
+    const vgcCache = new Map();
+    const MAX_BUILD_VGM_BYTES = 8 * 1024 * 1024;
+    let outDir = '';
+
+    const listVgm = () => (existsSync(sourceDir)
+        ? readdirSync(sourceDir).filter((name) => name.endsWith('.vgm')).sort()
+        : []);
+
+    const buildManifest = () => `${JSON.stringify({ version: 1, assets: listVgm() }, null, 2)}\n`;
+
+    const encodeVgmToVgc = (vgmName) =>
+    {
+        if (vgcCache.has(vgmName)) return vgcCache.get(vgmName);
+        const vgmPath = path.join(sourceDir, vgmName);
+
+        if (!existsSync(vgmPath)) return null;
+        const { buffer } = encodeVgc1(readFileSync(vgmPath), { pagesPerSlice: 4 });
+        const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).slice();
+
+        vgcCache.set(vgmName, bytes);
+
+        return bytes;
+    };
+
+    const makeHandler = (rootDir, produceOnDemand) => createStaticRangeHandler({
+        root: rootDir,
+        enableRange: true,
+        queryRange: true,
+        produce: produceOnDemand
+            ? (pathname) =>
+            {
+                if (!pathname.startsWith('/virtual-mesh/') || !pathname.endsWith('.vgc')) return null;
+                const name = pathname.slice('/virtual-mesh/'.length);
+
+                if (name.includes('/') || name.includes('..')) return null;
+                const bytes = encodeVgmToVgc(`${name.slice(0, -4)}.vgm`);
+
+                return bytes ? { bytes, contentType: 'application/octet-stream' } : null;
+            }
+            : undefined,
+    });
+
+    const attach = (middlewares, handler) =>
+    {
+        middlewares.use((req, res, next) =>
+        {
+            const pathname = (req.url ?? '').split('?')[0];
+
+            if (!pathname.startsWith('/virtual-mesh/') || pathname === '/virtual-mesh/manifest.json')
+            {
+                next();
+
+                return;
+            }
+            handler(req, res, next);
+        });
+    };
+
+    return {
+        name: 'feng3d-editor-virtual-mesh-assets',
+        configResolved(config)
+        {
+            outDir = resolveConfigOutDir(config);
+        },
+        configureServer(server)
+        {
+            server.middlewares.use((req, res, next) =>
+            {
+                if ((req.url ?? '').split('?')[0] !== '/virtual-mesh/manifest.json')
+                {
+                    next();
+
+                    return;
+                }
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.setHeader('Cache-Control', 'no-store');
+                res.end(buildManifest());
+            });
+            attach(server.middlewares, makeHandler(sourceDir, true));
+        },
+        configurePreviewServer(server)
+        {
+            server.middlewares.use((req, res, next) =>
+            {
+                if ((req.url ?? '').split('?')[0] !== '/virtual-mesh/manifest.json')
+                {
+                    next();
+
+                    return;
+                }
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.end(readManifestFromOutDir(outDir, buildManifest));
+            });
+            attach(server.middlewares, makeHandler(outDir, false));
+        },
+        generateBundle()
+        {
+            const names = listVgm();
+
+            for (const vgmName of names)
+            {
+                const vgmPath = path.join(sourceDir, vgmName);
+                const size = statSync(vgmPath).size;
+
+                if (size > MAX_BUILD_VGM_BYTES) continue;
+                this.emitFile({ type: 'asset', fileName: `virtual-mesh/${vgmName}`, source: readFileSync(vgmPath) });
+                const bytes = encodeVgmToVgc(vgmName);
+
+                if (bytes) this.emitFile({ type: 'asset', fileName: `virtual-mesh/${vgmName.slice(0, -4)}.vgc`, source: bytes });
+            }
+            this.emitFile({ type: 'asset', fileName: 'virtual-mesh/manifest.json', source: buildManifest() });
+        },
+    };
+}
+
+/** 取 Vite 构建输出目录（插件内避免与顶层 `resolve` 同名冲突） */
+function resolveConfigOutDir(config)
+{
+    return path.resolve(config.root, config.build.outDir);
+}
+
+/** 预览服务读取构建产物里的清单；缺失时用当前源目录清单兜底 */
+function readManifestFromOutDir(outDir, fallback)
+{
+    const manifestPath = path.join(outDir, 'virtual-mesh', 'manifest.json');
+
+    return existsSync(manifestPath) ? readFileSync(manifestPath, 'utf8') : fallback();
+}
 
 
 // 复制 Iconify JSON 文件到构建输出目录的插件
@@ -246,6 +390,7 @@ export default defineConfig(({ mode }) =>
             }),
             copyIconifyJsonFiles(), // 复制 Iconify JSON 文件到构建目录
             copyStaticAssets(),
+            virtualMeshAssetsPlugin(), // #1062 虚拟几何资产（/virtual-mesh/* + manifest + Range 206）
             editorBridgePlugin() // P1 只读 AI 桥接（仅 dev server 生效）
         ],
 
@@ -284,6 +429,8 @@ export default defineConfig(({ mode }) =>
                 '@feng3d/terrain',
                 '@feng3d/watcher',
                 '@feng3d/webgpu',
+                // 虚拟几何（#1062）：源码发布 workspace 包，必须排除预构建（理由同上）
+                '@feng3d/virtual-mesh',
                 // 物理插件：同样是源码发布 workspace 包，必须排除预构建（理由同上）
                 '@feng3d/cannon-plugin'
             ],
