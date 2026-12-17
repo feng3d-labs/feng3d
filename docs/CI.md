@@ -114,12 +114,12 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 > ✅ **本轮（issue #134）已按实测把那笔欠账还上**：旧阈值 `38/34/38/38` 曾落后实测 **12～18 个百分点**——覆盖率**掉 12 个点**门禁都不会红，「防下降」**当时等于失效**（正是上面那条警告说的「阈值变成摆设」）。
 > 清理批（PR #576）留下了建议值 `54/44/51/54`，本批**没有照抄**：按「本项目估数不可靠」的教训**逐项复测了三遍**（同一份代码、同一台机器），实测与建议值吻合，才按「实测基线向下留余量」的口径定为 **`54/44/51/54`**。
 
-| 指标 | 阈值 | 实测基线（2026-12-17 #1065 Phase C 测试补齐批本机全量 `vitest run --coverage --maxWorkers=4` 实测） | 余量 |
+| 指标 | 阈值 | 实测基线（2026-12-18 核心冲刺 D 流式 Phase E 批本机/CI 全量实测） | 余量 |
 |---|---|---|
-| 语句 | 52 | 69.5%（41741/60094） | 17.5 |
-| 分支 | 42 | 60.8%（17224/28332） | 18.8 |
-| 函数 | 45 | 63.3%（6366/10060） | 18.3 |
-| 行 | 52 | 70.4%（37010/52604） | 18.4 |
+| 语句 | 52 | 69.8% | 17.8 |
+| 分支 | 42 | 61.4% | 19.4 |
+| 函数 | 45 | 63.6% | 18.6 |
+| 行 | 52 | 70.7% | 18.7 |
 
 > ✅ **issue #667 本批修掉了读数的「整份虚高」，阈值与新基线同步重定**（2026-10-05）。
 > 根因是**内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目**——`@bcoe/v8-coverage` 的
@@ -179,6 +179,8 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 - **`include: packages/*/src/**/*.ts`**：没被任何测试触及的文件也进分母（否则「零测试的文件」根本不出现，覆盖率数字虚高）。vitest 5 已移除旧的 `all` 选项，这一职责由 `include` 承担——实测 643 个受统计文件里包含零测试的 `packages/error-logger`。
 - **只排除 `*.spec.ts` 与 `*.d.ts`，不按包排除**：editor、particlesystem、error-logger 这些低分项留在分母里（当前值见下表，**不要在这里写死数字**——它们会变，写了就会过时），避免用「排除掉难测的包」把数字做上去。
 
+> **2026-12-18（核心冲刺 D 流式 Phase E 批，本机与 CI 质量门禁实测）**：新增 `streaming/range-gap-policy.ts`、`streaming/range-gap-planner.ts`、`test/streamingPhaseE.spec.ts`（5 条）与 `world-streaming`/`slice-source`/`streaming-loader`/`VirtualMeshWorldDemo` 增量；`virtual-mesh` 文件 **70/73**、行 **84.5** / 语句 **82.9** / 分支 **77.2** / 函数 **88.8**；全局 **69.8 / 61.4 / 63.6 / 70.7**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；本包 **49 文件（45 passed + 4 skipped 基准）/ 361 passed + 4 skipped**，全仓 **490 文件（486 passed + 4 skipped）/ 5,242 passed + 5 skipped（5,247）**；`check-coverage-inflation` / `coverage-by-package-floors`（地板未下调：`virtual-mesh` 80.34/74.64/87.38/82.96 保持）与 `coverage-by-package --check` 均通过（本表 virtual-mesh 行与全局基线表同步实测）；浏览器 headless 验收 75/75 见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §9.4。
+
 各包覆盖率现状（**本表由脚本生成，请勿手工编辑**）：
 
 ```bash
@@ -202,7 +204,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `event` | 86.6 | 5/8 | 87.0 | 80.3 | 86.0 |
 | `serialization` | 85.9 | 2/2 | 84.7 | 77.2 | 90.8 |
 | `vscode-3dviewer` | 85.7 | 2/2 | 81.6 | 58.0 | 75.0 |
-| `virtual-mesh` | 84.6 | 65/68 | 82.9 | 77.6 | 88.8 |
+| `virtual-mesh` | 84.5 | 70/73 | 82.9 | 77.2 | 88.8 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
 | `particlesystem` | 80.8 | 46/46 | 80.3 | 65.1 | 83.7 |
