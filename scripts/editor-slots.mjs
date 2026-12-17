@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * 运行时自检：**界面由插槽驱动**（#276 S2b / S3）。
  *
