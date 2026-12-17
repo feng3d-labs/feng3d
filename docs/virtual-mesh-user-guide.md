@@ -263,11 +263,18 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 | `debugMode` | `'shaded'` | 10 种调试视图（§5.4） | — |
 | `errorThresholdPx` / `modelScale` | `1.0` / `1` | 屏幕误差阈值 / 统一缩放 | — |
 | `materialCount` | `1` | 延迟材质解析材质槽数（Phase A 占位） | — |
+| `shadows` | `false`（PBR 路径） | #1061 Phase B 虚拟几何方向光自阴影（1024² depth32float 阴影贴图 + PCF 3×3 + 纹素归一化偏置；仅 PBR 材质路径生效） | `shadows: false` / 示例 `?shadows=0`（WorldDemo 默认开）；或关闭 PBR 回 Lambert 基线 |
+| `postProcess` | `true`（PBR 路径） | #1061 Phase B HDR 后处理链（rgba16float 目标 + 曝光/ACES/Reinhard + sRGB + 混合）；关闭时片元内联同一公式直写画布 | `postProcess: false` / 示例 `?post=0` |
+| `preserveBackground` | `false` | #1061 Phase B 保留主 pass 背景/天空盒（画布 `loadOp:'load'` + `src-alpha` 混合叠加） | 默认关闭；`?preservebg=1` 开启 |
+| `triangleCulling` / `triCullMinPixels` | `false` / `0.25` | #1061 Phase B 逐三角形剔除（退化/背面/微三角）+ 可见三角形压缩 + GPU `DrawIndirect`；仅 PBR 路径生效 | `triangleCulling: false` / 示例 `?tricull=1`、`?tricullpx=0`（仅背面/退化，严格等价基线） |
+| PBR 材质（运行时选项） | 无（Lambert 基线） | `createVirtualMeshRuntime({ pbrMaterial })` / `runtime.setPbrMaterial()`；示例 `?pbr=1` 加载 `world/pbr_*.vtc1` 四通道（`__vm.setPbr(true)`） | 不传/`setPbrMaterial(null)` 回退无贴图 Lambert；缺失通道 1×1 纯色回退 |
+| `lighting`（运行时选项） | 顶部光 + 半球环境 | 方向光颜色/强度/方向、天空/地面环境色/强度、曝光、色调映射（aces/reinhard/linear）、阴影强度 | 传入 `lighting: {...}` 覆盖；WorldDemo 与示例已按场景同步 |
+| `triCullCapacity`（运行时选项） | `min(DAG 三角形总数, 32M)` | 逐三角形剔除可见表容量（u32 条数；10M+ 默认上界 ~100 MB，可调小/溢出计 `triCull.overflow`） | 示例 `?tricullcap=2000000`；关闭 `triangleCulling` 不分配（仅 1 u32 占位） |
 | `enableTimestamp` | `false` | 请求 `timestamp-query` 量 GPU Shade pass 耗时（可选特性） | 默认关闭 |
 
 - 数值口径与实测数据：M1 运行时 [runtime.md](./virtual-mesh-runtime.md) §5；#1056 指标 [benchmarks.md](./virtual-mesh-benchmarks.md) §5；同资产同相机 1:1 [same-asset.md](./virtual-mesh-same-asset.md)；#1063 轻量基准/22 项阈值 [benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md)；画质验收 [quality.md](./virtual-mesh-quality.md) §10。
 - 固定验证命令（干净 clone 可复现，详见 [ci-matrix.md](./virtual-mesh-ci-matrix.md) §6）：
-  - `npx vitest run packages/virtual-mesh`（19 文件 / 134 条通过 + 1 skip 基准 spec）
+  - `npx vitest run packages/virtual-mesh`（33 文件 / 236 条：234 passed + 2 skipped 基准 spec）
   - `PLAYWRIGHT_HEADLESS=1 npm run test:e2e:virtual-mesh`（真实 GPU：行为层 + 亮像素 ≥20000 + 像素基线；软件/无 GPU：仅严格行为层）
   - `node tools/vgm-offline/verify-test-fixtures.mjs`、`node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --res 32`
   - `npm run bench:virtual-mesh:m2` + `node scripts/check-virtual-mesh-bench.mjs --measured ...`
@@ -280,7 +287,7 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 - **资产缺失/损坏/初始化失败**：示例页回退现有网格路径（`CubeGeometry` + `ForwardRenderer`）+ 明确提示；编辑器面板切回退网格视图；组件 `enabled=false` 时组件本身以回退几何/材质渲染（`geometry`/`material`）。
 - **流式不可用**：非 VGC1 资产 / 服务端忽略 Range（200）/ Range·解码错误 → 按 `fallbackToStatic` 回退整包静态加载（默认开启）；`fallbackToStatic: false` 时抛错。
 - **流式预算不足**：页池容量不足时只请求可容纳页并计 `deferred`/`rejected`、`converged=false`（不虚报收敛、不崩溃）；预算小于常驻根页时构造即抛明确错误。
-- **已知限制**：移动端/Android 未真机验证、`@feng3d/webgpu` 画布 usage 需 `bgra8unorm-storage`、10M+ 未在流式/CI 自动门禁实测、阴影/后处理/天空盒旁路、无真实 PBR 贴图、编辑器主视口为回退网格占位、npm 包仍为源码发布、发布包未含根级许可文件（口径见发布文档）、官网文档站为 2020 快照未同步。完整清单（含 Phase B 归属）见 [release.md](./virtual-mesh-release.md) §6 与 [migration.md](./virtual-mesh-migration.md) §5。
+- **已知限制**：移动端/Android 未真机验证、`@feng3d/webgpu` 画布 usage 需 `bgra8unorm-storage`、10M+ 未在流式/CI 自动门禁实测、编辑器主视口为回退网格占位、npm 包仍为源码发布、发布包未含根级许可文件（口径见发布文档）、官网文档站为 2020 快照未同步。**#1061 Phase B 已补齐最小统一**：PBR 材质/贴图（VTC1 四通道 + BRDF + mip/色彩空间 + 缺省回退）、虚拟几何自阴影（1024² 深度图 + PCF 3×3，独立于 ForwardRenderer 阴影图集）、HDR 后处理（rgba16float + ACES/Reinhard + sRGB）、保留主 pass 背景/半球环境光、逐三角形剔除 + DrawIndirect、移动端 15 项评估/画质档位；**仍留 Phase C**：共享 ForwardRenderer 阴影图集、feng3d `SkyBox` cubemap 真实 IBL、MSAA/FXAA 抗锯齿、间接 dispatch/可见表分块、Android 真机矩阵、10M+ 流式自动化门禁（详见 [quality.md](./virtual-mesh-quality.md) §16–§21 与 [release.md](./virtual-mesh-release.md) §6）。
 
 ---
 

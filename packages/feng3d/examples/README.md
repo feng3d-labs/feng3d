@@ -25,7 +25,7 @@ npm run build --workspace feng3d-examples   # 或 npx vite build --config vite.c
 相关页面：
 
 - [`src/renderer/VirtualMeshMetricsDemo.html`](./src/renderer/VirtualMeshMetricsDemo.html)（指标/调试/采样示例页，支持在线预览轻量资产与 `?asset=`）
-- [`src/renderer/VirtualMeshDemo.html`](./src/renderer/VirtualMeshDemo.html)（最小闭环示例页，M2 #1061 Phase A：Hi-Z 两阶段遮挡 + Visibility Buffer/8×8 tile 调试；默认按资产清单选择完整 `citadel_1024.vgm`，缺失时回退轻量 `citadel_128.vgm`，支持 PR 预览/Pages 子路径）
+- [`src/renderer/VirtualMeshDemo.html`](./src/renderer/VirtualMeshDemo.html)（最小闭环示例页，M2 #1061 Phase A：Hi-Z 两阶段遮挡 + Visibility Buffer/8×8 tile 调试；Phase B 新增 `?pbr=1`（VTC1 四通道 PBR 贴图/BRDF/IBL 近似）、`?shadows=1`（方向光自阴影 PCF）、`?tricull=1`（逐三角形剔除 + DrawIndirect，`?tricullpx=`/`?tricullcap=`）、`?post=0`（HDR 后处理旁路）、`?preservebg=1`（保留主 pass 背景/天空盒）、`?baseline=0`（10M+ 跳过静态基线构建），并支持 `?asset=../../virtual-mesh/citadel_1024.vgc` 10M+ 压缩资产；默认按资产清单选择完整 `citadel_1024.vgm`，缺失时回退轻量 `citadel_128.vgm`，支持 PR 预览/Pages 子路径；`__vm` 新增 `setPbr/setShadows/setPostProcess/setPreserveBackground/setTriangleCulling/verifyTriangleCulling/getQualityProfile`）
 - 详细口径、数据表与复现步骤：[`docs/virtual-mesh-benchmarks.md`](../../../docs/virtual-mesh-benchmarks.md)（§3.1 资产加载与 `?asset=`）、[`docs/virtual-mesh-offline-pipeline.md`](../../../docs/virtual-mesh-offline-pipeline.md)（离线资产管线 #1053）、[`docs/virtual-mesh-same-asset.md`](../../../docs/virtual-mesh-same-asset.md)（同资产同相机 1:1 对比 #1075）
 
 ### 在线预览轻量资产（随仓库发布）
