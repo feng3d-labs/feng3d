@@ -1,7 +1,7 @@
 {
   "name": "@feng3d/virtual-mesh",
   "version": "0.1.0",
-  "description": "虚拟几何（cluster DAG）运行时最小闭环：.vgm 资产解码、单资产页池、compute 选层/剔除与间接绘制（M1 #1055 原型）。",
+  "description": "虚拟几何（cluster DAG / micro-LOD）运行时：.vgm/.vgc 解码、HTTP Range 流式页缓存、Hi-Z 两阶段遮挡剔除、Visibility Buffer 与编辑器组件集成（M1 + M2 Phase A）。",
   "author": "feng",
   "license": "MIT",
   "type": "module",
@@ -33,7 +33,8 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://gitee.com/feng3d/feng3d.git"
+    "url": "https://github.com/feng3d-labs/feng3d.git",
+    "directory": "packages/virtual-mesh"
   },
   "publishConfig": {
     "access": "public"
