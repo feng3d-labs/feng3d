@@ -1,0 +1,17 @@
+node : [WebServer] (node:161276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 412
++ ... -1063b-eng; node node_modules/playwright/cli.js test e2e/virtualMeshH ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:161860) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\virtualMeshHandoff.spec.ts:58:5 › virtual-mesh / CI 资产构建 → 浏览器 e2e 交接 › WorldDemo 加载 CI 构建的 VWP1 世界包（artifact → 浏览器） (2.1s)
+  ok 2 [chromium] › e2e\virtualMeshHandoff.spec.ts:120:5 › virtual-mesh / CI 资产构建 → 浏览器 e2e 交接 › StreamingDemo 加载 CI 构建的 VGC1（artifact → 浏览器 Range 流式） (1.4s)
+
+  2 passed (7.0s)

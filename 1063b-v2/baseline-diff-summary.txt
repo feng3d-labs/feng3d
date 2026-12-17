@@ -1,0 +1,31 @@
+previousReferenceHead=adda5c00182ed1c289f9bc8fcbc10bf2d9860c92
+newReferenceHead=68854b9b48808236b8692f06596ee77dc6316b51
+previousBaselineCommit=880bd8a68 (基线数据采样于 adda5c001，合并 #1091 后 / #1093 前)
+newBaselineCommit=6191edb7aef26f17044e58acf30fc5591bb80801 (基线数据采样于 68854b9b48808236b8692f06596ee77dc6316b51，含合并 #1091 + #1093)
+
+metric | old_baseline | new_baseline | old_limit | new_limit | maxRatio | allowance | note_change
+---|---|---|---|---|---|---|---
+VirtualMeshDemo.loadMs | 2281 | 2572 | 5702.5 | 6430 | 2.5->2.5 | 1500->1500 | updated
+VirtualMeshMetricsDemo.loadMs | 1024 | 1106 | 2560 | 2765 | 2.5->2.5 | 1500->1500 | same
+VirtualMeshMetricsDemo.pipelineTotalMs | 201.2 | 192.7 | 801.2 | 792.7 | 3->3 | 600->600 | same
+VirtualMeshMetricsDemo.coldFetchMs | 9.7 | 10.3 | 309.7 | 310.3 | 4->4 | 300->300 | same
+VirtualMeshMetricsDemo.initToFirstFrameMs | 354.9 | 356 | 1354.9 | 1356 | 3->3 | 1000->1000 | same
+VirtualMeshMetricsDemo.rafP50Ms | 17.8 | 17.7 | 35.6 | 35.4 | 2->2 | 8->8 | same
+VirtualMeshMetricsDemo.rafP95Ms | 18.4 | 18.4 | 36.8 | 36.8 | 2->2 | 10->10 | same
+VirtualMeshMetricsDemo.cpuFrameP50Ms | 0.9 | 1 | 3.9 | 4 | 3->3 | 3->3 | same
+VirtualMeshMetricsDemo.submitP50Ms | 0.7 | 0.7 | 2.8 | 2.8 | 4->4 | 2->2 | same
+VirtualMeshMetricsDemo.gpuP50Ms | 0.126 | 0.036 | 3.126 | 3.036 | 5->5 | 3->3 | same
+VirtualMeshMetricsDemo.gpuP95Ms | 0.149 | 0.149 | 3.149 | 3.149 | 5->5 | 3->3 | same
+VirtualMeshMetricsDemo.warmFetchMs | 2.9 | 2.5 | 202.9 | 202.5 | 5->5 | 200->200 | updated
+VirtualMeshMetricsDemo.warmLoadMs | 968 | 989 | 2468 | 2489 | 2.5->2.5 | 1500->1500 | same
+VirtualMeshStreamingDemo.loadMs | 1385 | 1240 | 3462.5 | 3100 | 2.5->2.5 | 1500->1500 | same
+VirtualMeshStreamingDemo.loadElapsedMs | 300 | 261.3 | 1200 | 1045.2 | 4->4 | 500->500 | same
+VirtualMeshStreamingDemo.firstConvergedMs | 751.2 | 737.9 | 2253.6 | 2237.9 | 3->3 | 1500->1500 | same
+VirtualMeshStreamingDemo.bootstrapMs | 221.5 | 192.4 | 1107.5 | 962 | 5->5 | 300->300 | updated
+VirtualMeshStreamingDemo.rangeRequestsTotal | 28 | 28 | 42 | 42 | 1.5->1.5 | 8->8 | same
+VirtualMeshStreamingDemo.rangeBytesFetched | 696569 | 696569 | 1044853.5 | 1044853.5 | 1.5->1.5 | 150000->150000 | same
+VirtualMeshStreamingDemo.workerDecodeMs | 220.1 | 231.3 | 660.3 | 693.9 | 3->3 | 300->300 | updated
+VirtualMeshStreamingDemo.sliceDecodeMs | 220.1 | 231.3 | 660.3 | 693.9 | 3->3 | 300->300 | same
+VirtualMeshStreamingDemo.workerJobs | 27 | 27 | 54 | 54 | 2->2 | 10->10 | same
+
+changedNotes=VirtualMeshDemo.loadMs,VirtualMeshMetricsDemo.warmFetchMs,VirtualMeshStreamingDemo.bootstrapMs,VirtualMeshStreamingDemo.workerDecodeMs

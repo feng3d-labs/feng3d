@@ -1,0 +1,312 @@
+
+ RUN  v5.0.3 <repo>
+
+······················································································································································································································································stdout | packages/webgpu/test/utils/ChainMap.spec.ts > ChainMap > 性能测试
+ChainMap set: 423.586ms
+ChainMap get: 591.02ms
+ChainObjectMap set: 483.619ms
+ChainObjectMap get: 603.895ms
+ChainMap3 set: 615.106ms
+ChainMap3 get: 439.241ms
+ChainMap set: 347.659ms
+ChainMap get: 526.146ms
+ChainObjectMap set: 298.494ms
+ChainObjectMap get: 689.176ms
+ChainMap3 set: 187.52ms
+ChainMap3 get: 451.744ms
+
+····································································································································································-································································································································stdout | packages/webgpu/test/ChainMap.spec.ts > ChainMap > 性能测试
+ChainMap set: 32.531ms
+ChainMap get: 107.432ms
+ChainObjectMap set: 68.244ms
+ChainObjectMap get: 88.541ms
+
+node : stderr | packages/editor/test/pluginBoot.spec.ts > 启动装载：读宿主注入的入口图 > 注入形状不对时当没有（不信任注入内容，也不抛）
+所在位置 行:1 字符: 242
++ ... -1063b-eng; node node_modules/vitest/vitest.mjs run --reporter=dot >  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (stderr | packag...没有（不信任注入内容，也不抛）:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[plugins] __EDITOR_BOOT__ 不是对象，已忽略
+[plugins] __EDITOR_BOOT__.entries 不是数组，已忽略
+
+stderr | packages/editor/test/pluginBoot.spec.ts > 启动装载：读宿主注入的入口图 > 跳过没有 id 的条目，其余照收
+[plugins] __EDITOR_BOOT__ 里有一条没有 id 的条目，已跳过
+[plugins] __EDITOR_BOOT__ 里有一条没有 id 的条目，已跳过
+
+stderr | packages/editor/test/pluginBoot.spec.ts > 启动装载：读宿主注入的入口图 > 坏条目只报错、不抛（一个坏插件包不该让编辑器起不来）
+[plugins] 装载 @feng3d/definitely-not-a-real-package 失败：导入 client 半失败（@feng3d/definitely-not-a-real-package/client）：Canno
+t find package '@feng3d/definitely-not-a-real-package/client' imported from <repo>/pack
+ages/editor/src/plugins/loader/moduleTable.ts
+
+stderr | packages/editor/test/virtualMeshPreviewIntegration.spec.ts > 编辑器虚拟几何预览控制器集成（#1065 Phase B，mock WebGPU/runtime）
+ > 运行时初始化失败回退现有网格渲染；空资产在共享设备下回退；loadRenderer 透传组件参数
+[VirtualMeshPreview] 虚拟几何初始化失败，回退现有网格渲染： Error: decode failed
+    at Object.hoisted.runtimeImpl (<repo>/packages/editor/test/virtualMeshPreviewIntegr
+ation.spec.ts:447:51)
+    at createVirtualMeshRuntime (<repo>/packages/editor/test/virtualMeshPreviewIntegrat
+ion.spec.ts:170:53)
+    at loadInternal (<repo>/packages/editor/src/feng3d/virtualMeshPreview.ts:500:39)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at <repo>/packages/editor/test/virtualMeshPreviewIntegration.spec.ts:463:23
+
+stderr | packages/cannon-plugin/test/cannonPlugin.spec.ts > cannon-plugin：碰撞体 > ConvexCollider 支持显式顶点与面（四面体这类没有现成几何的形状）
+.faceNormals[3] = Vec3(-0.5773502691896258,-0.5773502691896258,-0.5773502691896258) looks like it points into the shape
+? The vertices follow. Make sure they are ordered CCW around the normal, using the right hand rule.
+.vertices[1] = Vec3(1,0,0)
+.vertices[3] = Vec3(0,0,1)
+.vertices[2] = Vec3(0,1,0)
+
+stderr | packages/editor/test/slots.spec.ts > inject：等座位被声明 > 一个等待者装配失败不影响其它等待者，也不会把座位卡成"撤不掉"
+[slots] 座位 panel.main 上的一个等待者装配失败，已丢弃该等待（其余等待者继续装配）： Error: 装配座位 panel.main失败：坏插件（调用方的 cordis fiber 可能已卸载）
+    at SlotRegistry.effectOf (<repo>/packages/editor/src/plugins/slots/registry.ts:471:
+19)
+    at SlotRegistry.activate (<repo>/packages/editor/src/plugins/slots/registry.ts:434:
+45)
+    at SlotRegistry.declare (<repo>/packages/editor/src/plugins/slots/registry.ts:198:1
+8)
+    at <repo>/packages/editor/test/slots.spec.ts:324:32
+    at file:///<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1628:35
+    at file:///<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:26
+    at file:///<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3321:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:33
+16:10)
+    at file:///<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3301:20
+
+stderr | packages/editor/test/slots.spec.ts > 变更订阅与快照 > 一个订阅者抛错不掐断其它订阅者（也不把异常抛给调用方——那会掐断 effect 的清理循环）
+[slots] 座位 scene.overlay 的变更订阅者抛错（已跳过它，继续通知其余订阅者）： Error: 坏订阅者
+    at <repo>/packages/editor/test/slots.spec.ts:404:19
+    at SlotRegistry.notifyNow (<repo>/packages/editor/src/plugins/slots/registry.ts:545
+:17)
+    at SlotRegistry.notify (<repo>/packages/editor/src/plugins/slots/registry.ts:527:14
+)
+    at SlotRegistry.declare (<repo>/packages/editor/src/plugins/slots/registry.ts:199:1
+8)
+    at <repo>/packages/editor/test/slots.spec.ts:408:28
+    at Proxy.assertThrows (file:///<repo>/node_modules/chai/index.js:2877:5)
+    at Proxy.methodWrapper (file:///<repo>/node_modules/chai/index.js:1737:25)
+    at Proxy.<anonymous> (file:///<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW
+.js:1990:12)
+    at Proxy.overwritingMethodWrapper (file:///<repo>/node_modules/chai/index.js:1796:3
+3)
+    at Proxy.<anonymous> (file:///<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW
+.js:2287:114)
+
+stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponent：按 __type__ 精确匹配
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponent：经类型层级表匹配父类型（Camera 属于 Componen
+t 子类型）
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponents：返回所有匹配项
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 _
+_type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponents：空 typeName 返回全部组件
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 _
+_type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponents：传入 results 数组累加结果
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - scene 派生 > 自身持 Scene 组件：scene 为该组件
+[logic] 未注册的 __type__ 'Scene'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 _
+_type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - scene 派生 > parent 持 Scene 组件：子对象 scene 经 parent 链派
+生为该组件
+[logic] 未注册的 __type__ 'Scene'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 _
+_type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+·································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································stdout | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 合法 patch：局部覆盖面板 + 关插件 + 改名，都真的生效
+[plugins] 用户 patch 已生效：editor.patch.json（覆盖 1 个贡献点 / 1 个插件设置）
+
+stdout | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > patch 用 placement 覆盖一个写了 slot 的面板：位置真的变（M2 回归）
+[plugins] 用户 patch 已生效：editor.patch.json（覆盖 1 个贡献点 / 0 个插件设置）
+
+stdout | packages/editor/test/pluginInstall.spec.ts > 清单 → 引擎注册表（Logic） > 内置清单声明的每个 Logic 都真被注册进引擎（声明与执行不许断链）
+[pluginInstall] 23 个 Logic 中 24 个能用裸字面量直接构造
+
+stdout | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > patch 关掉的插件，其 Logic 真的被注销（不是只在界面上消失）
+[plugins] 用户 patch 已生效：editor.patch.json（覆盖 0 个贡献点 / 1 个插件设置）
+
+stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 坏 JSON → 不生效，原因进状态
+[plugins] 用户 patch 未生效：不是合法 JSON：Expected property name or '}' in JSON at position 2 (line 1 column 3)（editor.patch.jso
+n）
+
+stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 读取失败（500）→ 不生效，原因里带状态码
+[plugins] 用户 patch 未生效：读取失败：HTTP 500（editor.patch.json）
+
+stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 引用不存在的面板 → 一句说清，且**一个字段都不改**（事务性）
+[plugins] 用户 patch 未生效：面板 不存在的面板 在下层不存在——patch 只能覆盖已有贡献点（JSON 给不出视图，新建没有东西可渲染）（editor.patch.json）
+
+stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 引用不存在的插件 → 报错并列出可用插件
+[plugins] 用户 patch 未生效：引用了不存在的插件：不存在（可用：@feng3d/editor-plugin-hierarchy, @feng3d/editor-plugin-scene, @feng3d/editor-pl
+ugin-project, @feng3d/editor-plugin-console, @feng3d/editor-plugin-inspector, @feng3d/editor-plugin-animation, @feng3d/
+editor-plugin-terrain, @feng3d/editor-plugin-virtual-mesh, @feng3d/editor-plugin-host, @feng3d/editor-plugin-examples, 
+@feng3d/editor-plugin-particle, @feng3d/editor-plugin-objectview, @feng3d/editor-plugin-mrs-tool, @feng3d/editor-plugin
+-editor-objects, @feng3d/editor-plugin-object-icons, @feng3d/editor-plugin-navigation）（editor.patch.json）
+
+·······stdout | packages/editor/test/pluginPatch.spec.ts > 层序：设置面板的显式开关压过 patch > patch 说关、用户刚在面板里打开 → 以面板为准
+[plugins] 用户 patch 已生效：editor.patch.json（覆盖 1 个贡献点 / 1 个插件设置）
+
+stderr | packages/error-logger/test/errorLoggerPlugin.spec.ts > errorLoggerPlugin（@feng3d/error-logger） > 非法 JSON 的 POS
+T 不会让中间件抛异常
+保存日志失败: SyntaxError: Unexpected token '这', "这不是 JSON" is not valid JSON
+    at JSON.parse (<anonymous>)
+    at <repo>/packages/error-logger/src/index.ts:165:78
+    at <repo>/packages/error-logger/test/errorLoggerPlugin.spec.ts:209:62
+    at Proxy.assertThrows (file:///<repo>/node_modules/chai/index.js:2877:5)
+    at Proxy.methodWrapper (file:///<repo>/node_modules/chai/index.js:1737:25)
+    at Proxy.<anonymous> (file:///<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW
+.js:1990:12)
+    at Proxy.overwritingMethodWrapper (file:///<repo>/node_modules/chai/index.js:1796:3
+3)
+    at Proxy.<anonymous> (file:///<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW
+.js:2287:114)
+    at Proxy.<anonymous> (file:///<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW
+.js:1944:14)
+    at Proxy.methodWrapper (file:///<repo>/node_modules/chai/index.js:1737:25)
+
+stderr | packages/math/test/geom/matrix4x4Ops.spec.ts > matrix4x4 纯函数层（#134 A2d） > mat4Invert：行列式为 0 时不修改 out（与 class 的
+告警分支一致）
+无法获取逆矩阵
+
+stderr | packages/feng3d/src/core/Container.spec.ts > containerLogic - 组件管理（继承自 entityLogic） > getComponent 按 __type__ 
+匹配
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Container.spec.ts > containerLogic - 组件管理（继承自 entityLogic） > getComponents 返回所有匹配项
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 _
+_type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/editor/test/pluginBothHalves.spec.ts > 验收③：同一个 __type__ 两端都有行为（编辑器侧） > 对照：从未注册过的类型拿不到行为（证明上一条不是恒真）
+[logic] 未注册的 __type__ 'ThisTypeIsNeverRegistered'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/
+docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/controllers/FirstPersonControls.spec.ts > FirstPersonControls > 按住 W 时沿相机前向移动 movementSpee
+d × delta
+无法识别按钮 
+无法识别按钮 
+
+stderr | packages/editor/test/terrainPanel.spec.ts > 地形选中自动打开判据（issue #8） > 任一所选对象含 Terrain 组件时命中
+[logic] 未注册的 __type__ 'Terrain'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若
+ __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Ref.spec.ts > core/Ref > $ref 字段解析为注册表中的同一对象
+[logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, material）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/doc
+s/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Ref.spec.ts > core/Ref > 多处 $ref 引用共享同一实例，经代理修改一处处处生效
+[logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, material）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/doc
+s/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, material）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/doc
+s/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - 基本属性 > components 已存在时不覆盖
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - 基本属性 > components getter 反映 raw.components 的变化
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponent > 按 __type__ 精确匹配
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponent > 经类型层级表匹配父类型（Camera 属于 Component 子类型）
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponent > 返回第一个匹配项（多个同类组件取第一个）
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 返回所有匹配项
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 _
+_type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 空 typeName 返回全部组件
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+[logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 _
+_type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 传入 results 数组累加结果
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 无匹配时返回空数组
+[logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 
+__type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/reactivity/test/effectScope.spec.ts > reactivity/effect/scope > can not run an inactive scope
+[警告] 无法运行已停用的 effect 作用域。
+
+stderr | packages/reactivity/test/effectScope.spec.ts > reactivity/effect/scope > should warn onScopeDispose() is calle
+d when there is no active effect scope
+[警告] onScopeDispose() 在没有活动的 effect 作用域时被调用，无法关联。
+
+stderr | packages/reactivity/test/collections/Set.spec.ts > reactivity/collections > Set > should warn when set contain
+s both raw and reactive versions of the same object
+[警告] 响应式 Set 同时包含同一对象的原始版本和响应式版本，这可能导致不一致。建议仅使用响应式版本。
+
+stderr | packages/webgpu/test/convertToAlignedFormat.spec.ts > convertToAlignedFormat > 数据大小不匹配 > 数据大小既非紧凑也非对齐格式时应返回原数据
+并警告
+[WebGPU] mat4x3f 数据大小 (5) 不匹配，期望紧凑格式 (12) 或对齐格式 (16)
+
+stderr | packages/feng3d/src/core/Prefab.spec.ts > core/Prefab > prefabId 节点 logic 触达时实例化（模板补缺 + overrides 覆盖）
+[logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, geometry）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/doc
+s/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/math/test/font.spec.ts > Font（math/shape/core） > 问号也不存在时明确抛出 TypeError
+    Font: character "A" does not exists in font family TestFont.
+
+stderr | packages/assets/test/readWriteRS.spec.ts > ReadWriteRS（assets） > ★ moveAsset 的完整流程（#686 阶段 B2） > 移动后 assetPath
+ 是**新位置**，`.meta` 跟着走，id 不变
+Assertion failed
+
+stderr | packages/reactivity/test/logic.spec.ts > reactivity/logic 未注册类型 > 未注册返回 null
+[logic] 未注册的 __type__ 'NotRegisteredType'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLU
+GINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/reactivity/test/logic.spec.ts > reactivity/logic 未注册类型 > 未注册不污染缓存：事后 registerLogic 可生效（回归）
+[logic] 未注册的 __type__ 'LateRegisteredType'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PL
+UGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+
+stderr | packages/editor/test/useEditorRS.spec.ts > 资源系统的注入通道（#278 阶段 4b） > **没 provide 时当场抛**（而不是静默返回 undefined）
+[Vue warn]: injection "Symbol(feng3d-editor:resource-system)" not found.
+
+······································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································--·············-······························
+
+ Test Files  461 passed | 3 skipped (464)
+      Tests  5075 passed | 4 skipped (5079)
+   Start at  15:19:24
+   Duration  102.00s (transform 55%, tests 27%, import 15%, setup 3%, worker 1%)
+
+  Transform  transforming modules took 711.20s · 55% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+

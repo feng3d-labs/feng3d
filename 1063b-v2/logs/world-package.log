@@ -1,0 +1,8 @@
+$ node tools/vgm-offline/make-world-demo.mjs --out <tmp>/world --verify
+[make-world-demo] world_demo.vwp1: 92480 B, assets=3, textures=4, sha256=576078323fd7b434660d67a95cae4dbe4b4f52a4fdd735c758b754be7ebd18e9
+  breakdown: header=256 manifest=4704 tables=790 assets=28933 textures=57600 padding=197
+  out: <repo>\tmp\evidence-world-final
+
+$ node tools/vgm-offline/verify-vwp1.mjs <tmp>/world/world_demo.vwp1
+verify-vwp1: <repo>\tmp\evidence-world-final\world_demo.vwp1 bytes=92480 worldId=feng3d_pbr_demo_world assets=3 (cube,two_components,small_16) textures=4 materials=1 instances=3
+RESULT=OK

@@ -1,0 +1,30 @@
+[builder] cache hit: <repo>/.ci-cache/vgm-builder
+[build-small-run1] OK elapsed=158.6ms
+[build-small-run2] OK elapsed=156.8ms
+PASS small.deterministic :: sha256=39a3b24ccc51bd778604ea3aa403b305ad9eafff342cc20d7eb419e6e69d15da bytes=159282 preset=small res=32
+[verify-vgm-small] OK elapsed=23.8ms
+PASS small.verify-vgm :: RESULT=OK
+[verify-vgm-invariants-small] OK elapsed=30ms
+PASS small.verify-vgm-invariants :: RESULT=OK
+[pack-vgc1-small] OK elapsed=83.3ms
+[pack-vgc1-small-run2] OK elapsed=59.5ms
+PASS small.vgc.deterministic :: sha256=ad7797eb55d349867a85fe0c82306840618dee042919206f6c6bf43ef3f8a315 bytes=89814
+[verify-vgc-small-decode] OK elapsed=41.6ms
+PASS small.verify-vgc-decode :: RESULT=OK
+PASS citadel128.source-sha256 :: sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 bytes=2470327
+[verify-vgm-invariants-citadel128] OK elapsed=50.1ms
+PASS citadel128.verify-vgm-invariants :: RESULT=OK
+[pack-vgc1-citadel128] OK elapsed=229.3ms
+PASS citadel128.vgc.bytes :: bytes=1254817 expected=1254817
+PASS citadel128.vgc.sha256 :: sha256=9dcca53a7cc0737feaca54aca6ba29d3321f79faa17faccf371211919f0f2750
+[pack-vgc1-citadel128-v10] OK elapsed=166.6ms
+PASS citadel128.v10.bytes :: bytes=1265377 expected=1265377
+PASS citadel128.v10.sha256 :: sha256=1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b
+[verify-vgc-citadel128-decode] OK elapsed=84.2ms
+PASS citadel128.verify-vgc-decode :: RESULT=OK
+[make-world-demo] OK elapsed=123.9ms
+PASS world.vwp1.bytes :: bytes=92480 expected=92480
+PASS world.vwp1.sha256 :: sha256=576078323fd7b434660d67a95cae4dbe4b4f52a4fdd735c758b754be7ebd18e9 expected=576078323fd7b434660d67a95cae4dbe4b4f52a4fdd735c758b754be7ebd18e9
+PASS world.files :: files=7
+[verify-vwp1] OK elapsed=59.2ms
+PASS world.verify-vwp1 :: RESULT=OK

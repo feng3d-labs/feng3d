@@ -1,0 +1,321 @@
+2026-12-17T07:33:23.1123200Z Current runner version: '2.338.2'
+2026-12-17T07:33:23.1156144Z ##[group]Runner Image Provisioner
+2026-12-17T07:33:23.1157619Z Hosted Compute Agent
+2026-12-17T07:33:23.1158481Z Version: 20261111.635
+2026-12-17T07:33:23.1159418Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-17T07:33:23.1160678Z Build Date: 2026-11-11T01:49:01Z
+2026-12-17T07:33:23.1161758Z Worker ID: {83ad2ac1-70a7-44e1-9c31-1457a7d63117}
+2026-12-17T07:33:23.1162805Z Region: eastus3
+2026-12-17T07:33:23.1163600Z Cloud: Azure
+2026-12-17T07:33:23.1164390Z ##[endgroup]
+2026-12-17T07:33:23.1166358Z ##[group]Operating System
+2026-12-17T07:33:23.1167366Z Ubuntu
+2026-12-17T07:33:23.1168052Z 26.04.1
+2026-12-17T07:33:23.1168823Z LTS
+2026-12-17T07:33:23.1169856Z ##[endgroup]
+2026-12-17T07:33:23.1170656Z ##[group]Runner Image
+2026-12-17T07:33:23.1171478Z Image: ubuntu-26.04
+2026-12-17T07:33:23.1172423Z Version: 20261129.15.1
+2026-12-17T07:33:23.1174228Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-17T07:33:23.1176472Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-17T07:33:23.1177804Z ##[endgroup]
+2026-12-17T07:33:23.1179458Z ##[group]GITHUB_TOKEN Permissions
+2026-12-17T07:33:23.1182577Z Contents: read
+2026-12-17T07:33:23.1183445Z Metadata: read
+2026-12-17T07:33:23.1184177Z ##[endgroup]
+2026-12-17T07:33:23.1186804Z Secret source: Actions
+2026-12-17T07:33:23.1188097Z Cache mode: write
+2026-12-17T07:33:23.1189382Z Prepare workflow directory
+2026-12-17T07:33:23.1657907Z Prepare all required actions
+2026-12-17T07:33:23.1757219Z Getting action download info
+2026-12-17T07:33:23.4614768Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-17T07:33:23.5441069Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-17T07:33:23.7008332Z Complete job name: 编辑器（lint + 类型检查）
+2026-12-17T07:33:23.7822762Z ##[group]Run actions/checkout@v4
+2026-12-17T07:33:23.7823865Z with:
+2026-12-17T07:33:23.7824629Z   repository: feng3d-labs/feng3d
+2026-12-17T07:33:23.7828419Z   token: ***
+2026-12-17T07:33:23.7828966Z   ssh-strict: true
+2026-12-17T07:33:23.7829488Z   ssh-user: git
+2026-12-17T07:33:23.7830351Z   persist-credentials: true
+2026-12-17T07:33:23.7830951Z   clean: true
+2026-12-17T07:33:23.7831495Z   sparse-checkout-cone-mode: true
+2026-12-17T07:33:23.7832073Z   fetch-depth: 1
+2026-12-17T07:33:23.7832583Z   fetch-tags: false
+2026-12-17T07:33:23.7833088Z   show-progress: true
+2026-12-17T07:33:23.7833609Z   lfs: false
+2026-12-17T07:33:23.7834082Z   submodules: false
+2026-12-17T07:33:23.7834602Z   set-safe-directory: true
+2026-12-17T07:33:23.7835198Z   allow-unsafe-pr-checkout: false
+2026-12-17T07:33:23.7836024Z env:
+2026-12-17T07:33:23.7836508Z   NODE_VERSION: 22
+2026-12-17T07:33:23.7837038Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:23.7837554Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:23.7838221Z ##[endgroup]
+2026-12-17T07:33:24.0407995Z Syncing repository: feng3d-labs/feng3d
+2026-12-17T07:33:24.0411607Z ##[group]Getting Git version info
+2026-12-17T07:33:24.0412861Z Working directory is '<local-path>'
+2026-12-17T07:33:24.0414801Z [command]/usr/bin/git version
+2026-12-17T07:33:24.0426844Z git version 2.56.1
+2026-12-17T07:33:24.0446061Z ##[endgroup]
+2026-12-17T07:33:24.0460532Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T07:33:24.0462993Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T07:33:24.0465591Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T07:33:24.0531427Z Deleting the contents of '<local-path>'
+2026-12-17T07:33:24.0533601Z ##[group]Initializing the repository
+2026-12-17T07:33:24.0536844Z [command]/usr/bin/git init <local-path>
+2026-12-17T07:33:24.0626848Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-17T07:33:24.0628464Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-17T07:33:24.0630056Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-17T07:33:24.0631137Z hint: call:
+2026-12-17T07:33:24.0631826Z hint:
+2026-12-17T07:33:24.0632537Z hint: 	git config --global init.defaultBranch <name>
+2026-12-17T07:33:24.0633643Z hint:
+2026-12-17T07:33:24.0634780Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-17T07:33:24.0636340Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-17T07:33:24.0637438Z hint:
+2026-12-17T07:33:24.0638213Z hint: 	git branch -m <name>
+2026-12-17T07:33:24.0639138Z hint:
+2026-12-17T07:33:24.0640343Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-17T07:33:24.0641587Z Initialized empty Git repository in <repo>/.git/
+2026-12-17T07:33:24.0647599Z [command]/usr/bin/git remote add origin https://github.com/feng3d-labs/feng3d
+2026-12-17T07:33:24.0694108Z ##[endgroup]
+2026-12-17T07:33:24.0695685Z ##[group]Disabling automatic garbage collection
+2026-12-17T07:33:24.0698146Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-17T07:33:24.0742234Z ##[endgroup]
+2026-12-17T07:33:24.0743327Z ##[group]Setting up auth
+2026-12-17T07:33:24.0751005Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T07:33:24.0792113Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T07:33:24.1224884Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T07:33:24.1265762Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T07:33:24.1522082Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T07:33:24.1556790Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T07:33:24.1778455Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-17T07:33:24.1820278Z ##[endgroup]
+2026-12-17T07:33:24.1821350Z ##[group]Fetching the repository
+2026-12-17T07:33:24.1844617Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +132e46684cbc0b62026262a2de66516e8f54af1c:refs/remotes/pull/1092/merge
+2026-12-17T07:33:29.2119812Z From https://github.com/feng3d-labs/feng3d
+2026-12-17T07:33:29.2122563Z  * [new ref]         132e46684cbc0b62026262a2de66516e8f54af1c -> pull/1092/merge
+2026-12-17T07:33:29.2128110Z ##[endgroup]
+2026-12-17T07:33:29.2130273Z ##[group]Determining the checkout info
+2026-12-17T07:33:29.2132271Z ##[endgroup]
+2026-12-17T07:33:29.2133534Z [command]/usr/bin/git sparse-checkout disable
+2026-12-17T07:33:29.2183967Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-17T07:33:29.2211640Z ##[group]Checking out the ref
+2026-12-17T07:33:29.2214248Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1092/merge
+2026-12-17T07:33:30.2474671Z Updating files:  58% (3004/5104)
+2026-12-17T07:33:30.2501972Z Updating files:  59% (3012/5104)
+2026-12-17T07:33:30.2515826Z Updating files:  60% (3063/5104)
+2026-12-17T07:33:30.2530727Z Updating files:  61% (3114/5104)
+2026-12-17T07:33:30.2562782Z Updating files:  62% (3165/5104)
+2026-12-17T07:33:30.2577303Z Updating files:  63% (3216/5104)
+2026-12-17T07:33:30.2594777Z Updating files:  64% (3267/5104)
+2026-12-17T07:33:30.2609971Z Updating files:  65% (3318/5104)
+2026-12-17T07:33:30.2623891Z Updating files:  66% (3369/5104)
+2026-12-17T07:33:30.2641386Z Updating files:  67% (3420/5104)
+2026-12-17T07:33:30.2660096Z Updating files:  68% (3471/5104)
+2026-12-17T07:33:30.2690384Z Updating files:  69% (3522/5104)
+2026-12-17T07:33:30.2720998Z Updating files:  70% (3573/5104)
+2026-12-17T07:33:30.2747620Z Updating files:  71% (3624/5104)
+2026-12-17T07:33:30.2769746Z Updating files:  72% (3675/5104)
+2026-12-17T07:33:30.2789063Z Updating files:  73% (3726/5104)
+2026-12-17T07:33:30.2822376Z Updating files:  74% (3777/5104)
+2026-12-17T07:33:30.2850630Z Updating files:  75% (3828/5104)
+2026-12-17T07:33:30.2880467Z Updating files:  76% (3880/5104)
+2026-12-17T07:33:30.2910012Z Updating files:  77% (3931/5104)
+2026-12-17T07:33:30.2927510Z Updating files:  78% (3982/5104)
+2026-12-17T07:33:30.2948535Z Updating files:  79% (4033/5104)
+2026-12-17T07:33:30.2974327Z Updating files:  80% (4084/5104)
+2026-12-17T07:33:30.2989807Z Updating files:  81% (4135/5104)
+2026-12-17T07:33:30.3004843Z Updating files:  82% (4186/5104)
+2026-12-17T07:33:30.3024779Z Updating files:  83% (4237/5104)
+2026-12-17T07:33:30.3048030Z Updating files:  84% (4288/5104)
+2026-12-17T07:33:30.3088447Z Updating files:  85% (4339/5104)
+2026-12-17T07:33:30.3119766Z Updating files:  86% (4390/5104)
+2026-12-17T07:33:30.3157696Z Updating files:  87% (4441/5104)
+2026-12-17T07:33:30.3291453Z Updating files:  88% (4492/5104)
+2026-12-17T07:33:30.3312318Z Updating files:  89% (4543/5104)
+2026-12-17T07:33:30.3330720Z Updating files:  90% (4594/5104)
+2026-12-17T07:33:30.3349782Z Updating files:  91% (4645/5104)
+2026-12-17T07:33:30.3375734Z Updating files:  92% (4696/5104)
+2026-12-17T07:33:30.3389225Z Updating files:  93% (4747/5104)
+2026-12-17T07:33:30.3405392Z Updating files:  94% (4798/5104)
+2026-12-17T07:33:30.3428842Z Updating files:  95% (4849/5104)
+2026-12-17T07:33:30.3473682Z Updating files:  96% (4900/5104)
+2026-12-17T07:33:30.3517675Z Updating files:  97% (4951/5104)
+2026-12-17T07:33:30.3554580Z Updating files:  98% (5002/5104)
+2026-12-17T07:33:30.3602937Z Updating files:  99% (5053/5104)
+2026-12-17T07:33:30.3603379Z Updating files: 100% (5104/5104)
+2026-12-17T07:33:30.3603763Z Updating files: 100% (5104/5104), done.
+2026-12-17T07:33:30.3650895Z Note: switching to 'refs/remotes/pull/1092/merge'.
+2026-12-17T07:33:30.3651388Z 
+2026-12-17T07:33:30.3651751Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-17T07:33:30.3652325Z changes and commit them, and you can discard any commits you make in this
+2026-12-17T07:33:30.3652909Z state without impacting any branches by switching back to a branch.
+2026-12-17T07:33:30.3653191Z 
+2026-12-17T07:33:30.3653444Z If you want to create a new branch to retain commits you create, you may
+2026-12-17T07:33:30.3653992Z do so (now or later) by using -c with the switch command. Example:
+2026-12-17T07:33:30.3654296Z 
+2026-12-17T07:33:30.3654440Z   git switch -c <new-branch-name>
+2026-12-17T07:33:30.3654636Z 
+2026-12-17T07:33:30.3655521Z Or undo this operation with:
+2026-12-17T07:33:30.3655782Z 
+2026-12-17T07:33:30.3655931Z   git switch -
+2026-12-17T07:33:30.3656149Z 
+2026-12-17T07:33:30.3656415Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-17T07:33:30.3656734Z 
+2026-12-17T07:33:30.3657125Z HEAD is now at 132e466 Merge 6191edb7aef26f17044e58acf30fc5591bb80801 into 8050f4afb7612b2c0bc13bb7d079db3d4b39ca9d
+2026-12-17T07:33:30.3696493Z ##[endgroup]
+2026-12-17T07:33:30.3741532Z [command]/usr/bin/git log -1 --format=%H
+2026-12-17T07:33:30.3764849Z 132e46684cbc0b62026262a2de66516e8f54af1c
+2026-12-17T07:33:30.4088476Z ##[group]Run actions/setup-node@v4
+2026-12-17T07:33:30.4088901Z with:
+2026-12-17T07:33:30.4089232Z   node-version: 22
+2026-12-17T07:33:30.4089789Z   cache: npm
+2026-12-17T07:33:30.4090231Z   always-auth: false
+2026-12-17T07:33:30.4090525Z   check-latest: false
+2026-12-17T07:33:30.4093080Z   token: ***
+2026-12-17T07:33:30.4093379Z env:
+2026-12-17T07:33:30.4093654Z   NODE_VERSION: 22
+2026-12-17T07:33:30.4094023Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:30.4094320Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:30.4094660Z ##[endgroup]
+2026-12-17T07:33:30.5537580Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-17T07:33:30.5541874Z (node:2314) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T07:33:30.5542897Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T07:33:30.5543994Z ##[group]Environment details
+2026-12-17T07:33:30.9918352Z node: v22.23.5
+2026-12-17T07:33:30.9919053Z npm: 10.9.9
+2026-12-17T07:33:30.9919455Z yarn: 1.22.22
+2026-12-17T07:33:30.9920875Z ##[endgroup]
+2026-12-17T07:33:30.9939448Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-17T07:33:31.0986186Z <local-path>
+2026-12-17T07:33:31.2548390Z Cache hit for: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T07:33:31.2664933Z (node:2314) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T07:33:32.3426861Z Received 190865509 of 190865509 (100.0%), 186.5 MBs/sec
+2026-12-17T07:33:32.3430245Z Cache Size: ~182 MB (190865509 B)
+2026-12-17T07:33:32.3513462Z [command]/usr/bin/tar -xf <local-path> -P -C <local-path> --use-compress-program unzstd
+2026-12-17T07:33:32.6352073Z Cache restored successfully
+2026-12-17T07:33:32.6424668Z Cache restored from key: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T07:33:32.6636734Z ##[group]Run npm ci
+2026-12-17T07:33:32.6637226Z npm ci
+2026-12-17T07:33:32.6670924Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:32.6671439Z env:
+2026-12-17T07:33:32.6671738Z   NODE_VERSION: 22
+2026-12-17T07:33:32.6672047Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:32.6672416Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:32.6672812Z ##[endgroup]
+2026-12-17T07:33:38.8448413Z npm warn deprecated @iconify/iconify@3.1.1: no longer maintained, switch to modern iconify-icon web component
+2026-12-17T07:33:40.2708276Z npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+2026-12-17T07:33:42.9120657Z 
+2026-12-17T07:33:42.9121761Z added 512 packages in 10s
+2026-12-17T07:33:42.9830374Z ##[group]Run npm run build --workspace eslint-plugin-feng3d
+2026-12-17T07:33:42.9831016Z npm run build --workspace eslint-plugin-feng3d
+2026-12-17T07:33:42.9855002Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:42.9855457Z env:
+2026-12-17T07:33:42.9855756Z   NODE_VERSION: 22
+2026-12-17T07:33:42.9856161Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:42.9856490Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:42.9856790Z ##[endgroup]
+2026-12-17T07:33:43.1172833Z 
+2026-12-17T07:33:43.1173755Z > eslint-plugin-feng3d@0.0.1 build
+2026-12-17T07:33:43.1174341Z > tsc
+2026-12-17T07:33:43.1174520Z 
+2026-12-17T07:33:44.0294317Z ##[group]Run npm run lint --workspace feng3d-editor
+2026-12-17T07:33:44.0294788Z npm run lint --workspace feng3d-editor
+2026-12-17T07:33:44.0316725Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:44.0317134Z env:
+2026-12-17T07:33:44.0317442Z   NODE_VERSION: 22
+2026-12-17T07:33:44.0317785Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:44.0318164Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:44.0318478Z ##[endgroup]
+2026-12-17T07:33:44.1545406Z 
+2026-12-17T07:33:44.1546211Z > feng3d-editor@0.6.0 lint
+2026-12-17T07:33:44.1547025Z > eslint src test --max-warnings 0
+2026-12-17T07:33:44.1547469Z 
+2026-12-17T07:33:47.8930973Z ##[group]Run node scripts/gen-objectview-schema.mjs --check
+2026-12-17T07:33:47.8931540Z node scripts/gen-objectview-schema.mjs --check
+2026-12-17T07:33:47.8953755Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:47.8954125Z env:
+2026-12-17T07:33:47.8954414Z   NODE_VERSION: 22
+2026-12-17T07:33:47.8954774Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:47.8955100Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:47.8955583Z ##[endgroup]
+2026-12-17T07:33:50.0443017Z ✅ math 的 34 个带 `__type__` 的导出 interface 全部在产物里
+2026-12-17T07:33:50.0445989Z 可挂载纯数据类型 128 个，字段合计 790 个
+2026-12-17T07:33:50.0447558Z 控件分布：number=260, Object=146, Boolean=144, Enum=59, Array=58, String=45, Vector3=40, Vector2=15, Color4=8, Vector4=7, Color3=4, Components=3, Default=1
+2026-12-17T07:33:50.0466643Z ✅ packages/editor/src/vue-app/objectview/generated/dataTypeSchema.ts 与源码一致（128 个类型 / 790 个字段）
+2026-12-17T07:33:50.0731583Z ##[group]Run node scripts/check-editor-module-effects.mjs
+2026-12-17T07:33:50.0732945Z node scripts/check-editor-module-effects.mjs
+2026-12-17T07:33:50.0758691Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:50.0759068Z env:
+2026-12-17T07:33:50.0759361Z   NODE_VERSION: 22
+2026-12-17T07:33:50.0759992Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:50.0760330Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:50.0760653Z ##[endgroup]
+2026-12-17T07:33:50.8994500Z [编辑器模块级副作用] 扫描 204 个 .ts 文件
+2026-12-17T07:33:50.8996190Z   ✅ 入口白名单：packages/editor/src/vue-app/main.ts（应用入口：挂载 Vue 应用之前必须完成安装（注册 objectview 组件 / 内置插件 / 字段提示））
+2026-12-17T07:33:50.8997132Z        :37  registerObjectViewComponents()
+2026-12-17T07:33:50.8997934Z        :55  installBuiltinPlugins()
+2026-12-17T07:33:50.8998672Z        :56  registerVirtualMeshAssetType()
+2026-12-17T07:33:50.8999429Z        :82  installEditorSlots()
+2026-12-17T07:33:50.9000234Z        :105  installFieldTooltip()
+2026-12-17T07:33:50.9000550Z 
+2026-12-17T07:33:50.9001030Z ✅ 除入口外没有模块级注册副作用（R2）
+2026-12-17T07:33:50.9115375Z ##[group]Run node scripts/editor-mcp-check.mjs
+2026-12-17T07:33:50.9115852Z node scripts/editor-mcp-check.mjs
+2026-12-17T07:33:50.9137311Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:50.9137712Z env:
+2026-12-17T07:33:50.9138041Z   NODE_VERSION: 22
+2026-12-17T07:33:50.9138389Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:50.9138701Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:50.9139051Z ##[endgroup]
+2026-12-17T07:33:50.9568586Z [MCP 桥接一致性]
+2026-12-17T07:33:50.9600179Z   PASS  ★ MCP 侧真的会消费「方法自带元数据」（#281 路径 B 接线自证） — true
+2026-12-17T07:33:50.9601010Z   PASS  工具定义与接线表一一对应 — 50 个工具
+2026-12-17T07:33:50.9602209Z   PASS  接线表里的方法名都存在于桥接源码或宿主方法表 — 49 个映射全部命中（其中 6 个直接投给宿主）
+2026-12-17T07:33:50.9603139Z   PASS  关键宿主能力已暴露给 AI（构建 / 发布） — 3 个都在（host.build.run, host.build.status, host.publish.run）
+2026-12-17T07:33:50.9604218Z   PASS  暴露的宿主方法都在宿主方法表里（名字写错会被抓住） — 6 个已暴露，宿主共注册 18 个
+2026-12-17T07:33:50.9620491Z   PASS  桥接方法都已被 MCP 暴露（不漏工具） — 44 个桥接方法都有对应工具（其中 0 个经 aiTools、1 个经方法自带元数据暴露）
+2026-12-17T07:33:50.9635685Z   PASS  每个工具都有非空描述与 object schema — 描述、object schema、additionalProperties 均已就位
+2026-12-17T07:33:51.0349863Z   PASS  server 实际返回的 tools/list 与定义一致 — 50 个工具
+2026-12-17T07:33:51.0401466Z   PASS  文档方法表列出了所有桥接方法与已暴露的宿主方法 — 44 个桥接方法 + 6 个宿主方法 + 0 个插件方法都在文档方法表里
+2026-12-17T07:33:51.0431802Z   PASS  仓库内至少有一处 AI 工具来源（路径 A 的 aiTools 或路径 B 的方法元数据；否则这一组检查是空转） — aiTools 0 条 + 方法自带元数据 1 条（5 个来源文件）
+2026-12-17T07:33:51.0451816Z   PASS  aiTool.method 都存在于桥接方法表**或**宿主方法表 — 0 条全部命中
+2026-12-17T07:33:51.0453115Z   PASS  aiTool.name 是 snake_case，且**不与核心工具重名**（同名会被核心优先忽略） — 0 条命名合规
+2026-12-17T07:33:51.0454562Z   PASS  aiTool 有足够长的描述与 object schema（否则 AI 用不起来） — 描述与 schema 均已就位
+2026-12-17T07:33:51.0455758Z   PASS  ★ MCP 侧真的会合并插件工具（接线自证：`tools/list` 现算 + `handleTool` 查动态表） — 两项接线都在（现算 + 动态查表）
+2026-12-17T07:33:51.0886867Z   SKIP  页面运行时对照（编辑器页面不可达，不影响以上结论）
+2026-12-17T07:33:51.0887478Z 
+2026-12-17T07:33:51.0887861Z 共 14 项：通过 14，失败 0，跳过 1
+2026-12-17T07:33:51.1024682Z ##[group]Run node scripts/check-editor-types.mjs
+2026-12-17T07:33:51.1025385Z node scripts/check-editor-types.mjs
+2026-12-17T07:33:51.1055593Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:51.1056126Z env:
+2026-12-17T07:33:51.1056643Z   NODE_VERSION: 22
+2026-12-17T07:33:51.1057104Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:51.1057578Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:51.1058084Z ##[endgroup]
+2026-12-17T07:33:51.1427550Z [编辑器类型门禁] 跑 vue-tsc（输出写文件，不经管道）…
+2026-12-17T07:34:04.0060294Z 
+2026-12-17T07:34:04.0061783Z ✅ editor 自身 0 类型错误；主仓错误 0 条全在白名单内（超出白名单即失败）
+2026-12-17T07:34:04.0198081Z Post job cleanup.
+2026-12-17T07:34:04.1377522Z (node:2556) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T07:34:04.1378658Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T07:34:04.1381605Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0, not saving cache.
+2026-12-17T07:34:04.1769962Z Post job cleanup.
+2026-12-17T07:34:04.2626207Z [command]/usr/bin/git version
+2026-12-17T07:34:04.2665788Z git version 2.56.1
+2026-12-17T07:34:04.2703697Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T07:34:04.2705362Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T07:34:04.2706761Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T07:34:04.2749717Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T07:34:04.2784116Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T07:34:04.3051072Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T07:34:04.3069002Z http.https://github.com/.extraheader
+2026-12-17T07:34:04.3088698Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-17T07:34:04.3117772Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T07:34:04.3391074Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T07:34:04.3420195Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T07:34:04.3889972Z Cleaning up orphan processes
+2026-12-17T07:34:04.4216951Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

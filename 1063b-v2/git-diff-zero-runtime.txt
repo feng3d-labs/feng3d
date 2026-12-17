@@ -1,0 +1,18 @@
+samplingCommit=68854b9b48808236b8692f06596ee77dc6316b51
+newHead=6191edb7aef26f17044e58acf30fc5591bb80801
+
+$ git diff 68854b9b48808236b8692f06596ee77dc6316b51..6191edb7aef26f17044e58acf30fc5591bb80801 --stat -- packages/virtual-mesh/src
+(empty — 运行时零差异)
+
+$ git diff 68854b9b48808236b8692f06596ee77dc6316b51..6191edb7aef26f17044e58acf30fc5591bb80801 --stat
+docs/CI.md                                         |   8 +-
+ .../1063-virtual-mesh-bench-baseline.json          | 170 +++++++++++----------
+ docs/benchmarks/1063-virtual-mesh-bench.csv        |  36 ++---
+ docs/virtual-mesh-benchmark-thresholds.md          |  75 ++++-----
+ docs/virtual-mesh-ci-matrix.md                     |  53 +++----
+ docs/virtual-mesh-tests.md                         |   2 +-
+ docs/virtual-mesh-user-guide.md                    |   2 +-
+ 7 files changed, 177 insertions(+), 169 deletions(-)
+
+$ git status --porcelain (于证据生成时)
+(empty)

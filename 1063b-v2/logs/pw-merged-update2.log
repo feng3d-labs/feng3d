@@ -1,0 +1,24 @@
+node : [WebServer] (node:226660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+所在位置 行:1 字符: 420
++ ... ACT_DIR=''; node node_modules/playwright/cli.js test e2e/virtualMesh. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 8 tests using 1 worker
+
+(node:221916) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshDemo › 画面基线与行为 (VirtualMeshDemo) (3.2s)
+  ok 2 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshDemoVisBuffer › 画面基线与行为 (VirtualMeshDemoVisBuffer) (2.0s)
+  ok 3 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshDemoOcclusion › 画面基线与行为 (VirtualMeshDemoOcclusion) (2.0s)
+  ok 4 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshMetricsDemo › 画面基线与行为 (VirtualMeshMetricsDemo) (1.7s)
+  ok 5 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshStreamingDemo › 画面基线与行为 (VirtualMeshStreamingDemo) (2.2s)
+  ok 6 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshStreamingDemoFallback › 画面基线与行为 (VirtualMeshStreamingDemoFallback) (736ms)
+<repo>\.verify\virtualMesh.spec.ts\VirtualMeshWorldDemo.png is re-generated, writing actual.
+  ok 7 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshWorldDemo › 画面基线与行为 (VirtualMeshWorldDemo) (2.1s)
+  ok 8 [chromium] › e2e\virtualMesh.spec.ts:330:9 › virtual-mesh / VirtualMeshWorldDemoFallback › 画面基线与行为 (VirtualMeshWorldDemoFallback) (1.7s)
+
+  8 passed (19.0s)

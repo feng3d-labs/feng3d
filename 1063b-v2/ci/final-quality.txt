@@ -1,0 +1,2335 @@
+2026-12-17T07:33:23.0160105Z Current runner version: '2.338.2'
+2026-12-17T07:33:23.0185520Z ##[group]Runner Image Provisioner
+2026-12-17T07:33:23.0186380Z Hosted Compute Agent
+2026-12-17T07:33:23.0187021Z Version: 20261111.635
+2026-12-17T07:33:23.0187723Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-17T07:33:23.0188705Z Build Date: 2026-11-11T01:49:01Z
+2026-12-17T07:33:23.0189453Z Worker ID: {4c2045c1-47bd-42a9-96d6-481d9256d849}
+2026-12-17T07:33:23.0190179Z Region: us-east-1
+2026-12-17T07:33:23.0190773Z Cloud: AWS
+2026-12-17T07:33:23.0191322Z ##[endgroup]
+2026-12-17T07:33:23.0192930Z ##[group]Operating System
+2026-12-17T07:33:23.0193558Z Ubuntu
+2026-12-17T07:33:23.0194099Z 26.04.1
+2026-12-17T07:33:23.0194635Z LTS
+2026-12-17T07:33:23.0195116Z ##[endgroup]
+2026-12-17T07:33:23.0195692Z ##[group]Runner Image
+2026-12-17T07:33:23.0196291Z Image: ubuntu-26.04
+2026-12-17T07:33:23.0196864Z Version: 20261129.15.1
+2026-12-17T07:33:23.0198533Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-17T07:33:23.0200330Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-17T07:33:23.0201373Z ##[endgroup]
+2026-12-17T07:33:23.0202541Z ##[group]GITHUB_TOKEN Permissions
+2026-12-17T07:33:23.0204887Z Contents: read
+2026-12-17T07:33:23.0205532Z Metadata: read
+2026-12-17T07:33:23.0206111Z ##[endgroup]
+2026-12-17T07:33:23.0208689Z Secret source: Actions
+2026-12-17T07:33:23.0209744Z Cache mode: write
+2026-12-17T07:33:23.0210469Z Prepare workflow directory
+2026-12-17T07:33:23.0603727Z Prepare all required actions
+2026-12-17T07:33:23.0660237Z Getting action download info
+2026-12-17T07:33:23.3158422Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-17T07:33:24.7060620Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-17T07:33:24.8256931Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-17T07:33:25.1070175Z Complete job name: 质量门禁
+2026-12-17T07:33:25.1817781Z ##[group]Run actions/checkout@v4
+2026-12-17T07:33:25.1819020Z with:
+2026-12-17T07:33:25.1819487Z   repository: feng3d-labs/feng3d
+2026-12-17T07:33:25.1823306Z   token: ***
+2026-12-17T07:33:25.1823741Z   ssh-strict: true
+2026-12-17T07:33:25.1824196Z   ssh-user: git
+2026-12-17T07:33:25.1824851Z   persist-credentials: true
+2026-12-17T07:33:25.1825340Z   clean: true
+2026-12-17T07:33:25.1825760Z   sparse-checkout-cone-mode: true
+2026-12-17T07:33:25.1826288Z   fetch-depth: 1
+2026-12-17T07:33:25.1826711Z   fetch-tags: false
+2026-12-17T07:33:25.1827137Z   show-progress: true
+2026-12-17T07:33:25.1827601Z   lfs: false
+2026-12-17T07:33:25.1828183Z   submodules: false
+2026-12-17T07:33:25.1828699Z   set-safe-directory: true
+2026-12-17T07:33:25.1829216Z   allow-unsafe-pr-checkout: false
+2026-12-17T07:33:25.1829929Z env:
+2026-12-17T07:33:25.1830387Z   NODE_VERSION: 22
+2026-12-17T07:33:25.1830818Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:25.1831320Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:25.1831848Z ##[endgroup]
+2026-12-17T07:33:28.9960401Z Syncing repository: feng3d-labs/feng3d
+2026-12-17T07:33:28.9961674Z ##[group]Getting Git version info
+2026-12-17T07:33:28.9962043Z Working directory is '<local-path>'
+2026-12-17T07:33:28.9962731Z [command]/usr/bin/git version
+2026-12-17T07:33:28.9975021Z git version 2.56.1
+2026-12-17T07:33:28.9987654Z ##[endgroup]
+2026-12-17T07:33:28.9997680Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T07:33:28.9998671Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T07:33:29.0002536Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T07:33:29.0478838Z Deleting the contents of '<local-path>'
+2026-12-17T07:33:29.0483856Z ##[group]Initializing the repository
+2026-12-17T07:33:29.0486456Z [command]/usr/bin/git init <local-path>
+2026-12-17T07:33:29.1333258Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-17T07:33:29.1333843Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-17T07:33:29.1334495Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-17T07:33:29.1334862Z hint: call:
+2026-12-17T07:33:29.1335103Z hint:
+2026-12-17T07:33:29.1335407Z hint: 	git config --global init.defaultBranch <name>
+2026-12-17T07:33:29.1335709Z hint:
+2026-12-17T07:33:29.1336011Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-17T07:33:29.1336485Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-17T07:33:29.1336894Z hint:
+2026-12-17T07:33:29.1337120Z hint: 	git branch -m <name>
+2026-12-17T07:33:29.1337351Z hint:
+2026-12-17T07:33:29.1337688Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-17T07:33:29.1356692Z Initialized empty Git repository in <repo>/.git/
+2026-12-17T07:33:29.1365794Z [command]/usr/bin/git remote add origin https://github.com/feng3d-labs/feng3d
+2026-12-17T07:33:29.1428404Z ##[endgroup]
+2026-12-17T07:33:29.1428950Z ##[group]Disabling automatic garbage collection
+2026-12-17T07:33:29.1431668Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-17T07:33:29.1453147Z ##[endgroup]
+2026-12-17T07:33:29.1453630Z ##[group]Setting up auth
+2026-12-17T07:33:29.1458356Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T07:33:29.1485345Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T07:33:29.4399725Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T07:33:29.4423700Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T07:33:29.4599836Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T07:33:29.4622165Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T07:33:29.4796202Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-17T07:33:29.4820617Z ##[endgroup]
+2026-12-17T07:33:29.4821267Z ##[group]Fetching the repository
+2026-12-17T07:33:29.4826950Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +132e46684cbc0b62026262a2de66516e8f54af1c:refs/remotes/pull/1092/merge
+2026-12-17T07:33:33.5789663Z From https://github.com/feng3d-labs/feng3d
+2026-12-17T07:33:33.5790435Z  * [new ref]         132e46684cbc0b62026262a2de66516e8f54af1c -> pull/1092/merge
+2026-12-17T07:33:33.5793239Z ##[endgroup]
+2026-12-17T07:33:33.5793825Z ##[group]Determining the checkout info
+2026-12-17T07:33:33.5795945Z ##[endgroup]
+2026-12-17T07:33:33.5801267Z [command]/usr/bin/git sparse-checkout disable
+2026-12-17T07:33:33.5889651Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-17T07:33:33.5895211Z ##[group]Checking out the ref
+2026-12-17T07:33:33.5898684Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1092/merge
+2026-12-17T07:33:34.5062622Z Note: switching to 'refs/remotes/pull/1092/merge'.
+2026-12-17T07:33:34.5062911Z 
+2026-12-17T07:33:34.5063101Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-17T07:33:34.5063742Z changes and commit them, and you can discard any commits you make in this
+2026-12-17T07:33:34.5064147Z state without impacting any branches by switching back to a branch.
+2026-12-17T07:33:34.5064377Z 
+2026-12-17T07:33:34.5064590Z If you want to create a new branch to retain commits you create, you may
+2026-12-17T07:33:34.5065224Z do so (now or later) by using -c with the switch command. Example:
+2026-12-17T07:33:34.5065455Z 
+2026-12-17T07:33:34.5065577Z   git switch -c <new-branch-name>
+2026-12-17T07:33:34.5065746Z 
+2026-12-17T07:33:34.5065874Z Or undo this operation with:
+2026-12-17T07:33:34.5066099Z 
+2026-12-17T07:33:34.5066252Z   git switch -
+2026-12-17T07:33:34.5066416Z 
+2026-12-17T07:33:34.5066645Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-17T07:33:34.5066989Z 
+2026-12-17T07:33:34.5067284Z HEAD is now at 132e466 Merge 6191edb7aef26f17044e58acf30fc5591bb80801 into 8050f4afb7612b2c0bc13bb7d079db3d4b39ca9d
+2026-12-17T07:33:34.5107751Z ##[endgroup]
+2026-12-17T07:33:34.5158367Z [command]/usr/bin/git log -1 --format=%H
+2026-12-17T07:33:34.5177346Z 132e46684cbc0b62026262a2de66516e8f54af1c
+2026-12-17T07:33:34.5386653Z ##[group]Run actions/setup-node@v4
+2026-12-17T07:33:34.5386927Z with:
+2026-12-17T07:33:34.5387156Z   node-version: 22
+2026-12-17T07:33:34.5387361Z   cache: npm
+2026-12-17T07:33:34.5387591Z   always-auth: false
+2026-12-17T07:33:34.5387823Z   check-latest: false
+2026-12-17T07:33:34.5390030Z   token: ***
+2026-12-17T07:33:34.5390236Z env:
+2026-12-17T07:33:34.5390423Z   NODE_VERSION: 22
+2026-12-17T07:33:34.5390684Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:34.5390924Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:34.5391149Z ##[endgroup]
+2026-12-17T07:33:34.8613899Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-17T07:33:34.8617772Z (node:2301) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T07:33:34.8618650Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T07:33:34.8619816Z ##[group]Environment details
+2026-12-17T07:33:38.6218193Z node: v22.23.5
+2026-12-17T07:33:38.6218761Z npm: 10.9.9
+2026-12-17T07:33:38.6219009Z yarn: 1.22.22
+2026-12-17T07:33:38.6219567Z ##[endgroup]
+2026-12-17T07:33:38.6228322Z [command]/opt/hostedtoolcache/node/22.23.5/x64/bin/npm config get cache
+2026-12-17T07:33:38.9834194Z <local-path>
+2026-12-17T07:33:39.1341411Z Cache hit for: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T07:33:39.1421300Z (node:2301) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T07:33:40.1832552Z Received 190865509 of 190865509 (100.0%), 182.4 MBs/sec
+2026-12-17T07:33:40.1839599Z Cache Size: ~182 MB (190865509 B)
+2026-12-17T07:33:40.1859989Z [command]/usr/bin/tar -xf <local-path> -P -C <local-path> --use-compress-program unzstd
+2026-12-17T07:33:40.3689131Z Cache restored successfully
+2026-12-17T07:33:40.3752005Z Cache restored from key: node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0
+2026-12-17T07:33:40.3955212Z ##[group]Run npm ci
+2026-12-17T07:33:40.3955551Z npm ci
+2026-12-17T07:33:40.3992254Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:40.3992542Z env:
+2026-12-17T07:33:40.3992851Z   NODE_VERSION: 22
+2026-12-17T07:33:40.3993082Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:40.3993321Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:40.3993646Z ##[endgroup]
+2026-12-17T07:33:45.8205491Z npm warn deprecated @iconify/iconify@3.1.1: no longer maintained, switch to modern iconify-icon web component
+2026-12-17T07:33:46.8091060Z npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+2026-12-17T07:33:48.1608502Z 
+2026-12-17T07:33:48.2063011Z added 512 packages in 8s
+2026-12-17T07:33:48.2099714Z ##[group]Run npm run lint:ci
+2026-12-17T07:33:48.2100060Z npm run lint:ci
+2026-12-17T07:33:48.2117176Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:33:48.2117692Z env:
+2026-12-17T07:33:48.2121025Z   NODE_VERSION: 22
+2026-12-17T07:33:48.2121309Z   NPM_CONFIG_FUND: false
+2026-12-17T07:33:48.2121570Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:33:48.2121805Z ##[endgroup]
+2026-12-17T07:33:48.2839313Z 
+2026-12-17T07:33:48.2840000Z > feng3d-monorepo@0.6.0 prelint:ci
+2026-12-17T07:33:48.2842478Z > npm run build --workspace eslint-plugin-feng3d && node scripts/check-math-no-class.mjs && node scripts/check-doc-stale-assertions.mjs && node scripts/check-readonly-array-fields.mjs && node scripts/check-pure-modules.mjs && node scripts/check-register-logic-factory.mjs && node scripts/check-feng3d-barrel-exports.mjs && node scripts/check-global-slot-writes.mjs && npm run gates:host && node scripts/check-e2e-thresholds.mjs && node scripts/check-e2e-golden.mjs && node scripts/check-duplicate-implementations.mjs && node scripts/check-package-counts.mjs && node scripts/check-license-compliance.mjs
+2026-12-17T07:33:48.2844047Z 
+2026-12-17T07:33:48.3762186Z 
+2026-12-17T07:33:48.3763015Z > eslint-plugin-feng3d@0.0.1 build
+2026-12-17T07:33:48.3763562Z > tsc
+2026-12-17T07:33:48.3763667Z 
+2026-12-17T07:33:49.0993073Z ✅ math 目标类型无新增 class：当前 0 个（存量 0 个已冻结在基线）
+2026-12-17T07:33:49.0993610Z    （写死名单 50 个；math 全树 export class 0 个——全树终态已由门禁守住）
+2026-12-17T07:33:50.4761345Z --- 文档形态 / 计数断言（issue #604）---
+2026-12-17T07:33:50.4762187Z   计数口径：判据目标类型 50 个 / math 全树 export class 0 个 / 纯数据类 128 个 / 790 个字段 / effect 71 处 / 39 个文件
+2026-12-17T07:33:50.4762849Z   marker：3 块、9 条断言（必需键 6 个）
+2026-12-17T07:33:50.4763302Z   math README 示例：删注释后无 new / 类型检查 / 执行输出比对
+2026-12-17T07:33:50.4763870Z   packages/editor/docs/API_MIGRATION.md §9：18 行形态与「new 是否合法」一致
+2026-12-17T07:33:50.4764124Z 
+2026-12-17T07:33:50.4764334Z ✅ 文档里的形态 / 计数断言与当前代码一致
+2026-12-17T07:33:51.4559491Z ✅ 只读形状：判据范围内无新增违规字段（存量 1 处冻结在基线，当前 1 处）
+2026-12-17T07:33:52.0280578Z R13 纯函数层：21 个登记项 / 104 个 .ts 文件，未命中禁用依赖（8 条）。
+2026-12-17T07:33:52.2004861Z 工厂形态判据自检通过（裸 class / as 断言 / as never 三类都被拦下）
+2026-12-17T07:33:52.2010291Z class 判据自检通过（XxxLogic / XxxLogicBase 被拦下，interface 与普通 class 放行）
+2026-12-17T07:33:52.2021725Z createLogicProto 判据自检通过（import 与调用都被拦下）
+2026-12-17T07:33:52.2032065Z 闭包形态判据自检通过（xxxLogicProto 与 Object.create 被拦下，工厂形态放行）
+2026-12-17T07:33:52.5815550Z ✅ registerLogic 工厂形态检查通过（扫描 1683 个 TS 文件）
+2026-12-17T07:33:52.6178744Z ✅ 聚合桶可见性：桶里 11 个 @feng3d 子包全部在 dependencies 里、无重复；另有 2 个依赖有意不聚合（@feng3d/tsl / @feng3d/webgpu）
+2026-12-17T07:33:52.9319813Z 判据自检通过（6 条合成样例 + 非空名单）
+2026-12-17T07:33:54.1756553Z ✅ 全局槽位写入：模块顶层没有给引擎全局槽位赋值（基线为空，新增即失败）
+2026-12-17T07:33:54.2582786Z 
+2026-12-17T07:33:54.2583942Z > feng3d-monorepo@0.6.0 gates:host
+2026-12-17T07:33:54.2587428Z > node scripts/check-editor-host.mjs && node scripts/check-bridge-relay.mjs && node scripts/check-bridge-socket.mjs && node scripts/check-bridge-security.mjs && node scripts/check-editor-workspace.mjs && node scripts/check-editor-host-config.mjs && node scripts/check-editor-host-options.mjs && node scripts/check-editor-host-methods.mjs && node scripts/check-editor-host-batch.mjs && node scripts/check-editor-boot.mjs && node scripts/check-editor-plugin-tree.mjs && node scripts/check-editor-project-build.mjs && node scripts/check-editor-project-publish.mjs && node scripts/check-editor-publish-files.mjs && node scripts/check-runtime-half-deps.mjs && node scripts/check-runtime-artifact.mjs && node scripts/editor-singleton-survey.mjs && node scripts/check-editor-no-project-script.mjs && node scripts/check-editor-project-shape.mjs && node scripts/check-editor-dead-code.mjs && node scripts/check-verifier-wiring.mjs && node scripts/check-doc-workflow-refs.mjs
+2026-12-17T07:33:54.2589966Z 
+2026-12-17T07:33:54.3051831Z [宿主门禁] #272 P0：入口登记 / 依赖方向 / 能起能停能报版本
+2026-12-17T07:33:54.3062729Z   PASS  入口登记有效：packages/editor/bin/serve.mjs — 进程入口：模块顶层建 cordis context、装服务、启动监听——它就是干这个的
+2026-12-17T07:33:54.3072775Z   PASS  宿主不反向依赖浏览器侧代码（R1：宿主是最上层）
+2026-12-17T07:33:54.3073946Z   PASS  宿主文件都在（bin/ 有内容） — 15 个 .mjs
+2026-12-17T07:33:54.3074526Z   PASS  自检：Vue 被拦下
+2026-12-17T07:33:54.3075038Z   PASS  自检：Element Plus 被拦下
+2026-12-17T07:33:54.3075784Z   PASS  自检：引擎被拦下
+2026-12-17T07:33:54.3076233Z   PASS  自检：编辑器内核被拦下
+2026-12-17T07:33:54.3076760Z   PASS  自检：相对路径穿越到 src 被拦下
+2026-12-17T07:33:54.3079052Z   PASS  自检：Node 内置允许
+2026-12-17T07:33:54.3079749Z   PASS  自检：cordis 允许
+2026-12-17T07:33:54.3080260Z   PASS  自检：同目录相对允许
+2026-12-17T07:33:54.3148326Z   PASS  服务能启动并报出地址 — http://127.0.0.1:36487/
+2026-12-17T07:33:54.3280781Z   PASS  服务能响应静态资源 — GET index.html → 200
+2026-12-17T07:33:54.3318829Z   PASS  卸载 context 后端口释放（生命周期交给 cordis） — http://127.0.0.1:36487/
+2026-12-17T07:33:54.3319804Z   PASS  宿主能报版本（服务级） — feng3d-editor/0.6.0 node/22.23.5 linux-x64
+2026-12-17T07:33:54.4263101Z   PASS  进程级：--version 打印版本串并退出 0 — feng3d-editor/0.6.0 node/22.23.5 linux-x64
+2026-12-17T07:33:54.5007229Z   PASS  进程级：--help 仍然可用（原有 CLI 面不变） — 31 行帮助
+2026-12-17T07:33:54.6030594Z   PASS  进程级：宿主能起（报出可用地址） — http://127.0.0.1:38889/
+2026-12-17T07:33:54.6087472Z   PASS  进程级：起来的宿职能响应 — GET index.html → 200
+2026-12-17T07:33:54.6162213Z   PASS  进程级：宿职能被终止
+2026-12-17T07:33:54.6166043Z   PASS  进程级：终止后端口释放 — http://127.0.0.1:38889/
+2026-12-17T07:33:54.6166939Z 
+2026-12-17T07:33:54.6168281Z 共 21 项：通过 21，失败 0
+2026-12-17T07:33:54.6169055Z ✅ 宿主门禁通过：入口已登记、依赖方向正确、能起能停能报版本
+2026-12-17T07:33:54.7453170Z [桥接中继] 宿主 http://127.0.0.1:39295/
+2026-12-17T07:33:54.7817796Z   PASS  GET /ping 可用且是只读探针（不派发任务） — name=feng3d-editor-bridge
+2026-12-17T07:33:54.7818799Z   PASS  ping 报出在线页面与"同名多开"字段
+2026-12-17T07:33:54.7871124Z   PASS  POST /call 入队并返回 id — id=d622539d-2f39-450b-b1dc-e411661d5c8b
+2026-12-17T07:33:54.7911379Z   PASS  GET /pending 取到刚入队的任务 — requests=1
+2026-12-17T07:33:54.7934654Z   PASS  派发即移除（一次性语义，再取就没了）
+2026-12-17T07:33:54.7952667Z   PASS  POST /result 回传成功
+2026-12-17T07:33:54.7974259Z   PASS  GET /result 取到页面回传的结果 — {"version":"0.6.0"}
+2026-12-17T07:33:55.1025702Z   PASS  长轮询被回传唤醒（不是等满 20s 超时） — 等待 305ms
+2026-12-17T07:33:55.1059701Z   PASS  定向投递：指定 target 的请求不会被别的页面取走
+2026-12-17T07:33:55.1060192Z   PASS  定向投递：目标页面能取到
+2026-12-17T07:33:55.1084851Z   PASS  未知路由回 404（而不是静默当静态文件） — status=404
+2026-12-17T07:33:55.1085401Z   PASS  POST /call 缺 method 回 400 — status=400
+2026-12-17T07:33:55.1085982Z   PASS  GET /result 缺 id 回 400 — status=400
+2026-12-17T07:33:55.1100667Z   PASS  非桥接路由仍走静态资源（中继只接管自己那一段） — GET index.html → 200
+2026-12-17T07:33:55.1101005Z 
+2026-12-17T07:33:55.1101173Z 共 14 项：通过 14，失败 0
+2026-12-17T07:33:55.1101743Z ✅ 桥接中继协议验收通过：宿主用同一套协议提供通道（dev 与生产一致）
+2026-12-17T07:33:55.2731382Z [WebSocket 通道] ws://127.0.0.1:37809/__editor-bridge/ws?token=JZqkmY5Eq-gh33FFTsQ6nd_P-tqRnsb_
+2026-12-17T07:33:55.2815679Z   PASS  页面能连上 WebSocket 通道
+2026-12-17T07:33:55.2820954Z   PASS  连上即收到 hello-ack
+2026-12-17T07:33:55.2836030Z   PASS  页面自报身份后收到带 clientId 的应答 — {"type":"hello-ack","path":"/__editor-bridge/ws","clientId":"page-a"}
+2026-12-17T07:33:55.2859124Z   PASS  **调用方一发起，页面就被推送到任务**（不是靠页面轮询） — task.id=f610eb1f-01ab-49e6-b243-de0c72e35b7e
+2026-12-17T07:33:55.3145683Z   PASS  **推送即派发**：被推送过的任务不会在 HTTP 轮询里再出现（否则写操作会跑两遍） — []
+2026-12-17T07:33:55.3153485Z   PASS  页面回传后，调用方在 WebSocket 上收到结果 — {"type":"result","reqId":"r1","id":"f610eb1f-01ab-49e6-b243-de0c72e35b7e","ok":true,"result":{"nodes":3}}
+2026-12-17T07:33:55.4178593Z   PASS  定向投递：目标页面收到
+2026-12-17T07:33:55.4179310Z   PASS  定向投递：别的页面**没有**收到
+2026-12-17T07:33:55.4221337Z   PASS  **HTTP 调用也能推给 WS 页面**（两条通道共用同一份命令层） — http id=08b9ba43-45d6-44ea-9e6c-d0f359873db4
+2026-12-17T07:33:55.4241760Z   PASS  WS 页面回的结果，HTTP 调用方取得到（反向也通） — {"ok":true,"result":"answered-over-ws"}
+2026-12-17T07:33:55.4283584Z   PASS  HTTP 轮询页面照旧能取到任务（旧链路没被换掉） — ["legacyPolling"]
+2026-12-17T07:33:55.4316712Z   PASS  `/ping` 能看到 WS 页面（否则调用方会误判"没人接"） — ["page-a@websocket","page-b@websocket","legacy@http","page-a@http"]
+2026-12-17T07:33:55.4321950Z   PASS  ping → pong（带在线页面与待执行数） — {"clients":4,"pending":0}
+2026-12-17T07:33:55.4326948Z   PASS  坏 JSON 回错误 — 不是合法 JSON
+2026-12-17T07:33:55.4330386Z   PASS  未知消息类型回错误
+2026-12-17T07:33:55.4333126Z   PASS  坏输入之后连接**仍然可用**（不断连接）
+2026-12-17T07:33:55.4348215Z   PASS  页面连上时收到**积压**的任务（先有调用、后有页面不能丢） — ["beforePageJoined"]
+2026-12-17T07:33:55.4350411Z   PASS  积压任务的结果也推得回调用方
+2026-12-17T07:33:55.4368983Z   PASS  **宿主服务的"项目文件变了"被推给了 WS 页面**（服务端能主动说话） — {"path":"from-outside.txt","kind":"rename"}
+2026-12-17T07:33:55.4369950Z   PASS  事件里带的是**项目内相对路径**（不是宿主的绝对路径） — {"path":"from-outside.txt","kind":"rename"}
+2026-12-17T07:33:55.4401024Z   PASS  ★ hello **没声明协议版本**被拒，且说清服务端要什么 — {"type":"error","code":"api-version-mismatch","message":"没声明桥接协议版本（服务端要 1.0.0）","expected":"1.0.0"}
+2026-12-17T07:33:55.4402162Z   PASS  ★ hello **声明了不匹配的版本**被拒，且说清两边各是什么 — {"type":"error","code":"api-version-mismatch","message":"桥接协议版本不符：页面声明 0.0.1-old，服务端要 1.0.0","expected":"1.0.0"}
+2026-12-17T07:33:55.4402787Z   PASS  被拒的连接由**服务端关闭**（不留一个半死的连接） — noVersion=true oldVersion=true
+2026-12-17T07:33:55.4408565Z 
+2026-12-17T07:33:55.4408806Z 共 23 项：通过 23，失败 0
+2026-12-17T07:33:55.4409448Z ✅ WebSocket 通道通过：页面被推送、两条通道共用命令层、旧 HTTP 链路照旧可用
+2026-12-17T07:33:58.5002006Z [桥接来源校验] #273 P2 / D9：跨源网页与 DNS rebinding 都连不上本机桥接
+2026-12-17T07:33:58.6116906Z   PASS  本机 Host + 无 Origin（**页面自己的同源 GET**）→ 放行 — 200 {"ok":true,"name":"feng3d-editor-bridge","host":true,"client
+2026-12-17T07:33:58.6128486Z   PASS  本机 `Origin`（换一种写法：localhost）→ 放行 — 200
+2026-12-17T07:33:58.6145631Z   PASS  ★ **跨源 `Origin` 被拒**（恶意网页这一路） — 403 {"ok":false,"error":"桥接拒绝该请求：Origin 非本机（http://evil.example）"}
+2026-12-17T07:33:58.6152525Z   PASS  ★ `Origin: null` 被拒（sandbox iframe / file:// 伪装） — 403 {"ok":false,"error":"桥接拒绝该请求：Origin 无法识别（null）"}
+2026-12-17T07:33:58.6188238Z   PASS  ★ 非本机 `Host` 被拒（**DNS rebinding**：攻击者域名解析到 127.0.0.1） — 403 {"ok":false,"error":"桥接拒绝该请求：Host 不是本机（evil.example）——防 DNS rebinding"
+2026-12-17T07:33:58.6193391Z   PASS  端口不符被拒（Host 与 Origin 都查） — 403
+2026-12-17T07:33:58.6213584Z   PASS  校验**只覆盖桥接前缀**：静态资源照常返回（否则"安全"变成"打不开编辑器"） — 200
+2026-12-17T07:33:58.6214456Z   PASS  宿主生成了**一次性 token**（并随 `bootScript` 注入页面） — zeMggoIX…
+2026-12-17T07:33:58.6245844Z   PASS  ★ 页面侧端点**缺 token 被拒**（`GET /pending`） — 403 {"ok":false,"error":"桥接拒绝该请求：缺少一次性 token"}
+2026-12-17T07:33:58.6246651Z   PASS  ★ 页面侧端点 **token 不匹配被拒** — 403
+2026-12-17T07:33:58.6247377Z   PASS  页面侧端点**带对 token 能过**（正面判据：否则"全拒"也算通过） — 200 {"requests":[]}
+2026-12-17T07:33:58.6265780Z   PASS  探针 `/ping` 不要求 token（AI 客户端靠它判断"有没有页面"） — 200
+2026-12-17T07:33:58.6266604Z   PASS  ★ 调用方端点 `/call` 不要求 token（**CLI / MCP / e2e 零改动**） — 200 {"id":"d4402191-533f-4451-ba8e-0438a7315
+2026-12-17T07:33:58.6330972Z   PASS  ★ WS 握手**缺 token 被拒** — 拒绝
+2026-12-17T07:33:58.6331693Z   PASS  ★ WS 握手 **token 不匹配被拒** — 拒绝
+2026-12-17T07:33:58.6332396Z   PASS  WS 握手**带对 token 连得上**（正面判据） — 连上
+2026-12-17T07:33:58.6333622Z   PASS  ★ WebSocket 握手接了**同一个判据**（接线自证：`bridgeSocket.mjs` 里调 `checkBridgeRequest`） — WS 握手不受同源策略约束，判据本身由 test/bridgeSecurity.spec.ts 的 12 条覆盖
+2026-12-17T07:33:58.6338613Z 
+2026-12-17T07:33:58.6339040Z 共 17 项：通过 17，失败 0
+2026-12-17T07:33:58.6339749Z ✅ 桥接来源校验通过：跨源与 DNS rebinding 都被拒，页面自己的请求照常
+2026-12-17T07:33:58.6726744Z [工作区服务] #272 P2：宿主读写项目文件，但**只在项目目录内**
+2026-12-17T07:33:58.6755021Z   PASS  未打开项目时拒绝读
+2026-12-17T07:33:58.6755502Z   PASS  未打开项目时拒绝写
+2026-12-17T07:33:58.6755842Z   PASS  打开不存在的目录会报错（不静默）
+2026-12-17T07:33:58.6756378Z   PASS  打开一个文件（不是目录）会报错
+2026-12-17T07:33:58.6760979Z   PASS  打开真目录成功 — <local-path>
+2026-12-17T07:33:58.6762773Z   PASS  写进去的能原样读回来
+2026-12-17T07:33:58.6763095Z   PASS  写文件会自动建父目录
+2026-12-17T07:33:58.6765351Z   PASS  列目录给出相对项目根的路径（正斜杠） — [{"name":"default.scene.json","path":"scenes/default.scene.json","directory":false}]
+2026-12-17T07:33:58.6766706Z   PASS  拒绝 `..` 逃逸
+2026-12-17T07:33:58.6767024Z   PASS  拒绝多层 `..` 组合
+2026-12-17T07:33:58.6767377Z   PASS  拒绝绝对路径（POSIX 形式）
+2026-12-17T07:33:58.6767772Z   PASS  拒绝绝对路径（Windows 形式）
+2026-12-17T07:33:58.6768265Z   PASS  拒绝空路径
+2026-12-17T07:33:58.6769034Z   PASS  写也被同样的边界挡住
+2026-12-17T07:33:58.6769415Z   PASS  外面的文件仍在、内容未变（逃逸确实没发生）
+2026-12-17T07:33:58.6769977Z   PASS  项目根的列表里只有项目内的东西 — [{"name":"scenes","path":"scenes","directory":true}]
+2026-12-17T07:33:58.7282761Z   PASS  写文件会报出变化事件（相对路径） — [{"path":"scenes","kind":"rename"},{"path":"scenes/default.scene.json","kind":"rename"},{"path":"scenes/other.json","kind":"rename"}]
+2026-12-17T07:33:59.2297335Z   PASS  退订之后不再收到事件 — 退订前 3，现在 3
+2026-12-17T07:33:59.2298827Z   PASS  关闭之后读写被拒
+2026-12-17T07:33:59.2309364Z   PASS  构造时给了 root 就直接打开
+2026-12-17T07:33:59.2317705Z   PASS  `ctx.fiber.dispose()` 之后 watcher 已关闭（宿主"能停"不靠进程信号）
+2026-12-17T07:33:59.2375801Z   PASS  **新建**出项目骨架（写进一个还不存在的目录） — files=17
+2026-12-17T07:33:59.2376611Z   PASS  项目名写进了元数据（模板里是占位的 my-project） — 我的游戏
+2026-12-17T07:33:59.2382601Z   PASS  **新建 → 读通**（元数据服务认得它——"建出来的是编辑器项目"的凭据） — {"path":"feng3d.project.json","name":"我的游戏","entryScene":"scenes/default.scene.json","plugins":[],"build":{"script":"build"}}
+2026-12-17T07:33:59.2384053Z   PASS  **非空目录被拒**（新建只写进空目录，不覆盖用户已有的东西） — 目录里已经有东西（.gitignore / .vscode / Assets / README.md / app.js …）：<local-path>
+2026-12-17T07:33:59.2392971Z 
+2026-12-17T07:33:59.2393541Z 共 25 项：通过 25，失败 0
+2026-12-17T07:33:59.2394123Z ✅ 工作区服务通过：读写正常、边界守得住、变化报得出、fiber 卸载能收走
+2026-12-17T07:33:59.2757865Z [宿主配置] #272 P2：内置 → 项目 → 用户，后面的层赢
+2026-12-17T07:33:59.2781545Z   PASS  内置层的值可读 — port=3000
+2026-12-17T07:33:59.2782036Z   PASS  没被覆盖的键保持内置值
+2026-12-17T07:33:59.2791342Z   PASS  JSONC（带注释与尾逗号）能读
+2026-12-17T07:33:59.2791849Z   PASS  项目层盖掉内置 — timeout=30000
+2026-12-17T07:33:59.2792340Z   PASS  同层里没被覆盖的子键留住（**深合并**）
+2026-12-17T07:33:59.2792834Z   PASS  数组**整块替换**（不逐项合并） — ["project-b"]
+2026-12-17T07:33:59.2793299Z   PASS  高层仍然赢（用户 > 项目） — port=4000
+2026-12-17T07:33:59.2793808Z   PASS  层序被如实记录（诊断用） — ["内置默认","项目配置","命令行覆盖"]
+2026-12-17T07:33:59.2794472Z   PASS  上层是标量时整块替换（即使下层是对象）
+2026-12-17T07:33:59.2794914Z   PASS  点路径读深层值
+2026-12-17T07:33:59.2819071Z   PASS  取不到时给缺省值
+2026-12-17T07:33:59.2822540Z   PASS  取不到且没给缺省值时是 undefined
+2026-12-17T07:33:59.2823030Z   PASS  坏配置层被丢掉（不抛）
+2026-12-17T07:33:59.2823863Z   PASS  坏层被记进 problems 并说清原因 — 配置层读不了（<local-path> 27）
+2026-12-17T07:33:59.2824443Z   PASS  **坏层不影响已叠加的配置**
+2026-12-17T07:33:59.2824724Z   PASS  文件不存在不算问题（正常状态）
+2026-12-17T07:33:59.2825091Z   PASS  **带 BOM 的配置文件能读**（Windows 上很常见） — port=6000；problems=1
+2026-12-17T07:33:59.2825571Z   PASS  `use` 不改动调用方传进来的对象 — {"nested":{"keep":1},"list":[1,2]}
+2026-12-17T07:33:59.2825969Z   PASS  非对象层会报错（而不是静默吞掉） — 配置层 非法层 不是对象
+2026-12-17T07:33:59.2826159Z 
+2026-12-17T07:33:59.2826285Z 共 19 项：通过 19，失败 0
+2026-12-17T07:33:59.2826633Z ✅ 宿主配置服务通过：三层按序叠加、深合并规则明确、坏层只丢自己不拖累别人
+2026-12-17T07:33:59.3043208Z [启动参数] #272 P2：命令行显式 > 配置文件 > 缺省
+2026-12-17T07:33:59.4069105Z   PASS  配置文件里的 port 生效（命令行没给） — [feng3d-editor] 配置层：内置默认 → <local-path> → 生效 port=3100 host=127.0.0.1
+2026-12-17T07:33:59.4070780Z   PASS  层序里既有缺省也有项目层 — [feng3d-editor] 配置层：内置默认 → <local-path> → 生效 port=3100 host=127.0.0.1
+2026-12-17T07:33:59.4072840Z   PASS  命令行没给时**不出现**"命令行覆盖"层（层序不该凭空多一层） — [feng3d-editor] 配置层：内置默认 → <local-path> → 生效 port=3100 host=127.0.0.1
+2026-12-17T07:33:59.5087168Z   PASS  **命令行显式给的赢过配置文件** — [feng3d-editor] 配置层：内置默认 → <local-path> → 命令行覆盖 → 生效 port=0 host=127.0.0.1
+2026-12-17T07:33:59.5089792Z   PASS  层序里也能看到"命令行覆盖"这一层 — [feng3d-editor] 配置层：内置默认 → <local-path> → 命令行覆盖 → 生效 port=0 host=127.0.0.1
+2026-12-17T07:33:59.5093732Z 
+2026-12-17T07:33:59.5094285Z 共 5 项：通过 5，失败 0
+2026-12-17T07:33:59.5095109Z ✅ 启动参数优先级通过：命令行显式 > 配置文件 > 缺省
+2026-12-17T07:33:59.5379455Z [宿主方法] #272：调用方直接调宿主，**不经页面**、调用方零改动
+2026-12-17T07:33:59.6417746Z   PASS  宿主启动时报出了宿主方法 — [feng3d-editor] 宿主方法：18 个（host.build.cancel, host.build.run, host.build.status, host.project.meta, host.project.new, host.project.recent, host.publish.run, host.workspace.exists, host.workspace.info, host.workspace.isDirectory, host.workspace.list, host.workspace.mkdir, host.workspace.readBinary, host.workspace.readMany, host.workspace.readText, host.workspace.remove, host.workspace.writeBinary, host.workspace.writeText）
+2026-12-17T07:33:59.6782422Z   PASS  **没有页面也能调通宿主方法**（不经页面） — {"open":true,"root":"<local-path>"}
+2026-12-17T07:33:59.6821971Z   PASS  宿主方法能列项目目录 — [{"name":"default.scene.json","path":"scenes/default.scene.json","directory":false}]
+2026-12-17T07:33:59.6861316Z   PASS  宿主方法能读项目文件
+2026-12-17T07:33:59.6895364Z   PASS  宿主方法能写项目文件
+2026-12-17T07:33:59.6927848Z   PASS  未知宿主方法报错并**列出可用的**（调用方是 AI，得能自己纠正） — 未知宿主方法 host.nope.nope；当前可用：host.build.cancel, host.build.run, host.build.status, host.project.meta, host.project.new, host.project.recent, host.publish.run, host.workspace.exists, host.workspace.info, host.workspace.isDirectory, host.workspace.list, host.workspace.mkdir, host.workspace.readBinary, host.workspace.readMany, host.workspace.readText, host.workspace.remove, host.workspace.writeBinary, host.workspace.writeText
+2026-12-17T07:33:59.6964348Z   PASS  宿主方法抛的错**原样**回到调用方（不是 500、也不是静默成功） — 路径越出项目目录：../outside.txt
+2026-12-17T07:33:59.7008861Z   PASS  宿主能建目录（递归），也能问"是不是目录" — mkdir={"made":"<local-path>"} isDirectory=true
+2026-12-17T07:33:59.7056721Z   PASS  宿主能读写二进制（base64 进出，JSON 过得去） — 读回=5LqM6L+b5Yi25YaF…
+2026-12-17T07:33:59.7093130Z   PASS  宿主能问存在性（在 / 不在都要如实） — 有=true 无=false
+2026-12-17T07:33:59.7136643Z   PASS  宿主能删（**递归**删目录） — removed={"removed":true}
+2026-12-17T07:33:59.7191405Z   PASS  **新方法同样守边界**（删与读二进制都不许越界） — 路径越出项目目录：../outside / 路径越出项目目录：../outside.bin
+2026-12-17T07:33:59.7210573Z   PASS  批量读同样守边界（越界那条只拒绝它自己，其他条照旧） — 好那条="{\"a\":1}" / 坏那条=路径越出项目目录：../outside.txt
+2026-12-17T07:33:59.7232644Z   PASS  非 `host.` 前缀的方法照旧投给页面（没被宿主截胡） — {"id":"54903557-5e55-4caa-928e-11280ac99d6d","target":null}
+2026-12-17T07:33:59.7275412Z 
+2026-12-17T07:33:59.7276413Z 共 14 项：通过 14，失败 0
+2026-12-17T07:33:59.7277127Z ✅ 宿主方法通过：不经页面可调、调用方零改动、边界与报错都如实
+2026-12-17T07:33:59.7582522Z [宿主批量读] #274：批量与逐个**结果一致**，而路径只有一条（一次往返）
+2026-12-17T07:33:59.9420231Z   PASS  批量能读回来（载荷形状是逐条结果） — 条数=13；载荷 ok=true error=无
+2026-12-17T07:33:59.9429095Z   PASS  ★ 与逐个读**逐字节一致**（含空文件与中文） — 首条=第 0 个文件的内容 …
+2026-12-17T07:33:59.9429981Z   PASS  判据没有空转：逐个读的值 = 磁盘真值，且样本**非空** — 样本最长 89 字符，含 1 个空文件
+2026-12-17T07:33:59.9431209Z   PASS  ★ 批量**只走一次** `/call`（逐个是 N 次）——这才是"真的走了批量" — 批量 1 次 / 逐个 13 次
+2026-12-17T07:33:59.9432168Z   PASS  结果**顺序与入参一致**（换顺序读，结果跟着换） — 入参首条=scenes/empty.txt，结果首条=scenes/empty.txt
+2026-12-17T07:33:59.9465670Z   PASS  ★ 坏路径**只让那一条**带 error，其他条照旧有内容 — 整批 error=无；坏那条=ENOENT: no such file or directory, open '<local-path>
+2026-12-17T07:33:59.9495176Z   PASS  ★ 越界路径**只拒绝那一条**，且项目外的内容**确实没回来** — 整批 error=无；越界那条=路径越出项目目录：../outside.txt
+2026-12-17T07:33:59.9521552Z   PASS  入参不是数组 → **如实报错**（不静默回空） — readMany 的参数必须是路径数组
+2026-12-17T07:33:59.9537229Z   PASS  空数组 → 空结果（既不错也不崩） — ok=true 载荷=[]
+2026-12-17T07:34:00.0422014Z   PASS  大批量（200 个）一次读回、逐条正确 — 条数=200；载荷 ok=true error=无
+2026-12-17T07:34:00.0422545Z 
+2026-12-17T07:34:00.0447494Z   **逐个**读 13 个文件：73.2 ms（13 次 /call）
+2026-12-17T07:34:00.0448606Z   **一次** readMany 13 个：2.0 ms（1 次 /call）
+2026-12-17T07:34:00.0449464Z   → 提速 35.8×（逐条内容已验相等，见上）
+2026-12-17T07:34:00.0459858Z   （耗时**只打印不断言**：受机器影响太大，当门禁只会让 CI 变脆）
+2026-12-17T07:34:00.0460438Z 
+2026-12-17T07:34:00.0460909Z 共 10 项：通过 10，失败 0
+2026-12-17T07:34:00.0461569Z ✅ 批量读通过：与逐个逐字节一致、一次往返、失败与越界都逐条如实
+2026-12-17T07:34:00.0764122Z [入口图注入] #276 任务 4 的宿主半
+2026-12-17T07:34:00.2128584Z   PASS  没有插件配置时不注入（编辑器与以前完全一样）
+2026-12-17T07:34:00.3206506Z   PASS  有配置时注入了 window.__EDITOR_BOOT__
+2026-12-17T07:34:00.3207524Z   PASS  注入在 </head> 之前（应用脚本之前就能读到）
+2026-12-17T07:34:00.3208523Z   PASS  入口图里带上了插件 id 与可解析的说明符
+2026-12-17T07:34:00.3209779Z   PASS  宿主日志报出"插件包：1 个" — [feng3d-editor] 插件包：1 个（配置 <repo><local-path>
+2026-12-17T07:34:00.3211475Z   PASS  **宿主半被装载**（配置里的 hostModule 被装进 cordis 树） — [feng3d-editor] 已装载宿主插件：@feng3d/editor-plugin-rotate | [feng3d-editor] 插件树：1 个宿主插件 | [probe-host-plugin] 宿主半已 apply
+2026-12-17T07:34:00.4287400Z   PASS  clientUrl 写裸包名时该条被丢掉（不注入）
+2026-12-17T07:34:00.4310722Z   PASS  并且日志说清了原因 — [feng3d-editor] 插件配置有问题：@feng3d/editor-plugin-rotate 的 clientUrl（@feng3d/editor-plugin-rotate/client）不是能解析的地址：浏览器原生 ESM 不解析裸包名，请给 `/plugins/xxx.js` 这样的产物地址或 http(s) URL
+2026-12-17T07:34:00.5371872Z   PASS  hostModule 含 `..` 时该条被丢（不装载静态根外的模块） — [feng3d-editor] 插件配置有问题：escaping-plugin 的 hostModule 不能包含 ..（宿主只装静态根内的模块）：../outside.mjs
+2026-12-17T07:34:00.6454252Z   PASS  hostModule 是绝对路径时该条被丢 — [feng3d-editor] 插件配置有问题：absolute-plugin 的 hostModule 必须是**相对静态根**的路径：<local-path>
+2026-12-17T07:34:00.7521130Z   PASS  **插件目录约定**：`plugins/<名字>/` 存在就被装上（配置都不用写） — [feng3d-editor] 插件包：1 个（配置 <repo><local-path> | [feng3d-editor] 已装载宿主插件：@local/demo | [feng3d-editor] 插件树：1 个宿主插件 | [probe-plugin-dir] 目录插件已 apply
+2026-12-17T07:34:00.8606537Z   PASS  一条坏配置不影响其余（好的那条照常注入）
+2026-12-17T07:34:00.8607377Z   PASS  日志列出被丢掉的那条
+2026-12-17T07:34:00.9671852Z   PASS  声明里没有 client 端的包不能按界面插件装
+2026-12-17T07:34:01.0767461Z   PASS  ★ 三层都在读（内置 / 插件 / 用户各有一个独有 id 进了入口图） — 入口图 4 条：shared-plugin(user) / only-builtin(builtin) / only-project(plugin) / only-user(user)
+2026-12-17T07:34:01.0769256Z   PASS  ★ 同一个 id 只留一条，且**用户层赢** — 赢家=/plugins/shared-user.js（层 user）
+2026-12-17T07:34:01.0771050Z   PASS  ★ 覆盖**留痕**：被盖住的内置层与插件层都查得到 — ["builtin:<repo><local-path>","plugin:<repo><local-path>"]
+2026-12-17T07:34:01.0772407Z   PASS  各条带的层正确（内置层的条目不会被当成插件层） — only-builtin=builtin only-project=plugin only-user=user
+2026-12-17T07:34:01.0773331Z   PASS  没叠用户层/内置层时，条目层是 `plugin`（既有行为不变） — good 那条的 layer="plugin"
+2026-12-17T07:34:01.1851813Z   PASS  ★ **项目级启用集**：列的启用、没列的 `enabled: false` — keep-me=true drop-me=false
+2026-12-17T07:34:01.1853124Z   PASS  没被项目启用的那条**仍在入口图里**（页面看得到它，用户能临时打开）
+2026-12-17T07:34:01.2935690Z   PASS  ★ 项目声明**空数组** = 一个都不要（与「没声明」是两回事）
+2026-12-17T07:34:01.4019137Z   PASS  ★ 项目**没声明** `plugins` 时不约束（老项目照常全启用）
+2026-12-17T07:34:01.4024877Z 
+2026-12-17T07:34:01.4025713Z 共 23 项：通过 23，失败 0
+2026-12-17T07:34:01.4026293Z ✅ 入口图注入验收通过：宿主产出入口图并注入页面（裸包名被拒）
+2026-12-17T07:34:01.4390277Z [宿主插件树] #272 P3：装得上、**卸得干净**、插件能用宿主能力
+2026-12-17T07:34:01.4428217Z   PASS  装载后出现在列表里 — ["test-plugin"]
+2026-12-17T07:34:01.4525863Z   PASS  插件拿到了宿主服务（`inject: ['workspace']` → `ctx.workspace`）
+2026-12-17T07:34:01.4526243Z   PASS  插件收到了配置
+2026-12-17T07:34:01.4935682Z   PASS  装载期间定时器**真的在跑** — 4 次（轮询上限 10s）
+2026-12-17T07:34:01.4936887Z   PASS  装载期间事件监听**真的在收** — 2 次
+2026-12-17T07:34:01.4937454Z   PASS  同一 id 重复装载会报错（否则 unload 变成猜谜） — 插件已装载：test-plugin
+2026-12-17T07:34:01.4939922Z   PASS  卸载返回 true
+2026-12-17T07:34:01.4940895Z   PASS  卸载后不在列表里 — []
+2026-12-17T07:34:01.7991785Z   PASS  **卸载后定时器确实不再触发**（#272 验收①的原话） — 卸载时 4，300ms 观察窗口后 4
+2026-12-17T07:34:01.7992307Z   PASS  卸载后事件监听也不再触发 — 2 次
+2026-12-17T07:34:01.7992895Z   PASS  卸载不存在的插件返回 false（不抛——"已经卸了"不是错误）
+2026-12-17T07:34:01.8208473Z   PASS  真样板包（`@feng3d/editor-plugin-rotate` 宿主半）能被装载
+2026-12-17T07:34:01.8208894Z   PASS  真样板包能被卸载
+2026-12-17T07:34:02.1791429Z   PASS  **父 fiber dispose 之后插件全停**（级联：宿主停机不该留下跑着的定时器） — dispose 时 4，300ms 观察窗口后 4
+2026-12-17T07:34:02.1802663Z 
+2026-12-17T07:34:02.1808846Z 共 14 项：通过 14，失败 0
+2026-12-17T07:34:02.1809373Z ✅ 宿主插件树通过：装得上、卸得干净、插件能用宿主能力、停机级联停止
+2026-12-17T07:34:02.2305062Z [项目构建] #277：编辑器关着也能构建，且**失败如实**
+2026-12-17T07:34:02.3343581Z   PASS  宿主注册了构建类宿主方法 — [feng3d-editor] 宿主方法：18 个（host.build.cancel, host.build.run, host.build.status, host.project.meta, host.project.new, host.project.recent, host.publish.run, host.workspace.exists, host.workspace.info, host.workspace.isDirectory, host.workspace.list, host.workspace.mkdir, host.workspace.readBinary, host.workspace.readMany, host.workspace.readText, host.workspace.remove, host.workspace.writeBinary, host.workspace.writeText）
+2026-12-17T07:34:02.4744692Z   PASS  **编辑器关着也能构建**（脚本压根没打开页面） — {"script":"build","code":0,"ok":true,"output":["> demo-project@1.0.0 build","> node build.js","built-ok"],"cancelled":false,"installRequired":false}
+2026-12-17T07:34:02.4745793Z   PASS  拿到了项目自己的输出 — ["> demo-project@1.0.0 build","> node build.js","built-ok"]
+2026-12-17T07:34:02.5745023Z   PASS  **失败如实**：非 0 退出码照原样回（不是"跑挂了还说成功"） — {"script":"boom","code":2,"ok":false,"output":["> demo-project@1.0.0 boom","> node boom.js","炸了"],"cancelled":false,"installRequired":false}
+2026-12-17T07:34:02.5746110Z   PASS  失败时带回项目自己的错误输出 — ["> demo-project@1.0.0 boom","> node boom.js","炸了"]
+2026-12-17T07:34:02.5773268Z   PASS  能查构建状态（空闲） — {"running":false,"taskId":null,"script":null,"startedAt":null,"elapsedMs":null,"lines":0}
+2026-12-17T07:34:04.1757861Z   PASS  **同一项目同时只跑一个构建**（第二个被明确拒绝、并说清原因） — 第一个 code=0；第二个=已有构建在跑（slow）：同一项目同时只跑一个
+2026-12-17T07:34:04.7795700Z   PASS  **跑中能查到这次任务**（不是只有一个"在跑"的布尔） — {"running":true,"taskId":"ba5fec0c-1848-461a-a006-f63e09c74949","script":"slow","startedAt":1797492844178,"elapsedMs":599,"lines":2}
+2026-12-17T07:34:06.3766640Z   PASS  **每次任务一个 id**（第二次跑拿到另一个 taskId——不是常量、也不是永远 null） — first=ba5fec0c-1848-461a-a006-f63e09c74949 second=37365e38-9f26-4f59-90fa-513cb8cd7231
+2026-12-17T07:34:07.3825151Z   PASS  **取消是调用方发起的**（host.build.cancel 报告取消到了） — {"ok":true,"result":{"cancelled":true,"script":"cancel"}}
+2026-12-17T07:34:07.3825868Z   PASS  **取消真的停掉了构建**（30 秒的脚本，run 的 Promise 在 5 秒内 settle = 进程真的结束了） — settled=settled
+2026-12-17T07:34:07.3826654Z   PASS  结果里标出了"被取消"（与"项目自己报错"区分开） — {"ok":true,"result":{"script":"cancel","code":-2,"ok":false,"output":[],"cancelled":true,"installRequired":false}}
+2026-12-17T07:34:07.3836894Z   PASS  取消之后状态回到空闲（能再起下一次构建）
+2026-12-17T07:34:07.3850176Z   PASS  空闲时取消不会假装成功（cancelled: false）
+2026-12-17T07:34:07.6944026Z   PASS  **构建输出被推给页面**（长任务过程可见） — [{"script":"build","line":"> demo-project@1.0.0 build"},{"script":"build","line":"> node build.js"},{"script":"build","line":"built-ok"}]
+2026-12-17T07:34:07.6967789Z   PASS  未安装依赖时构建**不 spawn**，直接指出先 npm install — {"script":"build","code":2,"ok":false,"output":["[project] 依赖尚未安装：<local-path>","[project] 先运行：cd \"<local-path>"","[project] 再运行：npm install","[project] 离线环境请使用 npm 缓存或私有 registry。安装完成后再构建 / 发布。"],"cancelled":false,"installRequired":true}
+2026-12-17T07:34:07.6978969Z 
+2026-12-17T07:34:07.6980603Z 共 16 项：通过 16，失败 0
+2026-12-17T07:34:07.6981201Z ✅ 项目构建宿主方法通过：编辑器关着能构建、失败如实、输出能推给页面
+2026-12-17T07:34:12.4107731Z [项目发布] #277：按启用状态把插件 runtime 端打进产物
+2026-12-17T07:34:12.5142135Z   PASS  宿主注册了发布方法 — [feng3d-editor] 宿主方法：18 个（host.build.cancel, host.build.run, host.build.status, host.project.meta, host.project.new, host.project.recent, host.publish.run, host.workspace.exists, host.workspace.info, host.workspace.isDirectory, host.workspace.list, host.workspace.mkdir, host.workspace.readBinary, host.workspace.readMany, host.workspace.readText, host.workspace.remove, host.workspace.writeBinary, host.workspace.writeText）
+2026-12-17T07:34:12.6685017Z   PASS  发布成功并写出产物 — {"ok":true,"file":"dist/runtime.js","plugins":["plugin-enabled"],"skipped":["plugin-disabled"],"bytes":245,"build":{"script":"build","code":0,"ok":true,"output":["> publish-project@1.0.0 build","> node build.js","built-by-project","(node:2976) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<local-path> is not specified and it doesn't parse as CommonJS.","Reparsing as ES module because module syntax was detected. This incurs a performance overhead.","To eliminate this warning, add \"type\": \"module\" to <local-path>","(Use `node --trace-warnings ...` to show where the warning was created)"],"installRequired":false}}
+2026-12-17T07:34:12.6687399Z   PASS  只把**启用的**插件列进了产物清单 — plugins=["plugin-enabled"] skipped=["plugin-disabled"]
+2026-12-17T07:34:12.6687784Z   PASS  **启用的插件在产物里**
+2026-12-17T07:34:12.6702161Z   PASS  **产物能在无编辑器环境跑**（`install()` 真的生效） — __ENABLED_MARKER__
+2026-12-17T07:34:12.6702685Z   PASS  **未启用的插件不在产物里**（#277 验收原话）
+2026-12-17T07:34:12.6704243Z   PASS  产物不含编辑器 API（第三端只能依赖引擎）
+2026-12-17T07:34:12.6706541Z   PASS  发布**先跑了项目构建**（#277 决策） — {"script":"build","code":0,"ok":true,"output":["> publish-project@1.0.0 build","> node build.js","built-by-project","(node:2976) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<local-path> is not specified and it doesn't parse as CommonJS.","Reparsing as ES module because module syntax was detected. This incurs a performance overhead.","To eliminate this warning, add \"type\": \"module\" to <local-path>","(Use `node --trace-warnings ...` to show where the warning was created)"],"installRequired":false}
+2026-12-17T07:34:12.6709900Z   PASS  构建日志被如实带回（过程可见） — ["> publish-project@1.0.0 build","> node build.js","built-by-project","(node:2976) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<local-path> is not specified and it doesn't parse as CommonJS.","Reparsing as ES module because module syntax was detected. This incurs a performance overhead.","To eliminate this warning, add \"type\": \"module\" to <local-path>","(Use `node --trace-warnings ...` to show where the warning was created)"]
+2026-12-17T07:34:12.6711429Z   PASS  产物目录里**两样都有**：项目构建输出 + 插件 runtime 端
+2026-12-17T07:34:12.7724561Z   PASS  **调用方给的启用集说话**（传了它就与静态配置无关：静态里启用的反而被排除） — {"plugins":["plugin-disabled"],"skipped":["plugin-enabled"]}
+2026-12-17T07:34:12.8782473Z   PASS  空启用集 = 一个都不进产物（不是悄悄退化成"没传"） — {"ok":true,"plugins":[]}
+2026-12-17T07:34:12.9777293Z   PASS  **构建失败时发布中止**（不是"带着半个产物说成功"） — {"ok":false,"stage":"build","file":null,"plugins":[],"skipped":[],"bytes":0,"build":{"script":"build","code":3,"ok":false,"output":["> publish-project@1.0.0 build","> node boom.js","炸了"],"installRequired":false}}
+2026-12-17T07:34:12.9778906Z   PASS  失败时把项目自己的错误输出带回 — ["> publish-project@1.0.0 build","> node boom.js","炸了"]
+2026-12-17T07:34:12.9779523Z   PASS  失败时不产出产物路径（`file` 为 null）
+2026-12-17T07:34:13.0810692Z   PASS  runtimeModule 含 `..` 时该条被丢（不许爬出项目根） — [feng3d-editor] 插件配置有问题：escaping 的 runtimeModule 不能包含 ..：../outside.mjs
+2026-12-17T07:34:13.0822566Z 
+2026-12-17T07:34:13.0825555Z 共 16 项：通过 16，失败 0
+2026-12-17T07:34:13.0826272Z ✅ 项目发布通过：启用的进产物且能跑、未启用的不进、路径边界守住
+2026-12-17T07:34:13.1186968Z [发布白名单] #277：运行时才取的仓库内路径，必须在 `files` 里
+2026-12-17T07:34:13.1189579Z   PASS  方法自证：目录条目覆盖其子树
+2026-12-17T07:34:13.1190138Z   PASS  方法自证：未列出的路径不算被覆盖
+2026-12-17T07:34:13.1192034Z   PASS  ★ 「release:dry-run 用同一份判定」的接线还在（import + 调用都要有） — import=true 调用=true
+2026-12-17T07:34:13.1323473Z   PASS  扫到了运行时才取的仓库内路径（否则这条检查是空转） — run.html
+2026-12-17T07:34:13.1324302Z   PASS  发布白名单覆盖 `run.html` — 来自 packages/editor/src/vue-app/components/TopToolBar.vue
+2026-12-17T07:34:13.1324683Z 
+2026-12-17T07:34:13.1324841Z 共 5 项：通过 5，失败 0
+2026-12-17T07:34:13.1325332Z ✅ 发布白名单通过：运行时才取的仓库内路径都在 `files` 覆盖范围内
+2026-12-17T07:34:13.1549211Z --- 自检（扫描器判据）---
+2026-12-17T07:34:13.1549746Z   PASS  引擎 API（feng3d）允许
+2026-12-17T07:34:13.1550072Z   PASS  引擎侧包（@feng3d/math）允许
+2026-12-17T07:34:13.1558657Z   PASS  编辑器包禁止
+2026-12-17T07:34:13.1571248Z   PASS  编辑器 API（@feng3d/editor/*）禁止
+2026-12-17T07:34:13.1571916Z   PASS  Vue 禁止
+2026-12-17T07:34:13.1572423Z   PASS  Element Plus 禁止
+2026-12-17T07:34:13.1572975Z   PASS  相对路径落在编辑器源码下禁止
+2026-12-17T07:34:13.1573414Z   PASS  相对路径落在引擎源码下允许
+2026-12-17T07:34:13.1573773Z 
+2026-12-17T07:34:13.1574075Z --- 扫描（1 个 runtime 端）---
+2026-12-17T07:34:13.1574702Z   PASS  @feng3d/editor-plugin-rotate：2 个文件、2 个依赖，都是引擎侧
+2026-12-17T07:34:13.1575111Z 
+2026-12-17T07:34:13.1575759Z ✅ runtime 端依赖门禁：通过
+2026-12-17T07:34:13.1945672Z [runtime 端产物] #277 任务 1+2 的最小一截（服务 #276 验收③）
+2026-12-17T07:34:13.2069362Z   PASS  产物里的 runtime 端真的跑起来了（无编辑器环境：只有 Node + 引擎包） — logic().update(1) = 90
+2026-12-17T07:34:13.2070032Z   PASS  产物里含样板包的 runtime 半（按启用状态打进去了）
+2026-12-17T07:34:13.2070479Z   PASS  产物不含编辑器标记「EditorBridge」
+2026-12-17T07:34:13.2071316Z   PASS  产物不含编辑器标记「element-plus」
+2026-12-17T07:34:13.2071704Z   PASS  产物不含编辑器标记「MainLayout」
+2026-12-17T07:34:13.2072140Z   PASS  产物不含编辑器标记「createApp」
+2026-12-17T07:34:13.2072565Z   PASS  产物不含编辑器标记「editorSlots」
+2026-12-17T07:34:13.2085381Z   PASS  启用的插件 A 进了产物
+2026-12-17T07:34:13.2086064Z   PASS  **未启用的插件 B 没进产物**（按启用状态过滤）
+2026-12-17T07:34:13.2107050Z   PASS  方法自证：两个都启用时 B 的标记必须出现（否则上一条的通过没有意义）
+2026-12-17T07:34:13.2121302Z   PASS  同一启用集合重复构建，行为一致（构建可复现）
+2026-12-17T07:34:13.2126182Z 
+2026-12-17T07:34:13.2126386Z 共 11 项：通过 11，失败 0
+2026-12-17T07:34:13.2126897Z ✅ runtime 端产物通道通过：启用进产物、未启用不进、产物无编辑器依赖且能跑
+2026-12-17T07:34:13.2355507Z [单例普查] #272 P5：单例迁服务前的引用面台账
+2026-12-17T07:34:13.2387376Z   扫描范围：packages/editor/src（285 个 .ts/.vue） / packages/editor/test（58 个）
+2026-12-17T07:34:13.2388203Z   PASS  清单里的定义文件都存在（清单没有过期） — 0 个都在
+2026-12-17T07:34:13.2388455Z 
+2026-12-17T07:34:13.2388665Z   单例            引用处数  文件数  测试引用  角色
+2026-12-17T07:34:13.2389255Z   ---------------  --------  ------  --------  ----------------------------------
+2026-12-17T07:34:13.2472848Z   PASS  扫描器没坏：一个确定被 import 的名字（`EditorAsset`）必须扫得到 — EditorAsset 被 8 个文件 import
+2026-12-17T07:34:13.2473630Z   PASS  在册单例若还有，则每个都必须扫到外部引用 — 在册 0 个，都已扫到引用
+2026-12-17T07:34:13.2474546Z   PASS  ★ 模块顶层 `new` 的存量与基线一致（多一个 = 新增违规；少一个 = 该收紧基线） — 实测 [（无）] vs 基线 [（无）]
+2026-12-17T07:34:13.2475260Z   PASS  ★ `editorData` 已全部迁完（应登记在 `MIGRATED`，且引用上限已收到 0） — 上限=0，MIGRATED 里有=true
+2026-12-17T07:34:13.2551059Z   PASS  方法自证：`importedIn` 扫得到 import（否则反向校验会假绿） — EditorAsset 被 8 个文件 import
+2026-12-17T07:34:13.2622692Z   PASS  ★ 已迁完的 getEditorCache（#278 路线 B 第七批（消费面归零：创建点挪到入口 + 全链注入））没有复活：没人用它 — 用它的文件数=0（定义文件仍在（`EditorCache` 类 + `beforeunload` 自用），外部已无人 import 它）
+2026-12-17T07:34:13.2690911Z   PASS  ★ 已迁完的 editorui（#272 P5 第 1 步（删兼容空壳））没有复活：没人用它、定义文件已删 — 用它的文件数=0，定义文件在=false
+2026-12-17T07:34:13.2764168Z   PASS  ★ 已迁完的 editorRS（#278 路线 B（消费面归零：创建点挪到入口 + 全链注入））没有复活：没人用它 — 用它的文件数=0（定义文件仍在（`installEditorResourceSystem()` 仍导出并装配它），消费面已归零）
+2026-12-17T07:34:13.2832597Z   PASS  ★ 已迁完的 menuConfig（#278 路线 B 第一批（创建挪到入口 + Vue 注入））没有复活：没人用它 — 用它的文件数=0（定义文件仍在（`MenuConfig` 类在此），单例已改由 `main.ts` 创建并 provide）
+2026-12-17T07:34:13.2900920Z   PASS  ★ 已迁完的 editorAsset（#278 路线 B 第二批（消费面归零：创建点挪到入口 + Vue 注入））没有复活：没人用它 — 用它的文件数=0（定义文件仍在（`EditorAsset` 类在此），`export const editorAsset` 已删除；创建点在入口 `main.ts`，组件走 `useEditorAssets()` 注入）
+2026-12-17T07:34:13.3004488Z   PASS  ★ 已迁完的 editorData（#272 P5 第 3 步（消费面归零））没有复活：没人用它 — 用它的文件数=0（定义文件仍在（仍 re-export `MRSToolType`））
+2026-12-17T07:34:13.3004961Z 
+2026-12-17T07:34:13.3005155Z   引用最多的文件（每步重构的重点）：
+2026-12-17T07:34:13.3005330Z 
+2026-12-17T07:34:13.3005487Z   定义文件之间的依赖（被依赖的先迁，或一起迁）：
+2026-12-17T07:34:13.3005719Z 
+2026-12-17T07:34:13.3006024Z   模块顶层使用（**启发式**：顶格且不是 import/export/注释——只用来指路，不是判据）：
+2026-12-17T07:34:13.3006525Z   PASS  顶层使用粗查跑得动（哪怕结果为 0 也要有结论） — 共 0 行看起来在顶层使用
+2026-12-17T07:34:13.3007057Z   PASS  ★ `editorRS` 不再在**模块顶层**被使用（#278 阶段 4a：装配改显式） — 0 行
+2026-12-17T07:34:13.3007348Z 
+2026-12-17T07:34:13.3007528Z 共 14 项：通过 14，失败 0
+2026-12-17T07:34:13.3008089Z ✅ 单例普查通过：清单没过期、扫描器扫得到东西、台账数字可复现
+2026-12-17T07:34:13.3008657Z （设计稿 packages/editor/docs/MIGRATE_SINGLETONS.md 里的数字都来自本脚本）
+2026-12-17T07:34:13.3223727Z --- 自证（判据喂合成样例，issue #652 做法 2）---
+2026-12-17T07:34:13.3226463Z   PASS  代码里出现 `runProjectScript` → 报
+2026-12-17T07:34:13.3226993Z   PASS  注释里提到 `runProjectScript` → 不报
+2026-12-17T07:34:13.3227605Z   PASS  模板清单带 `project.js` → 报
+2026-12-17T07:34:13.3228075Z   PASS  模板清单不带 → 不报
+2026-12-17T07:34:13.3442958Z 
+2026-12-17T07:34:13.3443696Z --- 判据 ---
+2026-12-17T07:34:13.3444178Z   PASS  源码里没有 `runProjectScript`（#271 收尾：那条链路不可用）
+2026-12-17T07:34:13.3444619Z   PASS  模板清单里没有 `project.js` 条目
+2026-12-17T07:34:13.3444801Z 
+2026-12-17T07:34:13.3444978Z 共 6 项：通过 6，失败 0
+2026-12-17T07:34:13.3445286Z ✅ 编辑器不再依赖项目脚本（project.js）那条旧链路
+2026-12-17T07:34:13.3672877Z --- 自证（判据喂合成样例，issue #652 做法 2）---
+2026-12-17T07:34:13.3674521Z   PASS  两个文件都在且合法 → 不报
+2026-12-17T07:34:13.3674944Z   PASS  缺 `feng3d.project.json` → 报
+2026-12-17T07:34:13.3675767Z   PASS  清单里有 `feng3d.project.json` → 认
+2026-12-17T07:34:13.3676674Z   PASS  清单里只有注释提到它 → 不认
+2026-12-17T07:34:13.3679041Z   PASS  清单里列的源文件都存在 → 不报
+2026-12-17T07:34:13.3679720Z   PASS  清单里列了不存在的 `libs/feng3d.js` → 指名报（#619 的原始症状）
+2026-12-17T07:34:13.3680229Z   PASS  清单里一条都解析不出来 → 报（防空转）
+2026-12-17T07:34:13.3680687Z   PASS  注释掉的悬空条目 → 不报
+2026-12-17T07:34:13.3683484Z   PASS  模板 index.html 有 `<canvas id="webgpu">` → 不报
+2026-12-17T07:34:13.3684058Z   PASS  模板 index.html 没有画布 → 报
+2026-12-17T07:34:13.3684536Z   PASS  tsconfig 走 include 通配 → 不报
+2026-12-17T07:34:13.3685451Z   PASS  tsconfig 还有 `files` + `outFile` + 缺 `include` → 三条都报
+2026-12-17T07:34:13.3692285Z 
+2026-12-17T07:34:13.3693004Z --- 判据 ---
+2026-12-17T07:34:13.3693420Z   PASS  模板里有 `package.json` + `feng3d.project.json`，且都是合法 JSON
+2026-12-17T07:34:13.3693872Z   PASS  模板 `package.json` 有 `scripts.build`
+2026-12-17T07:34:13.3694342Z   PASS  模板 tsconfig.json 走 `include` 通配（没有 `files` / `outFile`）
+2026-12-17T07:34:13.3694719Z   PASS  `templateurls` 列了这两个文件（接线没断）
+2026-12-17T07:34:13.3695088Z   PASS  `templateurls` 里每一项源文件都真实存在（清单没有悬空项）
+2026-12-17T07:34:13.3695281Z 
+2026-12-17T07:34:13.3695435Z 共 26 项：通过 26，失败 0
+2026-12-17T07:34:13.3742533Z 
+2026-12-17T07:34:13.3743015Z --- 判据（项目元数据） ---
+2026-12-17T07:34:13.3743366Z   PASS  坏清单**指名报错**（模板自身合法 + 4 条反例各自指名）
+2026-12-17T07:34:13.3743767Z 
+2026-12-17T07:34:13.3756332Z --- 判据（CLI 接线） ---
+2026-12-17T07:34:13.3757190Z   PASS  `--new` 接线完好（参数分支 + 真调函数 + 用法文本 + 互斥拦下）
+2026-12-17T07:34:13.3775036Z 
+2026-12-17T07:34:13.3775632Z --- 判据（最近项目） ---
+2026-12-17T07:34:13.3776153Z   PASS  最近项目：去重 + 新的在前 + 上限 10 + 坏文件当空
+2026-12-17T07:34:13.3779360Z 
+2026-12-17T07:34:13.3779538Z --- 判据（§5.2 目录约定） ---
+2026-12-17T07:34:13.3780020Z   PASS  模板有 scenes/ scripts/ Assets/ plugins/，且场景文件已从项目根迁走、entryScene 指对了
+2026-12-17T07:34:13.3780522Z ✅ 新建项目骨架是标准 npm 工程（package.json + feng3d.project.json，且接线完好）
+2026-12-17T07:34:13.4002362Z --- 自证（判据喂合成样例，issue #652 做法 2）---
+2026-12-17T07:34:13.4004871Z   PASS  `import ... from './net/client'` → 报
+2026-12-17T07:34:13.4005410Z   PASS  `export * from './net/client'` → 报（再导出同样算引用）
+2026-12-17T07:34:13.4005846Z   PASS  注释里提到它 → 不报（那正是"说明它删了"）
+2026-12-17T07:34:13.4006217Z   PASS  普通字符串提到它 → 不报（不是依赖关系）
+2026-12-17T07:34:13.5821200Z 
+2026-12-17T07:34:13.5822302Z --- 判据 ---
+2026-12-17T07:34:13.5822831Z   PASS  已删的 11 个模块都没复活（文件不存在 + 没人引用）
+2026-12-17T07:34:13.5823150Z 
+2026-12-17T07:34:13.5823409Z 共 6 项：通过 6，失败 0
+2026-12-17T07:34:13.5823769Z ✅ 已删模块清单里没有复活迹象
+2026-12-17T07:34:13.6084703Z   PASS  扫描器扫到了多个 workflow（集合非空） — 6 个：ci.yml / issue-priority.yml / pages.yml / pr-preview-cleanup.yml / pr-preview.yml / release.yml
+2026-12-17T07:34:13.6085616Z   PASS  扫描器扫到了足够多的脚本引用（集合非空） — 81 条引用
+2026-12-17T07:34:13.6086260Z   PASS  扫描器扫到了足够多的检查器（集合非空） — 53 个 check-*.mjs
+2026-12-17T07:34:13.6086971Z   PASS  ★ 每个 `scripts/check-*.mjs` 都被某个 workflow 或 package.json 的 script 引用 — 检查器 53 个全都有执行者
+2026-12-17T07:34:13.6089502Z   PASS  ★ 被引用的每一个 `scripts/**.mjs` 都真的存在 — 引用 81 条全都存在
+2026-12-17T07:34:13.6090253Z   PASS  ★ 本脚本自己在被引用之列（它不许自己成为孤儿） — 已接线
+2026-12-17T07:34:13.6112678Z   PASS  扫描器扫到了足够多的可达脚本（集合非空） — 72 个可达的 .mjs
+2026-12-17T07:34:13.6113434Z   PASS  ★ 每个检查器都能从某个 workflow 出发**走到**（不只是「被引用」） — 53 个全部可达
+2026-12-17T07:34:13.6577532Z   PASS  扫描器扫到了足够多的 .md（证明「没被提到」的结论是扫全之后得出的） — 132 份 .md（仓库内，不含 tmp/）
+2026-12-17T07:34:13.6578532Z   PASS  扫描器扫到了足够多的 .mjs（集合非空） — 112 个 .mjs
+2026-12-17T07:34:13.6579372Z   PASS  ★ 每个 scripts/*.mjs 要么能从 workflow 走到、要么文档里说得清 — 112 个都可达或有文档
+2026-12-17T07:34:16.6824446Z   PASS  ★ check-module-side-effects 的判据自检条数与 §2.1.2 声称的一致（28） — 实测 28 条
+2026-12-17T07:34:16.6825412Z   PASS  ★ check-toplevel-new 的判据自检条数与 §2.1.2 声称的一致（12） — 实测 12 条
+2026-12-17T07:34:16.6826123Z   PASS  ★ scripts/test/r2ModuleScope.spec.ts 存在，且 it( 条数与 §2.1.2 声称的一致（74） — 实测 74 条 it(
+2026-12-17T07:34:16.6826768Z   PASS  ★ scripts/test/coverageProviderMerge.spec.ts 存在（§2.1.2 把它列为 coverage provider 的回归保护） — 存在
+2026-12-17T07:34:16.6827117Z 
+2026-12-17T07:34:16.6827281Z 共 15 项：通过 15，失败 0
+2026-12-17T07:34:16.6827620Z ✅ 检查器接线通过：53 个检查器都有执行者，81 条引用都指向真实文件
+2026-12-17T07:34:16.7249848Z --- 文档里的 workflow 行号引用 ---
+2026-12-17T07:34:16.7250638Z   扫描 5 份文档 × 3 个 workflow，共 32 处行号引用
+2026-12-17T07:34:16.7251057Z   ℹ §2.1 步骤表：22 步，命令都在 ci.yml 或 prelint:ci 链路上
+2026-12-17T07:34:16.7251401Z   ℹ gates:host 条数断言一致（4 处）
+2026-12-17T07:34:16.7251711Z   ℹ prelint:ci 条数断言一致（14）
+2026-12-17T07:34:16.7252084Z ✅ 文档里的 32 处 workflow 行号引用都指向真实存在的行
+2026-12-17T07:34:16.7517615Z R8 视觉回归阈值：全局 0.01；主集放宽项 5/5；webgpu 套件放宽项 1/1；virtual-mesh 套件放宽项 0/1
+2026-12-17T07:34:16.7518505Z   - e2e/examples.config.ts:72 = 0.25（有理由）
+2026-12-17T07:34:16.7519188Z   - e2e/examples.config.ts:76 = 0.25（有理由）
+2026-12-17T07:34:16.7519687Z   - e2e/examples.config.ts:216 = 0.4（有理由）
+2026-12-17T07:34:16.7520264Z   - e2e/examples.config.ts:250 = 0.1（有理由）
+2026-12-17T07:34:16.7527489Z   - e2e/examples.config.ts:259 = 0.4（有理由）
+2026-12-17T07:34:16.7528149Z   - e2e/webgpuExamples.config.ts:65 = 0.1（有理由）
+2026-12-17T07:34:16.7528644Z ✅ R8 视觉回归阈值门禁通过
+2026-12-17T07:34:16.7993773Z ✅ golden 基线未变化（205 个，与清单一致）
+2026-12-17T07:34:16.8234232Z --- 重复实现 / 孤儿副本门禁自检（v1）---
+2026-12-17T07:34:16.8239755Z   PASS  正常树（包源码 + 合法一级目录 + 仓库根配置）→ 绿
+2026-12-17T07:34:16.8240612Z   PASS  根目录 src/ 回来 → 红，并带 issue #596 背景
+2026-12-17T07:34:16.8241464Z   PASS  同名 feature 文件同时存在于 e2e/ 与 packages/*/src → 红
+2026-12-17T07:34:16.8241885Z   PASS  白名单目录（docs/archive/）命中同名 → 不误报
+2026-12-17T07:34:16.8244064Z   PASS  孤儿源码目录（old-src/）→ 红，并报「孤儿源码目录」
+2026-12-17T07:34:16.8244466Z   PASS  barrel / 声明文件同名 → 不误报（index.ts 几乎每个包都有，是常态）
+2026-12-17T07:34:16.8249132Z   PASS  同内容重复 1 组（未超阈值）→ 只警告、不红
+2026-12-17T07:34:16.8250239Z   PASS  同内容重复 + --strict-identical → 红
+2026-12-17T07:34:16.8303927Z   PASS  同内容重复超过警告阈值（4 组）→ 红
+2026-12-17T07:34:16.8305579Z   PASS  扫描量自证：packages/*/src 为空 → 红（判据不许平凡通过）
+2026-12-17T07:34:16.8306185Z ✅ 判据自检通过（10/10 条合成样例；全部清单条目都有理由）
+2026-12-17T07:34:16.8606639Z --- 重复实现 / 孤儿副本扫描（issue #596）---
+2026-12-17T07:34:16.8607198Z   仓库根：<local-path>
+2026-12-17T07:34:16.8607561Z   根目录 src/：不存在
+2026-12-17T07:34:16.8608273Z   一级目录 11 个：.git / .github / .verify / .vscode / docs / e2e / node_modules / packages / scripts / tmp / tools
+2026-12-17T07:34:16.8608860Z   packages/*/src：26 个包 / 1126 个源码文件
+2026-12-17T07:34:16.8609180Z   非包目录：274 个源码文件；仓库根文件：3 个
+2026-12-17T07:34:16.8609545Z ✅ 重复实现 / 孤儿副本检查通过（共扫 1403 个源码文件）
+2026-12-17T07:34:16.8928721Z --- 包数量写死数字门禁（issue #593）---
+2026-12-17T07:34:16.8930820Z   扫描 6 个文件 / packages 下 27 个包
+2026-12-17T07:34:16.8931356Z   口径：可发布 24 / @feng3d/* 23（别名可覆盖 23） / 有 types 脚本 25 / 有 build 脚本 26
+2026-12-17T07:34:16.9417153Z   PASS  .github/workflows/release.yml：「前面已经白跑完 eslint + 全量单测 + 24 包构建与打包校验」（发布预演实际打包的公共包数（private 包不发布））
+2026-12-17T07:34:16.9418105Z   PASS  AGENTS.md：「25 个包的类型检查与编辑器产物构建」（有 `scripts.types` 的包数（`types:packages` 实际跑的包））
+2026-12-17T07:34:16.9418598Z   PASS  docs/CI.md：「**25 个包**的 `tsc`」（第 15 步类型检查覆盖的包数）
+2026-12-17T07:34:16.9419192Z   PASS  docs/CI.md：「其余 25 个包的 `build` 与 `types` 同为 `tsc`」（除 `feng3d-editor`（`vite build`）之外有 `scripts.build` 的包数）
+2026-12-17T07:34:16.9419682Z   PASS  docs/CI.md：「npm i <24 个包@版本>」（发布台账里整批安装的包数）
+2026-12-17T07:34:16.9420215Z   PASS  docs/CI.md：「（26 个包里唯一真正产生产物」（`build:packages` 覆盖的包数（eslint-plugin 是其中唯一产出 dist 的））
+2026-12-17T07:34:16.9420749Z   PASS  docs/CI.md：「npm run types:packages   # 25 个包类型检查」（本地命令速查里的类型检查包数）
+2026-12-17T07:34:16.9421284Z   PASS  docs/CI.md：「npm run build:packages   # 26 个包构建」（本地命令速查里的构建包数）
+2026-12-17T07:34:16.9421799Z   PASS  AGENTS.md：「全部 **24 个公共子包**」（§16 发布段：会发到 npm 的公共子包数）
+2026-12-17T07:34:16.9422293Z   PASS  AGENTS.md：「`release:dry-run` 实测发布 **24** 个包」（§16 发布段：`release:dry-run` 实测打包的包数）
+2026-12-17T07:34:16.9422585Z 
+2026-12-17T07:34:16.9422781Z ✅ 包数量表述全部与实测一致（10 条现状断言，9 条历史/不同口径豁免）
+2026-12-17T07:34:16.9685327Z --- 0. 扫描范围与核心路径 ---
+2026-12-17T07:34:16.9686025Z   PASS  核心路径存在：LICENSE-APACHE-2.0
+2026-12-17T07:34:16.9686349Z   PASS  核心路径存在：LICENSE
+2026-12-17T07:34:16.9686681Z   PASS  核心路径存在：THIRD_PARTY_NOTICES.md
+2026-12-17T07:34:16.9687116Z   PASS  核心路径存在：docs/virtual-mesh-compliance.md
+2026-12-17T07:34:16.9687470Z   PASS  核心路径存在：tools/vgm-builder
+2026-12-17T07:34:16.9687819Z   PASS  核心路径存在：tools/vgm-offline
+2026-12-17T07:34:16.9688366Z   PASS  核心路径存在：packages/webgpu/test/fixtures/vm
+2026-12-17T07:34:16.9688891Z   PASS  核心路径存在：packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike
+2026-12-17T07:34:16.9775465Z   ℹ 商标/路径扫描范围：664 个文件（tools / THIRD_PARTY_NOTICES.md / README.md / docs/README.md / docs/virtual-mesh-prototype.md / docs/virtual-mesh-offline-pipeline.md / docs/virtual-mesh-webgpu-spike.md / docs/virtual-mesh-compliance.md / packages/webgpu/examples/src/webgpu/virtualMeshCapabilitySpike / packages/webgpu/test/fixtures/vm / packages/webgpu/test/virtualMeshCapabilitySpike.spec.ts / packages/webgpu/src/data/DispatchIndirect.ts / packages/webgpu/src/data/ComputeObject.ts / packages/webgpu/src/internal/runComputeObject.ts / packages/webgpu/src/caches/WGPUTimestampQuery.ts / packages/feng3d/examples/src / packages/virtual-mesh）
+2026-12-17T07:34:16.9779102Z --- 1. 许可证副本（AC-1 / AC-4） ---
+2026-12-17T07:34:16.9779861Z   PASS  LICENSE-APACHE-2.0 大小 = 11357 B — 实测 11357 B
+2026-12-17T07:34:16.9780838Z   PASS  LICENSE-APACHE-2.0 sha256 与 VM 原件一致 — c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+2026-12-17T07:34:16.9782036Z   PASS  LICENSE（feng3d MIT）未改动 — fe1e2df99cbb11f3c5fb9adb89f840dbfb8485360f96b170ea02a751a2c960ae
+2026-12-17T07:34:16.9782966Z --- 2. THIRD_PARTY_NOTICES 与修改声明（AC-1 / AC-2） ---
+2026-12-17T07:34:16.9783813Z   PASS  THIRD_PARTY_NOTICES 含 项目名 webgpu-virtual-mesh
+2026-12-17T07:34:16.9784482Z   PASS  THIRD_PARTY_NOTICES 含 来源 URL
+2026-12-17T07:34:16.9785146Z   PASS  THIRD_PARTY_NOTICES 含 锁定 commit 563e2b04…
+2026-12-17T07:34:16.9785778Z   PASS  THIRD_PARTY_NOTICES 含 许可证 Apache-2.0
+2026-12-17T07:34:16.9786380Z   PASS  THIRD_PARTY_NOTICES 含 署名 contributors
+2026-12-17T07:34:16.9787013Z   PASS  THIRD_PARTY_NOTICES 含 上游无 NOTICE 事实
+2026-12-17T07:34:16.9787652Z   PASS  THIRD_PARTY_NOTICES 含 许可证副本指针 LICENSE-APACHE-2.0
+2026-12-17T07:34:16.9788581Z   PASS  THIRD_PARTY_NOTICES 含 使用范围说明
+2026-12-17T07:34:16.9789165Z   PASS  THIRD_PARTY_NOTICES 含 修改日期 2026-12-16
+2026-12-17T07:34:16.9789717Z   PASS  THIRD_PARTY_NOTICES 含 未复制/未引入范围说明
+2026-12-17T07:34:16.9790404Z   PASS  THIRD_PARTY_NOTICES 含 CC0 素材 credits / 无第三方素材说明
+2026-12-17T07:34:16.9791079Z   PASS  NOTICES 登记：tools/vgm-builder/main.cpp — 1 次（期望 1 次）
+2026-12-17T07:34:16.9791951Z   PASS  NOTICES 记载上游路径：tools/vgm-builder/main.cpp ← tools/vgm-builder/main.cpp
+2026-12-17T07:34:16.9792914Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/main.cpp 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9793745Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/main.cpp 含来源 URL
+2026-12-17T07:34:16.9794572Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/main.cpp 含commit 563e2b04…
+2026-12-17T07:34:16.9795356Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/main.cpp 含修改日期 2026-12-16
+2026-12-17T07:34:16.9796337Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/main.cpp 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9797171Z   PASS  NOTICES 登记：tools/vgm-builder/cluster_dag.hpp — 1 次（期望 1 次）
+2026-12-17T07:34:16.9798458Z   PASS  NOTICES 记载上游路径：tools/vgm-builder/cluster_dag.hpp ← tools/vgm-builder/cluster_dag.hpp
+2026-12-17T07:34:16.9799534Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/cluster_dag.hpp 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9800436Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/cluster_dag.hpp 含来源 URL
+2026-12-17T07:34:16.9801321Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/cluster_dag.hpp 含commit 563e2b04…
+2026-12-17T07:34:16.9802150Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/cluster_dag.hpp 含修改日期 2026-12-16
+2026-12-17T07:34:16.9803048Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/cluster_dag.hpp 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9803863Z   PASS  NOTICES 登记：tools/vgm-builder/meshlet_partition.hpp — 1 次（期望 1 次）
+2026-12-17T07:34:16.9804869Z   PASS  NOTICES 记载上游路径：tools/vgm-builder/meshlet_partition.hpp ← tools/vgm-builder/meshlet_partition.hpp
+2026-12-17T07:34:16.9805832Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/meshlet_partition.hpp 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9806719Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/meshlet_partition.hpp 含来源 URL
+2026-12-17T07:34:16.9807680Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/meshlet_partition.hpp 含commit 563e2b04…
+2026-12-17T07:34:16.9808778Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/meshlet_partition.hpp 含修改日期 2026-12-16
+2026-12-17T07:34:16.9809951Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/meshlet_partition.hpp 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9810835Z   PASS  NOTICES 登记：tools/vgm-builder/vgm_format.hpp — 1 次（期望 1 次）
+2026-12-17T07:34:16.9811838Z   PASS  NOTICES 记载上游路径：tools/vgm-builder/vgm_format.hpp ← tools/vgm-builder/vgm_format.hpp
+2026-12-17T07:34:16.9812833Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/vgm_format.hpp 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9813597Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/vgm_format.hpp 含来源 URL
+2026-12-17T07:34:16.9814388Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/vgm_format.hpp 含commit 563e2b04…
+2026-12-17T07:34:16.9815205Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/vgm_format.hpp 含修改日期 2026-12-16
+2026-12-17T07:34:16.9816093Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/vgm_format.hpp 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9816957Z   PASS  NOTICES 登记：tools/vgm-builder/mesh_gen.hpp — 1 次（期望 1 次）
+2026-12-17T07:34:16.9817876Z   PASS  NOTICES 记载上游路径：tools/vgm-builder/mesh_gen.hpp ← tools/vgm-builder/mesh_gen.hpp
+2026-12-17T07:34:16.9819078Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/mesh_gen.hpp 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9819944Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/mesh_gen.hpp 含来源 URL
+2026-12-17T07:34:16.9820751Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/mesh_gen.hpp 含commit 563e2b04…
+2026-12-17T07:34:16.9821623Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/mesh_gen.hpp 含修改日期 2026-12-16
+2026-12-17T07:34:16.9822520Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-builder/mesh_gen.hpp 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9823372Z   PASS  NOTICES 登记：tools/vgm-offline/vgm-meta.mjs — 1 次（期望 1 次）
+2026-12-17T07:34:16.9824197Z   PASS  NOTICES 记载上游路径：tools/vgm-offline/vgm-meta.mjs ← tools/vgm-meta.mjs
+2026-12-17T07:34:16.9825058Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-offline/vgm-meta.mjs 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9825949Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-offline/vgm-meta.mjs 含来源 URL
+2026-12-17T07:34:16.9826738Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-offline/vgm-meta.mjs 含commit 563e2b04…
+2026-12-17T07:34:16.9827641Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-offline/vgm-meta.mjs 含修改日期 2026-12-16
+2026-12-17T07:34:16.9828732Z   PASS  修改声明（原样 vendor（仅加声明头））：tools/vgm-offline/vgm-meta.mjs 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9829578Z   PASS  NOTICES 登记：tools/vgm-offline/compress-textures.py — 1 次（期望 1 次）
+2026-12-17T07:34:16.9830523Z   PASS  NOTICES 记载上游路径：tools/vgm-offline/compress-textures.py ← tools/compress-textures.py
+2026-12-17T07:34:16.9831438Z   PASS  修改声明（改写）：tools/vgm-offline/compress-textures.py 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9832295Z   PASS  修改声明（改写）：tools/vgm-offline/compress-textures.py 含来源 URL
+2026-12-17T07:34:16.9833063Z   PASS  修改声明（改写）：tools/vgm-offline/compress-textures.py 含commit 563e2b04…
+2026-12-17T07:34:16.9833796Z   PASS  修改声明（改写）：tools/vgm-offline/compress-textures.py 含修改日期 2026-12-16
+2026-12-17T07:34:16.9834873Z   PASS  修改声明（改写）：tools/vgm-offline/compress-textures.py 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9835659Z   PASS  NOTICES 登记：tools/vgm-offline/pack-static-min.mjs — 1 次（期望 1 次）
+2026-12-17T07:34:16.9836549Z   PASS  NOTICES 记载上游路径：tools/vgm-offline/pack-static-min.mjs ← tools/pack-static.mjs
+2026-12-17T07:34:16.9837651Z   PASS  修改声明（改写）：tools/vgm-offline/pack-static-min.mjs 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9838682Z   PASS  修改声明（改写）：tools/vgm-offline/pack-static-min.mjs 含来源 URL
+2026-12-17T07:34:16.9839492Z   PASS  修改声明（改写）：tools/vgm-offline/pack-static-min.mjs 含commit 563e2b04…
+2026-12-17T07:34:16.9840296Z   PASS  修改声明（改写）：tools/vgm-offline/pack-static-min.mjs 含修改日期 2026-12-16
+2026-12-17T07:34:16.9841127Z   PASS  修改声明（改写）：tools/vgm-offline/pack-static-min.mjs 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9842019Z   PASS  NOTICES 登记：packages/webgpu/test/fixtures/vm/cull_select.wgsl — 1 次（期望 1 次）
+2026-12-17T07:34:16.9843099Z   PASS  NOTICES 记载上游路径：packages/webgpu/test/fixtures/vm/cull_select.wgsl ← src/engine/shaders/cull_select.wgsl
+2026-12-17T07:34:16.9844260Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/cull_select.wgsl 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9845253Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/cull_select.wgsl 含来源 URL
+2026-12-17T07:34:16.9846379Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/cull_select.wgsl 含commit 563e2b04…
+2026-12-17T07:34:16.9847371Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/cull_select.wgsl 含修改日期 2026-12-16
+2026-12-17T07:34:16.9848583Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/cull_select.wgsl 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9849540Z   PASS  NOTICES 登记：packages/webgpu/test/fixtures/vm/hiz_build.wgsl — 1 次（期望 1 次）
+2026-12-17T07:34:16.9850551Z   PASS  NOTICES 记载上游路径：packages/webgpu/test/fixtures/vm/hiz_build.wgsl ← src/engine/shaders/hiz_build.wgsl
+2026-12-17T07:34:16.9851665Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/hiz_build.wgsl 含修改自 webgpu-virtual-mesh
+2026-12-17T07:34:16.9852585Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/hiz_build.wgsl 含来源 URL
+2026-12-17T07:34:16.9853491Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/hiz_build.wgsl 含commit 563e2b04…
+2026-12-17T07:34:16.9854516Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/hiz_build.wgsl 含修改日期 2026-12-16
+2026-12-17T07:34:16.9855688Z   PASS  修改声明（原文测试 fixture（仅加声明头））：packages/webgpu/test/fixtures/vm/hiz_build.wgsl 含THIRD_PARTY_NOTICES.md 指针
+2026-12-17T07:34:16.9856520Z   PASS  THIRD_PARTY_NOTICES 登记表无重复文件行 — 无重复
+2026-12-17T07:34:16.9857119Z --- 3. 商标与命名规避（AC-3） ---
+2026-12-17T07:34:17.0230415Z   PASS  商标禁用词 0 命中（VM 相关源码/着色器/文档/示例/注释） — 扫描 664 个文件，0 命中
+2026-12-17T07:34:17.0231063Z --- 4. 本地绝对路径与入库资产（#1057 验收步骤） ---
+2026-12-17T07:34:17.0231452Z   PASS  VM 相关文本无本地绝对路径残留（Windows 盘符路径 / WSL 挂载路径） — 扫描 664 个文件，0 命中
+2026-12-17T07:34:17.0234197Z   PASS  VM 相关目录无二进制/大资产扩展名文件入库 — 扫描 46 个文件，0 命中；最大 tools/vgm-builder/cluster_dag.hpp（128926 B）
+2026-12-17T07:34:17.0234993Z   PASS  VM 相关单文件 ≤ 512 KB — 最大 tools/vgm-builder/cluster_dag.hpp（128926 B）
+2026-12-17T07:34:17.0235654Z --- 5. 包许可声明（AC-4） ---
+2026-12-17T07:34:17.0236423Z   PASS  @feng3d/webgpu license 声明为 MIT（与实际第三方代码一致；fixture 仅在 test/ 不随包发布） — license=MIT
+2026-12-17T07:34:17.0237021Z   PASS  新包 packages/virtual-mesh 声明 license 字段 — license=MIT
+2026-12-17T07:34:17.0237339Z 
+2026-12-17T07:34:17.0237544Z 许可合规检查：99 项判据，失败 0 项
+2026-12-17T07:34:17.0238185Z ✅ #1057 许可与合规基础检查通过（许可证副本 / 第三方声明 / 修改声明 / 商标 / 本地路径 / 资产体积 / 包许可）
+2026-12-17T07:34:17.0268355Z 
+2026-12-17T07:34:17.0269010Z > feng3d-monorepo@0.6.0 lint:ci
+2026-12-17T07:34:17.0269655Z > eslint "packages/feng3d/src/**/*.ts" "packages/**/*.ts" "scripts/**/*.mjs" "scripts/test/**/*.ts" --max-warnings 0
+2026-12-17T07:34:17.0270008Z 
+2026-12-17T07:34:33.1091910Z ##[group]Run node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs
+2026-12-17T07:34:33.1092478Z node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs
+2026-12-17T07:34:33.1110001Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:33.1110373Z env:
+2026-12-17T07:34:33.1110607Z   NODE_VERSION: 22
+2026-12-17T07:34:33.1110879Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:33.1111123Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:33.1111381Z ##[endgroup]
+2026-12-17T07:34:33.1844261Z 文档链接检查：110 个文件、1080 条相对链接，坏链 0 条
+2026-12-17T07:34:35.5110721Z ✅ 代码里的文档路径引用全部可解析：2865 个文件、239 处引用
+2026-12-17T07:34:35.5201885Z ##[group]Run node scripts/check-effect-inventory.mjs
+2026-12-17T07:34:35.5202288Z node scripts/check-effect-inventory.mjs
+2026-12-17T07:34:35.5220901Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:35.5221193Z env:
+2026-12-17T07:34:35.5221421Z   NODE_VERSION: 22
+2026-12-17T07:34:35.5221659Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:35.5221954Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:35.5222196Z ##[endgroup]
+2026-12-17T07:34:35.6364012Z ✅ EFFECT_INVENTORY.md 与实测一致：71 处 effect( 调用点，涉及 39 个文件
+2026-12-17T07:34:35.6424694Z ##[group]Run node scripts/check-module-side-effects.mjs --strict
+2026-12-17T07:34:35.6425174Z node scripts/check-module-side-effects.mjs --strict
+2026-12-17T07:34:35.6442910Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:35.6443288Z env:
+2026-12-17T07:34:35.6443565Z   NODE_VERSION: 22
+2026-12-17T07:34:35.6443813Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:35.6444054Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:35.6444273Z ##[endgroup]
+2026-12-17T07:34:35.9488934Z --- 自检（判据喂合成样例，issue #652 做法 2）---
+2026-12-17T07:34:35.9534606Z   PASS  模块顶层多行声明里的 `new Map()` 拦下
+2026-12-17T07:34:35.9541156Z   PASS  泛型实参不挡匹配：`new WeakSet<T>()` 拦下（#606）
+2026-12-17T07:34:35.9550067Z   PASS  类 static 字段初始化器里的 `new Map()` 拦下
+2026-12-17T07:34:35.9559965Z   PASS  类 static 块里的 `new ChainMap()` 拦下（上下文 + 项目自有名单一起判）
+2026-12-17T07:34:35.9568723Z   PASS  ★ 带括号 IIFE 里的 `new Map()` 拦下（#652 实测 6 改坏的就是这一处）
+2026-12-17T07:34:35.9575405Z   PASS  模块级调用回调里的 `new Set()` 拦下
+2026-12-17T07:34:35.9580888Z   PASS  函数体内的 `new Map()` 不拦（函数被调用时才执行）
+2026-12-17T07:34:35.9582256Z   PASS  类实例字段里的 `new Map()` 不拦（new 实例时才执行）
+2026-12-17T07:34:35.9589155Z   PASS  `new Set([...])` 只读常量集合不拦（只统计）
+2026-12-17T07:34:35.9593821Z   PASS  模块级启动型调用 `setTimeout(...)` 拦下
+2026-12-17T07:34:35.9595818Z   PASS  函数体内的 `setTimeout(...)` 不拦（显式启动是允许的）
+2026-12-17T07:34:35.9600085Z   PASS  模块级写 `globalThis` 拦下
+2026-12-17T07:34:35.9602273Z   PASS  函数体内的 `globalThis` 写入不拦（显式安装函数是允许的）
+2026-12-17T07:34:35.9608803Z   PASS  模块顶层读取 `GPUBufferUsage` 拦下（issue #624 的真实形态）
+2026-12-17T07:34:35.9611623Z   PASS  类 static 字段初始化器里的 `GPUBufferUsage` 拦下（#624 的首个崩点）
+2026-12-17T07:34:35.9614393Z   PASS  顶层 IIFE 里的 `self` 拦下（#624 的第三个崩点）
+2026-12-17T07:34:35.9617612Z   PASS  模块级调用回调里的 `document` 拦下
+2026-12-17T07:34:35.9619295Z   PASS  函数体内读取宿主全局不拦（显式函数被调用时才执行）
+2026-12-17T07:34:35.9620774Z   PASS  类实例字段里的读取不拦（new 实例时才执行）
+2026-12-17T07:34:35.9625976Z   PASS  `typeof X !== 'undefined'` 守卫内的同名读取放行（正确写法）
+2026-12-17T07:34:35.9629924Z   PASS  ★ 三元守卫 `typeof X !== 'undefined' ? ... : ...` 内放行（仓内真实写法：createTexture.ts）
+2026-12-17T07:34:35.9630446Z   PASS  `typeof X` 本身不拦（对未声明标识符安全，不会 ReferenceError）
+2026-12-17T07:34:35.9634459Z   PASS  属性名 `a.self` 不拦（不是对宿主全局的读取）
+2026-12-17T07:34:35.9636899Z   PASS  本文件内已绑定同名时不拦（词法判据不做作用域分析）
+2026-12-17T07:34:35.9640864Z   PASS  类型位置不拦（`GPUTexture` 作为类型出现远多于作为值）
+2026-12-17T07:34:35.9641712Z   PASS  `globalThis.X` 读取不拦（不会 ReferenceError，最坏拿到 undefined）
+2026-12-17T07:34:35.9642578Z   PASS  不在黑名单里的全局不拦（`navigator` 在 Node 21+ 已存在，实测生成名单）
+2026-12-17T07:34:35.9643303Z   PASS  ★ 黑名单实测漂移检查：名单每一项在当前 Node 下必须 `typeof === undefined`（否则要按当前 Node 复测）
+2026-12-17T07:34:37.3871026Z ✅ 模块级副作用检查通过（R2，AST 判据）
+2026-12-17T07:34:37.3872762Z    扫描 packages/ 下 .ts：import 时执行的 `new` 190 处 / 93 个「文件::构造器」键；启动型调用 0 处；globalThis 写入 0 处；库代码模块级读取宿主全局 0 处（黑名单 87 个，实测 Node v22.23.2）
+2026-12-17T07:34:37.3873543Z    宿主全局读取的应用层豁免：93 处（ENTRY_FILES / 各包 examples / webgpu test_web / editor 应用包，判据见 scripts/r2-module-scope.mjs 的 HOST_GLOBALS）
+2026-12-17T07:34:37.3874857Z    应用入口豁免（清单 3 个文件，见 scripts/r2-module-scope.mjs 的 ENTRY_FILES）：5 处 `new` / 1 处启动型调用或 globalThis 写入——入口页 import 即执行是固有语义，真副作用**有意放行**，代价见 docs/CI.md §2.1
+2026-12-17T07:34:37.3875416Z    存量冻结（基线 88 个组合）：缓存创建 3 处已登记放行
+2026-12-17T07:34:37.3876005Z    缓存容器候选名单：内置 `Map` / `WeakMap` / `Set` / `WeakSet`（限空参形态）+ 项目自有 `ChainMap`（不看实参，定义见 packages/webgpu/src/utils/ChainMap.ts）
+2026-12-17T07:34:37.3876811Z    门禁自身的保护（issue #652）：判据自检 28 条全过、名单一致性断言通过（脚本侧 vs 自研规则 `CACHE_CONSTRUCTORS` vs 编辑器侧 `MUTABLE_MODULE_CACHE`）；判据层单测见 scripts/test/r2ModuleScope.spec.ts
+2026-12-17T07:34:37.3877524Z    存量统计（不在本次门禁范围）：注册型顶层调用 102 处、其它顶层**裸调用语句** 182 处、只读常量集合 15 处
+2026-12-17T07:34:37.3878306Z    口径边界：模块级 `new` 的**全量**存量（含上面三类之外的构造）见 `scripts/check-toplevel-new.mjs`；两条脚本重叠处**有意重复报告**（去重比漏网好）。
+2026-12-17T07:34:37.4028675Z ##[group]Run node scripts/check-tree-shaking.mjs
+2026-12-17T07:34:37.4029048Z node scripts/check-tree-shaking.mjs
+2026-12-17T07:34:37.4047043Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:37.4047344Z env:
+2026-12-17T07:34:37.4047575Z   NODE_VERSION: 22
+2026-12-17T07:34:37.4047823Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:37.4048227Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:37.4048507Z ##[endgroup]
+2026-12-17T07:34:37.5788326Z ✅ tree-shaking 产物校验通过：纯入口产物 979 字节（未带 terrain/webgpu/reactivity），显式引入 terrain 的对照产物 977662 字节（含 TerrainGeometry）
+2026-12-17T07:34:37.5869174Z ##[group]Run node scripts/check-node-import.mjs
+2026-12-17T07:34:37.5869538Z node scripts/check-node-import.mjs
+2026-12-17T07:34:37.5886832Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:37.5887268Z env:
+2026-12-17T07:34:37.5887520Z   NODE_VERSION: 22
+2026-12-17T07:34:37.5887779Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:37.5888436Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:37.5888726Z ##[endgroup]
+2026-12-17T07:34:37.6434247Z   PASS  packages/shortcut/src/index.ts：import 成功（产物 42 KB、导出 7 个、耗时 7ms）
+2026-12-17T07:34:37.7086964Z   PASS  packages/webgpu/src/index.ts：import 成功（产物 807 KB、导出 50 个、耗时 65ms）
+2026-12-17T07:34:37.8630527Z   PASS  packages/feng3d/src/index.ts：import 成功（产物 1924 KB、导出 1120 个、耗时 154ms）
+2026-12-17T07:34:37.8636532Z ✅ Node import 冒烟通过：3 个包入口（shortcut / webgpu / feng3d）在 Node 里 import 均成功（esbuild 打包 → ESM import，issue #631）。
+2026-12-17T07:34:37.8735003Z ##[group]Run node scripts/check-doc-status-labels.mjs
+2026-12-17T07:34:37.8735408Z node scripts/check-doc-status-labels.mjs
+2026-12-17T07:34:37.8753490Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:37.8753832Z env:
+2026-12-17T07:34:37.8754078Z   NODE_VERSION: 22
+2026-12-17T07:34:37.8754312Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:37.8754580Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:37.8754801Z ##[endgroup]
+2026-12-17T07:34:37.9019262Z ✅ FRAMEWORK_DESIGN.md 现状标签校验通过：10 章全部带标签（10 处）
+2026-12-17T07:34:37.9324552Z ##[group]Run node scripts/check-layer-deps.mjs
+2026-12-17T07:34:37.9324840Z node scripts/check-layer-deps.mjs
+2026-12-17T07:34:37.9342115Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:37.9342304Z env:
+2026-12-17T07:34:37.9342445Z   NODE_VERSION: 22
+2026-12-17T07:34:37.9342600Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:37.9342776Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:37.9342947Z ##[endgroup]
+2026-12-17T07:34:37.9587393Z ✅ 分层依赖检查通过：math / reactivity 无未登记的上层依赖
+2026-12-17T07:34:37.9588124Z    上层扩展（源码 import 'feng3d'，feng3d 不得反向依赖）：particlesystem / terrain / ui / cannon-plugin
+2026-12-17T07:34:37.9630439Z ##[group]Run npm run lint:examples
+2026-12-17T07:34:37.9630692Z npm run lint:examples
+2026-12-17T07:34:37.9646806Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:37.9646997Z env:
+2026-12-17T07:34:37.9647154Z   NODE_VERSION: 22
+2026-12-17T07:34:37.9647317Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:37.9647493Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:37.9647664Z ##[endgroup]
+2026-12-17T07:34:38.0354967Z 
+2026-12-17T07:34:38.0355595Z > feng3d-monorepo@0.6.0 prelint:examples
+2026-12-17T07:34:38.0356071Z > node scripts/check-examples-imports.mjs
+2026-12-17T07:34:38.0356283Z 
+2026-12-17T07:34:46.1930598Z ✔ 示例入口检查通过（244 个页面，244 个脚本入口）
+2026-12-17T07:34:46.2203781Z 
+2026-12-17T07:34:46.2204503Z > feng3d-monorepo@0.6.0 lint:examples
+2026-12-17T07:34:46.2205051Z > eslint "packages/feng3d/examples/src/**/*.ts" --max-warnings 0
+2026-12-17T07:34:46.2205355Z 
+2026-12-17T07:34:48.7205122Z ##[group]Run node scripts/check-strict-dirs.mjs
+2026-12-17T07:34:48.7205538Z node scripts/check-strict-dirs.mjs
+2026-12-17T07:34:48.7223750Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:48.7223961Z env:
+2026-12-17T07:34:48.7224118Z   NODE_VERSION: 22
+2026-12-17T07:34:48.7224283Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:48.7224461Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:48.7224638Z ##[endgroup]
+2026-12-17T07:34:52.9610018Z ✅ feng3d 全部 src（含测试以外的所有源文件）：0 错误（本次 tsc 另有 0 条跨包/其它噪音，不计入）
+2026-12-17T07:34:58.9339035Z ✅ editor 全部 src（不含 test/）：0 错误（本次 tsc 另有 0 条跨包/其它噪音，不计入）
+2026-12-17T07:34:58.9339560Z ✅ strictNullChecks 白名单检查通过（2 个目录）
+2026-12-17T07:34:58.9391760Z ##[group]Run node scripts/check-strict-packages.mjs
+2026-12-17T07:34:58.9392085Z node scripts/check-strict-packages.mjs
+2026-12-17T07:34:58.9410359Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:58.9410555Z env:
+2026-12-17T07:34:58.9410711Z   NODE_VERSION: 22
+2026-12-17T07:34:58.9410873Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:58.9411051Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:58.9411261Z ##[endgroup]
+2026-12-17T07:34:58.9751929Z ✅ strictNullChecks 包级进度一致：26/26 个包已清零
+2026-12-17T07:34:58.9753634Z    由本包 tsconfig.json 守住（24）：path、watcher、reactivity、polyfill、event、serialization、filesystem、math、webgpu、shortcut、objectview、assets、particlesystem、terrain、ui、eslint-plugin-feng3d、error-logger、addons、editor-plugin-rotate、tsl、cannon-plugin、navigation、vscode-3dviewer、virtual-mesh
+2026-12-17T07:34:58.9754643Z    已清零但另行守护（2）：feng3d、editor
+2026-12-17T07:34:58.9801953Z ##[group]Run node scripts/check-layer-direction.mjs
+2026-12-17T07:34:58.9802675Z node scripts/check-layer-direction.mjs
+2026-12-17T07:34:58.9824514Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:58.9824808Z env:
+2026-12-17T07:34:58.9825022Z   NODE_VERSION: 22
+2026-12-17T07:34:58.9825251Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:58.9825489Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:58.9825729Z ##[endgroup]
+2026-12-17T07:34:59.0083102Z ✅ 依赖方向检查通过：无新增向上依赖（存量 5 条已冻结在基线）
+2026-12-17T07:34:59.0124574Z ##[group]Run npm run test:coverage
+2026-12-17T07:34:59.0124849Z npm run test:coverage
+2026-12-17T07:34:59.0138653Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:34:59.0138856Z env:
+2026-12-17T07:34:59.0139007Z   NODE_VERSION: 22
+2026-12-17T07:34:59.0139171Z   NPM_CONFIG_FUND: false
+2026-12-17T07:34:59.0139348Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:34:59.0139528Z ##[endgroup]
+2026-12-17T07:34:59.0855798Z 
+2026-12-17T07:34:59.0856196Z > feng3d-monorepo@0.6.0 test:coverage
+2026-12-17T07:34:59.0856856Z > vitest run --coverage && node scripts/check-coverage-inflation.mjs && node scripts/coverage-by-package-floors.mjs
+2026-12-17T07:34:59.0857276Z 
+2026-12-17T07:34:59.3571796Z 
+2026-12-17T07:34:59.3573209Z  RUN  v5.0.3 <local-path>
+2026-12-17T07:34:59.3573869Z       Coverage enabled with v8
+2026-12-17T07:34:59.3574117Z 
+2026-12-17T07:34:59.9790170Z  ✓ packages/virtual-mesh/test/quality.spec.ts (19 tests) 98ms
+2026-12-17T07:35:00.2559875Z  ✓ packages/virtual-mesh/test/streamingEdge.spec.ts (18 tests) 167ms
+2026-12-17T07:35:01.1236717Z  ✓ scripts/test/examplesShadersTsl.spec.ts (101 tests) 28ms
+2026-12-17T07:35:02.1991704Z  ✓ packages/virtual-mesh/test/vgcEdge.spec.ts (14 tests) 807ms
+2026-12-17T07:35:02.1992617Z    ✓ @feng3d/virtual-mesh VGC1 边界与编解码健壮性（#1065 Phase B） (14)
+2026-12-17T07:35:02.1993252Z      ✓ 离线工具 CLI（pack-vgc1 / verify-vgc） (2)
+2026-12-17T07:35:02.1994028Z        ✓ pack-vgc1.mjs：参数/缺失输入/非法输入/打包 + --verify/--manifest/--stats 352ms
+2026-12-17T07:35:03.0529424Z  ✓ packages/virtual-mesh/test/qualityPhaseB.spec.ts (21 tests) 136ms
+2026-12-17T07:35:03.1571063Z stderr | packages/cannon-plugin/test/cannonPlugin.spec.ts > cannon-plugin：碰撞体 > ConvexCollider 支持显式顶点与面（四面体这类没有现成几何的形状）
+2026-12-17T07:35:03.1590411Z .faceNormals[3] = Vec3(-0.5773502691896258,-0.5773502691896258,-0.5773502691896258) looks like it points into the shape? The vertices follow. Make sure they are ordered CCW around the normal, using the right hand rule.
+2026-12-17T07:35:03.1599243Z .vertices[1] = Vec3(1,0,0)
+2026-12-17T07:35:03.1599744Z .vertices[3] = Vec3(0,0,1)
+2026-12-17T07:35:03.1600188Z .vertices[2] = Vec3(0,1,0)
+2026-12-17T07:35:03.1600449Z 
+2026-12-17T07:35:03.2189296Z  ✓ packages/path/test/index.spec.ts (11 tests) 12ms
+2026-12-17T07:35:03.4435163Z  ✓ packages/cannon-plugin/test/cannonPlugin.spec.ts (45 tests) 256ms
+2026-12-17T07:35:06.3430529Z  ✓ packages/virtual-mesh/test/streamingPhaseB.spec.ts (12 tests) 3463ms
+2026-12-17T07:35:06.3431778Z    ✓ @feng3d/virtual-mesh #1059 Phase B 共享 4 KB arena 与跨资产页池 (4)
+2026-12-17T07:35:06.3432841Z      ✓ 真实 citadel_128 页尺寸：共享 4 KB 块页池 vs 固定槽位预分配的显存节省量化 1341ms
+2026-12-17T07:35:06.3433786Z    ✓ @feng3d/virtual-mesh #1059 Phase B ghost-ancestor bypass 与 feedback 回读降频 (4)
+2026-12-17T07:35:06.3434833Z      ✓ ghost-ancestor bypass：父/祖先缺失时子页仍请求不阻塞、统计旁路边数/深度、includeAncestors 行为 511ms
+2026-12-17T07:35:06.3435860Z      ✓ MultiAssetDagResidency：多资产多实例去重/引用计数/共享页节省、多根、实例释放、ghost 旁路 554ms
+2026-12-17T07:35:06.3436740Z    ✓ @feng3d/virtual-mesh #1059 Phase B VWP1 世界包并发 Range 流式 (4)
+2026-12-17T07:35:06.3438030Z      ✓ StreamingController Phase B：ghost-ancestor 旁路统计不阻塞、feedback 自适应降频跳帧与 effective interval 657ms
+2026-12-17T07:35:06.5540125Z  ✓ packages/math/test/geom/Box3.spec.ts (57 tests) 21ms
+2026-12-17T07:35:06.8450564Z  ✓ packages/tsl/test/tslCapability.spec.ts (69 tests) 38ms
+2026-12-17T07:35:07.0150210Z  ✓ packages/math/test/geom/Quaternion.spec.ts (54 tests) 17ms
+2026-12-17T07:35:07.2371514Z  ✓ packages/reactivity/test/effect.spec.ts (51 tests) 53ms
+2026-12-17T07:35:09.1258543Z  ✓ scripts/test/gateExitCodesAcceptance.spec.ts (19 tests) 5509ms
+2026-12-17T07:35:09.1261061Z    ✓ check-editor-workspace.mjs 的退出码（项目目录边界） (2)
+2026-12-17T07:35:09.1261819Z      ✓ 真仓库上读写正常、边界守得住 → 退出码 0 619ms
+2026-12-17T07:35:09.1262555Z      ✓ ★ 放开 `..` 越界判据 → 退出码 1，且两条边界判据都变红 598ms
+2026-12-17T07:35:09.1289107Z    ✓ check-editor-plugin-tree.mjs 的退出码（卸载必须真的停） (2)
+2026-12-17T07:35:09.1290314Z      ✓ 真仓库上装得上、卸得干净 → 退出码 0 831ms
+2026-12-17T07:35:09.1291205Z      ✓ ★ 让 `unload` 不 dispose fiber → 退出码 1，定时器与监听两条判据都变红 500ms
+2026-12-17T07:35:09.1291983Z    ✓ check-bridge-relay.mjs 的退出码（协议端点 + 派发即移除） (2)
+2026-12-17T07:35:09.1292719Z      ✓ 真宿主上完整往返、长轮询唤醒、定向投递 → 退出码 0 654ms
+2026-12-17T07:35:09.1293414Z      ✓ ★ 破坏「派发即移除」→ 退出码 1，且一次性语义那条判据变红 540ms
+2026-12-17T07:35:09.1294150Z    ✓ check-editor-host-batch.mjs 的退出码（批量一致 + 越界逐条拒绝） (2)
+2026-12-17T07:35:09.1294882Z      ✓ 真宿主上批量与逐个逐字节一致、越界只拒绝那一条 → 退出码 0 504ms
+2026-12-17T07:35:09.1295570Z      ✓ ★ 越界路径也照读（不拒绝）→ 退出码 1，且边界那条判据变红 315ms
+2026-12-17T07:35:09.6510369Z  ✓ packages/reactivity/test/computed.spec.ts (41 tests) 344ms
+2026-12-17T07:35:09.6519283Z    ✓ reactivity/computed (33)
+2026-12-17T07:35:09.6522336Z      ✓ should not lead to exponential perf cost with deeply chained computed 324ms
+2026-12-17T07:35:09.8045147Z stderr | packages/math/test/geom/matrix4x4Ops.spec.ts > matrix4x4 纯函数层（#134 A2d） > mat4Invert：行列式为 0 时不修改 out（与 class 的告警分支一致）
+2026-12-17T07:35:09.8046486Z 无法获取逆矩阵
+2026-12-17T07:35:09.8046835Z 
+2026-12-17T07:35:09.8170824Z  ✓ packages/math/test/geom/matrix4x4Ops.spec.ts (32 tests) 15ms
+2026-12-17T07:35:10.8803841Z  ✓ packages/editor/test/virtualMeshView.spec.ts (6 tests) 31ms
+2026-12-17T07:35:11.0840244Z  ✓ packages/feng3d/src/gameplay/ai/BehaviorTree.spec.ts (47 tests) 21ms
+2026-12-17T07:35:11.2809784Z  ✓ packages/math/test/geom/Matrix4x4.spec.ts (18 tests) 11ms
+2026-12-17T07:35:12.1019240Z stderr | packages/editor/test/virtualMeshPreviewIntegration.spec.ts > 编辑器虚拟几何预览控制器集成（#1065 Phase B，mock WebGPU/runtime） > 运行时初始化失败回退现有网格渲染；空资产在共享设备下回退；loadRenderer 透传组件参数
+2026-12-17T07:35:12.1020684Z [VirtualMeshPreview] 虚拟几何初始化失败，回退现有网格渲染： Error: decode failed
+2026-12-17T07:35:12.1021938Z     at Object.hoisted.runtimeImpl (<repo>/packages/editor/test/virtualMeshPreviewIntegration.spec.ts:447:51)
+2026-12-17T07:35:12.1023545Z     at createVirtualMeshRuntime (<repo>/packages/editor/test/virtualMeshPreviewIntegration.spec.ts:170:53)
+2026-12-17T07:35:12.1025339Z     at loadInternal (<repo>/packages/editor/src/feng3d/virtualMeshPreview.ts:500:39)
+2026-12-17T07:35:12.1026512Z     at processTicksAndRejections (node:internal/process/task_queues:103:5)
+2026-12-17T07:35:12.1027565Z     at <repo>/packages/editor/test/virtualMeshPreviewIntegration.spec.ts:463:23
+2026-12-17T07:35:12.1028283Z 
+2026-12-17T07:35:12.1810868Z  ✓ packages/editor/test/virtualMeshPreviewIntegration.spec.ts (5 tests) 59ms
+2026-12-17T07:35:12.7346734Z  ✓ packages/virtual-mesh/test/streamingRange.spec.ts (7 tests) 296ms
+2026-12-17T07:35:12.9393851Z  ✓ packages/math/test/geom/planeOps.spec.ts (19 tests) 13ms
+2026-12-17T07:35:13.6208659Z  ✓ packages/virtual-mesh/test/vgmFormat.spec.ts (11 tests) 401ms
+2026-12-17T07:35:13.6521205Z  ✓ scripts/test/r2ModuleScope.spec.ts (74 tests) 5820ms
+2026-12-17T07:35:13.6523243Z    ✓ collectModuleLevelHostGlobalReads（issue #631：模块顶层读取宿主全局） (19)
+2026-12-17T07:35:13.6524232Z      ✓ 真实仓库的库代码里 0 处「模块级读取宿主全局」存量（应用层豁免除外，见下一个 describe） 5753ms
+2026-12-17T07:35:13.8443105Z  ✓ packages/reactivity/test/reactiveArray.spec.ts (33 tests) 25ms
+2026-12-17T07:35:14.0642715Z  ✓ packages/virtual-mesh/test/selection.spec.ts (9 tests) 24ms
+2026-12-17T07:35:14.2793548Z  ✓ packages/math/test/geom/box3Ops.spec.ts (17 tests) 13ms
+2026-12-17T07:35:14.3822428Z  ✓ packages/virtual-mesh/test/vgc-codec.spec.ts (16 tests) 9973ms
+2026-12-17T07:35:14.3823755Z    ✓ @feng3d/virtual-mesh VGC1 编解码（#1060 Phase A） (16)
+2026-12-17T07:35:14.3824690Z      ✓ citadel_128.vgm（199 非根页 + 1 根页，VMT3 + VMR3 元数据 codec，4 页/slice） (8)
+2026-12-17T07:35:14.3825523Z        ✓ 容器结构/分项统计/确定性/离线全页 bit-exact 回环 1568ms
+2026-12-17T07:35:14.3826463Z        ✓ Phase B 兼容：metadataCodec=vmt3 仍输出 Phase A v1.0 逐字节一致（sha256 1841d6c9…） 550ms
+2026-12-17T07:35:14.3827405Z        ✓ VMR3 与 VMT3 解码结果 bit-exact 等价（元数据表/页/组/簇全部一致） 636ms
+2026-12-17T07:35:14.3828471Z        ✓ 运行时解码：全部 200 页解压载荷与 .vgm VMZ8 解码逐字节一致；几何缓冲等价 987ms
+2026-12-17T07:35:14.3829354Z        ✓ 运行时 loadVirtualMeshAsset：嗅探 VGC1 并与 .vgm 路径同一管线 823ms
+2026-12-17T07:35:14.3830264Z        ✓ 分片边界：pagesPerSlice = 1/3/4/200 的 slice 计数与独立 Range 解码 5105ms
+2026-12-17T07:35:14.5370257Z stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponent：按 __type__ 精确匹配
+2026-12-17T07:35:14.5372589Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5373680Z 
+2026-12-17T07:35:14.5374795Z stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponent：经类型层级表匹配父类型（Camera 属于 Component 子类型）
+2026-12-17T07:35:14.5376478Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5377238Z 
+2026-12-17T07:35:14.5381911Z stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponents：返回所有匹配项
+2026-12-17T07:35:14.5383421Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5385100Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5386965Z [logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5387621Z 
+2026-12-17T07:35:14.5388974Z stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponents：空 typeName 返回全部组件
+2026-12-17T07:35:14.5390520Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5392030Z [logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5392734Z 
+2026-12-17T07:35:14.5396079Z stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - 组件管理 > getComponents：传入 results 数组累加结果
+2026-12-17T07:35:14.5397732Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5398771Z 
+2026-12-17T07:35:14.5464092Z stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - scene 派生 > 自身持 Scene 组件：scene 为该组件
+2026-12-17T07:35:14.5465746Z [logic] 未注册的 __type__ 'Scene'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5466550Z 
+2026-12-17T07:35:14.5472686Z stderr | packages/feng3d/src/core/Object3D.spec.ts > object3DLogic - scene 派生 > parent 持 Scene 组件：子对象 scene 经 parent 链派生为该组件
+2026-12-17T07:35:14.5474529Z [logic] 未注册的 __type__ 'Scene'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:14.5475426Z 
+2026-12-17T07:35:14.5570533Z  ✓ packages/math/test/geom/triangle3Ops.spec.ts (22 tests) 16ms
+2026-12-17T07:35:14.5789549Z  ✓ packages/feng3d/src/core/Object3D.spec.ts (41 tests) 27ms
+2026-12-17T07:35:14.7468328Z  ✓ packages/webgpu/test/ResourcePool.spec.ts (27 tests) 15ms
+2026-12-17T07:35:15.4573656Z  ✓ scripts/test/coverageFloors.spec.ts (23 tests) 763ms
+2026-12-17T07:35:15.8859970Z  ✓ scripts/test/gateExitCodesRoster.spec.ts (25 tests) 1004ms
+2026-12-17T07:35:16.4063722Z  ✓ packages/editor/test/virtualMeshViewport.spec.ts (6 tests) 145ms
+2026-12-17T07:35:16.5042035Z  ✓ packages/virtual-mesh/test/streamingController.spec.ts (5 tests) 2626ms
+2026-12-17T07:35:16.5049416Z    ✓ @feng3d/virtual-mesh #1059 流式加载集成（真实 Range 206 服务器 + Worker 解码池 + 页池/淘汰/反馈 + DAG） (5)
+2026-12-17T07:35:16.5050488Z      ✓ 淘汰与缓存重载：切换需求集触发 LRU 淘汰、重新请求命中解码缓存（cacheFastInstalls）、服务器 Range 计数受控 1290ms
+2026-12-17T07:35:16.5051448Z      ✓ 预算不足/需求超出容量：deferred 截断、安装 budget-exhausted、不崩溃且未收敛 1060ms
+2026-12-17T07:35:16.5162669Z  ✓ scripts/test/virtualMeshBenchThresholdsEdge.spec.ts (5 tests) 474ms
+2026-12-17T07:35:16.5163844Z    ✓ virtual-mesh 基准阈值比较器边界（#1065 Phase B） (5)
+2026-12-17T07:35:16.5164823Z      ✓ CLI：--help/未知参数/缺值/缺文件/坏 JSON/基线非法/比较通过/失败/跨环境 SKIP/--json 输出 463ms
+2026-12-17T07:35:16.6872717Z  ✓ packages/math/test/geom/rectangleOps.spec.ts (22 tests) 10ms
+2026-12-17T07:35:16.9970698Z  ✓ packages/feng3d/src/pick/GpuVertexPick.spec.ts (32 tests) 25ms
+2026-12-17T07:35:17.1660207Z  ✓ packages/webgpu/test/virtualMeshCapabilitySpike.spec.ts (13 tests) 97ms
+2026-12-17T07:35:17.2023373Z  ↓ packages/virtual-mesh/test/streamingPhaseBBench.spec.ts (1 test | 1 skipped)
+2026-12-17T07:35:17.4330164Z  ✓ packages/virtual-mesh/test/editorAsset.spec.ts (9 tests) 31ms
+2026-12-17T07:35:17.4849913Z  ✓ scripts/test/previewCleanup.spec.ts (23 tests) 144ms
+2026-12-17T07:35:17.7628751Z  ✓ packages/virtual-mesh/test/decodeRobustness.spec.ts (9 tests) 400ms
+2026-12-17T07:35:17.7889488Z  ✓ scripts/test/previewPlan.spec.ts (29 tests) 151ms
+2026-12-17T07:35:17.9650761Z  ✓ packages/math/test/geom/vector4Ops.spec.ts (26 tests) 11ms
+2026-12-17T07:35:18.1250589Z  ✓ scripts/test/previewGate.spec.ts (24 tests) 180ms
+2026-12-17T07:35:18.7153637Z  ✓ packages/feng3d/src/assets/MD5Anim.spec.ts (11 tests) 934ms
+2026-12-17T07:35:18.7154324Z    ✓ assets/MD5Anim (11)
+2026-12-17T07:35:18.7154843Z      ✓ 所有帧的姿态都是有限数、四元数模长 ≈ 1 842ms
+2026-12-17T07:35:18.8933649Z  ✓ packages/math/test/geom/vector2Ops.spec.ts (21 tests) 12ms
+2026-12-17T07:35:19.0062497Z  ✓ packages/addons/test/gltfLoader.spec.ts (15 tests) 174ms
+2026-12-17T07:35:19.0773505Z  ✓ packages/virtual-mesh/test/qualityEdge.spec.ts (7 tests) 15ms
+2026-12-17T07:35:19.2702896Z  ✓ packages/feng3d/src/animation/AnimationMixer.spec.ts (20 tests) 14ms
+2026-12-17T07:35:19.6790192Z  ✓ packages/virtual-mesh/test/importCli.spec.ts (4 tests) 1534ms
+2026-12-17T07:35:19.6791115Z    ✓ @feng3d/virtual-mesh 资产导入/导出/校验 CLI（#1065 Phase B） (4)
+2026-12-17T07:35:19.6791820Z      ✓ import：.vgc 源文件 / 参数错误 / 缺失与非法资产文件 383ms
+2026-12-17T07:35:19.6792629Z      ✓ verify：合法描述通过（描述目录 / --base-dir / URL query）；缺文件/坏JSON/字段不一致失败 476ms
+2026-12-17T07:35:19.6793484Z      ✓ export：复制资产并重写描述；显式 --src / --base-dir / 错误分支 427ms
+2026-12-17T07:35:20.3420222Z  ✓ packages/feng3d/src/render/renderer/ForwardRenderer.spec.ts (12 tests) 102ms
+2026-12-17T07:35:20.6568032Z  ✓ packages/feng3d/src/animators/skeleton/BoneAttachment.spec.ts (17 tests) 38ms
+2026-12-17T07:35:20.8552399Z  ✓ packages/math/test/curve.spec.ts (28 tests) 20ms
+2026-12-17T07:35:21.0374920Z  ✓ packages/math/test/geom/Matrix3x3.spec.ts (23 tests) 10ms
+2026-12-17T07:35:21.7129694Z  ✓ packages/editor/test/writePure.spec.ts (41 tests) 13ms
+2026-12-17T07:35:22.7249937Z  ✓ scripts/test/gateExitCodes.spec.ts (22 tests) 3506ms
+2026-12-17T07:35:22.7265053Z    ✓ check-module-side-effects.mjs 的退出码（R2 缓存容器） (3)
+2026-12-17T07:35:22.7266100Z      ✓ 模块级缓存 new Map() → --strict 退出码 1 且报「基线外的违规」 376ms
+2026-12-17T07:35:22.7268238Z      ✓ 同样的违规在默认模式只报告、退出码 0（--strict 才是 CI 判据） 387ms
+2026-12-17T07:35:22.7269347Z      ✓ 函数体内的 new Map() → --strict 退出码 0（不误报） 414ms
+2026-12-17T07:35:22.7274597Z    ✓ check-toplevel-new.mjs 的退出码（R2 其余模块级 new 的存量冻结） (2)
+2026-12-17T07:35:22.7275451Z      ✓ 模块级 new Wrapper() → 退出码 1 且报「新增了模块级 new」 390ms
+2026-12-17T07:35:22.7276232Z      ✓ 函数体内的 new Wrapper() → 退出码 0（不误报） 390ms
+2026-12-17T07:35:22.7276935Z    ✓ check-pure-modules.mjs 的退出码（R13 纯函数层） (3)
+2026-12-17T07:35:22.7277701Z      ✓ 登记项没有依赖禁用清单 → 退出码 0 386ms
+2026-12-17T07:35:22.7278855Z      ✓ ★ 纯函数模块 import @feng3d/reactivity → 退出码 1 且指出文件与说明符 376ms
+2026-12-17T07:35:22.7279966Z      ✓ ★ 清单登记项不存在 → 退出码 1（清单腐化不能静默通过） 367ms
+2026-12-17T07:35:23.1909059Z  ✓ packages/virtual-mesh/test/streamingWorkerPool.spec.ts (6 tests) 1292ms
+2026-12-17T07:35:23.1929545Z    ✓ @feng3d/virtual-mesh #1059 Worker 解码池 (6)
+2026-12-17T07:35:23.1939425Z      ✓ citadel_128（50 slices）多 Worker 并发：结果 bit-exact 且任务分布到多个 Worker 910ms
+2026-12-17T07:35:23.2973087Z  ✓ packages/feng3d/src/utils/TaskScheduler.spec.ts (20 tests) 24ms
+2026-12-17T07:35:23.3658858Z  ✓ packages/virtual-mesh/test/streamingPagePool.spec.ts (6 tests) 20ms
+2026-12-17T07:35:23.5620136Z  ✓ packages/reactivity/test/collections/Map.spec.ts (30 tests) 17ms
+2026-12-17T07:35:23.5768537Z stderr | packages/editor/test/slots.spec.ts > inject：等座位被声明 > 一个等待者装配失败不影响其它等待者，也不会把座位卡成"撤不掉"
+2026-12-17T07:35:23.5797827Z [slots] 座位 panel.main 上的一个等待者装配失败，已丢弃该等待（其余等待者继续装配）： Error: 装配座位 panel.main失败：坏插件（调用方的 cordis fiber 可能已卸载）
+2026-12-17T07:35:23.5799207Z     at SlotRegistry.effectOf (<repo>/packages/editor/src/plugins/slots/registry.ts:471:19)
+2026-12-17T07:35:23.5800428Z     at SlotRegistry.activate (<repo>/packages/editor/src/plugins/slots/registry.ts:434:45)
+2026-12-17T07:35:23.5801586Z     at SlotRegistry.declare (<repo>/packages/editor/src/plugins/slots/registry.ts:198:18)
+2026-12-17T07:35:23.5802529Z     at <repo>/packages/editor/test/slots.spec.ts:324:32
+2026-12-17T07:35:23.5803445Z     at file://<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:1628:35
+2026-12-17T07:35:23.5804485Z     at file://<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:2783:26
+2026-12-17T07:35:23.5805488Z     at file://<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3321:20
+2026-12-17T07:35:23.5806106Z     at new Promise (<anonymous>)
+2026-12-17T07:35:23.5806948Z     at runWithCancel (file://<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3316:10)
+2026-12-17T07:35:23.5808146Z     at file://<repo>/node_modules/vitest/dist/chunks/run.BTlFXlnv.js:3301:20
+2026-12-17T07:35:23.5808624Z 
+2026-12-17T07:35:23.5849502Z stderr | packages/editor/test/slots.spec.ts > 变更订阅与快照 > 一个订阅者抛错不掐断其它订阅者（也不把异常抛给调用方——那会掐断 effect 的清理循环）
+2026-12-17T07:35:23.5869091Z [slots] 座位 scene.overlay 的变更订阅者抛错（已跳过它，继续通知其余订阅者）： Error: 坏订阅者
+2026-12-17T07:35:23.5899160Z     at <repo>/packages/editor/test/slots.spec.ts:404:19
+2026-12-17T07:35:23.5919351Z     at SlotRegistry.notifyNow (<repo>/packages/editor/src/plugins/slots/registry.ts:545:17)
+2026-12-17T07:35:23.5920718Z     at SlotRegistry.notify (<repo>/packages/editor/src/plugins/slots/registry.ts:527:14)
+2026-12-17T07:35:23.5921991Z     at SlotRegistry.declare (<repo>/packages/editor/src/plugins/slots/registry.ts:199:18)
+2026-12-17T07:35:23.5923074Z     at <repo>/packages/editor/test/slots.spec.ts:408:28
+2026-12-17T07:35:23.5924154Z     at Proxy.assertThrows (file://<repo>/node_modules/chai/index.js:2877:5)
+2026-12-17T07:35:23.5925360Z     at Proxy.methodWrapper (file://<repo>/node_modules/chai/index.js:1737:25)
+2026-12-17T07:35:23.5926678Z     at Proxy.<anonymous> (file://<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1990:12)
+2026-12-17T07:35:23.5928170Z     at Proxy.overwritingMethodWrapper (file://<repo>/node_modules/chai/index.js:1796:33)
+2026-12-17T07:35:23.5929547Z     at Proxy.<anonymous> (file://<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2287:114)
+2026-12-17T07:35:23.5930237Z 
+2026-12-17T07:35:23.6090705Z  ✓ packages/editor/test/slots.spec.ts (26 tests) 56ms
+2026-12-17T07:35:24.2265567Z  ✓ scripts/test/gateExitCodesCriteria.spec.ts (24 tests) 4813ms
+2026-12-17T07:35:24.2282745Z    ✓ check-global-slot-writes.mjs 的退出码（R2 / issue #679：import 不改引擎全局装配） (5)
+2026-12-17T07:35:24.2283804Z      ✓ ★ 模块顶层给 FS 槽位赋值 → 退出码 1 412ms
+2026-12-17T07:35:24.2284745Z      ✓ 函数体内装配 → 退出码 0（运行时装配是允许的） 409ms
+2026-12-17T07:35:24.2285470Z      ✓ 名单外的容器 → 退出码 0（判据不扩成「任何模块级属性赋值」） 417ms
+2026-12-17T07:35:24.2286084Z      ✓ 存量已冻结在基线里的同位置 → 退出码 0 373ms
+2026-12-17T07:35:24.2286671Z      ✓ ★ 读不到基线 → 退出码 1 376ms
+2026-12-17T07:35:24.4342927Z  ✓ scripts/test/gateExitCodesStubs.spec.ts (14 tests) 732ms
+2026-12-17T07:35:24.5103261Z  ✓ packages/editor/test/virtualMeshViewPhaseB.spec.ts (3 tests) 25ms
+2026-12-17T07:35:24.5764499Z  ✓ packages/math/test/geom/matrix3x3Ops.spec.ts (20 tests) 9ms
+2026-12-17T07:35:25.0823348Z  ✓ packages/ui/test/rectImageText.spec.ts (22 tests) 40ms
+2026-12-17T07:35:25.1922978Z  ✓ scripts/test/gateCriteriaUnits.spec.ts (27 tests) 27ms
+2026-12-17T07:35:25.2479632Z  ✓ packages/addons/test/gltfLoaderSkinAttributes.spec.ts (15 tests) 21ms
+2026-12-17T07:35:25.2866240Z  ✓ packages/filesystem/test/readWriteFS.spec.ts (16 tests) 43ms
+2026-12-17T07:35:25.3522662Z stderr | packages/reactivity/test/collections/Set.spec.ts > reactivity/collections > Set > should warn when set contains both raw and reactive versions of the same object
+2026-12-17T07:35:25.3524198Z [警告] 响应式 Set 同时包含同一对象的原始版本和响应式版本，这可能导致不一致。建议仅使用响应式版本。
+2026-12-17T07:35:25.3524608Z 
+2026-12-17T07:35:25.3627872Z  ✓ packages/reactivity/test/collections/Set.spec.ts (32 tests) 18ms
+2026-12-17T07:35:25.5085438Z  ✓ packages/objectview/test/fieldDiscovery.spec.ts (23 tests) 9ms
+2026-12-17T07:35:25.6784491Z  ✓ packages/math/test/geom/a3CrossTypeOps.spec.ts (21 tests) 9ms
+2026-12-17T07:35:26.3023943Z  ✓ packages/virtual-mesh/test/vwp1.spec.ts (5 tests) 198ms
+2026-12-17T07:35:26.4869692Z  ✓ packages/math/test/gradientOps.spec.ts (26 tests) 13ms
+2026-12-17T07:35:26.5309785Z  ✓ packages/addons/test/gltfLoaderTextures.spec.ts (8 tests) 6ms
+2026-12-17T07:35:26.5549938Z  ✓ packages/editor/test/examplesBrowser.spec.ts (34 tests) 24ms
+2026-12-17T07:35:26.6933671Z  ✓ packages/math/test/vector3.spec.ts (29 tests) 17ms
+2026-12-17T07:35:26.8839838Z  ✓ scripts/test/r2LazyChainMaps.spec.ts (4 tests) 15ms
+2026-12-17T07:35:26.9247468Z  ✓ packages/math/test/shapeCurves.spec.ts (20 tests) 11ms
+2026-12-17T07:35:27.0690169Z  ✓ packages/math/test/minMaxGradientOps.spec.ts (22 tests) 15ms
+2026-12-17T07:35:27.4286816Z  ✓ packages/particlesystem/test/allModulesInvariants.spec.ts (39 tests) 24ms
+2026-12-17T07:35:27.7860041Z stdout | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 合法 patch：局部覆盖面板 + 关插件 + 改名，都真的生效
+2026-12-17T07:35:27.7862795Z [plugins] 用户 patch 已生效：editor.patch.json（覆盖 1 个贡献点 / 1 个插件设置）
+2026-12-17T07:35:27.7863209Z 
+2026-12-17T07:35:27.7874732Z stdout | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > patch 用 placement 覆盖一个写了 slot 的面板：位置真的变（M2 回归）
+2026-12-17T07:35:27.7875761Z [plugins] 用户 patch 已生效：editor.patch.json（覆盖 1 个贡献点 / 0 个插件设置）
+2026-12-17T07:35:27.7876237Z 
+2026-12-17T07:35:27.7938856Z stdout | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > patch 关掉的插件，其 Logic 真的被注销（不是只在界面上消失）
+2026-12-17T07:35:27.7949466Z [plugins] 用户 patch 已生效：editor.patch.json（覆盖 0 个贡献点 / 1 个插件设置）
+2026-12-17T07:35:27.7976252Z stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 坏 JSON → 不生效，原因进状态
+2026-12-17T07:35:27.7976764Z 
+2026-12-17T07:35:27.7979581Z [plugins] 用户 patch 未生效：不是合法 JSON：Expected property name or '}' in JSON at position 2 (line 1 column 3)（editor.patch.json）
+2026-12-17T07:35:27.8008779Z stdout | packages/editor/test/pluginPatch.spec.ts > 层序：设置面板的显式开关压过 patch > patch 说关、用户刚在面板里打开 → 以面板为准
+2026-12-17T07:35:27.8009358Z 
+2026-12-17T07:35:27.8017353Z [plugins] 用户 patch 已生效：editor.patch.json（覆盖 1 个贡献点 / 1 个插件设置）
+2026-12-17T07:35:27.8049452Z stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 读取失败（500）→ 不生效，原因里带状态码
+2026-12-17T07:35:27.8049974Z 
+2026-12-17T07:35:27.8078929Z [plugins] 用户 patch 未生效：读取失败：HTTP 500（editor.patch.json）
+2026-12-17T07:35:27.8079483Z 
+2026-12-17T07:35:27.8080383Z stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 引用不存在的面板 → 一句说清，且**一个字段都不改**（事务性）
+2026-12-17T07:35:27.8081536Z [plugins] 用户 patch 未生效：面板 不存在的面板 在下层不存在——patch 只能覆盖已有贡献点（JSON 给不出视图，新建没有东西可渲染）（editor.patch.json）
+2026-12-17T07:35:27.8082015Z 
+2026-12-17T07:35:27.8083271Z stderr | packages/editor/test/pluginPatch.spec.ts > 加载与应用 > 引用不存在的插件 → 报错并列出可用插件
+2026-12-17T07:35:27.8087225Z [plugins] 用户 patch 未生效：引用了不存在的插件：不存在（可用：@feng3d/editor-plugin-hierarchy, @feng3d/editor-plugin-scene, @feng3d/editor-plugin-project, @feng3d/editor-plugin-console, @feng3d/editor-plugin-inspector, @feng3d/editor-plugin-animation, @feng3d/editor-plugin-terrain, @feng3d/editor-plugin-virtual-mesh, @feng3d/editor-plugin-host, @feng3d/editor-plugin-examples, @feng3d/editor-plugin-particle, @feng3d/editor-plugin-objectview, @feng3d/editor-plugin-mrs-tool, @feng3d/editor-plugin-editor-objects, @feng3d/editor-plugin-object-icons, @feng3d/editor-plugin-navigation）（editor.patch.json）
+2026-12-17T07:35:27.8089830Z 
+2026-12-17T07:35:27.8589461Z  ✓ packages/editor/test/pluginPatch.spec.ts (19 tests) 30ms
+2026-12-17T07:35:27.9455258Z  ✓ packages/editor/test/virtualMeshProject.spec.ts (7 tests) 27ms
+2026-12-17T07:35:28.0059870Z  ✓ packages/math/test/color4.spec.ts (30 tests) 9ms
+2026-12-17T07:35:28.1577407Z  ↓ packages/virtual-mesh/test/vgc-codec-bench.spec.ts (1 test | 1 skipped)
+2026-12-17T07:35:28.3792683Z  ✓ packages/math/test/geom/voxelGridOps.spec.ts (18 tests) 83ms
+2026-12-17T07:35:28.7952315Z  ✓ packages/virtual-mesh/test/assetEdge.spec.ts (4 tests) 30ms
+2026-12-17T07:35:29.0581362Z  ✓ packages/editor/test/hostFS.spec.ts (16 tests) 13ms
+2026-12-17T07:35:29.2760704Z  ✓ packages/virtual-mesh/test/streamingDag.spec.ts (4 tests) 1659ms
+2026-12-17T07:35:29.2789766Z    ✓ @feng3d/virtual-mesh #1059 DAG 驻留（页级依赖/闭包/选层计划） (4)
+2026-12-17T07:35:29.2819839Z      ✓ buildPageDag：页/组父子图对称、排序、无自环；根页常驻且不是任何页的子页 961ms
+2026-12-17T07:35:29.2849376Z      ✓ citadel_128 真实 DAG：远近视角计划页数与页覆盖（多簇共享页去重） 681ms
+2026-12-17T07:35:29.2932892Z  ✓ packages/math/test/mathutil.spec.ts (32 tests) 74ms
+2026-12-17T07:35:29.4817324Z  ✓ packages/math/test/color3.spec.ts (26 tests) 16ms
+2026-12-17T07:35:29.6334470Z  ✓ packages/editor/test/pluginEnable.spec.ts (17 tests) 15ms
+2026-12-17T07:35:29.8032988Z  ✓ packages/feng3d/src/primitives/CubeGeometry.spec.ts (10 tests) 12ms
+2026-12-17T07:35:29.8540104Z  ✓ scripts/test/tslWgslParity.spec.ts (2 tests | 1 skipped) 202ms
+2026-12-17T07:35:29.9848741Z  ✓ packages/math/test/curvePath.spec.ts (22 tests) 19ms
+2026-12-17T07:35:30.2207558Z  ✓ packages/feng3d/src/core/eyeRelative.spec.ts (10 tests) 9ms
+2026-12-17T07:35:30.3432077Z  ✓ packages/feng3d/src/assets/MD5Mesh.spec.ts (9 tests) 195ms
+2026-12-17T07:35:30.5348309Z  ✓ packages/math/test/bezierConsistency.spec.ts (11 tests) 8ms
+2026-12-17T07:35:30.6635792Z  ✓ packages/math/test/rectangle.spec.ts (21 tests) 6ms
+2026-12-17T07:35:30.6848429Z  ✓ packages/webgpu/test/WebGPUDeviceLost.spec.ts (9 tests) 626ms
+2026-12-17T07:35:30.7303366Z  ✓ packages/virtual-mesh/test/offlineInvariants.spec.ts (6 tests) 358ms
+2026-12-17T07:35:30.8360164Z  ✓ packages/webgpu/test/ReactiveClass.spec.ts (13 tests) 11ms
+2026-12-17T07:35:30.8427564Z  ✓ packages/reactivity/test/reactive.spec.ts (26 tests) 12ms
+2026-12-17T07:35:30.9079680Z  ✓ packages/addons/test/CurveDeform.spec.ts (20 tests) 15ms
+2026-12-17T07:35:31.4882914Z  ✓ packages/virtual-mesh/test/shaders.spec.ts (7 tests) 195ms
+2026-12-17T07:35:31.5816542Z  ✓ packages/assets/test/openProjectDirectory.spec.ts (8 tests) 12ms
+2026-12-17T07:35:31.6770801Z  ✓ packages/addons/test/feng3dViewer.spec.ts (16 tests) 32ms
+2026-12-17T07:35:31.7714931Z  ✓ packages/math/test/shapeCorePure.spec.ts (15 tests) 13ms
+2026-12-17T07:35:31.8364735Z  ✓ packages/math/test/vector2.spec.ts (23 tests) 14ms
+2026-12-17T07:35:31.9367509Z  ✓ packages/math/test/geom/eulerOps.spec.ts (19 tests) 11ms
+2026-12-17T07:35:32.2307815Z  ✓ scripts/test/coverageInflation.spec.ts (7 tests) 243ms
+2026-12-17T07:35:32.2595922Z  ✓ packages/addons/test/objLoaderUrlMtl.spec.ts (11 tests) 26ms
+2026-12-17T07:35:32.5475012Z  ✓ packages/virtual-mesh/test/vmr3-edge.spec.ts (3 tests) 150ms
+2026-12-17T07:35:32.7228168Z  ✓ packages/math/test/path2.spec.ts (22 tests) 15ms
+2026-12-17T07:35:32.7365330Z  ✓ packages/virtual-mesh/test/pbr.spec.ts (3 tests) 118ms
+2026-12-17T07:35:32.7865176Z  ✓ packages/editor/test/virtualMeshPreview.spec.ts (5 tests) 12ms
+2026-12-17T07:35:32.8960311Z  ✓ scripts/test/ReleaseVersion.spec.ts (27 tests) 13ms
+2026-12-17T07:35:33.0691376Z  ✓ packages/feng3d/src/core/Object3DEvent.spec.ts (12 tests) 15ms
+2026-12-17T07:35:33.1694990Z  ✓ packages/tsl/test/Varying.spec.ts (17 tests) 17ms
+2026-12-17T07:35:33.2231826Z  ✓ packages/webgpu/test/readPixels.spec.ts (6 tests) 10ms
+2026-12-17T07:35:33.3530227Z  ✓ packages/feng3d/src/scene/SceneCulling.spec.ts (11 tests) 43ms
+2026-12-17T07:35:33.4317601Z  ✓ packages/tsl/test/Vertex.spec.ts (16 tests) 12ms
+2026-12-17T07:35:33.4773007Z  ✓ packages/math/test/bezier.spec.ts (23 tests) 12ms
+2026-12-17T07:35:33.5590519Z  ✓ packages/math/test/geom/TriangleGeometry.spec.ts (16 tests) 28ms
+2026-12-17T07:35:33.7356093Z  ✓ packages/math/test/matrix4x4.spec.ts (20 tests) 13ms
+2026-12-17T07:35:33.7694104Z  ✓ packages/virtual-mesh/test/vtc1.spec.ts (5 tests) 169ms
+2026-12-17T07:35:34.4430203Z stderr | packages/assets/test/readWriteRS.spec.ts > ReadWriteRS（assets） > ★ moveAsset 的完整流程（#686 阶段 B2） > 移动后 assetPath 是**新位置**，`.meta` 跟着走，id 不变
+2026-12-17T07:35:34.4430843Z Assertion failed
+2026-12-17T07:35:34.4430976Z 
+2026-12-17T07:35:34.4779625Z  ✓ packages/addons/test/gltfLoaderMaterials.spec.ts (9 tests) 6ms
+2026-12-17T07:35:34.4823365Z  ✓ packages/assets/test/readWriteRS.spec.ts (7 tests) 12ms
+2026-12-17T07:35:34.5702270Z  ✓ packages/editor/test/virtualMeshPanel.spec.ts (11 tests) 18ms
+2026-12-17T07:35:34.6453477Z  ✓ packages/addons/test/FogOfWar.spec.ts (18 tests) 11ms
+2026-12-17T07:35:34.6993187Z  ✓ packages/tsl/test/builtin/select.spec.ts (24 tests) 17ms
+2026-12-17T07:35:35.3359457Z  ✓ packages/assets/test/objectAssetReadFile.spec.ts (6 tests) 13ms
+2026-12-17T07:35:35.3910130Z  ✓ packages/addons/test/gltfTextureResources.spec.ts (14 tests) 11ms
+2026-12-17T07:35:35.4364681Z  ✓ packages/ui/test/canvasRenderer.spec.ts (7 tests) 33ms
+2026-12-17T07:35:35.5488750Z  ✓ packages/math/test/catmullRomCurve3.spec.ts (17 tests) 16ms
+2026-12-17T07:35:35.6242115Z  ✓ packages/math/test/geom/Frustum.spec.ts (8 tests) 7ms
+2026-12-17T07:35:35.6659499Z  ✓ packages/webgpu/test/WGPUTexturePool.spec.ts (9 tests) 15ms
+2026-12-17T07:35:35.8110708Z  ✓ packages/tsl/test/builtin/if_.spec.ts (10 tests) 12ms
+2026-12-17T07:35:35.9317126Z  ✓ packages/particlesystem/test/mainModule.spec.ts (9 tests) 14ms
+2026-12-17T07:35:35.9813783Z  ✓ packages/tsl/test/builtin/float.spec.ts (20 tests) 11ms
+2026-12-17T07:35:36.1580312Z  ✓ scripts/test/previewSite.spec.ts (14 tests) 15ms
+2026-12-17T07:35:36.5710325Z  ✓ packages/particlesystem/test/shapeBranchMatrix.spec.ts (7 tests) 102ms
+2026-12-17T07:35:36.7410005Z  ✓ packages/math/test/euler.spec.ts (17 tests) 11ms
+2026-12-17T07:35:36.7565151Z  ✓ scripts/test/duplicateImplementations.spec.ts (11 tests) 464ms
+2026-12-17T07:35:36.7919922Z  ✓ packages/editor/test/slotInstall.spec.ts (8 tests) 15ms
+2026-12-17T07:35:36.9218742Z  ✓ packages/math/test/vector4.spec.ts (26 tests) 14ms
+2026-12-17T07:35:37.0279938Z  ✓ packages/particlesystem/test/branchMatrix.spec.ts (3 tests) 26ms
+2026-12-17T07:35:37.0829240Z  ✓ packages/math/test/geom/Triangle3.spec.ts (14 tests) 15ms
+2026-12-17T07:35:37.1683079Z  ✓ packages/filesystem/test/readFS.spec.ts (14 tests) 10ms
+2026-12-17T07:35:37.3260293Z  ✓ packages/webgpu/test/benchmarkStats.spec.ts (13 tests) 7ms
+2026-12-17T07:35:37.5031865Z  ✓ scripts/test/resourceFormatGuard.spec.ts (5 tests) 35ms
+2026-12-17T07:35:37.5990248Z  ✓ packages/addons/test/gltfLoaderUrlError.spec.ts (11 tests) 34ms
+2026-12-17T07:35:37.8274122Z  ✓ packages/addons/test/objLoaderMtl.spec.ts (7 tests) 8ms
+2026-12-17T07:35:37.8350886Z  ✓ packages/tsl/test/Precision.spec.ts (15 tests) 12ms
+2026-12-17T07:35:37.9967199Z  ✓ scripts/test/virtualMeshBenchThresholds.spec.ts (10 tests) 13ms
+2026-12-17T07:35:38.0598303Z  ✓ packages/math/test/bezierCurve.spec.ts (20 tests) 10ms
+2026-12-17T07:35:38.3736884Z  ✓ packages/editor/test/pluginLoader.spec.ts (14 tests) 50ms
+2026-12-17T07:35:38.6150810Z  ✓ packages/math/test/animationCurve.spec.ts (16 tests) 8ms
+2026-12-17T07:35:38.7164921Z  ✓ packages/editor/test/sceneObjectGuard.spec.ts (19 tests) 10ms
+2026-12-17T07:35:38.9425672Z  ✓ packages/editor/test/oavVirtualMeshAsset.spec.ts (2 tests) 23ms
+2026-12-17T07:35:39.1829984Z  ✓ packages/feng3d/src/render/eyeRelativeRender.spec.ts (7 tests) 9ms
+2026-12-17T07:35:39.3584513Z  ✓ packages/math/test/sphere.spec.ts (20 tests) 10ms
+2026-12-17T07:35:39.5726584Z  ✓ packages/editor/test/pluginTable.spec.ts (12 tests) 11ms
+2026-12-17T07:35:39.6310344Z  ✓ packages/addons/test/modelLoaders.spec.ts (9 tests) 160ms
+2026-12-17T07:35:39.8537659Z  ✓ packages/feng3d/src/animators/skeleton/Skeleton.spec.ts (8 tests) 13ms
+2026-12-17T07:35:39.9983401Z  ✓ scripts/test/feng3dBarrelExports.spec.ts (8 tests) 208ms
+2026-12-17T07:35:40.0550268Z  ✓ packages/tsl/test/fragColor.spec.ts (15 tests) 13ms
+2026-12-17T07:35:40.1811174Z stderr | packages/feng3d/src/core/Container.spec.ts > containerLogic - 组件管理（继承自 entityLogic） > getComponent 按 __type__ 匹配
+2026-12-17T07:35:40.1812846Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:40.1813301Z 
+2026-12-17T07:35:40.1820006Z stderr | packages/feng3d/src/core/Container.spec.ts > containerLogic - 组件管理（继承自 entityLogic） > getComponents 返回所有匹配项
+2026-12-17T07:35:40.1821731Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:40.1823322Z [logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:40.1825051Z 
+2026-12-17T07:35:40.2024393Z  ✓ packages/feng3d/src/core/Container.spec.ts (18 tests) 13ms
+2026-12-17T07:35:40.2301817Z  ✓ packages/reactivity/test/ReactiveObject.spec.ts (6 tests) 6ms
+2026-12-17T07:35:40.4003441Z  ✓ packages/editor/test/objectViewSchema.spec.ts (11 tests) 11ms
+2026-12-17T07:35:40.5030315Z  ✓ packages/virtual-mesh/test/builderFixtures.spec.ts (6 tests) 250ms
+2026-12-17T07:35:40.5886754Z  ✓ packages/tsl/test/builtin/expressionUtils.spec.ts (14 tests) 13ms
+2026-12-17T07:35:40.6740133Z  ✓ packages/serialization/test/SerializationRoundTrip.spec.ts (9 tests) 11ms
+2026-12-17T07:35:40.9984833Z  ✓ packages/addons/test/gltfLoaderAnimations.spec.ts (8 tests) 21ms
+2026-12-17T07:35:41.3445582Z  ✓ packages/addons/test/gltfLoaderPrimitiveMode.spec.ts (7 tests) 9ms
+2026-12-17T07:35:41.4558873Z  ✓ packages/addons/test/gltfStage2SkinAnimation.spec.ts (12 tests) 18ms
+2026-12-17T07:35:41.6321797Z  ✓ packages/addons/test/trail.spec.ts (20 tests) 10ms
+2026-12-17T07:35:41.8190570Z  ✓ packages/ui/test/transform2D.spec.ts (10 tests) 73ms
+2026-12-17T07:35:42.0591252Z  ✓ packages/addons/test/gltfLoaderSkins.spec.ts (7 tests) 12ms
+2026-12-17T07:35:42.3131830Z  ✓ packages/editor/test/slotProjection.spec.ts (10 tests) 27ms
+2026-12-17T07:35:42.4582946Z  ✓ packages/math/test/mathf.spec.ts (24 tests) 8ms
+2026-12-17T07:35:42.7000319Z  ✓ packages/particlesystem/test/gpuVertexPick.spec.ts (10 tests) 69ms
+2026-12-17T07:35:42.7991918Z  ✓ scripts/test/scanVolume.spec.ts (28 tests) 1030ms
+2026-12-17T07:35:42.8005208Z    ✓ 真实门禁脚本：合成临时仓库下扫到 0 个必须退出非 0 (8)
+2026-12-17T07:35:42.8006117Z      ✓ check-editor-module-effects.mjs：空 packages/editor/src → 退出码非 0 且报扫描量自证失败 406ms
+2026-12-17T07:35:43.0258941Z  ✓ packages/particlesystem/test/subEmittersModule.spec.ts (10 tests) 8ms
+2026-12-17T07:35:43.3450648Z stdout | packages/editor/test/pluginInstall.spec.ts > 清单 → 引擎注册表（Logic） > 内置清单声明的每个 Logic 都真被注册进引擎（声明与执行不许断链）
+2026-12-17T07:35:43.3451550Z [pluginInstall] 23 个 Logic 中 24 个能用裸字面量直接构造
+2026-12-17T07:35:43.3451782Z 
+2026-12-17T07:35:43.3882863Z  ✓ packages/editor/test/pluginInstall.spec.ts (7 tests) 27ms
+2026-12-17T07:35:43.5233570Z  ✓ packages/ui/test/button.spec.ts (12 tests) 23ms
+2026-12-17T07:35:43.6768307Z  ✓ packages/feng3d/src/shaders/tsl/standardLightingMain.spec.ts (4 tests) 6ms
+2026-12-17T07:35:43.8020129Z  ✓ packages/particlesystem/test/shapes.spec.ts (19 tests) 52ms
+2026-12-17T07:35:43.8039873Z  ✓ packages/navigation/test/NavMeshQuery.spec.ts (10 tests) 15ms
+2026-12-17T07:35:44.0040279Z  ✓ packages/virtual-mesh/test/vgm.spec.ts (6 tests) 15ms
+2026-12-17T07:35:44.4570076Z  ✓ packages/editor/test/object3DAssetFile.spec.ts (8 tests) 9ms
+2026-12-17T07:35:44.6418955Z  ✓ packages/tsl/test/builtin/vec2.spec.ts (26 tests) 13ms
+2026-12-17T07:35:45.4810237Z  ✓ packages/addons/test/gltfAnimationInterpolation.spec.ts (6 tests) 25ms
+2026-12-17T07:35:45.6928713Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - 基本属性 > components 已存在时不覆盖
+2026-12-17T07:35:45.6962037Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.6978662Z 
+2026-12-17T07:35:45.6979897Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - 基本属性 > components getter 反映 raw.components 的变化
+2026-12-17T07:35:45.6981634Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.6982378Z 
+2026-12-17T07:35:45.6983133Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponent > 按 __type__ 精确匹配
+2026-12-17T07:35:45.6984622Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.6985327Z 
+2026-12-17T07:35:45.6991583Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponent > 经类型层级表匹配父类型（Camera 属于 Component 子类型）
+2026-12-17T07:35:45.7019759Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7028543Z 
+2026-12-17T07:35:45.7029913Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponent > 返回第一个匹配项（多个同类组件取第一个）
+2026-12-17T07:35:45.7031408Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7080448Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7094390Z 
+2026-12-17T07:35:45.7095355Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 返回所有匹配项
+2026-12-17T07:35:45.7097142Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7098837Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7100230Z [logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7100880Z 
+2026-12-17T07:35:45.7101628Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 空 typeName 返回全部组件
+2026-12-17T07:35:45.7103037Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7104554Z [logic] 未注册的 __type__ 'Light'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7105396Z 
+2026-12-17T07:35:45.7106151Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 传入 results 数组累加结果
+2026-12-17T07:35:45.7107521Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7108422Z 
+2026-12-17T07:35:45.7109048Z stderr | packages/feng3d/src/core/Entity.spec.ts > entityLogic - getComponents > 无匹配时返回空数组
+2026-12-17T07:35:45.7110408Z [logic] 未注册的 __type__ 'Camera'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:45.7111036Z 
+2026-12-17T07:35:45.7280908Z  ✓ packages/feng3d/src/core/Entity.spec.ts (16 tests) 18ms
+2026-12-17T07:35:45.7767113Z  ✓ scripts/test/imperativeConstruction.spec.ts (8 tests) 1822ms
+2026-12-17T07:35:46.0006038Z  ✓ packages/webgpu/test/WGPUBufferPool.spec.ts (7 tests) 16ms
+2026-12-17T07:35:46.3157707Z  ✓ scripts/test/docStaleAssertions.spec.ts (15 tests) 2148ms
+2026-12-17T07:35:46.3158639Z    ✓ 真仓库接线 (1)
+2026-12-17T07:35:46.3159221Z      ✓ node scripts/check-doc-stale-assertions.mjs 在当前仓库 exit 0 2139ms
+2026-12-17T07:35:46.5770275Z  ✓ packages/addons/test/geometriesWithInput.spec.ts (10 tests) 23ms
+2026-12-17T07:35:46.8190667Z  ✓ packages/particlesystem/test/limitVelocityModule.spec.ts (8 tests) 12ms
+2026-12-17T07:35:46.8537135Z  ✓ packages/feng3d/src/light/DirectionalLight.spec.ts (5 tests) 34ms
+2026-12-17T07:35:47.0065170Z  ✓ packages/math/test/geom/segment3Ops.spec.ts (11 tests) 8ms
+2026-12-17T07:35:47.1782664Z  ✓ packages/math/test/noise.spec.ts (16 tests) 16ms
+2026-12-17T07:35:47.1815937Z  ✓ packages/navigation/test/NavMesh.spec.ts (9 tests) 126ms
+2026-12-17T07:35:47.3478436Z  ✓ packages/ui/test/worldSpace.spec.ts (6 tests) 27ms
+2026-12-17T07:35:47.5065909Z  ✓ packages/addons/test/treeGenerator.spec.ts (12 tests) 173ms
+2026-12-17T07:35:48.0123485Z  ✓ packages/addons/test/gltfAnimationClips.spec.ts (4 tests) 95ms
+2026-12-17T07:35:48.0811624Z  ✓ packages/feng3d/src/core/Renderable.spec.ts (6 tests) 36ms
+2026-12-17T07:35:48.1790297Z  ✓ packages/addons/test/geometriesInvariants.spec.ts (42 tests) 50ms
+2026-12-17T07:35:48.1867371Z stderr | packages/reactivity/test/effectScope.spec.ts > reactivity/effect/scope > can not run an inactive scope
+2026-12-17T07:35:48.1868482Z [警告] 无法运行已停用的 effect 作用域。
+2026-12-17T07:35:48.1868664Z 
+2026-12-17T07:35:48.1873420Z stderr | packages/reactivity/test/effectScope.spec.ts > reactivity/effect/scope > should warn onScopeDispose() is called when there is no active effect scope
+2026-12-17T07:35:48.1874430Z [警告] onScopeDispose() 在没有活动的 effect 作用域时被调用，无法关联。
+2026-12-17T07:35:48.1874741Z 
+2026-12-17T07:35:48.2014103Z  ✓ packages/reactivity/test/effectScope.spec.ts (16 tests) 11ms
+2026-12-17T07:35:48.3049688Z  ✓ packages/particlesystem/test/noiseModule.spec.ts (8 tests) 9ms
+2026-12-17T07:35:48.3469757Z  ✓ packages/feng3d/src/render/batch/RenderBatchStage3.spec.ts (7 tests) 8ms
+2026-12-17T07:35:48.4536698Z  ✓ packages/particlesystem/test/colorModules.spec.ts (9 tests) 8ms
+2026-12-17T07:35:48.8886181Z  ✓ packages/feng3d/src/light/Light.spec.ts (4 tests) 32ms
+2026-12-17T07:35:48.9121980Z  ✓ packages/feng3d/src/pick/Raycaster.spec.ts (5 tests) 45ms
+2026-12-17T07:35:49.0777368Z  ✓ packages/math/test/buildLineGeometry.spec.ts (14 tests) 15ms
+2026-12-17T07:35:49.2573919Z  ✓ packages/ui/test/uiPass.spec.ts (5 tests) 33ms
+2026-12-17T07:35:49.3035635Z  ✓ packages/addons/test/parametricAndNurbs.spec.ts (15 tests) 12ms
+2026-12-17T07:35:49.4149683Z  ✓ packages/editor/test/bridgeSecurity.spec.ts (12 tests) 10ms
+2026-12-17T07:35:49.5678439Z  ✓ packages/editor/test/objectViewSettings.spec.ts (14 tests) 8ms
+2026-12-17T07:35:49.6760225Z  ✓ packages/addons/test/gltfPbrMaterials.spec.ts (7 tests) 7ms
+2026-12-17T07:35:49.8700001Z  ✓ packages/feng3d/src/shaders/tsl/standardFragment.spec.ts (9 tests) 7ms
+2026-12-17T07:35:50.0180869Z  ✓ packages/feng3d/src/render/batch/RenderBatch.spec.ts (9 tests) 8ms
+2026-12-17T07:35:50.2649750Z  ✓ packages/feng3d/src/assets/Object3DAssets.spec.ts (9 tests) 19ms
+2026-12-17T07:35:50.4379914Z stderr | packages/error-logger/test/errorLoggerPlugin.spec.ts > errorLoggerPlugin（@feng3d/error-logger） > 非法 JSON 的 POST 不会让中间件抛异常
+2026-12-17T07:35:50.4381336Z 保存日志失败: SyntaxError: Unexpected token '这', "这不是 JSON" is not valid JSON
+2026-12-17T07:35:50.4408331Z     at JSON.parse (<anonymous>)
+2026-12-17T07:35:50.4438800Z     at <repo>/packages/error-logger/src/index.ts:165:78
+2026-12-17T07:35:50.4468712Z     at <repo>/packages/error-logger/test/errorLoggerPlugin.spec.ts:209:62
+2026-12-17T07:35:50.4469936Z     at Proxy.assertThrows (file://<repo>/node_modules/chai/index.js:2877:5)
+2026-12-17T07:35:50.4498815Z  ✓ packages/error-logger/test/errorLoggerPlugin.spec.ts (10 tests) 18ms
+2026-12-17T07:35:50.4500109Z     at Proxy.methodWrapper (file://<repo>/node_modules/chai/index.js:1737:25)
+2026-12-17T07:35:50.4544153Z     at Proxy.<anonymous> (file://<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1990:12)
+2026-12-17T07:35:50.4589172Z     at Proxy.overwritingMethodWrapper (file://<repo>/node_modules/chai/index.js:1796:33)
+2026-12-17T07:35:50.4613842Z     at Proxy.<anonymous> (file://<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:2287:114)
+2026-12-17T07:35:50.4639181Z     at Proxy.<anonymous> (file://<repo>/node_modules/vitest/dist/chunks/index.C4tKZ0yW.js:1944:14)
+2026-12-17T07:35:50.4669428Z     at Proxy.methodWrapper (file://<repo>/node_modules/chai/index.js:1737:25)
+2026-12-17T07:35:50.4670089Z 
+2026-12-17T07:35:50.6049777Z  ↓ packages/virtual-mesh/test/assets-bench.spec.ts (1 test | 1 skipped)
+2026-12-17T07:35:50.7529958Z  ✓ packages/addons/test/parametricGeometry.spec.ts (9 tests) 13ms
+2026-12-17T07:35:50.7544289Z  ✓ packages/editor/test/selectionSync.spec.ts (4 tests) 32ms
+2026-12-17T07:35:51.0109883Z stderr | packages/feng3d/src/core/Ref.spec.ts > core/Ref > $ref 字段解析为注册表中的同一对象
+2026-12-17T07:35:51.0111771Z [logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, material）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:51.0123098Z 
+2026-12-17T07:35:51.0124284Z stderr | packages/feng3d/src/core/Ref.spec.ts > core/Ref > 多处 $ref 引用共享同一实例，经代理修改一处处处生效
+2026-12-17T07:35:51.0125799Z [logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, material）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:51.0127447Z [logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, material）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:35:51.0128415Z 
+2026-12-17T07:35:51.0345900Z  ✓ packages/feng3d/src/core/Ref.spec.ts (8 tests) 11ms
+2026-12-17T07:35:51.1938669Z  ✓ packages/serialization/test/SharedRefIsolation.spec.ts (11 tests) 7ms
+2026-12-17T07:35:51.3348574Z  ✓ packages/virtual-mesh/test/streamingUnpack.spec.ts (2 tests) 1853ms
+2026-12-17T07:35:51.3350291Z    ✓ @feng3d/virtual-mesh #1059 单页解包（page-unpack）与整包 buildGeometryBuffers bit-exact (2)
+2026-12-17T07:35:51.3351638Z      ✓ small_16 与 citadel_128：逐页解包拼装与整包解包逐字节一致（顶点/法线/索引/簇 geom） 1825ms
+2026-12-17T07:35:51.4336424Z  ✓ packages/editor/test/pixelStats.spec.ts (16 tests) 84ms
+2026-12-17T07:35:51.5706428Z  ✓ packages/particlesystem/test/velocityOverLifetimeModule.spec.ts (7 tests) 6ms
+2026-12-17T07:35:51.6495841Z  ✓ packages/math/test/shapePath2.spec.ts (11 tests) 24ms
+2026-12-17T07:35:51.7217439Z  ✓ packages/editor/test/pluginRegistry.spec.ts (10 tests) 13ms
+2026-12-17T07:35:51.7356934Z  ✓ packages/event/test/anyEmitter.spec.ts (7 tests) 6ms
+2026-12-17T07:35:51.8963946Z  ✓ packages/tsl/test/builtin/vec3.spec.ts (23 tests) 9ms
+2026-12-17T07:35:51.9340020Z  ✓ packages/tsl/test/builtin/types/bool.spec.ts (16 tests) 8ms
+2026-12-17T07:35:52.0600701Z  ✓ packages/math/test/geom/intersectionOps.spec.ts (12 tests) 8ms
+2026-12-17T07:35:52.3133871Z  ✓ packages/feng3d/src/materials/WaterMaterial.spec.ts (8 tests) 15ms
+2026-12-17T07:35:52.3449925Z  ✓ packages/feng3d/src/core/TransformLayout.spec.ts (5 tests) 115ms
+2026-12-17T07:35:52.3746304Z  ✓ packages/particlesystem/test/particleShapeModuleDispatch.spec.ts (23 tests) 22ms
+2026-12-17T07:35:52.4591865Z  ✓ packages/math/test/mathfAngles.spec.ts (13 tests) 10ms
+2026-12-17T07:35:52.6466560Z  ✓ packages/editor/test/dataTypeSchemaGenerated.spec.ts (12 tests) 9ms
+2026-12-17T07:35:52.6566949Z  ✓ scripts/test/editorHostRange.spec.ts (3 tests) 99ms
+2026-12-17T07:35:52.8673242Z  ✓ packages/tsl/test/builtin/types/uint.spec.ts (17 tests) 6ms
+2026-12-17T07:35:53.0110627Z  ✓ scripts/test/IssuePriority.spec.ts (10 tests) 6ms
+2026-12-17T07:35:53.2318545Z  ✓ packages/terrain/test/terrainGeometry.spec.ts (10 tests) 91ms
+2026-12-17T07:35:53.2915599Z  ✓ packages/feng3d/src/cameras/PerspectiveCamera.spec.ts (10 tests) 16ms
+2026-12-17T07:35:53.3638832Z  ✓ packages/editor/test/templateScene.spec.ts (3 tests) 13ms
+2026-12-17T07:35:53.4500226Z stderr | packages/webgpu/test/convertToAlignedFormat.spec.ts > convertToAlignedFormat > 数据大小不匹配 > 数据大小既非紧凑也非对齐格式时应返回原数据并警告
+2026-12-17T07:35:53.4534403Z [WebGPU] mat4x3f 数据大小 (5) 不匹配，期望紧凑格式 (12) 或对齐格式 (16)
+2026-12-17T07:35:53.4558487Z 
+2026-12-17T07:35:53.4591366Z  ✓ packages/webgpu/test/convertToAlignedFormat.spec.ts (12 tests) 7ms
+2026-12-17T07:35:53.5579775Z  ✓ packages/editor/test/pluginOverrides.spec.ts (17 tests) 18ms
+2026-12-17T07:35:53.5933393Z  ✓ packages/virtual-mesh/test/streamingSliceSource.spec.ts (2 tests) 140ms
+2026-12-17T07:35:53.7305186Z  ✓ packages/webgpu/test/getGPUBuffer.spec.ts (1 test) 5ms
+2026-12-17T07:35:54.3610163Z  ✓ packages/editor/test/pluginLayers.spec.ts (9 tests) 11ms
+2026-12-17T07:35:54.4974511Z  ✓ packages/editor/test/pluginAiTools.spec.ts (6 tests) 10ms
+2026-12-17T07:35:54.5133764Z  ✓ packages/addons/test/gltfPbrKhronosAsset.spec.ts (7 tests) 12ms
+2026-12-17T07:35:54.6339854Z  ✓ packages/tsl/test/struct.spec.ts (11 tests) 14ms
+2026-12-17T07:35:54.6644383Z  ✓ packages/polyfill/test/dataTransform.spec.ts (15 tests) 7ms
+2026-12-17T07:35:54.6780589Z  ✓ packages/webgpu/test/GpuResourceRef.spec.ts (5 tests) 8ms
+2026-12-17T07:35:54.7981485Z  ✓ packages/math/test/equationSolving.spec.ts (14 tests) 7ms
+2026-12-17T07:35:54.8075860Z  ✓ packages/event/test/ecs.spec.ts (2 tests) 6ms
+2026-12-17T07:35:54.8479567Z  ✓ packages/vscode-3dviewer/test/extension.spec.ts (2 tests) 9ms
+2026-12-17T07:35:54.9699967Z  ✓ packages/math/test/shapeUtils.spec.ts (14 tests) 8ms
+2026-12-17T07:35:55.0019352Z  ✓ packages/tsl/test/builtin/mod.spec.ts (13 tests) 13ms
+2026-12-17T07:35:55.0490702Z  ✓ scripts/test/r2LazyCaches.spec.ts (4 tests) 5ms
+2026-12-17T07:35:55.7230267Z  ✓ packages/ui/test/uiWireup.spec.ts (7 tests) 19ms
+2026-12-17T07:35:55.7813428Z  ✓ packages/assets/test/assetIdRestore.spec.ts (3 tests) 6ms
+2026-12-17T07:35:55.8150194Z  ✓ packages/particlesystem/test/renderData.spec.ts (7 tests) 65ms
+2026-12-17T07:35:55.9240208Z  ✓ packages/math/test/shapePath2Holes.spec.ts (8 tests) 8ms
+2026-12-17T07:35:56.1656248Z  ✓ packages/addons/test/fbxLoader.spec.ts (5 tests) 11ms
+2026-12-17T07:35:56.3298831Z  ✓ packages/webgpu/test/uniformValueToData.spec.ts (14 tests) 8ms
+2026-12-17T07:35:56.3738732Z  ✓ packages/feng3d/src/animators/skeleton/SkinnedMeshRenderer.spec.ts (6 tests) 29ms
+2026-12-17T07:35:56.5433679Z  ✓ packages/reactivity/test/computedExceptionSafety.spec.ts (5 tests) 9ms
+2026-12-17T07:35:56.5836500Z  ✓ packages/editor/test/editorRSTemplateFiles.spec.ts (5 tests) 6ms
+2026-12-17T07:35:56.8018728Z  ✓ packages/ui/test/drawText.spec.ts (5 tests) 10ms
+2026-12-17T07:35:57.1231892Z  ✓ packages/editor/test/editorRSZip.spec.ts (4 tests) 14ms
+2026-12-17T07:35:57.1636407Z  ✓ packages/feng3d/src/primitives/SphereGeometry.spec.ts (12 tests) 48ms
+2026-12-17T07:35:57.3321031Z  ✓ packages/feng3d/src/materials/ToonMaterial.spec.ts (8 tests) 28ms
+2026-12-17T07:35:57.3449528Z  ✓ packages/feng3d/src/component/ComponentType.spec.ts (8 tests) 4ms
+2026-12-17T07:35:57.4681479Z  ✓ scripts/test/ReleaseNotes.spec.ts (12 tests) 6ms
+2026-12-17T07:35:57.4830904Z  ✓ packages/math/test/interpolations.spec.ts (12 tests) 5ms
+2026-12-17T07:35:57.6209036Z  ✓ packages/math/test/geom/sphereOps.spec.ts (9 tests) 6ms
+2026-12-17T07:35:57.7481706Z  ✓ packages/tsl/test/shader.spec.ts (7 tests) 12ms
+2026-12-17T07:35:57.9100456Z  ✓ packages/math/test/geom/Plane.spec.ts (7 tests) 6ms
+2026-12-17T07:35:57.9222768Z  ✓ packages/feng3d/src/animation/Animation.spec.ts (6 tests) 10ms
+2026-12-17T07:35:58.0560434Z  ✓ packages/editor/test/animationPanel.spec.ts (6 tests) 15ms
+2026-12-17T07:35:58.0708324Z  ✓ packages/math/test/geom/Euler.spec.ts (12 tests) 9ms
+2026-12-17T07:35:58.2167152Z  ✓ packages/feng3d/src/utils/waterWaves.spec.ts (7 tests) 8ms
+2026-12-17T07:35:58.3687279Z  ✓ packages/math/test/geom/frustumOps.spec.ts (7 tests) 5ms
+2026-12-17T07:35:58.4921585Z  ✓ packages/feng3d/src/animators/skeleton/skinningVertexLayout.spec.ts (3 tests) 39ms
+2026-12-17T07:35:58.5181948Z  ✓ packages/math/test/geom/quaternionOps.spec.ts (11 tests) 6ms
+2026-12-17T07:35:58.6722680Z  ✓ packages/reactivity/test/collections/WeakMap.spec.ts (11 tests) 8ms
+2026-12-17T07:35:58.7611699Z  ✓ packages/feng3d/src/utils/ImageUtil.spec.ts (6 tests) 7ms
+2026-12-17T07:35:58.8330094Z  ✓ packages/math/test/geom/vector3Ops.spec.ts (10 tests) 4ms
+2026-12-17T07:35:58.9230272Z  ✓ packages/math/test/geom/line3Ops.spec.ts (8 tests) 7ms
+2026-12-17T07:35:59.4600428Z  ✓ packages/feng3d/src/primitives/GeometryWinding.spec.ts (8 tests) 53ms
+2026-12-17T07:35:59.7216666Z  ✓ packages/editor/test/pluginApiVersion.spec.ts (14 tests) 12ms
+2026-12-17T07:35:59.7217759Z  ✓ packages/feng3d/src/core/EntityInitOrder.spec.ts (4 tests) 8ms
+2026-12-17T07:36:00.2698185Z stdout | packages/webgpu/test/utils/ChainMap.spec.ts > ChainMap > 性能测试
+2026-12-17T07:36:00.2703004Z ChainMap set: 174.443ms
+2026-12-17T07:36:00.2739255Z ChainMap get: 235.155ms
+2026-12-17T07:36:00.2745124Z ChainObjectMap set: 118.058ms
+2026-12-17T07:36:00.2745724Z ChainObjectMap get: 223.204ms
+2026-12-17T07:36:00.2746291Z ChainMap3 set: 187.463ms
+2026-12-17T07:36:00.2746720Z ChainMap3 get: 136.279ms
+2026-12-17T07:36:00.2747082Z ChainMap set: 143.155ms
+2026-12-17T07:36:00.2747451Z ChainMap get: 252.72ms
+2026-12-17T07:36:00.2747805Z ChainObjectMap set: 137.498ms
+2026-12-17T07:36:00.2748721Z ChainObjectMap get: 218.32ms
+2026-12-17T07:36:00.2749150Z ChainMap3 set: 80.97ms
+2026-12-17T07:36:00.2749498Z ChainMap3 get: 120.343ms
+2026-12-17T07:36:00.2749749Z 
+2026-12-17T07:36:00.2757815Z  ✓ packages/feng3d/src/materials/DepthWrite.spec.ts (15 tests) 31ms
+2026-12-17T07:36:00.2778668Z  ✓ packages/webgpu/test/utils/ChainMap.spec.ts (2 tests) 2062ms
+2026-12-17T07:36:00.2780153Z    ✓ ChainMap (2)
+2026-12-17T07:36:00.2780658Z      ✓ 性能测试 2058ms
+2026-12-17T07:36:00.5934847Z  ✓ scripts/test/physicsDebugVisuals.spec.ts (4 tests) 141ms
+2026-12-17T07:36:00.7036385Z  ✓ packages/eslint-plugin-feng3d/test/no-reactive-export.spec.ts (13 tests) 55ms
+2026-12-17T07:36:00.8220093Z  ✓ packages/feng3d/src/geometry/Geometry.spec.ts (3 tests) 7ms
+2026-12-17T07:36:00.9575470Z  ✓ packages/tsl/test/array.spec.ts (8 tests) 15ms
+2026-12-17T07:36:01.0787728Z  ✓ packages/particlesystem/test/emissionModule.spec.ts (10 tests) 7ms
+2026-12-17T07:36:01.1660796Z  ✓ packages/feng3d/src/core/SceneViewCycle.spec.ts (2 tests) 9ms
+2026-12-17T07:36:01.2823242Z  ✓ packages/eslint-plugin-feng3d/test/reactive-naming.spec.ts (12 tests) 52ms
+2026-12-17T07:36:01.3175469Z  ✓ scripts/test/coverageProviderMerge.spec.ts (5 tests) 7ms
+2026-12-17T07:36:01.5639783Z stderr | packages/feng3d/src/controllers/FirstPersonControls.spec.ts > FirstPersonControls > 按住 W 时沿相机前向移动 movementSpeed × delta
+2026-12-17T07:36:01.5640985Z 无法识别按钮 
+2026-12-17T07:36:01.5641487Z 无法识别按钮 
+2026-12-17T07:36:01.5642099Z 
+2026-12-17T07:36:01.5872910Z  ✓ packages/feng3d/src/controllers/FirstPersonControls.spec.ts (4 tests) 13ms
+2026-12-17T07:36:01.7030291Z  ✓ scripts/test/e2eGolden.spec.ts (5 tests) 291ms
+2026-12-17T07:36:01.7668540Z  ✓ packages/serialization/test/SerializationEdgeCases.spec.ts (9 tests) 10ms
+2026-12-17T07:36:01.8294563Z  ✓ packages/addons/test/extrudeBevel.spec.ts (5 tests) 15ms
+2026-12-17T07:36:01.8360721Z  ✓ packages/event/test/targetHooks.spec.ts (6 tests) 5ms
+2026-12-17T07:36:02.3764442Z  ✓ packages/feng3d/src/animators/morph/MorphMeshRenderer.spec.ts (2 tests) 10ms
+2026-12-17T07:36:02.4674363Z  ✓ packages/editor/test/groundGrid.spec.ts (4 tests) 15ms
+2026-12-17T07:36:02.5190386Z  ✓ packages/feng3d/src/render/renderer/ViewSequence.spec.ts (11 tests) 6ms
+2026-12-17T07:36:02.6230348Z  ✓ packages/particlesystem/test/moduleOptionalFields.spec.ts (4 tests) 17ms
+2026-12-17T07:36:02.6370020Z  ✓ packages/webgpu/test/GpuResourceHold.spec.ts (6 tests) 6ms
+2026-12-17T07:36:02.7826310Z  ✓ packages/filesystem/test/loaderHttpStatus.spec.ts (4 tests) 7ms
+2026-12-17T07:36:02.7862895Z  ✓ packages/polyfill/test/ObjectUtils.spec.ts (6 tests) 5ms
+2026-12-17T07:36:02.7970007Z  ✓ packages/tsl/test/qualityShaderSupport.spec.ts (5 tests) 8ms
+2026-12-17T07:36:02.9293042Z  ✓ packages/math/test/colorOps.spec.ts (11 tests) 5ms
+2026-12-17T07:36:02.9880748Z  ✓ packages/tsl/test/builtin/var.spec.ts (8 tests) 9ms
+2026-12-17T07:36:03.1775355Z  ✓ packages/feng3d/src/shaders/tsl/standardLightingPars.spec.ts (8 tests) 5ms
+2026-12-17T07:36:03.2000086Z  ✓ packages/tsl/test/builtin/texture.spec.ts (5 tests) 9ms
+2026-12-17T07:36:03.3380106Z  ✓ packages/tsl/test/builtin/vec4.spec.ts (9 tests) 8ms
+2026-12-17T07:36:03.4855657Z  ✓ packages/feng3d/src/cameras/OrthographicCamera.spec.ts (6 tests) 10ms
+2026-12-17T07:36:03.6330989Z  ✓ packages/feng3d/src/materials/ProjectedShadowMaterial.spec.ts (5 tests) 11ms
+2026-12-17T07:36:03.7977547Z  ✓ packages/editor/test/editorAssetSaveObject.spec.ts (5 tests) 6ms
+2026-12-17T07:36:03.9503631Z  ✓ packages/event/test/event-ecs.spec.ts (4 tests) 5ms
+2026-12-17T07:36:04.2861937Z  ✓ packages/virtual-mesh/test/streamingShaders.spec.ts (4 tests) 26ms
+2026-12-17T07:36:04.3098774Z  ✓ packages/editor/test/objectviewWriteBridge.spec.ts (7 tests) 11ms
+2026-12-17T07:36:04.4520595Z  ✓ packages/addons/test/plyStlUrlError.spec.ts (5 tests) 30ms
+2026-12-17T07:36:04.5393664Z  ✓ packages/tsl/test/Uniform.spec.ts (11 tests) 10ms
+2026-12-17T07:36:04.6083251Z  ✓ packages/watcher/test/watchchain.spec.ts (3 tests) 3ms
+2026-12-17T07:36:04.6227026Z  ✓ packages/tsl/test/Fragment.spec.ts (7 tests) 11ms
+2026-12-17T07:36:04.6912097Z  ✓ packages/feng3d/src/render/batch/ForwardBatch.spec.ts (7 tests) 8ms
+2026-12-17T07:36:04.7717427Z  ✓ packages/reactivity/test/computedGraph.spec.ts (6 tests) 9ms
+2026-12-17T07:36:04.9294002Z  ✓ packages/editor/test/overlap.spec.ts (5 tests) 21ms
+2026-12-17T07:36:05.0958223Z  ✓ packages/watcher/test/index.spec.ts (6 tests) 6ms
+2026-12-17T07:36:05.4492028Z  ✓ packages/particlesystem/test/packageSurface.spec.ts (3 tests) 6ms
+2026-12-17T07:36:05.4652604Z  ✓ packages/virtual-mesh/test/phaseBComponent.spec.ts (3 tests) 10ms
+2026-12-17T07:36:05.6202778Z  ✓ packages/addons/test/improvedNoise.spec.ts (6 tests) 6ms
+2026-12-17T07:36:05.7879450Z  ✓ packages/shortcut/test/ShortCut.spec.ts (1 test) 5ms
+2026-12-17T07:36:05.8039203Z  ✓ packages/addons/test/gltfMissingNormals.spec.ts (3 tests) 23ms
+2026-12-17T07:36:06.0459574Z  ✓ packages/tsl/test/Attribute.spec.ts (9 tests) 10ms
+2026-12-17T07:36:06.2612506Z  ✓ packages/addons/test/gltfMorphTargets.spec.ts (5 tests) 57ms
+2026-12-17T07:36:06.6047070Z  ✓ packages/editor/test/pickBaseFS.spec.ts (4 tests) 23ms
+2026-12-17T07:36:06.7770405Z  ✓ scripts/test/PublishFiles.spec.ts (4 tests) 12ms
+2026-12-17T07:36:06.9049127Z  ✓ packages/math/test/highFunction.spec.ts (8 tests) 5ms
+2026-12-17T07:36:06.9590139Z  ✓ packages/editor/test/oavDefaultWrite.spec.ts (7 tests) 6ms
+2026-12-17T07:36:07.0550033Z  ✓ packages/addons/test/TrailRenderer.spec.ts (3 tests) 11ms
+2026-12-17T07:36:07.1252819Z  ✓ packages/tsl/test/builtin/mat4.spec.ts (8 tests) 6ms
+2026-12-17T07:36:07.1918232Z  ✓ packages/feng3d/src/shaders/tsl/waterMaterial.spec.ts (8 tests) 7ms
+2026-12-17T07:36:07.2199965Z  ✓ packages/reactivity/test/collections/WeakSet.spec.ts (9 tests) 8ms
+2026-12-17T07:36:07.3826431Z  ✓ packages/math/test/geom/Segment3.spec.ts (5 tests) 7ms
+2026-12-17T07:36:07.6165684Z  ✓ packages/feng3d/src/textures/TextureResource.spec.ts (6 tests) 7ms
+2026-12-17T07:36:07.6529815Z  ✓ packages/feng3d/src/shaders/tsl/toonMaterial.spec.ts (7 tests) 4ms
+2026-12-17T07:36:07.6861919Z  ✓ packages/feng3d/src/materials/TextureMaterial.spec.ts (4 tests) 15ms
+2026-12-17T07:36:07.8240109Z  ✓ packages/editor/test/projectDependencies.spec.ts (5 tests) 12ms
+2026-12-17T07:36:07.8406585Z  ✓ packages/event/test/event-Inherit.spec.ts (5 tests) 4ms
+2026-12-17T07:36:08.1030124Z  ✓ packages/feng3d/src/materials/ColorMaterial.spec.ts (5 tests) 16ms
+2026-12-17T07:36:08.1372364Z  ✓ packages/eslint-plugin-feng3d/test/no-module-side-effect.spec.ts (10 tests) 56ms
+2026-12-17T07:36:08.2577256Z  ✓ packages/filesystem/test/installFS.spec.ts (3 tests) 5ms
+2026-12-17T07:36:08.4097156Z  ✓ packages/feng3d/src/textures/createTextureCubeFromUrls.spec.ts (3 tests) 33ms
+2026-12-17T07:36:08.4354944Z  ✓ packages/editor/test/whereCondition.spec.ts (9 tests) 8ms
+2026-12-17T07:36:08.4958283Z stderr | packages/editor/test/terrainPanel.spec.ts > 地形选中自动打开判据（issue #8） > 任一所选对象含 Terrain 组件时命中
+2026-12-17T07:36:08.4960134Z [logic] 未注册的 __type__ 'Terrain'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:36:08.4961056Z 
+2026-12-17T07:36:08.5466334Z  ✓ packages/editor/test/terrainPanel.spec.ts (6 tests) 15ms
+2026-12-17T07:36:08.5890500Z  ✓ packages/feng3d/src/core/CodedError.spec.ts (6 tests) 9ms
+2026-12-17T07:36:08.6951418Z  ✓ packages/serialization/test/Serialization.spec.ts (4 tests) 7ms
+2026-12-17T07:36:08.7600956Z  ✓ packages/polyfill/test/Array.spec.ts (9 tests) 29ms
+2026-12-17T07:36:09.0682745Z  ✓ packages/webgpu/test/WebGPUDestroy.spec.ts (2 tests) 8ms
+2026-12-17T07:36:09.1279591Z  ✓ packages/assets/test/validChildName.spec.ts (6 tests) 4ms
+2026-12-17T07:36:09.2820190Z  ✓ scripts/test/virtualMeshSoftwareAdapter.spec.ts (6 tests) 5ms
+2026-12-17T07:36:09.3305712Z  ✓ packages/feng3d/src/shaders/tsl/standardFogMain.spec.ts (2 tests) 3ms
+2026-12-17T07:36:09.4361532Z stderr | packages/math/test/font.spec.ts > Font（math/shape/core） > 问号也不存在时明确抛出 TypeError
+2026-12-17T07:36:09.4364620Z     Font: character "A" does not exists in font family TestFont.
+2026-12-17T07:36:09.4365229Z 
+2026-12-17T07:36:09.4501230Z  ✓ packages/math/test/font.spec.ts (6 tests) 10ms
+2026-12-17T07:36:09.5343897Z  ✓ packages/editor/test/renderableFieldDeclared.spec.ts (8 tests) 6ms
+2026-12-17T07:36:09.5906173Z stderr | packages/feng3d/src/core/Prefab.spec.ts > core/Prefab > prefabId 节点 logic 触达时实例化（模板补缺 + overrides 覆盖）
+2026-12-17T07:36:09.5907698Z [logic] 未注册的 __type__ 'MeshRenderer'（该对象的键：__type__, geometry）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:36:09.5908983Z 
+2026-12-17T07:36:09.6114325Z  ✓ packages/feng3d/src/core/Prefab.spec.ts (4 tests) 11ms
+2026-12-17T07:36:09.7083646Z  ✓ packages/feng3d/src/component/ComponentLogicForms.spec.ts (4 tests) 4ms
+2026-12-17T07:36:10.3872523Z  ✓ packages/addons/test/ConvexGeometry.spec.ts (3 tests) 63ms
+2026-12-17T07:36:10.4099941Z  ✓ packages/virtual-mesh/test/runtimeLoad.spec.ts (3 tests) 34ms
+2026-12-17T07:36:10.4439679Z  ✓ packages/terrain/test/terrainFragment.spec.ts (7 tests) 5ms
+2026-12-17T07:36:10.5529790Z  ✓ scripts/test/audioNoSideEffect.spec.ts (3 tests) 6ms
+2026-12-17T07:36:10.6069809Z  ✓ packages/editor/test/virtualMeshInspector.spec.ts (3 tests) 6ms
+2026-12-17T07:36:10.9967560Z  ✓ packages/feng3d/src/scene/SceneGate.spec.ts (2 tests) 21ms
+2026-12-17T07:36:11.1337430Z  ✓ packages/vscode-3dviewer/test/preview.spec.ts (4 tests) 6ms
+2026-12-17T07:36:11.2530131Z stderr | packages/editor/test/pluginBoot.spec.ts > 启动装载：读宿主注入的入口图 > 注入形状不对时当没有（不信任注入内容，也不抛）
+2026-12-17T07:36:11.2546915Z [plugins] __EDITOR_BOOT__ 不是对象，已忽略
+2026-12-17T07:36:11.2583571Z [plugins] __EDITOR_BOOT__.entries 不是数组，已忽略
+2026-12-17T07:36:11.2586692Z 
+2026-12-17T07:36:11.2587690Z stderr | packages/editor/test/pluginBoot.spec.ts > 启动装载：读宿主注入的入口图 > 跳过没有 id 的条目，其余照收
+2026-12-17T07:36:11.2588887Z [plugins] __EDITOR_BOOT__ 里有一条没有 id 的条目，已跳过
+2026-12-17T07:36:11.2589534Z [plugins] __EDITOR_BOOT__ 里有一条没有 id 的条目，已跳过
+2026-12-17T07:36:11.2589840Z 
+2026-12-17T07:36:11.2638094Z stderr | packages/editor/test/pluginBoot.spec.ts > 启动装载：读宿主注入的入口图 > 坏条目只报错、不抛（一个坏插件包不该让编辑器起不来）
+2026-12-17T07:36:11.2658998Z [plugins] 装载 @feng3d/definitely-not-a-real-package 失败：导入 client 半失败（@feng3d/definitely-not-a-real-package/client）：Cannot find package '@feng3d/definitely-not-a-real-package/client' imported from <repo>/packages/editor/src/plugins/loader/moduleTable.ts
+2026-12-17T07:36:11.2678374Z 
+2026-12-17T07:36:11.2755921Z  ✓ packages/webgpu/test/quitIfWebGPUNotAvailable.spec.ts (4 tests) 12ms
+2026-12-17T07:36:11.3039127Z  ✓ packages/editor/test/pluginBoot.spec.ts (6 tests) 23ms
+2026-12-17T07:36:11.4214689Z  ✓ packages/editor/test/panelSlot.spec.ts (5 tests) 6ms
+2026-12-17T07:36:11.4809210Z  ✓ packages/webgpu/test/GPUDeviceStats.spec.ts (5 tests) 10ms
+2026-12-17T07:36:11.5561873Z  ✓ scripts/test/GiteeSync.spec.ts (6 tests) 4ms
+2026-12-17T07:36:11.6722798Z  ✓ packages/editor/test/bridgeWriteCompose.spec.ts (6 tests) 6ms
+2026-12-17T07:36:12.2320079Z  ✓ packages/ui/test/canvas.spec.ts (4 tests) 13ms
+2026-12-17T07:36:12.2460018Z stderr | packages/editor/test/pluginBothHalves.spec.ts > 验收③：同一个 __type__ 两端都有行为（编辑器侧） > 对照：从未注册过的类型拿不到行为（证明上一条不是恒真）
+2026-12-17T07:36:12.2480461Z [logic] 未注册的 __type__ 'ThisTypeIsNeverRegistered'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:36:12.2499878Z 
+2026-12-17T07:36:12.2814721Z  ✓ packages/editor/test/pluginBothHalves.spec.ts (2 tests) 14ms
+2026-12-17T07:36:12.4135469Z  ✓ packages/editor/test/editorRS.spec.ts (4 tests) 4ms
+2026-12-17T07:36:12.4590091Z  ✓ packages/shortcut/test/EventProxy.spec.ts (3 tests) 5ms
+2026-12-17T07:36:12.5152320Z  ✓ packages/webgpu/test/generateMipmapWGSL.spec.ts (6 tests) 5ms
+2026-12-17T07:36:12.5739706Z  ✓ packages/tsl/test/builtin/builtin.spec.ts (10 tests) 6ms
+2026-12-17T07:36:12.8180194Z  ✓ packages/feng3d/src/shaders/tsl/debugShadowMapMaterial.spec.ts (4 tests) 5ms
+2026-12-17T07:36:12.9882857Z  ✓ packages/webgpu/test/GpuResourceReleaser.spec.ts (4 tests) 4ms
+2026-12-17T07:36:13.0096780Z  ✓ packages/feng3d/src/render/renderer/ViewSequence.builtin.spec.ts (4 tests) 6ms
+2026-12-17T07:36:13.1741217Z  ✓ packages/editor/test/bridgeFieldRoundtrip.spec.ts (7 tests) 5ms
+2026-12-17T07:36:13.2991008Z  ✓ packages/eslint-plugin-feng3d/test/effect-annotation.spec.ts (5 tests) 28ms
+2026-12-17T07:36:13.5493761Z  ✓ packages/feng3d/src/shaders/tsl/skeleton.spec.ts (4 tests) 3ms
+2026-12-17T07:36:13.7130909Z  ✓ packages/feng3d/src/materials/StandardMaterial.spec.ts (1 test) 23ms
+2026-12-17T07:36:13.7289430Z  ✓ packages/ui/test/uiMaterialShader.spec.ts (5 tests) 7ms
+2026-12-17T07:36:13.7863155Z  ✓ packages/math/test/opsEntry.spec.ts (4 tests) 6ms
+2026-12-17T07:36:13.8746960Z  ✓ packages/editor-plugin-rotate/test/aiTools.spec.ts (3 tests) 4ms
+2026-12-17T07:36:13.9367461Z  ✓ packages/math/test/geom/Vector3.spec.ts (7 tests) 4ms
+2026-12-17T07:36:13.9889146Z  ✓ packages/feng3d/src/shaders/tsl/normalMaterial.spec.ts (5 tests) 5ms
+2026-12-17T07:36:14.1320186Z  ✓ packages/feng3d/src/shaders/tsl/pointMaterial.spec.ts (5 tests) 5ms
+2026-12-17T07:36:14.1519622Z  ✓ packages/particlesystem/test/textureSheetAnimationModule.spec.ts (2 tests) 5ms
+2026-12-17T07:36:14.2490581Z  ✓ packages/feng3d/src/shaders/tsl/colorMaterial.spec.ts (6 tests) 5ms
+2026-12-17T07:36:14.3069779Z  ✓ packages/reactivity/test/logicOrThrow.spec.ts (4 tests) 6ms
+2026-12-17T07:36:14.4055998Z  ✓ packages/editor/test/editorCache.spec.ts (3 tests) 4ms
+2026-12-17T07:36:14.4175952Z  ✓ packages/feng3d/src/materials/ToonOutlineMaterial.spec.ts (3 tests) 13ms
+2026-12-17T07:36:14.5360170Z  ✓ packages/feng3d/src/shaders/tsl/projectedShadowMaterial.spec.ts (4 tests) 3ms
+2026-12-17T07:36:14.5509850Z  ✓ packages/feng3d/src/gameplay/ai/Blackboard.spec.ts (6 tests) 5ms
+2026-12-17T07:36:14.6960946Z  ✓ packages/editor-plugin-rotate/test/halves.spec.ts (5 tests) 6ms
+2026-12-17T07:36:14.7180247Z  ✓ packages/eslint-plugin-feng3d/test/no-reactive-argument.spec.ts (4 tests) 33ms
+2026-12-17T07:36:14.8050043Z  ✓ packages/webgpu/test/copyDepthTextureWGSL.spec.ts (4 tests) 4ms
+2026-12-17T07:36:14.9298196Z  ✓ packages/feng3d/src/controllers/LookAtController.spec.ts (3 tests) 5ms
+2026-12-17T07:36:14.9693293Z  ✓ packages/editor-plugin-rotate/test/runtime.spec.ts (4 tests) 5ms
+2026-12-17T07:36:14.9899253Z  ✓ packages/feng3d/src/shaders/particleMaterial.spec.ts (3 tests) 12ms
+2026-12-17T07:36:15.1080318Z  ✓ packages/feng3d/src/core/Validate.spec.ts (4 tests) 9ms
+2026-12-17T07:36:15.1252628Z  ✓ packages/watcher/test/watchobject.spec.ts (1 test) 4ms
+2026-12-17T07:36:15.2581178Z stderr | packages/reactivity/test/logic.spec.ts > reactivity/logic 未注册类型 > 未注册返回 null
+2026-12-17T07:36:15.2582944Z [logic] 未注册的 __type__ 'NotRegisteredType'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:36:15.2583822Z 
+2026-12-17T07:36:15.2588516Z stderr | packages/reactivity/test/logic.spec.ts > reactivity/logic 未注册类型 > 未注册不污染缓存：事后 registerLogic 可生效（回归）
+2026-12-17T07:36:15.2590187Z [logic] 未注册的 __type__ 'LateRegisteredType'（该对象的键：__type__）——需要先经 registerLogic 注册（编辑器侧由插件清单安装，见 packages/editor/docs/PLUGINS.md）；若 __type__ 是 undefined，说明这份数据缺该字段（旧格式数据或手写字面量漏写）
+2026-12-17T07:36:15.2591068Z 
+2026-12-17T07:36:15.2689680Z  ✓ packages/reactivity/test/logic.spec.ts (2 tests) 6ms
+2026-12-17T07:36:15.4680055Z  ✓ packages/feng3d/src/primitives/PlaneGeometry.spec.ts (11 tests) 15ms
+2026-12-17T07:36:15.5481792Z  ✓ packages/feng3d/src/shaders/tsl/skybox.spec.ts (4 tests) 4ms
+2026-12-17T07:36:15.6049844Z  ✓ packages/feng3d/src/primitives/CylinderGeometry.spec.ts (12 tests) 30ms
+2026-12-17T07:36:15.7458478Z  ✓ packages/feng3d/src/shaders/tsl/standardVertexMorph.spec.ts (2 tests) 16ms
+2026-12-17T07:36:15.8080033Z  ✓ packages/feng3d/src/shaders/tsl/toonOutlineMaterial.spec.ts (4 tests) 5ms
+2026-12-17T07:36:15.9791557Z  ✓ packages/webgpu/test/textureInvertYPremultiplyAlphaWGSL.spec.ts (4 tests) 4ms
+2026-12-17T07:36:16.1413521Z  ✓ packages/feng3d/src/primitives/TorusGeometry.spec.ts (11 tests) 40ms
+2026-12-17T07:36:16.2450159Z  ✓ packages/feng3d/src/shaders/tsl/shadow.spec.ts (4 tests) 5ms
+2026-12-17T07:36:16.3829883Z  ✓ packages/feng3d/src/primitives/CapsuleGeometry.spec.ts (11 tests) 42ms
+2026-12-17T07:36:16.4190516Z  ✓ packages/webgpu/test/getWGSLBindGroups.spec.ts (1 test) 15ms
+2026-12-17T07:36:16.4204355Z  ✓ packages/feng3d/src/core/GetByPath.spec.ts (4 tests) 7ms
+2026-12-17T07:36:16.5805050Z  ✓ packages/editor-plugin-rotate/test/host.spec.ts (3 tests) 10ms
+2026-12-17T07:36:16.6689755Z  ✓ packages/webgpu/test/solidColorShadersTsl.spec.ts (3 tests) 3ms
+2026-12-17T07:36:16.8023530Z  ✓ scripts/test/renderHotPath.spec.ts (1 test) 4ms
+2026-12-17T07:36:16.8161665Z  ✓ packages/terrain/test/terrainData.spec.ts (4 tests) 4ms
+2026-12-17T07:36:16.9524478Z  ✓ packages/math/test/geom/Vector2.spec.ts (3 tests) 4ms
+2026-12-17T07:36:17.0410479Z  ✓ packages/feng3d/src/shaders/tsl/textureMaterial.spec.ts (4 tests) 3ms
+2026-12-17T07:36:17.1967387Z stderr | packages/editor/test/useEditorRS.spec.ts > 资源系统的注入通道（#278 阶段 4b） > **没 provide 时当场抛**（而不是静默返回 undefined）
+2026-12-17T07:36:17.1968908Z [Vue warn]: injection "Symbol(feng3d-editor:resource-system)" not found.
+2026-12-17T07:36:17.1969463Z 
+2026-12-17T07:36:17.2207619Z  ✓ packages/feng3d/src/utils/Ticker.spec.ts (1 test) 6ms
+2026-12-17T07:36:17.2399829Z  ✓ packages/editor-plugin-rotate/test/client.spec.ts (4 tests) 93ms
+2026-12-17T07:36:17.2686973Z  ✓ packages/editor/test/useEditorRS.spec.ts (2 tests) 9ms
+2026-12-17T07:36:17.5028477Z  ✓ packages/feng3d/src/shaders/tsl/morph.spec.ts (2 tests) 4ms
+2026-12-17T07:36:17.5275707Z stdout | packages/webgpu/test/ChainMap.spec.ts > ChainMap > 性能测试
+2026-12-17T07:36:17.5299719Z ChainMap set: 18.853ms
+2026-12-17T07:36:17.5329322Z ChainMap get: 60.618ms
+2026-12-17T07:36:17.5339058Z ChainObjectMap set: 15.224ms
+2026-12-17T07:36:17.5339534Z ChainObjectMap get: 42.015ms
+2026-12-17T07:36:17.5339917Z 
+2026-12-17T07:36:17.5343202Z  ✓ packages/webgpu/test/ChainMap.spec.ts (1 test) 147ms
+2026-12-17T07:36:17.5595841Z  ✓ packages/webgpu/test/WGPUTextureView.spec.ts (2 tests) 4ms
+2026-12-17T07:36:17.6552312Z  ✓ packages/event/test/EventEmitter.spec.ts (1 test) 4ms
+2026-12-17T07:36:17.7041139Z  ✓ packages/editor/test/screenShotCanvas.spec.ts (3 tests) 4ms
+2026-12-17T07:36:17.9320124Z  ✓ packages/feng3d/src/shaders/tsl/segmentMaterial.spec.ts (4 tests) 4ms
+2026-12-17T07:36:18.0660357Z  ✓ packages/editor/test/staticPreview.spec.ts (3 tests) 5ms
+2026-12-17T07:36:18.2623168Z  ✓ packages/assets/test/assetTypeClass.spec.ts (3 tests) 3ms
+2026-12-17T07:36:18.4149670Z  ✓ packages/filesystem/test/pathUtils.spec.ts (4 tests) 5ms
+2026-12-17T07:36:18.5586711Z  ✓ packages/particlesystem/test/index.spec.ts (3 tests) 4ms
+2026-12-17T07:36:18.6019624Z  ✓ packages/feng3d/src/primitives/QuadGeometry.spec.ts (1 test) 6ms
+2026-12-17T07:36:18.6423043Z  ✓ packages/editor/test/editorAsset.spec.ts (1 test) 4ms
+2026-12-17T07:36:18.7010063Z  ✓ packages/webgpu/test/index.spec.ts (1 test) 5ms
+2026-12-17T07:36:18.7425432Z  ✓ packages/math/test/enums/RotationOrder.spec.ts (1 test) 4ms
+2026-12-17T07:36:18.8024312Z  ✓ packages/polyfill/test/lazy.spec.ts (1 test) 4ms
+2026-12-17T07:36:18.8589762Z  ✓ packages/ui/test/index.spec.ts (1 test) 3ms
+2026-12-17T07:36:18.8621342Z  ✓ packages/tsl/test/Func.spec.ts (1 test) 4ms
+2026-12-17T07:36:23.2905900Z 
+2026-12-17T07:36:23.2926330Z  Test Files  461 passed | 3 skipped (464)
+2026-12-17T07:36:23.2957307Z       Tests  5075 passed | 4 skipped (5079)
+2026-12-17T07:36:23.2958169Z    Start at  07:34:59
+2026-12-17T07:36:23.2965378Z    Duration  83.90s (import 40%, tests 37%, transform 17%, worker 4%, setup 1%)
+2026-12-17T07:36:23.2980999Z 
+2026-12-17T07:36:23.2981819Z      Import  1466 modules were evaluated 80864 times · 73.68s total, 40% of tracked time
+2026-12-17T07:36:23.2982712Z              ~23.65s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+2026-12-17T07:36:23.2983383Z              learn more: https://vitest.dev/guide/improving-performance#test-isolation
+2026-12-17T07:36:23.2983690Z 
+2026-12-17T07:36:23.3106525Z  % Coverage report from v8
+2026-12-17T07:36:23.3374116Z 
+2026-12-17T07:36:23.3374890Z =============================== Coverage summary ===============================
+2026-12-17T07:36:23.3375267Z Statements   : 68.56% ( 39920/58224 )
+2026-12-17T07:36:23.3375506Z Branches     : 59.34% ( 16060/27060 )
+2026-12-17T07:36:23.3375726Z Functions    : 62.75% ( 6185/9856 )
+2026-12-17T07:36:23.3375947Z Lines        : 69.56% ( 35465/50978 )
+2026-12-17T07:36:23.3376223Z ================================================================================
+2026-12-17T07:36:23.6292571Z 覆盖率虚高检测（issue #645 方案 C）：受统计文件 953 个；判据命中 5 个 / 44 条语句（基线冻结 5 个；另有 real-const 32 个不计入）
+2026-12-17T07:36:23.6293204Z ℹ 基线里 5 个 function-count-only：函数计数被夸大，但语句 / 行覆盖真实；仅豁免函数维度的失真提示。
+2026-12-17T07:36:23.6293396Z 
+2026-12-17T07:36:23.6293560Z ℹ 基线里这 5 个文件的读数变了（请复核是否为正常增长）：
+2026-12-17T07:36:23.6293944Z    ~ packages/shortcut/src/Keyboard.ts  语句覆盖 4/14 → 4/14  函数 2 → 2  加载次数 57 → 107
+2026-12-17T07:36:23.6294472Z    ~ packages/webgpu/src/caches/WGPUBindGroupLayout.ts  语句覆盖 10/10 → 10/10  函数 2 → 2  加载次数 79 → 142
+2026-12-17T07:36:23.6295368Z    ~ packages/webgpu/src/data/Buffer.ts  语句覆盖 10/10 → 10/10  函数 2 → 2  加载次数 79 → 139
+2026-12-17T07:36:23.6295846Z    ~ packages/webgpu/src/data/Texture.ts  语句覆盖 2/8 → 8/8  函数 2 → 2  加载次数 79 → 141
+2026-12-17T07:36:23.6296315Z    ~ packages/shortcut/src/WindowEventProxy.ts  语句覆盖 2/2 → 2/2  函数 1 → 1  加载次数 57 → 107
+2026-12-17T07:36:23.6296559Z 
+2026-12-17T07:36:23.6296762Z ✅ 没有新增覆盖率虚高文件（基线 5 个已冻结：function-count-only 5 个；当前命中 5 个）
+2026-12-17T07:36:23.6660188Z ✅ 按包覆盖率不低于地板：26 个包 × 4 项指标（地板 26 个包；门槛 = 地板 − 隐含容差，默认 0.2，另有 6 项按实测登记了更宽的容差）
+2026-12-17T07:36:23.6660797Z    全局读数（仅供参考）：语句 68.56 / 分支 59.34 / 函数 62.75 / 行 69.56
+2026-12-17T07:36:23.6661331Z    最接近门槛的一项：`error-logger` 语句 余量 0.20（容差 0.20）
+2026-12-17T07:36:23.6753525Z ##[group]Run node scripts/coverage-by-package.mjs --check
+2026-12-17T07:36:23.6753881Z node scripts/coverage-by-package.mjs --check
+2026-12-17T07:36:23.6770736Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:36:23.6770941Z env:
+2026-12-17T07:36:23.6771105Z   NODE_VERSION: 22
+2026-12-17T07:36:23.6771274Z   NPM_CONFIG_FUND: false
+2026-12-17T07:36:23.6771450Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:36:23.6771776Z ##[endgroup]
+2026-12-17T07:36:23.7065709Z | 包 | 行 | 文件 | 语句 | 分支 | 函数 |
+2026-12-17T07:36:23.7066051Z |---|---|---|---|---|---|
+2026-12-17T07:36:23.7066419Z | `navigation` | 97.8 | 3/3 | 94.3 | 84.0 | 100.0 |
+2026-12-17T07:36:23.7066803Z | `watcher` | 97.6 | 2/2 | 96.7 | 83.3 | 100.0 |
+2026-12-17T07:36:23.7067185Z | `editor-plugin-rotate` | 95.7 | 4/5 | 95.8 | 100.0 | 90.9 |
+2026-12-17T07:36:23.7067585Z | `reactivity` | 95.5 | 17/18 | 95.4 | 89.9 | 93.6 |
+2026-12-17T07:36:23.7068091Z | `eslint-plugin-feng3d` | 95.2 | 6/6 | 92.8 | 74.5 | 100.0 |
+2026-12-17T07:36:23.7068545Z | `path` | 90.2 | 2/2 | 90.2 | 86.3 | 78.8 |
+2026-12-17T07:36:23.7068876Z | `addons` | 90.0 | 31/33 | 87.5 | 77.4 | 78.1 |
+2026-12-17T07:36:23.7069200Z | `math` | 87.0 | 58/64 | 87.1 | 80.2 | 92.8 |
+2026-12-17T07:36:23.7069542Z | `event` | 86.6 | 5/8 | 87.0 | 80.3 | 86.0 |
+2026-12-17T07:36:23.7069821Z | `serialization` | 85.9 | 2/2 | 84.7 | 77.2 | 90.8 |
+2026-12-17T07:36:23.7070107Z | `vscode-3dviewer` | 85.7 | 2/2 | 81.6 | 58.0 | 75.0 |
+2026-12-17T07:36:23.7070406Z | `virtual-mesh` | 83.0 | 57/60 | 80.6 | 74.7 | 87.6 |
+2026-12-17T07:36:23.7070684Z | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
+2026-12-17T07:36:23.7070954Z | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
+2026-12-17T07:36:23.7071242Z | `particlesystem` | 80.5 | 46/46 | 80.0 | 63.8 | 83.7 |
+2026-12-17T07:36:23.7071500Z | `ui` | 79.9 | 15/16 | 78.9 | 65.3 | 79.9 |
+2026-12-17T07:36:23.7071742Z | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
+2026-12-17T07:36:23.7071997Z | `feng3d` | 76.3 | 132/147 | 75.2 | 65.7 | 69.9 |
+2026-12-17T07:36:23.7072247Z | `tsl` | 75.3 | 96/113 | 72.0 | 63.0 | 65.9 |
+2026-12-17T07:36:23.7072499Z | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
+2026-12-17T07:36:23.7072751Z | `filesystem` | 68.4 | 9/13 | 71.2 | 78.9 | 66.2 |
+2026-12-17T07:36:23.7073008Z | `assets` | 63.5 | 19/20 | 63.8 | 44.5 | 48.4 |
+2026-12-17T07:36:23.7073258Z | `polyfill` | 62.1 | 7/9 | 63.2 | 66.9 | 58.3 |
+2026-12-17T07:36:23.7073505Z | `terrain` | 54.6 | 3/7 | 52.8 | 26.8 | 43.9 |
+2026-12-17T07:36:23.7073764Z | `webgpu` | 47.2 | 69/139 | 47.4 | 40.2 | 51.3 |
+2026-12-17T07:36:23.7074012Z | `editor` | 29.4 | 104/204 | 29.3 | 25.8 | 24.8 |
+2026-12-17T07:36:23.7074163Z 
+2026-12-17T07:36:23.7074281Z 各包（按行覆盖率）：
+2026-12-17T07:36:23.7076274Z - 已过 60%：`navigation` 97.8（文件 3/3） / `watcher` 97.6（文件 2/2） / `editor-plugin-rotate` 95.7（文件 4/5） / `reactivity` 95.5（文件 17/18） / `eslint-plugin-feng3d` 95.2（文件 6/6） / `path` 90.2（文件 2/2） / `addons` 90.0（文件 31/33） / `math` 87.0（文件 58/64） / `event` 86.6（文件 5/8） / `serialization` 85.9（文件 2/2） / `vscode-3dviewer` 85.7（文件 2/2） / `virtual-mesh` 83.0（文件 57/60） / `cannon-plugin` 81.9（文件 22/22） / `error-logger` 81.5（文件 1/1） / `particlesystem` 80.5（文件 46/46） / `ui` 79.9（文件 15/16） / `shortcut` 77.1（文件 8/8） / `feng3d` 76.3（文件 132/147） / `tsl` 75.3（文件 96/113） / `objectview` 75.2（文件 2/3） / `filesystem` 68.4（文件 9/13） / `assets` 63.5（文件 19/20） / `polyfill` 62.1（文件 7/9）
+2026-12-17T07:36:23.7077801Z - 30%~60%：`terrain` 54.6（文件 3/7） / `webgpu` 47.2（文件 69/139）
+2026-12-17T07:36:23.7078303Z - 30% 以下：`editor` 29.4（文件 104/204）
+2026-12-17T07:36:23.7078433Z 
+2026-12-17T07:36:23.7078682Z 全局（coverage-summary 的 total）：语句 68.6 / 分支 59.3 / 函数 62.8 / 行 69.6
+2026-12-17T07:36:23.7091891Z 
+2026-12-17T07:36:23.7092629Z ✅ 覆盖率与 docs/CI.md §1.3 一致（26 个包的行 + 文件数，加全局 4 项实测基线与阈值；行覆盖率容差默认 0.5（逐包放宽见 PACKAGE_TOLERANCES）；全局阈值精确比对；**文件列漂移只警告、不阻塞**（issue #731 方向 B））
+2026-12-17T07:36:23.7135706Z ##[group]Run npm run types:packages
+2026-12-17T07:36:23.7135966Z npm run types:packages
+2026-12-17T07:36:23.7150062Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:36:23.7150259Z env:
+2026-12-17T07:36:23.7150411Z   NODE_VERSION: 22
+2026-12-17T07:36:23.7150578Z   NPM_CONFIG_FUND: false
+2026-12-17T07:36:23.7150756Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:36:23.7150936Z ##[endgroup]
+2026-12-17T07:36:23.7855652Z 
+2026-12-17T07:36:23.7856102Z > feng3d-monorepo@0.6.0 types:packages
+2026-12-17T07:36:23.7856673Z > node scripts/run-in-packages.mjs types && npm run types:webgpu-examples && npm run types --workspace feng3d-examples
+2026-12-17T07:36:23.7857338Z 
+2026-12-17T07:36:23.8133687Z [packages] 执行 npm run types，共 25 个包
+2026-12-17T07:36:23.8134894Z [packages] 无 types 脚本：feng3d-editor、feng3d.com
+2026-12-17T07:36:23.8135119Z 
+2026-12-17T07:36:23.8135312Z [packages] === @feng3d/addons（addons）===
+2026-12-17T07:36:23.9126493Z 
+2026-12-17T07:36:23.9127371Z > @feng3d/addons@0.1.0 types
+2026-12-17T07:36:27.9111600Z > tsc
+2026-12-17T07:36:27.9111793Z 
+2026-12-17T07:36:27.9111800Z 
+2026-12-17T07:36:27.9112340Z [packages] === @feng3d/assets（assets）===
+2026-12-17T07:36:28.0149342Z 
+2026-12-17T07:36:28.0149907Z > @feng3d/assets@0.6.0 types
+2026-12-17T07:36:28.0150243Z > tsc
+2026-12-17T07:36:28.0150381Z 
+2026-12-17T07:36:31.6542144Z 
+2026-12-17T07:36:31.6543087Z [packages] === @feng3d/cannon-plugin（cannon-plugin）===
+2026-12-17T07:36:31.7552848Z 
+2026-12-17T07:36:31.7553490Z > @feng3d/cannon-plugin@0.6.0 types
+2026-12-17T07:36:31.7553788Z > tsc
+2026-12-17T07:36:31.7553872Z 
+2026-12-17T07:36:35.4445804Z 
+2026-12-17T07:36:35.4446729Z [packages] === @feng3d/editor-plugin-rotate（editor-plugin-rotate）===
+2026-12-17T07:36:35.5499364Z 
+2026-12-17T07:36:35.5499975Z > @feng3d/editor-plugin-rotate@0.0.1 types
+2026-12-17T07:36:35.5500338Z > tsc
+2026-12-17T07:36:35.5500464Z 
+2026-12-17T07:36:39.4163426Z 
+2026-12-17T07:36:39.4164416Z [packages] === @feng3d/error-logger（error-logger）===
+2026-12-17T07:36:39.5151771Z 
+2026-12-17T07:36:39.5152558Z > @feng3d/error-logger@0.6.0 types
+2026-12-17T07:36:39.5152964Z > tsc --noEmit
+2026-12-17T07:36:39.5153110Z 
+2026-12-17T07:36:40.1771080Z 
+2026-12-17T07:36:40.1772017Z [packages] === eslint-plugin-feng3d（eslint-plugin-feng3d）===
+2026-12-17T07:36:40.2832323Z 
+2026-12-17T07:36:40.2832774Z > eslint-plugin-feng3d@0.0.1 types
+2026-12-17T07:36:40.2833119Z > tsc
+2026-12-17T07:36:40.2833251Z 
+2026-12-17T07:36:40.8741080Z 
+2026-12-17T07:36:40.8742032Z [packages] === @feng3d/event（event）===
+2026-12-17T07:36:40.9730232Z 
+2026-12-17T07:36:40.9730867Z > @feng3d/event@0.6.4 types
+2026-12-17T07:36:40.9731180Z > tsc
+2026-12-17T07:36:40.9731278Z 
+2026-12-17T07:36:41.4608701Z 
+2026-12-17T07:36:41.4609589Z [packages] === feng3d（feng3d）===
+2026-12-17T07:36:41.5608445Z 
+2026-12-17T07:36:41.5609011Z > feng3d@0.6.0 types
+2026-12-17T07:36:41.5609267Z > tsc
+2026-12-17T07:36:41.5609355Z 
+2026-12-17T07:36:45.5230608Z 
+2026-12-17T07:36:45.5231787Z [packages] === @feng3d/filesystem（filesystem）===
+2026-12-17T07:36:45.6258035Z 
+2026-12-17T07:36:45.6258808Z > @feng3d/filesystem@0.6.0 types
+2026-12-17T07:36:45.6259156Z > tsc
+2026-12-17T07:36:45.6259268Z 
+2026-12-17T07:36:46.6661215Z 
+2026-12-17T07:36:46.6662136Z [packages] === @feng3d/math（math）===
+2026-12-17T07:36:46.7664958Z 
+2026-12-17T07:36:46.7665474Z > @feng3d/math@0.6.0 types
+2026-12-17T07:36:46.7665728Z > tsc
+2026-12-17T07:36:46.7665814Z 
+2026-12-17T07:36:47.8908404Z 
+2026-12-17T07:36:47.8909335Z [packages] === @feng3d/navigation（navigation）===
+2026-12-17T07:36:47.9921343Z 
+2026-12-17T07:36:47.9922115Z > @feng3d/navigation@0.6.0 types
+2026-12-17T07:36:47.9922502Z > tsc
+2026-12-17T07:36:47.9922972Z 
+2026-12-17T07:36:49.1513665Z 
+2026-12-17T07:36:49.1514603Z [packages] === @feng3d/objectview（objectview）===
+2026-12-17T07:36:49.2509217Z 
+2026-12-17T07:36:49.2509796Z > @feng3d/objectview@0.6.0 types
+2026-12-17T07:36:49.2510073Z > tsc
+2026-12-17T07:36:49.2510157Z 
+2026-12-17T07:36:50.1407633Z 
+2026-12-17T07:36:50.1409371Z [packages] === @feng3d/particlesystem（particlesystem）===
+2026-12-17T07:36:50.2493789Z 
+2026-12-17T07:36:50.2494519Z > @feng3d/particlesystem@0.6.0 types
+2026-12-17T07:36:50.2494862Z > tsc
+2026-12-17T07:36:50.2494989Z 
+2026-12-17T07:36:53.9060331Z 
+2026-12-17T07:36:53.9061308Z [packages] === @feng3d/path（path）===
+2026-12-17T07:36:54.0114489Z 
+2026-12-17T07:36:54.0115001Z > @feng3d/path@0.0.3 types
+2026-12-17T07:36:54.0115244Z > tsc
+2026-12-17T07:36:54.0115329Z 
+2026-12-17T07:36:54.4885349Z 
+2026-12-17T07:36:54.4886296Z [packages] === @feng3d/polyfill（polyfill）===
+2026-12-17T07:36:54.5947006Z 
+2026-12-17T07:36:54.5947736Z > @feng3d/polyfill@0.6.0 types
+2026-12-17T07:36:54.5948411Z > tsc
+2026-12-17T07:36:54.5948558Z 
+2026-12-17T07:36:55.1027117Z 
+2026-12-17T07:36:55.1028201Z [packages] === @feng3d/reactivity（reactivity）===
+2026-12-17T07:36:55.1888782Z npm warn config ignoring workspace config at <repo>/packages/reactivity/.npmrc
+2026-12-17T07:36:55.2111607Z 
+2026-12-17T07:36:55.2112387Z > @feng3d/reactivity@1.0.12 types
+2026-12-17T07:36:55.2112723Z > tsc
+2026-12-17T07:36:55.2112811Z 
+2026-12-17T07:36:56.2468059Z 
+2026-12-17T07:36:56.2469059Z [packages] === @feng3d/serialization（serialization）===
+2026-12-17T07:36:56.3494597Z 
+2026-12-17T07:36:56.3495234Z > @feng3d/serialization@0.8.3 types
+2026-12-17T07:36:56.3495569Z > tsc
+2026-12-17T07:36:56.3495688Z 
+2026-12-17T07:36:57.0018808Z 
+2026-12-17T07:36:57.0019704Z [packages] === @feng3d/shortcut（shortcut）===
+2026-12-17T07:36:57.1044918Z 
+2026-12-17T07:36:57.1045419Z > @feng3d/shortcut@0.6.0 types
+2026-12-17T07:36:57.1045706Z > tsc
+2026-12-17T07:36:57.1045819Z 
+2026-12-17T07:36:57.6524540Z 
+2026-12-17T07:36:57.6525729Z [packages] === @feng3d/terrain（terrain）===
+2026-12-17T07:36:57.7552858Z 
+2026-12-17T07:36:57.7553571Z > @feng3d/terrain@0.6.0 types
+2026-12-17T07:36:57.7553907Z > tsc
+2026-12-17T07:36:57.7554018Z 
+2026-12-17T07:37:01.3136770Z 
+2026-12-17T07:37:01.3137574Z [packages] === @feng3d/tsl（tsl）===
+2026-12-17T07:37:01.4152460Z 
+2026-12-17T07:37:01.4152974Z > @feng3d/tsl@0.2.0 types
+2026-12-17T07:37:01.4153215Z > tsc
+2026-12-17T07:37:01.4153308Z 
+2026-12-17T07:37:02.5889879Z 
+2026-12-17T07:37:02.5890953Z [packages] === @feng3d/ui（ui）===
+2026-12-17T07:37:02.6899693Z 
+2026-12-17T07:37:02.6900421Z > @feng3d/ui@0.6.0 types
+2026-12-17T07:37:02.6900777Z > tsc
+2026-12-17T07:37:02.6900914Z 
+2026-12-17T07:37:06.2975999Z 
+2026-12-17T07:37:06.2977193Z [packages] === @feng3d/virtual-mesh（virtual-mesh）===
+2026-12-17T07:37:06.4050552Z 
+2026-12-17T07:37:06.4051364Z > @feng3d/virtual-mesh@0.1.0 types
+2026-12-17T07:37:06.4051677Z > tsc
+2026-12-17T07:37:06.4051787Z 
+2026-12-17T07:37:10.6586959Z 
+2026-12-17T07:37:10.6588155Z [packages] === @feng3d/vscode-3dviewer（vscode-3dviewer）===
+2026-12-17T07:37:10.7686900Z 
+2026-12-17T07:37:10.7687621Z > @feng3d/vscode-3dviewer@0.1.0 types
+2026-12-17T07:37:10.7688057Z > tsc --noEmit
+2026-12-17T07:37:10.7688176Z 
+2026-12-17T07:37:14.7293252Z 
+2026-12-17T07:37:14.7294092Z [packages] === @feng3d/watcher（watcher）===
+2026-12-17T07:37:14.8153833Z npm warn config ignoring workspace config at <repo>/packages/watcher/.npmrc
+2026-12-17T07:37:14.8379570Z 
+2026-12-17T07:37:14.8380067Z > @feng3d/watcher@0.6.0 types
+2026-12-17T07:37:14.8380349Z > tsc
+2026-12-17T07:37:14.8380445Z 
+2026-12-17T07:37:15.2860077Z 
+2026-12-17T07:37:15.2861257Z [packages] === @feng3d/webgpu（webgpu）===
+2026-12-17T07:37:15.3901570Z 
+2026-12-17T07:37:15.3902067Z > @feng3d/webgpu@0.1.0 types
+2026-12-17T07:37:15.3902390Z > tsc
+2026-12-17T07:37:15.3902523Z 
+2026-12-17T07:37:17.6017060Z 
+2026-12-17T07:37:17.6018175Z [packages] 全部成功：25 个包的 types 均通过
+2026-12-17T07:37:17.6756483Z 
+2026-12-17T07:37:17.6757519Z > feng3d-monorepo@0.6.0 types:webgpu-examples
+2026-12-17T07:37:17.6758481Z > node ./node_modules/typescript/bin/tsc -p packages/webgpu/examples/tsconfig.json --noEmit
+2026-12-17T07:37:17.6758914Z 
+2026-12-17T07:37:21.0426462Z 
+2026-12-17T07:37:21.0427257Z > feng3d-examples@0.6.0 types
+2026-12-17T07:37:21.0427667Z > tsc --noEmit -p tsconfig.json
+2026-12-17T07:37:21.0427808Z 
+2026-12-17T07:37:27.5595467Z ##[group]Run node scripts/run-in-packages.mjs build --only feng3d-editor
+2026-12-17T07:37:27.5595890Z node scripts/run-in-packages.mjs build --only feng3d-editor
+2026-12-17T07:37:27.5613524Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:37:27.5613746Z env:
+2026-12-17T07:37:27.5613906Z   NODE_VERSION: 22
+2026-12-17T07:37:27.5614076Z   NPM_CONFIG_FUND: false
+2026-12-17T07:37:27.5614258Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:37:27.5614434Z ##[endgroup]
+2026-12-17T07:37:27.5906423Z [packages] 执行 npm run build，共 1 个包
+2026-12-17T07:37:27.5907018Z [packages] 按 --only 限定：feng3d-editor
+2026-12-17T07:37:27.5907346Z 
+2026-12-17T07:37:27.5907671Z [packages] === feng3d-editor（editor）===
+2026-12-17T07:37:27.6951832Z 
+2026-12-17T07:37:27.6952353Z > feng3d-editor@0.6.0 build
+2026-12-17T07:37:27.6952670Z > vite build
+2026-12-17T07:37:27.6952771Z 
+2026-12-17T07:37:28.2670052Z vite v7.3.7 building client environment for production...
+2026-12-17T07:37:28.3269989Z transforming...
+2026-12-17T07:37:37.7608511Z ✓ 2686 modules transformed.
+2026-12-17T07:37:38.2681002Z rendering chunks...
+2026-12-17T07:37:38.7915233Z computing gzip size...
+2026-12-17T07:37:38.8022486Z [Vite] 已复制图标集到构建目录: iconify/mdi.json
+2026-12-17T07:37:38.8082810Z [Vite] 已复制图标集到构建目录: iconify/material-symbols.json
+2026-12-17T07:37:38.8210051Z 已复制: resource -> resource
+2026-12-17T07:37:38.8210766Z 已复制: favicon.ico -> favicon.ico
+2026-12-17T07:37:38.8475609Z public/virtual-mesh/manifest.json                        0.06 kB │ gzip:   0.08 kB
+2026-12-17T07:37:38.8476723Z public/run.html                                          1.69 kB │ gzip:   0.96 kB
+2026-12-17T07:37:38.8477749Z public/index.html                                        2.39 kB │ gzip:   1.21 kB
+2026-12-17T07:37:38.8478934Z public/assets/decode-worker-B0zIgYe7.js                 34.64 kB
+2026-12-17T07:37:38.8479889Z public/assets/favicon-CTET5hVg.ico                      67.65 kB
+2026-12-17T07:37:38.8480793Z public/virtual-mesh/citadel_128.vgc                  1,254.82 kB
+2026-12-17T07:37:38.8481599Z public/virtual-mesh/citadel_128.vgm                  2,470.33 kB
+2026-12-17T07:37:38.8482466Z public/assets/InspectorView-QOz998LY.css                 0.71 kB │ gzip:   0.32 kB
+2026-12-17T07:37:38.8483521Z public/assets/HostView-dFzbHxNj.css                      1.37 kB │ gzip:   0.51 kB
+2026-12-17T07:37:38.8484540Z public/assets/HierarchyView-Bdc4hJ-1.css                 1.41 kB │ gzip:   0.55 kB
+2026-12-17T07:37:38.8485601Z public/assets/index-Y7b5qJpm.css                         1.51 kB │ gzip:   0.59 kB
+2026-12-17T07:37:38.8486233Z 
+2026-12-17T07:37:38.8486640Z (!) Some chunks are larger than 500 kB after minification. Consider:
+2026-12-17T07:37:38.8487130Z - Using dynamic import() to code-split the application
+2026-12-17T07:37:38.8487815Z - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+2026-12-17T07:37:38.8488844Z - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+2026-12-17T07:37:38.8489692Z public/assets/ParticleEffectController-CKE4X7P9.css      1.63 kB │ gzip:   0.55 kB
+2026-12-17T07:37:38.8491482Z public/assets/ExamplesView-gTMTotSv.css                  1.66 kB │ gzip:   0.55 kB
+2026-12-17T07:37:38.8492562Z public/assets/TerrainView-bwB0Q8n4.css                   1.85 kB │ gzip:   0.56 kB
+2026-12-17T07:37:38.8493453Z public/assets/SplitPanel-Csg1mLyg.css                    1.96 kB │ gzip:   0.43 kB
+2026-12-17T07:37:38.8494391Z public/assets/ConsoleView-nNkzJYCn.css                   2.19 kB │ gzip:   0.68 kB
+2026-12-17T07:37:38.8495248Z public/assets/AnimationView-sMoTOVE_.css                 2.71 kB │ gzip:   0.63 kB
+2026-12-17T07:37:38.8496144Z public/assets/ProjectView-syaQhVSZ.css                   2.74 kB │ gzip:   0.74 kB
+2026-12-17T07:37:38.8497107Z public/assets/GradientEditor-R6jV-ZZQ.css                2.79 kB │ gzip:   0.79 kB
+2026-12-17T07:37:38.8498242Z public/assets/SceneView-CT9pIN4m.css                     3.31 kB │ gzip:   0.93 kB
+2026-12-17T07:37:38.8499144Z public/assets/VirtualMeshView-BjPpEjZK.css               3.49 kB │ gzip:   1.06 kB
+2026-12-17T07:37:38.8500024Z public/assets/MainLayout-Ci1ONwkj.css                   12.21 kB │ gzip:   2.44 kB
+2026-12-17T07:37:38.8500887Z public/assets/main-DRIewz8G.css                        399.89 kB │ gzip:  53.49 kB
+2026-12-17T07:37:38.8501761Z public/assets/MessageAdapter-DFiRvwsl.js                 0.09 kB │ gzip:   0.10 kB
+2026-12-17T07:37:38.8502679Z public/assets/useSelectionSync-DmBIqrn8.js               0.27 kB │ gzip:   0.20 kB
+2026-12-17T07:37:38.8503574Z public/assets/useSlots-DtBRDEpY.js                       0.39 kB │ gzip:   0.26 kB
+2026-12-17T07:37:38.8504458Z public/assets/run-BeajxloE.js                            1.36 kB │ gzip:   0.92 kB
+2026-12-17T07:37:38.8505423Z public/assets/index-MvHh-cDn.js                          1.60 kB │ gzip:   0.54 kB
+2026-12-17T07:37:38.8506384Z public/assets/ParticleEffectController-BrHHvVs6.js       2.78 kB │ gzip:   1.21 kB
+2026-12-17T07:37:38.8507331Z public/assets/ConsoleView-ByBRMTdM.js                    3.13 kB │ gzip:   1.37 kB
+2026-12-17T07:37:38.8508429Z public/assets/MenuAdapter-_ldmdT3K.js                    3.93 kB │ gzip:   1.95 kB
+2026-12-17T07:37:38.8509347Z public/assets/InspectorView-DVgawoT1.js                  4.11 kB │ gzip:   1.83 kB
+2026-12-17T07:37:38.8510270Z public/assets/omit-tfeUb0vh.js                           5.55 kB │ gzip:   2.30 kB
+2026-12-17T07:37:38.8511174Z public/assets/HostView-BSF17faU.js                       5.87 kB │ gzip:   2.63 kB
+2026-12-17T07:37:38.8512156Z public/assets/AnimationView-C1CDgLhM.js                  6.70 kB │ gzip:   2.25 kB
+2026-12-17T07:37:38.8513399Z public/assets/ExamplesView-CC0D5R62.js                   7.93 kB │ gzip:   3.38 kB
+2026-12-17T07:37:38.8514343Z public/assets/index-B_GTnl9j.js                          9.05 kB │ gzip:   3.29 kB
+2026-12-17T07:37:38.8515353Z public/assets/TerrainView-DOLie98z.js                    9.06 kB │ gzip:   2.01 kB
+2026-12-17T07:37:38.8516300Z public/assets/HierarchyView-DyiD24Xd.js                  9.96 kB │ gzip:   3.83 kB
+2026-12-17T07:37:38.8517210Z public/assets/SplitPanel-CvKD8mto.js                    10.55 kB │ gzip:   4.30 kB
+2026-12-17T07:37:38.8518359Z public/assets/ProjectView-DvQcJEaI.js                   11.21 kB │ gzip:   4.40 kB
+2026-12-17T07:37:38.8519323Z public/assets/GradientEditor-CwjB17nI.js                15.64 kB │ gzip:   4.71 kB
+2026-12-17T07:37:38.8520239Z public/assets/index-VDJvM-Jb.js                         15.86 kB │ gzip:   5.60 kB
+2026-12-17T07:37:38.8521165Z public/assets/SceneView-DD3wv_0g.js                     27.34 kB │ gzip:   9.62 kB
+2026-12-17T07:37:38.8522077Z public/assets/index-BerEJVTw.js                         29.00 kB │ gzip:   9.70 kB
+2026-12-17T07:37:38.8523015Z public/assets/VirtualMeshView-D_fmbBKF.js               34.70 kB │ gzip:  11.04 kB
+2026-12-17T07:37:38.8523946Z public/assets/MainLayout-C_Su6FrT.js                    70.06 kB │ gzip:  24.11 kB
+2026-12-17T07:37:38.8524875Z public/assets/main-Cei5Scye.js                         431.50 kB │ gzip: 118.10 kB
+2026-12-17T07:37:38.8525807Z public/assets/FolderAsset-CFv161I9.js                  765.63 kB │ gzip: 199.16 kB
+2026-12-17T07:37:38.8526708Z public/assets/index-oPX0e0Uk.js                      1,064.65 kB │ gzip: 352.75 kB
+2026-12-17T07:37:38.8527245Z ✓ built in 10.56s
+2026-12-17T07:37:38.9425399Z 
+2026-12-17T07:37:38.9428165Z [packages] 全部成功：1 个包的 build 均通过
+2026-12-17T07:37:38.9480218Z ##[group]Run node scripts/check-toplevel-new.mjs
+2026-12-17T07:37:38.9480536Z node scripts/check-toplevel-new.mjs
+2026-12-17T07:37:38.9498339Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:37:38.9498540Z env:
+2026-12-17T07:37:38.9498692Z   NODE_VERSION: 22
+2026-12-17T07:37:38.9498859Z   NPM_CONFIG_FUND: false
+2026-12-17T07:37:38.9499037Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:37:38.9499236Z ##[endgroup]
+2026-12-17T07:37:39.2440207Z --- 自检（判据喂合成样例，issue #652 做法 2）---
+2026-12-17T07:37:39.2487107Z   PASS  模块顶层声明形式的 `new Float32Array([...])` 计入基线（本脚本独有的口径）
+2026-12-17T07:37:39.2493395Z   PASS  `new Set([...])` 只读常量集合也计入基线（另一条脚本只统计、不拦）
+2026-12-17T07:37:39.2501883Z   PASS  ★ 顶层 IIFE 里的 `new AudioContext()` 计入（issue #56 的根因形态）
+2026-12-17T07:37:39.2508149Z   PASS  ★ 带括号 IIFE 里的 `new AudioContext()` 计入（#652 实测 6 改坏的就是这一处）
+2026-12-17T07:37:39.2512707Z   PASS  多行声明里的 `new Map()` 计入（行级判据在这里看不见）
+2026-12-17T07:37:39.2521793Z   PASS  类 static 字段初始化器里的 `new ChainMap()` 计入（#614 的 42 处那一类）
+2026-12-17T07:37:39.2527289Z   PASS  类 static 块里的 `new Map()` 计入
+2026-12-17T07:37:39.2530456Z   PASS  模块级调用回调里的 `new X()` 计入
+2026-12-17T07:37:39.2537123Z   PASS  函数体内的 `new X()` 不计入（函数被调用时才执行）
+2026-12-17T07:37:39.2539129Z   PASS  类实例字段里的 `new X()` 不计入（new 实例时才执行）
+2026-12-17T07:37:39.2539436Z   PASS  已登记的应用入口整类豁免（清单里的编辑器挂载入口）
+2026-12-17T07:37:39.2539720Z   PASS  未登记的单个示例页**不**豁免（漏登记朝安全侧倒：报错而不是静默放行）
+2026-12-17T07:37:40.2651456Z ✅ 模块级 `new` 存量未增长（基线 88 个组合，当前 88 个；AST 判据下 import 时执行 190 处，其中入口页豁免 5 处）
+2026-12-17T07:37:40.2793057Z ##[group]Run node scripts/check-imperative-construction.mjs
+2026-12-17T07:37:40.2793409Z node scripts/check-imperative-construction.mjs
+2026-12-17T07:37:40.2810692Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:37:40.2810913Z env:
+2026-12-17T07:37:40.2811068Z   NODE_VERSION: 22
+2026-12-17T07:37:40.2811236Z   NPM_CONFIG_FUND: false
+2026-12-17T07:37:40.2811423Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:37:40.2811604Z ##[endgroup]
+2026-12-17T07:37:40.4848896Z --- 自检（判据喂合成样例，issue #652 做法 2）---
+2026-12-17T07:37:40.4856570Z   PASS  ★ 真违规：从 @feng3d/math 导入 Vector3 后 new Vector3() 报出
+2026-12-17T07:37:40.4857275Z   PASS  ★ 别名按来源判：import { Vector3 as V3 } 后 new V3() 报的是 Vector3
+2026-12-17T07:37:40.4857813Z   PASS  ★ 默认导入引擎包（裸名 feng3d）后 new 同名类 → 报出
+2026-12-17T07:37:40.4858813Z   PASS  ★ 相对路径指向仓库内 packages/<包>/src → 报出（示例从引擎 src 导入的形态）
+2026-12-17T07:37:40.4859747Z   PASS  ★ issue #586 误报样例：本地 ./scene 的 class 与纯数据类 Scene 同名 → 不报
+2026-12-17T07:37:40.4860907Z   PASS  issue #586 误报样例（named 形态）：从 ./localScene 导入的 Scene → 不报
+2026-12-17T07:37:40.4861492Z   PASS  文件内自己声明的同名 class（无任何导入）→ 不报（原判据口径不能回退）
+2026-12-17T07:37:40.4861960Z   PASS  第三方裸模块名来源的同名类 → 不报（无法证明是引擎侧）
+2026-12-17T07:37:40.6111504Z ✅ R3 纯数据声明式：全仓无对纯数据类的 `new`（基线 entries 为空，新增即失败）
+2026-12-17T07:37:40.6282802Z ##[group]Run node scripts/check-bundle-size.mjs
+2026-12-17T07:37:40.6283101Z node scripts/check-bundle-size.mjs
+2026-12-17T07:37:40.6300323Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:37:40.6300523Z env:
+2026-12-17T07:37:40.6300690Z   NODE_VERSION: 22
+2026-12-17T07:37:40.6300852Z   NPM_CONFIG_FUND: false
+2026-12-17T07:37:40.6301028Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:37:40.6301202Z ##[endgroup]
+2026-12-17T07:37:40.9431191Z ✓ minimal.raw: 517 B（基线 517 B，+0 B / 0.0%）
+2026-12-17T07:37:40.9431850Z ✓ minimal.gzip: 205 B（基线 205 B，+0 B / 0.0%）
+2026-12-17T07:37:40.9432269Z ✓ core.raw: 406165 B（基线 403106 B，+3059 B / 0.8%）
+2026-12-17T07:37:40.9432812Z ✓ core.gzip: 110893 B（基线 109956 B，+937 B / 0.9%）
+2026-12-17T07:37:40.9434141Z ✓ full.raw: 587019 B（基线 580337 B，+6682 B / 1.2%）
+2026-12-17T07:37:40.9434592Z ✓ full.gzip: 168691 B（基线 166501 B，+2190 B / 1.3%）
+2026-12-17T07:37:40.9434803Z 
+2026-12-17T07:37:40.9434954Z ✅ 包体在 byte 天花板之内
+2026-12-17T07:37:40.9525138Z ##[group]Run npm run release:dry-run -- --force --no-build
+2026-12-17T07:37:40.9525454Z npm run release:dry-run -- --force --no-build
+2026-12-17T07:37:40.9543367Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:37:40.9543563Z env:
+2026-12-17T07:37:40.9543713Z   NODE_VERSION: 22
+2026-12-17T07:37:40.9543886Z   NPM_CONFIG_FUND: false
+2026-12-17T07:37:40.9544066Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:37:40.9544242Z ##[endgroup]
+2026-12-17T07:37:41.0246313Z 
+2026-12-17T07:37:41.0246962Z > feng3d-monorepo@0.6.0 release:dry-run
+2026-12-17T07:37:41.0247362Z > node scripts/release-packages.mjs --dry-run --force --no-build
+2026-12-17T07:37:41.0247565Z 
+2026-12-17T07:37:41.0524477Z [release] 未指定 --tag，改用根 package.json 版本：0.6.0
+2026-12-17T07:37:41.6793328Z [release][警告] @feng3d/addons 选定版本 0.6.0 低于 npm latest 0.6.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:42.2456929Z [release][警告] @feng3d/assets 选定版本 0.6.0 低于 npm latest 0.8.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:43.2780310Z [release][警告] feng3d-editor 选定版本 0.6.0 低于 npm latest 0.7.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:44.3064233Z [release][警告] @feng3d/error-logger 选定版本 0.6.0 低于 npm latest 0.6.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:44.7608234Z [release][警告] eslint-plugin-feng3d 选定版本 0.6.0 低于 npm latest 0.6.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:45.3649369Z [release][警告] @feng3d/event 选定版本 0.6.4 低于 npm latest 0.8.6——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:45.3649960Z [release] @feng3d/event 当前版本 0.6.4 高于目标 0.6.0，保持原版本（不做降级）
+2026-12-17T07:37:45.8471594Z [release][警告] feng3d 选定版本 0.6.0 低于 npm latest 0.9.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:46.4485920Z [release][警告] @feng3d/filesystem 选定版本 0.6.0 低于 npm latest 0.8.5——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:47.0898651Z [release][警告] @feng3d/math 选定版本 0.6.0 低于 npm latest 0.8.6——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:48.1568516Z [release][警告] @feng3d/objectview 选定版本 0.6.0 低于 npm latest 0.8.4——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:48.7914529Z [release][警告] @feng3d/particlesystem 选定版本 0.6.0 低于 npm latest 0.8.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:49.3855301Z [release][警告] @feng3d/path 选定版本 0.6.0 低于 npm latest 0.6.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:50.0873505Z [release][警告] @feng3d/polyfill 选定版本 0.6.0 低于 npm latest 0.8.6——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:50.6394510Z [release][警告] @feng3d/reactivity 选定版本 1.0.12 低于 npm latest 1.0.15——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:50.6395443Z [release] @feng3d/reactivity 当前版本 1.0.12 高于目标 0.6.0，保持原版本（不做降级）
+2026-12-17T07:37:51.2459318Z [release][警告] @feng3d/serialization 选定版本 0.8.3 低于 npm latest 0.8.5——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:51.2460171Z [release] @feng3d/serialization 当前版本 0.8.3 高于目标 0.6.0，保持原版本（不做降级）
+2026-12-17T07:37:51.8314331Z [release][警告] @feng3d/shortcut 选定版本 0.6.0 低于 npm latest 0.8.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:52.4540884Z [release][警告] @feng3d/terrain 选定版本 0.6.0 低于 npm latest 0.8.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:54.0790454Z [release][警告] @feng3d/watcher 选定版本 0.6.0 低于 npm latest 0.8.16——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:54.6923635Z [release][警告] @feng3d/webgpu 选定版本 0.6.0 低于 npm latest 0.6.2——发布会让 latest 标签回退。建议把 tag 提到不低于该包的现有版本，或改用 --bump-all
+2026-12-17T07:37:54.6924795Z [release][警告] 检测到循环依赖，跳过排序约束：@feng3d/addons → feng3d → @feng3d/assets → feng3d
+2026-12-17T07:37:54.6925114Z 
+2026-12-17T07:37:54.6925384Z [release] 模式：预演（不发布）｜版本策略：只升不降｜目标版本：0.6.0｜待发布 24 个包
+2026-12-17T07:37:54.6925817Z   - @feng3d/math@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6926232Z   - @feng3d/reactivity@1.0.12 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6926640Z   - @feng3d/tsl@0.6.0 （本地版本 0.2.0 落后，抬到目标版本）
+2026-12-17T07:37:54.6926939Z   - @feng3d/watcher@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6927250Z   - @feng3d/webgpu@0.6.0 （本地版本 0.1.0 落后，抬到目标版本）
+2026-12-17T07:37:54.6927531Z   - @feng3d/event@0.6.4 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6927809Z   - @feng3d/objectview@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6928427Z   - @feng3d/polyfill@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6928785Z   - @feng3d/serialization@0.8.3 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6929136Z   - @feng3d/assets@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6929536Z   - @feng3d/path@0.6.0 （本地版本 0.0.3 落后，抬到目标版本）
+2026-12-17T07:37:54.6929925Z   - @feng3d/filesystem@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6930281Z   - @feng3d/shortcut@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6930599Z   - feng3d@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6930896Z   - @feng3d/addons@0.6.0 （本地版本 0.1.0 落后，抬到目标版本）
+2026-12-17T07:37:54.6931148Z   - @feng3d/cannon-plugin@0.6.0
+2026-12-17T07:37:54.6931433Z   - @feng3d/particlesystem@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6931788Z   - @feng3d/virtual-mesh@0.6.0 （本地版本 0.1.0 落后，抬到目标版本；首次发布）
+2026-12-17T07:37:54.6932104Z   - feng3d-editor@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6932471Z   - @feng3d/editor-plugin-rotate@0.6.0 （本地版本 0.0.1 落后，抬到目标版本；首次发布）
+2026-12-17T07:37:54.6932771Z   - @feng3d/error-logger@0.6.0
+2026-12-17T07:37:54.6933068Z   - eslint-plugin-feng3d@0.6.0 （本地版本 0.0.1 落后，抬到目标版本）
+2026-12-17T07:37:54.6933373Z   - @feng3d/navigation@0.6.0 （首次发布）
+2026-12-17T07:37:54.6933657Z   - @feng3d/terrain@0.6.0 （该版本已存在，仅预演）
+2026-12-17T07:37:54.6933897Z [release] 跳过 3 个包：
+2026-12-17T07:37:54.6934142Z   - feng3d.com：private 包
+2026-12-17T07:37:54.6934389Z   - @feng3d/ui：private 包
+2026-12-17T07:37:54.6934790Z   - @feng3d/vscode-3dviewer：private 包
+2026-12-17T07:37:54.6934948Z 
+2026-12-17T07:37:54.6934954Z 
+2026-12-17T07:37:54.6935062Z [release] === @feng3d/math@0.6.0 ===
+2026-12-17T07:37:54.9912981Z [release] @feng3d/math@0.6.0 打包校验通过（67 个文件）
+2026-12-17T07:37:54.9913514Z 预演通过 @feng3d/math@0.6.0
+2026-12-17T07:37:54.9913699Z 
+2026-12-17T07:37:54.9913873Z [release] === @feng3d/reactivity@1.0.12 ===
+2026-12-17T07:37:55.2311286Z [release] @feng3d/reactivity@1.0.12 打包校验通过（21 个文件）
+2026-12-17T07:37:55.2311693Z 预演通过 @feng3d/reactivity@1.0.12
+2026-12-17T07:37:55.2311848Z 
+2026-12-17T07:37:55.2311963Z [release] === @feng3d/tsl@0.6.0 ===
+2026-12-17T07:37:55.5530984Z [release] @feng3d/tsl@0.6.0 打包校验通过（115 个文件）
+2026-12-17T07:37:55.5531849Z 预演通过 @feng3d/tsl@0.6.0
+2026-12-17T07:37:55.5532039Z 
+2026-12-17T07:37:55.5532183Z [release] === @feng3d/watcher@0.6.0 ===
+2026-12-17T07:37:55.7679012Z [release] @feng3d/watcher@0.6.0 打包校验通过（4 个文件）
+2026-12-17T07:37:55.7679390Z 预演通过 @feng3d/watcher@0.6.0
+2026-12-17T07:37:55.7679590Z 
+2026-12-17T07:37:55.7679709Z [release] === @feng3d/webgpu@0.6.0 ===
+2026-12-17T07:37:56.0992693Z [release] @feng3d/webgpu@0.6.0 打包校验通过（143 个文件）
+2026-12-17T07:37:56.0993080Z 预演通过 @feng3d/webgpu@0.6.0
+2026-12-17T07:37:56.0998407Z 
+2026-12-17T07:37:56.0998664Z [release] === @feng3d/event@0.6.4 ===
+2026-12-17T07:37:56.3226848Z [release] @feng3d/event@0.6.4 打包校验通过（10 个文件）
+2026-12-17T07:37:56.3227374Z 预演通过 @feng3d/event@0.6.4
+2026-12-17T07:37:56.3227551Z 
+2026-12-17T07:37:56.3227716Z [release] === @feng3d/objectview@0.6.0 ===
+2026-12-17T07:37:56.5388483Z [release] @feng3d/objectview@0.6.0 打包校验通过（5 个文件）
+2026-12-17T07:37:56.5388972Z 预演通过 @feng3d/objectview@0.6.0
+2026-12-17T07:37:56.5389160Z 
+2026-12-17T07:37:56.5389288Z [release] === @feng3d/polyfill@0.6.0 ===
+2026-12-17T07:37:56.7655252Z [release] @feng3d/polyfill@0.6.0 打包校验通过（11 个文件）
+2026-12-17T07:37:56.7655830Z 预演通过 @feng3d/polyfill@0.6.0
+2026-12-17T07:37:56.7656024Z 
+2026-12-17T07:37:56.7656254Z [release] === @feng3d/serialization@0.8.3 ===
+2026-12-17T07:37:56.9831922Z [release] @feng3d/serialization@0.8.3 打包校验通过（4 个文件）
+2026-12-17T07:37:56.9832425Z 预演通过 @feng3d/serialization@0.8.3
+2026-12-17T07:37:56.9832625Z 
+2026-12-17T07:37:56.9832770Z [release] === @feng3d/assets@0.6.0 ===
+2026-12-17T07:37:57.2220293Z [release] @feng3d/assets@0.6.0 打包校验通过（23 个文件）
+2026-12-17T07:37:57.2220737Z 预演通过 @feng3d/assets@0.6.0
+2026-12-17T07:37:57.2220918Z 
+2026-12-17T07:37:57.2221052Z [release] === @feng3d/path@0.6.0 ===
+2026-12-17T07:37:57.4393331Z [release] @feng3d/path@0.6.0 打包校验通过（4 个文件）
+2026-12-17T07:37:57.4393923Z 预演通过 @feng3d/path@0.6.0
+2026-12-17T07:37:57.4394095Z 
+2026-12-17T07:37:57.4394296Z [release] === @feng3d/filesystem@0.6.0 ===
+2026-12-17T07:37:57.6759528Z [release] @feng3d/filesystem@0.6.0 打包校验通过（16 个文件）
+2026-12-17T07:37:57.6759945Z 预演通过 @feng3d/filesystem@0.6.0
+2026-12-17T07:37:57.6760088Z 
+2026-12-17T07:37:57.6760212Z [release] === @feng3d/shortcut@0.6.0 ===
+2026-12-17T07:37:57.8978549Z [release] @feng3d/shortcut@0.6.0 打包校验通过（10 个文件）
+2026-12-17T07:37:57.8978968Z 预演通过 @feng3d/shortcut@0.6.0
+2026-12-17T07:37:57.8979116Z 
+2026-12-17T07:37:57.8980875Z [release] === feng3d@0.6.0 ===
+2026-12-17T07:37:58.3626300Z [release] feng3d@0.6.0 打包校验通过（237 个文件）
+2026-12-17T07:37:58.3627022Z 预演通过 feng3d@0.6.0
+2026-12-17T07:37:58.3627210Z 
+2026-12-17T07:37:58.3627362Z [release] === @feng3d/addons@0.6.0 ===
+2026-12-17T07:37:58.6297292Z [release] @feng3d/addons@0.6.0 打包校验通过（34 个文件）
+2026-12-17T07:37:58.6297839Z 预演通过 @feng3d/addons@0.6.0
+2026-12-17T07:37:58.6298611Z 
+2026-12-17T07:37:58.6298788Z [release] === @feng3d/cannon-plugin@0.6.0 ===
+2026-12-17T07:37:58.8619045Z [release] @feng3d/cannon-plugin@0.6.0 打包校验通过（23 个文件）
+2026-12-17T07:37:58.8619774Z 预演通过 @feng3d/cannon-plugin@0.6.0
+2026-12-17T07:37:58.8619978Z 
+2026-12-17T07:37:58.8620173Z [release] === @feng3d/particlesystem@0.6.0 ===
+2026-12-17T07:37:59.1172978Z [release] @feng3d/particlesystem@0.6.0 打包校验通过（48 个文件）
+2026-12-17T07:37:59.1173777Z 预演通过 @feng3d/particlesystem@0.6.0
+2026-12-17T07:37:59.1173945Z 
+2026-12-17T07:37:59.1174070Z [release] === @feng3d/virtual-mesh@0.6.0 ===
+2026-12-17T07:37:59.4416250Z [release] @feng3d/virtual-mesh@0.6.0 打包校验通过（62 个文件）
+2026-12-17T07:37:59.4416651Z 预演通过 @feng3d/virtual-mesh@0.6.0
+2026-12-17T07:37:59.4416810Z 
+2026-12-17T07:37:59.4416930Z [release] === feng3d-editor@0.6.0 ===
+2026-12-17T07:38:02.5391836Z [release] feng3d-editor@0.6.0 打包校验通过（898 个文件）
+2026-12-17T07:38:02.5392369Z 预演通过 feng3d-editor@0.6.0
+2026-12-17T07:38:02.5392556Z 
+2026-12-17T07:38:02.5392770Z [release] === @feng3d/editor-plugin-rotate@0.6.0 ===
+2026-12-17T07:38:02.7574479Z [release] @feng3d/editor-plugin-rotate@0.6.0 打包校验通过（7 个文件）
+2026-12-17T07:38:02.7575062Z 预演通过 @feng3d/editor-plugin-rotate@0.6.0
+2026-12-17T07:38:02.7575236Z 
+2026-12-17T07:38:02.7575359Z [release] === @feng3d/error-logger@0.6.0 ===
+2026-12-17T07:38:02.9699660Z [release] @feng3d/error-logger@0.6.0 打包校验通过（4 个文件）
+2026-12-17T07:38:02.9700300Z 预演通过 @feng3d/error-logger@0.6.0
+2026-12-17T07:38:02.9700519Z 
+2026-12-17T07:38:02.9700701Z [release] === eslint-plugin-feng3d@0.6.0 ===
+2026-12-17T07:38:03.2148840Z [release] eslint-plugin-feng3d@0.6.0 打包校验通过（33 个文件）
+2026-12-17T07:38:03.2149364Z 预演通过 eslint-plugin-feng3d@0.6.0
+2026-12-17T07:38:03.2149540Z 
+2026-12-17T07:38:03.2149667Z [release] === @feng3d/navigation@0.6.0 ===
+2026-12-17T07:38:03.4383617Z [release] @feng3d/navigation@0.6.0 打包校验通过（5 个文件）
+2026-12-17T07:38:03.4384133Z 预演通过 @feng3d/navigation@0.6.0
+2026-12-17T07:38:03.4384312Z 
+2026-12-17T07:38:03.4384463Z [release] === @feng3d/terrain@0.6.0 ===
+2026-12-17T07:38:03.6624354Z [release] @feng3d/terrain@0.6.0 打包校验通过（9 个文件）
+2026-12-17T07:38:03.6624820Z 预演通过 @feng3d/terrain@0.6.0
+2026-12-17T07:38:03.6625008Z 
+2026-12-17T07:38:03.6626296Z [release] 全部完成：共 24 个包（预演）
+2026-12-17T07:38:03.6718386Z ##[group]Run if [ -n "$(git status --porcelain)" ]; then
+2026-12-17T07:38:03.6718720Z if [ -n "$(git status --porcelain)" ]; then
+2026-12-17T07:38:03.6718990Z   echo "::error::构建后有文件被修改，请检查是否有构建产物被纳入版本控制："
+2026-12-17T07:38:03.6719224Z   git status --porcelain
+2026-12-17T07:38:03.6719425Z   git diff --stat
+2026-12-17T07:38:03.6719606Z   exit 1
+2026-12-17T07:38:03.6719765Z fi
+2026-12-17T07:38:03.6737288Z shell: /usr/bin/bash -e {0}
+2026-12-17T07:38:03.6737491Z env:
+2026-12-17T07:38:03.6737643Z   NODE_VERSION: 22
+2026-12-17T07:38:03.6737821Z   NPM_CONFIG_FUND: false
+2026-12-17T07:38:03.6738406Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:38:03.6738642Z ##[endgroup]
+2026-12-17T07:38:04.2845890Z ##[group]Run actions/upload-artifact@v4
+2026-12-17T07:38:04.2846148Z with:
+2026-12-17T07:38:04.2846319Z   name: coverage-50001749562-attempt1
+2026-12-17T07:38:04.2846517Z   path: coverage/
+2026-12-17T07:38:04.2846681Z   if-no-files-found: warn
+2026-12-17T07:38:04.2846861Z   retention-days: 30
+2026-12-17T07:38:04.2847030Z   compression-level: 6
+2026-12-17T07:38:04.2847204Z   overwrite: false
+2026-12-17T07:38:04.2847374Z   include-hidden-files: false
+2026-12-17T07:38:04.2847558Z env:
+2026-12-17T07:38:04.2847699Z   NODE_VERSION: 22
+2026-12-17T07:38:04.2847863Z   NPM_CONFIG_FUND: false
+2026-12-17T07:38:04.2848272Z   NPM_CONFIG_AUDIT: false
+2026-12-17T07:38:04.2848451Z ##[endgroup]
+2026-12-17T07:38:04.4115661Z (node:12270) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T07:38:04.4116260Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T07:38:04.4152336Z With the provided path, there will be 2 files uploaded
+2026-12-17T07:38:04.4155449Z Artifact name is valid!
+2026-12-17T07:38:04.4156254Z Root directory input is valid!
+2026-12-17T07:38:04.8086382Z Beginning upload of artifact content to blob storage
+2026-12-17T07:38:05.0240497Z (node:12270) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-17T07:38:05.1387488Z Uploaded bytes 2057120
+2026-12-17T07:38:05.2112993Z Finished uploading artifact content to blob storage!
+2026-12-17T07:38:05.2113817Z SHA256 digest of uploaded artifact zip is dbdeae854dbd640f04db99c82641f98a8208cfa3ab4548a8e866f4d23d43c865
+2026-12-17T07:38:05.2114529Z Finalizing artifact upload
+2026-12-17T07:38:05.5332018Z Artifact coverage-50001749562-attempt1.zip successfully finalized. Artifact ID 17092350646
+2026-12-17T07:38:05.5333022Z Artifact coverage-50001749562-attempt1 has been successfully uploaded! Final size is 2057120 bytes. Artifact ID is 17092350646
+2026-12-17T07:38:05.5337208Z Artifact download URL: https://github.com/feng3d-labs/feng3d/actions/runs/50001749562/artifacts/17092350646
+2026-12-17T07:38:05.5481132Z Post job cleanup.
+2026-12-17T07:38:05.6381384Z (node:12282) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-17T07:38:05.6382161Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-17T07:38:05.6383551Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82f4edf7811e4773c78afddd08a550491a0888357f30afd5bd14b1d1a66941a0, not saving cache.
+2026-12-17T07:38:05.6489020Z Post job cleanup.
+2026-12-17T07:38:05.7116634Z [command]/usr/bin/git version
+2026-12-17T07:38:05.7148975Z git version 2.56.1
+2026-12-17T07:38:05.7172859Z Temporarily overriding HOME='<local-path>' before making global git config changes
+2026-12-17T07:38:05.7174077Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-17T07:38:05.7175181Z [command]/usr/bin/git config --global --add safe.directory <local-path>
+2026-12-17T07:38:05.7203487Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-17T07:38:05.7226959Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-17T07:38:05.7430499Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-17T07:38:05.7442370Z http.https://github.com/.extraheader
+2026-12-17T07:38:05.7462671Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-17T07:38:05.7477533Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-17T07:38:05.7771165Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-17T07:38:05.7804973Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-17T07:38:05.8334929Z Cleaning up orphan processes
+2026-12-17T07:38:05.8596178Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

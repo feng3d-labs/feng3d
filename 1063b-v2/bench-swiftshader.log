@@ -1,0 +1,34 @@
+PASS asset.citadel128.sha256 :: sha256=7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646 bytes=2470327
+PASS demo.ready :: wall=1415ms
+PASS demo.errors :: console=0 page=0 validation=0
+PASS demo.verify :: gpu=1169 cpu=1169 conflicts=0
+PASS demo.visible-triangles :: visibleTriangles=136493
+PASS demo.screenshot-lit :: screenshots off
+demo cold load: 1415 ms, visibleTriangles=136493, adapterInfo=google / swiftshader /  / 
+PASS metrics.ready :: wall=1055ms
+PASS metrics.errors :: console=0 page=0 validation=0
+PASS metrics.asset-source-triangles :: sourceTriangles=196608 clusters=3520 pages=200
+PASS metrics.asset-clusters :: totalClusters=3520
+PASS metrics.asset-pages :: totalPages=200
+PASS metrics.verify :: gpu=763 cpu=763 missing=0 extra=0 conflicts=0
+PASS metrics.gpu-visible-triangles :: visibleTriangles=88727
+PASS metrics.sample-rendered :: rendered=30/30 submitDelta=30
+PASS metrics.gpu-timestamp :: samples=11 p50=12.264
+PASS metrics.screenshot-lit :: screenshots off
+metrics cold load: 1055 ms, pipeline=195.5 ms, rafP50=45.5 ms, gpuP50=12.264
+PASS streaming.ready :: wall=1412ms
+PASS streaming.errors :: console=0 page=0 validation=0
+PASS streaming.active-and-kind :: active=true kind=vgc-streaming fallback=
+PASS streaming.converged :: converged=true unresolved=0 source=gpu-feedback
+PASS streaming.integrity-pages :: pages=200 decoded=104 crc=104 slicesCrc=26/50
+PASS streaming.range-206 :: requests=28 bytes=696569 fullResponses=0
+PASS streaming.slice-no-full-fallback :: fullFallbacks=0 sliceRequests=26
+PASS streaming.worker-mode :: workerMode=worker assetWorkerMode=worker workers=4
+PASS streaming.unpack-mismatch :: unpackMismatchCount=0
+PASS streaming.verify :: gpu=768 cpu=768 conflicts=0
+PASS streaming.screenshot-lit :: screenshots off
+streaming cold load: 1412 ms, loadElapsed=79.79999999888241 ms, converged=true, rangeRequests=28, bytes=696569, decodedPages=104
+PASS warmcache.put :: enabled=true putMs=9.2 error=
+PASS warmcache.hit :: hit=true cacheReadMs=2.5 warmFetchMs=2.5 fillFetchMs=9.4
+warm cache: fillFetch=9.4 ms -> warmFetch=2.5 ms, hit=true, warmWall=1005 ms
+RESULT: PASS (29/29 checks), json=<repo>\tmp\authoritative-final\bench-swiftshader.json
