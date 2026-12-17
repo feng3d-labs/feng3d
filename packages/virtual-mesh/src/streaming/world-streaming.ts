@@ -29,6 +29,14 @@ import {
 } from './range-source';
 import { createVgcSliceSource } from './slice-source';
 import {
+    planWorldSliceSpans,
+    resolveRangeGapPolicy,
+    type RangeGapPlannerMode,
+    type RangeGapPolicy,
+    type RangeGapRttTier,
+    type WorldSliceRequestItem,
+} from './range-gap-planner';
+import {
     createVgcStreamingAssetFromVgc,
     type FetchDecodePagesResult,
     type VgcStreamingAsset,
@@ -83,6 +91,8 @@ export interface OpenVwp1StreamingOptions
     readonly rangeMergeGapBytes?: number;
     readonly rangeMergeMaxSlices?: number;
     readonly rangeMergeMaxBytes?: number;
+    /** #1059 Phase E：RTT 自适应 HTTP/2 gap planner（缺省：未显式给 rangeMergeGapBytes 时开启） */
+    readonly rangeGapAdaptive?: boolean;
     readonly signal?: AbortSignal;
     readonly onProgress?: (stage: string) => void;
     readonly onRequest?: (entry: RangeRequestLogEntry) => void;
@@ -198,6 +208,24 @@ export interface Vwp1WorldStreamingStats
     readonly rangeSpansRequested: number;
     readonly mergedRangeRequests: number;
     readonly mergedSlices: number;
+    /** #1059 Phase E：HTTP/2 gap planner 统计（世界级规划 + 每资产 RTT 自适应/间隙桥接） */
+    readonly rangeGapAdaptive: boolean;
+    readonly rangeGapMode: RangeGapPlannerMode;
+    readonly rangeGapRttTier: RangeGapRttTier;
+    readonly rangeRttMs: number;
+    readonly rangeMaxGapBytes: number;
+    readonly rangeMaxBytes: number;
+    readonly bridgedSlices: number;
+    readonly gapBytesFetched: number;
+    readonly bridgedCacheHits: number;
+    readonly worldPlanCalls: number;
+    readonly worldPlannedSpans: number;
+    readonly worldMergedSpans: number;
+    readonly worldMergedSlices: number;
+    readonly worldGapBytesPlanned: number;
+    readonly worldDedupedPages: number;
+    readonly worldRequestedPages: number;
+    readonly worldRequestedSlices: number;
 }
 
 export interface Vwp1WorldDecodeRequest
@@ -239,6 +267,14 @@ export interface Vwp1WorldDecodeResult
     readonly tasks: number;
     readonly failedTasks: number;
     readonly cancelledTasks: number;
+    /** #1059 Phase E：世界级缺口规划统计（缺失页去重/跨 slice 合并 span/优先级） */
+    readonly plannedSpans: number;
+    readonly mergedSpans: number;
+    readonly mergedSlices: number;
+    readonly gapBytes: number;
+    readonly dedupedPages: number;
+    readonly requestedPages: number;
+    readonly requestedSlices: number;
 }
 
 export interface Vwp1StreamingWorld
@@ -435,6 +471,16 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     let fetchErrorCount = 0;
     let lastError = '';
     let disposed = false;
+    // #1059 Phase E：世界级缺口规划/跨 slice 合并统计（累计各次 fetchDecodePages）
+    const rangeGapAdaptiveEffective = options.rangeGapAdaptive ?? (options.rangeMergeGapBytes === undefined);
+    let worldPlanCalls = 0;
+    let worldPlannedSpans = 0;
+    let worldMergedSpans = 0;
+    let worldMergedSlices = 0;
+    let worldGapBytesPlanned = 0;
+    let worldDedupedPages = 0;
+    let worldRequestedPages = 0;
+    let worldRequestedSlices = 0;
 
     function onExternalAbort(): void
     {
@@ -576,6 +622,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
                 mergeGapBytes: options.rangeMergeGapBytes,
                 mergeMaxSlices: options.rangeMergeMaxSlices,
                 mergeMaxBytes: options.rangeMergeMaxBytes,
+                mergeAdaptive: rangeGapAdaptiveEffective,
             });
             const core = await createVgcStreamingAssetFromVgc({
                 url: buildWorldAssetUrl(url, assetId),
@@ -722,6 +769,12 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         let rangeSpansRequested = 0;
         let mergedRangeRequests = 0;
         let mergedSlices = 0;
+        let bridgedSlices = 0;
+        let gapBytesFetched = 0;
+        let bridgedCacheHits = 0;
+        let rttWeightedSum = 0;
+        let rttSampleCount = 0;
+        let firstPolicy: RangeGapPolicy | null = null;
 
         for (const asset of assets.values())
         {
@@ -741,7 +794,26 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             rangeSpansRequested += a.rangeSpansRequested;
             mergedRangeRequests += a.mergedRangeRequests;
             mergedSlices += a.mergedSlices;
+            bridgedSlices += a.slices.bridgedSlices;
+            gapBytesFetched += a.slices.gapBytesFetched;
+            bridgedCacheHits += a.slices.bridgedCacheHits;
+            if (a.slices.rangeRttSamples > 0)
+            {
+                rttWeightedSum += a.slices.rangeRttMs * a.slices.rangeRttSamples;
+                rttSampleCount += a.slices.rangeRttSamples;
+            }
+            const policy = asset.sliceSource.gapPolicy();
+
+            if (!firstPolicy) firstPolicy = policy;
         }
+        const rttAvg = rttSampleCount > 0 ? rttWeightedSum / rttSampleCount : 0;
+        const plannerPolicy = firstPolicy ?? resolveRangeGapPolicy({
+            maxGapBytes: options.rangeMergeGapBytes,
+            maxSlices: options.rangeMergeMaxSlices,
+            maxBytes: options.rangeMergeMaxBytes,
+            adaptive: rangeGapAdaptiveEffective,
+            rttMs: rttAvg,
+        });
         // #1059 Phase C：共享池统计按池口径取一次（不再按资产重复累计）
         const poolStats = sharedPool.stats();
 
@@ -801,6 +873,23 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             rangeSpansRequested,
             mergedRangeRequests,
             mergedSlices,
+            rangeGapAdaptive: rangeGapAdaptiveEffective,
+            rangeGapMode: plannerPolicy.mode,
+            rangeGapRttTier: plannerPolicy.rttTier,
+            rangeRttMs: rttAvg,
+            rangeMaxGapBytes: plannerPolicy.maxGapBytes,
+            rangeMaxBytes: plannerPolicy.maxBytes,
+            bridgedSlices,
+            gapBytesFetched,
+            bridgedCacheHits,
+            worldPlanCalls,
+            worldPlannedSpans,
+            worldMergedSpans,
+            worldMergedSlices,
+            worldGapBytesPlanned,
+            worldDedupedPages,
+            worldRequestedPages,
+            worldRequestedSlices,
         };
     }
 
@@ -812,18 +901,35 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         const isolate = fetchOptions.isolateErrors ?? options.isolateAssetErrors ?? true;
         const limit = Math.max(1, Math.floor(options.maxConcurrentSlices ?? 4));
         const assetOrder: string[] = [];
-        const requestedPagesByAsset = new Map<string, Set<number>>();
+        const requestedPagesByAsset = new Map<string, number[]>();
+        const requestedPageSets = new Map<string, Set<number>>();
+        const pageRankByKey = new Map<string, number>();
+        let globalRank = 0;
+        let dedupedPages = 0;
 
         for (const req of requests)
         {
             if (!requestedPagesByAsset.has(req.assetId))
             {
-                requestedPagesByAsset.set(req.assetId, new Set<number>());
+                requestedPagesByAsset.set(req.assetId, []);
+                requestedPageSets.set(req.assetId, new Set<number>());
                 assetOrder.push(req.assetId);
             }
-            const set = requestedPagesByAsset.get(req.assetId)!;
+            const list = requestedPagesByAsset.get(req.assetId)!;
+            const set = requestedPageSets.get(req.assetId)!;
 
-            for (const pageId of req.pageIds) if (Number.isInteger(pageId) && pageId >= 0) set.add(pageId);
+            for (const pageId of req.pageIds)
+            {
+                if (!Number.isInteger(pageId) || pageId < 0) continue;
+                if (set.has(pageId))
+                {
+                    dedupedPages++;
+                    continue;
+                }
+                set.add(pageId);
+                list.push(pageId);
+                pageRankByKey.set(`${req.assetId}:${pageId}`, globalRank++);
+            }
         }
 
         interface DecodeTask
@@ -831,17 +937,23 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             assetId: string;
             asset: Vwp1WorldStreamingAsset;
             pageIds: number[];
-            sliceIndex: number | null;
+            kind: 'cached' | 'root' | 'span';
+            sliceIndexes: number[];
+            merged: boolean;
+            gapBytes: number;
         }
         const tasks: DecodeTask[] = [];
         const assetFailure = new Map<string, { error: string; aborted: boolean }>();
         const assetResults = new Map<string, Vwp1WorldDecodeItem[]>();
         let failedTasks = 0;
         let cancelledTasks = 0;
+        const rootsByAsset = new Map<string, number[]>();
+        const cachedByAsset = new Map<string, number[]>();
+        const planItems: WorldSliceRequestItem[] = [];
 
         for (const assetId of assetOrder)
         {
-            const pageSet = requestedPagesByAsset.get(assetId)!;
+            const pageList = requestedPagesByAsset.get(assetId)!;
             const asset = assets.get(assetId) ?? await openAssetInternal(assetId, fetchOptions.signal).catch((err) =>
             {
                 const aborted = isAbortError(err) || !!fetchOptions.signal?.aborted;
@@ -862,12 +974,18 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 
             if (!asset) continue;
             assetResults.set(assetId, []);
-            const bySlice = new Map<string, number[]>();
+            const bySlice = new Map<number, number[]>();
             const roots: number[] = [];
+            const cached: number[] = [];
 
-            for (const pageId of pageSet)
+            for (const pageId of pageList)
             {
                 if (pageId >= asset.vgc.header.totalPages) continue;
+                if (asset.pageCache.has(pageId))
+                {
+                    cached.push(pageId);
+                    continue;
+                }
                 if (asset.vgc.pageEntries[pageId].isRoot)
                 {
                     roots.push(pageId);
@@ -877,17 +995,95 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 
                 if (rank < 0) continue;
                 const sliceIndex = Math.floor(rank / asset.vgc.header.pagesPerSlice);
-                const key = String(sliceIndex);
-                const list = bySlice.get(key);
+                const list = bySlice.get(sliceIndex);
 
                 if (list) list.push(pageId);
-                else bySlice.set(key, [pageId]);
+                else bySlice.set(sliceIndex, [pageId]);
             }
-            if (roots.length > 0) tasks.push({ assetId, asset, pageIds: roots.sort((a, b) => a - b), sliceIndex: null });
-            for (const [key, pages] of Array.from(bySlice.entries()).sort((a, b) => Number(a[0]) - Number(b[0])))
+            if (cached.length > 0) cachedByAsset.set(assetId, cached);
+            if (roots.length > 0) rootsByAsset.set(assetId, roots.sort((a, b) => a - b));
+            for (const [sliceIndex, pages] of Array.from(bySlice.entries()).sort((a, b) => a[0] - b[0]))
             {
-                tasks.push({ assetId, asset, pageIds: pages.sort((a, b) => a - b), sliceIndex: Number(key) });
+                const sliceRange = asset.sliceWorldRanges[sliceIndex];
+
+                if (!sliceRange) continue;
+                let minRank = Number.POSITIVE_INFINITY;
+
+                for (const p of pages)
+                {
+                    const r = pageRankByKey.get(`${assetId}:${p}`);
+
+                    if (r !== undefined && r < minRank) minRank = r;
+                }
+                planItems.push({
+                    assetId,
+                    sliceIndex,
+                    range: { start: sliceRange.worldByteOffset, endInclusive: sliceRange.endInclusive, byteLength: sliceRange.byteLength },
+                    pageIds: pages.slice().sort((a, b) => a - b),
+                    requestRank: Number.isFinite(minRank) ? minRank : globalRank,
+                });
             }
+        }
+        // #1059 Phase E：世界级跨 slice 缺口规划（缺失页去重 + 优先级 + 每资产 RTT 自适应 gap 合并 span）
+        const plan = planWorldSliceSpans(planItems, {
+            maxGapBytes: options.rangeMergeGapBytes,
+            maxSlices: options.rangeMergeMaxSlices,
+            maxBytes: options.rangeMergeMaxBytes,
+            adaptive: rangeGapAdaptiveEffective,
+            policyForAsset: (assetId) =>
+            {
+                const asset = assets.get(assetId);
+
+                return asset ? asset.sliceSource.gapPolicy() : resolveRangeGapPolicy({
+                    maxGapBytes: options.rangeMergeGapBytes,
+                    maxSlices: options.rangeMergeMaxSlices,
+                    maxBytes: options.rangeMergeMaxBytes,
+                    adaptive: rangeGapAdaptiveEffective,
+                });
+            },
+        });
+
+        worldPlanCalls++;
+        worldPlannedSpans += plan.spans.length;
+        worldMergedSpans += plan.mergedSpans;
+        worldMergedSlices += plan.mergedSlices;
+        worldGapBytesPlanned += plan.gapBytes;
+        worldDedupedPages += dedupedPages;
+        worldRequestedPages += plan.requestedPages;
+        worldRequestedSlices += plan.requestedSlices;
+
+        for (const assetId of assetOrder)
+        {
+            const asset = assets.get(assetId);
+
+            if (!asset || !assetResults.has(assetId)) continue;
+            const cached = cachedByAsset.get(assetId);
+
+            if (cached && cached.length > 0)
+            {
+                tasks.push({ assetId, asset, pageIds: cached, kind: 'cached', sliceIndexes: [], merged: false, gapBytes: 0 });
+            }
+            const roots = rootsByAsset.get(assetId);
+
+            if (roots && roots.length > 0)
+            {
+                tasks.push({ assetId, asset, pageIds: roots, kind: 'root', sliceIndexes: [], merged: false, gapBytes: 0 });
+            }
+        }
+        for (const span of plan.spans)
+        {
+            const asset = assets.get(span.assetId);
+
+            if (!asset) continue;
+            tasks.push({
+                assetId: span.assetId,
+                asset,
+                pageIds: span.pageIds.slice(),
+                kind: 'span',
+                sliceIndexes: span.sliceIndexes.slice(),
+                merged: span.merged,
+                gapBytes: span.gapBytes,
+            });
         }
 
         let cursor = 0;
@@ -1003,7 +1199,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
                     assetId,
                     ok: false,
                     pages: [],
-                    requested: requestedPagesByAsset.get(assetId)?.size ?? 0,
+                    requested: requestedPagesByAsset.get(assetId)?.length ?? 0,
                     cacheHits: 0,
                     slicesRequested: 0,
                     slicesDecoded: 0,
@@ -1064,6 +1260,13 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             tasks: tasks.length,
             failedTasks,
             cancelledTasks,
+            plannedSpans: plan.spans.length,
+            mergedSpans: plan.mergedSpans,
+            mergedSlices: plan.mergedSlices,
+            gapBytes: plan.gapBytes,
+            dedupedPages,
+            requestedPages: plan.requestedPages,
+            requestedSlices: plan.requestedSlices,
         };
     }
 

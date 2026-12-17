@@ -125,6 +125,10 @@ const SHADOWS_ENABLED = params.get('shadows') !== '0';
 const TRIANGLE_CULLING_ENABLED = params.get('tricull') === '1';
 // #1059 Phase B：?streaming=1 走 VWP1 多资产并发 Range 流式（世界绝对偏移 Range 206 + Worker 解码 + 页池）
 const STREAMING_REQUESTED = params.get('streaming') === '1';
+// #1059 Phase E：同资产多实例共享同一流式资产（Range/解码页缓存去重，实例变换/GPU 上传仍各自独立；?shareAssets=0 回退旧的每实例副本）
+const STREAMING_SHARE_INSTANCES = params.get('shareAssets') !== '0';
+// #1059 Phase E：世界流式 RTT 自适应 HTTP/2 gap planner（默认开；?rangeGap=0 回退静态 256B/512KiB）
+const STREAMING_RANGE_GAP_ADAPTIVE = params.get('rangeGap') !== '0';
 const STREAMING_BUDGET_MB = Math.max(1, Number(params.get('budget') ?? '8') || 8);
 const STREAMING_FEEDBACK_INTERVAL = Math.max(1, Number(params.get('feedbackInterval') ?? '2') || 2);
 const STREAMING_ADAPTIVE = params.get('feedbackThrottle') === 'adaptive';
@@ -555,6 +559,7 @@ async function main(): Promise<void>
                     maxConcurrentSlices: 4,
                     workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
                     rangeMergeMaxSlices: 8,
+                    rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
                     onProgress: (stage) => setStatus(`流式世界包（${stage}）…`),
                 });
 
@@ -696,9 +701,9 @@ async function main(): Promise<void>
                         continue;
                     }
 
-                    if (usedStreamingAssets.has(inst.assetId))
+                    if (usedStreamingAssets.has(inst.assetId) && !STREAMING_SHARE_INSTANCES)
                     {
-                        // 同资产多实例：独立打开一份流式资产副本（独立 Worker/缓存/控制器，避免 dispose 互相影响）
+                        // 同资产多实例（兼容回退）：独立打开一份流式资产副本（独立 Worker/缓存/控制器，避免 dispose 互相影响）
                         const dup = await openVwp1StreamingWorld({
                             url: worldUrl,
                             assetIds: [inst.assetId],
@@ -710,6 +715,7 @@ async function main(): Promise<void>
                             maxConcurrentSlices: 4,
                             workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
                             rangeMergeMaxSlices: 8,
+                            rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
                         });
 
                         if (dup.kind !== 'streaming') throw new Error(`流式重复实例资产 ${inst.assetId} 打开失败`);
@@ -751,6 +757,8 @@ async function main(): Promise<void>
                         maxConcurrentSlices: 4,
                         feedbackMode: 'gpu',
                         fallbackToStatic: false,
+                        // #1059 Phase E：同资产多实例共享流式资产（Range/解码去重）时由世界统一释放；回退路径保持每 runtime 自释放
+                        disposeAssetOnDispose: !STREAMING_SHARE_INSTANCES,
                     };
                     const pbrMaterial = buildInstancePbrMaterial(world, inst.materialId);
                     const runtime = await createVirtualMeshRuntime({
@@ -1008,6 +1016,26 @@ const api = {
         canvas: { width: canvas.width, height: canvas.height, clientWidth: canvas.clientWidth, clientHeight: canvas.clientHeight, dpr: devicePixelRatio },
     }),
     getDiagnostics: () => ({ consoleErrors: [...consoleErrors], pageErrors: [...pageErrors], validationErrors: [...validationErrors] }),
+    getCameraState: () =>
+    {
+        let viewProjection: number[] | null = null;
+
+        try
+        {
+            const cl = cameraData ? logic(cameraData) as unknown as { viewProjection?: { elements: ArrayLike<number> } } : null;
+
+            if (cl?.viewProjection) viewProjection = Array.from(cl.viewProjection.elements);
+        }
+        catch
+        { /* 相机未就绪时退回 orbit */ }
+        const pos = cameraObject ? (cameraObject as unknown as { position?: { x: number; y: number; z: number } }).position : null;
+
+        return {
+            orbit: { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, target: [...orbit.target] },
+            position: pos ? [pos.x, pos.y, pos.z] : null,
+            viewProjection,
+        };
+    },
     waitIdle: async () =>
     {
         await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -1097,6 +1125,13 @@ const api = {
                 rangeLog: world.rangeLog().slice(-500),
                 assetErrors: Array.from(world.assetErrors.entries()),
             } : null,
+            // #1059 Phase E 口径：world.stats() 仅汇总主 streamingWorld；同资产多实例回退（?shareAssets=0）时
+            // 额外打开的 extraStreamingWorlds 单独列出，供验收脚本与浏览器 network 计数对账。
+            worldStatsScope: 'primaryStreamingWorldOnly',
+            extraWorlds: extraStreamingWorlds.map((w) => ({
+                stats: w.stats(),
+                rangeLog: w.rangeLog().slice(-200),
+            })),
             sharedGpuPool: sharedGpuPool?.stats() ?? null,
             sharedDecodePool: sharedDecodePool?.stats() ?? null,
             runtimes: runtimeList.map((r) =>

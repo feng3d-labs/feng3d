@@ -941,6 +941,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     rangeMergeGapBytes: streamingRequested.rangeMergeGapBytes,
                     rangeMergeMaxSlices: streamingRequested.rangeMergeMaxSlices,
                     rangeMergeMaxBytes: streamingRequested.rangeMergeMaxBytes,
+                    rangeGapAdaptive: streamingRequested.rangeGapAdaptive,
                     onProgress,
                     onRequest: streamingRequested.onRangeRequest,
                 });

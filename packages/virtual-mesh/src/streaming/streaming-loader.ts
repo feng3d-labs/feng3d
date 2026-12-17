@@ -47,6 +47,8 @@ export interface OpenVgcStreamingOptions
     readonly rangeMergeGapBytes?: number;
     readonly rangeMergeMaxSlices?: number;
     readonly rangeMergeMaxBytes?: number;
+    /** #1059 Phase E：RTT 自适应 HTTP/2 gap planner（单资产低层默认关；世界流式默认开） */
+    readonly rangeGapAdaptive?: boolean;
     readonly signal?: AbortSignal;
     readonly onProgress?: (stage: string) => void;
     readonly onRequest?: (entry: RangeRequestLogEntry) => void;
@@ -390,6 +392,7 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
                     decodeMs += result.decodeMs;
                     roundTripMs += result.roundTripMs;
                     if (result.mode === 'main') mainDecodeMs += result.decodeMs;
+                    sliceSource.noteFetchMs(fetch.fetchMs);
                     workerFetchMs += fetch.fetchMs;
                     workerFetchBytes += fetch.wireBytes;
                     if (fetch.fullResponse) workerFetchFullResponses++;
@@ -610,6 +613,7 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
         mergeGapBytes: options.rangeMergeGapBytes,
         mergeMaxSlices: options.rangeMergeMaxSlices,
         mergeMaxBytes: options.rangeMergeMaxBytes,
+        mergeAdaptive: options.rangeGapAdaptive === true,
     });
     const asset = await createVgcStreamingAssetFromVgc({
         url: options.url,

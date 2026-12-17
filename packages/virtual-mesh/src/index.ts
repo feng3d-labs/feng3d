@@ -33,6 +33,8 @@ export * from './GPU/shared-page-arena';
 export * from './GPU/shared-page-pool';
 export * from './GPU/shared-gpu-page-pool';
 export * from './streaming/range-source';
+export * from './streaming/range-gap-policy';
+export * from './streaming/range-gap-planner';
 export * from './streaming/slice-source';
 export * from './streaming/page-cache';
 export * from './streaming/feedback-ring';
