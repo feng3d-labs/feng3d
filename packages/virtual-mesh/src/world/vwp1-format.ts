@@ -237,7 +237,7 @@ function checkId(id: string, what: string): void
     if (!idPattern.test(id)) throw new Error(`VWP1 ${what} id 非法：${JSON.stringify(id)}`);
 }
 
-function parseHeader(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean): Vwp1Header
+function parseHeader(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean, headerOnly = false): Vwp1Header
 {
     if (bytes.byteLength < VWP1_HEADER_BYTES) throw new Error(`VWP1 文件过短：${bytes.byteLength} B（至少 ${VWP1_HEADER_BYTES} B）`);
     const magic = readU32(bytes, 0);
@@ -325,17 +325,20 @@ function parseHeader(bytes: Uint8Array, expectedFileBytes: number, sparse: boole
     if (header.blobRegionOffset + header.blobRegionBytes !== header.fileBytes) throw new Error('VWP1 blobRegion 末尾与 fileBytes 不一致');
 
     // 前缀模式：确保前缀覆盖头+manifest+所有表（RANGE bootstrap），但不要求覆盖 blob 区
-    if (sparse)
+    if (sparse && !headerOnly)
     {
         const needed = Math.max(header.manifestOffset + header.manifestBytes, header.assetTableOffset + header.assetTableBytes, header.textureTableOffset + header.textureTableBytes, header.materialTableOffset + header.materialTableBytes, header.instanceTableOffset + header.instanceTableBytes);
 
         if (bytes.byteLength < needed) throw new Error(`VWP1 引导前缀过短：需要 ${needed} B，实际 ${bytes.byteLength} B`);
     }
-    for (const sec of sections)
+    if (!headerOnly)
     {
-        const calc = crc32(bytes, sec.off, sec.off + sec.size);
+        for (const sec of sections)
+        {
+            const calc = crc32(bytes, sec.off, sec.off + sec.size);
 
-        if (calc !== sec.crc) throw new Error(`VWP1 ${sec.name} 段 CRC 不匹配：存储 0x${sec.crc.toString(16)} 计算 0x${calc.toString(16)}`);
+            if (calc !== sec.crc) throw new Error(`VWP1 ${sec.name} 段 CRC 不匹配：存储 0x${sec.crc.toString(16)} 计算 0x${calc.toString(16)}`);
+        }
     }
 
     return header;
@@ -581,6 +584,15 @@ function parseCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean
         getAssetBytes,
         getTextureBytes,
     };
+}
+
+/**
+ * 仅解析 VWP1 前 256 B Header（校验 magic/版本/flags/头 CRC/文件总字节/段边界；不读取/不校验各表 CRC）。
+ * 供 #1059 Phase B 世界级 Range 引导：先取 256 B 得到表段终点，再第二次 Range 取回连续前缀。
+ */
+export function parseVwp1Header(headerBytes: Uint8Array, expectedFileBytes: number): Vwp1Header
+{
+    return parseHeader(headerBytes, expectedFileBytes, true, true);
 }
 
 /**

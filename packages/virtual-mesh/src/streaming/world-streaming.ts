@@ -1,0 +1,1083 @@
+/**
+ * VWP1 多资产世界包并发流式加载器（#1059 Phase B）。
+ *
+ * 数据流：世界前缀 Range（Header 256 B + Manifest/4 表）→ `parseVwp1Prefix` → 逐资产
+ * Range 取 Header 256 B + 内嵌 VGC1 引导前缀（码本/元数据/目录/RootData）→ `parseVgcStreaming`
+ * → 每个资产复用 Phase A 的 `VgcStreamingAsset`（Worker 解码池 + 解码页缓存 + 页级 DAG），
+ * 其 slice 字节段映射为世界绝对偏移 `asset.offset + slice.byteOffset`（`VgcSliceSource` 自定义 Range
+ * 解析 + 世界文件总长校验）；贴图按 VTC1 表项世界绝对偏移按需 Range 取回并由 `decodeVtc1` 解码。
+ *
+ * 多资产并发/取消/错误隔离/回退：
+ * - `openVwp1StreamingWorld` 并发打开多个内嵌资产（`assetIds` 可筛选）；单资产打开失败默认隔离记录
+ *   `assetErrors`，不拖垮其他资产（`isolateAssetErrors: false` 时直接抛错）；
+ * - `fetchDecodePages` 把多资产页请求按 `(assetId, sliceIndex/root)` 拆任务，用世界级并发上限
+ *   `maxConcurrentSlices` 调度（跨资产并发、同 slice 在途合并由资产 sliceSource 保证），单任务/单资产
+ *   失败或取消隔离记录（`failedAssets`/`cancelledAssets`/`items`），不影响其他资产返回结果；
+ * - `cancelAsset(assetId)`/`cancelAll()` 通过 AbortSignal 取消对应资产在途 Range 与 Worker 解码；
+ * - 世界探测返回 200 整包（不支持 Range）→ `{ kind: 'fallback', reason: 'range-unsupported', fullBody }`
+ *   供调用方走既有 `loadVirtualWorldAsset` 整包静态加载/单资产回退；非 VWP1 → `not-vwp1`。
+ */
+import type { VgcHeader, VgcParsed } from '../format/vgc-format';
+import { parseVgcStreaming } from '../format/vgc-format';
+import { decodeVtc1, type Vtc1DecodedTexture } from '../format/vtc1';
+import type { WorkerPort } from './worker-decode-pool';
+import {
+    createHttpRangeSource,
+    buildRangeQueryUrl,
+    type HttpRangeSource,
+    type RangeRequestLogEntry,
+} from './range-source';
+import { createVgcSliceSource } from './slice-source';
+import {
+    createVgcStreamingAssetFromVgc,
+    type FetchDecodePagesResult,
+    type VgcStreamingAsset,
+} from './streaming-loader';
+import {
+    VWP1_MAGIC,
+    getVwp1AssetBootstrapRange,
+    parseVwp1Header,
+    parseVwp1Prefix,
+    type Vwp1AssetEntry,
+    type Vwp1Instance,
+    type Vwp1Manifest,
+    type Vwp1Material,
+    type Vwp1Parsed,
+    type Vwp1TextureEntry,
+} from '../world/vwp1-format';
+import { buildWorldAssetUrl } from '../world/virtual-world-loader';
+
+export interface OpenVwp1StreamingOptions
+{
+    readonly url: string;
+    readonly fetchImpl?: typeof fetch;
+    readonly rangeMode?: 'header' | 'query';
+    readonly maxRetries?: number;
+    readonly retryDelayMs?: number;
+    readonly timeoutMs?: number;
+    /** 每个资产的 slice 字节 LRU 缓存上限（默认 4 MiB） */
+    readonly sliceCacheBytes?: number;
+    /** 每个资产的解码页载荷 LRU 缓存上限（默认 8 MiB；0 禁用） */
+    readonly decodedCacheBytes?: number;
+    /** 每个资产的 Worker 数（0 = 主线程；缺省自动） */
+    readonly workerCount?: number;
+    readonly createWorker?: () => WorkerPort;
+    readonly allowMainThreadFallback?: boolean;
+    /** 只打开指定资产（缺省打开全部）；用于最小演示/按需加载 */
+    readonly assetIds?: readonly string[];
+    /** 世界级并发上限：同时进行的 slice/root 取回+解码任务数（默认 4） */
+    readonly maxConcurrentSlices?: number;
+    /** 单资产打开失败是否隔离（默认 true）；false 时首个失败直接抛错 */
+    readonly isolateAssetErrors?: boolean;
+    readonly signal?: AbortSignal;
+    readonly onProgress?: (stage: string) => void;
+    readonly onRequest?: (entry: RangeRequestLogEntry) => void;
+}
+
+/** 世界绝对偏移的 slice 字节段（可与 HTTP Range 直接对应）。 */
+export interface Vwp1WorldSliceRange
+{
+    readonly sliceIndex: number;
+    readonly worldByteOffset: number;
+    readonly endInclusive: number;
+    readonly byteLength: number;
+}
+
+export interface Vwp1WorldStreamingAsset extends VgcStreamingAsset
+{
+    readonly assetId: string;
+    readonly entry: Vwp1AssetEntry;
+    readonly sliceWorldRanges: readonly Vwp1WorldSliceRange[];
+    readonly sliceWorldRange: (sliceIndex: number) => Vwp1WorldSliceRange;
+    readonly sliceWorldUrl: (sliceIndex: number) => string;
+}
+
+export interface Vwp1RangeSegment
+{
+    readonly worldByteOffset: number;
+    readonly endInclusive: number;
+    readonly byteLength: number;
+}
+
+export interface Vwp1AssetRangePlan
+{
+    readonly assetId: string;
+    readonly entry: { readonly offset: number; readonly length: number };
+    readonly bootstrap?: Vwp1RangeSegment;
+    readonly rootData?: Vwp1RangeSegment;
+    readonly opened: boolean;
+    readonly slices: readonly Vwp1WorldSliceRange[];
+}
+
+export interface Vwp1TextureRangePlan
+{
+    readonly textureId: string;
+    readonly entry: { readonly offset: number; readonly length: number };
+    readonly range: Vwp1RangeSegment;
+}
+
+export interface Vwp1RangePlan
+{
+    readonly worldHeader: Vwp1RangeSegment;
+    readonly worldPrefix: Vwp1RangeSegment;
+    readonly metadata: {
+        readonly manifest: Vwp1RangeSegment;
+        readonly assetTable: Vwp1RangeSegment;
+        readonly textureTable: Vwp1RangeSegment;
+        readonly materialTable: Vwp1RangeSegment;
+        readonly instanceTable: Vwp1RangeSegment;
+    };
+    readonly assets: readonly Vwp1AssetRangePlan[];
+    readonly textures: readonly Vwp1TextureRangePlan[];
+}
+
+export interface Vwp1WorldStreamingStats
+{
+    readonly url: string;
+    readonly fileBytes: number;
+    readonly worldPrefixBytes: number;
+    readonly worldPrefixRangeRequests: number;
+    readonly worldBootstrapMs: number;
+    readonly assetCount: number;
+    readonly targetAssetCount: number;
+    readonly openedAssetCount: number;
+    readonly failedAssetCount: number;
+    readonly failedAssets: Readonly<Record<string, string>>;
+    readonly assetOpenMs: Readonly<Record<string, number>>;
+    readonly assetBootstrapBytes: Readonly<Record<string, number>>;
+    readonly rangeRequestsTotal: number;
+    readonly rangeRequests206: number;
+    readonly rangeRequestsFull200: number;
+    readonly rangeRequestsFailed: number;
+    readonly rangeBytesFetched: number;
+    readonly sliceRequests: number;
+    readonly sliceRequestsFailed: number;
+    readonly slicesDecodedByWorkers: number;
+    readonly decodedPages: number;
+    readonly cacheDecodedHits: number;
+    readonly workerJobs: number;
+    readonly workerDecodeMs: number;
+    readonly mainThreadDecodeMs: number;
+    readonly textureRangeRequests: number;
+    readonly textureRangeBytes: number;
+    readonly texturesLoaded: number;
+    readonly peakConcurrentSlices: number;
+    readonly cancelledAssets: number;
+    readonly fetchErrorCount: number;
+    readonly lastError: string;
+}
+
+export interface Vwp1WorldDecodeRequest
+{
+    readonly assetId: string;
+    readonly pageIds: readonly number[];
+}
+
+export interface Vwp1WorldDecodeItem
+{
+    readonly assetId: string;
+    readonly ok: boolean;
+    readonly pages: readonly { readonly pageId: number; readonly payload: Uint8Array }[];
+    readonly requested: number;
+    readonly cacheHits: number;
+    readonly slicesRequested: number;
+    readonly slicesDecoded: number;
+    readonly decodeMs: number;
+    readonly roundTripMs: number;
+    readonly mainThreadDecodeMs: number;
+    readonly error?: string;
+    readonly aborted?: boolean;
+}
+
+export interface Vwp1WorldDecodeResult
+{
+    readonly items: readonly Vwp1WorldDecodeItem[];
+    readonly pages: readonly { readonly assetId: string; readonly pageId: number; readonly payload: Uint8Array }[];
+    readonly requested: number;
+    readonly cacheHits: number;
+    readonly slicesRequested: number;
+    readonly slicesDecoded: number;
+    readonly decodeMs: number;
+    readonly roundTripMs: number;
+    readonly mainThreadDecodeMs: number;
+    readonly failedAssets: readonly string[];
+    readonly cancelledAssets: readonly string[];
+    readonly peakConcurrentSlices: number;
+    readonly tasks: number;
+    readonly failedTasks: number;
+    readonly cancelledTasks: number;
+}
+
+export interface Vwp1StreamingWorld
+{
+    readonly kind: 'vwp1-streaming';
+    readonly url: string;
+    readonly fileBytes: number;
+    readonly header: Vwp1Parsed['header'];
+    readonly parsed: Vwp1Parsed;
+    readonly manifest: Vwp1Manifest;
+    readonly assets: ReadonlyMap<string, Vwp1WorldStreamingAsset>;
+    readonly assetErrors: ReadonlyMap<string, string>;
+    readonly materials: ReadonlyMap<string, Vwp1Material>;
+    readonly instances: readonly Vwp1Instance[];
+    readonly textures: ReadonlyMap<string, Vtc1DecodedTexture>;
+    readonly getAsset: (assetId: string) => Vwp1WorldStreamingAsset | undefined;
+    readonly openAsset: (assetId: string, options?: { signal?: AbortSignal }) => Promise<Vwp1WorldStreamingAsset>;
+    readonly fetchDecodePages: (
+        requests: readonly Vwp1WorldDecodeRequest[],
+        options?: { signal?: AbortSignal; isolateErrors?: boolean },
+    ) => Promise<Vwp1WorldDecodeResult>;
+    readonly loadTexture: (textureId: string, options?: { signal?: AbortSignal }) => Promise<Vtc1DecodedTexture>;
+    readonly loadAllTextures: (options?: { signal?: AbortSignal }) => Promise<ReadonlyMap<string, Vtc1DecodedTexture>>;
+    readonly rangePlan: () => Vwp1RangePlan;
+    readonly rangeLog: () => readonly RangeRequestLogEntry[];
+    readonly stats: () => Vwp1WorldStreamingStats;
+    readonly cancelAsset: (assetId: string) => boolean;
+    readonly cancelAll: () => number;
+    readonly dispose: () => void;
+}
+
+export type OpenVwp1StreamingWorldResult =
+    | { readonly kind: 'streaming'; readonly world: Vwp1StreamingWorld }
+    | {
+        readonly kind: 'fallback';
+        readonly reason: 'not-vwp1' | 'range-unsupported' | 'world-invalid';
+        readonly magic?: number;
+        readonly fileBytes?: number;
+        readonly fullBody?: Uint8Array;
+        readonly error?: string;
+    };
+
+function makeAbortError(message = '已取消'): Error
+{
+    const err = new Error(message);
+
+    err.name = 'AbortError';
+
+    return err;
+}
+
+function isAbortError(err: unknown): boolean
+{
+    return err instanceof Error && err.name === 'AbortError';
+}
+
+function readU32(bytes: Uint8Array, off: number): number
+{
+    return (bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16) | (bytes[off + 3] << 24)) >>> 0;
+}
+
+function segment(rangeStart: number, byteLength: number): Vwp1RangeSegment
+{
+    return { worldByteOffset: rangeStart, endInclusive: rangeStart + byteLength - 1, byteLength };
+}
+
+/**
+ * 打开 VWP1 世界流式加载器：Range 引导世界前缀 + 并发打开内嵌资产（Range 引导 + Worker 初始化）。
+ * 不支持 Range（200 整包）/非 VWP1 返回 fallback 结果；世界结构损坏抛错（由调用方走静态回退）。
+ */
+export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions): Promise<OpenVwp1StreamingWorldResult>
+{
+    const url = options.url;
+    const rangeLog: RangeRequestLogEntry[] = [];
+    const source: HttpRangeSource = createHttpRangeSource({
+        fetchImpl: options.fetchImpl,
+        rangeMode: options.rangeMode,
+        maxRetries: options.maxRetries,
+        retryDelayMs: options.retryDelayMs,
+        timeoutMs: options.timeoutMs,
+        onRequest: (entry) =>
+        {
+            rangeLog.push(entry);
+            options.onRequest?.(entry);
+        },
+    });
+    const t0 = performance.now();
+    const worldSignal = options.signal;
+
+    options.onProgress?.('world-probe');
+    const probe = await source.fetchRange(url, 0, 255, { signal: worldSignal });
+
+    if (probe.kind === 'full')
+    {
+        return {
+            kind: 'fallback',
+            reason: 'range-unsupported',
+            magic: probe.bytes.byteLength >= 4 ? readU32(probe.bytes, 0) : undefined,
+            fileBytes: probe.bytes.byteLength,
+            fullBody: probe.bytes,
+        } as const;
+    }
+    if (probe.bytes.byteLength < 256)
+    {
+        return { kind: 'fallback', reason: 'world-invalid', error: `VWP1 头长度不足：${probe.bytes.byteLength}` };
+    }
+    const magic = readU32(probe.bytes, 0);
+
+    if (magic !== VWP1_MAGIC)
+    {
+        return { kind: 'fallback', reason: 'not-vwp1', magic, fileBytes: probe.totalBytes ?? undefined };
+    }
+    const totalBytes = probe.totalBytes;
+
+    if (totalBytes === null || !Number.isSafeInteger(totalBytes) || totalBytes < 256)
+    {
+        throw new Error('VWP1 Range 引导缺少合法 Content-Range total');
+    }
+    const fileBytes: number = totalBytes;
+    const header = parseVwp1Header(probe.bytes, fileBytes);
+    const metadataEnd = Math.max(
+        header.manifestOffset + header.manifestBytes,
+        header.assetTableOffset + header.assetTableBytes,
+        header.textureTableOffset + header.textureTableBytes,
+        header.materialTableOffset + header.materialTableBytes,
+        header.instanceTableOffset + header.instanceTableBytes,
+    );
+    const prefixEnd = Math.max(256, metadataEnd);
+    let prefix: Uint8Array;
+    let prefixRequests = 1;
+
+    if (prefixEnd === 256)
+    {
+        prefix = probe.bytes.slice(0, 256);
+    }
+    else
+    {
+        options.onProgress?.('world-prefix');
+        const rest = await source.fetchRange(url, 256, prefixEnd - 1, { expectedTotal: fileBytes, signal: worldSignal });
+
+        prefixRequests++;
+        if (rest.kind === 'full')
+        {
+            return {
+                kind: 'fallback',
+                reason: 'range-unsupported',
+                magic,
+                fileBytes: rest.bytes.byteLength,
+                fullBody: rest.bytes,
+            };
+        }
+        if (rest.bytes.byteLength !== prefixEnd - 256)
+        {
+            throw new Error(`VWP1 前缀字节数 ${rest.bytes.byteLength} != 期望 ${prefixEnd - 256}`);
+        }
+        prefix = new Uint8Array(prefixEnd);
+        prefix.set(probe.bytes.subarray(0, 256), 0);
+        prefix.set(rest.bytes, 256);
+    }
+    const parsed = parseVwp1Prefix(prefix, fileBytes);
+    const worldPrefixMs = performance.now() - t0;
+    const assetControllers = new Map<string, AbortController>();
+    const assetBootstrapSegments = new Map<string, Vwp1RangeSegment>();
+    const assetRootSegments = new Map<string, Vwp1RangeSegment>();
+    const assetOpenMs: Record<string, number> = {};
+    const assetBootstrapBytes: Record<string, number> = {};
+    const assetErrors = new Map<string, string>();
+    const assets = new Map<string, Vwp1WorldStreamingAsset>();
+    const textures = new Map<string, Vtc1DecodedTexture>();
+    const textureEntries = new Map<string, Vwp1TextureEntry>();
+
+    for (const entry of parsed.textures) textureEntries.set(entry.id, entry);
+
+    let textureRangeRequests = 0;
+    let textureRangeBytes = 0;
+    let peakConcurrentSlices = 0;
+    let activeSliceTasks = 0;
+    let cancelledAssets = 0;
+    let fetchErrorCount = 0;
+    let lastError = '';
+    let disposed = false;
+
+    function onExternalAbort(): void
+    {
+        for (const controller of assetControllers.values()) if (!controller.signal.aborted) controller.abort();
+    }
+
+    if (worldSignal)
+    {
+        if (worldSignal.aborted) throw makeAbortError();
+        worldSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+
+    function combinedSignal(assetId: string, extra?: AbortSignal): AbortSignal
+    {
+        const state = assetControllers.get(assetId);
+
+        if (!extra) return state ? state.signal : new AbortController().signal;
+        if (!state) return extra;
+        const out = new AbortController();
+        const forward = (): void => out.abort();
+
+        if (state.signal.aborted || extra.aborted) out.abort();
+        else
+        {
+            state.signal.addEventListener('abort', forward, { once: true });
+            extra.addEventListener('abort', forward, { once: true });
+        }
+
+        return out.signal;
+    }
+
+    async function fetchWorldBytes(
+        start: number,
+        endInclusive: number,
+        signal?: AbortSignal,
+    ): Promise<{ bytes: Uint8Array; status: number; contentRange: string | null; kind: 'partial' | 'full' }>
+    {
+        const response = await source.fetchRange(url, start, endInclusive, { expectedTotal: fileBytes, signal });
+        const need = endInclusive - start + 1;
+
+        if (response.kind === 'full')
+        {
+            if (response.bytes.byteLength !== fileBytes)
+            {
+                throw new Error(`VWP1 整包回退长度 ${response.bytes.byteLength} != 期望 ${fileBytes}`);
+            }
+
+            return {
+                bytes: response.bytes.subarray(start, start + need),
+                status: response.status,
+                contentRange: response.contentRange,
+                kind: 'full',
+            };
+        }
+        if (response.bytes.byteLength !== need)
+        {
+            throw new Error(`VWP1 Range 字节数 ${response.bytes.byteLength} != 期望 ${need}`);
+        }
+
+        return { bytes: response.bytes, status: response.status, contentRange: response.contentRange, kind: 'partial' };
+    }
+
+    async function openAssetInternal(assetId: string, extraSignal?: AbortSignal): Promise<Vwp1WorldStreamingAsset>
+    {
+        const existing = assets.get(assetId);
+
+        if (existing) return existing;
+        const entry = parsed.assetMap.get(assetId);
+
+        if (!entry) throw new Error(`VWP1 未知资产：${assetId}`);
+        if (entry.length < 256) throw new Error(`VWP1 资产 ${assetId} 长度非法：${entry.length}`);
+        const assetStart = performance.now();
+        let controller = assetControllers.get(assetId);
+
+        if (!controller || controller.signal.aborted)
+        {
+            controller = new AbortController();
+            assetControllers.set(assetId, controller);
+        }
+        const signal = combinedSignal(assetId, extraSignal);
+
+        options.onProgress?.(`world-asset:${assetId}`);
+        try
+        {
+            const headerResp = await fetchWorldBytes(entry.offset, entry.offset + 255, signal);
+            const bootstrap = getVwp1AssetBootstrapRange(parsed, assetId, headerResp.bytes);
+            let bootstrapBytes: Uint8Array;
+            let assetRangeRequests = 1;
+
+            if (bootstrap.byteLength <= 256)
+            {
+                bootstrapBytes = headerResp.bytes.slice(0, bootstrap.byteLength);
+            }
+            else
+            {
+                const rest = await fetchWorldBytes(entry.offset + 256, entry.offset + bootstrap.byteLength - 1, signal);
+
+                assetRangeRequests++;
+                bootstrapBytes = new Uint8Array(bootstrap.byteLength);
+                bootstrapBytes.set(headerResp.bytes.subarray(0, 256), 0);
+                bootstrapBytes.set(rest.bytes, 256);
+            }
+            const header: VgcHeader = bootstrap.header;
+            const vgc: VgcParsed = parseVgcStreaming(bootstrapBytes, entry.length);
+            const rootStart = entry.offset + header.rootDataOffset;
+            const rootDataBytes = bootstrapBytes.subarray(header.rootDataOffset, header.rootDataOffset + header.rootDataBytes);
+            const slices: Vwp1WorldSliceRange[] = [];
+
+            for (let s = 0; s < vgc.sliceEntries.length; s++)
+            {
+                const slice = vgc.sliceEntries[s];
+                const worldByteOffset = entry.offset + slice.byteOffset;
+                const endInclusive = worldByteOffset + slice.byteLength - 1;
+
+                if (worldByteOffset < entry.offset || endInclusive >= entry.offset + entry.length || endInclusive >= fileBytes)
+                {
+                    throw new Error(`VWP1 资产 ${assetId} slice ${s} 世界字节段越界：[${worldByteOffset}, ${endInclusive}]`);
+                }
+                slices.push({ sliceIndex: s, worldByteOffset, endInclusive, byteLength: slice.byteLength });
+            }
+            const sliceResolution = (sliceIndex: number): { start: number; endInclusive: number; byteLength: number } =>
+            {
+                if (!Number.isInteger(sliceIndex) || sliceIndex < 0 || sliceIndex >= slices.length)
+                {
+                    throw new Error(`VWP1 资产 ${assetId} sliceIndex=${sliceIndex} 越界（sliceCount=${slices.length}）`);
+                }
+                const s = slices[sliceIndex];
+
+                return { start: s.worldByteOffset, endInclusive: s.endInclusive, byteLength: s.byteLength };
+            };
+            const sliceSource = createVgcSliceSource({
+                url,
+                source,
+                vgc,
+                fileBytes: entry.length,
+                maxCacheBytes: options.sliceCacheBytes,
+                resolveSliceRange: sliceResolution,
+                expectedTotal: fileBytes,
+            });
+            const core = await createVgcStreamingAssetFromVgc({
+                url: buildWorldAssetUrl(url, assetId),
+                source,
+                vgc,
+                header,
+                fileBytes: entry.length,
+                rootDataBytes,
+                sliceSource,
+                bootstrapMs: performance.now() - assetStart,
+                bootstrapBytes: bootstrapBytes.byteLength,
+                bootstrapRangeRequests: assetRangeRequests,
+                integrity: {
+                    format: 'VGC1',
+                    version: `${header.majorVersion}.${header.minorVersion}`,
+                    headerCrc32: header.headerCrc32,
+                    metadataCodec: header.metadataCodec,
+                    pageRecordFormat: header.pageRecordFormat,
+                    pages: header.totalPages,
+                    slices: header.sliceCount,
+                },
+                workerCount: options.workerCount,
+                createWorker: options.createWorker,
+                allowMainThreadFallback: options.allowMainThreadFallback,
+                decodedCacheBytes: options.decodedCacheBytes,
+                onProgress: options.onProgress,
+            });
+            const asset: Vwp1WorldStreamingAsset = {
+                ...core,
+                assetId,
+                entry,
+                sliceWorldRanges: slices,
+                sliceWorldRange: (sliceIndex: number) =>
+                {
+                    if (!Number.isInteger(sliceIndex) || sliceIndex < 0 || sliceIndex >= slices.length)
+                    {
+                        throw new Error(`VWP1 资产 ${assetId} sliceIndex=${sliceIndex} 越界（sliceCount=${slices.length}）`);
+                    }
+
+                    return slices[sliceIndex];
+                },
+                sliceWorldUrl: (sliceIndex: number) =>
+                {
+                    const r = slices[sliceIndex];
+
+                    if (!r) throw new Error(`VWP1 资产 ${assetId} sliceIndex=${sliceIndex} 越界`);
+
+                    return buildRangeQueryUrl(url, r.worldByteOffset, r.endInclusive);
+                },
+            };
+
+            assets.set(assetId, asset);
+            assetBootstrapSegments.set(assetId, segment(entry.offset, bootstrap.byteLength));
+            assetRootSegments.set(assetId, segment(rootStart, header.rootDataBytes));
+            assetOpenMs[assetId] = performance.now() - assetStart;
+            assetBootstrapBytes[assetId] = bootstrapBytes.byteLength;
+            assetErrors.delete(assetId);
+
+            return asset;
+        }
+        catch (err)
+        {
+            const message = err instanceof Error ? err.message : String(err);
+
+            if (isAbortError(err))
+            {
+                cancelledAssets++;
+                lastError = `资产 ${assetId} 打开已取消`;
+            }
+            else
+            {
+                assetErrors.set(assetId, message);
+                lastError = `资产 ${assetId} 打开失败：${message}`;
+            }
+            throw err;
+        }
+    }
+
+    function buildRangePlan(): Vwp1RangePlan
+    {
+        const assetsPlan: Vwp1AssetRangePlan[] = [];
+
+        for (const entry of parsed.assets)
+        {
+            const asset = assets.get(entry.id);
+
+            assetsPlan.push({
+                assetId: entry.id,
+                entry: { offset: entry.offset, length: entry.length },
+                bootstrap: assetBootstrapSegments.get(entry.id),
+                rootData: assetRootSegments.get(entry.id),
+                opened: !!asset,
+                slices: asset ? asset.sliceWorldRanges : [],
+            });
+        }
+        const texturesPlan: Vwp1TextureRangePlan[] = parsed.textures.map((t) => ({
+            textureId: t.id,
+            entry: { offset: t.offset, length: t.length },
+            range: segment(t.offset, t.length),
+        }));
+
+        return {
+            worldHeader: { worldByteOffset: 0, endInclusive: 255, byteLength: 256 },
+            worldPrefix: { worldByteOffset: 0, endInclusive: prefixEnd - 1, byteLength: prefixEnd },
+            metadata: {
+                manifest: segment(header.manifestOffset, header.manifestBytes),
+                assetTable: segment(header.assetTableOffset, header.assetTableBytes),
+                textureTable: segment(header.textureTableOffset, header.textureTableBytes),
+                materialTable: segment(header.materialTableOffset, header.materialTableBytes),
+                instanceTable: segment(header.instanceTableOffset, header.instanceTableBytes),
+            },
+            assets: assetsPlan,
+            textures: texturesPlan,
+        };
+    }
+
+    function stats(): Vwp1WorldStreamingStats
+    {
+        const range = source.stats();
+        let decodedPages = 0;
+        let cacheDecodedHits = 0;
+        let workerJobs = 0;
+        let workerDecodeMs = 0;
+        let mainThreadDecodeMs = 0;
+        let slicesDecodedByWorkers = 0;
+        let sliceRequests = 0;
+        let sliceRequestsFailed = 0;
+
+        for (const asset of assets.values())
+        {
+            const a = asset.stats();
+
+            decodedPages += a.decodedPages;
+            cacheDecodedHits += a.cacheDecodedHits;
+            workerJobs += a.worker.totalJobs;
+            workerDecodeMs += a.worker.workerDecodeMs;
+            mainThreadDecodeMs += a.worker.mainThreadDecodeMs;
+            slicesDecodedByWorkers += a.decodedSliceRequests;
+            sliceRequests += a.slices.sliceRequests;
+            sliceRequestsFailed += a.slices.failedFetches;
+        }
+        const failedAssets: Record<string, string> = {};
+
+        for (const [id, message] of assetErrors) failedAssets[id] = message;
+
+        return {
+            url,
+            fileBytes,
+            worldPrefixBytes: prefix.length,
+            worldPrefixRangeRequests: prefixRequests,
+            worldBootstrapMs: worldPrefixMs,
+            assetCount: parsed.assets.length,
+            targetAssetCount: options.assetIds ? options.assetIds.length : parsed.assets.length,
+            openedAssetCount: assets.size,
+            failedAssetCount: assetErrors.size,
+            failedAssets,
+            assetOpenMs: { ...assetOpenMs },
+            assetBootstrapBytes: { ...assetBootstrapBytes },
+            rangeRequestsTotal: range.requests,
+            rangeRequests206: range.rangeRequests,
+            rangeRequestsFull200: range.fullResponses,
+            rangeRequestsFailed: range.failures,
+            rangeBytesFetched: range.bytesFetched,
+            sliceRequests,
+            sliceRequestsFailed,
+            slicesDecodedByWorkers,
+            decodedPages,
+            cacheDecodedHits,
+            workerJobs,
+            workerDecodeMs,
+            mainThreadDecodeMs,
+            textureRangeRequests,
+            textureRangeBytes,
+            texturesLoaded: textures.size,
+            peakConcurrentSlices,
+            cancelledAssets,
+            fetchErrorCount,
+            lastError,
+        };
+    }
+
+    async function fetchDecodePages(
+        requests: readonly Vwp1WorldDecodeRequest[],
+        fetchOptions: { signal?: AbortSignal; isolateErrors?: boolean } = {},
+    ): Promise<Vwp1WorldDecodeResult>
+    {
+        const isolate = fetchOptions.isolateErrors ?? options.isolateAssetErrors ?? true;
+        const limit = Math.max(1, Math.floor(options.maxConcurrentSlices ?? 4));
+        const assetOrder: string[] = [];
+        const requestedPagesByAsset = new Map<string, Set<number>>();
+
+        for (const req of requests)
+        {
+            if (!requestedPagesByAsset.has(req.assetId))
+            {
+                requestedPagesByAsset.set(req.assetId, new Set<number>());
+                assetOrder.push(req.assetId);
+            }
+            const set = requestedPagesByAsset.get(req.assetId)!;
+
+            for (const pageId of req.pageIds) if (Number.isInteger(pageId) && pageId >= 0) set.add(pageId);
+        }
+
+        interface DecodeTask
+        {
+            assetId: string;
+            asset: Vwp1WorldStreamingAsset;
+            pageIds: number[];
+            sliceIndex: number | null;
+        }
+        const tasks: DecodeTask[] = [];
+        const assetFailure = new Map<string, { error: string; aborted: boolean }>();
+        const assetResults = new Map<string, Vwp1WorldDecodeItem[]>();
+        let failedTasks = 0;
+        let cancelledTasks = 0;
+
+        for (const assetId of assetOrder)
+        {
+            const pageSet = requestedPagesByAsset.get(assetId)!;
+            const asset = assets.get(assetId) ?? await openAssetInternal(assetId, fetchOptions.signal).catch((err) =>
+            {
+                const aborted = isAbortError(err) || !!fetchOptions.signal?.aborted;
+                const message = err instanceof Error ? err.message : String(err);
+
+                assetFailure.set(assetId, { error: message, aborted });
+                if (aborted) cancelledTasks++;
+                else
+                {
+                    failedTasks++;
+                    fetchErrorCount++;
+                }
+                lastError = `资产 ${assetId} 取页失败：${message}`;
+                if (!isolate) throw err;
+
+                return null;
+            });
+
+            if (!asset) continue;
+            assetResults.set(assetId, []);
+            const bySlice = new Map<string, number[]>();
+            const roots: number[] = [];
+
+            for (const pageId of pageSet)
+            {
+                if (pageId >= asset.vgc.header.totalPages) continue;
+                if (asset.vgc.pageEntries[pageId].isRoot)
+                {
+                    roots.push(pageId);
+                    continue;
+                }
+                const rank = asset.vgc.pidToPhysRank[pageId];
+
+                if (rank < 0) continue;
+                const sliceIndex = Math.floor(rank / asset.vgc.header.pagesPerSlice);
+                const key = String(sliceIndex);
+                const list = bySlice.get(key);
+
+                if (list) list.push(pageId);
+                else bySlice.set(key, [pageId]);
+            }
+            if (roots.length > 0) tasks.push({ assetId, asset, pageIds: roots.sort((a, b) => a - b), sliceIndex: null });
+            for (const [key, pages] of Array.from(bySlice.entries()).sort((a, b) => Number(a[0]) - Number(b[0])))
+            {
+                tasks.push({ assetId, asset, pageIds: pages.sort((a, b) => a - b), sliceIndex: Number(key) });
+            }
+        }
+
+        let cursor = 0;
+        let failedTaskError: unknown = null;
+        const runners: Promise<void>[] = [];
+        const runnerCount = Math.min(limit, tasks.length);
+
+        for (let i = 0; i < runnerCount; i++)
+        {
+            runners.push((async () =>
+            {
+                while (cursor < tasks.length && !disposed)
+                {
+                    const task = tasks[cursor++];
+                    const assetSignal = combinedSignal(task.assetId, fetchOptions.signal);
+
+                    activeSliceTasks++;
+                    if (activeSliceTasks > peakConcurrentSlices) peakConcurrentSlices = activeSliceTasks;
+                    try
+                    {
+                        const result: FetchDecodePagesResult = await task.asset.fetchDecodePages(task.pageIds, { signal: assetSignal });
+                        const item: Vwp1WorldDecodeItem = {
+                            assetId: task.assetId,
+                            ok: true,
+                            pages: result.pages.map((p) => ({ pageId: p.pageId, payload: p.payload })),
+                            requested: result.requested,
+                            cacheHits: result.cacheHits,
+                            slicesRequested: result.slicesRequested,
+                            slicesDecoded: result.slicesDecoded,
+                            decodeMs: result.decodeMs,
+                            roundTripMs: result.roundTripMs,
+                            mainThreadDecodeMs: result.mainThreadDecodeMs,
+                        };
+
+                        assetResults.get(task.assetId)?.push(item);
+                    }
+                    catch (err)
+                    {
+                        const aborted = isAbortError(err) || assetSignal.aborted;
+                        const message = err instanceof Error ? err.message : String(err);
+
+                        if (aborted) cancelledTasks++;
+                        else
+                        {
+                            failedTasks++;
+                            fetchErrorCount++;
+                        }
+                        lastError = `资产 ${task.assetId} 取页失败：${message}`;
+                        if (isAbortError(err) || aborted) cancelledAssets++;
+                        assetFailure.set(task.assetId, { error: message, aborted });
+                        const item: Vwp1WorldDecodeItem = {
+                            assetId: task.assetId,
+                            ok: false,
+                            pages: [],
+                            requested: task.pageIds.length,
+                            cacheHits: 0,
+                            slicesRequested: 0,
+                            slicesDecoded: 0,
+                            decodeMs: 0,
+                            roundTripMs: 0,
+                            mainThreadDecodeMs: 0,
+                            error: message,
+                            aborted,
+                        };
+
+                        assetResults.get(task.assetId)?.push(item);
+                        if (!isolate)
+                        {
+                            failedTaskError = err;
+                            cursor = tasks.length;
+                        }
+                    }
+                    finally
+                    {
+                        activeSliceTasks--;
+                    }
+                }
+            })());
+        }
+        await Promise.all(runners);
+        if (failedTaskError) throw failedTaskError;
+        const items: Vwp1WorldDecodeItem[] = [];
+
+        for (const assetId of assetOrder)
+        {
+            const sub = assetResults.get(assetId);
+
+            if (sub && sub.length > 0)
+            {
+                // 多任务合并为单资产结果
+                const merged: Vwp1WorldDecodeItem = {
+                    assetId,
+                    ok: sub.every((s) => s.ok),
+                    pages: sub.flatMap((s) => s.pages),
+                    requested: sub.reduce((n, s) => n + s.requested, 0),
+                    cacheHits: sub.reduce((n, s) => n + s.cacheHits, 0),
+                    slicesRequested: sub.reduce((n, s) => n + s.slicesRequested, 0),
+                    slicesDecoded: sub.reduce((n, s) => n + s.slicesDecoded, 0),
+                    decodeMs: sub.reduce((n, s) => n + s.decodeMs, 0),
+                    roundTripMs: sub.reduce((n, s) => n + s.roundTripMs, 0),
+                    mainThreadDecodeMs: sub.reduce((n, s) => n + s.mainThreadDecodeMs, 0),
+                    error: sub.find((s) => !s.ok)?.error,
+                    aborted: sub.some((s) => s.aborted),
+                };
+
+                items.push(merged);
+            }
+            else if (assetFailure.has(assetId))
+            {
+                const f = assetFailure.get(assetId)!;
+
+                items.push({
+                    assetId,
+                    ok: false,
+                    pages: [],
+                    requested: requestedPagesByAsset.get(assetId)?.size ?? 0,
+                    cacheHits: 0,
+                    slicesRequested: 0,
+                    slicesDecoded: 0,
+                    decodeMs: 0,
+                    roundTripMs: 0,
+                    mainThreadDecodeMs: 0,
+                    error: f.error,
+                    aborted: f.aborted,
+                });
+            }
+        }
+        const pages: { assetId: string; pageId: number; payload: Uint8Array }[] = [];
+        let requested = 0;
+        let cacheHits = 0;
+        let slicesRequested = 0;
+        let slicesDecoded = 0;
+        let decodeMs = 0;
+        let roundTripMs = 0;
+        let mainThreadDecodeMs = 0;
+
+        for (const item of items)
+        {
+            requested += item.requested;
+            cacheHits += item.cacheHits;
+            slicesRequested += item.slicesRequested;
+            slicesDecoded += item.slicesDecoded;
+            decodeMs += item.decodeMs;
+            roundTripMs += item.roundTripMs;
+            mainThreadDecodeMs += item.mainThreadDecodeMs;
+            if (item.ok) for (const p of item.pages) pages.push({ assetId: item.assetId, pageId: p.pageId, payload: p.payload });
+        }
+        const failedAssets: string[] = [];
+        const cancelledAssetSet = new Set<string>();
+
+        for (const item of items)
+        {
+            if (!item.ok)
+            {
+                if (item.aborted || (assetFailure.get(item.assetId)?.aborted ?? false)) cancelledAssetSet.add(item.assetId);
+                else failedAssets.push(item.assetId);
+            }
+        }
+        const cancelledList = Array.from(cancelledAssetSet);
+
+        return {
+            items,
+            pages,
+            requested,
+            cacheHits,
+            slicesRequested,
+            slicesDecoded,
+            decodeMs,
+            roundTripMs,
+            mainThreadDecodeMs,
+            failedAssets,
+            cancelledAssets: cancelledList,
+            peakConcurrentSlices,
+            tasks: tasks.length,
+            failedTasks,
+            cancelledTasks,
+        };
+    }
+
+    async function openAsset(assetId: string, openOptions: { signal?: AbortSignal } = {}): Promise<Vwp1WorldStreamingAsset>
+    {
+        return openAssetInternal(assetId, openOptions.signal);
+    }
+
+    async function loadTexture(textureId: string, textureOptions: { signal?: AbortSignal } = {}): Promise<Vtc1DecodedTexture>
+    {
+        const existing = textures.get(textureId);
+
+        if (existing) return existing;
+        const entry = textureEntries.get(textureId);
+
+        if (!entry) throw new Error(`VWP1 未知贴图：${textureId}`);
+        const signal = textureOptions.signal ?? (worldSignal ?? undefined);
+
+        textureRangeRequests++;
+        const resp = await fetchWorldBytes(entry.offset, entry.offset + entry.length - 1, signal);
+
+        textureRangeBytes += resp.bytes.byteLength;
+        const decoded = decodeVtc1(resp.bytes);
+
+        textures.set(textureId, decoded);
+
+        return decoded;
+    }
+
+    async function loadAllTextures(textureOptions: { signal?: AbortSignal } = {}): Promise<ReadonlyMap<string, Vtc1DecodedTexture>>
+    {
+        for (const entry of parsed.textures)
+        {
+            if (textures.has(entry.id)) continue;
+            await loadTexture(entry.id, textureOptions);
+        }
+
+        return textures;
+    }
+
+    const materials = new Map<string, Vwp1Material>();
+
+    for (const m of parsed.materials) materials.set(m.id, m);
+    const targetAssetIds = options.assetIds
+        ? options.assetIds.filter((id) => parsed.assetMap.has(id))
+        : parsed.assets.map((a) => a.id);
+
+    options.onProgress?.('world-assets');
+    if (options.isolateAssetErrors === false)
+    {
+        await Promise.all(targetAssetIds.map((id) => openAssetInternal(id)));
+    }
+    else
+    {
+        await Promise.allSettled(targetAssetIds.map((id) => openAssetInternal(id)));
+    }
+
+    const world: Vwp1StreamingWorld = {
+        kind: 'vwp1-streaming',
+        url,
+        fileBytes,
+        header,
+        parsed,
+        manifest: parsed.manifest,
+        assets,
+        assetErrors,
+        materials,
+        instances: parsed.instances,
+        textures,
+        getAsset: (assetId: string) => assets.get(assetId),
+        openAsset,
+        fetchDecodePages,
+        loadTexture,
+        loadAllTextures,
+        rangePlan: buildRangePlan,
+        rangeLog: () => source.log(),
+        stats,
+        cancelAsset: (assetId: string) =>
+        {
+            const controller = assetControllers.get(assetId);
+
+            if (!controller || controller.signal.aborted) return false;
+            controller.abort();
+
+            return true;
+        },
+        cancelAll: () =>
+        {
+            let count = 0;
+
+            for (const controller of assetControllers.values())
+            {
+                if (!controller.signal.aborted)
+                {
+                    controller.abort();
+                    count++;
+                }
+            }
+
+            return count;
+        },
+        dispose: () =>
+        {
+            if (disposed) return;
+            disposed = true;
+            if (worldSignal) worldSignal.removeEventListener('abort', onExternalAbort);
+            for (const controller of assetControllers.values()) if (!controller.signal.aborted) controller.abort();
+            for (const asset of assets.values()) asset.dispose();
+            assets.clear();
+            textures.clear();
+        },
+    };
+
+    return { kind: 'streaming', world };
+}

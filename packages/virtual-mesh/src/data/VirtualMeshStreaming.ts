@@ -8,6 +8,7 @@ import type { RangeRequestLogEntry } from '../streaming/range-source';
 import type { VgcStreamingAsset, VgcStreamingAssetStats, VgcStreamingIntegrity } from '../streaming/streaming-loader';
 import type { VirtualMeshStreamingController, VirtualMeshStreamingControllerStats } from '../streaming/streaming-controller';
 import type { WorkerPort } from '../streaming/worker-decode-pool';
+import type { FeedbackThrottleOptions } from '../streaming/feedback-throttle';
 
 export interface VirtualMeshStreamingOptions
 {
@@ -26,6 +27,10 @@ export interface VirtualMeshStreamingOptions
     readonly decodedCacheBytes?: number;
     /** feedback ring 回读间隔帧数（默认 2） */
     readonly feedbackIntervalFrames?: number;
+    /** #1059 Phase B：feedback 回读降频策略（fixed/adaptive；缺省用 feedbackIntervalFrames） */
+    readonly feedbackThrottle?: FeedbackThrottleOptions;
+    /** #1059 Phase B：页级 DAG ghost-ancestor 旁路（缺失祖先不阻塞/不强制拉取，仅统计与状态跟踪） */
+    readonly ghostAncestorBypass?: boolean;
     /** 并发 slice 取回上限（默认 2） */
     readonly maxConcurrentSlices?: number;
     /** 流式不可用/失败时回退整包静态加载（默认 true） */
@@ -42,6 +47,14 @@ export interface VirtualMeshStreamingOptions
     readonly feedbackMode?: 'gpu' | 'cpu';
     /** Worker 不可用/失败时是否允许降级主线程解码（默认 true） */
     readonly allowMainThreadDecodeFallback?: boolean;
+    /**
+     * #1059 Phase B 可选实例变换（世界包多实例流式：平移 + 均匀缩放）。
+     * 仅影响流式渲染几何与 CPU 兜底选层的簇球/误差；不修改共享资产元数据（多实例可各自独立）。
+     */
+    readonly instanceTransform?: {
+        readonly translation: readonly [number, number, number];
+        readonly scale: number;
+    };
 }
 
 export interface VirtualMeshStreamingFallbackInfo

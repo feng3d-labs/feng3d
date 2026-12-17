@@ -3,8 +3,9 @@
  *   Range 源（`range-source`）→ 引导前缀（Header+索引+元数据+RootData）→ 切片字节源（`slice-source`）
  *   → Worker 解码池（`worker-decode-pool`）→ 解码页 LRU 缓存（`page-cache`）→ 页级 DAG（`dag-residency`）。
  *
- * `openVgcStreamingAsset` 完成引导与 Worker 初始化；`fetchDecodePages` 按页集合分组切片、
- * 优先命中解码缓存、其余经 Range + Worker 解码并缓存。非 VGC1 资产或服务端不支持 Range（200）
+ * `openVgcStreamingAsset` 完成引导与 Worker 初始化；`createVgcStreamingAssetFromVgc` 供 Phase B 的
+ * VWP1 世界包内嵌资产（世界绝对偏移 Range）复用同一资产对象/解码/统计实现；`fetchDecodePages` 按页集合
+ * 分组切片、优先命中解码缓存、其余经 Range + Worker 解码并缓存。非 VGC1 资产或服务端不支持 Range（200）
  * 时返回 `{ kind: 'fallback', ... }`，由运行时降级到整包静态加载（保留非流式回退路径）。
  */
 import type { VgcHeader, VgcParsed } from '../format/vgc-format';
@@ -125,41 +126,37 @@ export type OpenVgcStreamingResult =
         readonly fullBody?: Uint8Array;
     };
 
-/** 打开 VGC1 流式资产（引导 + 解码池初始化）；不支持/失败返回 fallback 结果或抛出 Range 错误。 */
-export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): Promise<OpenVgcStreamingResult>
+/** 已解析引导前缀的 VGC1 资产装配输入（单文件 `openVgcStreamingAsset` 与 VWP1 内嵌资产共用）。 */
+export interface CreateVgcStreamingAssetOptions
 {
-    const source = createHttpRangeSource({
-        fetchImpl: options.fetchImpl,
-        rangeMode: options.rangeMode,
-        maxRetries: options.maxRetries,
-        retryDelayMs: options.retryDelayMs,
-        timeoutMs: options.timeoutMs,
-        onRequest: options.onRequest,
-    });
-    const bootstrap = await bootstrapVgcStreaming(source, options.url, {
-        signal: options.signal,
-        onProgress: options.onProgress,
-    });
+    readonly url: string;
+    readonly source: HttpRangeSource;
+    readonly vgc: VgcParsed;
+    readonly header: VgcHeader;
+    readonly fileBytes: number;
+    readonly rootDataBytes: Uint8Array;
+    readonly sliceSource: VgcSliceSource;
+    readonly bootstrapMs: number;
+    readonly bootstrapBytes: number;
+    readonly bootstrapRangeRequests: number;
+    readonly integrity: Omit<VgcStreamingIntegrity, 'pagesDecoded' | 'pagesCrcVerified' | 'slicesCrcVerified'>;
+    readonly workerCount?: number;
+    readonly createWorker?: () => WorkerPort;
+    readonly allowMainThreadFallback?: boolean;
+    readonly decodedCacheBytes?: number;
+    readonly onProgress?: (stage: string) => void;
+    /** 页面/解码完成回调（多资产世界统计用） */
+    readonly onDecodedPage?: (pageId: number) => void;
+}
 
-    if (bootstrap.kind === 'fallback')
-    {
-        return {
-            kind: 'fallback',
-            reason: bootstrap.reason,
-            magic: bootstrap.magic,
-            fileBytes: bootstrap.fileBytes,
-            fullBody: bootstrap.fullBody,
-        };
-    }
-    const { vgc, header, fileBytes } = bootstrap;
+/**
+ * 由已解析的 VGC1 引导前缀创建流式资产（初始化 Worker 解码池、创建解码页缓存与 `fetchDecodePages`）。
+ * 不发起任何额外网络请求；Range 切片由调用方提供的 `sliceSource` 负责（单文件或 VWP1 世界绝对偏移）。
+ */
+export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreamingAssetOptions): Promise<VgcStreamingAsset>
+{
+    const { vgc, header, fileBytes, source, sliceSource, rootDataBytes } = options;
     const dag = buildPageDag(vgc);
-    const sliceSource = createVgcSliceSource({
-        url: options.url,
-        source,
-        vgc,
-        fileBytes,
-        maxCacheBytes: options.sliceCacheBytes,
-    });
     const workerPool = createWorkerDecodePool({
         workerCount: options.workerCount,
         createWorker: options.createWorker,
@@ -180,12 +177,12 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
 
     const integrity = {
         format: 'VGC1' as const,
-        version: bootstrap.integrity.version,
-        headerCrc32: bootstrap.integrity.headerCrc32,
-        metadataCodec: bootstrap.integrity.metadataCodec,
-        pageRecordFormat: bootstrap.integrity.pageRecordFormat,
-        pages: bootstrap.integrity.pages,
-        slices: bootstrap.integrity.slices,
+        version: options.integrity.version,
+        headerCrc32: options.integrity.headerCrc32,
+        metadataCodec: options.integrity.metadataCodec,
+        pageRecordFormat: options.integrity.pageRecordFormat,
+        pages: options.integrity.pages,
+        slices: options.integrity.slices,
         pagesDecoded: 0,
         pagesCrcVerified: 0,
         slicesCrcVerified: 0,
@@ -261,6 +258,7 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
                 decodedPages++;
                 integrity.pagesDecoded++;
                 integrity.pagesCrcVerified++;
+                options.onDecodedPage?.(p.pageId);
             }
             decodeMs += result.decodeMs;
             roundTripMs += result.roundTripMs;
@@ -291,6 +289,7 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
                 decodedPages++;
                 integrity.pagesDecoded++;
                 integrity.pagesCrcVerified++;
+                options.onDecodedPage?.(p.pageId);
             }
             for (const p of result.pages)
             {
@@ -325,7 +324,6 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
         };
     }
 
-    const rootDataBytes = bootstrap.rootDataBytes;
     const asset: VgcStreamingAsset = {
         kind: 'vgc-streaming',
         url: options.url,
@@ -339,13 +337,13 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
         workerPool,
         pageCache,
         integrity: integrity as VgcStreamingIntegrity,
-        bootstrapMs: bootstrap.bootstrapMs,
-        bootstrapBytes: bootstrap.prefixBytes,
-        bootstrapRangeRequests: bootstrap.bootstrapRangeRequests,
+        bootstrapMs: options.bootstrapMs,
+        bootstrapBytes: options.bootstrapBytes,
+        bootstrapRangeRequests: options.bootstrapRangeRequests,
         stats: () => ({
-            bootstrapMs: bootstrap.bootstrapMs,
-            bootstrapBytes: bootstrap.prefixBytes,
-            bootstrapRangeRequests: bootstrap.bootstrapRangeRequests,
+            bootstrapMs: options.bootstrapMs,
+            bootstrapBytes: options.bootstrapBytes,
+            bootstrapRangeRequests: options.bootstrapRangeRequests,
             range: source.stats(),
             slices: sliceSource.stats(),
             worker: workerPool.stats(),
@@ -368,6 +366,62 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
             sliceSource.dispose();
         },
     };
+
+    return asset;
+}
+
+/** 打开 VGC1 流式资产（引导 + 解码池初始化）；不支持/失败返回 fallback 结果或抛出 Range 错误。 */
+export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): Promise<OpenVgcStreamingResult>
+{
+    const source = createHttpRangeSource({
+        fetchImpl: options.fetchImpl,
+        rangeMode: options.rangeMode,
+        maxRetries: options.maxRetries,
+        retryDelayMs: options.retryDelayMs,
+        timeoutMs: options.timeoutMs,
+        onRequest: options.onRequest,
+    });
+    const bootstrap = await bootstrapVgcStreaming(source, options.url, {
+        signal: options.signal,
+        onProgress: options.onProgress,
+    });
+
+    if (bootstrap.kind === 'fallback')
+    {
+        return {
+            kind: 'fallback',
+            reason: bootstrap.reason,
+            magic: bootstrap.magic,
+            fileBytes: bootstrap.fileBytes,
+            fullBody: bootstrap.fullBody,
+        };
+    }
+    const { vgc, header, fileBytes } = bootstrap;
+    const sliceSource = createVgcSliceSource({
+        url: options.url,
+        source,
+        vgc,
+        fileBytes,
+        maxCacheBytes: options.sliceCacheBytes,
+    });
+    const asset = await createVgcStreamingAssetFromVgc({
+        url: options.url,
+        source,
+        vgc,
+        header,
+        fileBytes,
+        rootDataBytes: bootstrap.rootDataBytes,
+        sliceSource,
+        bootstrapMs: bootstrap.bootstrapMs,
+        bootstrapBytes: bootstrap.prefixBytes,
+        bootstrapRangeRequests: bootstrap.bootstrapRangeRequests,
+        integrity: bootstrap.integrity,
+        workerCount: options.workerCount,
+        createWorker: options.createWorker,
+        allowMainThreadFallback: options.allowMainThreadFallback,
+        decodedCacheBytes: options.decodedCacheBytes,
+        onProgress: options.onProgress,
+    });
 
     return { kind: 'streaming', asset };
 }

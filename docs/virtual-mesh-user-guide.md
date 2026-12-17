@@ -1,6 +1,6 @@
-# 虚拟几何用户指南与文档索引（M2 Phase A）
+# 虚拟几何用户指南与文档索引（M2 Phase A + Phase B）
 
-> 状态：**现行**（2026-12-17；对应 M2 issue [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) 的「文档整合」范围）。本文件是**使用者的唯一入口**：安装/接入、资产构建、运行示例与编辑器、流式与画质开关、回退与已知限制；**不重复**各专项细节，专项说明按文末[文档索引](#11-文档索引避免重复)指向对应文档。M2 Phase A 为**部分交付**（Phase B 项见 [发布文档](./virtual-mesh-release.md) §6 与各专项文档末尾），**尚未实际发布到 npm / 外部站点**（发布就绪，待维护者授权）。
+> 状态：**现行**（2026-12-17；对应 M2 issue [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) 的「文档整合」范围）。本文件是**使用者的唯一入口**：安装/接入、资产构建、运行示例与编辑器、流式与画质开关、回退与已知限制；**不重复**各专项细节，专项说明按文末[文档索引](#11-文档索引避免重复)指向对应文档。#1059 Phase A + Phase B 主体已落地（多资产 VWP1 并发 Range 流式、共享 4 KB 池逻辑层、ghost bypass、feedback 降频、10M+ 浏览器实测；剩余 Phase C 见 [streaming.md](./virtual-mesh-streaming.md) §10），#1059 **仍 OPEN**；**尚未实际发布到 npm / 外部站点**（发布就绪，待维护者授权）。
 
 - 包：`@feng3d/virtual-mesh`（[packages/virtual-mesh/README.md](../packages/virtual-mesh/README.md)，包内 API 示例与约束）
 - 发布/站点/版本/许可文件现状：[`virtual-mesh-release.md`](./virtual-mesh-release.md)
@@ -15,10 +15,10 @@
 | 维度 | M2 Phase A 已交付（可验） | 未交付 / Phase B（不要当成已完成） | 专项文档 |
 |---|---|---|---|
 | 资产格式 | `.vgm` v3（VMZ8 页）与 VGC1 `.vgc`（VGS1/rANS4，v1.1 元数据 VMR3 熵压缩）解码；magic 自动嗅探；错误输入明确拒绝；**VTC1 PBR 贴图容器（BC1/BC5/BC4x3/RAW）** 与 **VWP1 多资产世界包（内嵌 VGC1 + 贴图 + 材质/实例 + manifest）** 离线打包/校验/运行时加载/回退 | 真实 1K/2K PBR 素材与 AVIF/WTX1 互转、BC5/BC4 直传 GPU、资产互转；完整 PBR/阴影/后处理/延迟材质解析（#1061） | [codec.md](./virtual-mesh-codec.md)、[world.md](./virtual-mesh-world.md)、[offline-pipeline.md](./virtual-mesh-offline-pipeline.md) |
-| 加载 | 整包静态加载 + VGC1 HTTP Range 206 流式引导/切片 + Worker 解码池 + GPU 页池/淘汰/feedback + 页级 DAG 驻留；支持回退整包静态；**VWP1 世界包前缀稀疏解析/资产引导 Range/slice 绝对 Range API、单资产静态回退、`VirtualMeshWorldDemo` 多资产 PBR 示例** | 多资产同时流式页池/共享 arena（#1059 Phase B）、ghost-ancestor bypass、feedback 回读降频/低预算准入控制、10M+ 浏览器流式实测 | [streaming.md](./virtual-mesh-streaming.md)、[world.md](./virtual-mesh-world.md) |
+| 加载 | 整包静态加载 + VGC1 HTTP Range 206 流式引导/切片 + Worker 解码池 + GPU 页池/淘汰/feedback + 页级 DAG 驻留；支持回退整包静态；**VWP1 世界包前缀稀疏解析/资产引导 Range/slice 绝对 Range API、单资产静态回退、`VirtualMeshWorldDemo` 多资产 PBR 示例**；**#1059 Phase B**：`openVwp1StreamingWorld` 多资产并发 Range 流式（`VirtualMeshWorldDemo ?streaming=1`）、共享 4 KB 块页池逻辑层（分配/回收/引用计数/LRU）、ghost-ancestor bypass、feedback 回读降频（fixed/adaptive）、10M+ `citadel_1024` 浏览器实测（96 MB 收敛 / 32 MB 压力）、Pages `.vgc`/`.vwp1` Range 206 复核 | 跨 runtime 统一 GPU 4 KB 缓冲区装配、32 MB 低预算 churn 抑制/准入控制、大场景默认 ring 容量自适应/截断检测、共享 decode pool/Worker 内 fetch、世界贴图并行 Range（#1059 Phase C）；#1061/#1062/#1063/#1064 | [streaming.md](./virtual-mesh-streaming.md)、[world.md](./virtual-mesh-world.md) |
 | 渲染 | cluster DAG 选层/剔除（视锥/背面/父门）、4 桶 `drawIndexedIndirect`、TSL 最小材质；Hi-Z 两阶段遮挡剔除 + 二次补洞、`r32uint` Visibility Buffer + 8×8 tile 分类 + 延迟材质解析最小闭环；10 种调试视图 | 逐三角形剔除/间接 dispatch、与 feng3d 阴影/后处理/天空盒统一、完整 PBR 材质解析、Android 真机验证 | [runtime.md](./virtual-mesh-runtime.md)、[quality.md](./virtual-mesh-quality.md) |
 | 编辑器 | `VirtualMeshAsset` / `VirtualMeshRenderer` 纯数据、导入/导出/校验 CLI、编辑器面板（加载/调参/挂载/状态）、预览与回退、场景保存/加载往返；**Phase B**：主视口虚拟几何 pass/等价相机变换/多组件/增删启禁/拾取与真实包围盒、面板「导入到项目」+ 引用解析 + 确定性缩略图、检查器专属 `OAVVirtualMeshAsset` 控件与分组、宿主 `/virtual-mesh/*` Range 206；主站只读预览 `/preview/editor/` | 主视口与现有网格/阴影/后处理的深度统一、多组件共享页池/资产缓存、资源浏览器完整缩略图网格/右键菜单、主视口 GPU 统计异步回读、独立预览设备统一（Phase C）；大资产基准归 #1063 | [editor.md](./virtual-mesh-editor.md) |
-| 测试/工程化 | **28 个常规测试文件 / 199 条通过（另有 2 个默认 skip 的基准 spec；合并 #1065 Phase B + #1060 Phase B 后）**；e2e 视觉基线 3 页；CI 离线资产构建链路（`virtual-mesh-assets`）与无 GPU 行为层 e2e；M2 轻量基准 + 22 项阈值比较器；**VTC1/VWP1/VMR3/fuzz 测试与 `fuzz-virtual-mesh-codec.mjs`、`verify-virtual-mesh-world-demo.mjs`** | 自托管 GPU 像素门禁、跨 GPU/浏览器/Android 全矩阵、10M+ 跨机基准、更多视觉基线场景（含 WorldDemo 黄金基线）、更大规模属性测试 | [tests.md](./virtual-mesh-tests.md)、[world.md](./virtual-mesh-world.md)、[ci-matrix.md](./virtual-mesh-ci-matrix.md)、[benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md) |
+| 测试/工程化 | **33 个测试文件（30 通过 / 3 默认 skip 基准）/ 215 条通过（含 #1059 Phase B `streamingPhaseB.spec.ts` 12 条 + 默认 skip `streamingPhaseBBench.spec.ts`；合并 #1090 `phaseBComponent.spec.ts` 3 条）**；e2e 视觉基线 3 页；CI 离线资产构建链路（`virtual-mesh-assets`）与无 GPU 行为层 e2e；M2 轻量基准 + 22 项阈值比较器；**VTC1/VWP1/VMR3/fuzz 测试与 `fuzz-virtual-mesh-codec.mjs`、`verify-virtual-mesh-world-demo.mjs`、`verify-virtual-mesh-streaming-phaseb.mjs`（40/40）、`bench-virtual-mesh-streaming-phaseb.mjs`** | 自托管 GPU 像素门禁、跨 GPU/浏览器/Android 全矩阵、10M+ 跨机基准、更多视觉基线场景（含 WorldDemo 黄金基线）、更大规模属性测试 | [tests.md](./virtual-mesh-tests.md)、[world.md](./virtual-mesh-world.md)、[ci-matrix.md](./virtual-mesh-ci-matrix.md)、[benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md) |
 | 发布/文档 | 包内容/打包验证、版本策略、发布清单、用户指南/迁移回退/已知限制/站点链接核验（本批） | 实际 npm publish / 正式对外发布（需负责人授权）；GitHub Pages 官网文档站为 2020 快照，未同步 M2 文档 | [release.md](./virtual-mesh-release.md) |
 
 > 口径约定：所有性能/显存/画质数字都必须带环境、分辨率/DPR、测量方法与统计量；SwiftShader 软件渲染只做功能冒烟，**不得作为性能依据**；不把 webgpu-virtual-mesh（VM）公开数字当成本项目标或验收阈值（详见 [sprint-report.md](./virtual-mesh-sprint-report.md) §6 与 [same-asset.md](./virtual-mesh-same-asset.md)）。
@@ -192,7 +192,14 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 | | `?range=query` | `header` | 改用 `?r=start-end` 查询参数传递 Range |
 | | `?feedback=cpu` | `gpu` | 关闭 GPU feedback pass，验证 CPU 参考选层需求路径 |
 | | `?feedbackInterval=<帧>` | `2`（示例页） | feedback 回读间隔帧数（运行时 controller 默认 1） |
+| | `?feedbackThrottle=adaptive` | 关（固定间隔） | #1059 Phase B 自适应回读降频（`min=feedbackInterval`、`max=max(interval,8)`、`targetReadMs=12`、idleBackoff） |
+| | `?ghost=0` | 开启（仅统计） | #1059 Phase B ghost-ancestor bypass 统计开关（不改选层需求） |
+| | `?ringSize=<槽>` | `min(2048,max(64,totalClusters))` | #1059 Phase B feedback ring 槽位数（大场景如 `citadel_1024` 需 `ringSize=32768`） |
 | | `?view=default\|near\|mid\|far` | `default` | 视角预设 |
+| `VirtualMeshWorldDemo.html` | `?streaming=1` | 关（整包静态） | #1059 Phase B VWP1 多资产并发 Range 流式（每实例 `streamingAsset + instanceTransform`；单资产失败隔离；流式不可用回退静态/单资产） |
+| | `?budget=<MB>` / `?workers=<N>` | `8` / 自动 | 流式每实例页池预算 / Worker 数（`0`=主线程） |
+| | `?feedbackInterval=<帧>` / `?feedbackThrottle=adaptive` | `2` / 关 | 流式 feedback 回读间隔 / 自适应降频 |
+| | `?world=<url>` / `?fallback=<单资产>` | `../../virtual-mesh/world/world_demo.vwp1` / `citadel_128.vgm` | 世界包 / 单资产静态回退（传空禁用） |
 
 ### 5.4 调试视图（`VirtualMeshScene.debugMode`，示例页按钮同名）
 
@@ -244,11 +251,16 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 | `maxRetries` / `retryDelayMs` / `timeoutMs` | `2` / `100` / `0`（不超时） | Range 重试与超时 |
 | `fallbackToStatic` | `true` | 流式不可用/失败时回退整包静态加载；`false` 时抛错 |
 | `allowMainThreadDecodeFallback` | `true` | Worker 不可用/失败时是否允许降级主线程解码 |
-| `feedbackRingSize` | `min(2048, max(64, totalClusters))` | feedback ring 槽位数 |
+| `feedbackRingSize` | `min(2048, max(64, totalClusters))` | feedback ring 槽位数（大场景 `citadel_1024` 选中簇 18,380 → 实测需 `32768`；默认 2048 截断会导致需求漂移，Phase C 自动扩容） |
+| `feedbackThrottle` | 未配置（固定 `feedbackIntervalFrames`） | #1059 Phase B：`{ mode:'fixed'\|'adaptive', minIntervalFrames?, maxIntervalFrames?, targetReadMs?, growFactor?, idleBackoff? }` 回读降频 |
+| `ghostAncestorBypass` | `false`（控制器选项；示例默认开启仅统计） | #1059 Phase B：页级 DAG ghost-ancestor 旁路状态/统计（缺失祖先不阻塞/不强制拉取/后代不被错误淘汰） |
+| `streamingAsset`（`createVirtualMeshRuntime` 选项） | 未提供 | #1059 Phase B：预打开流式资产（VWP1 世界内嵌资产）直接进入流式装配，跳过探测/引导 |
+| `instanceTransform` | 未提供 | #1059 Phase B 流式实例变换 `{ translation:[x,y,z], scale }`（平移+均匀缩放；作用于簇球/误差与每页解包顶点，多实例可各自独立） |
 
-- 运行期统计/句柄：`runtime.streaming.waitForConverged()`、`runtime.streaming.pumpOnce()`、`runtime.getStreamingStats()`（Range 请求数/字节、Worker 模式、页池驻留/容量/淘汰/命中率、feedback、完整性 `pagesDecoded/pagesCrcVerified/slicesCrcVerified`、内存分项、回退原因）。
-- 回退规则与验收证据见 [streaming.md](./virtual-mesh-streaming.md) §6–§8；GitHub Pages 实测 206 见 [release.md](./virtual-mesh-release.md) §5。
-- 地址解析：示例页默认使用相对路径 `../../virtual-mesh/citadel_128.vgc`（子路径部署同样有效）。
+- 运行期统计/句柄：`runtime.streaming.waitForConverged()`、`runtime.streaming.pumpOnce()`、`runtime.getStreamingStats()`（Range 请求数/字节、Worker 模式、页池驻留/容量/淘汰/命中率、feedback/降频跳过/有效间隔、ghost 旁路统计、完整性 `pagesDecoded/pagesCrcVerified/slicesCrcVerified`、内存分项、回退原因）。
+- **VWP1 世界包并发流式（#1059 Phase B）**：`openVwp1StreamingWorld({ url, assetIds?, workerCount?, maxConcurrentSlices?, isolateAssetErrors?, rangeMode? })` → `{ kind:'streaming', world }` 或 `{ kind:'fallback', reason:'range-unsupported'|'not-vwp1'|'world-invalid', fullBody? }`；`world.fetchDecodePages([{ assetId, pageIds }...])` 跨资产按 slice 并发取回/解码、单资产错误/取消隔离；`world.loadTexture/loadAllTextures()` 按 VTC1 表世界绝对偏移 Range 解码；`world.rangePlan()/rangeLog()/stats()` 审计世界偏移映射与 206 请求；`world.cancelAsset(id)/cancelAll()/dispose()`。示例见 `VirtualMeshWorldDemo ?streaming=1`；跨资产共享 4 KB 池/多实例 DAG/ghost/throttle 直接导出见 `@feng3d/virtual-mesh`（`createSharedPageArena`/`createSharedPagePool`/`createMultiAssetDagResidency`/`createFeedbackThrottle`）。
+- 回退规则与验收证据见 [streaming.md](./virtual-mesh-streaming.md) §6–§10；GitHub Pages 实测 `.vgc`/`.vwp1` Range 206 见 [streaming.md](./virtual-mesh-streaming.md) §8 与 [release.md](./virtual-mesh-release.md) §5。
+- 地址解析：示例页默认使用相对路径 `../../virtual-mesh/citadel_128.vgc` / `../../virtual-mesh/world/world_demo.vwp1`（子路径部署同样有效）。
 
 ---
 
@@ -278,9 +290,11 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 
 - **不支持的设备/能力**：无 WebGPU、`requestAdapter()` 为 null、无 `bgra8unorm-storage` → 明确提示（示例/编辑器不会白屏崩溃）；引擎本身 WebGPU-only，无软件回退渲染。详见 [migration.md](./virtual-mesh-migration.md) §3。
 - **资产缺失/损坏/初始化失败**：示例页回退现有网格路径（`CubeGeometry` + `ForwardRenderer`）+ 明确提示；编辑器面板切回退网格视图；组件 `enabled=false` 时组件本身以回退几何/材质渲染（`geometry`/`material`）。
-- **流式不可用**：非 VGC1 资产 / 服务端忽略 Range（200）/ Range·解码错误 → 按 `fallbackToStatic` 回退整包静态加载（默认开启）；`fallbackToStatic: false` 时抛错。
-- **流式预算不足**：页池容量不足时只请求可容纳页并计 `deferred`/`rejected`、`converged=false`（不虚报收敛、不崩溃）；预算小于常驻根页时构造即抛明确错误。
-- **已知限制**：移动端/Android 未真机验证、`@feng3d/webgpu` 画布 usage 需 `bgra8unorm-storage`、10M+ 未在流式/CI 自动门禁实测、阴影/后处理/天空盒旁路、无真实 PBR 贴图、编辑器主视口为回退网格占位、npm 包仍为源码发布、发布包未含根级许可文件（口径见发布文档）、官网文档站为 2020 快照未同步。完整清单（含 Phase B 归属）见 [release.md](./virtual-mesh-release.md) §6 与 [migration.md](./virtual-mesh-migration.md) §5。
+- **流式不可用**：非 VGC1 资产 / 服务端忽略 Range（200）/ Range·解码错误 → 按 `fallbackToStatic` 回退整包静态加载（默认开启）；`fallbackToStatic: false` 时抛错。世界包流式：探测 200→`range-unsupported` 整包静态；非 VWP1→`not-vwp1`；单资产打开/取页失败默认隔离（`assetErrors`/`failedAssets`），`isolateAssetErrors:false` 抛错；`VirtualMeshWorldDemo ?streaming=1` 跳过失败资产实例继续渲染其余。
+- **流式预算不足**：页池容量不足时只请求可容纳页并计 `deferred`/`rejected`、`converged=false`（不虚报收敛、不崩溃）；预算小于常驻根页时构造即抛明确错误。10M+ `citadel_1024` 实测：96 MB（1,396 槽）默认视角收敛；32 MB（465 槽 < 需求 ~1,141 页）有界但未收敛（16,643 淘汰/13,500 deferred）。
+- **大场景 feedback ring**：默认 `feedbackRingSize=min(2048,max(64,totalClusters))`；`citadel_1024` 选中簇 18,380 需 `?ringSize=32768`（或运行时 `feedbackRingSize`）才能完整捕获需求；默认截断会导致需求集合帧间漂移/churn（Phase C 自动扩容/截断检测）。
+- **反馈降频**：`feedbackThrottle:{mode:'adaptive',minIntervalFrames,maxIntervalFrames,targetReadMs,growFactor,idleBackoff}` 或 `StreamingDemo ?feedbackThrottle=adaptive`；模拟 40 ms/次回读下 adaptive 省 84% 回读开销（12 次/480 ms vs fixed-2 75 次/3,000 ms），需求发现延迟 3 帧（50 ms；`notifyActivity` 可 0 延迟）；`waitForConverged` 强制回读不受降频影响。
+- **已知限制**：共享 4 KB 块页池当前为逻辑分配/回收/引用计数/量化（GPU 侧仍每 runtime 独立 arena，统一 GPU 缓冲区跨 runtime 装配留 Phase C）；移动端/Android 未真机验证、`@feng3d/webgpu` 画布 usage 需 `bgra8unorm-storage`、10M+ 浏览器仅本机 RTX 3070 headless 单次（非 CI 门禁/跨 GPU 矩阵）、阴影/后处理/天空盒旁路、无真实 PBR 贴图、编辑器主视口为回退网格占位、npm 包仍为源码发布、发布包未含根级许可文件（口径见发布文档）、官网文档站为 2020 快照未同步。完整清单（含 Phase C 归属）见 [streaming.md](./virtual-mesh-streaming.md) §10、[release.md](./virtual-mesh-release.md) §6 与 [migration.md](./virtual-mesh-migration.md) §5。
 
 ---
 
@@ -310,7 +324,7 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 | [virtual-mesh-runtime.md](./virtual-mesh-runtime.md) | 执行者 | #1055 运行时最小闭环：缓冲布局、选层公式/父子互斥、示例与交互、AC-1..AC-6 实测、VM 口径对照 |
 | [virtual-mesh-codec.md](./virtual-mesh-codec.md) | 执行者/审核者 | #1060 Phase A + Phase B v1.1 VMR3 元数据熵压缩：VGC1 格式规范、分片/Range 契约、错误与版本策略、编解码 API、压缩率/解码耗时量化 |
 | [virtual-mesh-world.md](./virtual-mesh-world.md) | 执行者/审核者 | #1060 Phase B：VTC1 PBR 贴图容器、VWP1 多资产世界包（Range/回退/示例页 `VirtualMeshWorldDemo`）、VMR3 收益、量化基准与 VM WTX1/WMT1 对照、AC 闭合（Phase B 部分） |
-| [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) | 执行者/审核者 | #1059 Phase A：Range 206 服务端要求、Worker 池、GPU 页池/LRU/feedback/DAG 驻留、回退、28 项验收与量化 |
+| [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) | 执行者/审核者 | #1059 Phase A + Phase B：Range 206 服务端要求、Worker 池、GPU 页池/LRU/feedback/DAG 驻留、回退；Phase B 多资产 VWP1 并发流式、共享 4 KB 块池、ghost bypass、feedback 降频、10M+ 浏览器实测（96 MB 收敛/32 MB 压力）、40 项验收与量化、Phase C 风险映射 |
 | [virtual-mesh-quality.md](./virtual-mesh-quality.md) | 执行者/审核者 | #1061 Phase A：Hi-Z 两阶段+补洞、Visibility Buffer+8×8 tile、调试视图/数据、阴影/后处理旁路边界、小物体/移动端结论 |
 | [virtual-mesh-editor.md](./virtual-mesh-editor.md) | 执行者/审核者 | #1062 Phase A + Phase B：`VirtualMeshAsset`/`VirtualMeshRenderer`、导入导出校验 CLI、编辑器面板与预览、序列化回退、Phase A 51 项验收；Phase B 主视口虚拟几何/变换/多组件/拾取、项目导入/引用/缩略图、检查器专属控件、宿主 Range 206、Pages Range 实测、57 项验收、Phase C 剩余 |
 | [virtual-mesh-tests.md](./virtual-mesh-tests.md) | 执行者/审核者 | #1065 Phase A：测试清单/夹具/边界用例/覆盖缺口、离线 DAG 不变量校验器与命令 |
@@ -329,8 +343,15 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 ## 12. 门禁与验证命令（摘要）
 
 ```sh
-# 虚拟几何单测（干净 clone 可跑；本批实测 19 passed / 134 passed + 1 skipped bench）
+# 虚拟几何单测（干净 clone 可跑；本批合并 #1090 后实测 30 passed / 215 passed + 3 skipped bench（共 33 文件））
 npx vitest run packages/virtual-mesh
+
+# #1059 Phase B 浏览器验收（headless Chrome；无 --large-asset 则跳过 10M+）与基准
+node scripts/verify-virtual-mesh-streaming-phaseb.mjs --out tmp/vm-streaming-phaseb \
+     --report-json docs/benchmarks/1059b-streaming-phaseb-browser.json --large-asset <citadel_1024.vgc>
+node scripts/bench-virtual-mesh-streaming-phaseb.mjs \
+     --out docs/benchmarks/1059b-streaming-phaseb.json --csv docs/benchmarks/1059b-streaming-phaseb.csv \
+     --browser-report docs/benchmarks/1059b-streaming-phaseb-browser.json
 
 # 全仓门禁（CI 质量门禁同口径）
 npm run lint:ci
