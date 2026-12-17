@@ -1,0 +1,1673 @@
+{
+  "format": "f3d-vm-streaming-phasec-online/1",
+  "startedAt": "2026-12-17T14:35:32.790Z",
+  "pr": 1098,
+  "previewBase": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098",
+  "checks": [
+    {
+      "id": "online.metaReachableAndSha",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "sha": "39382343daab62e4181cce6a6f6ad3695cb761ad",
+        "head": "39382343daab62e4181cce6a6f6ad3695cb761ad",
+        "pr": 1098,
+        "builtAt": "2026-12-17T14:23:33Z",
+        "targets": [
+          {
+            "app": "engine",
+            "entry": "src/renderer/VirtualMeshStreamingDemo.html"
+          },
+          {
+            "app": "engine",
+            "entry": "src/renderer/VirtualMeshWorldDemo.html"
+          }
+        ]
+      }
+    },
+    {
+      "id": "online.previewIndex200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "bytes": 1979
+      }
+    },
+    {
+      "id": "online.engineIndex200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "bytes": 5709
+      }
+    },
+    {
+      "id": "online.range206.citadel_128.vgc",
+      "pass": true,
+      "detail": {
+        "status": 206,
+        "contentRange": "bytes 0-255/1254817",
+        "bytes": 256
+      }
+    },
+    {
+      "id": "online.range206.world_demo.vwp1",
+      "pass": true,
+      "detail": {
+        "status": 206,
+        "contentRange": "bytes 0-255/92480",
+        "bytes": 256
+      }
+    },
+    {
+      "id": "online.oldPreview200.pr-1095",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "online.oldPreview200.pr-1096",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "id": "online.worldDemo.readyConverged",
+      "pass": true,
+      "detail": {
+        "conv": [
+          true,
+          true,
+          true
+        ],
+        "active": 3
+      }
+    },
+    {
+      "id": "online.worldDemo.errors0",
+      "pass": true,
+      "detail": {
+        "console": [],
+        "page": [],
+        "reqFailed": [],
+        "validation": []
+      }
+    },
+    {
+      "id": "online.worldDemo.range206Assets",
+      "pass": true,
+      "detail": {
+        "responses": 13,
+        "statuses": [
+          206
+        ],
+        "sample": [
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 0-255/92480"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 256-5876/92480"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 5888-6143/92480"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+            "status": 206,
+            "contentRange": "bytes 6656-6911/92480"
+          }
+        ]
+      }
+    },
+    {
+      "id": "online.worldDemo.sharedGpuPool",
+      "pass": true,
+      "detail": {
+        "owners": 3,
+        "gpuBufferBytes": 8383488,
+        "usedBytes": 176128,
+        "budgetBytes": 8388608,
+        "residentPages": 5,
+        "installs": 5,
+        "evictions": 0,
+        "budgetExhausted": 0
+      }
+    },
+    {
+      "id": "online.worldDemo.gpuContentExact",
+      "pass": true,
+      "detail": [
+        {
+          "owner": "small_16#0",
+          "ok": true,
+          "layout": {
+            "vertexBlockStart": 1,
+            "vertexBlockCount": 3,
+            "vertexPosByteOffset": 4096,
+            "vertexNormalByteOffset": 1024,
+            "vertBase": 256,
+            "indexBlockStart": 1,
+            "indexBlockCount": 2,
+            "indicesByteOffset": 4096,
+            "indexBaseWord": 1024,
+            "payloadBlockStart": 1,
+            "payloadBlockCount": 2,
+            "payloadByteOffset": 4096,
+            "payloadBytes": 7008,
+            "vertexCount": 619,
+            "indexWordCount": 1343,
+            "byteSize": 31744
+          },
+          "pageId": 0,
+          "ownerId": "small_16#0",
+          "vertexCount": 619,
+          "indexWordCount": 1343,
+          "payloadBytes": 7008,
+          "diffs": {
+            "vertexPos": {
+              "mismatches": 0,
+              "length": 9904
+            },
+            "vertexNormal": {
+              "mismatches": 0,
+              "length": 2476
+            },
+            "indices": {
+              "mismatches": 0,
+              "length": 5372
+            },
+            "payload": {
+              "mismatches": 0,
+              "length": 7008
+            }
+          }
+        },
+        {
+          "owner": "cube#1",
+          "ok": true,
+          "layout": {
+            "vertexBlockStart": 4,
+            "vertexBlockCount": 1,
+            "vertexPosByteOffset": 16384,
+            "vertexNormalByteOffset": 4096,
+            "vertBase": 1024,
+            "indexBlockStart": 3,
+            "indexBlockCount": 1,
+            "indicesByteOffset": 12288,
+            "indexBaseWord": 3072,
+            "payloadBlockStart": 3,
+            "payloadBlockCount": 1,
+            "payloadByteOffset": 12288,
+            "payloadBytes": 96,
+            "vertexCount": 8,
+            "indexWordCount": 18,
+            "byteSize": 13312
+          },
+          "pageId": 0,
+          "ownerId": "cube#1",
+          "vertexCount": 8,
+          "indexWordCount": 18,
+          "payloadBytes": 96,
+          "diffs": {
+            "vertexPos": {
+              "mismatches": 0,
+              "length": 128
+            },
+            "vertexNormal": {
+              "mismatches": 0,
+              "length": 32
+            },
+            "indices": {
+              "mismatches": 0,
+              "length": 72
+            },
+            "payload": {
+              "mismatches": 0,
+              "length": 96
+            }
+          }
+        },
+        {
+          "owner": "two_components#2",
+          "ok": true,
+          "layout": {
+            "vertexBlockStart": 5,
+            "vertexBlockCount": 2,
+            "vertexPosByteOffset": 20480,
+            "vertexNormalByteOffset": 5120,
+            "vertBase": 1280,
+            "indexBlockStart": 4,
+            "indexBlockCount": 2,
+            "indicesByteOffset": 16384,
+            "indexBaseWord": 4096,
+            "payloadBlockStart": 4,
+            "payloadBlockCount": 2,
+            "payloadByteOffset": 16384,
+            "payloadBytes": 4352,
+            "vertexCount": 477,
+            "indexWordCount": 1056,
+            "byteSize": 26624
+          },
+          "pageId": 0,
+          "ownerId": "two_components#2",
+          "vertexCount": 477,
+          "indexWordCount": 1056,
+          "payloadBytes": 4352,
+          "diffs": {
+            "vertexPos": {
+              "mismatches": 0,
+              "length": 7632
+            },
+            "vertexNormal": {
+              "mismatches": 0,
+              "length": 1908
+            },
+            "indices": {
+              "mismatches": 0,
+              "length": 4224
+            },
+            "payload": {
+              "mismatches": 0,
+              "length": 4352
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "online.worldDemo.sharedDecodePool+textures",
+      "pass": true,
+      "detail": {
+        "poolShared": true,
+        "workers": 4,
+        "assets": 3,
+        "jobs": 4,
+        "texConcurrency": 4,
+        "texPeak": 4,
+        "texRequests": 4,
+        "texLoadMs": 129.39999999850988
+      }
+    },
+    {
+      "id": "online.worldDemo.ringAdaptive+admission",
+      "pass": true,
+      "detail": [
+        {
+          "owner": "small_16#0",
+          "ring": [
+            64,
+            64
+          ],
+          "adaptive": true,
+          "admission": true,
+          "workerMode": "worker",
+          "mainMs": 0
+        },
+        {
+          "owner": "cube#1",
+          "ring": [
+            64,
+            64
+          ],
+          "adaptive": true,
+          "admission": true,
+          "workerMode": "worker",
+          "mainMs": 0
+        },
+        {
+          "owner": "two_components#2",
+          "ring": [
+            64,
+            64
+          ],
+          "adaptive": true,
+          "admission": true,
+          "workerMode": "worker",
+          "mainMs": 0
+        }
+      ]
+    },
+    {
+      "id": "online.worldDemo.screenshotNonBg",
+      "pass": true,
+      "detail": "nonBg=17.47%"
+    },
+    {
+      "id": "online.streamingDemo.ready+converged",
+      "pass": true,
+      "detail": {
+        "converged": true,
+        "active": true,
+        "controllerConverged": true,
+        "pages": 200
+      }
+    },
+    {
+      "id": "online.streamingDemo.errors0",
+      "pass": true,
+      "detail": {
+        "console": [],
+        "page": [],
+        "reqFailed": [],
+        "validation": []
+      }
+    },
+    {
+      "id": "online.streamingDemo.range206Assets",
+      "pass": true,
+      "detail": {
+        "responses": 28,
+        "statuses": [
+          206
+        ],
+        "sample": [
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 0-255/1254817"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 256-86267/1254817"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 453632-481081/1254817"
+          },
+          {
+            "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+            "status": 206,
+            "contentRange": "bytes 481088-508705/1254817"
+          }
+        ]
+      }
+    },
+    {
+      "id": "online.streamingDemo.ringAdaptive",
+      "pass": true,
+      "detail": {
+        "size": 2048,
+        "cap": 4096,
+        "adaptive": true,
+        "overflow": 0,
+        "maxCount": 1153,
+        "reads": 3
+      }
+    },
+    {
+      "id": "online.streamingDemo.workerMain0",
+      "pass": true,
+      "detail": {
+        "mode": "worker",
+        "workers": 4,
+        "jobs": 27,
+        "mainMs": 0
+      }
+    },
+    {
+      "id": "online.streamingDemo.screenshotNonBg",
+      "pass": true,
+      "detail": "nonBg=21.23%"
+    }
+  ],
+  "http": [
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/meta.json",
+      "status": 200,
+      "at": "2026-12-17T14:35:33.180Z",
+      "note": "meta.json"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/",
+      "status": 200,
+      "at": "2026-12-17T14:35:33.211Z",
+      "note": "index"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/",
+      "status": 200,
+      "at": "2026-12-17T14:35:33.240Z",
+      "note": "engine index"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+      "status": 206,
+      "contentRange": "bytes 0-255/1254817",
+      "bytes": 256,
+      "at": "2026-12-17T14:35:33.268Z",
+      "note": "Range 0-255"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+      "status": 200,
+      "length": "1238041",
+      "at": "2026-12-17T14:35:33.356Z",
+      "note": "HEAD"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+      "status": 206,
+      "contentRange": "bytes 0-255/92480",
+      "bytes": 256,
+      "at": "2026-12-17T14:35:33.382Z",
+      "note": "Range 0-255"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+      "status": 200,
+      "length": "55785",
+      "at": "2026-12-17T14:35:33.460Z",
+      "note": "HEAD"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1095/meta.json",
+      "status": 200,
+      "at": "2026-12-17T14:35:33.872Z",
+      "note": "旧预览保持 200"
+    },
+    {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1096/meta.json",
+      "status": 200,
+      "at": "2026-12-17T14:35:34.221Z",
+      "note": "旧预览保持 200"
+    }
+  ],
+  "scenarios": {
+    "worldStreaming": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/src/renderer/VirtualMeshWorldDemo.html?streaming=1&budget=8&feedbackInterval=2",
+      "converged": [
+        true,
+        true,
+        true
+      ],
+      "meta": {
+        "head": "39382343daab62e4181cce6a6f6ad3695cb761ad",
+        "builtAt": null
+      },
+      "worldStats": {
+        "url": "../../virtual-mesh/world/world_demo.vwp1",
+        "fileBytes": 92480,
+        "worldPrefixBytes": 5877,
+        "worldPrefixRangeRequests": 2,
+        "worldBootstrapMs": 71.29999999701977,
+        "assetCount": 3,
+        "targetAssetCount": 3,
+        "openedAssetCount": 3,
+        "failedAssetCount": 0,
+        "failedAssets": {},
+        "assetOpenMs": {
+          "cube": 191.39999999850988,
+          "two_components": 191,
+          "small_16": 216.39999999850988
+        },
+        "assetBootstrapBytes": {
+          "cube": 759,
+          "two_components": 4573,
+          "small_16": 9537
+        },
+        "rangeRequestsTotal": 13,
+        "rangeRequests206": 13,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0,
+        "rangeBytesFetched": 92303,
+        "sliceRequests": 1,
+        "sliceRequestsFailed": 0,
+        "slicesDecodedByWorkers": 1,
+        "decodedPages": 6,
+        "cacheDecodedHits": 0,
+        "workerJobs": 4,
+        "workerDecodeMs": 10.799999989569187,
+        "mainThreadDecodeMs": 0,
+        "decodePoolShared": true,
+        "decodePoolMode": "worker",
+        "decodePoolWorkerCount": 4,
+        "decodePoolAssetCount": 3,
+        "decodePoolTotalJobs": 4,
+        "textureRangeRequests": 4,
+        "textureRangeBytes": 57600,
+        "texturesLoaded": 4,
+        "textureLoadMs": 129.39999999850988,
+        "texturePeakConcurrent": 4,
+        "textureConcurrency": 4,
+        "peakConcurrentSlices": 0,
+        "cancelledAssets": 0,
+        "fetchErrorCount": 0,
+        "lastError": ""
+      },
+      "sharedGpuPool": {
+        "budgetBytes": 8388608,
+        "gpuBufferBytes": 8383488,
+        "blockBytes": 4096,
+        "vertex": {
+          "blockBytes": 4096,
+          "budgetBytes": 3223552,
+          "totalBlocks": 787,
+          "usedBlocks": 16,
+          "freeBlocks": 771,
+          "usedBytes": 65536,
+          "allocations": 6,
+          "frees": 0,
+          "failedAllocations": 0,
+          "coalesces": 0,
+          "peakUsedBlocks": 16,
+          "largestFreeRunBlocks": 771,
+          "fragmentation": 0
+        },
+        "indices": {
+          "blockBytes": 4096,
+          "budgetBytes": 2097152,
+          "totalBlocks": 512,
+          "usedBlocks": 11,
+          "freeBlocks": 501,
+          "usedBytes": 45056,
+          "allocations": 6,
+          "frees": 0,
+          "failedAllocations": 0,
+          "coalesces": 0,
+          "peakUsedBlocks": 11,
+          "largestFreeRunBlocks": 501,
+          "fragmentation": 0
+        },
+        "payload": {
+          "blockBytes": 4096,
+          "budgetBytes": 2256896,
+          "totalBlocks": 551,
+          "usedBlocks": 12,
+          "freeBlocks": 539,
+          "usedBytes": 49152,
+          "allocations": 6,
+          "frees": 0,
+          "failedAllocations": 0,
+          "coalesces": 0,
+          "peakUsedBlocks": 12,
+          "largestFreeRunBlocks": 539,
+          "fragmentation": 0
+        },
+        "usedBytes": 176128,
+        "peakUsedBytes": 176128,
+        "residentPages": 5,
+        "pinnedPages": 3,
+        "peakResidentPages": 5,
+        "referencedPages": 0,
+        "installs": 5,
+        "uploads": 5,
+        "uploadBytes": 162816,
+        "payloadBytesResident": 49152,
+        "renderBytesResident": 126976,
+        "evictions": 0,
+        "evictionReasons": {
+          "lru": 0,
+          "budget": 0,
+          "manual": 0,
+          "reset": 0
+        },
+        "evictedBytes": 0,
+        "hits": 9,
+        "misses": 2,
+        "hitRate": 0.8181818181818182,
+        "touches": 14,
+        "touchEvents": 8,
+        "oversizeRejects": 0,
+        "budgetExhausted": 0,
+        "deferred": 0,
+        "sharedPageHits": 0,
+        "owners": 3,
+        "perOwner": {
+          "small_16#0": {
+            "residentPages": 3,
+            "peakResidentPages": 3,
+            "installedPages": 3,
+            "evictions": 0,
+            "hits": 4,
+            "misses": 2,
+            "payloadBytes": 29072,
+            "renderBytes": 75964
+          },
+          "cube#1": {
+            "residentPages": 1,
+            "peakResidentPages": 1,
+            "installedPages": 1,
+            "evictions": 0,
+            "hits": 2,
+            "misses": 0,
+            "payloadBytes": 96,
+            "renderBytes": 232
+          },
+          "two_components#2": {
+            "residentPages": 1,
+            "peakResidentPages": 1,
+            "installedPages": 1,
+            "evictions": 0,
+            "hits": 3,
+            "misses": 0,
+            "payloadBytes": 4352,
+            "renderBytes": 13764
+          }
+        },
+        "gpuBuffers": {
+          "vertexPosBytes": 3223552,
+          "vertexNormalBytes": 805888,
+          "indicesBytes": 2097152,
+          "payloadBytes": 2256896,
+          "totalBytes": 8383488,
+          "device": true
+        }
+      },
+      "contentChecks": [
+        {
+          "owner": "small_16#0",
+          "ok": true,
+          "layout": {
+            "vertexBlockStart": 1,
+            "vertexBlockCount": 3,
+            "vertexPosByteOffset": 4096,
+            "vertexNormalByteOffset": 1024,
+            "vertBase": 256,
+            "indexBlockStart": 1,
+            "indexBlockCount": 2,
+            "indicesByteOffset": 4096,
+            "indexBaseWord": 1024,
+            "payloadBlockStart": 1,
+            "payloadBlockCount": 2,
+            "payloadByteOffset": 4096,
+            "payloadBytes": 7008,
+            "vertexCount": 619,
+            "indexWordCount": 1343,
+            "byteSize": 31744
+          },
+          "pageId": 0,
+          "ownerId": "small_16#0",
+          "vertexCount": 619,
+          "indexWordCount": 1343,
+          "payloadBytes": 7008,
+          "diffs": {
+            "vertexPos": {
+              "mismatches": 0,
+              "length": 9904
+            },
+            "vertexNormal": {
+              "mismatches": 0,
+              "length": 2476
+            },
+            "indices": {
+              "mismatches": 0,
+              "length": 5372
+            },
+            "payload": {
+              "mismatches": 0,
+              "length": 7008
+            }
+          }
+        },
+        {
+          "owner": "cube#1",
+          "ok": true,
+          "layout": {
+            "vertexBlockStart": 4,
+            "vertexBlockCount": 1,
+            "vertexPosByteOffset": 16384,
+            "vertexNormalByteOffset": 4096,
+            "vertBase": 1024,
+            "indexBlockStart": 3,
+            "indexBlockCount": 1,
+            "indicesByteOffset": 12288,
+            "indexBaseWord": 3072,
+            "payloadBlockStart": 3,
+            "payloadBlockCount": 1,
+            "payloadByteOffset": 12288,
+            "payloadBytes": 96,
+            "vertexCount": 8,
+            "indexWordCount": 18,
+            "byteSize": 13312
+          },
+          "pageId": 0,
+          "ownerId": "cube#1",
+          "vertexCount": 8,
+          "indexWordCount": 18,
+          "payloadBytes": 96,
+          "diffs": {
+            "vertexPos": {
+              "mismatches": 0,
+              "length": 128
+            },
+            "vertexNormal": {
+              "mismatches": 0,
+              "length": 32
+            },
+            "indices": {
+              "mismatches": 0,
+              "length": 72
+            },
+            "payload": {
+              "mismatches": 0,
+              "length": 96
+            }
+          }
+        },
+        {
+          "owner": "two_components#2",
+          "ok": true,
+          "layout": {
+            "vertexBlockStart": 5,
+            "vertexBlockCount": 2,
+            "vertexPosByteOffset": 20480,
+            "vertexNormalByteOffset": 5120,
+            "vertBase": 1280,
+            "indexBlockStart": 4,
+            "indexBlockCount": 2,
+            "indicesByteOffset": 16384,
+            "indexBaseWord": 4096,
+            "payloadBlockStart": 4,
+            "payloadBlockCount": 2,
+            "payloadByteOffset": 16384,
+            "payloadBytes": 4352,
+            "vertexCount": 477,
+            "indexWordCount": 1056,
+            "byteSize": 26624
+          },
+          "pageId": 0,
+          "ownerId": "two_components#2",
+          "vertexCount": 477,
+          "indexWordCount": 1056,
+          "payloadBytes": 4352,
+          "diffs": {
+            "vertexPos": {
+              "mismatches": 0,
+              "length": 7632
+            },
+            "vertexNormal": {
+              "mismatches": 0,
+              "length": 1908
+            },
+            "indices": {
+              "mismatches": 0,
+              "length": 4224
+            },
+            "payload": {
+              "mismatches": 0,
+              "length": 4352
+            }
+          }
+        }
+      ],
+      "runtimeSummaries": [
+        {
+          "owner": "small_16#0",
+          "active": true,
+          "workerMode": "worker",
+          "workerCount": 4,
+          "ring": [
+            64,
+            64
+          ],
+          "adaptive": true,
+          "admission": true,
+          "memory": {
+            "budgetBytes": 8388608,
+            "slotBytes": 55352,
+            "capacitySlots": 151,
+            "payloadArenaBytes": 0,
+            "renderArenaBytes": 0,
+            "clusterMetadataBytes": 4116,
+            "feedbackRingBytes": 260,
+            "sharedGpuArena": true,
+            "sharedGpuPoolBytes": 8383488,
+            "sharedGpuUsedBytes": 176128,
+            "sharedGpuOwnerUsedBytes": 105036,
+            "sharedGpuPoolOwners": 3
+          },
+          "pool": {
+            "budgetBytes": 8388608,
+            "slotBytes": 55352,
+            "capacitySlots": 151,
+            "residentSlots": 3,
+            "pinnedSlots": 1,
+            "freeSlots": 148,
+            "usedBytes": 105036,
+            "peakResidentSlots": 3,
+            "installs": 3,
+            "uploads": 3,
+            "uploadBytes": 105036,
+            "evictions": 0,
+            "evictionReasons": {
+              "lru": 0,
+              "budget": 0,
+              "manual": 0,
+              "reset": 0
+            },
+            "evictedBytes": 0,
+            "hits": 4,
+            "misses": 2,
+            "hitRate": 0.6666666666666666,
+            "touches": 14,
+            "touchEvents": 6,
+            "oversizeRejects": 0,
+            "budgetExhausted": 0
+          },
+          "controller": {
+            "frame": 3,
+            "pumpCalls": 3,
+            "feedbackReads": 3,
+            "feedbackReadErrors": 0,
+            "feedbackReadMs": 273.1000000014901,
+            "feedbackTouches": 6,
+            "feedbackEmptyReads": 0,
+            "gpuFeedbackFrames": 3,
+            "cpuFallbackDemandFrames": 0,
+            "cpuFallbackTouches": 0,
+            "feedbackRingBytes": 256,
+            "feedbackRingSize": 64,
+            "feedbackRingCapacity": 64,
+            "feedbackRingOverflowFrames": 0,
+            "feedbackRingExpansions": 0,
+            "feedbackMaxFeedbackCount": 23,
+            "feedbackCpuBlendFrames": 0,
+            "feedbackCpuBlendTouches": 0,
+            "slicesRequested": 1,
+            "slicesCompleted": 1,
+            "slicesFailed": 0,
+            "slicesCancelled": 0,
+            "sliceJobsAttempted": 1,
+            "pagesInstalled": 3,
+            "pagesRejectedBudget": 0,
+            "pagesEvicted": 0,
+            "decodedPagesTotal": 2,
+            "cacheFastInstalls": 0,
+            "decodeMsTotal": 5.899999998509884,
+            "roundTripMsTotal": 6.300000004470348,
+            "mainThreadDecodeMsTotal": 0,
+            "installMsTotal": 2.399999998509884,
+            "plannedRequests": 2,
+            "planEvictions": 0,
+            "deferredRequests": 0,
+            "inFlightPages": 0,
+            "lastDemandPages": 2,
+            "lastUnresolvedPages": 0,
+            "lastDemandSource": "gpu-feedback",
+            "converged": true,
+            "lastError": "",
+            "feedbackThrottleMode": "fixed",
+            "feedbackEffectiveIntervalFrames": 2,
+            "feedbackSkippedReads": 1,
+            "feedbackIdleSkips": 0,
+            "feedbackThrottledSkips": 1,
+            "feedbackLastReadMs": 2,
+            "feedbackAvgReadMs": 91.03333333383004,
+            "feedbackAdaptiveIncreases": 0,
+            "feedbackAdaptiveDecreases": 0,
+            "ghostBypassEnabled": true,
+            "ghostBypassFrames": 3,
+            "ghostAncestorsSkipped": 3,
+            "ghostBypassedPages": 6,
+            "ghostBypassedEdges": 6,
+            "ghostBypassActivations": 1,
+            "ghostMaxDepth": 1,
+            "admissionEnabled": true,
+            "admissionFrames": 3,
+            "admissionAdmitted": 2,
+            "admissionDeferred": 0,
+            "admissionCooldownSkipped": 0,
+            "admissionRejectedNoSlot": 0,
+            "lastDemandResidentPages": 2,
+            "lastDemandCoverage": 1
+          }
+        },
+        {
+          "owner": "cube#1",
+          "active": true,
+          "workerMode": "worker",
+          "workerCount": 4,
+          "ring": [
+            64,
+            64
+          ],
+          "adaptive": true,
+          "admission": true,
+          "memory": {
+            "budgetBytes": 8388608,
+            "slotBytes": 16616,
+            "capacitySlots": 504,
+            "payloadArenaBytes": 0,
+            "renderArenaBytes": 0,
+            "clusterMetadataBytes": 84,
+            "feedbackRingBytes": 260,
+            "sharedGpuArena": true,
+            "sharedGpuPoolBytes": 8383488,
+            "sharedGpuUsedBytes": 176128,
+            "sharedGpuOwnerUsedBytes": 328,
+            "sharedGpuPoolOwners": 3
+          },
+          "pool": {
+            "budgetBytes": 8388608,
+            "slotBytes": 16616,
+            "capacitySlots": 504,
+            "residentSlots": 1,
+            "pinnedSlots": 1,
+            "freeSlots": 503,
+            "usedBytes": 328,
+            "peakResidentSlots": 1,
+            "installs": 1,
+            "uploads": 1,
+            "uploadBytes": 328,
+            "evictions": 0,
+            "evictionReasons": {
+              "lru": 0,
+              "budget": 0,
+              "manual": 0,
+              "reset": 0
+            },
+            "evictedBytes": 0,
+            "hits": 2,
+            "misses": 0,
+            "hitRate": 1,
+            "touches": 14,
+            "touchEvents": 5,
+            "oversizeRejects": 0,
+            "budgetExhausted": 0
+          },
+          "controller": {
+            "frame": 3,
+            "pumpCalls": 2,
+            "feedbackReads": 2,
+            "feedbackReadErrors": 0,
+            "feedbackReadMs": 271.6000000014901,
+            "feedbackTouches": 2,
+            "feedbackEmptyReads": 0,
+            "gpuFeedbackFrames": 2,
+            "cpuFallbackDemandFrames": 0,
+            "cpuFallbackTouches": 0,
+            "feedbackRingBytes": 256,
+            "feedbackRingSize": 64,
+            "feedbackRingCapacity": 64,
+            "feedbackRingOverflowFrames": 0,
+            "feedbackRingExpansions": 0,
+            "feedbackMaxFeedbackCount": 1,
+            "feedbackCpuBlendFrames": 0,
+            "feedbackCpuBlendTouches": 0,
+            "slicesRequested": 0,
+            "slicesCompleted": 0,
+            "slicesFailed": 0,
+            "slicesCancelled": 0,
+            "sliceJobsAttempted": 0,
+            "pagesInstalled": 1,
+            "pagesRejectedBudget": 0,
+            "pagesEvicted": 0,
+            "decodedPagesTotal": 0,
+            "cacheFastInstalls": 0,
+            "decodeMsTotal": 0,
+            "roundTripMsTotal": 0,
+            "mainThreadDecodeMsTotal": 0,
+            "installMsTotal": 0.09999999403953552,
+            "plannedRequests": 0,
+            "planEvictions": 0,
+            "deferredRequests": 0,
+            "inFlightPages": 0,
+            "lastDemandPages": 1,
+            "lastUnresolvedPages": 0,
+            "lastDemandSource": "gpu-feedback",
+            "converged": true,
+            "lastError": "",
+            "feedbackThrottleMode": "fixed",
+            "feedbackEffectiveIntervalFrames": 2,
+            "feedbackSkippedReads": 2,
+            "feedbackIdleSkips": 0,
+            "feedbackThrottledSkips": 2,
+            "feedbackLastReadMs": 3.100000001490116,
+            "feedbackAvgReadMs": 135.80000000074506,
+            "feedbackAdaptiveIncreases": 0,
+            "feedbackAdaptiveDecreases": 0,
+            "ghostBypassEnabled": true,
+            "ghostBypassFrames": 2,
+            "ghostAncestorsSkipped": 0,
+            "ghostBypassedPages": 0,
+            "ghostBypassedEdges": 0,
+            "ghostBypassActivations": 0,
+            "ghostMaxDepth": 0,
+            "admissionEnabled": true,
+            "admissionFrames": 2,
+            "admissionAdmitted": 0,
+            "admissionDeferred": 0,
+            "admissionCooldownSkipped": 0,
+            "admissionRejectedNoSlot": 0,
+            "lastDemandResidentPages": 1,
+            "lastDemandCoverage": 1
+          }
+        },
+        {
+          "owner": "two_components#2",
+          "active": true,
+          "workerMode": "worker",
+          "workerCount": 4,
+          "ring": [
+            64,
+            64
+          ],
+          "adaptive": true,
+          "admission": true,
+          "memory": {
+            "budgetBytes": 8388608,
+            "slotBytes": 30148,
+            "capacitySlots": 278,
+            "payloadArenaBytes": 0,
+            "renderArenaBytes": 0,
+            "clusterMetadataBytes": 504,
+            "feedbackRingBytes": 260,
+            "sharedGpuArena": true,
+            "sharedGpuPoolBytes": 8383488,
+            "sharedGpuUsedBytes": 176128,
+            "sharedGpuOwnerUsedBytes": 18116,
+            "sharedGpuPoolOwners": 3
+          },
+          "pool": {
+            "budgetBytes": 8388608,
+            "slotBytes": 30148,
+            "capacitySlots": 278,
+            "residentSlots": 1,
+            "pinnedSlots": 1,
+            "freeSlots": 277,
+            "usedBytes": 18116,
+            "peakResidentSlots": 1,
+            "installs": 1,
+            "uploads": 1,
+            "uploadBytes": 18116,
+            "evictions": 0,
+            "evictionReasons": {
+              "lru": 0,
+              "budget": 0,
+              "manual": 0,
+              "reset": 0
+            },
+            "evictedBytes": 0,
+            "hits": 3,
+            "misses": 0,
+            "hitRate": 1,
+            "touches": 14,
+            "touchEvents": 8,
+            "oversizeRejects": 0,
+            "budgetExhausted": 0
+          },
+          "controller": {
+            "frame": 3,
+            "pumpCalls": 3,
+            "feedbackReads": 3,
+            "feedbackReadErrors": 0,
+            "feedbackReadMs": 274.80000000447035,
+            "feedbackTouches": 3,
+            "feedbackEmptyReads": 0,
+            "gpuFeedbackFrames": 3,
+            "cpuFallbackDemandFrames": 0,
+            "cpuFallbackTouches": 0,
+            "feedbackRingBytes": 256,
+            "feedbackRingSize": 64,
+            "feedbackRingCapacity": 64,
+            "feedbackRingOverflowFrames": 0,
+            "feedbackRingExpansions": 0,
+            "feedbackMaxFeedbackCount": 1,
+            "feedbackCpuBlendFrames": 0,
+            "feedbackCpuBlendTouches": 0,
+            "slicesRequested": 0,
+            "slicesCompleted": 0,
+            "slicesFailed": 0,
+            "slicesCancelled": 0,
+            "sliceJobsAttempted": 0,
+            "pagesInstalled": 1,
+            "pagesRejectedBudget": 0,
+            "pagesEvicted": 0,
+            "decodedPagesTotal": 0,
+            "cacheFastInstalls": 0,
+            "decodeMsTotal": 0,
+            "roundTripMsTotal": 0,
+            "mainThreadDecodeMsTotal": 0,
+            "installMsTotal": 0.30000000447034836,
+            "plannedRequests": 0,
+            "planEvictions": 0,
+            "deferredRequests": 0,
+            "inFlightPages": 0,
+            "lastDemandPages": 1,
+            "lastUnresolvedPages": 0,
+            "lastDemandSource": "gpu-feedback",
+            "converged": true,
+            "lastError": "",
+            "feedbackThrottleMode": "fixed",
+            "feedbackEffectiveIntervalFrames": 2,
+            "feedbackSkippedReads": 1,
+            "feedbackIdleSkips": 0,
+            "feedbackThrottledSkips": 1,
+            "feedbackLastReadMs": 4.200000002980232,
+            "feedbackAvgReadMs": 91.60000000149012,
+            "feedbackAdaptiveIncreases": 0,
+            "feedbackAdaptiveDecreases": 0,
+            "ghostBypassEnabled": true,
+            "ghostBypassFrames": 3,
+            "ghostAncestorsSkipped": 0,
+            "ghostBypassedPages": 0,
+            "ghostBypassedEdges": 0,
+            "ghostBypassActivations": 0,
+            "ghostMaxDepth": 0,
+            "admissionEnabled": true,
+            "admissionFrames": 3,
+            "admissionAdmitted": 0,
+            "admissionDeferred": 0,
+            "admissionCooldownSkipped": 0,
+            "admissionRejectedNoSlot": 0,
+            "lastDemandResidentPages": 1,
+            "lastDemandCoverage": 1
+          }
+        }
+      ],
+      "assetResponses": [
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 0-255/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 256-5876/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 5888-6143/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 6656-6911/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 11264-11519/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 6144-6646/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 6912-11228/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 11520-20800/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 34880-43135/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 43136-59583/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 59584-84223/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 84224-92479/92480"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/world/world_demo.vwp1",
+          "status": 206,
+          "contentRange": "bytes 20864-34820/92480"
+        }
+      ],
+      "errors": {
+        "console": [],
+        "page": [],
+        "requestFailures": [],
+        "validation": []
+      },
+      "screenshot": {
+        "name": "1059c-online-world-shared-gpu.png",
+        "file": "1059c-online-world-shared-gpu.png",
+        "width": 1440,
+        "height": 840,
+        "nonBackgroundRatio": 0.1747,
+        "avg": 28.07,
+        "meta": {
+          "scenario": "online-world-streaming",
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/src/renderer/VirtualMeshWorldDemo.html?streaming=1&budget=8&feedbackInterval=2",
+          "converged": [
+            true,
+            true,
+            true
+          ]
+        },
+        "at": "2026-12-17T14:35:36.500Z"
+      }
+    },
+    "streamingDemo": {
+      "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/src/renderer/VirtualMeshStreamingDemo.html?asset=../../virtual-mesh/citadel_128.vgc&streaming=1&budget=8&workers=4&feedbackInterval=2&view=default",
+      "converged": true,
+      "stats": {
+        "active": true,
+        "totalPages": 200,
+        "budgetMB": 8,
+        "workerMode": "worker",
+        "workerCount": 4,
+        "feedbackRingSize": 2048,
+        "feedbackRingCapacity": 4096,
+        "feedbackRingAdaptive": true,
+        "firstConvergedMs": 1212.6000000014901,
+        "rangeRequestsTotal": 28,
+        "rangeBytesFetched": 696569,
+        "memory": {
+          "budgetBytes": 8388608,
+          "slotBytes": 64528,
+          "capacitySlots": 129,
+          "payloadArenaBytes": 2129920,
+          "renderArenaBytes": 6258720,
+          "clusterMetadataBytes": 295680,
+          "feedbackRingBytes": 16388,
+          "sharedGpuArena": false,
+          "sharedGpuPoolBytes": 0,
+          "sharedGpuUsedBytes": 0,
+          "sharedGpuOwnerUsedBytes": 0,
+          "sharedGpuPoolOwners": 0
+        },
+        "pool": {
+          "budgetBytes": 8388608,
+          "slotBytes": 64528,
+          "capacitySlots": 129,
+          "residentSlots": 81,
+          "pinnedSlots": 1,
+          "freeSlots": 48,
+          "usedBytes": 5226768,
+          "peakResidentSlots": 81,
+          "installs": 81,
+          "uploads": 81,
+          "uploadBytes": 1179652,
+          "evictions": 0,
+          "evictionReasons": {
+            "lru": 0,
+            "budget": 0,
+            "manual": 0,
+            "reset": 0
+          },
+          "evictedBytes": 0,
+          "hits": 134,
+          "misses": 80,
+          "hitRate": 0.6261682242990654,
+          "touches": 215,
+          "touchEvents": 3,
+          "oversizeRejects": 0,
+          "budgetExhausted": 0
+        },
+        "controller": {
+          "frame": 27,
+          "pumpCalls": 3,
+          "feedbackReads": 3,
+          "feedbackReadErrors": 0,
+          "feedbackReadMs": 325.2999999895692,
+          "feedbackTouches": 214,
+          "feedbackEmptyReads": 0,
+          "gpuFeedbackFrames": 3,
+          "cpuFallbackDemandFrames": 0,
+          "cpuFallbackTouches": 0,
+          "feedbackRingBytes": 16384,
+          "feedbackRingSize": 2048,
+          "feedbackRingCapacity": 4096,
+          "feedbackRingOverflowFrames": 0,
+          "feedbackRingExpansions": 0,
+          "feedbackMaxFeedbackCount": 1153,
+          "feedbackCpuBlendFrames": 0,
+          "feedbackCpuBlendTouches": 0,
+          "slicesRequested": 26,
+          "slicesCompleted": 26,
+          "slicesFailed": 0,
+          "slicesCancelled": 0,
+          "sliceJobsAttempted": 26,
+          "pagesInstalled": 81,
+          "pagesRejectedBudget": 0,
+          "pagesEvicted": 0,
+          "decodedPagesTotal": 80,
+          "cacheFastInstalls": 0,
+          "decodeMsTotal": 70.89999998360872,
+          "roundTripMsTotal": 76.0000000372529,
+          "mainThreadDecodeMsTotal": 0,
+          "installMsTotal": 19.19999996572733,
+          "plannedRequests": 80,
+          "planEvictions": 0,
+          "deferredRequests": 0,
+          "inFlightPages": 0,
+          "lastDemandPages": 67,
+          "lastUnresolvedPages": 0,
+          "lastDemandSource": "gpu-feedback",
+          "converged": true,
+          "lastError": "",
+          "feedbackThrottleMode": "fixed",
+          "feedbackEffectiveIntervalFrames": 2,
+          "feedbackSkippedReads": 1,
+          "feedbackIdleSkips": 0,
+          "feedbackThrottledSkips": 1,
+          "feedbackLastReadMs": 2.6999999955296516,
+          "feedbackAvgReadMs": 108.4333333298564,
+          "feedbackAdaptiveIncreases": 0,
+          "feedbackAdaptiveDecreases": 0,
+          "ghostBypassEnabled": true,
+          "ghostBypassFrames": 3,
+          "ghostAncestorsSkipped": 244,
+          "ghostBypassedPages": 214,
+          "ghostBypassedEdges": 7128,
+          "ghostBypassActivations": 76,
+          "ghostMaxDepth": 7,
+          "admissionEnabled": false,
+          "admissionFrames": 0,
+          "admissionAdmitted": 0,
+          "admissionDeferred": 0,
+          "admissionCooldownSkipped": 0,
+          "admissionRejectedNoSlot": 0,
+          "lastDemandResidentPages": 67,
+          "lastDemandCoverage": 1
+        },
+        "worker": {
+          "mode": "worker",
+          "fallbackReason": null,
+          "workerCount": 4,
+          "activeWorkers": 4,
+          "busyWorkers": 0,
+          "queuedJobs": 0,
+          "inFlightJobs": 0,
+          "totalJobs": 27,
+          "workerJobs": 27,
+          "mainThreadJobs": 0,
+          "cancelledJobs": 0,
+          "failedJobs": 0,
+          "workerErrors": 0,
+          "workerRestarts": 0,
+          "workerDecodeMs": 74.69999998062849,
+          "mainThreadDecodeMs": 0,
+          "roundTripMs": 80.20000004023314,
+          "averageWorkerDecodeMs": 2.766666665949203,
+          "averageRoundTripMs": 2.9703703718604864,
+          "perWorkerJobs": [
+            27,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "hud": {
+        "memoryStats": {
+          "geometryBytes": {
+            "vertexPos": 3475680,
+            "vertexNormal": 868920,
+            "indices": 1914120,
+            "clusters": 281600,
+            "selectedClusters": 14080,
+            "countersIndirectStats": 464,
+            "total": 6554864
+          },
+          "baselineBytes": 0,
+          "pagePoolCapacityBytes": 8388608,
+          "pagePoolDecodedBytes": 1179652,
+          "assetBytes": 1254817,
+          "bytesPerSourceTriangle": 6.3823293050130205,
+          "textureMemory": 7372800,
+          "textureCount": 2,
+          "deviceBufferMemory": 18563812,
+          "deviceTotalMemory": 25936612,
+          "bufferCount": 49,
+          "qualityBytes": {
+            "hizPyramids": 9831264,
+            "visibilityTextures": 0,
+            "visibilityBuffers": 71888,
+            "shadowMap": 0,
+            "hdrTarget": 0,
+            "triCullBuffers": 0,
+            "total": 9903152
+          },
+          "streaming": {
+            "budgetBytes": 8388608,
+            "slotBytes": 64528,
+            "capacitySlots": 129,
+            "payloadArenaBytes": 2129920,
+            "renderArenaBytes": 6258720,
+            "clusterMetadataBytes": 295680,
+            "feedbackRingBytes": 16388,
+            "sharedGpuArena": false,
+            "sharedGpuPoolBytes": 0,
+            "sharedGpuUsedBytes": 0,
+            "sharedGpuOwnerUsedBytes": 0,
+            "sharedGpuPoolOwners": 0
+          }
+        },
+        "diagnostics": {
+          "consoleErrors": [],
+          "pageErrors": [],
+          "validationErrors": []
+        }
+      },
+      "assetResponses": [
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 0-255/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 256-86267/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 453632-481081/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 481088-508705/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 508736-534921/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 534976-562269/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 562304-591959/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 651264-677470/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 677504-703637/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 703680-729825/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 729856-757494/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 757504-782012/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 782016-801937/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 801984-821583/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 821632-841768/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 897792-919652/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 919680-941150/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 941184-963868/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 963904-986652/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 986688-1009719/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1009728-1032960/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1033024-1055689/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1055744-1078563/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1078592-1101343/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1101376-1123300/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1179392-1199184/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1217984-1237294/1254817"
+        },
+        {
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/virtual-mesh/citadel_128.vgc",
+          "status": 206,
+          "contentRange": "bytes 1237312-1254816/1254817"
+        }
+      ],
+      "errors": {
+        "console": [],
+        "page": [],
+        "requestFailures": [],
+        "validation": []
+      },
+      "screenshot": {
+        "name": "1059c-online-streaming-demo.png",
+        "file": "1059c-online-streaming-demo.png",
+        "width": 1280,
+        "height": 720,
+        "nonBackgroundRatio": 0.2123,
+        "avg": 26.65,
+        "meta": {
+          "scenario": "online-streaming-demo",
+          "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/src/renderer/VirtualMeshStreamingDemo.html?asset=../../virtual-mesh/citadel_128.vgc&streaming=1&budget=8&workers=4&feedbackInterval=2&view=default",
+          "converged": true
+        },
+        "at": "2026-12-17T14:35:38.724Z"
+      }
+    }
+  },
+  "screenshots": [
+    {
+      "name": "1059c-online-world-shared-gpu.png",
+      "file": "1059c-online-world-shared-gpu.png",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundRatio": 0.1747,
+      "avg": 28.07,
+      "meta": {
+        "scenario": "online-world-streaming",
+        "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/src/renderer/VirtualMeshWorldDemo.html?streaming=1&budget=8&feedbackInterval=2",
+        "converged": [
+          true,
+          true,
+          true
+        ]
+      },
+      "at": "2026-12-17T14:35:36.500Z"
+    },
+    {
+      "name": "1059c-online-streaming-demo.png",
+      "file": "1059c-online-streaming-demo.png",
+      "width": 1280,
+      "height": 720,
+      "nonBackgroundRatio": 0.2123,
+      "avg": 26.65,
+      "meta": {
+        "scenario": "online-streaming-demo",
+        "url": "https://feng3d-labs.github.io/feng3d-previews/preview/pr-1098/engine/src/renderer/VirtualMeshStreamingDemo.html?asset=../../virtual-mesh/citadel_128.vgc&streaming=1&budget=8&workers=4&feedbackInterval=2&view=default",
+        "converged": true
+      },
+      "at": "2026-12-17T14:35:38.724Z"
+    }
+  ],
+  "browserVersion": "159.0.8154.60",
+  "chromePath": "chrome.exe",
+  "summary": {
+    "finishedAt": "2026-12-17T14:35:38.863Z",
+    "totalChecks": 21,
+    "passed": 21,
+    "failed": 0,
+    "result": "PASS",
+    "failedChecks": [],
+    "prHead": "39382343daab62e4181cce6a6f6ad3695cb761ad",
+    "metaSha": "39382343daab62e4181cce6a6f6ad3695cb761ad"
+  }
+}
