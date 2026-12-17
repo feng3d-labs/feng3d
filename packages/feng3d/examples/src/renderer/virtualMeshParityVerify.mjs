@@ -384,11 +384,11 @@ async function openCase(name, query, options = {})
     page.setDefaultTimeout(60000);
     page.on('console', (m) =>
     {
-        if (m.type() === 'error' && !/powerPreference/.test(m.text()))
-        {
-            consoleErrors.push(m.text().slice(0, 300));
-            errors.push(`console:${m.text().slice(0, 200)}`);
-        }
+        if (m.type() !== 'error' || /powerPreference/.test(m.text())) return;
+        // 真实素材缺失回退场景：预期的 404 网络资源错误不计入应用错误（仍校验 0 page/validation error）
+        if (options.abortReal && /Failed to load resource|ERR_FAILED|404/.test(m.text())) return;
+        consoleErrors.push(m.text().slice(0, 300));
+        errors.push(`console:${m.text().slice(0, 200)}`);
     });
     page.on('pageerror', (e) => { pageErrors.push(e.message.slice(0, 300)); errors.push(`page:${e.message.slice(0, 200)}`); });
     if (options.abortReal)
@@ -610,7 +610,7 @@ async function main()
 
         // 真实素材缺失 → 自动回退程序化 VTC1（拦截 real/* 请求）
         realFallback = await openCase('parity-real-fallback', { ssao: '1', assetmat: 'real', texfmt: 'auto', texres: '2k' }, { abortReal: true });
-        check('真实素材缺失回退：回退程序化 VTC1（fallback-procedural + HUD notice + 0 error）', realFallback.zeroErrors && realFallback.info.materialInfo?.source === 'fallback-procedural' && /回退/.test(realFallback.info.materialInfo?.notice ?? '') && realFallback.info.materialInfo?.textures?.loaded === 4, { materialInfo: realFallback.info.materialInfo });
+        check('真实素材缺失回退：回退程序化 VTC1（fallback-procedural + HUD notice + 0 page/validation/应用 error；预期 404 网络日志不计）', realFallback.zeroErrors && realFallback.info.materialInfo?.source === 'fallback-procedural' && /回退/.test(realFallback.info.materialInfo?.notice ?? '') && realFallback.info.materialInfo?.textures?.loaded === 4 && realFallback.info.diagnostics.pageErrors.length === 0 && realFallback.info.diagnostics.validationErrors.length === 0 && realFallback.info.diagnostics.consoleErrors.length === 0, { materialInfo: realFallback.info.materialInfo, pageErrors: realFallback.info.diagnostics.pageErrors, validationErrors: realFallback.info.diagnostics.validationErrors, consoleErrors: realFallback.info.diagnostics.consoleErrors });
     }
     else
     {
@@ -691,7 +691,7 @@ async function main()
                 vtc1: { stats: realVtc1.info.materialInfo?.real, perf: realVtc1.perf, shotFile: realVtc1.shotFile, zeroErrors: realVtc1.zeroErrors },
                 png: { stats: realPng.info.materialInfo?.real, perf: realPng.perf, shotFile: realPng.shotFile, zeroErrors: realPng.zeroErrors },
                 avif1k: { stats: real1k.info.materialInfo?.real, perf: real1k.perf, shotFile: real1k.shotFile, zeroErrors: real1k.zeroErrors },
-                fallback: { materialInfo: realFallback.info.materialInfo, zeroErrors: realFallback.zeroErrors },
+                fallback: { materialInfo: realFallback.info.materialInfo, zeroErrors: realFallback.zeroErrors, expectedNetwork404: true, pageErrors: realFallback.info.diagnostics.pageErrors, validationErrors: realFallback.info.diagnostics.validationErrors, consoleErrors: realFallback.info.diagnostics.consoleErrors },
                 avifVsPng: comparePng(realPng.shotBuf, realAvif.shotBuf, { foregroundOnly: true }),
                 avifVsVtc1: comparePng(realVtc1.shotBuf, realAvif.shotBuf, { foregroundOnly: true }),
                 vtc1VsPng: comparePng(realPng.shotBuf, realVtc1.shotBuf, { foregroundOnly: true }),

@@ -114,6 +114,7 @@
 | [virtual-mesh-codec.md](./virtual-mesh-codec.md) | 执行者/审核者 | 虚拟几何 VGC1 压缩分片容器与编解码契约（#1060 Phase A + Phase B v1.1 VMR3 元数据熵压缩）：格式规范/对齐/校验/版本/错误处理、VGS1+rANS 页记录与 VMT3/RAW/VMR3 元数据、与 #1059 的 Range/页缓存分片契约、离线编码器/运行时解码 API、压缩率与解码耗时量化、AC 闭合与 M2 后续拆分 |
 | [virtual-mesh-world.md](./virtual-mesh-world.md) | 执行者/审核者 | 虚拟几何 PBR 贴图压缩与多资产世界包（#1060 Phase B）：VTC1 贴图容器（BC1/BC5/BC4x3/RAW + CPU 解码/BC1 直传）、VWP1 世界包（内嵌 VGC1 + VTC1 + 材质/实例/manifest + Range/静态回退）、`VirtualMeshWorldDemo` 示例页与 headless 验收、VMR3 元数据收益、量化基准、VM WTX1/WMT1 对照与 AC 闭合（Phase B 部分） |
 | [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) | 执行者/审核者 | 虚拟几何流式加载与页缓存（#1059 Phase A）：HTTP Range 206 分片引导/切片与服务端要求、Worker 解码池、GPU 页池/LRU 淘汰/feedback ring 反馈、页级 DAG 驻留、静态回退、可重复 demo/28 项验收与量化数据、AC 闭合、VM 参考对照与 Phase B 映射 |
+| [virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md) | 执行者/审核者/决策者 | 虚拟几何核心冲刺 A（#1061）：GTAO（2-pass 半分辨率 AO + 双边去噪）、阴影 2048² 默认/1024² 回退、真实照片级 PBR 素材（CC-BY-4.0）与 AVIF 运行时加载/默认/回退、128 与 10M+ 量化数据、更新后的 VM 对比表、验收入口与剩余项映射 |
 | [virtual-mesh-webgpu-spike.md](./virtual-mesh-webgpu-spike.md) | 理解者/执行者 | #1054 @feng3d/webgpu 能力适配 spike：动态 storage ≤8 / indirect draw / indirect compute / 生命周期 / 单 submit / timestamp 结论与 #1055 约束 |
 | [virtual-mesh-compliance.md](./virtual-mesh-compliance.md) | 决策者/执行者/审核者 | #1057 许可与合规说明：Apache-2.0 义务履行、逐文件归属与许可映射、商标/本地路径/资产检查、审计缺口修复与复检步骤 |
 | [virtual-mesh-runtime.md](./virtual-mesh-runtime.md) | 执行者 | 虚拟几何运行时最小闭环（#1055）：`@feng3d/virtual-mesh` 结构/缓冲布局/选层公式与父子互斥/AC-1..AC-6 实测数据/VM 对照与许可合规 |

@@ -21,7 +21,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
 import {
     loadAvifToolchain,
     rgbaToVtc1,
@@ -220,4 +219,3 @@ for (const [label, size] of [['2k', 2048], ['1k', 1024]])
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, 'metrics.json'), JSON.stringify(metrics, null, 2));
 console.log(JSON.stringify({ resolutions: Object.fromEntries(Object.entries(metrics.resolutions).map(([k, v]) => [k, v.totals])) }));
-void pathToFileURL;
