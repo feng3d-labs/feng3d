@@ -474,13 +474,16 @@ jobs:
       - name: 离线构建/打包/验证链路（#1063）
         # 编译/复用 vgm-builder → 小型确定性资产（small --res 32 双次构建逐字节一致）→
         # verify-vgm / verify-vgm-invariants → pack-vgc1 → verify-vgc --decode（逐页 bit-exact）→
-        # 仓库内 citadel_128.vgm 全量打包与解码校验（固定 VGC sha256，大资产不入库）。
+        # 仓库内 citadel_128.vgm 全量打包与解码校验（固定 VGC sha256，大资产不入库）→
+        # 确定性 VWP1 世界包（world_demo.vwp1 + 4 VTC1 贴图）生成与 verify-vwp1 解码校验。
         run: node scripts/vm-asset-pipeline.mjs --out tmp/vm-asset-pipeline --builder .ci-cache/vgm-builder --res 32
 
       - name: 虚拟几何性能基线文件校验（离线，无浏览器/GPU）
         run: node scripts/check-virtual-mesh-bench.mjs --check-baseline
 
-      - name: 上传资产链路报告与清单
+      - name: 上传资产链路报告、构建产物与世界包（供 e2e job 交接）
+        # Phase B：除报告/清单外，上传 small_32.vgm/.vgc、citadel_128.vgc 与 world/ 世界包，
+        # 由同一 workflow run 的 virtual-mesh-e2e job 下载后在真实浏览器中加载验证（见 §2.4）。
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -489,13 +492,18 @@ jobs:
             tmp/vm-asset-pipeline/report.json
             tmp/vm-asset-pipeline/run.log
             tmp/vm-asset-pipeline/assets/*.manifest.json
+            tmp/vm-asset-pipeline/assets/*.stats.json
+            tmp/vm-asset-pipeline/assets/*.vgm
+            tmp/vm-asset-pipeline/assets/*.vgc
+            tmp/vm-asset-pipeline/world/
           if-no-files-found: warn
           retention-days: 14
 
   virtual-mesh-e2e:
-    name: 虚拟几何示例 e2e（无 GPU 行为层）
+    name: 虚拟几何示例 e2e（无 GPU 行为层 + 资产 artifact 交接）
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    needs: virtual-mesh-assets
     env:
       # 根 playwright.config.ts 默认有头（headless: !!env）；CI 无 X server 必须置 1。
       PLAYWRIGHT_HEADLESS: '1'
@@ -515,6 +523,20 @@ jobs:
 
       - name: 安装 Playwright chromium 及系统依赖
         run: npx playwright install --with-deps chromium
+
+      - name: 下载资产构建 artifact（同 run 交接）
+        uses: actions/download-artifact@v4
+        with:
+          name: vm-asset-pipeline-${{ github.run_id }}-attempt${{ github.run_attempt }}
+          path: tmp/vm-asset-artifact
+
+      - name: 校验资产 artifact 与干净 head 绑定（离线，脱敏路径）
+        # 校验 report PASS / 所有产物 sha256 / world verify-vwp1 / citadel_128.vgc verify-vgc --decode /
+        # 证据文本无绝对路径；断言 report.meta.gitHead=github.sha 且 workingTreeDirtyAtRun=false。
+        run: node scripts/verify-virtual-mesh-asset-handoff.mjs --dir tmp/vm-asset-artifact --expect-head "${{ github.sha }}" --require-clean
+
+      - name: 准备 CI 构建产物供浏览器 e2e 加载
+        run: node scripts/verify-virtual-mesh-asset-handoff.mjs --dir tmp/vm-asset-artifact --prepare-e2e
 
       - name: 启动 feng3d examples dev server（后台）
         # 与根 playwright.config.ts 的 webServer 同址（127.0.0.1:3000）；Playwright reuseExistingServer=true
@@ -539,6 +561,17 @@ jobs:
         # GPU 上执行（本地/自托管）。完整基准采集同样在真实 GPU 上跑；本 job 不把 SwiftShader 当性能
         # 或像素证据。验证矩阵与口径见 docs/virtual-mesh-ci-matrix.md。
         run: npm run test:e2e:virtual-mesh
+
+      - name: 资产构建 → 浏览器 e2e 交接验证（CI 构建的世界包与 VGC1）
+        # 仅当 VM_E2E_HANDOFF_ARTIFACT_DIR 指向下载的 artifact 且 --prepare-e2e 已就位时执行；
+        # 浏览器真实加载 CI 构建的 world_demo.vwp1 与 ci-artifact-citadel_128.vgc（字节 sha256 与 report 对齐）。
+        env:
+          VM_E2E_HANDOFF_ARTIFACT_DIR: tmp/vm-asset-artifact
+        run: npx playwright test e2e/virtualMeshHandoff.spec.ts
+
+      - name: 清理 examples resources 下临时 CI 构建产物
+        if: always()
+        run: node scripts/verify-virtual-mesh-asset-handoff.mjs --cleanup
 
       - name: 上传 e2e 失败诊断与 dev server 日志
         if: always()

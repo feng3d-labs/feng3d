@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * 虚拟几何离线资产构建链路（M2 #1063 Phase A）：一条命令跑通
+ * 虚拟几何离线资产构建链路（M2 #1063 Phase A + Phase B 世界包）：
  *   「编译 vgm-builder（带缓存复用）→ 确定性生成小型资产 → 结构/不变量校验 →
- *     pack-vgc1 打包 → verify-vgc 解码逐页 bit-exact 校验 → 仓库内 citadel_128 全量打包/解码校验」
+ *     pack-vgc1 打包 → verify-vgc 解码逐页 bit-exact 校验 → 仓库内 citadel_128 全量打包/解码校验 →
+ *     确定性生成 VWP1 世界包（world_demo.vwp1 + 4 张 VTC1 贴图）并 verify-vwp1 全量解码校验」
  *
  * 设计目标：CI（ubuntu-latest，系统 g++ + Node 22，无需 npm ci/GPU）与本地 Linux/WSL2 均可重复运行；
  * 大资产不入库，产物写入 `--out` 目录（默认 tmp/vm-asset-pipeline，被 .gitignore 忽略）；
@@ -70,15 +71,36 @@ const EXPECTED_CITADEL_VGC_BYTES = 1254817;
 const EXPECTED_CITADEL_VGC_SHA256 = '9dcca53a7cc0737feaca54aca6ba29d3321f79faa17faccf371211919f0f2750';
 const EXPECTED_CITADEL_VGC_V10_BYTES = 1265377;
 const EXPECTED_CITADEL_VGC_V10_SHA256 = '1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b';
+// #1063 Phase B：确定性 VWP1 世界包（3 个小型 VGM 夹具 → VGC1 + 4 张程序化 VTC1 → world_demo.vwp1），
+// 与仓库 resources/virtual-mesh/world/ 逐字节一致（CI 资产作业产出 → artifact → e2e 浏览器加载）。
+const EXPECTED_WORLD_BYTES = 92480;
+const EXPECTED_WORLD_SHA256 = '576078323fd7b434660d67a95cae4dbe4b4f52a4fdd735c758b754be7ebd18e9';
+const WORLD_DIR = join(outDir, 'world');
+const WORLD_VWP1 = join(WORLD_DIR, 'world_demo.vwp1');
 
 const logLines = [];
 const commands = [];
 const timings = {};
 const checks = [];
 
+/**
+ * 证据路径脱敏（#1063 Phase B）：报告/日志会作为 CI artifact 与 pr-screenshots 证据公开，
+ * 不保留本机/runner 绝对路径（仓库根替换为 <repo>，Windows 盘符与 POSIX 绝对路径替换为 <local-path>）。
+ */
+function sanitizeText(text)
+{
+    let s = String(text);
+
+    s = s.split(ROOT).join('<repo>');
+    s = s.replace(/(?<![A-Za-z])[A-Za-z]:[\\/][^\s"'`,;)]*/g, '<local-path>');
+    s = s.replace(/(?<![A-Za-z0-9_.-])\/(?:home|Users|tmp|var|mnt|private)\/[^\s"'`,;)]*/g, '<local-path>');
+
+    return s;
+}
+
 function log(...parts)
 {
-    const line = parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' ');
+    const line = sanitizeText(parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join(' '));
 
     logLines.push(line);
     console.log(line);
@@ -105,7 +127,7 @@ function run(cmd, cmdArgs, label, opts = {})
     const t0 = performance.now();
     const result = spawnSync(cmd, cmdArgs, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts });
     const ms = performance.now() - t0;
-    commands.push({ label, command: [cmd, ...cmdArgs].join(' '), elapsedMs: round(ms), status: result.status });
+    commands.push({ label, command: sanitizeText([cmd, ...cmdArgs].join(' ')), elapsedMs: round(ms), status: result.status });
 
     if (result.error) log(`[${label}] spawn error: ${result.error.message}`);
     if (result.status !== 0)
@@ -123,10 +145,13 @@ function run(cmd, cmdArgs, label, opts = {})
 const startedAt = new Date().toISOString();
 const totalStart = performance.now();
 let gitHead = null;
+let workingTreeDirtyAtRun = null;
 try
 {
     const r = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' });
     if (r.status === 0) gitHead = r.stdout.trim();
+    const s = spawnSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
+    if (s.status === 0) workingTreeDirtyAtRun = s.stdout.trim().length > 0;
 }
 catch
 {
@@ -266,6 +291,47 @@ if (!skipCitadel)
 }
 
 // ---------------------------------------------------------------------------
+// 4b) 确定性 VWP1 世界包（#1063 Phase B：资产构建 → artifact → e2e 浏览器运行）
+// ---------------------------------------------------------------------------
+let worldArtifact = null;
+{
+    rmSync(WORLD_DIR, { recursive: true, force: true });
+    const worldStart = performance.now();
+    run(process.execPath, [join(ROOT, 'tools/vgm-offline/make-world-demo.mjs'), '--out', WORLD_DIR, '--verify'], 'make-world-demo');
+    timings.worldBuildMs = round(performance.now() - worldStart);
+
+    if (existsSync(WORLD_VWP1))
+    {
+        const worldBytes = statSync(WORLD_VWP1).size;
+        const worldSha = sha256File(WORLD_VWP1);
+        check('world.vwp1.bytes', worldBytes === EXPECTED_WORLD_BYTES, `bytes=${worldBytes} expected=${EXPECTED_WORLD_BYTES}`);
+        check('world.vwp1.sha256', worldSha === EXPECTED_WORLD_SHA256, `sha256=${worldSha} expected=${EXPECTED_WORLD_SHA256}`);
+        const expectedFiles = ['world_demo.vwp1', 'world_demo.manifest.json', 'world_demo.build.json', 'pbr_baseColor.vtc1', 'pbr_normal.vtc1', 'pbr_orm.vtc1', 'pbr_emissive.vtc1'];
+        const missing = expectedFiles.filter((f) => !existsSync(join(WORLD_DIR, f)));
+        check('world.files', missing.length === 0, missing.length ? `missing=${missing.join(',')}` : `files=${expectedFiles.length}`);
+        const worldVerifyStart = performance.now();
+        const worldVerify = run(process.execPath, [join(ROOT, 'tools/vgm-offline/verify-vwp1.mjs'), WORLD_VWP1], 'verify-vwp1');
+        timings.worldVerifyMs = round(performance.now() - worldVerifyStart);
+        check('world.verify-vwp1', worldVerify.stdout.includes('RESULT=OK'), worldVerify.stdout.trim().split('\n').slice(-1)[0] ?? '');
+        worldArtifact = {
+            dir: 'world',
+            file: 'world/world_demo.vwp1',
+            bytes: worldBytes,
+            sha256: worldSha,
+            manifest: 'world/world_demo.manifest.json',
+            build: 'world/world_demo.build.json',
+            files: expectedFiles,
+            textures: 4,
+            instances: 3,
+        };
+    }
+    else
+    {
+        check('world.vwp1.exists', false, 'world_demo.vwp1 未生成');
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 5) 报告
 // ---------------------------------------------------------------------------
 timings.totalMs = round(performance.now() - totalStart);
@@ -278,7 +344,8 @@ const report = {
         startedAt,
         finishedAt: new Date().toISOString(),
         gitHead,
-        command: `node scripts/vm-asset-pipeline.mjs ${process.argv.slice(2).join(' ')}`.trim(),
+        workingTreeDirtyAtRun,
+        command: sanitizeText(`node scripts/vm-asset-pipeline.mjs ${process.argv.slice(2).join(' ')}`.trim()),
     },
     builder: {
         path: basename(builderPath),
@@ -293,6 +360,7 @@ const report = {
         smallVgm: { file: `assets/${SMALL_NAME}.vgm`, bytes: statSync(SMALL_VGM).size, sha256: smallSha1, deterministic: smallDeterministic, preset: 'small', res },
         smallVgc: { file: `assets/${SMALL_NAME}.vgc`, bytes: statSync(SMALL_VGC).size, sha256: sha256File(SMALL_VGC), deterministic: smallVgcDeterministic },
         citadel128Vgc: citadelVgc,
+        world: worldArtifact,
     },
     checks,
     summary: { passed: checks.length - failed.length, total: checks.length, result: failed.length === 0 ? 'PASS' : 'FAIL' },

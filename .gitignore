@@ -74,6 +74,7 @@ test-results/
 /screenshot*.png
 tmp/
 .zcode
+.ci-cache/
 lint_tmp.json
 
 # 编辑器的用户覆盖层（issue #171）：本地、不入库。
