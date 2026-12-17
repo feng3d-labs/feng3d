@@ -1,0 +1,877 @@
+{
+  "title": "feng3d 虚拟几何编辑器集成 Phase B 无头验收（#1062）",
+  "generatedAt": "2026-12-17T08:40:57.174Z",
+  "git": {
+    "commit": "a0fa7b303ea5157d92ccc7d76831c9d69b1452de",
+    "branch": "feat/virtual-mesh-m2p3-editor",
+    "worktreeDirty": false
+  },
+  "env": {
+    "commit": "a0fa7b303ea5157d92ccc7d76831c9d69b1452de",
+    "branch": "feat/virtual-mesh-m2p3-editor",
+    "worktreeDirty": false,
+    "node": "v22.24.0",
+    "chrome": "local-chrome (headless; path redacted)",
+    "headless": true
+  },
+  "checks": [
+    {
+      "title": "宿主返回 206 Partial Content",
+      "ok": true,
+      "detail": "status=206"
+    },
+    {
+      "title": "Accept-Ranges: bytes",
+      "ok": true,
+      "detail": "bytes"
+    },
+    {
+      "title": "Content-Range 指向 total 长度",
+      "ok": true,
+      "detail": "bytes 0-15/1254817"
+    },
+    {
+      "title": "Range 响应体为 16 字节",
+      "ok": true,
+      "detail": "bytes=16"
+    },
+    {
+      "title": "?r=start-end 返回 206 + 100 字节",
+      "ok": true,
+      "detail": "status=206 bytes=100"
+    },
+    {
+      "title": "越界 Range 返回 416 + bytes */total",
+      "ok": true,
+      "detail": "status=416 bytes */1254817"
+    },
+    {
+      "title": "HEAD + Range 返回 206 且 Content-Length=4",
+      "ok": true,
+      "detail": "status=206 len=4"
+    },
+    {
+      "title": "manifest.json 列出内置 citadel_128.vgm",
+      "ok": true,
+      "detail": "[\"citadel_128.vgm\"]"
+    },
+    {
+      "title": "缺失虚拟几何资产返回 404（不回落 index.html）",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "title": "虚拟几何面板加载默认资产完成",
+      "ok": true,
+      "detail": "ready=true asset=virtual-mesh/citadel_128.vgm"
+    },
+    {
+      "title": "面板识别宿主项目（可导入到项目）",
+      "ok": true,
+      "detail": "host=true"
+    },
+    {
+      "title": "面板挂载 VirtualMeshRenderer",
+      "ok": true,
+      "detail": "{\"objectName\":\"VirtualMesh\",\"componentType\":\"VirtualMeshRenderer\"}"
+    },
+    {
+      "title": "主视口虚拟几何条目进入 active（有 pass + 渲染帧）",
+      "ok": true,
+      "detail": "[{\"status\":\"active\",\"passCount\":34,\"frames\":1,\"error\":null}]"
+    },
+    {
+      "title": "主视口 passTypes 含 ComputePass 与 RenderPass",
+      "ok": true,
+      "detail": "[\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"RenderPass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"RenderPass\",\"RenderPass\",\"RenderPass\"]"
+    },
+    {
+      "title": "主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9）",
+      "ok": true,
+      "detail": "{\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"assetBytes\":2470327,\"assetSha256\":\"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646\",\"fetchMs\":276.69999999925494,\"parseMs\":0.6000000014901161,\"decodeMs\":118.69999999925494,\"unpackMs\":27.199999999254942,\"baselineMs\":16.199999999254942,\"hashMs\":6.699999999254942,\"sourceTriangles\":196608,\"sourceVertices\":98306,\"dagTriangles\":392182,\"pageSizeBytes\":16384,\"totalClusters\":3520,\"totalPages\":200,\"totalGroups\":405,\"maxLodLevel\":9,\"totalVertices\":275428,\"totalTriangles\":392182,\"totalIndexWords\":588684,\"totalDecodedBytes\":2751088,\"aabbMin\":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],\"aabbMax\":[3.7469513416290283,5.6841721534729,3.893076181411743],\"decodedAabbMin\":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],\"decodedAabbMax\":[3.7393372443207946,5.676138426047763,3.8868644602066036],\"bucketBases\":[0,264,339,1211],\"bucketCaps\":[264,75,872,2309],\"baselineVertexCount\":129211,\"baselineTriangleCount\":196608}"
+    },
+    {
+      "title": "主视口条目读取显存统计 > 0",
+      "ok": true,
+      "detail": "53795165.66666667"
+    },
+    {
+      "title": "主视口条目无错误",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "title": "主视口画面在虚拟几何接管后发生变化（像素差异 > 1%）",
+      "ok": true,
+      "detail": "{\"pixels\":590226,\"diffPixels\":174091,\"diffRatio\":0.295,\"meanAbsDiff\":32.4628}"
+    },
+    {
+      "title": "scene.setFields 移动 VirtualMesh 对象",
+      "ok": true,
+      "detail": "{\"objectId\":\"/Untitled/VirtualMesh\",\"updated\":[\"position.x\",\"position.y\"],\"set\":{\"position.x\":2,\"position.y\":0.5},\"history\":{\"undoCount\":1,\"redoCount\":0}}"
+    },
+    {
+      "title": "组件变换后主视口画面变化（等价相机同步）",
+      "ok": true,
+      "detail": "{\"pixels\":590226,\"diffPixels\":200459,\"diffRatio\":0.3396,\"meanAbsDiff\":32.5435}"
+    },
+    {
+      "title": "场景包围盒随对象移动（真实资产 AABB 注入）",
+      "ok": true,
+      "detail": "{\"before\":{\"__type__\":\"Box3\",\"min\":{\"x\":-3.590569496154785,\"y\":-2.0582077503204346,\"z\":-3.9354262351989746},\"max\":{\"x\":3.7469513416290283,\"y\":5.6841721534729,\"z\":3.893076181411743}},\"after\":{\"__type__\":\"Box3\",\"min\":{\"x\":-1.5905694961547852,\"y\":-1.5582077503204346,\"z\":-3.9354262351989746},\"max\":{\"x\":5.746951341629028,\"y\":6.1841721534729,\"z\":3.893076181411743}}}"
+    },
+    {
+      "title": "变换后主视口条目仍 active",
+      "ok": true,
+      "detail": "active"
+    },
+    {
+      "title": "scene.duplicate 生成第二个 VirtualMeshRenderer 对象",
+      "ok": true,
+      "detail": "[\"/Untitled/VirtualMesh\",\"/Untitled/VirtualMeshCopy\"]"
+    },
+    {
+      "title": "主视口同时渲染两个虚拟几何组件（多组件实例）",
+      "ok": true,
+      "detail": "[{\"name\":\"VirtualMesh\",\"status\":\"active\"},{\"name\":\"VirtualMeshCopy\",\"status\":\"active\"}]"
+    },
+    {
+      "title": "多组件时追加 pass 数大于单组件",
+      "ok": true,
+      "detail": "34 → 68"
+    },
+    {
+      "title": "多组件时主视口画面与单组件不同（第二个实例可见）",
+      "ok": true,
+      "detail": "{\"pixels\":590226,\"diffPixels\":37841,\"diffRatio\":0.0641,\"meanAbsDiff\":5.6359}"
+    },
+    {
+      "title": "禁用第二个组件 → 主视口只保留一个 active 条目",
+      "ok": true,
+      "detail": "[{\"name\":\"VirtualMesh\",\"status\":\"active\"},{\"name\":\"VirtualMeshCopy\",\"status\":\"fallback\"}]"
+    },
+    {
+      "title": "重新启用第二个组件 → 两个条目恢复 active",
+      "ok": true,
+      "detail": "[{\"name\":\"VirtualMesh\",\"status\":\"active\"},{\"name\":\"VirtualMeshCopy\",\"status\":\"active\"}]"
+    },
+    {
+      "title": "删除第二个对象 → 主视口释放对应运行时（条目数回到 1）",
+      "ok": true,
+      "detail": "[\"VirtualMesh\"]"
+    },
+    {
+      "title": "修改组件参数实时反映到主视口条目（debugMode=lod）",
+      "ok": true,
+      "detail": "{\"debugMode\":\"lod\"}"
+    },
+    {
+      "title": "scene.save 写入 scenes/default.scene.json",
+      "ok": true,
+      "detail": "{\"saved\":\"scenes/default.scene.json\",\"childCount\":5}"
+    },
+    {
+      "title": "磁盘场景含 VirtualMeshRenderer / VirtualMeshAsset / 参数",
+      "ok": true,
+      "detail": "bytes=6718"
+    },
+    {
+      "title": "editor.reloadScene 成功",
+      "ok": true,
+      "detail": "{\"path\":\"scenes/default.scene.json\",\"reloaded\":true,\"sceneName\":\"Untitled\",\"objectCount\":6,\"childCount\":5,\"children\":[\"Main Camera\",\"DirectionalLight\",\"Plane\",\"Sphere\",\"VirtualMesh\"],\"undoCleared\":8,\""
+    },
+    {
+      "title": "重载后主视口重新加载虚拟几何且无重复实例",
+      "ok": true,
+      "detail": "[{\"name\":\"VirtualMesh\",\"status\":\"active\",\"debugMode\":\"lod\"}]"
+    },
+    {
+      "title": "连续重载两次后仍只有 1 个主视口条目（生命周期稳定）",
+      "ok": true,
+      "detail": "[{\"name\":\"VirtualMesh\",\"status\":\"active\"}]"
+    },
+    {
+      "title": "保存/加载后禁用状态保持（组件 enabled=false、主视口回退状态）",
+      "ok": true,
+      "detail": "{\"enabled\":false,\"status\":\"fallback\"}"
+    },
+    {
+      "title": "重新启用后主视口恢复 active",
+      "ok": true,
+      "detail": "[{\"status\":\"active\"}]"
+    },
+    {
+      "title": "点击主视口命中 VirtualMesh 对象（包围盒拾取）",
+      "ok": true,
+      "detail": "[\"/Untitled/VirtualMesh\"]"
+    },
+    {
+      "title": "检查器显示 VirtualMeshRenderer 专属分组（资产/渲染/剔除/流式）",
+      "ok": true,
+      "detail": "[\"变换\",\"资源\",\"组件\",\"虚拟几何资产\",\"虚拟几何渲染\",\"剔除与调试\",\"流式加载\",\"行为\"]"
+    },
+    {
+      "title": "检查器专属控件含缩略图/streaming/occlusionCulling/visibilityBuffer",
+      "ok": true,
+      "detail": "{\"hasAssetControl\":true,\"hasRenderBlock\":true,\"hasDebugBlock\":true,\"hasStreamingBlock\":true,\"hasThumb\":true,\"hasStreamingField\":true,\"hasOcclusionField\":true,\"hasVisibilityField\":true,\"assetInputValue\":\"virtual-mesh/citadel_128.vgm\"}"
+    },
+    {
+      "title": "检查器资产控件显示当前资产引用",
+      "ok": true,
+      "detail": "virtual-mesh/citadel_128.vgm"
+    },
+    {
+      "title": "检查器开关写入组件（streaming/occlusionCulling/visibilityBuffer 已切换）",
+      "ok": true,
+      "detail": "{\"streaming\":true,\"occlusionCulling\":false,\"visibilityBuffer\":true}"
+    },
+    {
+      "title": "主视口条目同步检查器开关（streaming/occlusionCulling/visibilityBuffer）",
+      "ok": true,
+      "detail": "[{\"status\":\"active\",\"streaming\":true,\"occlusionCulling\":false,\"visibilityBuffer\":true,\"assetUrl\":\"virtual-mesh/citadel_128.vgm\"}]"
+    },
+    {
+      "title": "面板读取本地 .vgm 文件（缩略图占位生成）",
+      "ok": true,
+      "detail": "thumb=data:image/svg+xml;charset=utf-8"
+    },
+    {
+      "title": "导入写入 Assets/virtual-mesh 资产/描述/缩略图三件套",
+      "ok": true,
+      "detail": "{\"assetBytes\":439,\"descriptor\":\"virtual-mesh/cube.vgm\",\"thumbLen\":814}"
+    },
+    {
+      "title": "导入描述含头元数据 / sha256 / 缩略图引用",
+      "ok": true,
+      "detail": "{\"tri\":12,\"clusters\":1,\"sha\":\"76d8adbbc900\",\"thumbnail\":\"cube.virtualmesh.thumb.svg\"}"
+    },
+    {
+      "title": "面板列出导入的项目资产并显示缩略图/解析引用",
+      "ok": true,
+      "detail": "[{\"descriptorPath\":\"Assets/virtual-mesh/cube.virtualmesh.json\",\"name\":\"cube.vgm\",\"runtimeUrl\":\"virtual-mesh/cube.vgm\",\"source\":\"descriptor\",\"assetId\":\"vma4f34bf876d8adbb\"}]"
+    },
+    {
+      "title": "宿主从项目 Assets/virtual-mesh 提供 Range 206",
+      "ok": true,
+      "detail": "status=206 range=bytes 0-15/439"
+    },
+    {
+      "title": "manifest.json 合并项目导入资产 cube.vgm",
+      "ok": true,
+      "detail": "[\"citadel_128.vgm\",\"cube.vgm\"]"
+    },
+    {
+      "title": "检查器应用项目资产写入组件并让主视口切换到 cube.vgm",
+      "ok": true,
+      "detail": "{\"asset\":\"virtual-mesh/cube.vgm\",\"entries\":[{\"url\":\"virtual-mesh/cube.vgm\",\"status\":\"active\"}]}"
+    },
+    {
+      "title": "主视口条目解析到项目资产（runtime URL 指向 virtual-mesh/cube.vgm）",
+      "ok": true,
+      "detail": "{\"resolved\":\"virtual-mesh/cube.vgm\",\"clusters\":1}"
+    },
+    {
+      "title": "项目资产引用经保存/重载后仍可加载（生命周期 + 引用解析）",
+      "ok": true,
+      "detail": "[{\"url\":\"virtual-mesh/cube.vgm\",\"status\":\"active\",\"error\":null}]"
+    },
+    {
+      "title": "删除全部虚拟几何组件后主视口条目清空/非 active",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "title": "删除组件后主视口画面回到无虚拟几何状态（与 active 差异 > 1%）",
+      "ok": true,
+      "detail": "{\"pixels\":590226,\"diffPixels\":326493,\"diffRatio\":0.5532,\"meanAbsDiff\":46.7821}"
+    },
+    {
+      "title": "浏览器 0 pageerror / 0 console error",
+      "ok": true,
+      "detail": "pageErrors=0 consoleErrors=0"
+    },
+    {
+      "title": "无失败网络请求",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "title": "主视口最终 lastError 为空",
+      "ok": true,
+      "detail": "null"
+    }
+  ],
+  "data": {
+    "hostRange": {
+      "partialBytes": 16,
+      "contentRange": "bytes 0-15/1254817",
+      "manifest": [
+        "citadel_128.vgm"
+      ]
+    },
+    "mainBefore": {
+      "shot": {
+        "width": 1081,
+        "height": 546,
+        "bytes": 253256,
+        "nonBgPixels": 352445,
+        "nonBgRatio": 0.5971,
+        "meanLuma": 50.85
+      },
+      "probe": {
+        "uniqueColors": 129,
+        "meanLuminance": 0.2,
+        "width": 1081,
+        "height": 546
+      }
+    },
+    "viewportActive": {
+      "active": true,
+      "passCount": 34,
+      "passTypes": [
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "RenderPass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "ComputePass",
+        "RenderPass",
+        "RenderPass",
+        "RenderPass"
+      ],
+      "entries": [
+        {
+          "name": "VirtualMesh",
+          "status": "active",
+          "assetUrl": "virtual-mesh/citadel_128.vgm",
+          "resolved": "virtual-mesh/citadel_128.vgm",
+          "passCount": 34,
+          "frames": 2,
+          "error": null,
+          "loadStats": {
+            "sourceTriangles": 196608,
+            "totalClusters": 3520,
+            "totalPages": 200,
+            "maxLodLevel": 9,
+            "aabbMin": [
+              -3.590569496154785,
+              -2.0582077503204346,
+              -3.9354262351989746
+            ],
+            "aabbMax": [
+              3.7469513416290283,
+              5.6841721534729,
+              3.893076181411743
+            ]
+          },
+          "memoryTotal": 53795165.66666667
+        }
+      ]
+    },
+    "mainActive": {
+      "shot": {
+        "width": 1081,
+        "height": 546,
+        "bytes": 408294,
+        "nonBgPixels": 421965,
+        "nonBgRatio": 0.7149,
+        "meanLuma": 83.04
+      },
+      "probe": {
+        "uniqueColors": 136,
+        "meanLuminance": 0.326
+      },
+      "diffVsBefore": {
+        "pixels": 590226,
+        "diffPixels": 174091,
+        "diffRatio": 0.295,
+        "meanAbsDiff": 32.4628
+      }
+    },
+    "transform": {
+      "boundsBefore": {
+        "id": "/Untitled/VirtualMesh",
+        "bounds": {
+          "__type__": "Box3",
+          "min": {
+            "x": -3.590569496154785,
+            "y": -2.0582077503204346,
+            "z": -3.9354262351989746
+          },
+          "max": {
+            "x": 3.7469513416290283,
+            "y": 5.6841721534729,
+            "z": 3.893076181411743
+          }
+        }
+      },
+      "boundsAfter": {
+        "id": "/Untitled/VirtualMesh",
+        "bounds": {
+          "__type__": "Box3",
+          "min": {
+            "x": -1.5905694961547852,
+            "y": -1.5582077503204346,
+            "z": -3.9354262351989746
+          },
+          "max": {
+            "x": 5.746951341629028,
+            "y": 6.1841721534729,
+            "z": 3.893076181411743
+          }
+        }
+      },
+      "diff": {
+        "pixels": 590226,
+        "diffPixels": 200459,
+        "diffRatio": 0.3396,
+        "meanAbsDiff": 32.5435
+      },
+      "probe": {
+        "uniqueColors": 116,
+        "meanLuminance": 0.413
+      },
+      "viewportEntry": {
+        "status": "active",
+        "frames": 148
+      }
+    },
+    "multiComponent": {
+      "duplicate": {
+        "created": [
+          "/Untitled/VirtualMeshCopy"
+        ],
+        "count": 1,
+        "parentId": "/Untitled"
+      },
+      "entryNames": [
+        "VirtualMesh",
+        "VirtualMeshCopy"
+      ],
+      "passCount": 68,
+      "singlePassCount": 34,
+      "bothActive": true,
+      "shot": {
+        "width": 1081,
+        "height": 546,
+        "bytes": 518335,
+        "nonBgPixels": 466356,
+        "nonBgRatio": 0.7901,
+        "meanLuma": 110.76
+      },
+      "diffVsSingle": {
+        "pixels": 590226,
+        "diffPixels": 37841,
+        "diffRatio": 0.0641,
+        "meanAbsDiff": 5.6359
+      }
+    },
+    "pick": {
+      "screenPoint": {
+        "x": 541,
+        "y": 273
+      },
+      "detailView": {
+        "x": 0,
+        "y": 0,
+        "z": 0.991,
+        "inFrustum": true,
+        "active": true,
+        "visible": true,
+        "screen": {
+          "x": 541,
+          "y": 273
+        }
+      },
+      "selection": {
+        "count": 1,
+        "objects": [
+          {
+            "id": "/Untitled/VirtualMesh",
+            "name": "VirtualMesh",
+            "types": [
+              "VirtualMeshRenderer"
+            ]
+          }
+        ]
+      }
+    },
+    "inspector": {
+      "hasAssetControl": true,
+      "hasRenderBlock": true,
+      "hasDebugBlock": true,
+      "hasStreamingBlock": true,
+      "hasThumb": true,
+      "hasStreamingField": true,
+      "hasOcclusionField": true,
+      "hasVisibilityField": true,
+      "assetInputValue": "virtual-mesh/citadel_128.vgm"
+    },
+    "inspectorAfterToggle": {
+      "streaming": true,
+      "occlusionCulling": false,
+      "visibilityBuffer": true
+    },
+    "inspectorViewport": [
+      {
+        "status": "active",
+        "streaming": true,
+        "occlusionCulling": false,
+        "visibilityBuffer": true,
+        "assetUrl": "virtual-mesh/citadel_128.vgm"
+      }
+    ],
+    "import": {
+      "panel": {
+        "assetUrl": "virtual-mesh/cube.vgm",
+        "resolvedReference": "http://127.0.0.1:3193/virtual-mesh/cube.vgm",
+        "thumbnailPrefix": "data:image/svg+xml;charset=utf-8,%3Csvg%",
+        "projectAssets": [
+          {
+            "descriptorPath": "Assets/virtual-mesh/cube.virtualmesh.json",
+            "name": "cube.vgm",
+            "runtimeUrl": "virtual-mesh/cube.vgm",
+            "source": "descriptor",
+            "assetId": "vma4f34bf876d8adbb"
+          }
+        ]
+      },
+      "files": {
+        "asset": 439,
+        "descriptor": {
+          "__type__": "VirtualMeshAsset",
+          "assetUrl": "virtual-mesh/cube.vgm",
+          "format": "vgm",
+          "name": "cube.vgm",
+          "sourceBytes": 439,
+          "sha256": "76d8adbbc9005ddeffb5496dc70e037642e6c254223cd0615e7a3f91c5a06841",
+          "sourceTriangles": 12,
+          "totalClusters": 1,
+          "totalPages": 1,
+          "totalGroups": 1,
+          "maxLodLevel": 0,
+          "thumbnail": "cube.virtualmesh.thumb.svg",
+          "assetId": "vma4f34bf876d8adbb"
+        },
+        "thumbSvgLength": 814
+      }
+    },
+    "cubeAsset": {
+      "viewport": [
+        {
+          "assetUrl": "virtual-mesh/cube.vgm",
+          "resolved": "virtual-mesh/cube.vgm",
+          "stats": {
+            "clusters": 1,
+            "tri": 12
+          },
+          "error": null
+        }
+      ],
+      "shot": {
+        "width": 1081,
+        "height": 546,
+        "bytes": 178042,
+        "nonBgPixels": 434086,
+        "nonBgRatio": 0.7355,
+        "meanLuma": 113.14
+      }
+    },
+    "removed": {
+      "shot": {
+        "width": 1081,
+        "height": 546,
+        "bytes": 163815,
+        "nonBgPixels": 253651,
+        "nonBgRatio": 0.4298,
+        "meanLuma": 41.58
+      },
+      "diffVsActive": {
+        "pixels": 590226,
+        "diffPixels": 326493,
+        "diffRatio": 0.5532,
+        "meanAbsDiff": 46.7821
+      }
+    },
+    "diagnostics": {
+      "pageErrors": [],
+      "consoleErrors": [],
+      "failedRequests": [],
+      "viewport": {
+        "webgpuAvailable": true,
+        "active": false,
+        "entries": [],
+        "passCount": 0,
+        "passTypes": [],
+        "lastError": null,
+        "sharedAssetCache": {
+          "entries": 0,
+          "loads": 7,
+          "hits": 2,
+          "misses": 7,
+          "inFlight": 0,
+          "uniqueGeometryBytes": 0,
+          "allocatedGeometryBytes": 0,
+          "savedGeometryBytes": 0,
+          "loadMsTotal": 1304.7000000029802
+        },
+        "sceneLighting": {
+          "hasDirectionalLight": true,
+          "lightColor": [
+            1,
+            1,
+            1
+          ],
+          "lightIntensity": 1,
+          "lightDirectionWorld": [
+            -0.49999999999999994,
+            -0.6634139481689384,
+            0.5566703992264195
+          ],
+          "ambientColor": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "shadowsEnabled": true
+        },
+        "sharedTextureCount": 4,
+        "gpuStatsReadbacks": 42
+      }
+    }
+  },
+  "screens": [
+    {
+      "file": "phaseb-editor-panel.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 250708,
+      "nonBgPixels": 1089769,
+      "nonBgRatio": 0.6811,
+      "meanLuma": 39.8
+    },
+    {
+      "file": "phaseb-editor-main-viewport.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 371185,
+      "nonBgPixels": 1159096,
+      "nonBgRatio": 0.7244,
+      "meanLuma": 51.78
+    },
+    {
+      "file": "phaseb-main-active.png",
+      "width": 1081,
+      "height": 546,
+      "bytes": 408294,
+      "nonBgPixels": 421965,
+      "nonBgRatio": 0.7149,
+      "meanLuma": 83.04
+    },
+    {
+      "file": "phaseb-main-transformed.png",
+      "width": 1081,
+      "height": 546,
+      "bytes": 479368,
+      "nonBgPixels": 464752,
+      "nonBgRatio": 0.7874,
+      "meanLuma": 105.19
+    },
+    {
+      "file": "phaseb-main-multi.png",
+      "width": 1081,
+      "height": 546,
+      "bytes": 518335,
+      "nonBgPixels": 466356,
+      "nonBgRatio": 0.7901,
+      "meanLuma": 110.76
+    },
+    {
+      "file": "phaseb-editor-multi.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 438069,
+      "nonBgPixels": 1203488,
+      "nonBgRatio": 0.7522,
+      "meanLuma": 61.89
+    },
+    {
+      "file": "phaseb-editor-reloaded.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 402244,
+      "nonBgPixels": 1202081,
+      "nonBgRatio": 0.7513,
+      "meanLuma": 59.73
+    },
+    {
+      "file": "phaseb-editor-picked.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 212656,
+      "nonBgPixels": 991961,
+      "nonBgRatio": 0.62,
+      "meanLuma": 36.97
+    },
+    {
+      "file": "phaseb-editor-inspector.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 185287,
+      "nonBgPixels": 868649,
+      "nonBgRatio": 0.5429,
+      "meanLuma": 35.64
+    },
+    {
+      "file": "phaseb-editor-import-ui.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 222896,
+      "nonBgPixels": 893031,
+      "nonBgRatio": 0.5581,
+      "meanLuma": 39.16
+    },
+    {
+      "file": "phaseb-main-before.png",
+      "width": 1081,
+      "height": 546,
+      "bytes": 253256,
+      "nonBgPixels": 352445,
+      "nonBgRatio": 0.5971,
+      "meanLuma": 50.85
+    },
+    {
+      "file": "phaseb-main-cube.png",
+      "width": 1081,
+      "height": 546,
+      "bytes": 178042,
+      "nonBgPixels": 434086,
+      "nonBgRatio": 0.7355,
+      "meanLuma": 113.14
+    },
+    {
+      "file": "phaseb-editor-inspector-project-asset.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 180403,
+      "nonBgPixels": 950548,
+      "nonBgRatio": 0.5941,
+      "meanLuma": 61.95
+    },
+    {
+      "file": "phaseb-main-removed.png",
+      "width": 1081,
+      "height": 546,
+      "bytes": 163815,
+      "nonBgPixels": 253651,
+      "nonBgRatio": 0.4298,
+      "meanLuma": 41.58
+    },
+    {
+      "file": "phaseb-editor-removed.png",
+      "width": 1600,
+      "height": 1000,
+      "bytes": 157854,
+      "nonBgPixels": 915142,
+      "nonBgRatio": 0.572,
+      "meanLuma": 34.38
+    }
+  ],
+  "failed": 0,
+  "total": 57,
+  "passed": 57,
+  "result": "PASS",
+  "runLog": [
+    "== 1. 宿主 HTTP Range 206 与 `/virtual-mesh/*` ==",
+    "  PASS  宿主返回 206 Partial Content — status=206",
+    "  PASS  Accept-Ranges: bytes — bytes",
+    "  PASS  Content-Range 指向 total 长度 — bytes 0-15/1254817",
+    "  PASS  Range 响应体为 16 字节 — bytes=16",
+    "  PASS  ?r=start-end 返回 206 + 100 字节 — status=206 bytes=100",
+    "  PASS  越界 Range 返回 416 + bytes */total — status=416 bytes */1254817",
+    "  PASS  HEAD + Range 返回 206 且 Content-Length=4 — status=206 len=4",
+    "  PASS  manifest.json 列出内置 citadel_128.vgm — [\"citadel_128.vgm\"]",
+    "  PASS  缺失虚拟几何资产返回 404（不回落 index.html） — status=404",
+    "\n== 2. 打开编辑器并打开虚拟几何面板 ==",
+    "  PASS  虚拟几何面板加载默认资产完成 — ready=true asset=virtual-mesh/citadel_128.vgm",
+    "  PASS  面板识别宿主项目（可导入到项目） — host=true",
+    "\n== 3. 主视口虚拟几何渲染 / 变换 / 多组件 / 禁用启用 / 删除 ==",
+    "  PASS  面板挂载 VirtualMeshRenderer — {\"objectName\":\"VirtualMesh\",\"componentType\":\"VirtualMeshRenderer\"}",
+    "  PASS  主视口虚拟几何条目进入 active（有 pass + 渲染帧） — [{\"status\":\"active\",\"passCount\":34,\"frames\":1,\"error\":null}]",
+    "  PASS  主视口 passTypes 含 ComputePass 与 RenderPass — [\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"RenderPass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"ComputePass\",\"RenderPass\",\"RenderPass\",\"RenderPass\"]",
+    "  PASS  主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9） — {\"assetUrl\":\"virtual-mesh/citadel_128.vgm\",\"assetBytes\":2470327,\"assetSha256\":\"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646\",\"fetchMs\":276.69999999925494,\"parseMs\":0.6000000014901161,\"decodeMs\":118.69999999925494,\"unpackMs\":27.199999999254942,\"baselineMs\":16.199999999254942,\"hashMs\":6.699999999254942,\"sourceTriangles\":196608,\"sourceVertices\":98306,\"dagTriangles\":392182,\"pageSizeBytes\":16384,\"totalClusters\":3520,\"totalPages\":200,\"totalGroups\":405,\"maxLodLevel\":9,\"totalVertices\":275428,\"totalTriangles\":392182,\"totalIndexWords\":588684,\"totalDecodedBytes\":2751088,\"aabbMin\":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],\"aabbMax\":[3.7469513416290283,5.6841721534729,3.893076181411743],\"decodedAabbMin\":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],\"decodedAabbMax\":[3.7393372443207946,5.676138426047763,3.8868644602066036],\"bucketBases\":[0,264,339,1211],\"bucketCaps\":[264,75,872,2309],\"baselineVertexCount\":129211,\"baselineTriangleCount\":196608}",
+    "  PASS  主视口条目读取显存统计 > 0 — 53795165.66666667",
+    "  PASS  主视口条目无错误 — null",
+    "  PASS  主视口画面在虚拟几何接管后发生变化（像素差异 > 1%） — {\"pixels\":590226,\"diffPixels\":174091,\"diffRatio\":0.295,\"meanAbsDiff\":32.4628}",
+    "  PASS  scene.setFields 移动 VirtualMesh 对象 — {\"objectId\":\"/Untitled/VirtualMesh\",\"updated\":[\"position.x\",\"position.y\"],\"set\":{\"position.x\":2,\"position.y\":0.5},\"history\":{\"undoCount\":1,\"redoCount\":0}}",
+    "  PASS  组件变换后主视口画面变化（等价相机同步） — {\"pixels\":590226,\"diffPixels\":200459,\"diffRatio\":0.3396,\"meanAbsDiff\":32.5435}",
+    "  PASS  场景包围盒随对象移动（真实资产 AABB 注入） — {\"before\":{\"__type__\":\"Box3\",\"min\":{\"x\":-3.590569496154785,\"y\":-2.0582077503204346,\"z\":-3.9354262351989746},\"max\":{\"x\":3.7469513416290283,\"y\":5.6841721534729,\"z\":3.893076181411743}},\"after\":{\"__type__\":\"Box3\",\"min\":{\"x\":-1.5905694961547852,\"y\":-1.5582077503204346,\"z\":-3.9354262351989746},\"max\":{\"x\":5.746951341629028,\"y\":6.1841721534729,\"z\":3.893076181411743}}}",
+    "  PASS  变换后主视口条目仍 active — active",
+    "  PASS  scene.duplicate 生成第二个 VirtualMeshRenderer 对象 — [\"/Untitled/VirtualMesh\",\"/Untitled/VirtualMeshCopy\"]",
+    "  PASS  主视口同时渲染两个虚拟几何组件（多组件实例） — [{\"name\":\"VirtualMesh\",\"status\":\"active\"},{\"name\":\"VirtualMeshCopy\",\"status\":\"active\"}]",
+    "  PASS  多组件时追加 pass 数大于单组件 — 34 → 68",
+    "  PASS  多组件时主视口画面与单组件不同（第二个实例可见） — {\"pixels\":590226,\"diffPixels\":37841,\"diffRatio\":0.0641,\"meanAbsDiff\":5.6359}",
+    "  PASS  禁用第二个组件 → 主视口只保留一个 active 条目 — [{\"name\":\"VirtualMesh\",\"status\":\"active\"},{\"name\":\"VirtualMeshCopy\",\"status\":\"fallback\"}]",
+    "  PASS  重新启用第二个组件 → 两个条目恢复 active — [{\"name\":\"VirtualMesh\",\"status\":\"active\"},{\"name\":\"VirtualMeshCopy\",\"status\":\"active\"}]",
+    "  PASS  删除第二个对象 → 主视口释放对应运行时（条目数回到 1） — [\"VirtualMesh\"]",
+    "\n== 4. 保存 / 加载 / 重载生命周期 ==",
+    "  PASS  修改组件参数实时反映到主视口条目（debugMode=lod） — {\"debugMode\":\"lod\"}",
+    "  PASS  scene.save 写入 scenes/default.scene.json — {\"saved\":\"scenes/default.scene.json\",\"childCount\":5}",
+    "  PASS  磁盘场景含 VirtualMeshRenderer / VirtualMeshAsset / 参数 — bytes=6718",
+    "  PASS  editor.reloadScene 成功 — {\"path\":\"scenes/default.scene.json\",\"reloaded\":true,\"sceneName\":\"Untitled\",\"objectCount\":6,\"childCount\":5,\"children\":[\"Main Camera\",\"DirectionalLight\",\"Plane\",\"Sphere\",\"VirtualMesh\"],\"undoCleared\":8,\"",
+    "  PASS  重载后主视口重新加载虚拟几何且无重复实例 — [{\"name\":\"VirtualMesh\",\"status\":\"active\",\"debugMode\":\"lod\"}]",
+    "  PASS  连续重载两次后仍只有 1 个主视口条目（生命周期稳定） — [{\"name\":\"VirtualMesh\",\"status\":\"active\"}]",
+    "  PASS  保存/加载后禁用状态保持（组件 enabled=false、主视口回退状态） — {\"enabled\":false,\"status\":\"fallback\"}",
+    "  PASS  重新启用后主视口恢复 active — [{\"status\":\"active\"}]",
+    "\n== 5. 拾取（真实资产包围盒） ==",
+    "  PASS  点击主视口命中 VirtualMesh 对象（包围盒拾取） — [\"/Untitled/VirtualMesh\"]",
+    "\n== 6. 检查器专属控件（资产/流式/调试开关） ==",
+    "  PASS  检查器显示 VirtualMeshRenderer 专属分组（资产/渲染/剔除/流式） — [\"变换\",\"资源\",\"组件\",\"虚拟几何资产\",\"虚拟几何渲染\",\"剔除与调试\",\"流式加载\",\"行为\"]",
+    "  PASS  检查器专属控件含缩略图/streaming/occlusionCulling/visibilityBuffer — {\"hasAssetControl\":true,\"hasRenderBlock\":true,\"hasDebugBlock\":true,\"hasStreamingBlock\":true,\"hasThumb\":true,\"hasStreamingField\":true,\"hasOcclusionField\":true,\"hasVisibilityField\":true,\"assetInputValue\":\"virtual-mesh/citadel_128.vgm\"}",
+    "  PASS  检查器资产控件显示当前资产引用 — virtual-mesh/citadel_128.vgm",
+    "  PASS  检查器开关写入组件（streaming/occlusionCulling/visibilityBuffer 已切换） — {\"streaming\":true,\"occlusionCulling\":false,\"visibilityBuffer\":true}",
+    "  PASS  主视口条目同步检查器开关（streaming/occlusionCulling/visibilityBuffer） — [{\"status\":\"active\",\"streaming\":true,\"occlusionCulling\":false,\"visibilityBuffer\":true,\"assetUrl\":\"virtual-mesh/citadel_128.vgm\"}]",
+    "\n== 7. 项目资源导入 UI / 引用解析 / 缩略图 ==",
+    "  PASS  面板读取本地 .vgm 文件（缩略图占位生成） — thumb=data:image/svg+xml;charset=utf-8",
+    "  PASS  导入写入 Assets/virtual-mesh 资产/描述/缩略图三件套 — {\"assetBytes\":439,\"descriptor\":\"virtual-mesh/cube.vgm\",\"thumbLen\":814}",
+    "  PASS  导入描述含头元数据 / sha256 / 缩略图引用 — {\"tri\":12,\"clusters\":1,\"sha\":\"76d8adbbc900\",\"thumbnail\":\"cube.virtualmesh.thumb.svg\"}",
+    "  PASS  面板列出导入的项目资产并显示缩略图/解析引用 — [{\"descriptorPath\":\"Assets/virtual-mesh/cube.virtualmesh.json\",\"name\":\"cube.vgm\",\"runtimeUrl\":\"virtual-mesh/cube.vgm\",\"source\":\"descriptor\",\"assetId\":\"vma4f34bf876d8adbb\"}]",
+    "  PASS  宿主从项目 Assets/virtual-mesh 提供 Range 206 — status=206 range=bytes 0-15/439",
+    "  PASS  manifest.json 合并项目导入资产 cube.vgm — [\"citadel_128.vgm\",\"cube.vgm\"]",
+    "  PASS  检查器应用项目资产写入组件并让主视口切换到 cube.vgm — {\"asset\":\"virtual-mesh/cube.vgm\",\"entries\":[{\"url\":\"virtual-mesh/cube.vgm\",\"status\":\"active\"}]}",
+    "  PASS  主视口条目解析到项目资产（runtime URL 指向 virtual-mesh/cube.vgm） — {\"resolved\":\"virtual-mesh/cube.vgm\",\"clusters\":1}",
+    "  PASS  项目资产引用经保存/重载后仍可加载（生命周期 + 引用解析） — [{\"url\":\"virtual-mesh/cube.vgm\",\"status\":\"active\",\"error\":null}]",
+    "\n== 8. 删除全部虚拟几何组件 / 回退与诊断 ==",
+    "  PASS  删除全部虚拟几何组件后主视口条目清空/非 active — []",
+    "  PASS  删除组件后主视口画面回到无虚拟几何状态（与 active 差异 > 1%） — {\"pixels\":590226,\"diffPixels\":326493,\"diffRatio\":0.5532,\"meanAbsDiff\":46.7821}",
+    "\n== 9. 错误与诊断 ==",
+    "  PASS  浏览器 0 pageerror / 0 console error — pageErrors=0 consoleErrors=0",
+    "  PASS  无失败网络请求 — []",
+    "  PASS  主视口最终 lastError 为空 — null"
+  ]
+}

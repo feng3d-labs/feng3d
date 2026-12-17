@@ -1,0 +1,76 @@
+== 1. 宿主 HTTP Range 206 与 `/virtual-mesh/*` ==
+  PASS  宿主返回 206 Partial Content — status=206
+  PASS  Accept-Ranges: bytes — bytes
+  PASS  Content-Range 指向 total 长度 — bytes 0-15/1254817
+  PASS  Range 响应体为 16 字节 — bytes=16
+  PASS  ?r=start-end 返回 206 + 100 字节 — status=206 bytes=100
+  PASS  越界 Range 返回 416 + bytes */total — status=416 bytes */1254817
+  PASS  HEAD + Range 返回 206 且 Content-Length=4 — status=206 len=4
+  PASS  manifest.json 列出内置 citadel_128.vgm — ["citadel_128.vgm"]
+  PASS  缺失虚拟几何资产返回 404（不回落 index.html） — status=404
+
+== 2. 打开编辑器并打开虚拟几何面板 ==
+  PASS  虚拟几何面板加载默认资产完成 — ready=true asset=virtual-mesh/citadel_128.vgm
+  PASS  面板识别宿主项目（可导入到项目） — host=true
+
+== 3. 主视口虚拟几何渲染 / 变换 / 多组件 / 禁用启用 / 删除 ==
+  PASS  面板挂载 VirtualMeshRenderer — {"objectName":"VirtualMesh","componentType":"VirtualMeshRenderer"}
+  PASS  主视口虚拟几何条目进入 active（有 pass + 渲染帧） — [{"status":"active","passCount":34,"frames":1,"error":null}]
+  PASS  主视口 passTypes 含 ComputePass 与 RenderPass — ["ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","RenderPass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","ComputePass","RenderPass","RenderPass","RenderPass"]
+  PASS  主视口条目 loaded citadel_128（196,608 tri / 3,520 簇 / LOD 9） — {"assetUrl":"virtual-mesh/citadel_128.vgm","assetBytes":2470327,"assetSha256":"7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646","fetchMs":276.69999999925494,"parseMs":0.6000000014901161,"decodeMs":118.69999999925494,"unpackMs":27.199999999254942,"baselineMs":16.199999999254942,"hashMs":6.699999999254942,"sourceTriangles":196608,"sourceVertices":98306,"dagTriangles":392182,"pageSizeBytes":16384,"totalClusters":3520,"totalPages":200,"totalGroups":405,"maxLodLevel":9,"totalVertices":275428,"totalTriangles":392182,"totalIndexWords":588684,"totalDecodedBytes":2751088,"aabbMin":[-3.590569496154785,-2.0582077503204346,-3.9354262351989746],"aabbMax":[3.7469513416290283,5.6841721534729,3.893076181411743],"decodedAabbMin":[-3.590569496154785,-2.0501737844767183,-3.927302903383343],"decodedAabbMax":[3.7393372443207946,5.676138426047763,3.8868644602066036],"bucketBases":[0,264,339,1211],"bucketCaps":[264,75,872,2309],"baselineVertexCount":129211,"baselineTriangleCount":196608}
+  PASS  主视口条目读取显存统计 > 0 — 53795165.66666667
+  PASS  主视口条目无错误 — null
+  PASS  主视口画面在虚拟几何接管后发生变化（像素差异 > 1%） — {"pixels":590226,"diffPixels":174091,"diffRatio":0.295,"meanAbsDiff":32.4628}
+  PASS  scene.setFields 移动 VirtualMesh 对象 — {"objectId":"/Untitled/VirtualMesh","updated":["position.x","position.y"],"set":{"position.x":2,"position.y":0.5},"history":{"undoCount":1,"redoCount":0}}
+  PASS  组件变换后主视口画面变化（等价相机同步） — {"pixels":590226,"diffPixels":200459,"diffRatio":0.3396,"meanAbsDiff":32.5435}
+  PASS  场景包围盒随对象移动（真实资产 AABB 注入） — {"before":{"__type__":"Box3","min":{"x":-3.590569496154785,"y":-2.0582077503204346,"z":-3.9354262351989746},"max":{"x":3.7469513416290283,"y":5.6841721534729,"z":3.893076181411743}},"after":{"__type__":"Box3","min":{"x":-1.5905694961547852,"y":-1.5582077503204346,"z":-3.9354262351989746},"max":{"x":5.746951341629028,"y":6.1841721534729,"z":3.893076181411743}}}
+  PASS  变换后主视口条目仍 active — active
+  PASS  scene.duplicate 生成第二个 VirtualMeshRenderer 对象 — ["/Untitled/VirtualMesh","/Untitled/VirtualMeshCopy"]
+  PASS  主视口同时渲染两个虚拟几何组件（多组件实例） — [{"name":"VirtualMesh","status":"active"},{"name":"VirtualMeshCopy","status":"active"}]
+  PASS  多组件时追加 pass 数大于单组件 — 34 → 68
+  PASS  多组件时主视口画面与单组件不同（第二个实例可见） — {"pixels":590226,"diffPixels":37841,"diffRatio":0.0641,"meanAbsDiff":5.6359}
+  PASS  禁用第二个组件 → 主视口只保留一个 active 条目 — [{"name":"VirtualMesh","status":"active"},{"name":"VirtualMeshCopy","status":"fallback"}]
+  PASS  重新启用第二个组件 → 两个条目恢复 active — [{"name":"VirtualMesh","status":"active"},{"name":"VirtualMeshCopy","status":"active"}]
+  PASS  删除第二个对象 → 主视口释放对应运行时（条目数回到 1） — ["VirtualMesh"]
+
+== 4. 保存 / 加载 / 重载生命周期 ==
+  PASS  修改组件参数实时反映到主视口条目（debugMode=lod） — {"debugMode":"lod"}
+  PASS  scene.save 写入 scenes/default.scene.json — {"saved":"scenes/default.scene.json","childCount":5}
+  PASS  磁盘场景含 VirtualMeshRenderer / VirtualMeshAsset / 参数 — bytes=6718
+  PASS  editor.reloadScene 成功 — {"path":"scenes/default.scene.json","reloaded":true,"sceneName":"Untitled","objectCount":6,"childCount":5,"children":["Main Camera","DirectionalLight","Plane","Sphere","VirtualMesh"],"undoCleared":8,"
+  PASS  重载后主视口重新加载虚拟几何且无重复实例 — [{"name":"VirtualMesh","status":"active","debugMode":"lod"}]
+  PASS  连续重载两次后仍只有 1 个主视口条目（生命周期稳定） — [{"name":"VirtualMesh","status":"active"}]
+  PASS  保存/加载后禁用状态保持（组件 enabled=false、主视口回退状态） — {"enabled":false,"status":"fallback"}
+  PASS  重新启用后主视口恢复 active — [{"status":"active"}]
+
+== 5. 拾取（真实资产包围盒） ==
+  PASS  点击主视口命中 VirtualMesh 对象（包围盒拾取） — ["/Untitled/VirtualMesh"]
+
+== 6. 检查器专属控件（资产/流式/调试开关） ==
+  PASS  检查器显示 VirtualMeshRenderer 专属分组（资产/渲染/剔除/流式） — ["变换","资源","组件","虚拟几何资产","虚拟几何渲染","剔除与调试","流式加载","行为"]
+  PASS  检查器专属控件含缩略图/streaming/occlusionCulling/visibilityBuffer — {"hasAssetControl":true,"hasRenderBlock":true,"hasDebugBlock":true,"hasStreamingBlock":true,"hasThumb":true,"hasStreamingField":true,"hasOcclusionField":true,"hasVisibilityField":true,"assetInputValue":"virtual-mesh/citadel_128.vgm"}
+  PASS  检查器资产控件显示当前资产引用 — virtual-mesh/citadel_128.vgm
+  PASS  检查器开关写入组件（streaming/occlusionCulling/visibilityBuffer 已切换） — {"streaming":true,"occlusionCulling":false,"visibilityBuffer":true}
+  PASS  主视口条目同步检查器开关（streaming/occlusionCulling/visibilityBuffer） — [{"status":"active","streaming":true,"occlusionCulling":false,"visibilityBuffer":true,"assetUrl":"virtual-mesh/citadel_128.vgm"}]
+
+== 7. 项目资源导入 UI / 引用解析 / 缩略图 ==
+  PASS  面板读取本地 .vgm 文件（缩略图占位生成） — thumb=data:image/svg+xml;charset=utf-8
+  PASS  导入写入 Assets/virtual-mesh 资产/描述/缩略图三件套 — {"assetBytes":439,"descriptor":"virtual-mesh/cube.vgm","thumbLen":814}
+  PASS  导入描述含头元数据 / sha256 / 缩略图引用 — {"tri":12,"clusters":1,"sha":"76d8adbbc900","thumbnail":"cube.virtualmesh.thumb.svg"}
+  PASS  面板列出导入的项目资产并显示缩略图/解析引用 — [{"descriptorPath":"Assets/virtual-mesh/cube.virtualmesh.json","name":"cube.vgm","runtimeUrl":"virtual-mesh/cube.vgm","source":"descriptor","assetId":"vma4f34bf876d8adbb"}]
+  PASS  宿主从项目 Assets/virtual-mesh 提供 Range 206 — status=206 range=bytes 0-15/439
+  PASS  manifest.json 合并项目导入资产 cube.vgm — ["citadel_128.vgm","cube.vgm"]
+  PASS  检查器应用项目资产写入组件并让主视口切换到 cube.vgm — {"asset":"virtual-mesh/cube.vgm","entries":[{"url":"virtual-mesh/cube.vgm","status":"active"}]}
+  PASS  主视口条目解析到项目资产（runtime URL 指向 virtual-mesh/cube.vgm） — {"resolved":"virtual-mesh/cube.vgm","clusters":1}
+  PASS  项目资产引用经保存/重载后仍可加载（生命周期 + 引用解析） — [{"url":"virtual-mesh/cube.vgm","status":"active","error":null}]
+
+== 8. 删除全部虚拟几何组件 / 回退与诊断 ==
+  PASS  删除全部虚拟几何组件后主视口条目清空/非 active — []
+  PASS  删除组件后主视口画面回到无虚拟几何状态（与 active 差异 > 1%） — {"pixels":590226,"diffPixels":326493,"diffRatio":0.5532,"meanAbsDiff":46.7821}
+
+== 9. 错误与诊断 ==
+  PASS  浏览器 0 pageerror / 0 console error — pageErrors=0 consoleErrors=0
+  PASS  无失败网络请求 — []
+  PASS  主视口最终 lastError 为空 — null
+
+RESULT: PASS (57/57)

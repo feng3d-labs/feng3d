@@ -1,0 +1,61 @@
+== 1. 打开编辑器 / 虚拟几何面板 / 预览设备统一 ==
+  PASS  虚拟几何面板加载默认资产完成 — ready=true asset=virtual-mesh/citadel_128.vgm
+  PASS  预览控制器复用主视口设备（deviceSource=editor） — {"deviceSource":"editor","snapSource":"editor","hasWebGPU":true,"mode":"virtual"}
+
+== 2. 主视口 overlay 深度/光照/阴影统一 + 异步 GPU 统计 ==
+  PASS  面板挂载 VirtualMeshRenderer — {"objectName":"VirtualMesh","componentType":"VirtualMeshRenderer"}
+  PASS  主视口虚拟几何条目进入 active（有独立 pass 数 + 渲染帧） — [{"status":"active","passCount":34,"frames":1,"error":null}]
+  PASS  主视口异步 GPU 统计回读完成（gpuStats + 时间戳 + 非 pending） — {"bucketCounts":[35,5,29,501],"selectedClusters":570,"selectedClustersSum":570,"visibleTriangles":67869,"frustumCulled":108,"backfaceCulled":164,"parentGateCulled":678,"ownFinerCulled":1477,"lodHistogram":[451,119,0,0,0,
+  PASS  主视口条目标注与主场景共享深度（overlayDepthShared=true） — true
+  PASS  主视口条目启用阴影接收（shadows=true 且 GPU 阴影统计 mapSize=1024） — {"shadows":true,"shadow":{"enabled":true,"mapSize":1024,"texelWorldSize":0.017046717241180013,"depthRange":17.78541520865927,"depthBias":0.0014376991237922067,"lightDirection":[-0.49999999999999994,-0.6634139481689384,0.5566703992264195],"strength":1}}
+  PASS  场景光照提取：方向光/环境色/阴影开启 — {"hasDirectionalLight":true,"lightColor":[1,1,1],"lightIntensity":1,"lightDirectionWorld":[-0.49999999999999994,-0.6634139481689384,0.5566703992264195],"ambientColor":[0.4,0.4,0.4],"shadowsEnabled":true}
+  PASS  默认共享 PBR 材质纹理数 4（纹理缓存）且 GPU 材质统计 pbr/postProcess=true — {"sharedTextureCount":4,"material":{"pbr":true,"postProcess":true,"exposure":1,"toneMap":"aces","hdrTarget":true}}
+  PASS  异步 GPU 统计含簇/三角/LOD/剔除率与回读计数 — {"clusters":570,"tri":67869,"readbacks":2}
+  PASS  主视口帧时/条目 pass 数已统计（frameMs 数值、entryPassCount>0） — {"frameMs":18.28,"entryPassCount":34}
+  PASS  主视口条目启用共享资产缓存（sharedAsset refCount=1 / reused=false） — {"key":"virtual-mesh/citadel_128.vgm","reused":false,"refCount":1,"geometryBytes":8144896,"loadMs":497.8999999985099}
+  PASS  主视口虚拟几何接管后画面变化（> 1%） — {"pixels":590226,"diffPixels":174091,"diffRatio":0.295,"meanAbsDiff":32.4628}
+
+== 3. 场景光照变化同步（方向光旋转 → 主视口变化，运行时 setLighting） ==
+  PASS  场景存在 DirectionalLight（用于光照统一） — {"count":1,"total":1,"limit":50,"matched":[{"id":"/Untitled/DirectionalLight","name":"DirectionalLight","types":["DirectionalLight"]}]}
+  PASS  方向光旋转后场景光照快照方向变化 — {"before":[-0.49999999999999994,-0.6634139481689384,0.5566703992264195],"after":[-0.49999999999999994,-0.856541167489715,0.12781716784280697]}
+  PASS  方向光变化同步到主视口画面（像素差异 > 0.1%） — {"pixels":590226,"diffPixels":13230,"diffRatio":0.0224,"meanAbsDiff":0.9103}
+
+== 4. 多组件共享资产实例缓存与引用计数 ==
+  PASS  scene.duplicate 生成第二个 VirtualMeshRenderer 对象 — ["/Untitled/VirtualMesh","/Untitled/VirtualMeshCopy"]
+  PASS  主视口同时渲染两个虚拟几何组件 — [{"name":"VirtualMesh","status":"active"},{"name":"VirtualMeshCopy","status":"active"}]
+  PASS  共享资产缓存：相同资产两组件只加载一次（loads 不增、hits 增加） — {"before":{"entries":1,"loads":1,"hits":0,"misses":1,"inFlight":0,"uniqueGeometryBytes":8144896,"allocatedGeometryBytes":8144896,"savedGeometryBytes":0,"loadMsTotal":497.8999999985099},"after":{"entries":1,"loads":1,"hits":1,"misses":1,"inFlight":0,"uniqueGeometryBytes":8144896,"allocatedGeometryBytes":16289792,"savedGeometryBytes":8144896,"loadMsTotal":497.8999999985099}}
+  PASS  共享资产缓存：两组件引用同一缓存键且引用计数=2（第二个 reused） — [{"key":"virtual-mesh/citadel_128.vgm","reused":false,"refCount":2,"geometryBytes":8144896,"loadMs":497.8999999985099},{"key":"virtual-mesh/citadel_128.vgm","reused":true,"refCount":2,"geometryBytes":8144896,"loadMs":0}]
+  PASS  共享资产缓存量化收益：uniqueGeometryBytes > 0 且 savedGeometryBytes > 0 — {"unique":8144896,"saved":8144896}
+  PASS  多组件时追加 pass 数大于单组件 — 34 → 68
+  PASS  多组件主视口画面与单组件不同（第二个实例可见） — {"pixels":590226,"diffPixels":22387,"diffRatio":0.0379,"meanAbsDiff":3.3901}
+  PASS  禁用第二个组件 → 共享缓存引用计数回到 1 — [{"status":"active","ref":1},{"status":"fallback","ref":null}]
+  PASS  重新启用第二个组件 → 两组件复用缓存（entries=1，未重复加载） — {"entries":1,"loads":1,"hits":2,"misses":1,"inFlight":0,"uniqueGeometryBytes":8144896,"allocatedGeometryBytes":16289792,"savedGeometryBytes":8144896,"loadMsTotal":497.8999999985099}
+  PASS  删除第二个对象 → 主视口释放对应运行时（条目数回到 1） — ["VirtualMesh"]
+  PASS  禁用唯一组件 → 运行时释放、共享缓存条目归零（引用计数正确） — {"entries":0,"loads":1,"hits":2,"misses":1,"inFlight":0,"uniqueGeometryBytes":0,"allocatedGeometryBytes":0,"savedGeometryBytes":0,"loadMsTotal":497.8999999985099}
+  PASS  重新启用 → 缓存重建并重新加载（loads+1） — {"entries":1,"loads":2,"hits":2,"misses":2,"inFlight":0,"uniqueGeometryBytes":8144896,"allocatedGeometryBytes":8144896,"savedGeometryBytes":0,"loadMsTotal":666.5}
+
+== 5. 资源浏览器缩略图网格 / 右键导入 / assetId 间接引用 ==
+  PASS  面板导入写入确定性 assetId 到描述文件 — {"assetId":"vma4f34bf876d8adbb"}
+  PASS  面板项目资产列表带 assetId — [{"descriptorPath":"Assets/virtual-mesh/cube.virtualmesh.json","name":"cube.vgm","runtimeUrl":"virtual-mesh/cube.vgm","source":"descriptor","assetId":"vma4f34bf876d8adbb"}]
+  PASS  资源浏览器显示虚拟几何缩略图网格（卡片 + 确定性 SVG 缩略图 + 元数据） — [{"descriptor":"Assets/virtual-mesh/cube.virtualmesh.json","assetId":"vma4f34bf876d8adbb","imgSrc":"data:image/svg+xml;charset=utf-8,%3Csvg%","name":"cube.vgm","meta":"VGM · 12 tri · 1 簇 · id vma4f34bf8"}]
+  PASS  资源浏览器网格卡片带项目 assetId / 描述路径 — [{"d":"Assets/virtual-mesh/cube.virtualmesh.json","id":"vma4f34bf876d8adbb"}]
+  PASS  资源浏览器网格/列表模式可切换 — {"listMode":true,"gridMode":true,"listShotBytes":365911}
+  PASS  资源浏览器右键菜单含导入/刷新/复制 assetId — ["导入虚拟几何资产 (.vgm/.vgc)...","刷新虚拟几何资产","复制 assetId"]
+  PASS  右键菜单触发导入入口（网格空白右键）
+  PASS  右键/菜单导入写入原始资产 + 描述 + 缩略图 — {"card":{"assetId":"A474D8E7-4205-477A-BC21-A62CE9636A80","imgSrc":"data:image/svg+xml;charset=utf-8,%3Csvg%"},"assetBytes":439,"descriptor":{"assetUrl":"virtual-mesh/cube-import.vgm","assetId":"A474D8E7-4205-477A-BC21-A62CE9636A80"},"meta":{"guid":"A474D8E7-4205-477A-BC21-A62CE9636A80","mtimeMs":1797496851633,"birthtimeMs":1797496851529,"assetType":"virtualMesh"},"thumbSvg":true}
+  PASS  资源树登记描述（.meta 持久化 assetId）且网格卡片显示 meta assetId — {"guid":"A474D8E7-4205-477A-BC21-A62CE9636A80","card":{"assetId":"A474D8E7-4205-477A-BC21-A62CE9636A80","imgSrc":"data:image/svg+xml;charset=utf-8,%3Csvg%"}}
+  PASS  组件仅引用 assetId（assetUrl 为空）→ 主视口按 assetId 解析并加载 — {"status":"active","assetUrl":"","assetId":"A474D8E7-4205-477A-BC21-A62CE9636A80","resolvedAssetUrl":"virtual-mesh/cube-import.vgm","resolvedVia":"assetId","warning":null}
+  PASS  场景保存写入 assetId 间接引用 — assetId=A474D8E7-4205-477A-BC21-A62CE9636A80
+  PASS  保存/重载后 assetId 引用仍解析到项目资产 — {"status":"active","via":"assetId","resolved":"virtual-mesh/cube-import.vgm"}
+  PASS  assetId 缺失回退 assetUrl（记录警告并继续加载） — {"status":"active","assetId":"missing-asset-id","resolvedVia":"url","resolvedAssetUrl":"virtual-mesh/cube.vgm","warning":"资产编号 missing-asset-id 未找到，已回退到资产路径 virtual-mesh/cube.vgm"}
+  PASS  assetId 缺失且无回退路径 → error 状态（不崩溃，回退网格路径） — {"status":"error","error":"资产编号 missing-only-id 未找到且没有可回退的资产路径","assetId":"missing-only-id","resolvedVia":"missing"}
+  PASS  恢复内置资产后主视口重新 active — [{"url":"virtual-mesh/citadel_128.vgm","status":"active"}]
+
+== 6. 删除组件 / 回退与诊断 ==
+  PASS  删除全部虚拟几何组件后主视口条目清空/非 active — []
+  PASS  删除组件后主视口画面回到无虚拟几何状态（与 active 差异 > 1%） — {"pixels":590226,"diffPixels":174091,"diffRatio":0.295,"meanAbsDiff":32.4627}
+  PASS  浏览器 0 pageerror / 0 console error — pageErrors=0 consoleErrors=0
+  PASS  无失败网络请求 — []
+  PASS  主视口最终 lastError 为空 — null
+
+RESULT: PASS (48/48)
