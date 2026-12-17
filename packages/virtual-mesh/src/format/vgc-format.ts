@@ -5,9 +5,10 @@
  * `parseVgm` 结构一致的 `VgmParsed`（供 #1055 运行时、CPU 参考与静态基线直接消费）；
  * 页数据的解码（VGS1 记录 → VMZ8 流）在 `vgs1-decoder.ts` / `vgc-decode.ts`。
  *
- * 支持两种元数据编码：
+ * 支持三种元数据编码：
  * - codec 1 = VMT3（从 VMT3 反量化还原簇/组/页表，量化误差边界见文档）；
- * - codec 2 = 原始 `.vgm` 元数据前缀（无损；用于 VMT3 无法表示的极小/仅根页资产）。
+ * - codec 2 = 原始 `.vgm` 元数据前缀（无损；用于 VMT3 无法表示的极小/仅根页资产）；
+ * - codec 3 = VMR3（VGC1 v1.1 新增：VMT3 payload 的分块静态 rANS4 熵压缩，解压 bit-exact 后走 codec 1 还原）。
  */
 import {
     INVALID_GROUP,
@@ -23,15 +24,18 @@ import {
     type VgmPageInfo,
     type VgmParsed,
 } from './vgm-format';
+import { decodeVmr3 } from './vmr3-decoder';
 
 export const VGC1_MAGIC = 0x31434756; // "VGC1"
 export const VGC1_MAJOR = 1;
-export const VGC1_MINOR = 0;
+/** 解码器支持的最高次版本：1.0（Phase A）/ 1.1（新增 metadataCodec=3 VMR3 元数据熵压缩）。 */
+export const VGC1_MINOR = 1;
 export const VGC1_HEADER_BYTES = 256;
 export const VGC1_ALIGNMENT = 64;
 export const VGC1_PAGE_RECORD_VGS1 = 1;
 export const VGC1_META_VMT3 = 1;
 export const VGC1_META_RAW_PREFIX = 2;
+export const VGC1_META_VMT3_RANS = 3;
 export const VSL1_MAGIC = 0x314c5356; // "VSL1"
 export const VMT3_MAGIC = 0x33544d56; // "VMT3"
 export const VGL_SLICE_HEADER_BYTES = 32;
@@ -248,7 +252,9 @@ function parseVgcHeaderBytes(bytes: Uint8Array, expectedFileBytes: number): VgcH
 
     if (pageRecordFormat !== VGC1_PAGE_RECORD_VGS1) throw new Error(`VGC1 不支持的页记录格式：${pageRecordFormat}`);
 
-    if (metadataCodec !== VGC1_META_VMT3 && metadataCodec !== VGC1_META_RAW_PREFIX) throw new Error(`VGC1 不支持的元数据编码：${metadataCodec}`);
+    if (metadataCodec !== VGC1_META_VMT3 && metadataCodec !== VGC1_META_RAW_PREFIX && metadataCodec !== VGC1_META_VMT3_RANS) throw new Error(`VGC1 不支持的元数据编码：${metadataCodec}`);
+
+    if (metadataCodec === VGC1_META_VMT3_RANS && minorVersion < 1) throw new Error(`VGC1 metadataCodec=3（VMR3）要求 minorVersion >= 1（实际 ${minorVersion}）`);
     const pagesPerSlice = readU32(dv, 60);
 
     if (pagesPerSlice < 1 || pagesPerSlice > 0xffff) throw new Error(`VGC1 pagesPerSlice 非法：${pagesPerSlice}`);
@@ -561,11 +567,24 @@ function parseVgcCore(bytes: Uint8Array, expectedFileBytes: number, sparse: bool
         prevSliceEnd = byteOffset + byteLength;
     }
 
-    // 元数据解析：还原 VgmParsed
+    // 元数据解析：还原 VgmParsed（codec 3 先经 VMR3 熵解压为 VMT3 payload，校验 CRC/长度/终态）
     const metadata = bytes.subarray(header.metadataOffset, header.metadataOffset + metadataStoredBytes);
-    const parsed = header.metadataCodec === VGC1_META_VMT3
-        ? reconstructFromVmt3(metadata, header, pageEntries)
-        : reconstructFromRawPrefix(metadata, header, pageEntries);
+    let parsed: VgmParsed;
+
+    if (header.metadataCodec === VGC1_META_VMT3_RANS)
+    {
+        const vmt3Payload = decodeVmr3(metadata);
+
+        parsed = reconstructFromVmt3(vmt3Payload, header, pageEntries);
+    }
+    else if (header.metadataCodec === VGC1_META_VMT3)
+    {
+        parsed = reconstructFromVmt3(metadata, header, pageEntries);
+    }
+    else
+    {
+        parsed = reconstructFromRawPrefix(metadata, header, pageEntries);
+    }
 
     const codebookBlob = bytes.subarray(header.codebookOffset, header.codebookOffset + codebookBlobBytes);
 

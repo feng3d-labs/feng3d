@@ -1,4 +1,8 @@
-# 虚拟几何 VGC1 压缩分片容器与编解码契约（M2 #1060 Phase A）
+# 虚拟几何 VGC1 压缩分片容器与编解码契约（M2 #1060 Phase A + Phase B v1.1 元数据熵压缩）
+
+> **Phase B 更新（2026-12-17）**：新增 VGC1 `minorVersion=1` 与 `metadataCodec=3`（VMR3：VMT3 payload 分块静态 rANS4
+> 熵压缩），v1.0 既有语义/字节布局不变；解码器向后兼容 v1.0/v1.1。详见本文件 §12 与
+> [virtual-mesh-world.md](./virtual-mesh-world.md)（VTC1 贴图容器 / VWP1 多资产世界包 / 量化与 AC 表）。
 
 > 状态：**现行**。本文件是 feng3d 虚拟几何 M2 压缩/分片格式的契约规范与 Phase A 实现/量化/验收证据：
 > 定义 **VGC1（Virtual Geometry Compressed container v1）** 单文件自包含分片容器、离线编码器、运行时解码 API、
@@ -464,3 +468,79 @@ node scripts/bench-virtual-mesh-codec.mjs \
 - 复用/依赖的既有第三方文件：`tools/vgm-offline/vgm-meta.mjs`（Apache-2.0，已在 `THIRD_PARTY_NOTICES.md` 与 `scripts/check-license-compliance.mjs` 的 `REUSED_FILES` 登记）；VGS1/VMT3 格式与 rANS/Edgebreaker/3D-Hilbert 思路借鉴自上游公开实现（commit `563e2b04…`），仅借鉴算法/格式并独立实现。
 - 未搬运上游大资产、世界素材、贴图或运行时源码；`citadel_512/1024` 由仓库内 `tools/vgm-builder` 程序化生成、仅本地/工作区存在，不入库；`citadel_128.vgm` 为仓库既有已跟踪小资产。
 - 未新增 `THIRD_PARTY_NOTICES.md` 条目/`REUSED_FILES` 条目（无新增复用文件）；商标禁用词/本地绝对路径门禁与 `check-license-compliance.mjs` 保持通过。
+
+---
+
+## 12. Phase B 更新：VGC1 v1.1 与 VMR3 元数据熵压缩（metadataCodec=3）
+
+> 本节为 #1060 Phase B 对 Phase A 契约的**向后兼容扩展**；Phase A 的 v1.0 字段语义/页记录/分片布局全部保持不变。
+> 贴图容器 VTC1、多资产世界包 VWP1、示例页与 Phase B 量化/AC 表见 [virtual-mesh-world.md](./virtual-mesh-world.md)。
+
+### 12.1 版本与兼容策略（扩展 §6.2）
+
+- Header `minorVersion`：`0` = Phase A v1.0；`1` = Phase B v1.1（新增 `metadataCodec=3`）。解码器支持 `minor ∈ {0,1}`，
+  更高 minor 拒绝（提示更新解码器）；`metadataCodec=3` 要求 `minor>=1`（不一致拒绝）。**旧 v1.0 解码器按既有规则
+  （`minor>0` 拒绝）明确拒绝 v1.1 文件**，旧 `.vgm`/v1.0 `.vgc` 仍可被新解码器读取。
+- 编码器 `encodeVgc1(input, { metadataCodec: 'auto' | 'vmt3' | 'vmr3' })`（默认 `auto`）：
+  - `vmt3`：强制 Phase A 口径（VMT3/RAW，minor=0），`citadel_128` 输出 sha256 `1841d6c9…` 与 Phase A 逐字节一致；
+  - `auto`：优先尝试 VMR3，仅当 `VMR3 字节 < VMT3 字节` 时使用 codec 3 并写 minor=1，否则回退 VMT3 codec 1 + minor=0；
+    极小/仅根页资产（如 `cube.vgm`）仍回退 RAW prefix codec 2 + minor=0；
+  - `vmr3`：要求 VMR3（VMT3 无法表示时抛错）。
+- 确定性：同输入 + 同 `pagesPerSlice` + 同 `metadataCodec` 输出逐字节一致（无时间戳/随机数）。
+
+### 12.2 VMR3 容器格式（metadataCodec = 3）
+
+`metadataOffset..+metadataStoredBytes` 存储 VMR3 包装（外层段 CRC `header.metadataCrc32` 覆盖整个存储段）：
+
+```text
+Header 32 B (little-endian):
+  0  u32 magic = 'VMR3' (0x33524d56)
+  4  u16 version = 1
+  6  u16 headerBytes = 32
+  8  u32 rawBytes            原始 VMT3 payload 字节数（不含 RootData 根页区）
+  12 u32 rawCrc32            CRC32(raw VMT3 payload)
+  16 u32 blockSize           编码块大小（默认 16384）
+  20 u32 blockCount          ceil(rawBytes / blockSize)（rawBytes=0 时 0）
+  24 u32 storedBytes         整个 VMR3 存储段字节（= header.metadataStoredBytes）
+  28 u32 headerCrc32         CRC32(Header[0..28))
+Blocks[blockCount]:
+  u32 rawLen                 本块原文长度（1..blockSize；最后一块可更小）
+  u32 storedLen              本块后续字节 = 2 + tableBytes + 16 + payloadLen
+  u16 symCount               出现符号数 1..256
+  symCount × [u8 symbol, uvarint freq (1..2048)]（符号升序、不重复；频次和 == 2048）
+  u32 state[4]               rANS4 4 路初始终态
+  payload[storedLen - 2 - tableBytes - 16]  （≤ 2×rawLen 量级；4 路交错按 gIdx&3）
+```
+
+- rANS4 约定与 VGS1 相同：`RANS4_BITS=11 / M=2048 / L=2^20`，4 路交错（`lane = gIdx & 3`），频次归一化同
+  `vgm-meta`/VGS1 码本归一化（最小频次 1 求和 2048）；每块独立静态频次表（Order-0 块级自适应各元数据列分布）。
+- 解码校验（运行时 `decodeVmr3`，`packages/virtual-mesh/src/format/vmr3-decoder.ts`）：magic/version/headerBytes/头 CRC/
+  `storedBytes == wrapper.length`/blockSize 范围/blockCount 一致/`rawBytes` 安全上限（≤128 MiB 且 ≤
+  `max(1 MiB, (stored−32)×64)`，防压缩炸弹）与块数上限；逐块 rawLen/storedLen/symCount/重复符号/频次和=2048/
+  状态与载荷边界/4 路终态回 `L` 且恰好消费 payload/尾随字节/解码总字节 == rawBytes/`rawCrc32` 匹配；
+  解压后 `reconstructFromVmt3`（VMT3 原有全部校验）还原 `VgmParsed`。任意失败抛带 `VGC1 VMR3` 前缀错误。
+- 离线实现：`tools/vgm-offline/vmr3-codec.mjs`（`encodeVmr3` / `decodeVmr3` / `verifyVmr3Structure` / `vmr3Crc32`）。
+
+### 12.3 量化结果（Node 22 / CPU，2026-12-17；数据 `docs/benchmarks/1060b-assets-bench.{json,csv,svg}`）
+
+| 资产 | VMT3 总包 B | VMR3 总包 B | 总包占 `.vgm`（VMT3→VMR3） | 元数据 VMT3 B | 元数据 VMR3 B | 元数据节省 | 逐页 bit-exact |
+|---|---:|---:|---:|---:|---:|---:|---|
+| citadel_128 | 1,265,377 | 1,254,817 | 51.22% → 50.80% | 56,295 | 45,758 | −18.72% | 200/200 |
+| citadel_512 | 17,424,675 | 17,146,211 | 45.10% → 44.38% | 904,190 | 625,689 | −30.80% | 2,978/2,978 |
+| citadel_1024 | 63,993,848 | 62,818,296 | 41.50% → **40.74%** | 3,620,922 | 2,445,359 | **−32.47%** | 11,708/11,708 |
+
+- `citadel_1024` 相对 M1 `VGS1+VMS1(gzip)` 62,099,119 B（40.3%）的额外开销从 Phase A **+3.05%（+1,894,729 B）**
+  降到 **+1.16%（+719,177 B）**；页记录（VGS1 59,628,731 B）与 Phase A 完全一致，收益全部来自元数据。
+- 运行时 parseVgc（含元数据解压/还原）citadel_1024 77.5 → 102.5 ms（3 次中位；共享主机波动，+25 ms 约整包 decode 0.4%）；
+  全包解码 VMT3 5,805 ms vs VMR3 5,601 ms（噪声内；两口径逐页 bit-exact）。离线编码：citadel_1024 VMT3 7,275 ms /
+  VMR3 7,141 ms（本次运行；Phase A 记录 5,007 ms，负载差异；VMR3 新增编码约 35 ms 量级）。
+- 与 deflate 参考（2,393,238 B，计算自 VMT3 payload）相比 VMR3 大 ~2.2%，换来自包含同步解码、无 zlib/外部依赖。
+
+### 12.4 错误/边界加固与测试
+
+- fuzz 暴露并修复：离线 `verifyVgc1Structure` 对损坏头计数/偏移未早退导致巨量循环或 DataView 越界 → 增加计数上限
+  （`P/N/sliceCount/pagesPerSlice`）、头 CRC/fileBytes/段 CRC/页边界早退与 root/slice 读越界守卫；VMR3 解码增加
+  `rawBytes`/`blockCount` 上限；`packages/virtual-mesh/test/vgc-codec.spec.ts` 扩至 16 项（v1.0 兼容 sha、VMR3↔VMT3 bit-exact、
+  VMR3 损坏/截断/版本不一致/尾随）；`test/vmr3-edge.spec.ts` 覆盖多尺寸块边界往返、块级损坏、VGC1/VMR3/VTC1/VWP1 确定性模糊。
+- 后续优化（Phase C）：VMR3 逐块 LUT/scratch 复用（降低 +25 ms parse）；免重组 VGS1→VMZ8 直解（需对齐 `posBits` 缩放口径）；
+  元数据更强建模（Order-1/列级语义编码）与 gzip 参考进一步靠近。

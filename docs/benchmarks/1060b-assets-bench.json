@@ -1,0 +1,871 @@
+{
+  "format": "f3d-vm-1060b-assets-bench/1",
+  "issue": 1060,
+  "phase": "B",
+  "measuredAt": "2026-12-17T03:45:00.329Z",
+  "env": {
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz",
+    "cpuCount": 16,
+    "totalMemMB": 49066
+  },
+  "method": {
+    "vgc": "VGC1 v1.0 (metadataCodec=VMT3) vs v1.1 (metadataCodec=VMR3) 同输入编码；运行时 parseVgc/decodeAllVgcPages 由 assets-bench.spec.ts 在独立 vitest 进程 warmup 1 + 中位数迭代采集",
+    "texture": "程序化 PBR 贴图 128x128（确定性），VTC1 编码/解码为离线 JS（Node/CPU）；PNG 体积为 pngjs 无损参考；PSNR/法线角误差对比原始 RGBA8",
+    "world": "示例世界 VWP1（3 个 VGC1 资产 + 4 张 VTC1 贴图 + 1 材质 + 3 实例）；运行时 loadVirtualWorldAsset（含资产解码/几何/贴图解码）",
+    "note": "Node/CPU 口径，无浏览器/GPU；共享主机负载会放大绝对耗时，请在独占机/CI 复测；比率与字节数确定可复现。"
+  },
+  "assets": {
+    "citadel_128": {
+      "input": {
+        "bytes": 2470327,
+        "sha256": "7c937be174eb659449032be0dd930bdb63c210148eaf7f83332fc12395e12646"
+      },
+      "vmt3": {
+        "fileBytes": 1265377,
+        "sha256": "1841d6c9d971c89f57e3f98e5248b9e8facc1f54279a57514a697317f8dd9a8b",
+        "minorVersion": 0,
+        "metadataCodec": "VMT3",
+        "metadataBytes": 56295,
+        "pageRecordsBytes": 1165372,
+        "breakdown": {
+          "header": 256,
+          "codebooks": 25336,
+          "metadata": 56295,
+          "pageDir": 6400,
+          "sliceDir": 1600,
+          "physOrder": 796,
+          "rootData": 6076,
+          "sliceHeaders": 1600,
+          "pageRecords": 1165372,
+          "alignmentPadding": 1646,
+          "total": 1265377
+        },
+        "ratios": {
+          "totalVsVgm": 0.512230567046387,
+          "totalPct": 51.2230567046387,
+          "pageRecordsVsRawNonRootPages": 0.5380268151916126,
+          "pageRecordsPct": 53.802681519161254,
+          "metadataVsRawPrefix": 0.18875737660944206,
+          "metadataVsVmt3Pct": 100,
+          "bytesPerSourceTriangle": 6.4360402425130205
+        },
+        "encodeTimingsMs": {
+          "parse": 0.8836000000000013,
+          "metadata": 11.236900000000006,
+          "codebooks": 102.022,
+          "encodePages": 75.74640000000002,
+          "container": 16.659999999999968,
+          "verify": 0.0011999999999829924,
+          "total": 211.5771
+        },
+        "encodeTotalMsThisRun": 221.79
+      },
+      "vmr3": {
+        "fileBytes": 1254817,
+        "sha256": "9dcca53a7cc0737feaca54aca6ba29d3321f79faa17faccf371211919f0f2750",
+        "minorVersion": 1,
+        "metadataCodec": "VMR3",
+        "metadataStoredBytes": 45758,
+        "metadataVmt3Bytes": 56295,
+        "metadataRatioPct": 81.28,
+        "pageRecordsBytes": 1165372,
+        "breakdown": {
+          "header": 256,
+          "codebooks": 25336,
+          "metadata": 45758,
+          "pageDir": 6400,
+          "sliceDir": 1600,
+          "physOrder": 796,
+          "rootData": 6076,
+          "sliceHeaders": 1600,
+          "pageRecords": 1165372,
+          "alignmentPadding": 1623,
+          "total": 1254817
+        },
+        "ratios": {
+          "totalVsVgm": 0.5079558293294775,
+          "totalPct": 50.795582932947745,
+          "pageRecordsVsRawNonRootPages": 0.5380268151916126,
+          "pageRecordsPct": 53.802681519161254,
+          "metadataVsRawPrefix": 0.1534267703862661,
+          "metadataVsVmt3Pct": 81.28252953193001,
+          "bytesPerSourceTriangle": 6.3823293050130205
+        },
+        "encodeTimingsMs": {
+          "parse": 0.12810000000001764,
+          "metadata": 18.600599999999986,
+          "codebooks": 32.92349999999999,
+          "encodePages": 33.03430000000003,
+          "container": 10.770800000000008,
+          "verify": 0.0014999999999645297,
+          "total": 96.95960000000002
+        },
+        "encodeTotalMsThisRun": 105.47
+      },
+      "delta": {
+        "totalSavedBytes": 10560,
+        "metadataSavedBytes": 10537,
+        "metadataSavedPct": 18.72,
+        "totalPctVsVgm": 50.8,
+        "phaseATotalPctVsVgm": 51.22,
+        "vsM1Vgs1Vms1Gzip": null
+      },
+      "runtime": {
+        "vmt3": {
+          "fileBytes": 1265377,
+          "minorVersion": 0,
+          "metadataCodec": 1,
+          "metadataStoredBytes": 56295,
+          "parseMsMedian": 3.74,
+          "parseMsAll": [
+            5.14,
+            3.74,
+            3.7
+          ],
+          "decodeMsMedian": 120.03,
+          "decodeMsAll": [
+            129.08,
+            112.16,
+            120.03
+          ],
+          "totalDecodedBytes": 2751088
+        },
+        "vmr3": {
+          "fileBytes": 1254817,
+          "minorVersion": 1,
+          "metadataCodec": 3,
+          "metadataStoredBytes": 45758,
+          "parseMsMedian": 4.96,
+          "parseMsAll": [
+            4.96,
+            4.47,
+            10.98
+          ],
+          "decodeMsMedian": 145.15,
+          "decodeMsAll": [
+            170.16,
+            145.15,
+            107.9
+          ],
+          "totalDecodedBytes": 2751088
+        },
+        "pagesEqual": true,
+        "pages": 200,
+        "parseTimeDeltaMs": 1.22,
+        "decodeTimeDeltaMs": 25.12,
+        "decodeTimeRatio": 1.209
+      }
+    },
+    "citadel_512": {
+      "input": {
+        "bytes": 38639096,
+        "sha256": "96b1792e87b0a7821750acc57299ccb4767e79d36b8528fb804bae3d5b11f4e2"
+      },
+      "vmt3": {
+        "fileBytes": 17424675,
+        "sha256": "94fff868b920f46d89e9a1b42811bd00977ee4e71664b6ea225e290af9858a56",
+        "minorVersion": 0,
+        "metadataCodec": "VMT3",
+        "metadataBytes": 904190,
+        "pageRecordsBytes": 16307144,
+        "breakdown": {
+          "header": 256,
+          "codebooks": 27283,
+          "metadata": 904190,
+          "pageDir": 95296,
+          "sliceDir": 23840,
+          "physOrder": 11908,
+          "rootData": 8193,
+          "sliceHeaders": 23840,
+          "pageRecords": 16307144,
+          "alignmentPadding": 22725,
+          "total": 17424675
+        },
+        "ratios": {
+          "totalVsVgm": 0.45095969636556715,
+          "totalPct": 45.09596963655672,
+          "pageRecordsVsRawNonRootPages": 0.48175442499216015,
+          "pageRecordsPct": 48.17544249921602,
+          "metadataVsRawPrefix": 0.18910538485734746,
+          "metadataVsVmt3Pct": 100,
+          "bytesPerSourceTriangle": 5.539155006408691
+        },
+        "encodeTimingsMs": {
+          "parse": 2.5439999999999827,
+          "metadata": 106.50689999999997,
+          "codebooks": 821.7661,
+          "encodePages": 833.0512000000001,
+          "container": 142.10549999999967,
+          "verify": 0.0010000000002037268,
+          "total": 1941.9588
+        },
+        "encodeTotalMsThisRun": 2063.98
+      },
+      "vmr3": {
+        "fileBytes": 17146211,
+        "sha256": "73e9fc24f7e5ec2b57dda534df6860b687102be7c97f779f678b552f27cb69a2",
+        "minorVersion": 1,
+        "metadataCodec": "VMR3",
+        "metadataStoredBytes": 625689,
+        "metadataVmt3Bytes": 904190,
+        "metadataRatioPct": 69.2,
+        "pageRecordsBytes": 16307144,
+        "breakdown": {
+          "header": 256,
+          "codebooks": 27283,
+          "metadata": 625689,
+          "pageDir": 95296,
+          "sliceDir": 23840,
+          "physOrder": 11908,
+          "rootData": 8193,
+          "sliceHeaders": 23840,
+          "pageRecords": 16307144,
+          "alignmentPadding": 22762,
+          "total": 17146211
+        },
+        "ratios": {
+          "totalVsVgm": 0.4437529025006175,
+          "totalPct": 44.37529025006175,
+          "pageRecordsVsRawNonRootPages": 0.48175442499216015,
+          "pageRecordsPct": 48.17544249921602,
+          "metadataVsRawPrefix": 0.13085873449829005,
+          "metadataVsVmt3Pct": 69.19884095156992,
+          "bytesPerSourceTriangle": 5.450633684794108
+        },
+        "encodeTimingsMs": {
+          "parse": 1.1002000000003136,
+          "metadata": 115.30519999999979,
+          "codebooks": 912.4331000000002,
+          "encodePages": 763.7709999999997,
+          "container": 149.16309999999976,
+          "verify": 0.000600000000304135,
+          "total": 1959.9538000000002
+        },
+        "encodeTotalMsThisRun": 2104.21
+      },
+      "delta": {
+        "totalSavedBytes": 278464,
+        "metadataSavedBytes": 278501,
+        "metadataSavedPct": 30.8,
+        "totalPctVsVgm": 44.38,
+        "phaseATotalPctVsVgm": 45.1,
+        "vsM1Vgs1Vms1Gzip": null
+      },
+      "runtime": {
+        "vmt3": {
+          "fileBytes": 17424675,
+          "minorVersion": 0,
+          "metadataCodec": 1,
+          "metadataStoredBytes": 904190,
+          "parseMsMedian": 47.33,
+          "parseMsAll": [
+            69.54,
+            33.88,
+            47.33
+          ],
+          "decodeMsMedian": 2053.15,
+          "decodeMsAll": [
+            2068,
+            2053.15,
+            1954.28
+          ],
+          "totalDecodedBytes": 41164340
+        },
+        "vmr3": {
+          "fileBytes": 17146211,
+          "minorVersion": 1,
+          "metadataCodec": 3,
+          "metadataStoredBytes": 625689,
+          "parseMsMedian": 35.51,
+          "parseMsAll": [
+            34.12,
+            45.21,
+            35.51
+          ],
+          "decodeMsMedian": 2056.88,
+          "decodeMsAll": [
+            1921.27,
+            2056.88,
+            2229.94
+          ],
+          "totalDecodedBytes": 41164340
+        },
+        "pagesEqual": true,
+        "pages": 2978,
+        "parseTimeDeltaMs": -11.82,
+        "decodeTimeDeltaMs": 3.73,
+        "decodeTimeRatio": 1.002
+      }
+    },
+    "citadel_1024": {
+      "input": {
+        "bytes": 154191370,
+        "sha256": "a3c73822e15dce9cfe50b1545e038e4b7ba9b9c58dd76776cab2ab6d77ddd746"
+      },
+      "vmt3": {
+        "fileBytes": 63993848,
+        "sha256": "7a57719022365175bc3ded3769781b0233c6eea4b4835f4ef1bf286da649298f",
+        "minorVersion": 0,
+        "metadataCodec": "VMT3",
+        "metadataBytes": 3620922,
+        "pageRecordsBytes": 59628731,
+        "breakdown": {
+          "header": 256,
+          "codebooks": 27414,
+          "metadata": 3620922,
+          "pageDir": 374656,
+          "sliceDir": 93664,
+          "physOrder": 46828,
+          "rootData": 14893,
+          "sliceHeaders": 93664,
+          "pageRecords": 59628731,
+          "alignmentPadding": 92820,
+          "total": 63993848
+        },
+        "ratios": {
+          "totalVsVgm": 0.4150287269644209,
+          "totalPct": 41.50287269644209,
+          "pageRecordsVsRawNonRootPages": 0.4415508716268633,
+          "pageRecordsPct": 44.15508716268633,
+          "metadataVsRawPrefix": 0.18925381066392147,
+          "metadataVsVmt3Pct": 100,
+          "bytesPerSourceTriangle": 5.085774103800456
+        },
+        "encodeTimingsMs": {
+          "parse": 6.923800000000483,
+          "metadata": 56.9377999999997,
+          "codebooks": 3312.473900000001,
+          "encodePages": 3101.7112000000016,
+          "container": 656.3798999999999,
+          "verify": 0.0010999999994965037,
+          "total": 7275.1024
+        },
+        "encodeTotalMsThisRun": 7794.58
+      },
+      "vmr3": {
+        "fileBytes": 62818296,
+        "sha256": "d003add933b248654c49a90f4c02e98a3a14b2beda2afc3bf3576512c06c6e73",
+        "minorVersion": 1,
+        "metadataCodec": "VMR3",
+        "metadataStoredBytes": 2445359,
+        "metadataVmt3Bytes": 3620922,
+        "metadataRatioPct": 67.53,
+        "pageRecordsBytes": 59628731,
+        "breakdown": {
+          "header": 256,
+          "codebooks": 27414,
+          "metadata": 2445359,
+          "pageDir": 374656,
+          "sliceDir": 93664,
+          "physOrder": 46828,
+          "rootData": 14893,
+          "sliceHeaders": 93664,
+          "pageRecords": 59628731,
+          "alignmentPadding": 92831,
+          "total": 62818296
+        },
+        "ratios": {
+          "totalVsVgm": 0.4074047464524117,
+          "totalPct": 40.74047464524117,
+          "pageRecordsVsRawNonRootPages": 0.4415508716268633,
+          "pageRecordsPct": 44.15508716268633,
+          "metadataVsRawPrefix": 0.1278109578696576,
+          "metadataVsVmt3Pct": 67.53415290359747,
+          "bytesPerSourceTriangle": 4.992349624633789
+        },
+        "encodeTimingsMs": {
+          "parse": 18.078700000000026,
+          "metadata": 270.0187999999998,
+          "codebooks": 3366.5389000000014,
+          "encodePages": 2768.4576000000015,
+          "container": 644.825499999999,
+          "verify": 0.0006999999968684278,
+          "total": 7141.4598000000005
+        },
+        "encodeTotalMsThisRun": 7651.8
+      },
+      "delta": {
+        "totalSavedBytes": 1175552,
+        "metadataSavedBytes": 1175563,
+        "metadataSavedPct": 32.47,
+        "totalPctVsVgm": 40.74,
+        "phaseATotalPctVsVgm": 41.5,
+        "vsM1Vgs1Vms1Gzip": {
+          "m1Bytes": 62099119,
+          "vmr3OverM1Bytes": 719177,
+          "vmr3OverM1Pct": 1.16,
+          "phaseAOverM1Pct": 3.05,
+          "vmr3OverM1Pp": 0.47
+        }
+      },
+      "runtime": {
+        "vmt3": {
+          "fileBytes": 63993848,
+          "minorVersion": 0,
+          "metadataCodec": 1,
+          "metadataStoredBytes": 3620922,
+          "parseMsMedian": 77.53,
+          "parseMsAll": [
+            122.27,
+            74.05,
+            77.53
+          ],
+          "decodeMsMedian": 5805.25,
+          "decodeMsAll": [
+            5773.17,
+            6388.8,
+            5805.25
+          ],
+          "totalDecodedBytes": 158435580
+        },
+        "vmr3": {
+          "fileBytes": 62818296,
+          "minorVersion": 1,
+          "metadataCodec": 3,
+          "metadataStoredBytes": 2445359,
+          "parseMsMedian": 102.52,
+          "parseMsAll": [
+            155.92,
+            101.59,
+            102.52
+          ],
+          "decodeMsMedian": 5601.16,
+          "decodeMsAll": [
+            5661.34,
+            5601.16,
+            5487.65
+          ],
+          "totalDecodedBytes": 158435580
+        },
+        "pagesEqual": true,
+        "pages": 11708,
+        "parseTimeDeltaMs": 24.99,
+        "decodeTimeDeltaMs": -204.09,
+        "decodeTimeRatio": 0.965
+      }
+    }
+  },
+  "textures": {
+    "size": 128,
+    "generatorMs": 30.36,
+    "totals": {
+      "rawBytes": 262144,
+      "storedBytes": 57600,
+      "ratioPct": 21.97,
+      "compressionRatio": 4.55,
+      "pngBytes": 60998,
+      "ratioVsPngPct": 94.43,
+      "uploadRgbaBytes": 262144,
+      "uploadRgbaOverStoredRatio": 4.55,
+      "uploadBestCaseBytes": 147456,
+      "uploadBestCaseOverStoredRatio": 2.56
+    },
+    "items": [
+      {
+        "name": "baseColor",
+        "width": 128,
+        "height": 128,
+        "semantic": 0,
+        "encoding": 1,
+        "colorSpace": 0,
+        "rawBytes": 65536,
+        "storedBytes": 8256,
+        "payloadBytes": 8192,
+        "ratioPct": 12.6,
+        "compressionRatio": 7.94,
+        "pngBytes": 15518,
+        "ratioVsPngPct": 53.2,
+        "psnrDb": 34.24,
+        "normalAngMeanDeg": null,
+        "normalAngMaxDeg": null,
+        "encodeMs": 20.85,
+        "decodeMs": 0.4,
+        "sha256": "fb864d0cbafe02f6d770b216ca065f30ac8a4cddaac5c3dd33fd87cd44b0d8c6",
+        "uploadRgbaBytes": 65536,
+        "directBcGpuBytes": 8192,
+        "gpuFormatCompat": "bc1-rgba-unorm(-srgb) 直传（需 texture-compression-bc）或 CPU 解码 rgba8unorm(-srgb)"
+      },
+      {
+        "name": "normal",
+        "width": 128,
+        "height": 128,
+        "semantic": 1,
+        "encoding": 2,
+        "colorSpace": 1,
+        "rawBytes": 65536,
+        "storedBytes": 16448,
+        "payloadBytes": 16384,
+        "ratioPct": 25.1,
+        "compressionRatio": 3.98,
+        "pngBytes": 18947,
+        "ratioVsPngPct": 86.81,
+        "psnrDb": 41.68,
+        "normalAngMeanDeg": 1.11,
+        "normalAngMaxDeg": 11.13,
+        "encodeMs": 14.16,
+        "decodeMs": 3.22,
+        "sha256": "c86306bd6839642e922178aa255ea5d9bce5e11e5d7687db98f06ebf31ca222a",
+        "uploadRgbaBytes": 65536,
+        "directBcGpuBytes": null,
+        "gpuFormatCompat": "CPU 解码 rgba8unorm（B 通道重建 Z）；块布局为 BC5/BC4 兼容，直传留后续（需 shader 重建 Z）"
+      },
+      {
+        "name": "orm",
+        "width": 128,
+        "height": 128,
+        "semantic": 2,
+        "encoding": 3,
+        "colorSpace": 1,
+        "rawBytes": 65536,
+        "storedBytes": 24640,
+        "payloadBytes": 24576,
+        "ratioPct": 37.6,
+        "compressionRatio": 2.66,
+        "pngBytes": 15574,
+        "ratioVsPngPct": 158.21,
+        "psnrDb": 44.35,
+        "normalAngMeanDeg": null,
+        "normalAngMaxDeg": null,
+        "encodeMs": 8.06,
+        "decodeMs": 3.91,
+        "sha256": "69d9d4c3e97ec5188bc4266f211b5551d4fa891730ba6132648cf64364f1e41a",
+        "uploadRgbaBytes": 65536,
+        "directBcGpuBytes": null,
+        "gpuFormatCompat": "CPU 解码 rgba8unorm（BC4x3 自定义三通道块）"
+      },
+      {
+        "name": "emissive",
+        "width": 128,
+        "height": 128,
+        "semantic": 3,
+        "encoding": 1,
+        "colorSpace": 0,
+        "rawBytes": 65536,
+        "storedBytes": 8256,
+        "payloadBytes": 8192,
+        "ratioPct": 12.6,
+        "compressionRatio": 7.94,
+        "pngBytes": 10959,
+        "ratioVsPngPct": 75.34,
+        "psnrDb": 35.17,
+        "normalAngMeanDeg": null,
+        "normalAngMaxDeg": null,
+        "encodeMs": 1.88,
+        "decodeMs": 0.54,
+        "sha256": "e4aefe2621657bb65a7c6bba3d83b6340c3c7787cbc934bf0ad367cf1964aeda",
+        "uploadRgbaBytes": 65536,
+        "directBcGpuBytes": 8192,
+        "gpuFormatCompat": "bc1-rgba-unorm(-srgb) 直传（需 texture-compression-bc）或 CPU 解码 rgba8unorm(-srgb)"
+      }
+    ],
+    "note": "上传显存口径：CPU 解码回退为 rgba8unorm（每像素 4 B，128×128=65,536 B/张）；若设备支持 texture-compression-bc 且 encoding=BC1（baseColor/emissive）可直传 bc1-rgba-unorm，显存按块字节（8 B/4x4 块）计，其余仍解码为 RGBA8。"
+  },
+  "world": {
+    "worldId": "feng3d_pbr_demo_world",
+    "bytes": 92096,
+    "sha256": "af4a10d2991cb0ccf9b76b0e12a144466e66d655cae31309e74e426878f7b4c6",
+    "breakdown": {
+      "header": 256,
+      "manifest": 4299,
+      "assetTable": 236,
+      "textureTable": 322,
+      "materialTable": 51,
+      "instanceTable": 181,
+      "assetsBytes": 28933,
+      "texturesBytes": 57600,
+      "alignmentPadding": 218
+    },
+    "assets": 3,
+    "textures": 4,
+    "materials": 1,
+    "instances": 3,
+    "packMs": 14.47,
+    "verifyMs": 6.93,
+    "verified": true,
+    "assetOffsets": {
+      "cube": {
+        "offset": 5504,
+        "length": 768,
+        "slices": 0,
+        "pagesPerSlice": 4
+      },
+      "two_components": {
+        "offset": 6272,
+        "length": 4608,
+        "slices": 0,
+        "pagesPerSlice": 4
+      },
+      "small_16": {
+        "offset": 10880,
+        "length": 23557,
+        "slices": 1,
+        "pagesPerSlice": 4
+      }
+    },
+    "textureOffsets": {
+      "pbr_baseColor": {
+        "offset": 34496,
+        "length": 8256
+      },
+      "pbr_normal": {
+        "offset": 42752,
+        "length": 16448
+      },
+      "pbr_orm": {
+        "offset": 59200,
+        "length": 24640
+      },
+      "pbr_emissive": {
+        "offset": 83840,
+        "length": 8256
+      }
+    }
+  },
+  "runtime": {
+    "assets": {
+      "citadel_128": {
+        "vmt3": {
+          "fileBytes": 1265377,
+          "minorVersion": 0,
+          "metadataCodec": 1,
+          "metadataStoredBytes": 56295,
+          "parseMsMedian": 3.74,
+          "parseMsAll": [
+            5.14,
+            3.74,
+            3.7
+          ],
+          "decodeMsMedian": 120.03,
+          "decodeMsAll": [
+            129.08,
+            112.16,
+            120.03
+          ],
+          "totalDecodedBytes": 2751088
+        },
+        "vmr3": {
+          "fileBytes": 1254817,
+          "minorVersion": 1,
+          "metadataCodec": 3,
+          "metadataStoredBytes": 45758,
+          "parseMsMedian": 4.96,
+          "parseMsAll": [
+            4.96,
+            4.47,
+            10.98
+          ],
+          "decodeMsMedian": 145.15,
+          "decodeMsAll": [
+            170.16,
+            145.15,
+            107.9
+          ],
+          "totalDecodedBytes": 2751088
+        },
+        "pagesEqual": true,
+        "pages": 200
+      },
+      "citadel_512": {
+        "vmt3": {
+          "fileBytes": 17424675,
+          "minorVersion": 0,
+          "metadataCodec": 1,
+          "metadataStoredBytes": 904190,
+          "parseMsMedian": 47.33,
+          "parseMsAll": [
+            69.54,
+            33.88,
+            47.33
+          ],
+          "decodeMsMedian": 2053.15,
+          "decodeMsAll": [
+            2068,
+            2053.15,
+            1954.28
+          ],
+          "totalDecodedBytes": 41164340
+        },
+        "vmr3": {
+          "fileBytes": 17146211,
+          "minorVersion": 1,
+          "metadataCodec": 3,
+          "metadataStoredBytes": 625689,
+          "parseMsMedian": 35.51,
+          "parseMsAll": [
+            34.12,
+            45.21,
+            35.51
+          ],
+          "decodeMsMedian": 2056.88,
+          "decodeMsAll": [
+            1921.27,
+            2056.88,
+            2229.94
+          ],
+          "totalDecodedBytes": 41164340
+        },
+        "pagesEqual": true,
+        "pages": 2978
+      },
+      "citadel_1024": {
+        "vmt3": {
+          "fileBytes": 63993848,
+          "minorVersion": 0,
+          "metadataCodec": 1,
+          "metadataStoredBytes": 3620922,
+          "parseMsMedian": 77.53,
+          "parseMsAll": [
+            122.27,
+            74.05,
+            77.53
+          ],
+          "decodeMsMedian": 5805.25,
+          "decodeMsAll": [
+            5773.17,
+            6388.8,
+            5805.25
+          ],
+          "totalDecodedBytes": 158435580
+        },
+        "vmr3": {
+          "fileBytes": 62818296,
+          "minorVersion": 1,
+          "metadataCodec": 3,
+          "metadataStoredBytes": 2445359,
+          "parseMsMedian": 102.52,
+          "parseMsAll": [
+            155.92,
+            101.59,
+            102.52
+          ],
+          "decodeMsMedian": 5601.16,
+          "decodeMsAll": [
+            5661.34,
+            5601.16,
+            5487.65
+          ],
+          "totalDecodedBytes": 158435580
+        },
+        "pagesEqual": true,
+        "pages": 11708
+      }
+    },
+    "world": {
+      "fileBytes": 92096,
+      "runs": [
+        {
+          "totalMs": 8.68,
+          "stats": {
+            "url": "/bench/world.vwp1",
+            "worldBytes": 92096,
+            "fetchMs": 0,
+            "parseMs": 0.7421000000031199,
+            "assetsMs": 5.48049999999057,
+            "texturesMs": 2.3628000000026077,
+            "totalMs": 8.650999999998021,
+            "assetCount": 3,
+            "loadedAssetCount": 3,
+            "textureCount": 4,
+            "materialCount": 1,
+            "instanceCount": 3,
+            "textureStoredBytes": 57600,
+            "textureRawBytes": 262144,
+            "textureDecodeMs": 2.3378999999986263,
+            "sourceTriangles": 3660,
+            "totalPages": 6,
+            "totalClusters": 56
+          },
+          "textureCount": 4,
+          "assetCount": 3
+        },
+        {
+          "totalMs": 7.31,
+          "stats": {
+            "url": "/bench/world.vwp1",
+            "worldBytes": 92096,
+            "fetchMs": 0,
+            "parseMs": 0.4558999999862863,
+            "assetsMs": 4.707399999999325,
+            "texturesMs": 2.0720999999903142,
+            "totalMs": 7.2902999999932945,
+            "assetCount": 3,
+            "loadedAssetCount": 3,
+            "textureCount": 4,
+            "materialCount": 1,
+            "instanceCount": 3,
+            "textureStoredBytes": 57600,
+            "textureRawBytes": 262144,
+            "textureDecodeMs": 2.0473999999812804,
+            "sourceTriangles": 3660,
+            "totalPages": 6,
+            "totalClusters": 56
+          },
+          "textureCount": 4,
+          "assetCount": 3
+        },
+        {
+          "totalMs": 7.37,
+          "stats": {
+            "url": "/bench/world.vwp1",
+            "worldBytes": 92096,
+            "fetchMs": 0,
+            "parseMs": 0.4905000000144355,
+            "assetsMs": 4.706599999990431,
+            "texturesMs": 1.9557999999960884,
+            "totalMs": 7.203899999993155,
+            "assetCount": 3,
+            "loadedAssetCount": 3,
+            "textureCount": 4,
+            "materialCount": 1,
+            "instanceCount": 3,
+            "textureStoredBytes": 57600,
+            "textureRawBytes": 262144,
+            "textureDecodeMs": 1.9365000000252621,
+            "sourceTriangles": 3660,
+            "totalPages": 6,
+            "totalClusters": 56
+          },
+          "textureCount": 4,
+          "assetCount": 3
+        }
+      ],
+      "medianTotalMs": 7.37
+    }
+  },
+  "phaseAReference": {
+    "source": "docs/benchmarks/1060-codec-bench.json",
+    "assets": [
+      {
+        "name": "citadel_128",
+        "vgcBytes": 1265377,
+        "metadataCodec": "VMT3",
+        "metadataBytes": 56295,
+        "pageRecords": 1165372,
+        "encodeTotalMs": 136.06,
+        "decodeMs": 88.31
+      },
+      {
+        "name": "citadel_512",
+        "vgcBytes": 17424675,
+        "metadataCodec": "VMT3",
+        "metadataBytes": 904190,
+        "pageRecords": 16307144,
+        "encodeTotalMs": 1277.1316,
+        "decodeMs": 1362.41
+      },
+      {
+        "name": "citadel_1024",
+        "vgcBytes": 63993848,
+        "metadataCodec": "VMT3",
+        "metadataBytes": 3620922,
+        "pageRecords": 59628731,
+        "encodeTotalMs": 5007.233,
+        "decodeMs": 5412.318
+      }
+    ]
+  },
+  "totalWallMs": 111851.82
+}

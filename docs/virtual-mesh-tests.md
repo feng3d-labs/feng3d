@@ -9,6 +9,8 @@
 > **合并 #1060 Phase A（PR #1081，master `8683eb5c4` 之后）**：新增 `packages/virtual-mesh/test/vgc-codec.spec.ts`（13 条：VGC1 格式/往返/量化容差/分片 Range/截断损坏非法输入/运行时加载）与 `vgc-codec-bench.spec.ts`（仅在设置 `VM_CODEC_BENCH_INPUT` 时运行的基准采集，默认 skip）；VGC1 格式与分片契约见 [virtual-mesh-codec.md](./virtual-mesh-codec.md)。
 >
 > **#1059 Phase A（流式加载与页缓存最小闭环，合并后）**：新增 `packages/virtual-mesh/test/streaming*.spec.ts` **8 个文件 / 36 条**（Range 206/Content-Range/重试/取消/本地真实 Range server、slice 源缓存/合并/整包回退、Worker 解码池池化/取消/错误/主线程降级、GPU 页池/淘汰/feedback ring、页级 DAG 驻留、单页解包 bit-exact、feedback 着色器、Range+Worker+页池+反馈端到端集成/回退）；流式实现/服务端要求/可重复 demo 与量化见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md)。本包命令现为 **18 个常规测试文件 / 125 条通过 + 1 个基准 spec skipped**（含 #1061 Phase A 新增 `quality.spec.ts` 19 条与 `shaders.spec.ts` 扩 1 条；下文 §3/§6/§7/§8 已按合并后实际同步；#1065/#1060 Phase A 的历史批次说明保留）。
+>
+> **#1060 Phase B（贴图压缩 VTC1 + 世界包 VWP1 + 元数据熵压缩 VMR3 + fuzz，2026-12-17）**：新增 `test/vtc1.spec.ts`（5 条）、`test/vwp1.spec.ts`（5 条）、`test/vmr3-edge.spec.ts`（3 条，含 VGC1/VMR3/VTC1/VWP1 确定性模糊）、`test/pbr.spec.ts`（2 条）与默认 skip 的 `test/assets-bench.spec.ts`；`test/vgc-codec.spec.ts` 由 13 条扩至 16 条（v1.0 兼容 sha、VMR3↔VMT3 bit-exact、VMR3 损坏/版本/尾随）；本包现为 **23 个常规测试文件 / 152 条通过 + 2 个默认 skip 基准 spec**（共 25 文件 / 152 passed + 2 skipped）；离线确定性 fuzz 脚本 `scripts/fuzz-virtual-mesh-codec.mjs`（300 次/seed 1060/0 failure）；格式/量化/AC 见 [virtual-mesh-world.md](./virtual-mesh-world.md) 与 [virtual-mesh-codec.md](./virtual-mesh-codec.md) §12。
 
 ## 1. 范围与非目标（Phase A）
 

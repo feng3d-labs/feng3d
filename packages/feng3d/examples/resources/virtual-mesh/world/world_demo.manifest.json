@@ -1,0 +1,215 @@
+{
+  "format": "f3d-vwp1-manifest/1",
+  "worldId": "feng3d_pbr_demo_world",
+  "title": "feng3d PBR 虚拟几何多资产示例世界",
+  "description": "小型确定性程序化 PBR 贴图（VTC1）+ 3 个小型 VGC1 虚拟几何资产（cube / two_components / small_16）+ 材质/实例；用于 VWP1 世界包与带纹理 PBR 虚拟几何渲染示例。",
+  "generator": "feng3d-tools/vgm-offline/pack-vwp1@1.0",
+  "pagesPerSlice": 4,
+  "assets": [
+    {
+      "id": "cube",
+      "source": {
+        "kind": "vgm-fixture",
+        "file": "cube.vgm",
+        "bytes": 439
+      },
+      "bytes": 768,
+      "sha256": "f0d3f03a4a22848016dc8a3d4c02484dab047592366a041eb1d2da4892427ec0",
+      "crc32": 3680859066,
+      "sourceTriangles": 12,
+      "totalPages": 1,
+      "rootPageCount": 1,
+      "sliceCount": 0,
+      "pagesPerSlice": 4,
+      "metadataCodec": 2,
+      "offset": 5888,
+      "length": 768
+    },
+    {
+      "id": "two_components",
+      "source": {
+        "kind": "vgm-fixture",
+        "file": "two_components.vgm",
+        "bytes": 4621
+      },
+      "bytes": 4608,
+      "sha256": "eb0fca59406289989c85d4cdfc35c45b266cedb59fae58c921d53e2a30b5af1b",
+      "crc32": 3137516612,
+      "sourceTriangles": 576,
+      "totalPages": 1,
+      "rootPageCount": 1,
+      "sliceCount": 0,
+      "pagesPerSlice": 4,
+      "metadataCodec": 1,
+      "offset": 6656,
+      "length": 4608
+    },
+    {
+      "id": "small_16",
+      "source": {
+        "kind": "vgm-fixture",
+        "file": "small_16.vgm",
+        "bytes": 36631
+      },
+      "bytes": 23557,
+      "sha256": "8320c662dca1197482f5aaf5a94b08591b5d245a7db209118d801c3c982c209d",
+      "crc32": 953057505,
+      "sourceTriangles": 3072,
+      "totalPages": 4,
+      "rootPageCount": 1,
+      "sliceCount": 1,
+      "pagesPerSlice": 4,
+      "metadataCodec": 1,
+      "offset": 11264,
+      "length": 23557
+    }
+  ],
+  "textures": [
+    {
+      "id": "pbr_baseColor",
+      "bytes": 8256,
+      "sha256": "fb864d0cbafe02f6d770b216ca065f30ac8a4cddaac5c3dd33fd87cd44b0d8c6",
+      "crc32": 613321035,
+      "width": 128,
+      "height": 128,
+      "encoding": 1,
+      "semantic": 0,
+      "colorSpace": 0,
+      "rawBytes": 65536,
+      "offset": 34880,
+      "length": 8256
+    },
+    {
+      "id": "pbr_normal",
+      "bytes": 16448,
+      "sha256": "c86306bd6839642e922178aa255ea5d9bce5e11e5d7687db98f06ebf31ca222a",
+      "crc32": 4097492544,
+      "width": 128,
+      "height": 128,
+      "encoding": 2,
+      "semantic": 1,
+      "colorSpace": 1,
+      "rawBytes": 65536,
+      "offset": 43136,
+      "length": 16448
+    },
+    {
+      "id": "pbr_orm",
+      "bytes": 24640,
+      "sha256": "69d9d4c3e97ec5188bc4266f211b5551d4fa891730ba6132648cf64364f1e41a",
+      "crc32": 158851886,
+      "width": 128,
+      "height": 128,
+      "encoding": 3,
+      "semantic": 2,
+      "colorSpace": 1,
+      "rawBytes": 65536,
+      "offset": 59584,
+      "length": 24640
+    },
+    {
+      "id": "pbr_emissive",
+      "bytes": 8256,
+      "sha256": "e4aefe2621657bb65a7c6bba3d83b6340c3c7787cbc934bf0ad367cf1964aeda",
+      "crc32": 3321339624,
+      "width": 128,
+      "height": 128,
+      "encoding": 1,
+      "semantic": 3,
+      "colorSpace": 0,
+      "rawBytes": 65536,
+      "offset": 84224,
+      "length": 8256
+    }
+  ],
+  "materials": [
+    {
+      "id": "stone_pbr",
+      "baseColorTexture": 0,
+      "normalTexture": 1,
+      "ormTexture": 2,
+      "emissiveTexture": 3,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallicFactor": 1,
+      "roughnessFactor": 1,
+      "emissiveStrength": 0.8,
+      "flags": 0
+    }
+  ],
+  "instances": [
+    {
+      "name": "small16_center",
+      "assetIndex": 2,
+      "materialIndex": 0,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "cube_left",
+      "assetIndex": 0,
+      "materialIndex": 0,
+      "translation": [
+        -6,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    {
+      "name": "two_components_right",
+      "assetIndex": 1,
+      "materialIndex": 0,
+      "translation": [
+        6,
+        0.8,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    }
+  ],
+  "fallback": {
+    "mode": "static-full-file",
+    "rangeCompat": "vgc1-slice-unaligned-relative"
+  },
+  "blobRegionOffset": 5888,
+  "fileBytes": 92480
+}

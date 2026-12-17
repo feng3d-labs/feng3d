@@ -93,6 +93,7 @@ import {
     type VisTileClassification,
 } from '../quality/visibility';
 import { assessMobileCompatibility, type MobileCompatReport } from '../quality/mobile-compat';
+import type { VirtualMeshPbrMaterial } from './VirtualMeshPbr';
 
 /** 虚拟几何渲染背景色（与示例场景 background / 静态基线主 pass 保持一致）。 */
 export const VIRTUAL_MESH_BACKGROUND: readonly [number, number, number, number] = [0.03, 0.035, 0.048, 1];
@@ -375,6 +376,19 @@ export interface CreateVirtualMeshRuntimeOptions
      * Range/失败时默认回退到整包静态加载（`fallbackToStatic: false` 可禁用回退）。
      */
     readonly streaming?: boolean | VirtualMeshStreamingOptions;
+    /**
+     * #1060 Phase B 可选最小 PBR 贴图材质：提供后 `VirtualMeshShade` 使用 triplanar PBR 着色
+     * （baseColor/normal/orm/emissive 四通道 VTC1 数据对象，见 `shaders/tsl/pbr.ts`）；
+     * 未提供时走原有最小 Lambert 材质（行为不变）。
+     */
+    readonly pbrMaterial?: VirtualMeshPbrMaterial;
+    /**
+     * 同一 View 上注册多个虚拟几何运行时（多资产世界包示例）时，除第一个外的运行时设 `true`：
+     * 其 shade pass 颜色附件改为 `loadOp:'load'`，保留前序资产输出（各自仍使用独立深度附件）。
+     */
+    readonly shadeOverlay?: boolean;
+    /** 可选预加载资产（已做 parse/decode/unpack/transform）；提供时跳过 fetch/parse/decode/streaming */
+    readonly preloaded?: VirtualMeshPreloadedAsset;
 }
 
 /** 自定义资产获取结果：原始字节 + fetch/读取分项耗时（ms）。 */
@@ -386,6 +400,16 @@ export interface VirtualMeshAssetFetchResult
 
 /** 自定义资产获取函数（返回原始 ArrayBuffer 与 fetch/读取耗时）。 */
 export type VirtualMeshAssetFetcher = (assetUrl: string) => Promise<VirtualMeshAssetFetchResult>;
+
+/** 视口/相机读数（在 computed 求值期间读取响应式数据）。 */
+/** 预加载资产（#1060 Phase B 世界包示例：由调用方先完成 load/decode/transform，runtime 跳过 fetch/parse）。 */
+export interface VirtualMeshPreloadedAsset
+{
+    readonly parsed: VgmParsed;
+    readonly geometry: VmGeometryBuffers;
+    readonly baseline: BaselineBuildResult;
+    readonly stats: VirtualMeshLoadStats;
+}
 
 /** 视口/相机读数（在 computed 求值期间读取响应式数据）。 */
 function readCameraState(camera: Camera, viewport: readonly [number, number]): {
@@ -554,10 +578,10 @@ interface RuntimeInternal extends VirtualMeshRuntime
     buildShadePass(context: ViewRenderContext): readonly PassEncoder[];
 }
 
-let _runtimes: WeakMap<View, RuntimeInternal> | null = null;
+let _runtimes: WeakMap<View, RuntimeInternal[]> | null = null;
 let _passesRegistered = false;
 
-function getRuntimes(): WeakMap<View, RuntimeInternal>
+function getRuntimes(): WeakMap<View, RuntimeInternal[]>
 {
     if (!_runtimes) _runtimes = new WeakMap();
 
@@ -574,9 +598,19 @@ function ensurePassContributors(): void
         stage: 'beforeMain',
         build(view, context)
         {
-            const runtime = getRuntimes().get(view);
+            const runtimes = getRuntimes().get(view);
 
-            return runtime ? runtime.buildCullPass(context) : [];
+            if (!runtimes || runtimes.length === 0) return [];
+            const passes: PassEncoder[] = [];
+
+            for (const runtime of runtimes)
+            {
+                const list = runtime.buildCullPass(context);
+
+                for (const p of list) passes.push(p);
+            }
+
+            return passes;
         },
     });
     registerViewPassContributor({
@@ -584,9 +618,19 @@ function ensurePassContributors(): void
         stage: 'afterMain',
         build(view, context)
         {
-            const runtime = getRuntimes().get(view);
+            const runtimes = getRuntimes().get(view);
 
-            return runtime ? runtime.buildShadePass(context) : [];
+            if (!runtimes || runtimes.length === 0) return [];
+            const passes: PassEncoder[] = [];
+
+            for (const runtime of runtimes)
+            {
+                const list = runtime.buildShadePass(context);
+
+                for (const p of list) passes.push(p);
+            }
+
+            return passes;
         },
     });
 }
@@ -703,33 +747,50 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     if (!streamingSetup)
     {
-        const staticStart = performance.now();
-        const fallbackBytes = streamingFallbackFullBody;
-        const fetchAsset: VirtualMeshAssetFetcher | undefined = fallbackBytes
-            ? async () =>
+        if (options.preloaded)
+        {
+            const pre = options.preloaded;
+
+            parsed = pre.parsed;
+            geometry = pre.geometry;
+            baseline = pre.baseline;
+            loadStats = pre.stats;
+            streamingStaticLoadMs = 0;
+            if (streamingAssetKind === 'none')
             {
-                streamingFallbackFullBodyUsed = true;
-                const copy = new Uint8Array(fallbackBytes.byteLength);
-
-                copy.set(fallbackBytes);
-
-                return { arrayBuffer: copy.buffer as ArrayBuffer, fetchMs: 0 };
+                streamingAssetKind = data.assetUrl.toLowerCase().endsWith('.vgc') ? 'static-vgc' : 'static-vgm';
             }
-            : options.fetchAsset;
-        const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress, fetchAsset);
-
-        parsed = loaded.parsed;
-        geometry = loaded.geometry;
-        baseline = loaded.baseline;
-        loadStats = loaded.stats;
-        streamingStaticLoadMs = performance.now() - staticStart;
-        if (streamingAssetKind === 'none' && streamingAttempted)
-        {
-            streamingAssetKind = data.assetUrl.toLowerCase().endsWith('.vgc') ? 'static-vgc' : 'static-vgm';
         }
-        else if (streamingAssetKind === 'none')
+        else
         {
-            streamingAssetKind = data.assetUrl.toLowerCase().endsWith('.vgc') ? 'static-vgc' : 'static-vgm';
+            const staticStart = performance.now();
+            const fallbackBytes = streamingFallbackFullBody;
+            const fetchAsset: VirtualMeshAssetFetcher | undefined = fallbackBytes
+                ? async () =>
+                {
+                    streamingFallbackFullBodyUsed = true;
+                    const copy = new Uint8Array(fallbackBytes.byteLength);
+
+                    copy.set(fallbackBytes);
+
+                    return { arrayBuffer: copy.buffer as ArrayBuffer, fetchMs: 0 };
+                }
+                : options.fetchAsset;
+            const loaded = await loadVirtualMeshAsset(data.assetUrl, onProgress, fetchAsset);
+
+            parsed = loaded.parsed;
+            geometry = loaded.geometry;
+            baseline = loaded.baseline;
+            loadStats = loaded.stats;
+            streamingStaticLoadMs = performance.now() - staticStart;
+            if (streamingAssetKind === 'none' && streamingAttempted)
+            {
+                streamingAssetKind = data.assetUrl.toLowerCase().endsWith('.vgc') ? 'static-vgc' : 'static-vgm';
+            }
+            else if (streamingAssetKind === 'none')
+            {
+                streamingAssetKind = data.assetUrl.toLowerCase().endsWith('.vgc') ? 'static-vgc' : 'static-vgm';
+            }
         }
     }
     const withBaseline = buildBaselineOption && streamingSetup === null;
@@ -744,6 +805,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
     // ---- 运行时数据对象（纯 typed array + @feng3d/webgpu 数据对象；不建第二套设备/缓存） ----
     const shaders = getVirtualMeshShaders();
+    const pbrMaterial = options.pbrMaterial;
+    const shadeOverlay = options.shadeOverlay === true;
     const totalClusters = parsed.header.totalClusters;
     const bucketLayout = computeCpuBucketLayout(parsed.clusters.triCount);
 
@@ -808,6 +871,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     let uploadSubmitMs = 0;
     let cullUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let renderUniformsComputed: Computed<Record<string, unknown>> | null = null;
+    let pbrUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visResolveUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visClassifyUniformsComputed: Computed<Record<string, unknown>> | null = null;
     let visDebugUniformsComputed: Computed<Record<string, unknown>> | null = null;
@@ -967,6 +1031,24 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 bucketBase: bucketBaseU32,
             };
         });
+
+        if (pbrMaterial)
+        {
+            pbrUniformsComputed = computed(() =>
+            {
+                const f = pbrMaterial.baseColorFactor ?? [1, 1, 1, 1];
+
+                return {
+                    baseColorFactor: new Float32Array([f[0], f[1], f[2], f[3]]),
+                    params: new Float32Array([
+                        pbrMaterial.metallicFactor ?? 1,
+                        pbrMaterial.roughnessFactor ?? 1,
+                        pbrMaterial.emissiveStrength ?? 1,
+                        0,
+                    ]),
+                };
+            });
+        }
 
         // Visibility resolve uniform：视口/相机/缩放/材质槽变化时重算
         visResolveUniformsComputed = computed(() =>
@@ -1304,6 +1386,19 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         occlusionCullPassList = occlusionList;
 
         // ---- shade（基线 / 遮挡剔除深度 load 变体）与全屏调试可视化 ----
+        const pbrBindings = pbrMaterial
+            ? {
+                vmPbrMaterialUniforms: { value: pbrUniformsComputed },
+                baseColorTexture_texture: { texture: pbrMaterial.textures.baseColor },
+                baseColorTexture: {},
+                normalTexture_texture: { texture: pbrMaterial.textures.normal },
+                normalTexture: {},
+                ormTexture_texture: { texture: pbrMaterial.textures.orm },
+                ormTexture: {},
+                emissiveTexture_texture: { texture: pbrMaterial.textures.emissive },
+                emissiveTexture: {},
+            }
+            : {};
         const shadeBindings = {
             vmRenderUniforms: { value: renderUniformsComputed },
             clusters: { bufferView: clusterU32 },
@@ -1311,19 +1406,21 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             vertexPos: { bufferView: vertexPos },
             vertexNormal: { bufferView: vertexNormal },
             indices: { bufferView: indices },
+            ...pbrBindings,
         } as unknown as BindingResources;
+        const shadeShader = pbrMaterial ? shaders.pbr : shaders.shade;
 
         const shadePipelineBaseline = {
-            label: 'VirtualMeshShade',
-            vertex: { code: shaders.shade.vertex },
-            fragment: { code: shaders.shade.fragment },
+            label: pbrMaterial ? 'VirtualMeshPbrShade' : 'VirtualMeshShade',
+            vertex: { code: shadeShader.vertex },
+            fragment: { code: shadeShader.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
             depthStencil: { depthWriteEnabled: true, depthCompare: 'less' as const },
         };
         const shadePipelineOcclusion = {
-            label: 'VirtualMeshShadeOcclusion',
-            vertex: { code: shaders.shade.vertex },
-            fragment: { code: shaders.shade.fragment },
+            label: pbrMaterial ? 'VirtualMeshPbrShadeOcclusion' : 'VirtualMeshShadeOcclusion',
+            vertex: { code: shadeShader.vertex },
+            fragment: { code: shadeShader.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
             depthStencil: { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
         };
@@ -1359,7 +1456,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                         VIRTUAL_MESH_BACKGROUND[2],
                         VIRTUAL_MESH_BACKGROUND[3],
                     ],
-                    loadOp: 'clear',
+                    loadOp: shadeOverlay ? 'load' : 'clear',
                     storeOp: 'store',
                 }],
                 depthStencilAttachment: depthLoad === 'clear'
@@ -2169,6 +2266,14 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         getStreamingStats,
         dispose: () =>
         {
+            const list = getRuntimes().get(view);
+
+            if (list)
+            {
+                const idx = list.indexOf(runtime);
+
+                if (idx >= 0) list.splice(idx, 1);
+            }
             if (streamingSetup)
             {
                 streamingSetup.dispose();
@@ -2207,7 +2312,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     };
 
     ensurePassContributors();
-    getRuntimes().set(view, runtime);
+    const existing = getRuntimes().get(view);
+
+    if (existing) existing.push(runtime);
+    else getRuntimes().set(view, [runtime]);
 
     return runtime;
 }
