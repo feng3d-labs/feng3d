@@ -414,6 +414,90 @@ export function buildTriCullUniformValues(input: {
     };
 }
 
+/** 逐三角形剔除 compute workgroup 大小（与 `buildVmTriCullShaders(64)` 一致） */
+export const TRI_CULL_WORKGROUP_SIZE = 64;
+
+/** 计算间接分发 workgroup 数（`ceil(workItems / workgroupSize)`；非法输入返回 0） */
+export function computeDispatchWorkgroupCount(workItems: number, workgroupSize = TRI_CULL_WORKGROUP_SIZE): number
+{
+    const size = Math.max(1, Math.floor(Number.isFinite(workgroupSize) ? workgroupSize : TRI_CULL_WORKGROUP_SIZE));
+    const items = Number.isFinite(workItems) ? Math.max(0, Math.floor(workItems)) : 0;
+
+    return Math.ceil(items / size);
+}
+
+/** 簇 cull 的 DispatchIndirect 参数 `[x, y, z]`（Phase C；GPU uniform 同公式） */
+export function computeClusterCullDispatchArgs(totalClusters: number, workgroupSize = TRI_CULL_WORKGROUP_SIZE): readonly [number, number, number]
+{
+    return [computeDispatchWorkgroupCount(totalClusters, workgroupSize), 1, 1];
+}
+
+/** 逐三角形 cull 的 DispatchIndirect 参数（按 4 桶选中簇总数；GPU 读 counters 后同公式） */
+export function computeTriCullDispatchArgs(selectedClusters: number, workgroupSize = TRI_CULL_WORKGROUP_SIZE): readonly [number, number, number]
+{
+    return [computeDispatchWorkgroupCount(selectedClusters, workgroupSize), 1, 1];
+}
+
+/** 间接分发参数校验结果 */
+export interface IndirectDispatchVerification
+{
+    readonly pass: boolean;
+    readonly expected: readonly [number, number, number];
+    readonly actual: readonly [number, number, number];
+}
+
+/**
+ * 校验 GPU 回读的 DispatchIndirect 参数（`[x,y,z]`）与 CPU 期望一致（严格 GPU-driven dispatch 门禁）。
+ * 允许 GPU 缓冲第 4 个 padding 字任意；只比较 x/y/z。
+ */
+export function verifyIndirectDispatchArgs(
+    actual: ArrayLike<number> | null | undefined,
+    expected: readonly [number, number, number],
+): IndirectDispatchVerification
+{
+    const a: readonly [number, number, number] = [
+        (actual?.[0] ?? 0) >>> 0,
+        (actual?.[1] ?? 0) >>> 0,
+        (actual?.[2] ?? 0) >>> 0,
+    ];
+    const pass = a[0] === (expected[0] >>> 0) && a[1] === (expected[1] >>> 0) && a[2] === (expected[2] >>> 0);
+
+    return { pass, expected, actual: a };
+}
+
+/** #1061 Phase C 新增显存分项（纯函数；与 runtime `qualityBytes` 对应）：MSAA/MSAA 深度/程序化 cubemap/间接分发参数 */
+export function computePhaseCMemoryBytes(input: {
+    readonly msaa4: boolean;
+    readonly width: number;
+    readonly height: number;
+    readonly environmentCubeFaceSize?: number;
+    readonly environmentCubeEnabled: boolean;
+    readonly indirectDispatchBytes: number;
+}): {
+    readonly msaaColor: number;
+    readonly msaaDepth: number;
+    readonly environmentCube: number;
+    readonly indirectDispatch: number;
+    readonly total: number;
+}
+{
+    const w = Math.max(0, Math.floor(input.width));
+    const h = Math.max(0, Math.floor(input.height));
+    const msaaColor = input.msaa4 ? w * h * 8 * 4 : 0;
+    const msaaDepth = input.msaa4 ? w * h * 4 * 4 : 0;
+    const face = Math.max(1, Math.floor(input.environmentCubeFaceSize ?? 32));
+    const environmentCube = input.environmentCubeEnabled ? face * face * 6 * 4 : 0;
+    const indirectDispatch = Math.max(0, Math.floor(input.indirectDispatchBytes));
+
+    return {
+        msaaColor,
+        msaaDepth,
+        environmentCube,
+        indirectDispatch,
+        total: msaaColor + msaaDepth + environmentCube + indirectDispatch,
+    };
+}
+
 /** #1061 Phase B 新增显存分项（纯函数；与 runtime `qualityBytes` 对应） */
 export function computePhaseBMemoryBytes(input: {
     readonly pbr: boolean;

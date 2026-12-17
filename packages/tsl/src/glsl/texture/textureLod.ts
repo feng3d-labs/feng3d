@@ -4,6 +4,7 @@ import { Vec2 } from '../../types/vector/vec2';
 import { Vec4 } from '../../types/vector/vec4';
 import { Sampler2D } from '../sampler/sampler2D';
 import { Sampler3D } from '../sampler/sampler3D';
+import { SamplerCube } from '../sampler/samplerCube';
 import { Vec3 } from '../../types/vector/vec3';
 
 /**
@@ -19,7 +20,8 @@ import { Vec3 } from '../../types/vector/vec3';
 export function textureLod(sampler: Sampler2D, coord: Vec2, lod: Float): Vec4;
 export function textureLod(sampler: Sampler2D, coord: Vec2, lod: number): Vec4;
 export function textureLod(sampler: Sampler3D, coord: Vec3, lod: Float | number): Vec4;
-export function textureLod(sampler: Sampler2D | Sampler3D, coord: Vec2 | Vec3, lod: Float | number): Vec4
+export function textureLod(sampler: SamplerCube, coord: Vec3, lod: Float | number): Vec4;
+export function textureLod(sampler: Sampler2D | Sampler3D | SamplerCube, coord: Vec2 | Vec3, lod: Float | number): Vec4
 {
     const result = new Vec4();
 
@@ -32,6 +34,7 @@ export function textureLod(sampler: Sampler2D | Sampler3D, coord: Vec2 | Vec3, l
     // textureSampleLevel(texture, sampler, coord, lod)
     result.toWGSL = () => `textureSampleLevel(${sampler.uniform.name}_texture, ${sampler.uniform.name}, ${coord.toWGSL()}, ${lodWGSL})`;
 
+    // samplerCube 与 sampler2D/sampler3D 共用同一 WGSL 形式（textureSampleLevel(texture, sampler, dir, lod)）
     result.dependencies = typeof lod === 'number' ? [sampler, coord] : [sampler, coord, lod];
 
     return result;

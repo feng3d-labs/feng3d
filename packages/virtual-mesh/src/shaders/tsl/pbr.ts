@@ -34,6 +34,7 @@ import {
     reflect,
     return_,
     sampler2D,
+    samplerCube,
     samplerComparison,
     select,
     storageBuffer,
@@ -57,7 +58,7 @@ import { acesToneMapVec3, srgbEncodeVec3 } from './tonemap';
 /** 阴影贴图尺寸（与 `quality/shadow.ts` `VM_SHADOW_MAP_SIZE` 一致） */
 export const VM_PBR_SHADOW_MAP_SIZE = 1024;
 
-/** PBR 材质 uniform 结构体（112 B）：材质参数 + 光照/环境色 + 输出/阴影开关。 */
+/** PBR 材质 uniform 结构体（160 B）：材质参数 + 光照/环境色 + 输出/阴影开关 + Phase C 材质变换/IBL。 */
 export function vmPbrMaterialUniformsStruct(): StructType<StructMembers>
 {
     return struct('VmPbrMaterialUniforms', {
@@ -72,6 +73,10 @@ export function vmPbrMaterialUniformsStruct(): StructType<StructMembers>
         ambientSky: vec4,
         /** rgb=地面半球色, w=intensity */
         ambientGround: vec4,
+        /** x=uvScale(triplanar 重复尺度), y=uvOffsetX, z=uvOffsetY, w=iblEnabled(1=采样 cubemap) */
+        params3: vec4,
+        /** x=environmentIntensity, y=envMaxLod(0=无 mip), z=reserved, w=reserved */
+        params4: vec4,
     });
 }
 
@@ -220,6 +225,8 @@ function buildPbrFragmentShader(vertexShader: any): string
     const normalTex = sampler2D(uniform('normalTexture', 0, 9));
     const ormTex = sampler2D(uniform('ormTexture', 0, 11));
     const emissiveTex = sampler2D(uniform('emissiveTexture', 0, 13));
+    // Phase C：环境 cubemap（IBL；绑定程序化/外部 cubemap，纹理槽 20 + 采样器 21；避开 vertex 的 visibleTris@18）
+    const envCube = samplerCube(uniform('environmentCube', 0, 20));
     const vWorldPos = vec3(varying('vmWorldPos', 0));
     const vWorldNormal = vec3(varying('vmWorldNormal', 1));
     const vDebug = vec4(varying('vmDebug', 2));
@@ -240,11 +247,12 @@ function buildPbrFragmentShader(vertexShader: any): string
         const wy = let_('pbrWy', w4.y.divide(wsum) as any) as any;
         const wz = let_('pbrWz', w4.z.divide(wsum) as any) as any;
 
-        // 世界空间 triplanar 重复尺度（约每 1.18 世界单位重复一次；不依赖资产 UV）
-        const ps = let_('pbrPs', vWorldPos.multiply(float(0.85)) as any) as any;
-        const uvX = let_('pbrUvX', fract(vec2(ps.z, ps.y)) as any) as any;
-        const uvY = let_('pbrUvY', fract(vec2(ps.x, ps.z)) as any) as any;
-        const uvZ = let_('pbrUvZ', fract(vec2(ps.x, ps.y)) as any) as any;
+        // 世界空间 triplanar 重复尺度/偏移（Phase C：材质 uvScale/uvOffset 参数；缺省 0.85 约每 1.18 世界单位重复一次）
+        const ps = let_('pbrPs', vWorldPos.multiply(m.params3.x) as any) as any;
+        const uvShift = let_('pbrUvShift', vec2(m.params3.z, m.params3.y) as any) as any;
+        const uvX = let_('pbrUvX', fract(vec2(ps.z, ps.y).add(uvShift)) as any) as any;
+        const uvY = let_('pbrUvY', fract(vec2(ps.x, ps.z).add(uvShift)) as any) as any;
+        const uvZ = let_('pbrUvZ', fract(vec2(ps.x, ps.y).add(uvShift)) as any) as any;
 
         // ---- baseColor（sRGB 贴图硬件解码；alpha + alphaCutoff） ----
         const bcX = let_('pbrBcX', texture(baseColorTex, uvX) as any) as any;
@@ -342,7 +350,8 @@ function buildPbrFragmentShader(vertexShader: any): string
                     .and(depthRef.greaterThanOrEqual(float(0.0)))
                     .and(depthRef.lessThanOrEqual(float(1.0))) as any,
             ) as any;
-            const texel = let_('pbrShadowTexel', float(1.0 / VM_PBR_SHADOW_MAP_SIZE) as any) as any;
+            // Phase C：纹素尺寸由 uniform 提供（支持共享主场景阴影图的任意尺寸，不再硬编码 1024）
+            const texel = let_('pbrShadowTexel', vec2(s.params2.x, s.params2.y) as any) as any;
             const pcfSum = var_('pbrPcfSum', float(0.0)) as any;
 
             for (let dy = -1; dy <= 1; dy++)
@@ -352,8 +361,8 @@ function buildPbrFragmentShader(vertexShader: any): string
                     const tapUv = let_(
                         `pbrTapUv${dx + 1}_${dy + 1}`,
                         vec2(
-                            uv.x.add(texel.multiply(float(dx))),
-                            uv.y.add(texel.multiply(float(dy))),
+                            uv.x.add(texel.x.multiply(float(dx))),
+                            uv.y.add(texel.y.multiply(float(dy))),
                         ) as any,
                     ) as any;
                     const tap = let_(`pbrTap${dx + 1}_${dy + 1}`, textureSampleCompare(shadowMap, tapUv, depthRef) as any) as any;
@@ -420,7 +429,7 @@ function buildPbrFragmentShader(vertexShader: any): string
         const ground = let_('pbrGround', m.ambientGround.xyz.multiply(m.ambientGround.w) as any) as any;
         const hemiT = let_('pbrHemiT', clamp(N.y.multiply(float(0.5)).add(float(0.5)), float(0.0), float(1.0)) as any) as any;
         const hemi = let_('pbrHemi', mix(ground, sky, hemiT) as any) as any;
-        const ambientDiffuse = let_(
+        const ambientDiffuseAnalytic = let_(
             'pbrAmbientDiffuse',
             hemi.multiply(baseColor).multiply(oneMinusMetal).multiply(ao) as any,
         ) as any;
@@ -443,10 +452,26 @@ function buildPbrFragmentShader(vertexShader: any): string
             'pbrEnvRoughAtten',
             float(1.0).subtract(roughness.multiply(float(0.7))) as any,
         ) as any;
-        const envSpec = let_(
+        const envSpecAnalytic = let_(
             'pbrEnvSpec',
             envColor.multiply(Fenv).multiply(ao).multiply(envRoughAtten) as any,
         ) as any;
+
+        // ---- Phase C：真实 cubemap 环境映射（采样环境 cubemap；与解析半球按 iblEnabled 混合） ----
+        const envDiffCube = let_('pbrEnvDiffCube', texture(envCube, Np) as any) as any;
+        const envSpecCube = let_('pbrEnvSpecCube', texture(envCube, R) as any) as any;
+        const iblMix = let_('pbrIblMix', clamp(m.params3.w, float(0.0), float(1.0)) as any) as any;
+        const envIntensity = let_('pbrEnvIntensity', m.params4.x as any) as any;
+        const iblDiffuse = let_(
+            'pbrIblDiffuse',
+            envDiffCube.xyz.multiply(baseColor).multiply(oneMinusMetal).multiply(ao).multiply(envIntensity) as any,
+        ) as any;
+        const iblSpec = let_(
+            'pbrIblSpec',
+            envSpecCube.xyz.multiply(Fenv).multiply(ao).multiply(envRoughAtten).multiply(envIntensity) as any,
+        ) as any;
+        const ambientDiffuse = let_('pbrAmbientMixed', mix(ambientDiffuseAnalytic, iblDiffuse, iblMix) as any) as any;
+        const envSpec = let_('pbrEnvSpecMixed', mix(envSpecAnalytic, iblSpec, iblMix) as any) as any;
 
         const color = var_('pbrColor', direct.add(ambientDiffuse).add(envSpec).add(emissive) as any) as any;
 

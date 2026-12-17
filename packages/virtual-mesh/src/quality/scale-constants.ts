@@ -34,7 +34,7 @@ export interface VmScaleConstantAuditEntry
     readonly risk: string;
     /** 建议归一化口径 / Phase A 状态 */
     readonly recommendation: string;
-    readonly status: 'fixed-in-phase-a' | 'fixed-in-phase-b' | 'documented-phase-b' | 'documented-phase-c';
+    readonly status: 'fixed-in-phase-a' | 'fixed-in-phase-b' | 'fixed-in-phase-c' | 'documented-phase-b' | 'documented-phase-c';
 }
 
 /** 尺度常量审计表（与 docs/virtual-mesh-quality.md §5 同步） */
@@ -57,15 +57,22 @@ export const VM_SCALE_CONSTANT_AUDIT: readonly VmScaleConstantAuditEntry[] = [
         constant: '阴影 lookup offset（VM #9: `N*0.14 + sunDir*0.10`）',
         vmValue: '世界单位偏移（100 m 世界设计）',
         risk: '0.25 m 模型下 0.10 m 偏移远大于模型尺寸 → 阴影脱离/漏光',
-        recommendation: '虚拟几何阴影改为按阴影贴图纹素世界尺寸归一化：`depthBias = texelWorldSize * 1.5 / depthRange`，法线偏移 `texelWorldSize * 2.5 * (1 - N·L)`（`quality/shadow.ts` + `shaders/tsl/pbr.ts`，0.1×/1×/10× 一致；Phase B 已实现）；与 feng3d ForwardRenderer 共享阴影图集留后续',
-        status: 'fixed-in-phase-b',
+        recommendation: '虚拟几何阴影改为按阴影贴图纹素世界尺寸归一化：`depthBias = texelWorldSize * 1.5 / depthRange`，法线偏移 `texelWorldSize * 2.5 * (1 - N·L)`（`quality/shadow.ts` + `shaders/tsl/pbr.ts`，0.1×/1×/10× 一致；Phase B 已实现）；Phase C 新增共享主场景阴影源 API（`quality/shared-shadow.ts` + `setSharedShadowSource`），纹素偏移由 uniform `params2` 按外部 mapSize 提供、缺省 NDC 偏置 0.0015 可覆盖',
+        status: 'fixed-in-phase-c',
     },
     {
         constant: 'GTAO radius / normal guard（VM #9）',
         vmValue: '世界空间半径/法线阈值',
         risk: '小物体半径过大导致屏幕空间 AO 吃掉细节；normal guard 过强丢失轮廓',
-        recommendation: '本仓 Phase B 以贴图 AO（ORM.R）+ 腔体 + 半球环境光近似，未接入 GTAO；若后续接入 GTAO，radius 须按视空间深度/包围盒尺度推导（留 Phase C）',
-        status: 'documented-phase-c',
+        recommendation: 'Phase C 深度屏幕空间 AO 最小实现（`quality/ssao.ts` + 后处理 12 方向采样）：世界半径 = 模型世界对角 × 0.015（随 `modelScale` 等比；0.1×/1×/10× 投影半径恒定，实测 0.01981/0.19814/1.98139）；未做完整 GTAO（法线 G-Buffer/horizon 积分/normal guard）留后续',
+        status: 'fixed-in-phase-c',
+    },
+    {
+        constant: 'triplanar UV 变换 / 材质参数（Phase C 归一化）',
+        vmValue: 'Phase B 硬编码 triplanar 0.85 重复尺度与 1/1024 阴影纹素',
+        risk: '小物体/大场景无法按世界尺度调节贴图频率；共享不同尺寸阴影图时 PCF 偏移错误',
+        recommendation: '`VirtualMeshPbrMaterial.uvScale/uvOffset` + `vmPbrMaterialUniforms.params3/params4` 由 uniform 传入；阴影纹素改由 `vmShadowUniforms.params2`（1/mapSize）提供；金属度/粗糙度/法线强度/AO 强度/alphaCutoff 等材质参数统一在 `buildPbrUniformValues` 归一化（缺省与原 Phase B 基线一致）',
+        status: 'fixed-in-phase-c',
     },
     {
         constant: '贴图上限 1024 px / UV 网格 1/2048（VM #9）',

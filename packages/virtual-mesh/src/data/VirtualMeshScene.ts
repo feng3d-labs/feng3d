@@ -4,6 +4,7 @@
  * 遵循 feng3d 纯数据约定：只含可序列化字段（无 class / 无方法 / 模块 import 期零副作用），
  * 行为由 `@feng3d/virtual-mesh` 的运行时闭包提供；外部通过 `reactive(scene)` 写入字段驱动刷新。
  */
+import type { VirtualMeshAntiAliasing } from '../quality/antialiasing';
 
 /** 调试视图（0..9 映射到着色器 debugMode / 全屏调试可视化模式） */
 export type VirtualMeshDebugMode =
@@ -86,6 +87,22 @@ export interface VirtualMeshScene
     readonly triangleCulling?: boolean;
     /** 逐三角形微剔除像素面积阈值（px²；默认 0.25；0 = 仅退化/背面剔除） */
     readonly triCullMinPixels?: number;
+    /**
+     * 抗锯齿模式（#1061 Phase C；默认 'none' 保持 Phase A/B 像素基线）：
+     * 'fxaa' = HDR 后处理链内 FXAA；'msaa4' = PBR 着色 4× MSAA（自动 resolve 到 HDR/画布）；'none' = 关闭。
+     */
+    readonly antiAliasing?: VirtualMeshAntiAliasing;
+    /**
+     * SkyBox / cubemap IBL 开关（#1061 Phase C；默认 false）：开启后 PBR 环境光/反射采样环境 cubemap
+     * （缺省程序化天空+地面+太阳贴图，或运行时 `environmentCube` 提供的外部 cubemap），与半球解析近似按开关切换。
+     */
+    readonly ibl?: boolean;
+    /** 屏幕空间 AO / 接触遮蔽开关（#1061 Phase C；默认 false；后处理内读深度做 12 方向邻域 AO） */
+    readonly ssao?: boolean;
+    /** AO 强度 0..1（缺省 0.75） */
+    readonly ssaoIntensity?: number;
+    /** AO 半径系数（模型世界对角尺寸的比例；缺省 0.015，随 modelScale 尺度归一化） */
+    readonly ssaoRadius?: number;
     /** 任意变更版本号（HUD/调试/基准连续渲染用；运行时 uniform computed 读取它，变更即触发重提交） */
     readonly revision: number;
 }
@@ -110,6 +127,11 @@ export function createVirtualMeshScene(options: Partial<Omit<VirtualMeshScene, '
         preserveBackground: options.preserveBackground ?? false,
         triangleCulling: options.triangleCulling ?? false,
         triCullMinPixels: options.triCullMinPixels ?? 0.25,
+        antiAliasing: options.antiAliasing ?? 'none',
+        ibl: options.ibl ?? false,
+        ssao: options.ssao ?? false,
+        ssaoIntensity: options.ssaoIntensity ?? 0.75,
+        ssaoRadius: options.ssaoRadius ?? 0.015,
         revision: options.revision ?? 0,
     };
 }

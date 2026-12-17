@@ -1,0 +1,41 @@
+{
+  "format": "f3d-vm-1061c-quality-thresholds/1",
+  "description": "M2 #1061 Phase C 画质/性能/静态验收阈值（verify 脚本本地门禁 + 单测结构校验；数值为实测基线留余量，非 VM 参考值）",
+  "standard": {
+    "assetSourceTriangles": 196608,
+    "nonBgTolerancePx": 1200,
+    "fxaa": {
+      "maxEdgeMeanRatio": 0.995,
+      "maxStrongDiffRatio": 0.03,
+      "maxDiffRatio": 0.15
+    },
+    "msaa4": {
+      "maxEdgeMeanRatio": 1.0,
+      "maxStrongDiffRatio": 0.02,
+      "maxDiffRatio": 0.35
+    },
+    "ibl": {
+      "minStrongDiffRatio": 0.005
+    },
+    "ssao": {
+      "minMeanAbsDiff": 0.02,
+      "maxMeanAbsDiff": 12,
+      "minDarkenedPixels": 200
+    },
+    "sharedShadow": {
+      "minDiffPixels": 100
+    },
+    "perf": {
+      "maxSubmitP95Ms": 120
+    }
+  },
+  "big": {
+    "sourceTriangles": 12582912,
+    "totalClusters": 226443,
+    "maxLoadMs": 90000,
+    "maxDeviceTotalBytes": 838860800,
+    "maxQualityBytes": 41943040,
+    "gpuCpuTolerance": 16,
+    "overflow": 0
+  }
+}

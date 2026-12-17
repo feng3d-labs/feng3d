@@ -668,3 +668,33 @@ function buildUpdateOcclusionState(): string
         }
     }).toWGSL();
 }
+
+/**
+ * 构建簇 cull 的间接分发参数 shader（M2 #1061 Phase C；1 线程）：
+ * 由 uniform `flags.z`（totalClusters）在 GPU 侧写 `cullDispatch = [ceil(totalClusters/64), 1, 1, 0]`，
+ * 供 `cull` compute 以 `dispatchWorkgroupsIndirect` 使用（严格 GPU-driven，不再由 CPU 固定 workgroups）。
+ * 绑定（group 0）：0 vmCullUniforms / 1 cullDispatch（read_write storage，4×u32）。
+ */
+export function buildVmClusterDispatchArgsShader(): string
+{
+    const CullUniforms = vmCullUniformsStruct();
+    const u = CullUniforms(uniform('vmCullUniforms', 0, 0)) as any;
+    const args = storageBuffer('cullDispatch', {
+        elementType: uint,
+        access: 'read_write',
+        group: 0,
+        binding: 1,
+        length: 4,
+    });
+
+    return compute('main', [1], () =>
+    {
+        const total = let_('cdTotal', u.flags.z as any) as any;
+        const groups = let_('cdGroups', total.add(uint(63)).shiftRight(6) as any) as any;
+
+        assign(args.index(uint(0)) as never, groups as never);
+        assign(args.index(uint(1)) as never, uint(1));
+        assign(args.index(uint(2)) as never, uint(1));
+        assign(args.index(uint(3)) as never, uint(0));
+    }).toWGSL();
+}

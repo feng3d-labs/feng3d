@@ -13,6 +13,8 @@
  */
 import type { Texture } from '@feng3d/webgpu';
 import { VTC1_COLOR_SRGB, type Vtc1DecodedTexture } from '../format/vtc1';
+import { isFxaaAntiAliasing, type VirtualMeshAntiAliasing } from '../quality/antialiasing';
+import { buildSsaoUniformParams } from '../quality/ssao';
 
 /** PBR 材质四通道贴图（数据对象，按 VTC1 解码结果或 1×1 回退生成） */
 export interface VirtualMeshPbrTextures
@@ -39,6 +41,10 @@ export interface VirtualMeshPbrMaterial
     readonly alphaCutoff?: number;
     /** 双面渲染标记（当前 PBR 路径作为元数据；几何剔除仍由 scene.backfaceCulling 控制） */
     readonly doubleSided?: boolean;
+    /** Phase C：triplanar 重复尺度（世界空间相乘系数；缺省 0.85，约每 1.18 世界单位重复一次） */
+    readonly uvScale?: number;
+    /** Phase C：triplanar UV 偏移（[offsetX, offsetY]；缺省 [0,0]） */
+    readonly uvOffset?: readonly [number, number];
 }
 
 /** #1061 Phase B：PBR 光照/环境/后处理配置（运行时可选项；缺省匹配示例场景 DirectionalLight/Scene ambient） */
@@ -105,7 +111,22 @@ export interface PbrMaterialUniformValues
     readonly lightColor: Float32Array;
     readonly ambientSky: Float32Array;
     readonly ambientGround: Float32Array;
+    /** Phase C：`[uvScale, uvOffsetX, uvOffsetY, iblEnabled]` */
+    readonly params3: Float32Array;
+    /** Phase C：`[environmentIntensity, envMaxLod, 0, 0]` */
+    readonly params4: Float32Array;
 }
+
+/** Phase C：IBL 与环境贴图 uniform 选项（缺省 ibl 关闭，与 Phase B 像素基线一致） */
+export interface PbrEnvironmentUniformOptions
+{
+    readonly iblEnabled?: boolean;
+    readonly environmentIntensity?: number;
+    readonly envMaxLod?: number;
+}
+
+/** 缺省 triplanar 重复尺度（与 Phase B 硬编码 0.85 一致） */
+export const VM_PBR_DEFAULT_UV_SCALE = 0.85;
 
 /**
  * 构建 PBR 材质 uniform 数据（纯函数；无材质时返回安全默认值）。
@@ -120,8 +141,15 @@ export function buildPbrUniformValues(
     postActive: boolean,
     shadowsActive: boolean,
     lighting: ResolvedVirtualMeshLighting,
+    environment: PbrEnvironmentUniformOptions = {},
 ): PbrMaterialUniformValues
 {
+    const iblEnabled = environment.iblEnabled === true ? 1 : 0;
+    const environmentIntensity = Number.isFinite(environment.environmentIntensity)
+        ? Math.max(0, environment.environmentIntensity as number)
+        : 1;
+    const envMaxLod = Number.isFinite(environment.envMaxLod) ? Math.max(0, environment.envMaxLod as number) : 0;
+
     if (!material)
     {
         return {
@@ -131,9 +159,13 @@ export function buildPbrUniformValues(
             lightColor: new Float32Array([1, 1, 1, 1]),
             ambientSky: new Float32Array([0.5, 0.5, 0.5, 1]),
             ambientGround: new Float32Array([0.1, 0.1, 0.1, 1]),
+            params3: new Float32Array([VM_PBR_DEFAULT_UV_SCALE, 0, 0, iblEnabled]),
+            params4: new Float32Array([environmentIntensity, envMaxLod, 0, 0]),
         };
     }
     const f = material.baseColorFactor ?? [1, 1, 1, 1];
+    const uvScale = Number.isFinite(material.uvScale) ? material.uvScale as number : VM_PBR_DEFAULT_UV_SCALE;
+    const uvOffset = material.uvOffset ?? [0, 0];
 
     return {
         baseColorFactor: new Float32Array([f[0], f[1], f[2], f[3]]),
@@ -167,6 +199,13 @@ export function buildPbrUniformValues(
             lighting.ambientGroundColor[2],
             lighting.ambientGroundIntensity,
         ]),
+        params3: new Float32Array([
+            uvScale,
+            Number.isFinite(uvOffset[0]) ? uvOffset[0] : 0,
+            Number.isFinite(uvOffset[1]) ? uvOffset[1] : 0,
+            iblEnabled,
+        ]),
+        params4: new Float32Array([environmentIntensity, envMaxLod, 0, 0]),
     };
 }
 
@@ -175,19 +214,65 @@ export interface PostUniformValues
 {
     readonly params: Float32Array;
     readonly background: Float32Array;
+    /** Phase C：`[fxaaEnabled, invWidth, invHeight, 0]` */
+    readonly params2: Float32Array;
+    /** Phase C：`[aoEnabled, aoIntensity, aoRadiusWorld, aoBiasWorld]` */
+    readonly params3: Float32Array;
+    /** Phase C：`[near, far, projScale, 0]` */
+    readonly params4: Float32Array;
 }
 
-/** 构建后处理 uniform 数据（纯函数：曝光 / 色调映射模式 / gamma 编码 / 背景色）。 */
+/** Phase C：后处理 uniform 选项（抗锯齿/SSAO/相机参数；全部可选，缺省与 Phase B 基线一致） */
+export interface PostUniformOptions
+{
+    readonly width?: number;
+    readonly height?: number;
+    readonly antiAliasing?: VirtualMeshAntiAliasing;
+    readonly ssao?: boolean;
+    readonly ssaoIntensity?: number;
+    readonly ssaoBiasWorld?: number;
+    readonly ssaoRadiusFactor?: number;
+    /** 模型世界对角尺寸（用于 AO 尺度归一化半径；缺省 0 → AO 自动关闭） */
+    readonly modelDiagonalWorld?: number;
+    readonly cameraNear?: number;
+    readonly cameraFar?: number;
+    /** 像素/世界投影尺度：`viewportHeight * 0.5 * proj[5]`（与 cull uniform 同口径） */
+    readonly projScale?: number;
+}
+
+/** 构建后处理 uniform 数据（纯函数：曝光 / 色调映射模式 / gamma 编码 / 背景色 / FXAA / SSAO / 相机）。 */
 export function buildPostUniformValues(
     lighting: ResolvedVirtualMeshLighting,
     background: readonly [number, number, number, number],
+    options: PostUniformOptions = {},
 ): PostUniformValues
 {
     const toneMode = lighting.toneMap === 'linear' ? 0 : (lighting.toneMap === 'reinhard' ? 1 : 2);
+    const width = Math.max(1, Math.floor(options.width ?? 1));
+    const height = Math.max(1, Math.floor(options.height ?? 1));
+    const antiAliasing = options.antiAliasing ?? 'none';
+    const fxaaEnabled = isFxaaAntiAliasing(antiAliasing) ? 1 : 0;
+    // MSAA 4× 时深度附件为多重采样纹理，不参与后处理深度采样 → AO 自动关闭
+    const aoEnabled = options.ssao === true && antiAliasing !== 'msaa4';
+    const ssao = buildSsaoUniformParams({
+        enabled: aoEnabled,
+        intensity: options.ssaoIntensity,
+        biasWorld: options.ssaoBiasWorld,
+        modelDiagonalWorld: options.modelDiagonalWorld ?? 0,
+        radiusFactor: options.ssaoRadiusFactor,
+    });
+    const near = Number.isFinite(options.cameraNear) ? options.cameraNear as number : 0.05;
+    const far = Number.isFinite(options.cameraFar) && (options.cameraFar as number) > near
+        ? options.cameraFar as number
+        : 2000;
+    const projScale = Number.isFinite(options.projScale) ? Math.max(0, options.projScale as number) : height * 0.5;
 
     return {
         params: new Float32Array([lighting.exposure, toneMode, 1, 0]),
         background: new Float32Array([background[0], background[1], background[2], background[3]]),
+        params2: new Float32Array([fxaaEnabled, 1 / width, 1 / height, 0]),
+        params3: ssao.params,
+        params4: new Float32Array([near, far, projScale, 0]),
     };
 }
 
