@@ -260,17 +260,26 @@
     </div>
 
     <div class="vm-section vm-viewport" data-testid="vm-viewport-stats">
-      <div class="vm-stats-title">主视口虚拟几何（Phase B）</div>
+      <div class="vm-stats-title">主视口虚拟几何（Phase C）</div>
       <template v-if="viewportSnapshot">
-        <div class="vm-kv"><span>WebGPU / 追加 pass</span><b data-testid="vm-viewport-pass-count">{{ viewportSnapshot.webgpuAvailable ? '可用' : '不可用' }} · {{ viewportSnapshot.passCount }} pass{{ viewportSnapshot.active ? ' · active' : '' }}</b></div>
+        <div class="vm-kv"><span>WebGPU / 追加 pass / 场景</span><b data-testid="vm-viewport-pass-count">{{ viewportSnapshot.webgpuAvailable ? '可用' : '不可用' }} · {{ viewportSnapshot.passCount }} pass{{ viewportSnapshot.active ? ' · active' : '' }} · {{ viewportSnapshot.sceneLighting?.shadowsEnabled ? '场景阴影' : '无阴影' }} · 共享纹理 {{ viewportSnapshot.sharedTextureCount }} · 异步 GPU 回读 {{ viewportSnapshot.gpuStatsReadbacks }}</b></div>
+        <template v-if="viewportSnapshot.sharedAssetCache && viewportSnapshot.sharedAssetCache.entries > 0">
+          <div class="vm-kv" data-testid="vm-viewport-shared-cache"><span>共享资产缓存</span><b>条目 {{ viewportSnapshot.sharedAssetCache.entries }} · 加载 {{ viewportSnapshot.sharedAssetCache.loads }} · 命中 {{ viewportSnapshot.sharedAssetCache.hits }} · 节省几何 {{ mb(viewportSnapshot.sharedAssetCache.savedGeometryBytes) }}</b></div>
+        </template>
         <template v-if="viewportSnapshot.entries.length > 0">
           <div v-for="entry in viewportSnapshot.entries" :key="entry.entityName + entry.assetUrl" class="vm-kv" data-testid="vm-viewport-entry">
             <span>{{ entry.entityName }}</span>
             <b>
-              {{ entry.status }} · {{ entry.assetUrl }}
+              {{ entry.status }}<template v-if="entry.assetId"> · assetId {{ entry.assetId }}</template> · {{ entry.assetUrl }}
               <template v-if="entry.loadStats"> · {{ entry.loadStats.sourceTriangles.toLocaleString() }} tri / {{ entry.loadStats.totalClusters }} 簇 / LOD {{ entry.loadStats.maxLodLevel }}</template>
               <template v-if="entry.memoryStats"> · 显存 {{ mb(entry.memoryStats.deviceTotalMemory) }}</template>
               <template v-if="entry.streamingStats?.active"> · 流式 {{ entry.streamingStats.assetKind }} · Range {{ entry.streamingStats.rangeRequestsTotal }}</template>
+              <template v-if="entry.gpuStats"> · GPU回读 {{ entry.gpuStats.selectedClusters.toLocaleString() }} 簇 / {{ entry.gpuStats.visibleTriangles.toLocaleString() }} 三角 / 剔除 {{ (entry.gpuStats.cullRate * 100).toFixed(0) }}% / LOD {{ entry.gpuStats.lodHistogram.join(',') }}<template v-if="entry.gpuStats.shadow.enabled"> / 阴影 {{ entry.gpuStats.shadow.mapSize }}²</template><template v-if="entry.gpuStats.triCull"> / 三角剔除 {{ entry.gpuStats.triCull.visibleTriangles }}</template></template>
+              <template v-else-if="entry.gpuStatsPending"> · GPU 统计回读中…</template>
+              · {{ entry.passCount }} pass · 帧 {{ entry.frameMs.toFixed(1) }} ms<template v-if="entry.gpuTimeMs !== null"> · GPU {{ entry.gpuTimeMs.toFixed(2) }} ms</template>
+              <template v-if="entry.sharedAsset"> · 共享资产 ×{{ entry.sharedAsset.refCount }}{{ entry.sharedAsset.reused ? '（复用）' : '（首次）' }}</template>
+              · 阴影 {{ entry.shadows ? '开' : '关' }} · 深度{{ entry.overlayDepthShared ? '共享' : '独立' }}
+              <template v-if="entry.resolutionWarning"> · ⚠ {{ entry.resolutionWarning }}</template>
               <template v-if="entry.error"> · 错误 {{ entry.error }}</template>
             </b>
           </div>

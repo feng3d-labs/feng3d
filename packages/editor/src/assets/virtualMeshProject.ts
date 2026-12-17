@@ -49,9 +49,14 @@ export interface VirtualMeshProjectDeps
 {
     readonly fs?: VirtualMeshProjectFS;
     readonly hostAvailable?: boolean;
+    /**
+     * #1062 Phase C：按 assetId 查资产描述（编辑器注入：`ReadRS.rs.getAssetById` 的 VirtualMeshAssetFile；
+     * 缺省时宿主可用下扫描 `Assets/virtual-mesh` 描述 `.meta.guid` / 描述内 `assetId`）。
+     */
+    readonly resolveAssetById?: (assetId: string) => VirtualMeshAsset | null | undefined | Promise<VirtualMeshAsset | null | undefined>;
 }
 
-/** 项目虚拟几何资产条目（面板 / 检查器选择） */
+/** 项目虚拟几何资产条目（面板 / 检查器选择 / 资源浏览器缩略图网格） */
 export interface ProjectVirtualMeshAssetEntry
 {
     /** 描述文件或原始资产的项目内相对路径 */
@@ -64,6 +69,8 @@ export interface ProjectVirtualMeshAssetEntry
     readonly thumbnailDataUrl: string;
     /** 来源：描述文件 / 原始资产文件 */
     readonly source: 'descriptor' | 'raw';
+    /** 资产编号（描述 `.meta.guid` / 描述内 `assetId`；无则 null/省略） */
+    readonly assetId?: string | null;
 }
 
 /** 导入结果 */
@@ -210,10 +217,21 @@ export async function resolveVirtualMeshRuntimeReference(
     const trimmed = assetUrl.trim();
 
     if (trimmed === '') return '';
+    const unified = trimmed.replace(/\\/g, '/');
+
+    if (unified.startsWith('assetId:'))
+    {
+        // #1062 Phase C：`assetId:<id>` 间接引用（须先于外部 URL 协议判定）
+        const id = unified.slice('assetId:'.length).trim();
+        const found = await resolveVirtualMeshAssetId(id, deps);
+
+        if (!found) throw new Error(`资产编号未找到：${id}`);
+
+        return await resolveVirtualMeshRuntimeReference(found.assetUrl, baseDir, deps);
+    }
     if (isExternalUrl(trimmed)) return trimmed;
 
     const { fs, hostAvailable } = resolveDeps(deps);
-    const unified = trimmed.replace(/\\/g, '/');
 
     if (unified.endsWith('.virtualmesh.json'))
     {
@@ -246,6 +264,255 @@ export async function resolveVirtualMeshRuntimeReference(
     if (mapped) return mapped;
 
     return resolvePreviewAssetUrl(trimmed);
+}
+
+/** 确定性资产编号（导入时由文件名 + sha256 派生；无随机数 → 同输入同输出，可复现） */
+function createDeterministicAssetId(fileName: string, sha256: string | null): string
+{
+    const hash = hashString(`${fileName}|${sha256 ?? ''}`);
+
+    return `vm${hash.toString(16).padStart(8, '0')}${(sha256 ?? '').slice(0, 8)}`;
+}
+
+/** 读取描述 / 原始资产的 `.meta.guid`（不存在/损坏返回 null） */
+async function readAssetMetaGuid(fs: VirtualMeshProjectFS, hostAvailable: boolean, assetPath: string): Promise<string | null>
+{
+    if (!hostAvailable) return null;
+    const metaPath = `${assetPath}.meta`;
+
+    try
+    {
+        if (!await fs.exists(metaPath)) return null;
+        const meta = JSON.parse(await fs.readString(metaPath)) as { guid?: unknown };
+
+        return typeof meta.guid === 'string' && meta.guid.trim() !== '' ? meta.guid : null;
+    }
+    catch
+    {
+        return null;
+    }
+}
+
+/**
+ * #1062 Phase C：按 assetId 解析虚拟几何资产描述。
+ *
+ * 优先调用注入的 `resolveAssetById`（编辑器资源系统）；否则宿主可用时扫描
+ * `Assets/virtual-mesh/*.virtualmesh.json` 的 `.meta.guid` 与描述内 `assetId`。
+ *
+ * @param assetId 资产编号
+ * @param deps 依赖注入
+ */
+export async function resolveVirtualMeshAssetId(
+    assetId: string,
+    deps?: VirtualMeshProjectDeps,
+): Promise<VirtualMeshAsset | null>
+{
+    const trimmed = assetId.trim();
+
+    if (trimmed === '') return null;
+    if (deps?.resolveAssetById)
+    {
+        try
+        {
+            const resolved = await deps.resolveAssetById(trimmed);
+
+            if (resolved && validateVirtualMeshAsset(resolved).ok)
+            {
+                return createVirtualMeshAsset({ ...resolved, assetId: resolved.assetId ?? trimmed });
+            }
+        }
+        catch
+        {
+            // 注入解析失败 → 继续尝试宿主扫描
+        }
+    }
+    const { fs, hostAvailable } = resolveDeps(deps);
+
+    if (!hostAvailable) return null;
+    let entries: { name: string; directory: boolean }[];
+
+    try
+    {
+        if (!await fs.exists(VIRTUAL_MESH_PROJECT_DIR)) return null;
+        entries = await listDirEntries(fs, VIRTUAL_MESH_PROJECT_DIR);
+    }
+    catch
+    {
+        return null;
+    }
+
+    const descriptorNames = entries
+        .filter((entry) => !entry.directory && entry.name.endsWith('.virtualmesh.json'))
+        .map((entry) => entry.name)
+        .sort();
+    const rawNames = entries
+        .filter((entry) => !entry.directory && (entry.name.toLowerCase().endsWith('.vgm') || entry.name.toLowerCase().endsWith('.vgc')))
+        .map((entry) => entry.name)
+        .sort();
+
+    for (const name of descriptorNames)
+    {
+        const descriptorPath = `${VIRTUAL_MESH_PROJECT_DIR}/${name}`;
+
+        try
+        {
+            const guid = await readAssetMetaGuid(fs, hostAvailable, descriptorPath);
+            const parsed = JSON.parse(await fs.readString(descriptorPath)) as VirtualMeshAsset;
+            const embeddedId = typeof parsed.assetId === 'string' && parsed.assetId.trim() !== '' ? parsed.assetId : null;
+
+            if ((guid !== trimmed && embeddedId !== trimmed)) continue;
+            if (!validateVirtualMeshAsset(parsed).ok) continue;
+
+            return createVirtualMeshAsset({ ...parsed, assetId: guid ?? embeddedId ?? trimmed });
+        }
+        catch
+        {
+            continue;
+        }
+    }
+    for (const name of rawNames)
+    {
+        const assetPath = `${VIRTUAL_MESH_PROJECT_DIR}/${name}`;
+
+        try
+        {
+            const guid = await readAssetMetaGuid(fs, hostAvailable, assetPath);
+
+            if (guid !== trimmed) continue;
+            const bytes = await fs.readArrayBuffer(assetPath);
+            const metadata = parseVirtualMeshImportMetadata(bytes, name);
+
+            return createVirtualMeshAsset({
+                assetUrl: `virtual-mesh/${name}`,
+                format: name.toLowerCase().endsWith('.vgc') ? 'vgc' : 'vgm',
+                name,
+                assetId: guid,
+                sourceBytes: metadata.sourceBytes,
+                sourceTriangles: metadata.sourceTriangles,
+                totalClusters: metadata.totalClusters,
+                totalPages: metadata.totalPages,
+                totalGroups: metadata.totalGroups,
+                maxLodLevel: metadata.maxLodLevel,
+            });
+        }
+        catch
+        {
+            continue;
+        }
+    }
+
+    return null;
+}
+
+/** 资产引用解析结果（场景/组件引用 → 运行期 URL + 来源/回退说明） */
+export interface VirtualMeshAssetReferenceResolution
+{
+    /** 运行期可 fetch 的 URL（缺失资源且无条件回退时为空串） */
+    readonly runtimeUrl: string;
+    /** 解析后的资产描述（assetId 命中时为被引用描述；否则为原引用描述） */
+    readonly asset: VirtualMeshAsset | null;
+    /** 解析途径 */
+    readonly resolvedVia: 'assetId' | 'descriptor' | 'path' | 'url' | 'missing';
+    /** 资产编号（未引用为 null） */
+    readonly assetId: string | null;
+    /** 解析警告（assetId 缺失回退 assetUrl 等；正常为 null） */
+    readonly warning: string | null;
+    /** 是否发生了 assetId 缺失后的 assetUrl 回退 */
+    readonly fallbackToUrl: boolean;
+}
+
+/** 判断引用是否像外部 URL（含 data/blob/http） */
+function isResolvableReferenceUrl(assetUrl: string): boolean
+{
+    return assetUrl.trim() !== '';
+}
+
+/**
+ * #1062 Phase C：解析资产引用（支持 assetId 间接引用）。
+ *
+ * - asset 带 `assetId`：按 id 解析描述（`resolveVirtualMeshAssetId`），取其 `assetUrl` 与元数据；
+ *   重命名后 `.meta.guid` 跟随文件仍可解析；
+ * - assetId 缺失/找不到：回退到 `asset.assetUrl` 并给出 warning（`fallbackToUrl: true`）；
+ *   两者皆无 → `resolvedVia: 'missing'`、`runtimeUrl: ''`（调用方回退现有网格渲染）；
+ * - 无 assetId：沿用路径/描述/URL 解析（`resolveVirtualMeshRuntimeReference`）。
+ *
+ * @param asset 资产引用描述
+ * @param baseDir 相对路径基准目录（项目内）
+ * @param deps 依赖注入
+ */
+export async function resolveVirtualMeshAssetReference(
+    asset: VirtualMeshAsset,
+    baseDir?: string,
+    deps?: VirtualMeshProjectDeps,
+): Promise<VirtualMeshAssetReferenceResolution>
+{
+    const assetId = typeof asset.assetId === 'string' && asset.assetId.trim() !== '' ? asset.assetId.trim() : null;
+    const rawUrl = typeof asset.assetUrl === 'string' ? asset.assetUrl.trim() : '';
+
+    if (assetId)
+    {
+        const found = await resolveVirtualMeshAssetId(assetId, deps);
+
+        if (found)
+        {
+            const merged = createVirtualMeshAsset({ ...asset, ...found, assetId });
+            const resolved = await resolveVirtualMeshRuntimeReference(merged.assetUrl, baseDir, deps);
+
+            return {
+                runtimeUrl: resolved,
+                asset: merged,
+                resolvedVia: 'assetId',
+                assetId,
+                warning: null,
+                fallbackToUrl: false,
+            };
+        }
+        if (isResolvableReferenceUrl(rawUrl))
+        {
+            const resolved = await resolveVirtualMeshRuntimeReference(rawUrl, baseDir, deps);
+
+            return {
+                runtimeUrl: resolved,
+                asset: createVirtualMeshAsset({ ...asset, assetId }),
+                resolvedVia: rawUrl.endsWith('.virtualmesh.json') ? 'descriptor' : 'url',
+                assetId,
+                warning: `资产编号 ${assetId} 未找到，已回退到资产路径 ${rawUrl}`,
+                fallbackToUrl: true,
+            };
+        }
+
+        return {
+            runtimeUrl: '',
+            asset: createVirtualMeshAsset({ ...asset, assetId }),
+            resolvedVia: 'missing',
+            assetId,
+            warning: `资产编号 ${assetId} 未找到且没有可回退的资产路径`,
+            fallbackToUrl: false,
+        };
+    }
+
+    if (rawUrl === '')
+    {
+        return {
+            runtimeUrl: '',
+            asset: createVirtualMeshAsset({ ...asset }),
+            resolvedVia: 'missing',
+            assetId: null,
+            warning: '资产引用为空（缺少 assetUrl 与 assetId）',
+            fallbackToUrl: false,
+        };
+    }
+
+    const resolved = await resolveVirtualMeshRuntimeReference(rawUrl, baseDir, deps);
+
+    return {
+        runtimeUrl: resolved,
+        asset: createVirtualMeshAsset({ ...asset }),
+        resolvedVia: rawUrl.endsWith('.virtualmesh.json') ? 'descriptor' : (isExternalUrl(rawUrl) ? 'url' : 'path'),
+        assetId: null,
+        warning: null,
+        fallbackToUrl: false,
+    };
 }
 
 /** 确定性字符串哈希（FNV-1a 32 位，用于缩略图线框占位） */
@@ -476,14 +743,16 @@ export async function importVirtualMeshToProject(
         assetUrl: `virtual-mesh/${assetFileName}`,
         format: ext === '.vgm' ? 'vgm' : 'vgc',
         name: fileName,
-        sourceBytes: metadata.sourceBytes,
         ...(sha256 ? { sha256 } : {}),
+        sourceBytes: metadata.sourceBytes,
         sourceTriangles: metadata.sourceTriangles,
         totalClusters: metadata.totalClusters,
         totalPages: metadata.totalPages,
         totalGroups: metadata.totalGroups,
         maxLodLevel: metadata.maxLodLevel,
         thumbnail: thumbnailName,
+        // #1062 Phase C：确定性资产编号（同输入同输出）；供场景/组件以 assetId 间接引用
+        assetId: createDeterministicAssetId(fileName, sha256),
     });
     const validation = validateVirtualMeshAsset(asset);
 
@@ -563,18 +832,23 @@ export async function listProjectVirtualMeshAssets(deps?: VirtualMeshProjectDeps
         try
         {
             const parsed = JSON.parse(await fs.readString(descriptorPath)) as VirtualMeshAsset;
+            const metaGuid = await readAssetMetaGuid(fs, hostAvailable, descriptorPath);
+            const embeddedId = typeof parsed.assetId === 'string' && parsed.assetId.trim() !== '' ? parsed.assetId : null;
+            const assetId = metaGuid ?? embeddedId;
+            const asset = assetId ? createVirtualMeshAsset({ ...parsed, assetId }) : parsed;
 
-            if (!validateVirtualMeshAsset(parsed).ok) continue;
-            const runtimeUrl = resolveVirtualMeshReferenceSync(parsed.assetUrl, VIRTUAL_MESH_PROJECT_DIR) ?? parsed.assetUrl;
-            const thumbnailDataUrl = await loadVirtualMeshThumbnailDataUrl(parsed, descriptorPath, deps);
+            if (!validateVirtualMeshAsset(asset).ok) continue;
+            const runtimeUrl = resolveVirtualMeshReferenceSync(asset.assetUrl, VIRTUAL_MESH_PROJECT_DIR) ?? asset.assetUrl;
+            const thumbnailDataUrl = await loadVirtualMeshThumbnailDataUrl(asset, descriptorPath, deps);
 
             described.add(baseName(runtimeUrl));
             results.push({
                 descriptorPath,
-                asset: parsed,
+                asset,
                 runtimeUrl,
                 thumbnailDataUrl,
                 source: 'descriptor',
+                assetId: assetId ?? null,
             });
         }
         catch
@@ -597,10 +871,12 @@ export async function listProjectVirtualMeshAssets(deps?: VirtualMeshProjectDeps
         {
             const bytes = await fs.readArrayBuffer(assetPath);
             const metadata = parseVirtualMeshImportMetadata(bytes, entry.name);
+            const metaGuid = await readAssetMetaGuid(fs, hostAvailable, assetPath);
             const asset = createVirtualMeshAsset({
                 assetUrl: `virtual-mesh/${entry.name}`,
                 format: lower.endsWith('.vgc') ? 'vgc' : 'vgm',
                 name: entry.name,
+                ...(metaGuid ? { assetId: metaGuid } : {}),
                 sourceBytes: metadata.sourceBytes,
                 sourceTriangles: metadata.sourceTriangles,
                 totalClusters: metadata.totalClusters,
@@ -615,6 +891,7 @@ export async function listProjectVirtualMeshAssets(deps?: VirtualMeshProjectDeps
                 runtimeUrl: asset.assetUrl,
                 thumbnailDataUrl: createVirtualMeshThumbnailDataUrl(asset),
                 source: 'raw',
+                assetId: metaGuid,
             });
         }
         catch
