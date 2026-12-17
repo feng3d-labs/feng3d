@@ -672,7 +672,7 @@ node scripts/bench-virtual-mesh-assets.mjs \
 - **量化（2K 4 通道 VTC1，1440×840）**：GPU 纹理字节 **19,573,512 B vs 89,478,480 B（RGBA8，−78.13%）**；
   纹理显存 **59,660,104 vs 129,565,081 B（−69,904,977 B / −53.96%）**；设备总显存 80,741,736 vs 150,646,713 B；
   `decodedRgbaBytes` 0 vs 67,108,864；BC vs RGBA8 画质强差异 0.526%、PSNR 34.20 dB、SSIM 0.98988；
-  材质加载墙钟验收区间 BC 700–3000 ms（trial 1,638 ms，CPU mip 重编码约 1.2 s）vs RGBA8 350–1400 ms（trial 769 ms）。
+  材质加载墙钟验收区间 BC 700–3000 ms（含 CPU mip 重编码）vs RGBA8 350–1400 ms（逐次原始值见 pinned report）。
 - **AVIF normal Cb-null**：离线 `build-real-pbr-bench.mjs` 对 normal 应用 BT.709 Cb-null 2 通道（B=(0.2126R+0.7152G)/0.9278）；
   2K 4 通道 AVIF 总量 1,127,042 → **1,117,528 B**（normal 113,278 → 103,764 B，−8.4%），normal PSNR(R/G) 44.57 dB / 法线角 0.62°。
 - **剩余**：CPU mip 重编码主线程耗时（Worker/离线预生成 mip）、AVIF 走 RGBA8 上传（非 BC 直传）、ORM Cb-null（当前保留 metalness B）、

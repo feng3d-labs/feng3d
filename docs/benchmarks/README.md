@@ -31,7 +31,7 @@
   `node packages/feng3d/examples/src/renderer/virtualMeshParityVerify.mjs --url http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html --out tmp/vm-parity-evidence --screenshots tmp/vm-parity-evidence --require-clean --offline-metrics tmp/real-assets/out/metrics.json --canonical docs/benchmarks/1061e-parity-metrics.json`
   → 13/13 checks；完整逐项 report（含 `meta.gitHead=最终待审 head`、`workingTreeDirty=false`、相机/截图 sha256、`canonicalCheck`）随 `pr-screenshots` 分支 `1061e/` 归档（commit-pinned raw 链接见 PR 正文；本地 `tmp/` 不入库）。
 - 关键确定性数值：GTAO 2mip vs 基线 diff 161,392 px（13.343%，强差异 135,359 / 11.190%，全变暗）、PSNR 22.27 dB / SSIM 0.90538；2mip vs legacy 强差异 59,603（4.927%）、PSNR 28.61 dB；金字塔 1,512,000 B、GTAO 质量分项 43,379,024 B；2K AVIF 1,117,528 B（Cb-null normal 103,764 B）/ VTC1 14,680,320 / PNG 20,358,519，AVIF vs PNG 强差异 1 px / PSNR 53.28 dB / SSIM 0.99987；1K AVIF 335,284 B；BC 直传 2K 4 通道 GPU 字节 19,573,512 B vs RGBA8 89,478,480 B（−78.13%）、纹理显存 59,660,104 vs 129,565,081 B（−53.96%）、画质强差异 6,367 px（0.526%）、PSNR 34.20 dB / SSIM 0.98988。
-- 口径/易误读：耗时/帧时随运行波动（`timingBounds` 验收区间；逐次原始值见 pinned report）；`gpuTimestampMs` 仅覆盖 shade/post（GTAO/BC 上传不在内）；BC 直传 2K VTC1 额外 CPU mip 重编码约 +0.9 s（trial 1,638 vs 769 ms）；10M+ 本批未重跑（无本地大资产，沿用冲刺 A/B 数据）；VM 数字仅参考、未修改、不直接横比。
+- 口径/易误读：耗时/帧时随运行波动（`timingBounds` 验收区间；逐次原始值见 pinned report）；`gpuTimestampMs` 仅覆盖 shade/post（GTAO/BC 上传不在内）；BC 直传 2K VTC1 额外 CPU mip 重编码约 +0.7–0.9 s（验收区间与 pinned report 原始值为准）；10M+ 本批未重跑（无本地大资产，沿用冲刺 A/B 数据）；VM 数字仅参考、未修改、不直接横比。
 
 ## #1060 Phase B 资产管线基准（2026-12-17 实测，Node 22 / CPU）
 

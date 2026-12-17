@@ -314,8 +314,8 @@ node tools/vgm-offline/build-real-pbr-bench.mjs --src tmp/real-assets/src --modu
     PSNR **28.61 dB**、SSIM **0.9352**（mip1 粗粒度远步采样与去噪从片段 25 tap 改为 LDS 5×5 导致边缘小幅差异，无结构性变化）；
   - 显存：`gtaoTargets` 2,419,200 B（不变）+ `gtaoDepthPyramid` **1,512,000 B** → 质量分项 41,867,024 → **43,379,024 B**（legacy 仍 41,867,024 B）；
     设备总显存 60,005,657 → **61,517,753 B**（+1,512,096 B）；
-  - 性能（验收区间，pinned 原始值见 report）：2-Mip submit p50 1.3 / p95 2.3 ms、rAF p50 17.9 / p95 18.4 ms、gpuDoneWait p50 4.6 / p95 7.4 ms；
-    legacy submit p50 1.6 / p95 2.6 ms；GPU timestamp 仅覆盖 shade/post，AO 未纳入 timestamp，仅作同机相对趋势；
+  - 性能（验收区间，pinned 原始值见 report）：2-Mip/legacy submit p50 0.4–3 ms、p95 0.5–8 ms、rAF p50 14–22 / p95 15–25 ms、
+    gpuDoneWait p50 2–10 / p95 3–16 ms；GPU timestamp 仅覆盖 shade/post，AO 未纳入 timestamp，仅作同机相对趋势；
   - 回退：`gtaomode=legacy` / `scene.gtaoMode='legacy'` 走原两 pass 全屏片段路径（`gtaoDepthPyramid=0`，0 error）；MSAA 4×/overlay/关闭开关语义保持。
 
 ### 8.2 真实 PBR 素材 + AVIF 默认策略 + Cb-null normal（#1060 剩余，接口/示例/文档侧）
@@ -334,8 +334,8 @@ node tools/vgm-offline/build-real-pbr-bench.mjs --src tmp/real-assets/src --modu
   - 渲染画质（2K，PNG 为参考）：AVIF vs PNG 强差异 **1 px（0%）**、平均绝对差 0.035、PSNR **53.28 dB**、SSIM **0.99987**；
     AVIF vs VTC1(BC 直传) 强差异 5,024 px（0.415%）、PSNR 36.79 dB、SSIM 0.99426；1K AVIF vs 2K AVIF 强差异 5 px（0%）、PSNR 50.89 dB；
     离线单通道 PSNR（相对 RGBA8 源）：AVIF baseColor 39.64 / normal 44.57（法线角 0.62°）/ ORM 37.71 / emissive 52.38 dB；
-  - 默认/回退：`assetmat=auto` 1K AVIF 4/4 通道加载 0 error（验收区间 40–300 ms，pinned 原始值见 report，trial 91.5 ms）；
-    `noavif=1` 跳过 AVIF（`failedCandidates` 无 `avif:`）回退本地 1K PNG（5,816,766 B，验收区间 50–450 ms，trial 126.5 ms）；
+  - 默认/回退：`assetmat=auto` 1K AVIF 4/4 通道加载 0 error（验收区间 40–300 ms，pinned 原始值见 report）；
+    `noavif=1` 跳过 AVIF（`failedCandidates` 无 `avif:`）回退本地 1K PNG（5,816,766 B，验收区间 50–450 ms）；
     干净 clone 无本地 PNG/VTC1 时继续回退程序化 VTC1；真实素材全部缺失回退程序化 VTC1 0 error（预期 404 网络日志不计）。
 
 ### 8.3 BC 直传 / mip 补齐与 #1102 PBR 路径衔接（#1060 剩余）
@@ -353,9 +353,9 @@ node tools/vgm-offline/build-real-pbr-bench.mjs --src tmp/real-assets/src --modu
     （−69,904,977 B / −53.96%）；设备总显存 150,646,713 → **80,741,736 B**（同差值）；
   - 画质（BC 直传 vs RGBA8 回退）：强差异 6,367 px（**0.526%**）、平均绝对差 0.327、PSNR **34.20 dB**、SSIM **0.98988**
     （差异来自 CPU BC mip 重编码 vs 引擎 RGBA8 mip 下采样；level0 块一致）；
-  - 加载耗时（材质 4 通道墙钟，验收区间见 `timingBounds`）：BC 直传 **700–3000 ms**（trial 1,638 ms，其中 CPU mip 重编码合计约 1,198 ms）
-    vs RGBA8 回退 **350–1400 ms**（trial 769 ms）；**代价**：CPU mip 重编码使 2K VTC1 加载变慢约 0.9 s，换取纹理显存 −70 MB；
-    后续可在 Worker/离线预生成 mip（记录为剩余项）；1K VTC1 直传 trial 338 ms（可接受）。
+  - 加载耗时（材质 4 通道墙钟，验收区间见 `timingBounds`）：BC 直传 **700–3000 ms** vs RGBA8 回退 **350–1400 ms**
+    （pinned 原始值见 report；BC 直传含 CPU mip 重编码，约比 RGBA8 回退慢 0.7–0.9 s）；**代价**：CPU mip 重编码使 2K VTC1 加载明显变慢，
+    换取纹理显存 −70 MB；后续可在 Worker/离线预生成 mip（记录为剩余项）；1K VTC1 直传约 0.3–0.9 s。
 
 ### 8.4 文件落点、验证与复跑
 

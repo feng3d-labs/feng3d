@@ -789,7 +789,7 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
   VTC1 默认 BC 直传（BC1/BC5/BC4x3 + CPU mip 链，ORM 拆 3×`bc4-r-unorm`），无 BC 特性/`?bc=0` 回退 RGBA8。
   2K 4 通道：GPU 纹理字节 **19,573,512 B** vs RGBA8 **89,478,480 B（−78.13%）**；纹理显存 129,565,081 → **59,660,104 B（−53.96%）**；
   设备总显存 150,646,713 → **80,741,736 B**；BC vs RGBA8 画质强差异 0.526%、PSNR 34.20 dB、SSIM 0.98988；加载墙钟 2K VTC1 验收区间 700–3000 ms
-  （trial 1,638 ms；RGBA8 回退 350–1400 ms，trial 769 ms；CPU mip 重编码代价约 +0.9 s）。
+  （RGBA8 回退 350–1400 ms；CPU mip 重编码代价约 +0.7–0.9 s；逐次原始值见 pinned report）。
 - **验证**：`virtualMeshParityVerify.mjs` 13/13 checks（GTAO 2mip/legacy、阴影、AVIF、BC 直传/回退、auto/noavif、缺失回退、切换；0 page/validation/console 应用错误）；
   新增单测 7 条（`qualityParity` +1、`textureLoaderParity` +2、`packages/webgpu/test/compressedTextureUpload.spec.ts` +4）；
   `vitest run packages/virtual-mesh` 44 passed + 4 skipped（48）/ 359 passed + 4 skipped（363）。
