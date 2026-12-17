@@ -22,7 +22,7 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `packages/*/test/**/*.spec.ts` | 其余各子包的测试（有 `test/` 目录的包，数字不写死，由 `check-package-counts.mjs` 对照实测） |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
-**当前基线：491 个测试文件（487 passed + 4 skipped）/ 5249 个测试用例通过 + 5 skip（合计 5254）**（vitest 5.0.3；2026-12-18 合并 master #1102 渲染冲刺 A（+2 文件/+16 单测）、#1101 流式 Phase D（+1 文件/+5 单测 `streamingPhaseD.spec.ts`）、#1104 核心冲刺 C（+1 文件/+7 单测，含 `compressedTextureUpload.spec.ts` 与 parity 测试扩展）与核心冲刺 D 流式 Phase E（+1 文件/+5 单测 `streamingPhaseE.spec.ts`）后本机全量实测；本机 Windows 全量除已知无关 `scripts/test/gateExitCodesRoster.spec.ts` 临时目录 EBUSY 环境抖动外 487 文件全过，CI Linux 全量以实际 run 为准；`virtual-mesh` 包 **49 文件（45 passed + 4 skipped 基准）/ 364 passed + 4 skipped（368）**；括号为 #1065 Phase C 历史批注：新增 9 文件 / 44 条；合并前历史读数 467/5086 为 #1063 Phase B 时口径）。
+**当前基线：492 个测试文件（488 passed + 4 skipped）/ 5254 个测试用例通过 + 5 skip（合计 5259）**（vitest 5.0.3；2026-12-18 合并 master #1102 渲染冲刺 A（+2 文件/+16 单测）、#1101 流式 Phase D（+1 文件/+5 单测 `streamingPhaseD.spec.ts`）、#1104 核心冲刺 C（+1 文件/+7 单测，含 `compressedTextureUpload.spec.ts` 与 parity 测试扩展）、核心冲刺 D 流式 Phase E（+1 文件/+5 单测 `streamingPhaseE.spec.ts`）与核心冲刺 E2 上传/压缩（+1 文件/+5 单测 `textureWorkerPhaseE2.spec.ts`）后本机全量口径；本机 Windows 全量除已知无关 `scripts/test/gateExitCodesRoster.spec.ts` 临时目录 EBUSY 环境抖动外全过（排除该 spec 实测 491 文件（487 passed + 4 skipped）/ 5229 passed + 5 skipped），CI Linux 全量以实际 run 为准；`virtual-mesh` 包 **50 文件（46 passed + 4 skipped 基准）/ 369 passed + 4 skipped（373）**；括号为 #1065 Phase C 历史批注：新增 9 文件 / 44 条；合并前历史读数 467/5086 为 #1063 Phase B 时口径）。
 
 > **计数与口径勘误（#1063 Phase B，2026-12-17）**：本行与 §2.1 第 13 步统一以 **CI run 实测**为准（本机工作树若含临时/未跟踪目录会使文件/引用计数偏高）。本机 Windows 全量并行时，无关的 `scripts/test/gateExitCodesRoster.spec.ts` 临时目录清理偶发 `EBUSY` 环境抖动（单跑通过；Linux CI 全量不受影响；本机验证可 `--exclude` 该 spec，不据此改测试或门禁）。覆盖率表为一位小数显示口径，`coverage-summary` 为两位小数（如 67.9 vs 67.93），门禁以原始值与 `coverage-by-package --check` 为准，非门禁差异。覆盖率两位小数：master `e3a642bc1` CI 实测 68.34/59.02/62.51/69.36；历史 PR run 49992194765 实测 68.35/59.02/62.51/69.37（**历史 run，Branches 59.02%**）；审核前已审 head `adda5c001` run 49994610386 实测 **68.35/59.03/62.51/69.37（Branches 59.03%，15688/26573）**；合并 #1093 后最终代码线与审核修复后新 head run 以 PR #1092 正文/CI 为准（59.03%/59.02% 保留时均标注对应历史 run）。`check-doc-refs-in-code` 以 CI 读数为准（master `e3a642bc1` CI 实测 **2853 文件 / 236 引用**，PR run 49992194765 / 49994610386 均为 **2857 文件 / 238 引用**；合并 #1093 后新 head 读数见 PR 正文；本机含临时目录时更高，不再混写）。`virtual-mesh` 包当前实测（合并 #1091 + #1093 后）**34 个测试文件（31 通过 / 3 默认 skip 基准）/ 236 条通过 + 3 skip（共 34 文件 / 239 条含 skip；含 #1093 `qualityPhaseB.spec.ts` 等 +21 条与 #1059 `streamingPhaseB.spec.ts` 12 条 + 默认 skip `streamingPhaseBBench.spec.ts`）**。Phase A 参考基线 vs Phase B 权威基线、证据脱敏、链接可达性核对见 [virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md) §5.1/§8。
 基线 347 / 3817+1 skip 取自 master `c3deba318` 的 CI 实测；#652 第二批新增 1 个测试文件
@@ -114,12 +114,12 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 > ✅ **本轮（issue #134）已按实测把那笔欠账还上**：旧阈值 `38/34/38/38` 曾落后实测 **12～18 个百分点**——覆盖率**掉 12 个点**门禁都不会红，「防下降」**当时等于失效**（正是上面那条警告说的「阈值变成摆设」）。
 > 清理批（PR #576）留下了建议值 `54/44/51/54`，本批**没有照抄**：按「本项目估数不可靠」的教训**逐项复测了三遍**（同一份代码、同一台机器），实测与建议值吻合，才按「实测基线向下留余量」的口径定为 **`54/44/51/54`**。
 
-| 指标 | 阈值 | 实测基线（2026-12-18 合并 #1104 核心冲刺 C + 核心冲刺 D 流式 Phase E 后本机全量实测；CI Linux 以实际 run 为准） | 余量 |
+| 指标 | 阈值 | 实测基线（2026-12-18 合并 #1104 核心冲刺 C + 核心冲刺 D 流式 Phase E + 核心冲刺 E2 后本机全量实测；CI Linux 以实际 run 为准） | 余量 |
 |---|---|---|---|
-| 语句 | 52 | 69.9%（43470/62162） | 17.9 |
-| 分支 | 42 | 61.4%（18215/29650） | 19.4 |
-| 函数 | 45 | 63.8%（6527/10237） | 18.8 |
-| 行 | 52 | 70.8%（38579/54478） | 18.8 |
+| 语句 | 52 | 70.1%（44026/62824） | 18.1 |
+| 分支 | 42 | 61.6%（18525/30087） | 19.6 |
+| 函数 | 45 | 63.9%（6596/10315） | 18.9 |
+| 行 | 52 | 71.0%（39083/55058） | 19.0 |
 
 > ✅ **issue #667 本批修掉了读数的「整份虚高」，阈值与新基线同步重定**（2026-10-05）。
 > 根因是**内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目**——`@bcoe/v8-coverage` 的
@@ -181,6 +181,8 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 
 > **2026-12-18（核心冲刺 D 流式 Phase E 批；合并 #1104 核心冲刺 C 后本机与 CI 质量门禁实测）**：新增 `streaming/range-gap-policy.ts`、`streaming/range-gap-planner.ts`、`test/streamingPhaseE.spec.ts`（5 条）与 `world-streaming`/`slice-source`/`streaming-loader`/`VirtualMeshWorldDemo` 增量；`virtual-mesh` 文件 **71/74**、行 **84.5** / 语句 **82.9** / 分支 **77.0** / 函数 **88.9**；全局 **69.9 / 61.4 / 63.8 / 70.8**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；本包 **49 文件（45 passed + 4 skipped 基准）/ 364 passed + 4 skipped（368）**，全仓 **491 文件（487 passed + 4 skipped）/ 5,249 passed + 5 skipped（5,254）**（含 #1104 合并增量）；`check-coverage-inflation` / `coverage-by-package-floors`（地板未下调：`virtual-mesh` 80.34/74.64/87.38/82.96 保持）与 `coverage-by-package --check` 均通过（本表 virtual-mesh 行与全局基线表同步实测）；浏览器 headless 验收 75/75 见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §9.4。
 
+> **2026-12-18（核心冲刺 E2 上传/压缩批：BC mip Worker / 离线 VTCM 缓存 / 贴图 Worker 解码 / 世界贴图全通道 BC 直传，本机 `npx vitest run --coverage --exclude scripts/test/gateExitCodesRoster.spec.ts` 实测；CI 为 Linux 全量）**：新增 `GPU/texture-worker-{runtime,pool,types}.ts` + `texture-worker.ts`、`format/{vtc1-mip-cache,image-decode}.ts`、`test/textureWorkerPhaseE2.spec.ts`（5 条）与 `VirtualMeshTextureLoader`/`texture-upload`/`virtual-world-loader`/`world-streaming`/`VirtualMeshDemo`/`VirtualMeshWorldDemo` 增量；`virtual-mesh` 文件 **75/80**、行 **84.5** / 语句 **82.9** / 分支 **76.6** / 函数 **88.8**；全局 **70.1 / 61.6 / 63.9 / 71.0**（语句/分支/函数/行，阈值 `52/42/45/52` 未变）；本包 **50 文件（46 passed + 4 skipped 基准）/ 369 passed + 4 skipped（373）**；本机排除无关 `gateExitCodesRoster.spec.ts` 实测 491 文件（487 passed + 4 skipped）/ 5,229 passed + 5 skipped（5,234），CI Linux 全量含该 spec 约 492 文件 / 5,254 passed + 5 skipped（5,259，以实际 run 为准）；`check-coverage-inflation` / `coverage-by-package-floors`（地板未下调：`virtual-mesh` 80.34/74.64/87.38/82.96 保持）与 `coverage-by-package --check` 均通过（本表 virtual-mesh 行与全局基线表同步实测）；浏览器 headless 验收 16/16（Demo）+ 8/8（世界包）见 [virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md) §9.4。
+
 各包覆盖率现状（**本表由脚本生成，请勿手工编辑**）：
 
 ```bash
@@ -204,7 +206,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `event` | 86.6 | 5/8 | 87.0 | 80.3 | 86.0 |
 | `serialization` | 85.9 | 2/2 | 84.7 | 77.2 | 90.8 |
 | `vscode-3dviewer` | 85.7 | 2/2 | 81.6 | 58.0 | 75.0 |
-| `virtual-mesh` | 84.5 | 71/74 | 82.9 | 77.0 | 88.9 |
+| `virtual-mesh` | 84.5 | 75/80 | 82.9 | 76.6 | 88.8 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
 | `particlesystem` | 80.7 | 46/46 | 80.1 | 64.5 | 83.7 |

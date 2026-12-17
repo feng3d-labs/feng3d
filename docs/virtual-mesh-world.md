@@ -677,3 +677,44 @@ node scripts/bench-virtual-mesh-assets.mjs \
   2K 4 通道 AVIF 总量 1,127,042 → **1,117,528 B**（normal 113,278 → 103,764 B，−8.4%），normal PSNR(R/G) 44.57 dB / 法线角 0.62°。
 - **剩余**：CPU mip 重编码主线程耗时（Worker/离线预生成 mip）、AVIF 走 RGBA8 上传（非 BC 直传）、ORM Cb-null（当前保留 metalness B）、
   10M+ 本批未重跑、跨 GPU/跨机矩阵（#1063）。
+
+## 15. 核心冲刺 E2 更新（#1060/#1061 剩余）：BC mip Worker / 离线 VTCM 缓存、贴图 Worker 解码、世界贴图全通道 BC 直传
+
+> 状态：**现行（2026-12-18）**。详细量化/开关/复跑见 [`virtual-mesh-parity-render.md`](./virtual-mesh-parity-render.md) §9、
+> canonical [`benchmarks/1061e2-parity-upload.json`](./benchmarks/1061e2-parity-upload.json) 与世界验收脚本 `scripts/verify-virtual-mesh-upload-phasee2.mjs`。
+
+- **贴图 Worker 池（`GPU/texture-worker-{runtime,pool,types}.ts` + `texture-worker.ts`）**：Web Worker 模块入口
+  （`new Worker(new URL('./texture-worker.ts', import.meta.url), { type: 'module' })`，延迟创建、import 零副作用），
+  支持 `mip-chain`（VTC1 BC mip 重编码，与主线程 `generateVtc1MipChain` 同一实现，逐字节一致）、`decode-vtc1`（VTC1→RGBA8）、
+  `decode-image`（AVIF/PNG `createImageBitmap`+OffscreenCanvas→RGBA8）；结果 Transferable 返回、主线程零阻塞；
+  Worker 不可用/构造失败/异常/错误响应时按任务回退主线程并保留统计（`mode/fallbackReason/workerMipJobs/mainMipJobs/workerReencodeMs/mainThreadMipMs/workerDecodeJobs/...`）。
+- **VTC1 BC mip 默认走 Worker（4 通道并行）**：`prepareVtc1Texture` / `loadPbrMaterialFromUrls` / `loadPbrTextureChannel` 新增
+  `mipMode: 'auto'|'worker'|'sync'|'pregen'`（默认 `auto`；`?mip=sync` 保留旧同步路径，`?mip=pregen` 走离线缓存，`?mip=worker` 强制 Worker 池）；
+  `createVtc1GpuTextureData` 接受外部 `mipChain` + `mipSource`（`worker/pregen/sync/engine/none`）并校验层数/尺寸/字节数；
+  失败自动回退同步重编码；输出与同步路径逐字节一致（2K 4 通道验收：Worker vs 同步 vs 预生成渲染像素 `diffPixels=0`、GPU 字节/纹理显存一致）。
+- **离线预生成 VTCM 缓存（`<channel>.vtc1.mip`，sidecar）**：新增 `src/format/vtc1-mip-cache.ts`（`buildVtc1MipCache` / `parseVtc1MipCache`）
+  与离线工具 `tools/vgm-offline/vtc1-mip-cache.mjs`（`--dir <vtc1 目录>` / `--vtc1 <in> --out <out.mip>`）；`pack-textures.mjs --mip-cache` 可为程序化贴图集附带 sidecar。
+  VTCM 布局（40 B 头 `VTCM` magic/版本/层数/源长度与 CRC32/宽高/格式摘要/头 CRC/载荷长度与 CRC，level 0 复用源 VTC1 payload，
+  level ≥1 逐层载荷；与运行时/离线生成逐字节一致）；运行时校验 magic/版本/头 CRC/载荷 CRC/源 CRC/尺寸/格式/层数/尾随字节，
+  不匹配抛 `VTCM` 前缀错误并回退 Worker/同步；**仅显式 `?mip=pregen` 拉取 sidecar（默认不探测，避免 404 噪声）；VWP1 内嵌 VTC1 不支持 sidecar**（边界）。
+- **贴图 Worker 解码（AVIF/PNG/VTC1）**：`VirtualMeshTextureLoader` 默认用共享贴图 Worker 池解码 AVIF/PNG（`?texdec=main` 对照组）与
+  VTC1 RGBA8 回退；`loadVirtualWorldAsset` / `openVwp1StreamingWorld` 新增 `useTextureWorker` / `textureWorkerPool`，
+  VTC1 贴图解码默认走 Worker（`textureDecodeSource='worker'`、`textureWorkerJobs`、`textureMainThreadDecodeMs`），`?texdec=main` 回退主线程；
+  `createPixelsTextureData` 新增 `reuseBuffer`（加载器传 Worker/解码独占缓冲，免去 2K×4 通道 67,108,864 B 额外拷贝；默认仍复制隔离）。
+- **世界贴图全通道 BC 直传（`createPbrMaterialFromVtc1Bytes` + `LoadedVirtualWorld.textureBytes` / `Vwp1StreamingWorld.textureBytes`）**：
+  WorldDemo `?bc=1`（默认保持 RGBA8 像素基线；设备支持 `texture-compression-bc` 并请求该特性）由原始 VTC1 字节直接走 BC1/BC5/BC4x3 + ORM 3 纹理拆分 +
+  Worker mip，按 materialId 缓存避免多实例重复建纹理；`?bc=0` RGBA8 回退保留；静态与 `?streaming=1` 流式路径均生效。
+- **量化（headless Chrome 159 / adapter `nvidia / ampere /  /`，本地真实 2K DamagedHelmet CC-BY-4.0 仅本地不入库）**：
+  - Demo 2K VTC1 BC 直传 4 通道：加载墙钟 Worker 约 **0.49 s**（pinned 值见 report）vs 同步约 **1.26 s**（主线程阻塞约 1.17–1.21 s）vs 离线 VTCM 约 **0.15 s**
+    （sidecar 合计 4,893,608 B，`pregenHits=4`、`workerJobs=0`、主线程阻塞 0）；GPU 字节 19,573,512 B vs RGBA8 89,478,480 B（−78.13%）、纹理显存 59,660,104 vs 129,565,081 B 与冲刺 C 一致；
+  - Demo 2K AVIF：Worker 解码 `workerJobs=4`、主线程解码调用耗时 0 ms、与 `?texdec=main` 渲染像素 `diffPixels=0`、纹理显存一致；
+  - 世界包（`world_real_eval.vwp1` 15,963,904 B：citadel_128 + small_16 + 2K 4 通道 VTC1）：`?bc=1` 4/4 BC 直传、ORM 拆分、mip Worker 4 通道/主线程阻塞 0，
+    构建耗时约 0.49 s vs 同步约 1.26 s，BC vs RGBA8 强差异 **0.415%**（全画布口径，相机哈希一致）、Worker vs 同步像素 `diffPixels=0`；
+    RGBA8 贴图 Worker 解码 4/4（`textureMainThreadDecodeMs=0`）vs 主线程 4/4（约 0.53 s）像素 `diffPixels=0`；
+    流式世界 `?streaming=1&bc=1`：4/4 贴图 Range 206（0 失败/0 整包）/ 14,680,320 B、`textureLoadMs` 约 0.25 s 级、BC 4/4 直传 + Worker mip、0 error。
+- **验证/测试**：新增 `packages/virtual-mesh/test/textureWorkerPhaseE2.spec.ts` 5 条（VTCM 离线↔运行时逐字节/损坏拒绝、Worker 池协议与主线程逐字节/回退/统计、
+  decode-vtc1/decode-image、4 通道 BC Worker/pregen 命中与未命中回退/sync/无 BC Worker 解码、世界贴图 BC 直传与 RGBA8 回退）；
+  `virtualMeshParityVerify.mjs` 16/16 checks（新增 3 项 E2）；`scripts/verify-virtual-mesh-upload-phasee2.mjs` 8/8 checks（世界静态/流式 BC 直传与 Worker 贴图解码）；
+  复跑命令见 [virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md) §9.4。
+- **仍差/边界**：AVIF 直存 VWP1（VWP1 贴图仍为 VTC1，AVIF 仍 RGBA8 上传，无 BC7/离线 AVIF→BC 转码）；ORM Cb-null（保留 metalness B，质量优先）；
+  世界贴图无离线 VTCM sidecar（预生成仅单贴图 URL 路径）；10M+ 本批未重跑（沿用冲刺 A/B/E 记录）；跨 GPU/移动端矩阵留 #1063/#1065；VM 数字仅参考、不直接横比。
