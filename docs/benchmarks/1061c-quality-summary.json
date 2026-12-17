@@ -7,7 +7,7 @@
   "environment": {
     "os": "Windows 10 Pro 19045",
     "cpu": "Intel(R) Core(TM) i7-10700F (8c16t)",
-    "gpu": "NVIDIA GeForce RTX 3070 / Ampere（headless Chrome 159，adapter=nvidia / ampere /  /）",
+    "gpu": "adapter=nvidia / ampere /  /（Chrome 159.0.8154.60 headless，视口 1440×840，Node v22.24.0；仅记录可证 adapter/浏览器/视口字段，不写具体 GPU 型号/驱动）",
     "chrome": "159.0.8154.60",
     "node": "v22.24.0",
     "viewport": [
