@@ -80,8 +80,8 @@
     },
     "instanceShare": {
       "sharedRangeRequestsApprox": "41-42",
-      "unsharedRangeRequestsApprox": "46",
-      "savedRangeRequestsApprox": "4-5",
+      "unsharedRangeRequestsApprox": "45-46",
+      "savedRangeRequestsApprox": "3-5",
       "savedWireBytesApprox": "约 92.7 KB",
       "savedWirePercentApprox": "约 2.95%",
       "sameCameraViewProjection": true,
