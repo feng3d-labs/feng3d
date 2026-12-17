@@ -1,6 +1,6 @@
 # 虚拟几何指标数据文件说明（元数据）
 
-本目录为 issue #1056、#1075、#1060（Phase A + Phase B + Phase C）与 #1059 基准采集落盘数据（2026-12-16 / 2026-12-17 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 Phase A 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)；#1060 Phase B 贴图/世界包/元数据熵压缩见 [../virtual-mesh-world.md](../virtual-mesh-world.md)；#1059 流式加载（Range/Worker/页池/淘汰/反馈）见 [../virtual-mesh-streaming.md](../virtual-mesh-streaming.md)（#1056/#1075/#1059 浏览器环境为 Chrome 159 headless / Windows / NVIDIA RTX 3070；#1059 视口 1280×720 DPR=1）。
+本目录为 issue #1056、#1075、#1060（Phase A + Phase B + Phase C）与 #1059 基准采集落盘数据（2026-12-16 / 2026-12-17 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 Phase A 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)；#1060 Phase B 贴图/世界包/元数据熵压缩见 [../virtual-mesh-world.md](../virtual-mesh-world.md)；#1059 流式加载（Range/Worker/页池/淘汰/反馈）见 [../virtual-mesh-streaming.md](../virtual-mesh-streaming.md)（#1056/#1075/#1059 历史浏览器环境为 Chrome 159 headless / Windows / NVIDIA RTX 3070；#1059 视口 1280×720 DPR=1。注：该历史句仅对应 #1056/#1075/#1059 历史条目；#1060 Phase C canonical GPU 报告仅暴露 adapter vendor `nvidia`/architecture `ampere`（`device` 未暴露），故 Phase C 仅写 `nvidia/ampere`、不写具体 GPU 型号）。
 
 ## #1059 虚拟几何流式加载基准（2026-12-17 实测，Chrome 159 headless）
 
@@ -80,4 +80,5 @@
   - VMR3 `blockSize:auto` 为 opt-in（默认 16384 字节兼容），`citadel_1024` 仅省 3,214 B（−0.13%）元数据；`citadel_128` 省 1,098 B（−2.40%）；
   - GPU 上传/渲染为单机 Chrome 159.0.8154.60 headless（1440×840 DPR=1，adapter nvidia/ampere）口径，非跨 GPU 矩阵（归 #1063）；`mip` 能量指标为信息性，质量判据以「mip vs CPU box 参考 33.31 dB > no-mip 23.15 dB」为准；
   - 证据一致性：原入库 JSON 与正文曾因不同轮次混用（审核 P1-1/P2-1/P2-2/P2-3）；现以本次 canonical run（`runId=1060c-2026-12-17T09:10:35.879Z`、`gitHead=dac0a92a5`、dirty=false）为唯一口径，PR 正文/文档/证据均引用本文件与 `1060c-fuzz-report.json`。
+- 证据绑定（审核 P3-4）：`measuredCodeCommit=dac0a92a5` 之后到 `fbf0ff1af` 仅 9 个 docs/bench 文件变化；再加本 docs-only head 的 `docs/CI.md` 同步共 10 个 docs/bench 文件，**无 src/test/脚本变化**；所以 canonical bench/GPU/fuzz 报告测得的代码即当前 head 代码；`dirtyCheckExcludedPaths` 仅排除生成的 bench JSON/CSV（`docs/benchmarks/1060c-assets-bench.{json,csv}`），不排除任何源码。
 - 截图与报告证据随 `pr-screenshots` 分支 `1060c/` 存 `mosaicDirect.png`（512×512，298,531 B，nonBg 100%/159 色桶）、`mosaicFallback.png`（512×512，336,732 B，100%/131 色桶）、`mipComparison.png`（512×256，4,704 B，100%/21 色桶）与 `report.json`（27/27 checks，含 gitHead/dirty/命令/环境字段）；本地无常驻副本（tmp）。
