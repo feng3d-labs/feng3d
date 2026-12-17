@@ -679,19 +679,19 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
 
 | 变体 | 覆盖（非背景像素） | 差异像素（占比） | 强差异（占比） | 平均绝对差 | 最大差 | 边缘强梯度均值（基线 45.309） | 关键量化/显存 | GPU timestamp（shade+post） | submit p95 |
 |---|---:|---:|---:|---:|---:|---:|---|---:|---:|
-| 基线（PBR+自阴影） | 166,337 | — | — | — | — | 45.309（强边 51,292） | shadow 1024² 4 MiB；质量显存 26.89 MB | 0.0379 ms | 0.80 ms |
-| **FXAA**（`?aa=fxaa`） | 166,337（±0） | 100,840（8.34%） | 26,354（2.18%） | 0.551 | 378 | **37.158（−17.99%）**；强边 34,046 | 无额外显存 | 0.1475 ms | 0.80 ms |
-| **MSAA 4×**（`?aa=msaa4`） | 166,337（±0） | 70,809（5.85%） | 5,556（0.46%） | 0.169 | 322 | **43.414（−4.18%）**；强边 50,632 | msaa color 38.71 MB + depth 19.35 MB = **+58.06 MB**（质量显存 84.93 MB） | 0.1556 ms | 0.90 ms |
-| **cubemap IBL**（`?ibl=1`） | 166,337（±0） | 165,981（13.72%） | 122,353（10.12%） | 2.179 | 219 | — | 程序化 cubemap 32²×6 = 24,576 B（质量显存 26.89 MB） | 0.0379 ms | 0.80 ms |
-| **深度 SSAO**（`?ssao=1`） | 166,337（±0） | 156,456（12.93%） | 32,153（2.66%） | 0.655（**仅变暗 108,995 px，变亮 0**） | 101 | — | 无额外显存 | 0.3195 ms | 1.30 ms |
-| **共享主场景阴影图**（`?sharedshadow=1`） | 166,337（±0） | 43,633（3.61%） | 22,883（1.89%） | 0.634 | 509 | — | 共享 1024²（无自有贴图；质量显存 26.89 MB 中 shadowMap 仍按自有预留统计口径） | 0.2908 ms | 1.10 ms |
-| **全链路**（PBR+共享阴影+IBL+FXAA+SSAO+逐三角形剔除） | 166,307（−30 px，微三角阈值 0.25 px²） | — | — | — | — | — | triCull 输入 88,727 → 可见 49,371（背面 37,530 / 微三角 1,826 / 退化 0）；overflow 0；DrawIndirect `[3,49371,0,0]`；`cullDispatch=[55,1,1]`、`triDispatch=[12,1,1]`；质量显存 28.46 MB | 0.2550 ms | 1.10 ms |
+| 基线（PBR+自阴影） | 166,337 | — | — | — | — | 45.309（强边 51,292） | shadow 1024² 4 MiB；质量显存 26.86 MB（26,864,912 B） | 0.0369 ms | 1.90 ms |
+| **FXAA**（`?aa=fxaa`） | 166,337（±0） | 100,840（8.34%） | 26,354（2.18%） | 0.551 | 378 | **37.158（−17.99%）**；强边 34,046 | 无额外显存 | 0.1556 ms | 1.80 ms |
+| **MSAA 4×**（`?aa=msaa4`） | 166,337（±0） | 70,809（5.85%） | 5,556（0.46%） | 0.169 | 322 | **43.414（−4.18%）**；强边 50,632 | msaa color 38.71 MB + depth 19.35 MB = **+58.06 MB**（质量显存 84,925,712 B） | 0.1495 ms | 1.70 ms |
+| **cubemap IBL**（`?ibl=1`） | 166,337（±0） | 165,981（13.72%） | 122,353（10.12%） | 2.179 | 219 | — | 程序化 cubemap 32²×6 = 24,576 B（质量显存 26,889,488 B） | 0.2918 ms | 1.80 ms |
+| **深度 SSAO**（`?ssao=1`） | 166,337（±0） | 156,456（12.93%） | 32,153（2.66%） | 0.655（**仅变暗 108,995 px，变亮 0**） | 101 | — | 无额外显存 | 0.4649 ms | 1.70 ms |
+| **共享主场景阴影图**（`?sharedshadow=1`） | 166,337（±0） | 43,633（3.61%） | 22,883（1.89%） | 0.634 | 509 | — | 共享 1024²（无自有贴图；质量显存 26.86 MB 中 shadowMap 仍按自有预留统计口径） | 0.2888 ms | 1.70 ms |
+| **全链路**（PBR+共享阴影+IBL+FXAA+SSAO+逐三角形剔除） | 166,307（−30 px，微三角阈值 0.25 px²） | — | — | — | — | — | triCull 输入 88,727 → 可见 49,371（背面 37,530 / 微三角 1,826 / 退化 0）；overflow 0；DrawIndirect `[3,49371,0,0]`；`cullDispatch=[55,1,1]`、`triDispatch=[12,1,1]`；质量显存 28,458,280 B | 0.4915 ms | 1.40 ms |
 
 - **SSAO 尺度归一化**：`modelScale=0.1/1/10` 时 `radiusWorld=0.01981/0.19814/1.98139`（严格 10×/1× 等比），`radiusWorld / 相机距离=0.014153` 三者一致（投影像素半径恒定）。
 - **间接分发校验**：`readGpuStats().indirectDispatch` 与 `verifyTriangleCulling().indirectDispatch` 回读验证：簇 cull `[55,1,1]` == `ceil(3520/64)`；逐三角形 cull `[12,1,1]` == `ceil(763/64)`；GPU==CPU 计数/记录 0 差异、overflow 0。
 - **移动端评估（全链路）**：20 项 **pass 18 / warn 2 / fail 0**（warn：`android-vm-issue-7` 无真机、`texture-compression-bc` 未请求 BC 特性走 CPU 解码回退）；档位 high（`antiAliasing=fxaa`、`ssao=true`、`ibl=true`、`shadowMapSize=1024`、`triCullMinPixels=0.25`、`memoryBudgetMB=48`）。
-- **10M+（本地 `citadel_1024.vgc` 62,818,296 B / sha256 `d003add9…`；不入库）**：首帧就绪 **8,477 ms**（parse 102.8 / decode 5,700.8 / unpack 1,186.5 / baseline 370.4 ms；fetch 134.4 / hash 137.1 ms），0 error；选中簇 9,785 / 绘制三角形 1,017,816；`shadow.mode='shared'` + IBL + FXAA + SSAO 全开；`cullDispatch=[3539,1,1]`（`ceil(226443/64)`）、`triDispatch=[153,1,1]`（`ceil(9785/64)`）；逐三角形剔除输入 1,017,816 → 可见 421,616（背面 349,853 / 退化 3 / 微三角 246,344 / overflow 0）；GPU vs CPU 可见 421,616 vs 421,614（差 2）/ missing+extra=4（≤16 容差，f32/f64 阈值边界）；质量显存 35.78 MB；device total **550.6 MB**（≤800 MiB 预算）；submit p95 3.40 ms；移动端报告 20 项 0 fail（10M+ 非流式推荐 medium）。
-- **性能口径说明**：`submitP95` 为示例页 CPU 提交耗时（主线程编码+提交，p95 均在 0.8–1.3 ms / 10M+ 3.4 ms，预算 120 ms），GPU timestamp 仅覆盖带 timestampQuery 的 pass（shade/post，值 0.04–0.32 ms，不含全部 compute/HDR 复制，故仅作相对趋势参考，不作跨机性能承诺）。
+- **10M+（本地 `citadel_1024.vgc` 62,818,296 B / sha256 `d003add9…`；不入库）**：首帧就绪 **8,938 ms**（parse 124.3 / decode 5,960.2 / unpack 1,205.8 / baseline 416.6 ms；另一次本批采样 8,477 ms，负载波动约 ±5%），0 error；选中簇 9,785 / 绘制三角形 1,017,816；`shadow.mode='shared'` + IBL + FXAA + SSAO 全开；`cullDispatch=[3539,1,1]`（`ceil(226443/64)`）、`triDispatch=[153,1,1]`（`ceil(9785/64)`）；逐三角形剔除输入 1,017,816 → 可见 421,616（背面 349,853 / 退化 3 / 微三角 246,344 / overflow 0）；GPU vs CPU 可见 421,616 vs 421,614（差 2）/ missing+extra=4（≤16 容差，f32/f64 阈值边界）；质量显存 35.78 MB；device total **550.6 MB**（≤800 MiB 预算）；submit p95 1.10 ms；移动端报告 20 项 0 fail（10M+ 非流式推荐 medium）。
+- **性能口径说明**：`submitP95` 为示例页 CPU 提交耗时（主线程编码+提交，p95 均在 1.4–1.9 ms / 10M+ 1.10 ms，预算 120 ms），GPU timestamp 仅覆盖带 timestampQuery 的 pass（shade/post，值 0.04–0.49 ms，不含全部 compute/HDR 复制，故仅作相对趋势参考，不作跨机性能承诺）。
 - 与 Phase B 回归关系：Phase B 自动化脚本全部 128 项口径保持（移动端检查数 15→20 已同步）；Phase C 默认开关关闭时 128 基线 `shadow.mode=self`、`antiAliasing=none`、`ibl/ssao=false`，PBR 着色与原 Phase B 基线一致（仅新增空样本/分支）；可见三角形 49,371 / 背面 37,530 / 微三角 1,826 与 Phase B 完全一致。
 
 ## 24. Phase C 测试、验收与交付
@@ -726,7 +726,7 @@ $ git diff --name-status 5089d4ac3..556b43b8f -- packages/virtual-mesh/src packa
 | 2) MSAA/FXAA | **达成（默认回退 none）** | FXAA 后处理内 + MSAA 4× 颜色/深度 resolve；边缘能量/差异/显存/耗时量化；无 TAA |
 | 3) GTAO/常量归一化/材质参数 | **部分达成**：深度 SSAO/接触遮蔽最小实现 + AO 半径尺度归一化 + 材质 uvScale/uvOffset/金属度粗糙度法线强度等参数归一化；**未做完整 GTAO** | §22/§23；GTAO 法线 G-Buffer/horizon 积分/去噪留后续 |
 | 4) 严格 indirect dispatch/可见三角形压缩 | **达成（最小可行+校验）**：GPU 写 DispatchIndirect（簇 cull + triCull）实际 `dispatchWorkgroupsIndirect`；GPU 写 DrawIndirect；GPU==CPU/overflow 0 回读校验 | 128 与 10M+ 实测；原子压缩顺序非确定、vis/depth prepass/phase2 dispatch 仍簇粒度（边界） |
-| 5) 画布 usage 条件生成/移动端/Android/10M+ 门禁 | **画布条件 usage 达成；移动端评估更新（20 项/档位）；10M+ 自动门禁/阈值达成；Android 真机未测** | `canvasUsage.ts`+单测；移动端桌面 pass18/warn2/fail0；阈值/摘要/单测/脚本；10M+ 本地实测 8.48 s / 550.6 MB / overflow 0；无 Android 真机（留 #1063/后续） |
+| 5) 画布 usage 条件生成/移动端/Android/10M+ 门禁 | **画布条件 usage 达成；移动端评估更新（20 项/档位）；10M+ 自动门禁/阈值达成；Android 真机未测** | `canvasUsage.ts`+单测；移动端桌面 pass18/warn2/fail0；阈值/摘要/单测/脚本；10M+ 本地实测 8.94 s / 550.6 MB / overflow 0；无 Android 真机（留 #1063/后续） |
 | 6) 测试/文档/证据/PR/CI | 见交付报告/PR | 新单测 34 条 + 2 shader 模块；headless 22/22；docs/benchmarks/PR/报告；CI 以最终 PR 状态为准 |
 
 **关闭口径**：#1061 保持 **OPEN**（Phase A/B/C 主体交付；剩余：Android 真机/跨 GPU 矩阵、多光源阴影图集、编辑器跨空间共享阴影、预过滤 cubemap IBL/BRDF LUT、完整 GTAO/TAA、流式路径 CPU 逐记录校验等）；条目 #135 合并后关闭。PR 使用 `Refs #1061`（不关闭 issue）。
