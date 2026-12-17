@@ -158,4 +158,24 @@ describe('virtual-mesh 基准阈值比较器（#1063）', () => {
         fakeSoftwareRef.referenceRun.environment.software = true;
         expect(validateBaseline(fakeSoftwareRef).errors.join('\n')).toContain('必须为 false');
     });
+
+    it('权威基线绑定：拒绝脏工作树/非干净 head/非权威类型（#1063 Phase B 加固）', () => {
+        const baseline = loadBaseline();
+
+        const dirtyRef = structuredClone(baseline);
+        dirtyRef.referenceRun.workingTreeDirtyAtRun = true;
+        expect(validateBaseline(dirtyRef).errors.join('\n')).toContain('workingTreeDirtyAtRun 必须为 false');
+
+        const missingHead = structuredClone(baseline);
+        missingHead.referenceRun.gitHeadAtRun = '30b1aeb3d';
+        expect(validateBaseline(missingHead).errors.join('\n')).toContain('gitHeadAtRun 必须为 40 位小写 commit sha');
+
+        const referenceKind = structuredClone(baseline);
+        referenceKind.baselineKind = 'reference';
+        expect(validateBaseline(referenceKind).errors.join('\n')).toContain('baselineKind 必须为 authoritative');
+
+        const badTime = structuredClone(baseline);
+        badTime.referenceRun.measuredAt = 'not-a-date';
+        expect(validateBaseline(badTime).errors.join('\n')).toContain('measuredAt 必须是有效 ISO 时间');
+    });
 });

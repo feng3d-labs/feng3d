@@ -35,6 +35,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isSoftwareAdapter as isSoftwareAdapterShared } from './virtual-mesh-software-adapter.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -179,9 +180,10 @@ const launchArgs = [
     ...extraArgs,
 ];
 
-function isSoftwareAdapter(adapterInfo)
+function isSoftwareAdapter(adapterInfo, isFallbackAdapter = false)
 {
-    return /swiftshader|llvmpipe|software|basic render|microsoft basic|google/i.test(String(adapterInfo || ''));
+    // #1063 Phase B：与 e2e 共用收窄后的判据（去掉裸 `google`，结合 isFallbackAdapter）
+    return isSoftwareAdapterShared(adapterInfo, { isFallbackAdapter: isFallbackAdapter === true });
 }
 
 function gitInfo()

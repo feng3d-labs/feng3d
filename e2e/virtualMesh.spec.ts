@@ -1,23 +1,26 @@
 import { createRequire } from 'node:module';
 import { test, expect, type Page } from 'playwright/test';
 import { VIRTUAL_MESH_PAGES, type VirtualMeshPageSpec } from './virtualMesh.config';
+// @ts-expect-error 纯 JS 共享判据无类型声明（e2e 由 Playwright 转译，仓库 scripts 门禁的既有模式）
+import { isSoftwareAdapter, isSoftwarePageInfo } from '../scripts/virtual-mesh-software-adapter.mjs';
 
 const require = createRequire(import.meta.url);
 const { PNG } = require('pngjs') as { PNG: { sync: { read(buf: Buffer): { width: number; height: number; data: Uint8Array } } } };
 
 /**
- * 虚拟几何示例页视觉回归（M2 #1063 Phase A）。
+ * 虚拟几何示例页视觉回归（M2 #1063 Phase A + Phase B 扩展）。
  *
  * 两层判据：
- * 1. **行为层（所有环境，含无 GPU 的 CI SwiftShader）**：页面加载就绪且不回退、资产为
- *    仓库内轻量预览资产 `citadel_128`、页面自身诊断 0 console/page/validation error；
+ * 1. **行为层（所有环境，含无 GPU 的 CI SwiftShader）**：页面加载就绪且不回退（回退场景期望明确回退）、
+ *    资产为预期的仓库内轻量资产/世界包、页面自身诊断 0 console/page/validation error；
  *    真实 GPU 上再加：WebGPU 画布有足够亮像素（非黑屏）、流式示例收敛且页 CRC 校验通过。
  * 2. **像素层（仅真实 GPU）**：隐藏覆盖层后与 `.verify/virtualMesh.spec.ts/<name>.png` 基线比对。
  *
- * 软件渲染（SwiftShader / llvmpipe / basic render）降级口径：与 R8 现有口径一致——像素基线不与
- * 软件光栅化比较；GitHub 托管 runner 的软件 WebGPU 在数秒后会被回收（device lost，见 docs/CI.md
- * §2.3），因此画布亮像素/流式收敛在软件条件下只记录 annotation、不作为失败判据。真实 GPU 上
- * 上述判据全部严格执行。
+ * 软件渲染（SwiftShader / llvmpipe / basic render / isFallbackAdapter）降级口径：与 R8 现有口径一致——
+ * 像素基线不与软件光栅化比较；GitHub 托管 runner 的软件 WebGPU 在数秒后会被回收（device lost，见
+ * docs/CI.md §2.3），因此画布亮像素/流式收敛在软件条件下只记录 annotation、不作为失败判据。
+ * 真实 GPU 上上述判据全部严格执行。软件适配器识别由 `scripts/virtual-mesh-software-adapter.mjs`
+ * 统一提供（收窄裸 `google`，结合 `isFallbackAdapter`），与基准脚本共用并有单测。
  *
  * 运行：
  *   npm run test:e2e:virtual-mesh            # 真实 GPU：行为层 + 像素基线；无 GPU：行为层降级
@@ -26,12 +29,6 @@ const { PNG } = require('pngjs') as { PNG: { sync: { read(buf: Buffer): { width:
  *   VM_E2E_CHROME_ARGS="--use-webgpu-adapter=swiftshader" npm run test:e2e:virtual-mesh  # 强制软件渲染
  */
 test.use({ viewport: { width: 1440, height: 840 } });
-
-/** 识别软件 WebGPU 适配器（`adapterInfo` 文本由示例页的 `getInfo()` 给出） */
-function isSoftwareAdapter(adapterInfo: string): boolean
-{
-    return /swiftshader|llvmpipe|software|basic render|microsoft basic|google/i.test(adapterInfo);
-}
 
 /** Node 侧超时保护：软件 WebGPU 设备被回收后页面内等待（waitIdle/waitForConverged/rAF）可能永不 resolve */
 async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T | undefined>
@@ -73,6 +70,7 @@ interface PageSnapshot
     info: {
         assetUrl?: string;
         adapterInfo?: string;
+        isFallbackAdapter?: boolean;
         hasTimestampQuery?: boolean;
         loadElapsedMs?: number;
         streamingEnabled?: boolean;
@@ -86,6 +84,7 @@ interface PageSnapshot
         submitCount?: number;
         diagnostics?: { consoleErrors: string[]; pageErrors: string[]; validationErrors: string[] };
     } | null;
+    banner: { visible: boolean; text: string };
     streaming: null | {
         converged?: boolean;
         workerMode?: string;
@@ -95,6 +94,54 @@ interface PageSnapshot
         rangeRequestsTotal?: number;
         rangeBytesFetched?: number;
     };
+}
+
+/** 读取页面 info（优先 `getInfo()`，世界包页/旧页面兼容 `getSnapshot()`） */
+async function readPageInfo(page: Page, api: string): Promise<PageSnapshot['info']>
+{
+    return page.evaluate((apiName) =>
+    {
+        const a = (globalThis as Record<string, any>)[apiName];
+        const info = (typeof a.getInfo === 'function' ? a.getInfo() : a.getSnapshot?.()) ?? {};
+
+        return {
+            assetUrl: info.assetUrl,
+            adapterInfo: info.adapterInfo,
+            isFallbackAdapter: info.isFallbackAdapter === true,
+            hasTimestampQuery: info.hasTimestampQuery,
+            loadElapsedMs: info.loadElapsedMs,
+            streamingEnabled: info.streamingEnabled,
+        };
+    }, api);
+}
+
+/** 读取诊断对象（优先 `getDiagnostics()`，否则 `getHud().diagnostics`） */
+async function readDiagnostics(page: Page, api: string): Promise<PageSnapshot['diagnostics']>
+{
+    return page.evaluate((apiName) =>
+    {
+        const a = (globalThis as Record<string, any>)[apiName];
+
+        if (typeof a.getDiagnostics === 'function') return a.getDiagnostics();
+        const hud = typeof a.getHud === 'function' ? a.getHud() : null;
+
+        return hud?.diagnostics ?? null;
+    }, api);
+}
+
+/** 读取回退提示条状态（#banner 可见性与文本） */
+async function readBanner(page: Page): Promise<PageSnapshot['banner']>
+{
+    return page.evaluate(() =>
+    {
+        const el = document.getElementById('banner');
+        if (!el) return { visible: false, text: '' };
+        const style = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        const visible = style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+
+        return { visible, text: (el.textContent ?? '').trim() };
+    });
 }
 
 /** 打开页面、等待就绪/收敛并应用确定性视角；返回页面快照 */
@@ -112,29 +159,56 @@ async function openVirtualMeshPage(page: Page, spec: VirtualMeshPageSpec): Promi
     );
 
     const fallback = await page.evaluate((api) => Boolean((globalThis as Record<string, any>)[api].isFallback?.()), spec.api);
-    if (fallback)
+    const initial = await readPageInfo(page, spec.api);
+
+    // 回退场景：需要 ready=true 的页面（如世界包回退后仍渲染单资产）继续等待渲染就绪；
+    // 不需要 ready 的提示页（如 ?no-webgpu=1）直接返回回退快照，让行为断言校验提示与无错误。
+    if (fallback && spec.expectFallback !== true)
     {
-        // 回退路径不要继续等收敛/渲染，让断言直接给出明确原因
-        return { info: {}, ready: false, fallback: true, software: false, diagnostics: null, hud: null, streaming: null };
+        // 非回退页面意外回退：直接返回明确原因，让断言失败时给出清晰信息
+        return {
+            info: initial,
+            ready: false,
+            fallback: true,
+            software: false,
+            diagnostics: await readDiagnostics(page, spec.api),
+            hud: null,
+            banner: await readBanner(page),
+            streaming: null,
+        };
+    }
+    if (fallback && spec.expectFallback === true && spec.expectReady === false)
+    {
+        return {
+            info: initial,
+            ready: false,
+            fallback: true,
+            software: isSoftwarePageInfo(initial),
+            diagnostics: await readDiagnostics(page, spec.api),
+            hud: null,
+            banner: await readBanner(page),
+            streaming: null,
+        };
+    }
+    if (fallback && spec.expectReady === true)
+    {
+        await page.waitForFunction(
+            (api) => (globalThis as Record<string, any>)[api].isReady?.() === true,
+            spec.api,
+            { timeout: 90000 },
+        ).catch(() => undefined);
     }
 
     // 尽早识别软件适配器：GitHub 托管 runner 的软件 WebGPU（SwiftShader）在数秒后会被回收，
     // 其后 rAF/提交/收敛等待可能永不 resolve——软件环境只在 Node 侧做有界等待。
-    const initial = await page.evaluate((api) =>
-    {
-        const a = (globalThis as Record<string, any>)[api];
-        const info = a.getInfo?.() ?? {};
-
-        return { assetUrl: info.assetUrl, adapterInfo: info.adapterInfo };
-    }, spec.api);
-    const software = isSoftwareAdapter(initial.adapterInfo ?? '');
+    const software = isSoftwarePageInfo(initial) || isSoftwareAdapter(initial.adapterInfo ?? '');
 
     // 等首帧提交（软件环境有界等待，超时不视为失败）
     const firstFrame = page.waitForFunction(
         (api) =>
         {
             const a = (globalThis as Record<string, any>)[api];
-            const hud = a.getHud?.();
+            const hud = typeof a.getHud === 'function' ? a.getHud() : null;
             return !hud || !hud.renderedFrames || hud.renderedFrames > 0;
         },
         spec.api,
@@ -144,17 +218,19 @@ async function openVirtualMeshPage(page: Page, spec: VirtualMeshPageSpec): Promi
     else await firstFrame;
 
     // 应用确定性视角/状态（不修改示例源码，只走页面公开的调试 API）
-    await withTimeout(page.evaluate(({ api, view }) =>
+    await withTimeout(page.evaluate(({ api, view, debugMode, occlusion, visibilityBuffer }) =>
     {
         const a = (globalThis as Record<string, any>)[api];
-        a.setDebugMode?.('shaded');
-        a.setMode?.('virtual');
         a.setAutoRotate?.(false);
         a.setContinuousRender?.(false);
+        a.setMode?.('virtual');
+        if (typeof occlusion === 'boolean') a.setOcclusion?.(occlusion);
+        if (typeof visibilityBuffer === 'boolean') a.setVisibilityBuffer?.(visibilityBuffer);
+        a.setDebugMode?.(debugMode ?? 'shaded');
         if (view) a.setView?.(view);
         // 按需渲染页面：显式请求一帧，确保视角/调试状态改动被提交（Metrics 由 applyCamera 触发）
         a.requestRender?.();
-    }, { api: spec.api, view: spec.view }), software ? 8000 : 60000, 'apply view');
+    }, { api: spec.api, view: spec.view, debugMode: spec.debugMode, occlusion: spec.occlusion, visibilityBuffer: spec.visibilityBuffer }), software ? 8000 : 60000, 'apply view');
 
     if (!software)
     {
@@ -202,27 +278,22 @@ async function openVirtualMeshPage(page: Page, spec: VirtualMeshPageSpec): Promi
         await page.waitForTimeout(300);
     }
 
+    const finalInfo = await readPageInfo(page, spec.api);
+    const diagnostics = await readDiagnostics(page, spec.api);
+    const banner = await readBanner(page);
     const snapshot = await page.evaluate((api) =>
     {
         const a = (globalThis as Record<string, any>)[api];
-        const info = a.getInfo?.() ?? {};
-        const hud = a.getHud?.() ?? null;
-        const diagnostics = typeof a.getDiagnostics === 'function'
-            ? a.getDiagnostics()
-            : (hud?.diagnostics ?? null);
+        const hud = typeof a.getHud === 'function' ? (a.getHud() ?? null) : null;
+
         return {
-            info: {
-                assetUrl: info.assetUrl,
-                adapterInfo: info.adapterInfo,
-                hasTimestampQuery: info.hasTimestampQuery,
-                loadElapsedMs: info.loadElapsedMs,
-                streamingEnabled: info.streamingEnabled,
-            },
+            info: {},
             ready: a.isReady?.() === true,
             fallback: a.isFallback?.() === true,
             software: false,
-            diagnostics,
+            diagnostics: null,
             hud: hud ? { renderedFrames: hud.renderedFrames, submitCount: hud.submitCount, diagnostics: hud.diagnostics } : null,
+            banner: { visible: false, text: '' },
             streaming: hud?.streaming
                 ? {
                     converged: hud.streaming.controller?.converged === true,
@@ -236,14 +307,19 @@ async function openVirtualMeshPage(page: Page, spec: VirtualMeshPageSpec): Promi
                 : null,
         } as PageSnapshot;
     }, spec.api);
+    snapshot.info = finalInfo;
     snapshot.software = software;
+    snapshot.diagnostics = diagnostics;
+    snapshot.banner = banner;
     if (!snapshot.info.adapterInfo) snapshot.info.adapterInfo = initial.adapterInfo;
     if (!snapshot.info.assetUrl) snapshot.info.assetUrl = initial.assetUrl;
+    if (snapshot.info.isFallbackAdapter === undefined) snapshot.info.isFallbackAdapter = initial.isFallbackAdapter;
 
     // 隐藏覆盖层（HUD / 状态 / 诊断 / 控件 / 提示）——视觉基线只比较 WebGPU 画布本身
     await withTimeout(page.addStyleTag({ content: '.panel, #banner, #progress { display: none !important; }' }), 8000, 'hide panels');
     // 等两帧让隐藏覆盖层后的画面完成呈现（软件环境有界等待）
     await withTimeout(page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))), software ? 4000 : 20000, 'settle after hide');
+
     return snapshot;
 }
 
@@ -264,12 +340,23 @@ for (const spec of VIRTUAL_MESH_PAGES)
 
             const snapshot = await openVirtualMeshPage(page, spec);
             const adapterInfo = snapshot.info.adapterInfo ?? '';
-            const software = snapshot.software || isSoftwareAdapter(adapterInfo);
+            const software = snapshot.software || isSoftwarePageInfo(snapshot.info) || isSoftwareAdapter(adapterInfo);
+            const expectFallback = spec.expectFallback === true;
+            const expectReady = spec.expectReady ?? !expectFallback;
 
             // ---- 行为层：所有环境（含无 GPU 的 CI 软件渲染） ----
-            expect(snapshot.fallback, `${spec.name} 回退到了非虚拟几何路径（adapterInfo=${adapterInfo || 'N/A'}）`).toBe(false);
-            expect(snapshot.ready, `${spec.name} 虚拟几何运行时未就绪`).toBe(true);
-            expect(snapshot.info.assetUrl ?? '', `${spec.name} 未加载仓库内轻量资产 citadel_128`).toContain('citadel_128');
+            expect(snapshot.fallback, `${spec.name} 回退状态与预期不一致（期望 fallback=${expectFallback}；adapterInfo=${adapterInfo || 'N/A'}）`).toBe(expectFallback);
+            if (expectReady)
+            {
+                expect(snapshot.ready, `${spec.name} 未就绪（fallback=${snapshot.fallback}；adapterInfo=${adapterInfo || 'N/A'}）`).toBe(true);
+            }
+            const expectedAsset = spec.expectedAsset ?? 'citadel_128';
+            expect(snapshot.info.assetUrl ?? '', `${spec.name} 未加载预期资产（应包含 ${expectedAsset}，实际 ${snapshot.info.assetUrl ?? 'N/A'}）`).toContain(expectedAsset);
+            if (expectFallback)
+            {
+                expect(snapshot.banner.visible, `${spec.name} 回退场景应展示明确的回退提示条（#banner 不可见）`).toBe(true);
+                expect(snapshot.banner.text, `${spec.name} 回退提示条文本应说明回退/不可用原因`).toMatch(/回退|不可用|失败/);
+            }
 
             const pageDiag = snapshot.diagnostics ?? snapshot.hud?.diagnostics ?? { consoleErrors: [], pageErrors: [], validationErrors: [] };
             // 软件渲染下设备丢失/回收属已知环境噪声（与 particlesystem e2e 口径一致），真实 GPU 上不放行
@@ -281,7 +368,7 @@ for (const spec of VIRTUAL_MESH_PAGES)
             expect(clean(consoleErrors), `${spec.name} Playwright console error：${consoleErrors.join(' | ')}`).toEqual([]);
             expect(clean(pageErrors), `${spec.name} Playwright pageerror：${pageErrors.join(' | ')}`).toEqual([]);
 
-            if (snapshot.streaming)
+            if (snapshot.streaming && !expectFallback)
             {
                 if (!software || snapshot.streaming.converged)
                 {
@@ -297,6 +384,15 @@ for (const spec of VIRTUAL_MESH_PAGES)
                         description: `${spec.name}：软件 WebGPU 下流式收敛未在等待窗口内完成（设备可能已被回收），跳过收敛/页 CRC/Range 断言（行为层加载/就绪/无错误仍严格校验）`,
                     });
                 }
+            }
+
+            if (spec.visualBaseline === false)
+            {
+                test.info().annotations.push({
+                    type: 'behavior-only',
+                    description: `${spec.name}：行为层场景（回退提示/无渲染输出），不比较像素基线`,
+                });
+                return;
             }
 
             // ---- 画布内容层：真实 GPU 防止黑屏 / 空画布 ----
