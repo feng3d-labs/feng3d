@@ -210,7 +210,7 @@ node tools/vgm-offline/verify-vgm-invariants.mjs <asset.vgm> [more.vgm ...]
 | `meshlet-decoder.ts` UV/pos15 分支（约 67% 行）与 `page-pool.ts` UV 跳过/越界分支 | 入库夹具无 UV/pos15 数据；复用 Apache-2.0 解码器按要求只补测试不改算法 | #1060 Phase B 提供带 UV/pos15 合成夹具后补测；或由 #1065 Phase C 合成最小流 |
 | VGS1/容器部分防御性分支（如 `hiz.ts` 近平面与光轴覆盖判定在 `near>0` 下数学上不可达、`range-source.ts` `indexEnd<=256`、`dag-residency.ts` rank/组回退） | 当前编码器/合法输入不会产出该形态；保留为防御代码 | 不追求 100%；若格式扩展改变了不变量再补定向用例 |
 | 10M+ 资产 / 65,535 页上限 / 大规模 `--merge-disconnected` / 多资产 WMT1 / WTX1 贴图 / PBR 材质解析 | 大资产不入库、单测时间/内存约束；跨资产/贴图格式属 #1060 Phase B 与 #1059 Phase B | #1060/#1059 Phase B 实现后补 Phase C；大资产由 #1063 CI 小资产链路与既有 `citadel_1024` 报告承担 |
-| 编辑器真实 WebGPU 渲染/截图/浏览器 e2e（面板加载 `.vgm/.vgc`、流式状态 HUD） | Node 单测用 mock 设备/控制器；真实渲染需 headless Chrome + WebGPU | `scripts/virtual-mesh-editor-verify.mjs`（headless Chrome）与编辑器 e2e；#1062 Phase B/#1063 |
+| 编辑器真实 WebGPU 渲染/截图/浏览器 e2e（主视口虚拟几何 pass/变换/多组件/拾取、面板加载 `.vgm/.vgc`、流式状态 HUD、项目导入 UI） | Node 单测用 mock 设备/控制器；真实渲染需 headless Chrome + WebGPU | `scripts/virtual-mesh-editor-verify.mjs`（Phase A 51 项）、`scripts/virtual-mesh-editor-phaseb-verify.mjs`（Phase B 57 项，headless Chrome）与编辑器 e2e；#1063 视觉基线 |
 | 真实 Android/iOS 移动端兼容（VM issue #7）与真机小物体尺度常量 | 本机无 Android 设备；纯评估逻辑与常量审计已覆盖 | #1061 Phase C / #1063 跨平台矩阵 |
 
 ### 10.5 统一命令与资产
