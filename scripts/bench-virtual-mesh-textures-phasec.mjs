@@ -271,7 +271,8 @@ async function main()
         const sizeEntry = {
             size,
             genMs: round(genMs),
-            rawRgbaBytes: size * size * 4,
+            rawRgbaBytes: size * size * 4 * 4,
+            rawRgbaBytesPerMap: size * size * 4,
             maps: {},
             totals: null,
             gpuBytes: null,
@@ -688,12 +689,12 @@ async function main()
         const key = String(sizeEntry.size);
 
         protoTextures[key] = {
-            rawRgbaBytes: sizeEntry.rawRgbaBytes,
+            rawRgbaBytes: sizeEntry.totals.rawRgbaBytes,
             vtc1Bytes: sizeEntry.totals.vtc1Bytes,
             vtc1PctOfRaw: sizeEntry.totals.vtc1RatioPct,
             vtc1CompressionRatio: sizeEntry.totals.vtc1CompressionRatio,
             pngBytes: sizeEntry.totals.pngBytes,
-            pngPctOfRaw: round(sizeEntry.totals.pngBytes / sizeEntry.rawRgbaBytes * 100, 3),
+            pngPctOfRaw: round(sizeEntry.totals.pngBytes / sizeEntry.totals.rawRgbaBytes * 100, 3),
             vtc1VsPngSizeRatio: round(sizeEntry.totals.vtc1Bytes / sizeEntry.totals.pngBytes, 3),
             avifBytes: sizeEntry.totals.avifBytes,
             avifPctOfRaw: sizeEntry.totals.avifRatioPct,
