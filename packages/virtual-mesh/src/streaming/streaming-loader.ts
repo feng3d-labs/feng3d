@@ -20,7 +20,7 @@ import {
     type HttpRangeSourceStats,
     type RangeRequestLogEntry,
 } from './range-source';
-import { createVgcSliceSource, type SliceSourceStats, type VgcSliceSource } from './slice-source';
+import { createVgcSliceSource, planSliceSpans, type SliceSourceStats, type VgcSliceSource } from './slice-source';
 import { isDecodeAbortError, type DecodedPagePayload } from './worker-decode-pool';
 
 export interface OpenVgcStreamingOptions
@@ -39,6 +39,14 @@ export interface OpenVgcStreamingOptions
     readonly workerCount?: number;
     readonly createWorker?: () => WorkerPort;
     readonly allowMainThreadFallback?: boolean;
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时自动回退主线程拉取） */
+    readonly workerFetch?: boolean;
+    /** #1059 Phase D：Worker 内 fetch 失败时回退主线程拉取（默认 true） */
+    readonly workerFetchFallback?: boolean;
+    /** #1059 Phase D：多段合并 Range 参数 */
+    readonly rangeMergeGapBytes?: number;
+    readonly rangeMergeMaxSlices?: number;
+    readonly rangeMergeMaxBytes?: number;
     readonly signal?: AbortSignal;
     readonly onProgress?: (stage: string) => void;
     readonly onRequest?: (entry: RangeRequestLogEntry) => void;
@@ -77,6 +85,20 @@ export interface VgcStreamingAssetStats
     readonly mainThreadDecodeMs: number;
     readonly rangeRequestsTotal: number;
     readonly rangeBytesFetched: number;
+    /** #1059 Phase D：Worker 内 fetch 统计（请求数/字节/206/整包/失败/回退/耗时/最近错误） */
+    readonly workerFetchEnabled: boolean;
+    readonly workerFetchLastError: string;
+    readonly workerFetchRequests: number;
+    readonly workerFetchBytes: number;
+    readonly workerFetch206: number;
+    readonly workerFetchFullResponses: number;
+    readonly workerFetchFailures: number;
+    readonly workerFetchFallbacks: number;
+    readonly workerFetchMs: number;
+    /** #1059 Phase D：合并 Range span 统计（发出的 span 数 / 多 slice 合并请求数 / 合并的 slice 数） */
+    readonly rangeSpansRequested: number;
+    readonly mergedRangeRequests: number;
+    readonly mergedSlices: number;
 }
 
 export interface FetchDecodePagesResult
@@ -149,6 +171,23 @@ export interface CreateVgcStreamingAssetOptions
     readonly onDecodedPage?: (pageId: number) => void;
     /** #1059 Phase C：复用外部共享解码池句柄（`SharedWorkerDecodePool.bindAsset(assetId)`）；缺省自建 */
     readonly workerPool?: WorkerDecodePool;
+    /** #1059 Phase D：Worker 内 fetch 的 URL（VWP1 世界包传世界文件 URL；缺省 = options.url） */
+    readonly fetchUrl?: string;
+    /** #1059 Phase D：Worker 内 fetch 的文件总字节数（VWP1 世界包传世界文件总长） */
+    readonly fetchExpectedTotal?: number;
+    readonly rangeMode?: 'header' | 'query';
+    readonly maxRetries?: number;
+    readonly retryDelayMs?: number;
+    readonly timeoutMs?: number;
+    /** #1059 Phase D：Worker 内 fetch 合并 Range（默认 true；Worker 不支持时回退主线程） */
+    readonly workerFetch?: boolean;
+    readonly workerFetchFallback?: boolean;
+    /** #1059 Phase D：主线程合并 Range 参数（与 sliceSource 配置一致） */
+    readonly rangeMergeGapBytes?: number;
+    readonly rangeMergeMaxSlices?: number;
+    readonly rangeMergeMaxBytes?: number;
+    /** #1059 Phase D：Worker 内 fetch 请求日志转发（demo/世界日志） */
+    readonly onRangeRequest?: (entry: RangeRequestLogEntry) => void;
 }
 
 /**
@@ -176,6 +215,40 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
     let sliceDecodeMs = 0;
     let sliceRoundTripMs = 0;
     let mainThreadDecodeMs = 0;
+    // #1059 Phase D：Worker 内 fetch + 合并 Range 统计
+    const fetchUrl = options.fetchUrl ?? options.url;
+    const fetchExpectedTotal = options.fetchExpectedTotal ?? fileBytes;
+    // 低层 loader 默认主线程拉取（保持既有单测/注入 fetch 语义）；运行时/示例显式传 workerFetch=true 启用
+    const workerFetchOption = options.workerFetch === true;
+    const workerFetchFallback = options.workerFetchFallback !== false;
+    let workerFetchRequests = 0;
+    let workerFetchBytes = 0;
+    let workerFetch206 = 0;
+    let workerFetchFullResponses = 0;
+    let workerFetchFailures = 0;
+    let workerFetchFallbacks = 0;
+    let workerFetchMs = 0;
+    let workerFetchLastError = '';
+    let workerSpansRequested = 0;
+    let workerMergedSpans = 0;
+    let workerMergedSlices = 0;
+
+    // Worker 内相对 URL 以 Worker 脚本 URL 为基准解析会与页面基准不同：主线程先解析为绝对 URL
+    function resolveWorkerFetchUrl(rawUrl: string): string
+    {
+        try
+        {
+            if (typeof location !== 'undefined' && location && typeof location.href === 'string' && location.href)
+            {
+                return new URL(rawUrl, location.href).href;
+            }
+        }
+        catch
+        { /* 非浏览器/非法 URL：保持原值 */ }
+
+        return rawUrl;
+    }
+    const workerFetchBaseUrl = resolveWorkerFetchUrl(fetchUrl);
 
     const integrity = {
         format: 'VGC1' as const,
@@ -267,45 +340,156 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
             if (result.mode === 'main') mainDecodeMs += result.decodeMs;
         }
 
-        // 非根页：按 slice 分组（一个 slice 一次 Range + 一次 Worker 解码可产出其全部页）
+        // 非根页：按 slice 分组，并把连续/近邻 slice 合并成尽量少的 Range span
+        // （主线程路径 `sliceSource.fetchSliceBundle`；Worker 路径 Worker 内 fetch + 解码）
         const sliceGroups = Array.from(missingNonRootBySlice.entries()).sort((a, b) => a[0] - b[0]);
+        const pagesBySlice = new Map<number, readonly number[]>();
 
-        for (const [sliceIndex, pages] of sliceGroups)
+        for (const [sliceIndex, pages] of sliceGroups) pagesBySlice.set(sliceIndex, pages);
+        const sliceRanges = new Map<number, { start: number; endInclusive: number; byteLength: number }>();
+
+        for (const [sliceIndex] of sliceGroups) sliceRanges.set(sliceIndex, sliceSource.sliceRange(sliceIndex));
+        const mergeOptions = sliceSource.mergeOptions();
+        const spans = planSliceSpans(sliceGroups.map(([sliceIndex]) => sliceIndex), (sliceIndex) => sliceRanges.get(sliceIndex)!, mergeOptions);
+        let workerFetchUsable = workerFetchOption && (workerPool.supportsWorkerFetch?.() ?? false);
+
+        for (const span of spans)
         {
-            sliceGroupsRequested++;
-            slicesRequested++;
-            const sliceBytes = await sliceSource.fetchSliceBytes(sliceIndex, { signal: fetchOptions.signal });
+            sliceGroupsRequested += span.sliceIndexes.length;
+            slicesRequested += span.sliceIndexes.length;
+            let spanHandled = false;
 
-            slicesDecoded++;
-            decodedSliceRequests++;
-            const result = await workerPool.decodeSlice(sliceIndex, sliceBytes, { signal: fetchOptions.signal });
-
-            decodeMs += result.decodeMs;
-            roundTripMs += result.roundTripMs;
-            if (result.mode === 'main') mainDecodeMs += result.decodeMs;
-            integrity.slicesCrcVerified++;
-            // 缓存该 slice 解码出的全部页（后续选择可能用到）；只返回请求页
-            for (const p of result.pages)
+            if (workerFetchUsable && workerPool.fetchDecodeSliceSpan)
             {
-                pageCache.put(p.pageId, p.payload);
-                decodedPages++;
-                integrity.pagesDecoded++;
-                integrity.pagesCrcVerified++;
-                options.onDecodedPage?.(p.pageId);
-            }
-            for (const p of result.pages)
-            {
-                if (seen.has(p.pageId) && !pageMap.has(p.pageId))
+                const items = span.sliceIndexes.map((sliceIndex) =>
                 {
-                    pageMap.set(p.pageId, { pageId: p.pageId, payload: p.payload });
+                    const r = sliceRanges.get(sliceIndex)!;
+
+                    return {
+                        sliceIndex,
+                        relativeOffset: r.start - span.rangeStart,
+                        byteLength: r.byteLength,
+                    };
+                });
+                try
+                {
+                    const result = await workerPool.fetchDecodeSliceSpan({
+                        url: workerFetchBaseUrl,
+                        rangeMode: options.rangeMode,
+                        maxRetries: options.maxRetries,
+                        retryDelayMs: options.retryDelayMs,
+                        timeoutMs: options.timeoutMs,
+                        expectedTotal: fetchExpectedTotal,
+                        rangeStart: span.rangeStart,
+                        rangeEnd: span.rangeEnd,
+                        slices: items,
+                    }, { signal: fetchOptions.signal });
+                    const fetch = result.fetch;
+
+                    if (!fetch) throw new Error('Worker fetch 结果缺少 fetch 明细');
+                    decodeMs += result.decodeMs;
+                    roundTripMs += result.roundTripMs;
+                    if (result.mode === 'main') mainDecodeMs += result.decodeMs;
+                    workerFetchMs += fetch.fetchMs;
+                    workerFetchBytes += fetch.wireBytes;
+                    if (fetch.fullResponse) workerFetchFullResponses++;
+                    for (const entry of fetch.requests)
+                    {
+                        options.onRangeRequest?.(entry);
+                        if (entry.status === 206) workerFetch206++;
+                        if (entry.kind === 'error') workerFetchFailures++;
+                    }
+                    workerFetchRequests += fetch.requests.length;
+                    workerSpansRequested++;
+                    if (span.sliceIndexes.length > 1)
+                    {
+                        workerMergedSpans++;
+                        workerMergedSlices += span.sliceIndexes.length;
+                    }
+                    for (const sliceOutcome of fetch.slices)
+                    {
+                        slicesDecoded++;
+                        decodedSliceRequests++;
+                        integrity.slicesCrcVerified++;
+                        for (const p of sliceOutcome.pages)
+                        {
+                            pageCache.put(p.pageId, p.payload);
+                            decodedPages++;
+                            integrity.pagesDecoded++;
+                            integrity.pagesCrcVerified++;
+                            options.onDecodedPage?.(p.pageId);
+                        }
+                        for (const p of sliceOutcome.pages)
+                        {
+                            if (seen.has(p.pageId) && !pageMap.has(p.pageId))
+                            {
+                                pageMap.set(p.pageId, { pageId: p.pageId, payload: p.payload });
+                            }
+                        }
+                        const expectedPages = pagesBySlice.get(sliceOutcome.sliceIndex) ?? [];
+
+                        for (const expected of expectedPages)
+                        {
+                            if (!pageMap.has(expected))
+                            {
+                                throw new Error(`VGC1 slice ${sliceOutcome.sliceIndex} Worker fetch 解码结果缺少页 ${expected}`);
+                            }
+                        }
+                    }
+                    spanHandled = true;
+                }
+                catch (err)
+                {
+                    if (isDecodeAbortError(err) || fetchOptions.signal?.aborted) throw err;
+                    if (!workerFetchFallback) throw err;
+                    workerFetchFallbacks++;
+                    workerFetchLastError = err instanceof Error ? err.message : String(err);
+                    // 运行时错误（CORS/Range 不支持/Worker fetch 失败等）回退主线程拉取路径
+                    workerFetchUsable = workerPool.supportsWorkerFetch?.() ?? false;
                 }
             }
-            // 请求页未出现在解码结果（理论不可能）：报错避免静默缺页
-            for (const expected of pages)
+
+            if (!spanHandled)
             {
-                if (!pageMap.has(expected))
+                const bundle = await sliceSource.fetchSliceBundle(span.sliceIndexes, { signal: fetchOptions.signal });
+
+                for (const sliceIndex of span.sliceIndexes)
                 {
-                    throw new Error(`VGC1 slice ${sliceIndex} 解码结果缺少页 ${expected}`);
+                    const sliceBytes = bundle.bytesBySlice.get(sliceIndex);
+
+                    if (!sliceBytes) throw new Error(`VGC1 slice ${sliceIndex} 未取回字节`);
+                    slicesDecoded++;
+                    decodedSliceRequests++;
+                    const result = await workerPool.decodeSlice(sliceIndex, sliceBytes, { signal: fetchOptions.signal });
+
+                    decodeMs += result.decodeMs;
+                    roundTripMs += result.roundTripMs;
+                    if (result.mode === 'main') mainDecodeMs += result.decodeMs;
+                    integrity.slicesCrcVerified++;
+                    // 缓存该 slice 解码出的全部页（后续选择可能用到）；只返回请求页
+                    for (const p of result.pages)
+                    {
+                        pageCache.put(p.pageId, p.payload);
+                        decodedPages++;
+                        integrity.pagesDecoded++;
+                        integrity.pagesCrcVerified++;
+                        options.onDecodedPage?.(p.pageId);
+                    }
+                    for (const p of result.pages)
+                    {
+                        if (seen.has(p.pageId) && !pageMap.has(p.pageId))
+                        {
+                            pageMap.set(p.pageId, { pageId: p.pageId, payload: p.payload });
+                        }
+                    }
+                    // 请求页未出现在解码结果（理论不可能）：报错避免静默缺页
+                    for (const expected of pagesBySlice.get(sliceIndex) ?? [])
+                    {
+                        if (!pageMap.has(expected))
+                        {
+                            throw new Error(`VGC1 slice ${sliceIndex} 解码结果缺少页 ${expected}`);
+                        }
+                    }
                 }
             }
         }
@@ -342,25 +526,43 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
         bootstrapMs: options.bootstrapMs,
         bootstrapBytes: options.bootstrapBytes,
         bootstrapRangeRequests: options.bootstrapRangeRequests,
-        stats: () => ({
-            bootstrapMs: options.bootstrapMs,
-            bootstrapBytes: options.bootstrapBytes,
-            bootstrapRangeRequests: options.bootstrapRangeRequests,
-            range: source.stats(),
-            slices: sliceSource.stats(),
-            worker: workerPool.stats(),
-            cache: pageCache.stats(),
-            integrity: integrity as VgcStreamingIntegrity,
-            decodedSliceRequests,
-            decodedPages,
-            cacheDecodedHits,
-            sliceGroupsRequested,
-            sliceDecodeMs,
-            sliceRoundTripMs,
-            mainThreadDecodeMs,
-            rangeRequestsTotal: source.stats().requests,
-            rangeBytesFetched: source.stats().bytesFetched,
-        }),
+        stats: () =>
+        {
+            const sourceStats = source.stats();
+            const sliceStats = sliceSource.stats();
+
+            return {
+                bootstrapMs: options.bootstrapMs,
+                bootstrapBytes: options.bootstrapBytes,
+                bootstrapRangeRequests: options.bootstrapRangeRequests,
+                range: sourceStats,
+                slices: sliceStats,
+                worker: workerPool.stats(),
+                cache: pageCache.stats(),
+                integrity: integrity as VgcStreamingIntegrity,
+                decodedSliceRequests,
+                decodedPages,
+                cacheDecodedHits,
+                sliceGroupsRequested,
+                sliceDecodeMs,
+                sliceRoundTripMs,
+                mainThreadDecodeMs,
+                rangeRequestsTotal: sourceStats.requests + workerFetchRequests,
+                rangeBytesFetched: sourceStats.bytesFetched + workerFetchBytes,
+                workerFetchEnabled: workerFetchOption,
+                workerFetchLastError,
+                workerFetchRequests,
+                workerFetchBytes,
+                workerFetch206,
+                workerFetchFullResponses,
+                workerFetchFailures,
+                workerFetchFallbacks,
+                workerFetchMs,
+                rangeSpansRequested: sliceStats.rangeSpansRequested + workerSpansRequested,
+                mergedRangeRequests: sliceStats.mergedRangeFetches + workerMergedSpans,
+                mergedSlices: sliceStats.mergedSlices + workerMergedSlices,
+            };
+        },
         fetchDecodePages,
         dispose: () =>
         {
@@ -405,6 +607,9 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
         vgc,
         fileBytes,
         maxCacheBytes: options.sliceCacheBytes,
+        mergeGapBytes: options.rangeMergeGapBytes,
+        mergeMaxSlices: options.rangeMergeMaxSlices,
+        mergeMaxBytes: options.rangeMergeMaxBytes,
     });
     const asset = await createVgcStreamingAssetFromVgc({
         url: options.url,
@@ -423,6 +628,16 @@ export async function openVgcStreamingAsset(options: OpenVgcStreamingOptions): P
         allowMainThreadFallback: options.allowMainThreadFallback,
         decodedCacheBytes: options.decodedCacheBytes,
         onProgress: options.onProgress,
+        rangeMode: options.rangeMode,
+        maxRetries: options.maxRetries,
+        retryDelayMs: options.retryDelayMs,
+        timeoutMs: options.timeoutMs,
+        workerFetch: options.workerFetch,
+        workerFetchFallback: options.workerFetchFallback,
+        rangeMergeGapBytes: options.rangeMergeGapBytes,
+        rangeMergeMaxSlices: options.rangeMergeMaxSlices,
+        rangeMergeMaxBytes: options.rangeMergeMaxBytes,
+        onRangeRequest: options.onRequest,
     });
 
     return { kind: 'streaming', asset };

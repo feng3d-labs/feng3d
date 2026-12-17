@@ -497,9 +497,12 @@ async function main()
             `mode=${stats1.workerMode} workerJobs=${stats1.asset.worker.workerJobs} mainThreadDecodeMs=${stats1.asset.worker.mainThreadDecodeMs.toFixed(3)}`);
         const non206 = s1.vgcResponses.filter((r) => r.status !== 206 || !r.contentRange || !String(r.contentRange).startsWith('bytes '));
 
-        addCheck('streaming.default.range-206', stats1.asset.range.rangeRequests >= 3 && stats1.asset.range.fullResponses === 0
+        const total206 = stats1.asset.range.rangeRequests + (stats1.asset.workerFetch206 ?? 0);
+
+        addCheck('streaming.default.range-206', total206 >= 3 && stats1.asset.range.fullResponses === 0
+            && (stats1.asset.workerFetchFullResponses ?? 0) === 0 && (stats1.asset.workerFetchFallbacks ?? 0) === 0
             && s1.vgcResponses.length >= 3 && non206.length === 0,
-            `206=${stats1.asset.range.rangeRequests} full200=${stats1.asset.range.fullResponses} bytes=${stats1.asset.range.bytesFetched} responses=${s1.vgcResponses.length} non206=${JSON.stringify(non206.slice(0, 3))}`);
+            `206(total)=${total206} (main=${stats1.asset.range.rangeRequests}, worker=${stats1.asset.workerFetchRequests ?? 0}) full200=${stats1.asset.range.fullResponses} bytes=${stats1.asset.rangeBytesFetched ?? stats1.asset.range.bytesFetched} responses=${s1.vgcResponses.length} non206=${JSON.stringify(non206.slice(0, 3))}`);
         addCheck('streaming.default.feedback-gpu', stats1.feedbackPassEnabled === true && stats1.controller.gpuFeedbackFrames > 0
             && stats1.controller.cpuFallbackDemandFrames === 0 && stats1.controller.lastDemandSource === 'gpu-feedback',
             `ring=${stats1.feedbackRingSize} gpuFrames=${stats1.controller.gpuFeedbackFrames} cpuFallback=${stats1.controller.cpuFallbackDemandFrames} source=${stats1.controller.lastDemandSource} reads=${stats1.feedbackReadbackCount} readbackMs=${stats1.feedbackReadbackMs.toFixed(1)}`);

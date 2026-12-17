@@ -29,6 +29,75 @@ export interface SliceSourceStats
     /** 当前缓存字节数 */
     readonly cacheBytes: number;
     readonly cacheEntries: number;
+    /** #1059 Phase D：合并 Range span 统计（多段合并请求次数 / 合并的 slice 数 / 请求的 span 数） */
+    readonly mergedRangeFetches: number;
+    readonly mergedSlices: number;
+    readonly rangeSpansRequested: number;
+}
+
+/** #1059 Phase D：多段合并 Range 的 span 计划（连续/近邻 slice 合并成一次 Range）。 */
+export interface MergedSliceSpan
+{
+    readonly sliceIndexes: readonly number[];
+    readonly rangeStart: number;
+    readonly rangeEnd: number;
+    readonly byteLength: number;
+}
+
+export interface SliceSpanPlanOptions
+{
+    /** 相邻 slice 字节间隙 ≤ 该值才合并（默认 256 B；0 = 仅严格连续） */
+    readonly maxGapBytes?: number;
+    /** 单个合并 Range 最多包含的 slice 数（默认 8） */
+    readonly maxSlices?: number;
+    /** 单个合并 Range 最大字节数（默认 512 KiB） */
+    readonly maxBytes?: number;
+}
+
+/** 把一组 sliceIndex 按字节区间规划为尽量少的合并 Range span（纯函数，供主线程与 Worker 路径共用）。 */
+export function planSliceSpans(
+    sliceIndexes: readonly number[],
+    sliceRange: (sliceIndex: number) => { start: number; endInclusive: number; byteLength: number },
+    options: SliceSpanPlanOptions = {},
+): MergedSliceSpan[]
+{
+    const maxGapBytes = Math.max(0, Math.floor(options.maxGapBytes ?? 256));
+    const maxSlices = Math.max(1, Math.floor(options.maxSlices ?? 8));
+    const maxBytes = Math.max(1, Math.floor(options.maxBytes ?? 512 * 1024));
+    const unique = Array.from(new Set(sliceIndexes.filter((s) => Number.isInteger(s) && s >= 0)));
+    const ranges = unique.map((s) => ({ s, r: sliceRange(s) })).sort((a, b) => a.r.start - b.r.start || a.s - b.s);
+    const spans: MergedSliceSpan[] = [];
+    let current: { sliceIndexes: number[]; rangeStart: number; rangeEnd: number; byteLength: number } | null = null;
+
+    for (const { s, r } of ranges)
+    {
+        if (!current)
+        {
+            current = { sliceIndexes: [s], rangeStart: r.start, rangeEnd: r.endInclusive, byteLength: r.byteLength };
+            continue;
+        }
+        const gap = r.start - current.rangeEnd - 1;
+        const nextEnd = Math.max(current.rangeEnd, r.endInclusive);
+        const nextLength = nextEnd - current.rangeStart + 1;
+
+        if (gap <= maxGapBytes && current.sliceIndexes.length < maxSlices && nextLength <= maxBytes)
+        {
+            current.sliceIndexes.push(s);
+            current.rangeEnd = nextEnd;
+            current.byteLength = nextLength;
+        }
+        else
+        {
+            spans.push({ sliceIndexes: current.sliceIndexes, rangeStart: current.rangeStart, rangeEnd: current.rangeEnd, byteLength: current.byteLength });
+            current = { sliceIndexes: [s], rangeStart: r.start, rangeEnd: r.endInclusive, byteLength: r.byteLength };
+        }
+    }
+    if (current)
+    {
+        spans.push({ sliceIndexes: current.sliceIndexes, rangeStart: current.rangeStart, rangeEnd: current.rangeEnd, byteLength: current.byteLength });
+    }
+
+    return spans;
 }
 
 export interface VgcSliceSourceOptions
@@ -50,6 +119,26 @@ export interface VgcSliceSourceOptions
     readonly resolveSliceRange?: (sliceIndex: number) => { start: number; endInclusive: number; byteLength: number };
     /** 期望的 Range 所属文件总字节数（缺省 = fileBytes；VWP1 世界包需传世界文件总长） */
     readonly expectedTotal?: number;
+    /** #1059 Phase D：合并 Range 间隙阈值（默认 256 B；0 = 仅严格连续） */
+    readonly mergeGapBytes?: number;
+    /** #1059 Phase D：单个合并 Range 最多包含的 slice 数（默认 8） */
+    readonly mergeMaxSlices?: number;
+    /** #1059 Phase D：单个合并 Range 最大字节数（默认 512 KiB） */
+    readonly mergeMaxBytes?: number;
+}
+
+export interface SliceBundleFetchResult
+{
+    /** sliceIndex → 字节（缓存与本次拉取的并集） */
+    readonly bytesBySlice: ReadonlyMap<number, Uint8Array>;
+    /** 本次逻辑请求的 slice 数 */
+    readonly slicesRequested: number;
+    /** 本次实际发出的 Range span 数 */
+    readonly spansFetched: number;
+    /** 被合并进多 slice span 的 slice 数 */
+    readonly mergedSlices: number;
+    /** 缓存命中 slice 数 */
+    readonly cacheHits: number;
 }
 
 export interface VgcSliceSource
@@ -57,6 +146,10 @@ export interface VgcSliceSource
     readonly stats: () => SliceSourceStats;
     /** 拉取指定 slice 字节（长度 == sliceEntry.byteLength；缓存返回只读视图，调用方不得修改） */
     readonly fetchSliceBytes: (sliceIndex: number, options?: { signal?: AbortSignal }) => Promise<Uint8Array>;
+    /** #1059 Phase D：按合并 span 一次 Range 拉取多个 slice（减少请求数；仍做 slice 级 LRU 缓存/在途去重） */
+    readonly fetchSliceBundle: (sliceIndexes: readonly number[], options?: { signal?: AbortSignal }) => Promise<SliceBundleFetchResult>;
+    /** #1059 Phase D：当前合并 Range 配置 */
+    readonly mergeOptions: () => Required<Pick<SliceSpanPlanOptions, 'maxGapBytes' | 'maxSlices' | 'maxBytes'>>;
     /** 确定性切片 URL（`?r=start-end`，契约 §4.2） */
     readonly sliceUrl: (sliceIndex: number) => string;
     readonly sliceRange: (sliceIndex: number) => { start: number; endInclusive: number; byteLength: number };
@@ -76,8 +169,12 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
     const expectedTotal = options.expectedTotal ?? fileBytes;
     const maxCacheBytes = Math.max(0, options.maxCacheBytes ?? 4 * 1024 * 1024);
     const cacheEnabled = (options.cacheSlices ?? true) && maxCacheBytes > 0;
+    const mergeGapBytes = Math.max(0, Math.floor(options.mergeGapBytes ?? 256));
+    const mergeMaxSlices = Math.max(1, Math.floor(options.mergeMaxSlices ?? 8));
+    const mergeMaxBytes = Math.max(1, Math.floor(options.mergeMaxBytes ?? 512 * 1024));
     const cache = new Map<number, CacheEntry>();
     const inflight = new Map<number, Promise<Uint8Array>>();
+    const bundleInflight = new Map<number, Promise<Map<number, Uint8Array>>>();
     let cacheBytes = 0;
     let sliceRequests = 0;
     let cacheHits = 0;
@@ -87,6 +184,9 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
     let fullFallbacks = 0;
     let bytesFetched = 0;
     let failedFetches = 0;
+    let mergedRangeFetches = 0;
+    let mergedSlices = 0;
+    let rangeSpansRequested = 0;
 
     function getSliceEntry(sliceIndex: number)
     {
@@ -204,12 +304,24 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
             return cached;
         }
         const pending = inflight.get(sliceIndex);
+        const bundlePending = bundleInflight.get(sliceIndex);
 
         if (pending)
         {
             inflightDedup++;
 
             return pending;
+        }
+        if (bundlePending)
+        {
+            inflightDedup++;
+            const map = await bundlePending;
+            const bytes = map.get(sliceIndex);
+
+            if (!bytes) throw new Error(`VGC1 合并 span 未包含 slice ${sliceIndex}`);
+            cachePut(sliceIndex, bytes);
+
+            return bytes;
         }
         cacheMisses++;
         const task = (async () =>
@@ -242,6 +354,156 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
         return task;
     }
 
+    async function fetchSpan(span: MergedSliceSpan, signal?: AbortSignal): Promise<Map<number, Uint8Array>>
+    {
+        const response = await source.fetchRange(url, span.rangeStart, span.rangeEnd, { expectedTotal, signal });
+        const bySlice = new Map<number, Uint8Array>();
+        let baseOffset = 0;
+
+        if (response.kind === 'full')
+        {
+            if (response.bytes.byteLength !== expectedTotal)
+            {
+                throw new Error(`VGC1 合并 span 整包回退长度 ${response.bytes.byteLength} != 期望 ${expectedTotal}`);
+            }
+            fullFallbacks++;
+            bytesFetched += response.bytes.byteLength;
+        }
+        else
+        {
+            rangeFetches++;
+            bytesFetched += response.bytes.byteLength;
+            baseOffset = span.rangeStart;
+        }
+        for (const s of span.sliceIndexes)
+        {
+            const r = sliceRange(s);
+            const startInResponse = r.start - baseOffset;
+            const endInResponse = startInResponse + r.byteLength;
+
+            if (startInResponse < 0 || endInResponse > response.bytes.byteLength)
+            {
+                throw new Error(`VGC1 合并 span 响应不覆盖 slice ${s}：响应 ${response.bytes.byteLength} B，需要 [${startInResponse}, ${endInResponse})`);
+            }
+            const bytes = response.bytes.subarray(startInResponse, endInResponse);
+
+            if (bytes.byteLength !== getSliceEntry(s).byteLength)
+            {
+                throw new Error(`VGC1 slice ${s} 字节数 ${bytes.byteLength} != 目录 ${getSliceEntry(s).byteLength}`);
+            }
+            cachePut(s, bytes);
+            bySlice.set(s, bytes);
+        }
+        rangeSpansRequested++;
+        if (span.sliceIndexes.length > 1)
+        {
+            mergedRangeFetches++;
+            mergedSlices += span.sliceIndexes.length;
+        }
+
+        return bySlice;
+    }
+
+    async function fetchSliceBundle(
+        sliceIndexes: readonly number[],
+        fetchOptions: { signal?: AbortSignal } = {},
+    ): Promise<SliceBundleFetchResult>
+    {
+        const requested: number[] = [];
+        const seen = new Set<number>();
+
+        for (const s of sliceIndexes)
+        {
+            getSliceEntry(s);
+            if (seen.has(s)) continue;
+            seen.add(s);
+            requested.push(s);
+            sliceRequests++;
+        }
+        const bytesBySlice = new Map<number, Uint8Array>();
+        const missing: number[] = [];
+        let cacheHitsLocal = 0;
+        let mergedSlicesLocal = 0;
+        let spansFetched = 0;
+
+        for (const s of requested)
+        {
+            const cached = cacheGet(s);
+
+            if (cached)
+            {
+                cacheHits++;
+                cacheHitsLocal++;
+                bytesBySlice.set(s, cached);
+                continue;
+            }
+            const pending = inflight.get(s);
+            const bundlePending = bundleInflight.get(s);
+
+            if (pending)
+            {
+                inflightDedup++;
+                bytesBySlice.set(s, await pending);
+                continue;
+            }
+            if (bundlePending)
+            {
+                inflightDedup++;
+                const map = await bundlePending;
+
+                if (!map.has(s)) throw new Error(`VGC1 合并 span 未包含 slice ${s}`);
+                bytesBySlice.set(s, map.get(s)!);
+                continue;
+            }
+            missing.push(s);
+        }
+        if (missing.length > 0)
+        {
+            cacheMisses += missing.length;
+            const spans = planSliceSpans(missing, sliceRange, {
+                maxGapBytes: mergeGapBytes,
+                maxSlices: mergeMaxSlices,
+                maxBytes: mergeMaxBytes,
+            });
+
+            for (const span of spans)
+            {
+                const task = fetchSpan(span, fetchOptions.signal).catch((err) =>
+                {
+                    failedFetches++;
+                    throw err;
+                });
+
+                for (const s of span.sliceIndexes) bundleInflight.set(s, task);
+                try
+                {
+                    const map = await task;
+
+                    spansFetched++;
+                    if (span.sliceIndexes.length > 1) mergedSlicesLocal += span.sliceIndexes.length;
+                    for (const s of span.sliceIndexes)
+                    {
+                        const bytes = map.get(s);
+
+                        if (bytes) bytesBySlice.set(s, bytes);
+                    }
+                }
+                finally
+                {
+                    for (const s of span.sliceIndexes) bundleInflight.delete(s);
+                }
+            }
+        }
+
+        return {
+            bytesBySlice,
+            slicesRequested: requested.length,
+            spansFetched,
+            mergedSlices: mergedSlicesLocal,
+            cacheHits: cacheHitsLocal,
+        };
+    }
+
     return {
         stats: () => ({
             sliceRequests,
@@ -254,8 +516,13 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
             failedFetches,
             cacheBytes,
             cacheEntries: cache.size,
+            mergedRangeFetches,
+            mergedSlices,
+            rangeSpansRequested,
         }),
         fetchSliceBytes,
+        fetchSliceBundle,
+        mergeOptions: () => ({ maxGapBytes: mergeGapBytes, maxSlices: mergeMaxSlices, maxBytes: mergeMaxBytes }),
         sliceUrl: (sliceIndex: number) =>
         {
             const { start, endInclusive } = sliceRange(sliceIndex);
@@ -274,6 +541,7 @@ export function createVgcSliceSource(options: VgcSliceSourceOptions): VgcSliceSo
             cache.clear();
             cacheBytes = 0;
             inflight.clear();
+            bundleInflight.clear();
         },
     };
 }

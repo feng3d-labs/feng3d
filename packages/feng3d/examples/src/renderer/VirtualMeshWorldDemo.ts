@@ -553,6 +553,8 @@ async function main(): Promise<void>
                     maxRetries: 1,
                     retryDelayMs: 50,
                     maxConcurrentSlices: 4,
+                    workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
+                    rangeMergeMaxSlices: 8,
                     onProgress: (stage) => setStatus(`流式世界包（${stage}）…`),
                 });
 
@@ -706,6 +708,8 @@ async function main(): Promise<void>
                             maxRetries: 1,
                             retryDelayMs: 50,
                             maxConcurrentSlices: 4,
+                            workerFetch: new URLSearchParams(location.search).get('workerFetch') !== '0',
+                            rangeMergeMaxSlices: 8,
                         });
 
                         if (dup.kind !== 'streaming') throw new Error(`流式重复实例资产 ${inst.assetId} 打开失败`);

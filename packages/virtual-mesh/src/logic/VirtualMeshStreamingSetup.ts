@@ -48,6 +48,12 @@ export interface StreamingSetupDeps
     readonly onResidencyChange: () => void;
     /** 取当前 cull uniform 快照（CPU 需求兜底） */
     readonly getCullParams: () => VmCullParams | null;
+    /** #1059 Phase D：场景基础误差阈值（未乘预算 LOD 倍率；运行时 cull uniform = 基础 × 倍率） */
+    readonly getBaseErrorThresholdPx?: () => number;
+    /** #1059 Phase D：读取当前预算感知 LOD 阈值倍率 */
+    readonly getBudgetLodScale?: () => number;
+    /** #1059 Phase D：应用预算感知 LOD 阈值倍率（递增响应式 tick 触发重选层） */
+    readonly applyBudgetLodScale?: (scale: number) => void;
     readonly onProgress?: (stage: string) => void;
     readonly startedAt: number;
 }
@@ -514,6 +520,9 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
 
     const cpuClusters = transformClustersForCpu();
 
+    const getCurrentLodScale = (): number => Math.max(1, deps.getBudgetLodScale ? deps.getBudgetLodScale() : 1);
+    const getBaseThreshold = (): number => deps.getBaseErrorThresholdPx ? deps.getBaseErrorThresholdPx() : 1;
+
     function getCpuDemandPages(): number[]
     {
         const params = deps.getCullParams();
@@ -521,7 +530,8 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         if (!params) return [];
         try
         {
-            const cpu = cullReference(cpuClusters, params);
+            const effective = { ...params, errorThresholdPx: getBaseThreshold() * getCurrentLodScale() };
+            const cpu = cullReference(cpuClusters, effective);
             const plan = planResidencyForSelection(asset.vgc, asset.dag, cpu.selected, { includeAncestors: false });
 
             return [...plan.pages];
@@ -532,6 +542,37 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         }
     }
 
+    /** #1059 Phase D：给定误差阈值倍率下的 CPU 参考需求页数（预算感知 LOD 探测用；缓存每倍率结果）。 */
+    const demandEstimateCache = new Map<number, number>();
+
+    function estimateDemandPagesForScale(scale: number): number
+    {
+        const key = Math.round(scale * 1e4) / 1e4;
+        const cached = demandEstimateCache.get(key);
+
+        if (cached !== undefined) return cached;
+        const params = deps.getCullParams();
+
+        if (!params) return 0;
+        try
+        {
+            const effective = { ...params, errorThresholdPx: getBaseThreshold() * scale };
+            const cpu = cullReference(cpuClusters, effective);
+            const plan = planResidencyForSelection(asset.vgc, asset.dag, cpu.selected, { includeAncestors: false });
+            const count = plan.pages.length;
+
+            if (demandEstimateCache.size > 256) demandEstimateCache.clear();
+            demandEstimateCache.set(key, count);
+
+            return count;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    const budgetLod = options.budgetLod ?? (options.admissionControl?.enabled && budgetMB <= 48 ? { enabled: true } : undefined);
     const controller = createVirtualMeshStreamingController({
         asset,
         pool,
@@ -545,6 +586,13 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         feedbackThrottle: options.feedbackThrottle,
         ghostAncestorBypass: options.ghostAncestorBypass,
         admissionControl: options.admissionControl,
+        budgetLod,
+        getBudgetLodScale: deps.getBudgetLodScale,
+        applyBudgetLodScale: deps.applyBudgetLodScale,
+        estimateDemandPagesForScale,
+        rangeMergeGapBytes: options.rangeMergeGapBytes,
+        rangeMergeMaxSlices: options.rangeMergeMaxSlices,
+        rangeMergeMaxBytes: options.rangeMergeMaxBytes,
         maxConcurrentSlices: options.maxConcurrentSlices ?? Math.max(2, Math.min(4, asset.workerPool.stats().workerCount || 1)),
         disposeAssetOnDispose: true,
     });
@@ -659,8 +707,10 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             bootstrapMs: asset.bootstrapMs,
             bootstrapBytes: asset.bootstrapBytes,
             bootstrapRangeRequests: asset.bootstrapRangeRequests,
-            rangeRequestsTotal: assetStats.range.requests,
-            rangeBytesFetched: assetStats.range.bytesFetched,
+            rangeRequestsTotal: assetStats.rangeRequestsTotal,
+            rangeBytesFetched: assetStats.rangeBytesFetched,
+            rangeRequestsFromMainThread: assetStats.range.requests,
+            rangeBytesFromMainThread: assetStats.range.bytesFetched,
             decodedPagesTotal: assetStats.decodedPages,
             feedbackRingSize: ringSize,
             feedbackRingCapacity: ringCapacity,
@@ -685,6 +735,20 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             integrity: asset.integrity,
             memory,
             sharedGpuOwnerId: sharedAdapter?.ownerId ?? null,
+            workerFetch: {
+                enabled: assetStats.workerFetchEnabled,
+                requests: assetStats.workerFetchRequests,
+                bytes: assetStats.workerFetchBytes,
+                status206: assetStats.workerFetch206,
+                fullResponses: assetStats.workerFetchFullResponses,
+                failures: assetStats.workerFetchFailures,
+                fallbacks: assetStats.workerFetchFallbacks,
+                fetchMs: assetStats.workerFetchMs,
+                lastError: assetStats.workerFetchLastError,
+            },
+            rangeSpansRequested: assetStats.rangeSpansRequested,
+            mergedRangeRequests: assetStats.mergedRangeRequests,
+            mergedSlices: assetStats.mergedSlices,
         };
     }
 
