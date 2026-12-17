@@ -544,3 +544,39 @@ Blocks[blockCount]:
   VMR3 损坏/截断/版本不一致/尾随）；`test/vmr3-edge.spec.ts` 覆盖多尺寸块边界往返、块级损坏、VGC1/VMR3/VTC1/VWP1 确定性模糊。
 - 后续优化（Phase C）：VMR3 逐块 LUT/scratch 复用（降低 +25 ms parse）；免重组 VGS1→VMZ8 直解（需对齐 `posBits` 缩放口径）；
   元数据更强建模（Order-1/列级语义编码）与 gzip 参考进一步靠近。
+
+---
+
+## 13. Phase C 更新（#1060 Phase C）：VMR3 运行时解码展开、blockSize auto 与 fuzz 扩展
+
+> 贴图/GPU 直传/AVIF·WTX1/VWP1 去重等 Phase C 内容见 [virtual-mesh-world.md](./virtual-mesh-world.md) §13；本节只记录 VGC1/VMR3 相关增量。
+
+### 13.1 VMR3 运行时解码展开（默认生效，格式/字节不变）
+
+- `packages/virtual-mesh/src/format/vmr3-decoder.ts`：4 路 rANS 解码按每组 4 符号展开（`x0..x3` 局部状态，消除逐字节 lane 分支与状态回写）；
+  `rawLen % 4` 尾部仍按原 lane 顺序处理；所有校验（magic/版本/头 CRC/块边界/频次和/重复符号/终态/载荷长度/尾随/原始 CRC/安全上限）保持不变。
+- 量化（Node 22 / 共享主机；`docs/benchmarks/1060c-assets-bench.json` `vmr3.assets.*.vmr3DecodeMedianMs` / `runtimeDecodeVmr3MedianMs`）：
+  - `citadel_1024` 元数据 2,445,359 B：离线 Phase B 循环 31.02 ms → 运行时展开 23.96 ms（**1.29×**，预热后 9 次中位）；
+    独立 5 次对比另测得 34.80 → 24.07 ms（**1.45×**）；另一次共享主机负载运行 56.83 → 41.79 ms（1.36×，绝对值随负载放大、相对加速稳定 1.29–1.45×）；
+  - `citadel_128` 元数据 56 KB（单次 0.65–1.59 ms 量级）受调度/预热抖动影响不具代表性，不宣称加速；
+  - 运行时 `parseVgc`（含解压 + `reconstructFromVmt3`）：`citadel_1024` VMT3 43.8–154.8 ms / VMR3 68.5–177.3 ms（共享主机负载波动），VMR3 额外开销 ~22–25 ms（≈ 全包 decode 0.4%，与 Phase B +25 ms 同量级）；
+  - 与 Phase B 的编码字节/页记录完全一致；`digest`/golden（`citadel_128` v1.1 sha256 `9dcca53a…`、`vmt3` sha256 `1841d6c9…`）不变。
+
+### 13.2 `blockSize: 'auto'`（opt-in，向后兼容）
+
+- `encodeVmr3(raw, { blockSize: 'auto' })` 在 `VMR3_AUTO_BLOCK_SIZES = [8192, 16384, 24576]` 逐个编码并取最小输出，`stats.auto=true`、`stats.autoTried=[...]`、`stats.blockSize` 为选中值；
+  解码器原本即读取头内 `blockSize`（64..1 MiB），**无需修改解码格式**；Phase B 默认 `16384` 保持逐字节兼容（`pack-vgc1.mjs` 新参数 `--vmr3-block-size auto|<n>`，`encodeVgc1({ vmr3BlockSize })`，`stats.output.metadataVmr3BlockSize`）。
+- 量化（同 `1060c-assets-bench.json`）：
+  | 资产 | VMT3 元数据 B | VMR3(16384) B | VMR3(auto) B（选中） | 节省 | 总包变化 |
+  |---|---:|---:|---:|---:|---:|
+  | citadel_128 | 56,295 | 45,758 | 44,660（8192） | −1,098 B（−2.40%） | 1,254,817 → 1,253,729（−1,088 B，50.80%→50.75%） |
+  | citadel_1024 | 3,620,922 | 2,445,359 | 2,442,145（24576） | −3,214 B（−0.13%） | 62,818,296 → 62,815,096（−3,200 B，40.74%） |
+- 编码耗时：`auto` 多试 2 个 blockSize（`citadel_1024` 约 +40–80 ms，相对 ~7.5 s 编码 <1.2%；`citadel_128` 约 +8 ms）。
+- 结论：blockSize 调优对 1024 元数据收益有限（约 −0.13%），默认不启用，避免 golden/阈值漂移；更强建模（Order-1/列级语义、免重组直解）留后续。
+
+### 13.3 fuzz / 回归
+
+- `scripts/fuzz-virtual-mesh-codec.mjs` 目标扩至 6 个：VGC1、VMR3、VTC1、VWP1、**WTX1**（Phase C 世界贴图包）、**PNG**（Phase C VTC1↔PNG 互转编解码）；
+  `--iterations 2000 --seed 1060` 实测 accepted 454 / rejected 1546 / failures 0；确定性（同 seed 同结果）。
+- `packages/virtual-mesh/test/texturesPhaseC.spec.ts` 新增 10 条（含 VMR3 auto 取最小、默认 16384 逐字节不变、运行时展开解码覆盖 0/1/2/3/5/7/63/64/65/129/4095/4096/4097 字节尾部与多块 bit-exact）。
+- `scripts/vm-asset-pipeline.mjs` 新增 Phase C 3 项检查（64² PBR → VTC1 4 通道 → WTX1 校验/回环），既有 Phase A/B golden 与 handoff/e2e 断言不变。

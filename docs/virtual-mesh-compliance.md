@@ -168,3 +168,11 @@ npm run release:dry-run -- --force --no-build   # 期望：通过（原型阶段
 - **单元测试与边缘情况**：本任务仅新增 1 个纯 Node 检查脚本（自带逐项 PASS/FAIL 与扫描量自证），未新增完整单测/边缘覆盖 → M2 **#1065**（不阻塞 M1 验收）。
 - **仓库既有非 VM 内容**：`packages/editor` 导航方案文案含同类产品名，属既有内容、本任务未改动；若未来需要全仓范围商标检查，须单独评估既有内容迁移策略。
 - **审计为仓库内静态审计**：上游文件逐行比对基于本地参考副本（`563e2b04`），干净 clone 的自动门禁通过固定 sha256 冻结副本与文件头/登记校验来防漂移，不依赖本地副本存在。
+
+---
+
+## 12. #1060 Phase C 合规补充（2026-12-17）
+
+- 本批未新增复用文件/第三方源码/素材/二进制入库；`THIRD_PARTY_NOTICES.md` 与 `REUSED_FILES` 无需变更（`check-license-compliance.mjs` 继续通过）。
+- AVIF 评估为**可选外部工具链**：本地评估临时安装 `@jsquash/avif@2.1.1`（Apache-2.0，libavif 1.0.1 WASM）到 `tmp/`（gitignored，不入库、不写入 `package.json`/`package-lock`、不随包发布）；`tools/vgm-offline/avif-interop.mjs` 也支持系统 `avifenc/avifdec`；仓库内不包含任何 AVIF 编解码器二进制。
+- 1K/2K 程序化 PBR 贴图与 GPU 验收截图/临时资产只写 `tmp/` 或 `pr-screenshots` 分支，不入源码仓；1K 世界包基准的 1K VTC1 资产同样来自程序化生成、仅本地临时写盘。

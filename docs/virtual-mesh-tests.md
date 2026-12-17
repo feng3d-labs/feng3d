@@ -236,3 +236,30 @@ npm run test:coverage
 ```
 
 - 测试资产：全部复用仓库内小型确定性夹具（`cube.vgm` 439 B、`small_16.vgm` 36,631 B）与测试内合成数据/临时目录（`os.tmpdir()`，测试后清理），不新增二进制资产入库、不写仓库目录、不联网；CLI 用例通过 `process.execPath` 在临时目录执行真实脚本，跨平台确定性无时间戳断言（`--stats` 只断言 `timingsMs`/`env` 存在，不比较具体耗时）。
+
+---
+
+## 11. Phase C 新增测试与 fuzz（#1060 Phase C，2026-12-17）
+
+### 11.1 新增/更新测试文件
+
+| 文件 | 条数 | 覆盖点 |
+|---|---:|---|
+| `packages/virtual-mesh/test/texturesPhaseC.spec.ts` | 10 | VTC1 mip 链（4 encoding×1×1/3×5/17×9/1024 层数、level 0 复用、确定性）；运行时 mip 重编码与离线编码器逐字节一致（含边缘块/非法参数）；下采样（sRGB 线性平均 vs 普通平均、normal 向量归一化、非法尺寸）；1K/2K GPU 显存口径；`uploadVtc1ToGpuTexture`（BC1/BC5/BC4x3 直传、mip 11 层/写入 mipLevel/行对齐/块对齐、BC4x3 3 纹理与 dispose、无 BC 回退 RGBA8+下采样 mip、RAW/1×1/mipLevels 上限）；WTX1 pack/parse/verify/错误输入（损坏 magic/截断/尾随/reserved/重复 url/mime）；PNG 编解码与 VTC1↔AVIF 互转管线（Cb-null YUV Cb≈0、语义默认质量、假工具链互转、PSNR/法线角、无工具链错误、损坏 PNG）；VWP1 贴图去重（共享偏移/verify/parse/运行时一次解码共享对象/统计、无重复 world_demo 92,480 B 不变）；VMR3 `blockSize:'auto'` 取最小/默认 16384 逐字节不变/运行时展开解码含 1..4097 字节尾部 bit-exact；程序化贴图 128 与仓库资源逐字节一致、256 细节倍频确定性与质量阈值 |
+| `packages/virtual-mesh/test/pbr.spec.ts`（更新） | 4 | 新增 `resolveVtc1GpuFormat` 映射；BC5/BC4x3 直传、BC4x3 3 纹理/dispose、无 BC 与 `preferCompressedGpuFormat:false` 回退、RAW、usage 透传、256 B 行对齐 |
+
+- 本包全量（本机 `npx vitest run packages/virtual-mesh`）：**32 passed files + 3 skipped (35) / 247 passed + 3 skipped (250)**；3 个 skip 为默认跳过的基准 spec（`vgc-codec-bench.spec.ts`、`assets-bench.spec.ts`、`streamingPhaseBBench.spec.ts`）。
+- 全量覆盖率（本机 Windows 排除无关 `scripts/test/gateExitCodesRoster.spec.ts` 已知 EBUSY 抖动；CI Linux 全量以 actual run 为准）：见 `docs/CI.md` §1.3 Phase C 注记与 PR 正文；`coverage-floors`/`coverage-inflation`/`coverage-by-package --check` 均通过（如实读数以 CI 账本为准）。
+
+### 11.2 大 fuzz（Phase C 扩展）
+
+- 命令：`node scripts/fuzz-virtual-mesh-codec.mjs --iterations 2000 --seed 1060 --json tmp/fuzz-phasec.json`
+- 目标：VGC1(768B)、VMR3(2322B)、VTC1(136B)、VWP1(3336B)、**WTX1(654B)**、**PNG(465B)**；变异：位翻转/截断/覆盖/头字段篡改（同步头 CRC）/极端长度/尾部注入（WTX1 头 count/reserved/条目头；PNG IHDR/IDAT）。
+- 结果：**iterations=2000 seed=1060 accepted=454 rejected=1546 failures=0 / RESULT=OK**（确定性、同 seed 同结果）；CI 默认 300 次命令保持可用。
+- 运行时确定性模糊：`vmr3-edge.spec.ts`（160 次）+ `vtc1.spec.ts`（120 次）保持通过；Phase C 新格式（VTC1 mip/BC 上传/WTX1/PNG/VWP1 去重/VMR3 auto）由 `texturesPhaseC.spec.ts` 覆盖。
+
+### 11.3 覆盖缺口与原因（Phase C 后仍留）
+
+- `uploadVtc1ToGpuTexture` 真实 GPU 路径由 `scripts/verify-virtual-mesh-textures-phasec.mjs`（headless Chrome，27/27 PASS）验证，CI 无 GPU 的 vitest 仅用模拟 device 验证调用/格式/统计；
+- AVIF 编解码是可选外部工具链（`@jsquash/avif` 临时安装或系统 `avifenc/avifdec`），CI 零依赖链路只测 VTC1↔PNG/WTX1 与工具链缺失保护；
+- VMR3 Order-1/列级建模/免重组直解、VWP1 实例旋转/非均匀缩放/同实例多材质、跨 GPU/移动端矩阵未实现（见 world.md §13.8）。

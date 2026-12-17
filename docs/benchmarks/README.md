@@ -58,3 +58,16 @@
 - `GPU timestamp` 仅覆盖 `@feng3d/virtual-mesh` 的 `VirtualMeshShade` RenderPass（**VM Shade pass GPU timestamp**，非整帧 GPU 耗时）；统计基于有效样本（每 run n=298–300/300，9 次虚拟运行合计 2,695/2,700，空值来自 timestamp 结果异步回读/首尾在途帧，不计入统计）；静态基线走 ForwardRenderer 主 pass，本包未插桩 → N/A（**不是 timestamp-query 不可用**；本机可用并已启用）。
 - 热缓存用 `?assetCache=1` 的 Cache Storage 持久缓存（Chromium HTTP 缓存不保留 154 MB 条目、Vite dev `cache-control: no-cache`）；**Cache Storage 只省 fetch/读取部分**（371.9→122.4 ms，约 249.5 ms），decode/unpack 等仍约 7.0 s，合计仅 7,148.7→7,119.3 ms（约 −29.4 ms / 0.4%），不代表流式加载收益。
 - CI 引用数字：测试/覆盖/文档链接取 CI run 49831762249 / 49839032698 实测（417 files / 4768 passed / 1 skipped；94 文件 / 652 链接 / 坏链 0；代码文档路径 2711 文件，run 49831762249 为 210 引用、run 49839032698 为 212 引用；分支 54.41% 引用 run 49831762249，新 head run 49839032698 为 54.43%，±0.1pp 摆动，汇总 54.4）；本地工作树含临时目录，计数非权威（本次复核 2734/218，随临时文件变动），不混写。
+
+## #1060 Phase C 贴图/GPU/资产管线基准（2026-12-17 实测，Node 22 / CPU + Chrome 159 headless WebGPU）
+
+- `1060c-assets-bench.json`：1K/2K 程序化 PBR 贴图集（4 通道 VTC1 体积/占比/PSNR/法线角/编解码耗时/GPU base 与完整 mip 显存/PNG；AVIF 4:4:4 体积/PSNR/法线角/编解码耗时与 VTC1 对比；AVIF→VTC1 1K baseColor 闭环）；WTX1 1K 8 条目打包/解析/校验；VWP1 1K 世界去重前后体积/打包/校验/运行时 parse；VMR3 `citadel_128`/`citadel_1024` VMT3 vs VMR3 vs `blockSize:auto` 体积/编码、Phase B 循环 vs Phase C 展开解码耗时、运行时 `parseVgc`；`browser` 节合并 headless Chrome WebGPU 27/27 checks（直传/回退格式/显存/上传耗时/渲染 PSNR/mip 对照/3 图统计）。
+- `1060c-assets-bench.csv`：贴图/世界包/VMR3 单行汇总（可脚本读取）。
+- 采集脚本：`scripts/bench-virtual-mesh-textures-phasec.mjs`（大资产 1K/2K 与 `citadel_1024.vgm` 只写 `tmp/` 或从本地工作区传入，不入库；AVIF 工具链缺失时 `avifToolchain.available=false` 如实记录，不虚构 AVIF 数字）；GPU 证据由 `scripts/verify-virtual-mesh-textures-phasec.mjs --out tmp/vm-texture-evidence` 采集后通过 `--browser-report` 合并。
+- 易误读点：
+  - AVIF 评估使用临时安装的 `@jsquash/avif@2.1.1`（libavif 1.0.1 WASM，Apache-2.0；**不是仓库依赖**）单线程 `speed:6`、BT.709 4:4:4（`subsample:3`）、quality 62/66/58/62；VM `compress-textures.py` 用 `avifenc -j2 -s4` 与真实照片素材（42.92→20.95 MB、−51.2%、37.5–40 dB、法线 1.91°），**素材/编码器/分辨率不同不可直接横比**；本批 1K 程序化内容 AVIF 53,709 B（68.3× 小于 VTC1）与 VTC1 42–45 dB 同量级为平滑内容结果，不代表照片级素材比例；
+  - VTC1 的定位是同步零依赖解码 + GPU BC 直传（1K 4 张完整 mip 4,893,448 B，4.57× 少于 RGBA8 回退 22,369,616 B），AVIF 为 CPU 解码后 RGBA8 上传（GPU 无 BC 直传格式）；直传 BC mip 需 CPU 重编码（4 张 1K 合计 287.8 ms），回退 RGBA8 mip 下采样 106.7 ms；
+  - `citadel_128` VMR3 解码仅 56 KB 元数据（<1 ms/次），计时受调度抖动影响，不用于宣称加速；`citadel_1024` 解码 31.02→23.96 ms（1.29×，预热后 9 次中位；独立 5 次对比 34.80→24.07 ms / 1.45×）；`parseVgc` 额外 ~23–25 ms 与 Phase B 同量级；
+  - VMR3 `blockSize:auto` 为 opt-in（默认 16384 字节兼容），`citadel_1024` 仅省 3,214 B（−0.13%）元数据；`citadel_128` 省 1,098 B（−2.40%）；
+  - GPU 上传/渲染为单机 RTX 3070 / Chrome 159 headless 口径，非跨 GPU 矩阵（归 #1063）；`mip` 能量指标为信息性，质量判据以「mip vs CPU box 参考 33.31 dB > no-mip 23.15 dB」为准。
+- 截图与报告证据随 `pr-screenshots` 分支 `1060c/` 存 `mosaicDirect.png`（512×512，nonBg 100%/159 色桶）、`mosaicFallback.png`（512×512，100%/131 色桶）、`mipComparison.png`（512×256，100%/21 色桶）与 `report.json`（27/27 checks）；本地无常驻副本（tmp）。
