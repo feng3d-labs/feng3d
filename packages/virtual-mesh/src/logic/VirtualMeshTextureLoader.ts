@@ -11,6 +11,8 @@
  */
 import type { Texture } from '@feng3d/webgpu';
 import { decodeVtc1, VTC1_COLOR_SRGB, type Vtc1DecodedTexture } from '../format/vtc1';
+import { fullMipLevelCount } from '../format/vtc1-mip';
+import { createVtc1GpuTextureData, type Vtc1GpuTextureData } from '../GPU/texture-upload';
 import { createSolidPbrTextureData, PBR_FALLBACK_COLORS, type VirtualMeshPbrMaterial } from './VirtualMeshPbr';
 
 /** PBR 贴图通道 */
@@ -47,6 +49,22 @@ export interface VirtualMeshTexturePixels
     readonly colorSpace: 'srgb' | 'linear';
 }
 
+/** 单通道 GPU 纹理信息（核心冲刺 C：BC 直传/回退对比口径） */
+export interface VirtualMeshPbrChannelGpuInfo
+{
+    /** true = 直接上传 BC 压缩块（未保留/上传 RGBA8 中间纹理）；false = RGBA8 纹理 */
+    readonly directCompressed: boolean;
+    /** GPU 纹理格式（BC4x3 = 3 项 bc4-r-unorm；其余 1 项） */
+    readonly formats: readonly string[];
+    readonly mipLevelCount: number;
+    /** 完整 mip 链 GPU 字节（压缩按 BC 块精确计；RGBA8 按各层像素计） */
+    readonly gpuByteLength: number;
+    readonly baseGpuBytes: number;
+    readonly mipMs: number;
+    /** 该通道 CPU 侧 RGBA8 解码字节（直传路径 = 0，表示无 RGBA8 中间纹理保留） */
+    readonly decodedRgbaBytes: number;
+}
+
 /** 单通道加载结果 */
 export interface VirtualMeshPbrChannelLoad
 {
@@ -59,7 +77,11 @@ export interface VirtualMeshPbrChannelLoad
     readonly fetchMs: number;
     readonly decodeMs: number;
     readonly fallbackTried: readonly string[];
-    readonly pixels: VirtualMeshTexturePixels;
+    /** RGBA8 解码像素（图像格式/无 BC 回退/VTC1 RGBA8 回退）；BC 直传路径为 null */
+    readonly pixels: VirtualMeshTexturePixels | null;
+    /** VTC1 GPU 直传数据对象（仅 vtc1 且 BC 直传成功时非空） */
+    readonly gpuTextureData: Vtc1GpuTextureData | null;
+    readonly gpu: VirtualMeshPbrChannelGpuInfo;
 }
 
 /** 贴图加载统计（HUD/验收证据口径） */
@@ -75,6 +97,12 @@ export interface VirtualMeshPbrTextureLoadStats
     readonly bytes: number;
     /** 从开始加载到材质就绪的墙钟耗时（ms） */
     readonly loadMs: number;
+    /** 核心冲刺 C：BC 直传通道数（0..4） */
+    readonly gpuDirectChannels: number;
+    /** 核心冲刺 C：全部通道 GPU mip 链字节合计（BC 按块精确计；RGBA8 按层计） */
+    readonly gpuBytes: number;
+    /** 核心冲刺 C：BC 直传路径保留的 RGBA8 中间字节合计（直传通道计 0） */
+    readonly decodedRgbaBytes: number;
     readonly channels: readonly {
         readonly channel: VirtualMeshPbrChannel;
         readonly format: VirtualMeshPbrTextureFormat | null;
@@ -85,17 +113,28 @@ export interface VirtualMeshPbrTextureLoadStats
         readonly fetchMs: number;
         readonly decodeMs: number;
         readonly failedCandidates: readonly string[];
+        readonly gpu: VirtualMeshPbrChannelGpuInfo | null;
     }[];
 }
 
-/** 解析格式尝试顺序（纯函数；未知偏好按 auto；显式格式优先但始终保留回退链） */
-export function resolvePbrTextureFormatOrder(preference: unknown): readonly VirtualMeshPbrTextureFormat[]
+/**
+ * 解析格式尝试顺序（纯函数；未知偏好按 auto；显式格式优先但始终保留回退链）。
+ *
+ * `disableAvif` 用于模拟/强制无 AVIF 支持环境：跳过 AVIF 候选（仍保留 PNG → VTC1 回退链）。
+ */
+export function resolvePbrTextureFormatOrder(
+    preference: unknown,
+    options: { readonly disableAvif?: boolean } = {},
+): readonly VirtualMeshPbrTextureFormat[]
 {
     const text = typeof preference === 'string' ? preference.trim().toLowerCase() : '';
+    const explicit = text === 'avif' || text === 'png' || text === 'vtc1' ? text : null;
+    const order: VirtualMeshPbrTextureFormat[] = explicit
+        ? [explicit as VirtualMeshPbrTextureFormat, ...(['avif', 'png', 'vtc1'] as const).filter((f) => f !== explicit)]
+        : ['avif', 'png', 'vtc1'];
+    const filtered = options.disableAvif === true ? order.filter((f) => f !== 'avif') : order;
 
-    if (text === 'avif' || text === 'png' || text === 'vtc1') return [text, ...(['avif', 'png', 'vtc1'] as const).filter((f) => f !== text)];
-
-    return ['avif', 'png', 'vtc1'];
+    return filtered.length > 0 ? filtered : ['png', 'vtc1'];
 }
 
 /** 归一化格式偏好（示例 URL/UI/API 共用） */
@@ -242,6 +281,29 @@ const CHANNEL_COLOR_SPACE: Readonly<Record<VirtualMeshPbrChannel, 'srgb' | 'line
     emissive: 'srgb',
 };
 
+/** RGBA8 纹理的 GPU 口径信息（含 mip 链；与引擎 rgba8unorm + generateMipmap 的色数一致） */
+function rgbaGpuInfo(width: number, height: number, srgb: boolean, mipLevels?: number): VirtualMeshPbrChannelGpuInfo
+{
+    const full = fullMipLevelCount(width, height);
+    const levels = Math.max(1, Math.min(mipLevels ?? full, full));
+    let gpuByteLength = 0;
+
+    for (let level = 0; level < levels; level++)
+    {
+        gpuByteLength += Math.max(1, width >> level) * Math.max(1, height >> level) * 4;
+    }
+
+    return {
+        directCompressed: false,
+        formats: [srgb ? 'rgba8unorm-srgb' : 'rgba8unorm'],
+        mipLevelCount: levels,
+        gpuByteLength,
+        baseGpuBytes: width * height * 4,
+        mipMs: 0,
+        decodedRgbaBytes: width * height * 4,
+    };
+}
+
 /** 加载单个 PBR 通道（按候选格式顺序；任一候选成功即返回，全部失败返回 null 并记录失败原因） */
 export async function loadPbrTextureChannel(options: {
     readonly baseUrl: string;
@@ -250,12 +312,18 @@ export async function loadPbrTextureChannel(options: {
     readonly channel: VirtualMeshPbrChannel;
     readonly fetchImpl?: typeof fetch;
     readonly decodeImage?: (bytes: Uint8Array, mime: string, colorSpace: 'srgb' | 'linear') => Promise<VirtualMeshTexturePixels>;
+    /** 默认 true：VTC1 且设备支持 BC 时直传 BC 块 + mip 链（不经 RGBA8 GPU 纹理） */
+    readonly preferCompressedGpuFormat?: boolean;
+    /** 设备是否支持 `texture-compression-bc`（默认 false → VTC1 走 RGBA8 回退） */
+    readonly hasBcFeature?: boolean;
+    /** 模拟/强制无 AVIF 支持（跳过 AVIF 候选，仍走 PNG→VTC1 回退） */
+    readonly disableAvif?: boolean;
 }): Promise<{ readonly result: VirtualMeshPbrChannelLoad | null; readonly failed: readonly string[] }>
 {
     const fetchImpl = options.fetchImpl ?? (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
     const decodeImage = options.decodeImage ?? decodeImagePixelsWithBitmap;
     const colorSpace = CHANNEL_COLOR_SPACE[options.channel];
-    const order = resolvePbrTextureFormatOrder(options.preference);
+    const order = resolvePbrTextureFormatOrder(options.preference, { disableAvif: options.disableAvif === true });
     const failed: string[] = [];
 
     if (!fetchImpl) throw new Error('当前环境无 fetch，无法加载 PBR 贴图');
@@ -273,6 +341,43 @@ export async function loadPbrTextureChannel(options: {
             const tFetch = performance.now();
 
             if (bytes.byteLength === 0) throw new Error('空响应');
+            if (format === 'vtc1' && options.preferCompressedGpuFormat !== false && options.hasBcFeature === true)
+            {
+                const gpuData = createVtc1GpuTextureData(bytes, `${options.channel}_vtc1`, {
+                    preferCompressedGpuFormat: true,
+                    hasBcFeature: true,
+                    generateMipmaps: true,
+                });
+
+                if (gpuData.directCompressed)
+                {
+                    return {
+                        failed,
+                        result: {
+                            channel: options.channel,
+                            format,
+                            url,
+                            bytes: bytes.byteLength,
+                            width: gpuData.width,
+                            height: gpuData.height,
+                            fetchMs: tFetch - t0,
+                            decodeMs: performance.now() - tFetch,
+                            fallbackTried: failed.slice(),
+                            pixels: null,
+                            gpuTextureData: gpuData,
+                            gpu: {
+                                directCompressed: true,
+                                formats: gpuData.formats,
+                                mipLevelCount: gpuData.mipLevelCount,
+                                gpuByteLength: gpuData.gpuByteLength,
+                                baseGpuBytes: gpuData.baseGpuBytes,
+                                mipMs: gpuData.mipMs,
+                                decodedRgbaBytes: gpuData.decodedRgbaBytes,
+                            },
+                        },
+                    };
+                }
+            }
             let pixels: VirtualMeshTexturePixels;
             let decodeMs = 0;
 
@@ -306,6 +411,8 @@ export async function loadPbrTextureChannel(options: {
                     decodeMs,
                     fallbackTried: failed.slice(),
                     pixels,
+                    gpuTextureData: null,
+                    gpu: rgbaGpuInfo(pixels.width, pixels.height, pixels.colorSpace === 'srgb'),
                 },
             };
         }
@@ -363,13 +470,18 @@ export async function loadPbrMaterialFromUrls(options: {
     readonly fetchImpl?: typeof fetch;
     readonly decodeImage?: (bytes: Uint8Array, mime: string, colorSpace: 'srgb' | 'linear') => Promise<VirtualMeshTexturePixels>;
     readonly channels?: readonly VirtualMeshPbrChannel[];
+    /** 默认 true：VTC1 且 hasBcFeature=true 时直传 BC 块 + CPU mip 链 */
+    readonly preferCompressedGpuFormat?: boolean;
+    /** 设备是否支持 `texture-compression-bc`（默认 false → VTC1 全走 RGBA8 + 引擎 mipmap） */
+    readonly hasBcFeature?: boolean;
+    /** 模拟/强制无 AVIF 支持（跳过 AVIF 候选，验证 PNG/VTC1 回退） */
+    readonly disableAvif?: boolean;
 }): Promise<{ readonly material: VirtualMeshPbrMaterial; readonly stats: VirtualMeshPbrTextureLoadStats }>
 {
     const startedAt = performance.now();
     const resolution = parsePbrTextureResolution(options.resolution);
     const preference = parsePbrTexturePreference(options.format);
     const channels = options.channels ?? VM_PBR_CHANNELS;
-    const pixels: Partial<Record<VirtualMeshPbrChannel, VirtualMeshTexturePixels>> = {};
     const statsChannels: {
         channel: VirtualMeshPbrChannel;
         format: VirtualMeshPbrTextureFormat | null;
@@ -380,6 +492,7 @@ export async function loadPbrMaterialFromUrls(options: {
         fetchMs: number;
         decodeMs: number;
         failedCandidates: string[];
+        gpu: VirtualMeshPbrChannelGpuInfo | null;
     }[] = [];
     let loaded = 0;
     let fallback = 0;
@@ -394,16 +507,20 @@ export async function loadPbrMaterialFromUrls(options: {
             channel,
             fetchImpl: options.fetchImpl,
             decodeImage: options.decodeImage,
+            preferCompressedGpuFormat: options.preferCompressedGpuFormat,
+            hasBcFeature: options.hasBcFeature,
+            disableAvif: options.disableAvif,
         });
 
         return { channel, result, failed };
     }));
+    const byChannel = new Map<VirtualMeshPbrChannel, VirtualMeshPbrChannelLoad>();
 
     for (const { channel, result, failed } of results)
     {
         if (result)
         {
-            pixels[channel] = result.pixels;
+            byChannel.set(channel, result);
             loaded++;
             bytesTotal += result.bytes;
             statsChannels.push({
@@ -416,6 +533,7 @@ export async function loadPbrMaterialFromUrls(options: {
                 fetchMs: result.fetchMs,
                 decodeMs: result.decodeMs,
                 failedCandidates: [...failed],
+                gpu: result.gpu,
             });
         }
         else
@@ -431,10 +549,11 @@ export async function loadPbrMaterialFromUrls(options: {
                 fetchMs: 0,
                 decodeMs: 0,
                 failedCandidates: [...failed],
+                gpu: null,
             });
         }
     }
-    if (!pixels.baseColor)
+    if (!byChannel.get('baseColor'))
     {
         const baseColorFailed = statsChannels.find((c) => c.channel === 'baseColor')?.failedCandidates.join(' / ') ?? '';
 
@@ -444,9 +563,43 @@ export async function loadPbrMaterialFromUrls(options: {
     const format: VirtualMeshPbrTextureLoadStats['format'] = formats.size === 0
         ? 'fallback'
         : (formats.size === 1 ? [...formats][0] : 'mixed');
+    const buildTexture = (channel: VirtualMeshPbrChannel, fallbackColor: readonly [number, number, number, number]): Texture =>
+    {
+        const r = byChannel.get(channel);
+
+        if (r?.gpuTextureData?.directCompressed) return r.gpuTextureData.main;
+        if (r?.pixels) return createPixelsTextureData(r.pixels, `PBR_${channel}`, { generateMipmap: true });
+
+        return createSolidPbrTextureData(fallbackColor[0], fallbackColor[1], fallbackColor[2], fallbackColor[3], `PBR_${channel}_fallback`);
+    };
+    const ormGpu = byChannel.get('orm')?.gpuTextureData ?? null;
+    const ormSplit = ormGpu?.ormSeparateChannels && ormGpu.textures.length === 3
+        ? { g: ormGpu.textures[1], b: ormGpu.textures[2] }
+        : undefined;
+    const material: VirtualMeshPbrMaterial = {
+        textures: {
+            baseColor: buildTexture('baseColor', PBR_FALLBACK_COLORS.baseColor),
+            normal: buildTexture('normal', PBR_FALLBACK_COLORS.normal),
+            orm: buildTexture('orm', PBR_FALLBACK_COLORS.orm),
+            emissive: buildTexture('emissive', PBR_FALLBACK_COLORS.emissive),
+        },
+        ...(ormSplit ? { ormSplit } : {}),
+        baseColorFactor: [1, 1, 1, 1],
+        metallicFactor: 1,
+        roughnessFactor: 1,
+        emissiveStrength: 0.8,
+        normalScale: 1,
+        occlusionStrength: 1,
+        alphaCutoff: 0,
+        doubleSided: false,
+    };
+    const gpuInfos = statsChannels.map((c) => c.gpu).filter((g): g is VirtualMeshPbrChannelGpuInfo => g != null);
+    const gpuDirectChannels = gpuInfos.filter((g) => g.directCompressed).length;
+    const gpuBytes = gpuInfos.reduce((sum, g) => sum + g.gpuByteLength, 0);
+    const decodedRgbaBytes = gpuInfos.reduce((sum, g) => sum + g.decodedRgbaBytes, 0);
 
     return {
-        material: createPbrMaterialFromPixels(pixels),
+        material,
         stats: {
             format,
             resolution,
@@ -455,6 +608,9 @@ export async function loadPbrMaterialFromUrls(options: {
             fallback,
             bytes: bytesTotal,
             loadMs: performance.now() - startedAt,
+            gpuDirectChannels,
+            gpuBytes,
+            decodedRgbaBytes,
             channels: statsChannels,
         },
     };

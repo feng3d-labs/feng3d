@@ -19,13 +19,13 @@ import {
 } from '../src/logic/VirtualMeshTextureLoader';
 import { encodeVtc1 } from '../../../tools/vgm-offline/vtc1.mjs';
 
-function makeVtc1Bytes(width: number, height: number, colorSpace = 0): Uint8Array
+function makeVtc1Bytes(width: number, height: number, colorSpace = 0, encoding = 0, semantic = 0): Uint8Array
 {
     const rgba = new Uint8Array(width * height * 4);
 
     for (let i = 0; i < rgba.length; i++) rgba[i] = (i * 37 + 11) & 0xff;
 
-    return encodeVtc1(rgba, width, height, { encoding: 0, semantic: 0, colorSpace }).buffer as unknown as Uint8Array;
+    return encodeVtc1(rgba, width, height, { encoding, semantic, colorSpace }).buffer as unknown as Uint8Array;
 }
 
 function makePixels(w: number, h: number, fill = 128): VirtualMeshTexturePixels
@@ -224,7 +224,7 @@ describe('#1061 核心冲刺 A：真实 PBR 贴图 + AVIF 运行时加载器', (
         });
 
         expect(png.result?.format).toBe('png');
-        expect(png.result?.pixels.rgba[0]).toBe(7);
+        expect(png.result?.pixels?.rgba[0]).toBe(7);
         // 空响应 / 非法像素尺寸 / 全部 404
         const empty = await loadPbrTextureChannel({
             baseUrl: './real',
@@ -352,5 +352,122 @@ describe('#1061 核心冲刺 A：真实 PBR 贴图 + AVIF 运行时加载器', (
             decodeImage: decodeFailAvif,
             channels: ['baseColor'] as readonly VirtualMeshPbrChannel[],
         })).rejects.toThrow(/真实 PBR 贴图加载失败/);
+    });
+
+    it('核心冲刺 C：disableAvif 跳过 AVIF 并保留 PNG→VTC1 回退链', async () =>
+    {
+        expect(resolvePbrTextureFormatOrder('auto', { disableAvif: true })).toEqual(['png', 'vtc1']);
+        expect(resolvePbrTextureFormatOrder('avif', { disableAvif: true })).toEqual(['png', 'vtc1']);
+        expect(resolvePbrTextureFormatOrder('vtc1', { disableAvif: true })).toEqual(['vtc1', 'png']);
+        const seen: string[] = [];
+        const vtc = makeVtc1Bytes(4, 4, 0);
+
+        const out = await loadPbrTextureChannel({
+            baseUrl: './real',
+            resolution: '1k',
+            preference: 'auto',
+            channel: 'baseColor',
+            disableAvif: true,
+            hasBcFeature: false,
+            fetchImpl: (async (url: string | URL | Request) =>
+            {
+                const u = String(url);
+
+                seen.push(u);
+                if (u.endsWith('.png')) return res(404, new Uint8Array(0));
+                if (u.endsWith('.vtc1')) return res(200, vtc);
+
+                return res(404, new Uint8Array(0));
+            }) as unknown as typeof fetch,
+            decodeImage: async () => { throw new Error('should not decode image'); },
+        });
+
+        expect(out.result?.format).toBe('vtc1');
+        expect(seen.some((u) => u.endsWith('.avif'))).toBe(false);
+        expect(seen.length).toBe(2);
+    });
+
+    it('核心冲刺 C：BC 直传（BC1/BC5/BC4x3 + mip 数据源 + ORM 拆分）与无 BC 特性 RGBA8 回退', async () =>
+    {
+        const bc1 = makeVtc1Bytes(16, 16, 0, 1, 0);
+        const bc5 = makeVtc1Bytes(16, 16, 1, 2, 1);
+        const bc4x3 = makeVtc1Bytes(16, 16, 1, 3, 2);
+        const fetchVtc: typeof fetch = (async (url: string | URL | Request) =>
+        {
+            const u = String(url);
+
+            if (u.endsWith('baseColor.vtc1')) return res(200, bc1);
+            if (u.endsWith('normal.vtc1')) return res(200, bc5);
+            if (u.endsWith('orm.vtc1')) return res(200, bc4x3);
+            if (u.endsWith('emissive.vtc1')) return res(200, bc1);
+
+            return res(404, new Uint8Array(0));
+        }) as unknown as typeof fetch;
+        const loaded = await loadPbrMaterialFromUrls({
+            baseUrl: './real',
+            resolution: '2k',
+            format: 'vtc1',
+            fetchImpl: fetchVtc,
+            decodeImage: async () => { throw new Error('不应走图像解码'); },
+            hasBcFeature: true,
+            preferCompressedGpuFormat: true,
+        });
+
+        expect(loaded.stats.format).toBe('vtc1');
+        expect(loaded.stats.loaded).toBe(4);
+        expect(loaded.stats.gpuDirectChannels).toBe(4);
+        expect(loaded.stats.decodedRgbaBytes).toBe(0);
+        expect(loaded.stats.gpuBytes).toBeGreaterThan(0);
+        expect(loaded.material.textures.baseColor.descriptor.format).toBe('bc1-rgba-unorm-srgb');
+        expect(loaded.material.textures.normal.descriptor.format).toBe('bc5-rg-unorm');
+        expect(loaded.material.textures.emissive.descriptor.format).toBe('bc1-rgba-unorm-srgb');
+        expect(loaded.material.textures.baseColor.descriptor.mipLevelCount).toBe(5);
+        expect(loaded.material.textures.baseColor.sources?.length).toBe(5);
+        const mip0 = loaded.material.textures.baseColor.sources?.[0] as unknown as { dataLayout: { bytesPerRow: number; rowsPerImage: number }; mipLevel: number };
+
+        expect(mip0.dataLayout.bytesPerRow % 256).toBe(0);
+        expect(mip0.dataLayout.rowsPerImage).toBe(4);
+        expect(mip0.mipLevel).toBe(0);
+        // BC4x3：orm R 主纹理 + ormSplit.g/b 三张 bc4-r-unorm
+        expect(loaded.material.textures.orm.descriptor.format).toBe('bc4-r-unorm');
+        expect(loaded.material.ormSplit?.g.descriptor.format).toBe('bc4-r-unorm');
+        expect(loaded.material.ormSplit?.b.descriptor.format).toBe('bc4-r-unorm');
+        expect(loaded.material.ormSplit?.g.descriptor.label).toBe('orm_vtc1_1');
+        expect(loaded.material.ormSplit?.b.descriptor.label).toBe('orm_vtc1_2');
+        // 各通道 gpu 统计
+        const ormStat = loaded.stats.channels.find((c) => c.channel === 'orm');
+
+        expect(ormStat?.gpu?.directCompressed).toBe(true);
+        expect(ormStat?.gpu?.formats).toEqual(['bc4-r-unorm', 'bc4-r-unorm', 'bc4-r-unorm']);
+        expect(ormStat?.gpu?.mipLevelCount).toBe(5);
+        // 无 BC 特性 → RGBA8 回退（不生成压缩格式纹理）
+        const fallback = await loadPbrMaterialFromUrls({
+            baseUrl: './real',
+            resolution: '2k',
+            format: 'vtc1',
+            fetchImpl: fetchVtc,
+            decodeImage: async () => { throw new Error('不应走图像解码'); },
+            hasBcFeature: false,
+        });
+
+        expect(fallback.stats.gpuDirectChannels).toBe(0);
+        expect(fallback.material.textures.baseColor.descriptor.format).toBe('rgba8unorm-srgb');
+        expect(fallback.material.textures.normal.descriptor.format).toBe('rgba8unorm');
+        expect(fallback.material.ormSplit).toBeUndefined();
+        expect(fallback.material.textures.orm.descriptor.format).toBe('rgba8unorm');
+        expect(fallback.stats.decodedRgbaBytes).toBe(16 * 16 * 4 * 4);
+        // preferCompressedGpuFormat=false 即使支持 BC 也强制回退
+        const forced = await loadPbrMaterialFromUrls({
+            baseUrl: './real',
+            resolution: '2k',
+            format: 'vtc1',
+            fetchImpl: fetchVtc,
+            decodeImage: async () => { throw new Error('不应走图像解码'); },
+            hasBcFeature: true,
+            preferCompressedGpuFormat: false,
+        });
+
+        expect(forced.stats.gpuDirectChannels).toBe(0);
+        expect(forced.material.textures.baseColor.descriptor.format).toBe('rgba8unorm-srgb');
     });
 });

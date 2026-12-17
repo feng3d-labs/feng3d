@@ -37,6 +37,7 @@ import {
     samplerCube,
     samplerComparison,
     select,
+    sqrt,
     storageBuffer,
     struct,
     texture,
@@ -227,6 +228,9 @@ function buildPbrFragmentShader(vertexShader: any): string
     const emissiveTex = sampler2D(uniform('emissiveTexture', 0, 13));
     // Phase C：环境 cubemap（IBL；绑定程序化/外部 cubemap，纹理槽 20 + 采样器 21；避开 vertex 的 visibleTris@18）
     const envCube = samplerCube(uniform('environmentCube', 0, 20));
+    // 核心冲刺 C：BC4x3 ORM 直传拆分的 G/B 通道（纹理槽 22-25；未拆分时绑定 1×1 白色且 params4.w=0 走单纹理分支）
+    const ormGTex = sampler2D(uniform('ormGTexture', 0, 22));
+    const ormBTex = sampler2D(uniform('ormBTexture', 0, 24));
     const vWorldPos = vec3(varying('vmWorldPos', 0));
     const vWorldNormal = vec3(varying('vmWorldNormal', 1));
     const vDebug = vec4(varying('vmDebug', 2));
@@ -277,8 +281,37 @@ function buildPbrFragmentShader(vertexShader: any): string
         const ormY = let_('pbrOrmY', texture(ormTex, uvY) as any) as any;
         const ormZ = let_('pbrOrmZ', texture(ormTex, uvZ) as any) as any;
         const aoRaw = let_('pbrAoRaw', ormX.x.multiply(wx).add(ormY.x.multiply(wy)).add(ormZ.x.multiply(wz)) as any) as any;
-        const roughRaw = let_('pbrRoughRaw', ormX.y.multiply(wx).add(ormY.y.multiply(wy)).add(ormZ.y.multiply(wz)) as any) as any;
-        const metalRaw = let_('pbrMetalRaw', ormX.z.multiply(wx).add(ormY.z.multiply(wy)).add(ormZ.z.multiply(wz)) as any) as any;
+        const roughRaw = var_(
+            'pbrRoughRaw',
+            ormX.y.multiply(wx).add(ormY.y.multiply(wy)).add(ormZ.y.multiply(wz)) as any,
+        ) as any;
+        const metalRaw = var_(
+            'pbrMetalRaw',
+            ormX.z.multiply(wx).add(ormY.z.multiply(wy)).add(ormZ.z.multiply(wz)) as any,
+        ) as any;
+        // BC4x3 直传：R=AO（ormTex.r）、G=roughness（ormGTex.r）、B=metalness（ormBTex.r）
+        // 采样统一在 if 外（WGSL 要求 textureSample 位于均匀控制流；未拆分时绑定 1×1 白色，结果由开关丢弃）
+        const gX = let_('pbrOrmGX', texture(ormGTex, uvX) as any) as any;
+        const gY = let_('pbrOrmGY', texture(ormGTex, uvY) as any) as any;
+        const gZ = let_('pbrOrmGZ', texture(ormGTex, uvZ) as any) as any;
+        const bX = let_('pbrOrmBX', texture(ormBTex, uvX) as any) as any;
+        const bY = let_('pbrOrmBY', texture(ormBTex, uvY) as any) as any;
+        const bZ = let_('pbrOrmBZ', texture(ormBTex, uvZ) as any) as any;
+
+        if_(m.params4.w.greaterThan(float(0.5)), () =>
+        {
+            const gRaw = let_(
+                'pbrOrmGRaw',
+                gX.x.multiply(wx).add(gY.x.multiply(wy)).add(gZ.x.multiply(wz)) as any,
+            ) as any;
+            const bRaw = let_(
+                'pbrOrmBRaw',
+                bX.x.multiply(wx).add(bY.x.multiply(wy)).add(bZ.x.multiply(wz)) as any,
+            ) as any;
+
+            roughRaw.assign(gRaw);
+            metalRaw.assign(bRaw);
+        });
         const ao = let_(
             'pbrAo',
             clamp(float(1.0).subtract(float(1.0).subtract(aoRaw).multiply(m.params2.x)), float(0.0), float(1.0)) as any,
@@ -293,13 +326,38 @@ function buildPbrFragmentShader(vertexShader: any): string
         const nZ = let_('pbrNZ', texture(normalTex, uvZ) as any) as any;
         const txX = let_('pbrTxX', nX.x.multiply(float(2.0)).subtract(float(1.0)).multiply(normalScale) as any) as any;
         const tyX = let_('pbrTyX', nX.y.multiply(float(2.0)).subtract(float(1.0)).multiply(normalScale) as any) as any;
-        const tzX = let_('pbrTzX', nX.z.multiply(float(2.0)).subtract(float(1.0)) as any) as any;
         const txY = let_('pbrTxY', nY.x.multiply(float(2.0)).subtract(float(1.0)).multiply(normalScale) as any) as any;
         const tyY = let_('pbrTyY', nY.y.multiply(float(2.0)).subtract(float(1.0)).multiply(normalScale) as any) as any;
-        const tzY = let_('pbrTzY', nY.z.multiply(float(2.0)).subtract(float(1.0)) as any) as any;
         const txZ = let_('pbrTxZ', nZ.x.multiply(float(2.0)).subtract(float(1.0)).multiply(normalScale) as any) as any;
         const tyZ = let_('pbrTyZ', nZ.y.multiply(float(2.0)).subtract(float(1.0)).multiply(normalScale) as any) as any;
-        const tzZ = let_('pbrTzZ', nZ.z.multiply(float(2.0)).subtract(float(1.0)) as any) as any;
+        // 核心冲刺 C：法线 Z 统一由 XY 重建（兼容 BC5 直传、BT.709 Cb-null AVIF 2 通道与普通 3 通道法线图）
+        const tzX = let_(
+            'pbrTzX',
+            sqrt(
+                max(
+                    float(1.0).subtract((txX as any).multiply(txX as any) as any).subtract((tyX as any).multiply(tyX as any) as any) as any,
+                    float(0.0),
+                ) as any,
+            ) as any,
+        ) as any;
+        const tzY = let_(
+            'pbrTzY',
+            sqrt(
+                max(
+                    float(1.0).subtract((txY as any).multiply(txY as any) as any).subtract((tyY as any).multiply(tyY as any) as any) as any,
+                    float(0.0),
+                ) as any,
+            ) as any,
+        ) as any;
+        const tzZ = let_(
+            'pbrTzZ',
+            sqrt(
+                max(
+                    float(1.0).subtract((txZ as any).multiply(txZ as any) as any).subtract((tyZ as any).multiply(tyZ as any) as any) as any,
+                    float(0.0),
+                ) as any,
+            ) as any,
+        ) as any;
         const pX = let_('pbrPx', vec3(tzX.multiply(wx), tyX.multiply(wx), txX.multiply(wx)) as any) as any;
         const pY = let_('pbrPy', vec3(txY.multiply(wy), tzY.multiply(wy), tyY.multiply(wy)) as any) as any;
         const pZ = let_('pbrPz', vec3(txZ.multiply(wz), tyZ.multiply(wz), tzZ.multiply(wz)) as any) as any;
