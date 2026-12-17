@@ -24,6 +24,15 @@
 - `1059d-streaming-phased.csv`：上述跨运行稳定指标长表（section / metric / value / unit / note；无 `undefined`；逐次耗时/像素见 pinned 完整 report）。
 - 口径：单机单次 headless Chrome 159.0.8154.60 / 1280×720 DPR=1 / adapter nvidia·ampere（不写具体型号）/ 4 Worker / 自适应 ring 32768·65536；VM 数字仅参考不直接横比；大资产不入库、测后删除；截图在 `pr-screenshots` 分支 `1059d/`（15 张 PNG + report.json + run.log，commit-pinned raw 见 PR 正文，run.log 已脱敏 Chrome 路径为 `chrome.exe`）。合并 master #1102 渲染冲刺 A（GTAO/2048² 阴影/真实 PBR+AVIF，见上节）后，本 Phase D 流式增量与 A 的渲染/素材增量均保留；合并后全仓 489 文件（485 passed + 4 skipped）/ 5,237 passed + 5 skipped，`virtual-mesh` 48 文件（44 passed + 4 skipped）/ 356 passed + 4 skipped。
 
+## #1061 核心冲刺 C：GTAO 2-Mip+LDS / BC 直传 mip / 真实素材与 AVIF 默认策略（2026-12-18 实测，Chrome 159.0.8154.60 headless / Node v22.24.0）
+
+- `1061e-parity-metrics.json`：**唯一入库 canonical 口径**（`format=f3d-vm-1061e-parity-metrics/2`）：`expected` 为确定性指标（GTAO 2mip/legacy 画质与显存、阴影、AVIF/PNG/VTC1 体积与渲染差异、BC 直传 vs RGBA8 显存/画质、auto 1K AVIF/noavif 回退、相机哈希、截图统计）与 `timingBounds` 验收区间；环境 Windows 10 Pro 19045 / i7-10700F / 48 GB / Node v22.24.0 / Chrome 159.0.8154.60 / 1440×840 DPR=1 / adapter `nvidia / ampere /  /`（不写具体 GPU 型号）。
+- 采集命令（clean checkout，本地真实 2K 与 PNG/VTC1 不入库、1K AVIF 小样随仓库）：
+  `node packages/feng3d/examples/src/renderer/virtualMeshParityVerify.mjs --url http://127.0.0.1:3000/src/renderer/VirtualMeshDemo.html --out tmp/vm-parity-evidence --screenshots tmp/vm-parity-evidence --require-clean --offline-metrics tmp/real-assets/out/metrics.json --canonical docs/benchmarks/1061e-parity-metrics.json`
+  → 13/13 checks；完整逐项 report（含 `meta.gitHead=最终待审 head`、`workingTreeDirty=false`、相机/截图 sha256、`canonicalCheck`）随 `pr-screenshots` 分支 `1061e/` 归档（commit-pinned raw 链接见 PR 正文；本地 `tmp/` 不入库）。
+- 关键确定性数值：GTAO 2mip vs 基线 diff 161,392 px（13.343%，强差异 135,359 / 11.190%，全变暗）、PSNR 22.27 dB / SSIM 0.90538；2mip vs legacy 强差异 59,603（4.927%）、PSNR 28.61 dB；金字塔 1,512,000 B、GTAO 质量分项 43,379,024 B；2K AVIF 1,117,528 B（Cb-null normal 103,764 B）/ VTC1 14,680,320 / PNG 20,358,519，AVIF vs PNG 强差异 1 px / PSNR 53.28 dB / SSIM 0.99987；1K AVIF 335,284 B；BC 直传 2K 4 通道 GPU 字节 19,573,512 B vs RGBA8 89,478,480 B（−78.13%）、纹理显存 59,660,104 vs 129,565,081 B（−53.96%）、画质强差异 6,367 px（0.526%）、PSNR 34.20 dB / SSIM 0.98988。
+- 口径/易误读：耗时/帧时随运行波动（`timingBounds` 验收区间；逐次原始值见 pinned report）；`gpuTimestampMs` 仅覆盖 shade/post（GTAO/BC 上传不在内）；BC 直传 2K VTC1 额外 CPU mip 重编码约 +0.9 s（trial 1,638 vs 769 ms）；10M+ 本批未重跑（无本地大资产，沿用冲刺 A/B 数据）；VM 数字仅参考、未修改、不直接横比。
+
 ## #1060 Phase B 资产管线基准（2026-12-17 实测，Node 22 / CPU）
 
 - `1060b-assets-bench.json`：VGC1 v1.0（VMT3）vs v1.1（VMR3 元数据熵压缩）逐资产总包/元数据/编码耗时/运行时 parse/decode 与逐页 bit-exact；VTC1 4 通道 PBR 贴图（128×128 程序化：RGBA8/PNG/VTC1 体积、PSNR、法线角误差、编解码耗时、上传显存口径）；VWP1 示例世界包分项/打包/校验/运行时加载分项；Phase A 参考与 M1 `VGS1+VMS1(gzip)` 偏差。详见 [../virtual-mesh-world.md](../virtual-mesh-world.md) §2.3/§6 与 [../virtual-mesh-codec.md](../virtual-mesh-codec.md) §12。
