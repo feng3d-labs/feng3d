@@ -94,8 +94,16 @@ packages/editor/public/editor.patch.json
 !packages/feng3d.com/libs/docsify/lib/
 !packages/feng3d.com/libs/docsify/lib/**
 
-# 通用场景导入样例缓存（Phase 1）：Khronos glTF-Sample-Assets 下载缓存与本地生成的大 glTF→VM 产物不入库
-packages/feng3d/examples/resources/gltf-samples/
+# 通用场景导入样例缓存（Phase 1）：Khronos glTF-Sample-Assets 下载缓存不入库；
+# 仅保留程序化 1,002,528 三角 glTF→VM 的 16/32/64 KiB 页 VGC 小样（每份 ~3.3 MB）随 Pages 发布，
+# 供线上 demo 的 `?sample=large-vm` / `?vm=../../gltf-samples/large_1m_{16,32,64}k.vgc` 直接加载。
+packages/feng3d/examples/resources/gltf-samples/*
+!packages/feng3d/examples/resources/gltf-samples/large_1m_16k.vgc
+!packages/feng3d/examples/resources/gltf-samples/large_1m_32k.vgc
+!packages/feng3d/examples/resources/gltf-samples/large_1m_64k.vgc
+!packages/feng3d/examples/resources/gltf-samples/large_1m_16k.gltf-vm.json
+!packages/feng3d/examples/resources/gltf-samples/large_1m_32k.gltf-vm.json
+!packages/feng3d/examples/resources/gltf-samples/large_1m_64k.gltf-vm.json
 
 # 虚拟几何离线资产管线（#1053）：生成的 .vgm/.vgs/.wtex/构建日志/本地 venv 等产物一律不入库
 tools/vgm-builder/vgm-builder

@@ -25,6 +25,11 @@
 
 示例页 UI 提供 URL 输入、文件选择、拖拽与 Khronos 样例按钮；左键旋转 / 滚轮缩放 / 右键平移。
 
+> 线上 1M 样例：`large_1m_{16,32,64}k.vgc`（同一程序化 1,002,528 三角 GLB 的三档页大小 VGC，合计约 10 MB）
+> 随仓库/Pages 发布，可直接打开 `?sample=large-vm`（64 KiB）或 `?vm=../../gltf-samples/large_1m_16k.vgc` /
+> `?vm=../../gltf-samples/large_1m_32k.vgc` 切换 16/32 KiB；Khronos FlightHelmet/ChronographWatch/Sponza
+> 大样例仍按需下载缓存或走公开 CDN，不入库。外部 KTX2 贴图由 loader 并发取回后顺序转码（缩短远程样例加载时间）。
+
 ### 1.2 两种渲染路径（说明哪些直渲、哪些虚拟化）
 
 | 路径 | 能力 | 适用 |
