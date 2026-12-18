@@ -1,6 +1,6 @@
 {
   "format": "f3d-vm-streaming-phasee-summary/1",
-  "note": "跨运行稳定字段摘要（无本机绝对路径）；docs §9.4.2 与本 JSON 采用一致的跨运行区间口径（覆盖 pinned 精确值），逐次 Range 计数/合并 span/耗时/像素/相机哈希与 meta.gitHead/workingTreeDirty 见 pinned report（pr-screenshots 分支 1059e/report.json，commit-pinned 链接见 PR 正文）。",
+  "note": "跨运行稳定字段摘要（无本机绝对路径）；docs §9.4.2 与本 JSON 采用一致的跨运行区间口径（覆盖 pinned 精确值），逐次 Range 计数/合并 span/耗时/像素/相机哈希与 meta.gitHead/workingTreeDirty 见 pinned report（pr-screenshots 分支 1059e/report.json，commit-pinned 链接见 PR 正文）。本文件为 Phase E 历史稳定摘要；其中 boundary 均为 Phase E 当轮历史边界（#1105 合并前）：世界贴图 Worker 解码与全通道 BC 直传世界贴图已由 #1105 合入，剩余 AVIF 直存 VWP1/AVIF→BC 等（#1059/#1060 后续）。",
   "environment": {
     "platform": "win32/x64",
     "node": "v22.24.0",
@@ -121,7 +121,7 @@
       "sharedGpuResidentPagesBothPaths": 327,
       "sharedGpuUsedBytesBothPaths": 21404672,
       "worldStatsNote": "worldStats 仅汇总主 streamingWorld；?shareAssets=0 时额外打开的 extraStreamingWorlds 单独统计（pinned report worldEval.unshared.extraWorldsStats/worldStatsReconciliation；unshared 主约 33–37 次/2.42 MB + extra 约 11 次/723 KB = network 约 44–48 次/约 3.15 MB，逐次精确值以 pinned report 为准）；不得用 worldStats 主 world 值单独作为共享收益独立佐证",
-      "boundary": "同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码去重）；实例变换仍各自 CPU 解包并上传 GPU 页，不同变换的 GPU 页/上传去重未做（#1059 carry-over）",
+      "boundary": "Phase E 当轮历史边界（#1105 合并前）：同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码去重）；当轮实例变换仍各自 CPU 解包并上传 GPU 页，不同变换的 GPU 页/上传去重未做（#1059 carry-over；本 PR #1106 Phase E2 已补 indices/payload GPU 解码流去重，vertexPos/vertexNormal 仍独立）",
       "note": "网络计数取自浏览器实际 .vwp1 请求（含世界引导/贴图与 extraStreamingWorlds）；共享/副本两路径 GPU 池已用字节与驻留页一致、静态帧像素哈希一致（强差异 0 px）"
     },
     "realWorldEval": {
@@ -141,7 +141,7 @@
       "screenshotStaticNonBackgroundPixels": 117905,
       "screenshotStaticNonBackgroundRatio": 0.0975,
       "screenshotStaticPixelSha256": "a1fc6b0d8b1d1a81d8fb9f083d50cbeb61d59864e2613f121f5baef1263a5bc2",
-      "boundary": "VWP1 贴图容器为 VTC1（真实 2K PBR 四通道由 AVIF/PNG 离线转换）；世界贴图 decodeVtc1 仍主线程；AVIF 直存 VWP1 / BC 直传世界贴图 / Worker 贴图解码未做（#1059/#1060 后续）"
+      "boundary": "Phase E 当轮历史边界（#1105 合并前）：VWP1 贴图容器为 VTC1（真实 2K PBR 四通道由 AVIF/PNG 离线转换）；当轮世界贴图 decodeVtc1 在主线程；AVIF 直存 VWP1、BC 直传世界贴图与 Worker 贴图解码属当轮未覆盖项（#1105 已补齐 Worker 贴图解码与全通道 BC 直传世界贴图；剩余 AVIF 直存 VWP1/AVIF→BC 等）"
     },
     "largeStreamingRegression": {
       "budget96": { "converged": true, "evictionsApprox": "约 9–15（逐次以 pinned report 精确值为准）", "rangeRequestsApprox": "约 150–165", "workerFetchRequestsApprox": "约 148–163", "wireBytesApprox": "约 15.3–15.5 MB", "mergedApprox": "约 64 span / 380–400 slice", "workerFetchFallbacks": 0, "mainThreadDecodeMs": 0 },

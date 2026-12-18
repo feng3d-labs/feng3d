@@ -812,7 +812,7 @@ async function main()
         addCheck('evalWorld.instanceShareDedup', unshared.errors && savedRequests > 0 && savedBytes > 0 && shared.worldStatsReconciliation.matchesNetwork && unshared.worldStatsReconciliation.matchesNetwork,
             JSON.stringify({ authoritativeScope: 'network/instanceShare（浏览器 .vwp1 实际请求/字节）', shared: { networkRequests: shared.network.requests, networkBytes: shared.network.bytes, worldStatsPrimaryRequests: sharedSt?.rangeRequestsTotal, worldStatsPrimaryBytes: sharedSt?.rangeBytesFetched, reconciliation: shared.worldStatsReconciliation }, unshared: { networkRequests: unshared.network.requests, networkBytes: unshared.network.bytes, worldStatsPrimaryRequests: unsharedSt?.rangeRequestsTotal, worldStatsPrimaryBytes: unsharedSt?.rangeBytesFetched, reconciliation: unshared.worldStatsReconciliation }, savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256 }));
         addCheck('evalWorld.instanceShareRenderUnchanged', instanceDiff.strongDiffRatio <= 0.001,
-            JSON.stringify({ compare: instanceDiff, sharedGpu: sharedPool ? { gpuBufferBytes: sharedPool.gpuBufferBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages } : null, unsharedGpu: unsharedPool ? { gpuBufferBytes: unsharedPool.gpuBufferBytes, usedBytes: unsharedPool.usedBytes, residentPages: unsharedPool.residentPages } : null, boundary: '同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码去重），实例变换仍各自解包上传 GPU 页（GPU 上传去重仍留 #1059 carry-over）' }));
+            JSON.stringify({ compare: instanceDiff, sharedGpu: sharedPool ? { gpuBufferBytes: sharedPool.gpuBufferBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages } : null, unsharedGpu: unsharedPool ? { gpuBufferBytes: unsharedPool.gpuBufferBytes, usedBytes: unsharedPool.usedBytes, residentPages: unsharedPool.residentPages } : null, boundary: '同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码共享）；Phase E2 已对同资产不同变换实例 indices/payload 做 GPU 解码流去重（同 assetId#pageId 复用块与上传，省 1,220,608 B/10.34%），vertexPos/vertexNormal 仍按实例独立（需 shader 侧实例变换分离）' }));
 
         // E3：世界级 planner 回退对照（?worldPlanner=0 → 控制器直调 asset.fetchDecodePages）
         const plannerOff = await runEvalWorld('eval-world-world-planner-off', '&worldPlanner=0', { hud: '1059f-world-eval-planner-off-hud.png', static: '1059f-world-eval-planner-off-static.png' });
@@ -911,7 +911,7 @@ async function main()
             camera,
             network,
             screenshots: { hud: hudShot, static: staticShot },
-            boundary: 'VWP1 贴图容器为 VTC1（真实 2K PBR 四通道由 AVIF/PNG 离线转换）；世界贴图仍主线程 decodeVtc1（textureLoadMs 含 4 张 2K 解码+Range）；AVIF 直存 VWP1 与 BC 直传世界贴图未做（#1059/#1060 后续）',
+            boundary: 'VWP1 贴图容器为 VTC1（真实 2K PBR 四通道由 AVIF/PNG 离线转换）；已完成：世界贴图默认 Worker 解码（textureDecodeSource=worker、4 jobs、主线程解码调用 0 ms；?texdec=main 可回退主线程）与全通道 BC 直传世界贴图（#1105 合入）；仍剩余：AVIF 直存 VWP1 / AVIF→BC 等（#1059/#1060 后续）',
         };
         await s.context.close();
     }
