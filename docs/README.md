@@ -129,6 +129,7 @@
 | [virtual-mesh-migration.md](./virtual-mesh-migration.md) | 迁移者/维护者 | 虚拟几何迁移与回退说明（#1064 Phase A）：特性开关默认值与关闭方式、从传统网格/旧示例迁移、回退路径矩阵、本批复跑+历史验收证据、编辑器只读/宿主限制、兼容矩阵 |
 | [virtual-mesh-release.md](./virtual-mesh-release.md) | 维护者/审核者 | 虚拟几何发布与文档站点（#1064 Phase A + Phase B 文档站就绪，发布就绪、未实际发布）：包内容/打包安装验证与版本策略/发布清单、示例与文档站点核验+Pages Range 206 实测+链接表、已知限制与 Phase B/C 路线、AC 状态与证据 |
 | [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md) | 维护者/审核者/执行者 | 虚拟几何文档站（#1064 Phase B）：docsify 源 `docs-site/` 结构、与 `docs/` 单一来源同步与链接重写规则、构建/本地预览/静态+headless+示例链接校验命令与结果、截图/示例链接核对表、CI 接入（不部署/不发布）与授权后发布/部署步骤 |
+| [gltf-import.md](./gltf-import.md) | 使用者/执行者/决策者 | 通用场景导入 Phase 1（#1059/#1060）：glTF/GLB + KTX2/Basis 直渲、glTF→VM 转换工具、16/32/64 KiB 页大小、示例页 `VirtualMeshImportDemo`、能力/限制、实测证据与后续 3D Tiles/3DGS/点云/USD 路线图 |
 | [releases/virtual-mesh-changelog.md](./releases/virtual-mesh-changelog.md) | 维护者/使用者 | 虚拟几何变更记录：M1 0.1.0（未发布）+ M2 Phase A 未发布变更（按 PR/commit/特性/已知限制/Phase B 计划） |
 | [../EFFECT_INVENTORY.md](../EFFECT_INVENTORY.md) | 执行者 | effect 盘点（**半生成**，见 §三） |
 | [../packages/editor/AGENTS.md](../packages/editor/AGENTS.md) | 执行者 | 编辑器子包规范 |

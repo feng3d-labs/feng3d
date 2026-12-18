@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <title>VirtualMeshImportDemo - feng3d 通用 glTF/GLB + KTX2 场景导入与虚拟几何</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #080a0d; color: #dbe4ee; font: 12px/1.45 Consolas, "Cascadia Mono", "SFMono-Regular", Menlo, monospace; }
+        #webgpu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; cursor: grab; }
+        #webgpu.dragging { cursor: grabbing; }
+        .panel { position: absolute; background: rgba(8, 12, 18, 0.82); border: 1px solid rgba(120, 160, 210, 0.28); border-radius: 6px; padding: 8px 10px; box-sizing: border-box; backdrop-filter: blur(3px); }
+        #hud { top: 8px; left: 8px; width: 560px; max-height: calc(100% - 16px); overflow: auto; white-space: pre-wrap; }
+        #hud .title { color: #8fd3ff; font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+        #hud .sec { color: #ffd479; margin-top: 4px; }
+        #hud .ok { color: #7ee787; }
+        #hud .bad { color: #ff7b72; }
+        #hud .dim { color: #8b98a8; }
+        #controls { bottom: 8px; left: 8px; width: 760px; max-width: calc(100% - 280px); }
+        #controls .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 2px 0; }
+        #controls button, #controls a.btn { background: #131c28; color: #cfe3f7; border: 1px solid rgba(120, 160, 210, 0.35); border-radius: 4px; padding: 2px 7px; font: inherit; cursor: pointer; text-decoration: none; }
+        #controls button:hover, #controls a.btn:hover { background: #1d2b3d; }
+        #controls button.active { background: #2b5d8f; border-color: #8fd3ff; color: #ffffff; }
+        #controls label { color: #9fb3c8; margin-left: 4px; }
+        #controls input[type=text] { background: #0d141d; color: #cfe3f7; border: 1px solid rgba(120, 160, 210, 0.35); border-radius: 4px; padding: 2px 5px; font: inherit; width: 320px; }
+        #controls input[type=file] { color: #9fb3c8; max-width: 230px; font: inherit; }
+        #status { position: absolute; top: 8px; right: 8px; max-width: 440px; }
+        #diagnostics { position: absolute; right: 8px; bottom: 8px; width: 270px; white-space: pre-wrap; max-height: 32%; overflow: auto; }
+        #banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 760px; text-align: center; padding: 18px 22px; display: none; z-index: 20; }
+        #banner h2 { margin: 0 0 8px 0; color: #ffd479; font-size: 16px; }
+        #banner pre { text-align: left; white-space: pre-wrap; color: #cfe3f7; }
+        #progress { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 10px 16px; z-index: 10; }
+        #drop-hint { position: absolute; left: 50%; bottom: 130px; transform: translateX(-50%); color: #8b98a8; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <canvas id="webgpu" tabindex="0"></canvas>
+
+    <div id="progress" class="panel">初始化 WebGPU / 加载场景…</div>
+    <div id="hud" class="panel"></div>
+    <div id="status" class="panel">状态：初始化…</div>
+    <div id="diagnostics" class="panel"></div>
+    <div id="drop-hint">支持拖拽 .glb / 自包含 .gltf 到窗口</div>
+
+    <div id="controls" class="panel">
+        <div class="row">
+            <span class="dim">URL：</span>
+            <input type="text" id="url-input" placeholder="https://.../scene.glb 或 ../../gltf-samples/...">
+            <button id="load-url-btn">加载 glTF/GLB</button>
+            <button id="load-vm-btn">加载 VM(.vgm/.vgc)</button>
+            <input type="file" id="file-input" accept=".glb,.gltf">
+        </div>
+        <div class="row">
+            <span class="dim">样例：</span>
+            <button data-sample="damagedhelmet">DamagedHelmet (GLB)</button>
+            <button data-sample="flighthelmet">FlightHelmet (KTX2)</button>
+            <button data-sample="chronographwatch">ChronographWatch (KTX2)</button>
+            <button data-sample="sponza">Sponza (glTF)</button>
+            <button data-sample="large-vm">1M 三角 VM (64KiB)</button>
+        </div>
+        <div class="row">
+            <span class="dim">VM 画质：</span>
+            <label><input type="checkbox" id="opt-shadows" checked> 阴影</label>
+            <label><input type="checkbox" id="opt-ibl" checked> IBL</label>
+            <label><input type="checkbox" id="opt-gtao" checked> GTAO</label>
+            <label><input type="checkbox" id="opt-post" checked> ACES 后处理</label>
+            <label><input type="checkbox" id="opt-autorotate"> 自动旋转</label>
+            <span class="dim">glTF 直渲走 StandardMaterial PBR；.vgm/.vgc 走 VM 虚拟几何 + PBR/GTAO/阴影/IBL/ACES</span>
+        </div>
+    </div>
+
+    <div id="banner" class="panel">
+        <h2 id="banner-title">提示</h2>
+        <pre id="banner-detail"></pre>
+    </div>
+
+    <script type="module" src="./VirtualMeshImportDemo.ts"></script>
+</body>
+</html>

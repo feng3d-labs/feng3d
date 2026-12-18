@@ -79,6 +79,19 @@ feng3d 自身以 MIT 许可发布（见根 [LICENSE](./LICENSE)，原文未改�
 - **仅借鉴公开指标口径与 bench 设计**：`bench/metrics.mjs` 的 nearest-rank percentile 定义，以及 `bench/run-perf-bench.mjs` 的「预热 + 连续 rAF 采样 + GPU timestamp p50/p95 + 主线程 CPU 帧时 + 池占用」测量口径（上游 `webgpu-virtual-mesh`，Apache-2.0，commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`）；未复制其代码，脚本与指标采集均为独立实现。
 - **引用公开数字与在线 demo 截图**：`docs/virtual-mesh-benchmarks.md` 与 PR 引用的 VM 公开数字（107.48M/253.2M 场景有效三角形、787 FPS = 1.270 ms GPU 耗时换算、609.8 GPU-FPS、几何池 36–56 MB、5 个 demo 世界、无 release/tag/npm）来自上游 README（commit `563e2b04…`，2026-12-05）；并排对比图左半部分截图取自在线 demo <https://webgpu-virtual-mesh.neuralcolumn.com/>（2026-12-16，默认世界「Sanctum of the Sun Canyon / Sunlit Sanctum」，Chrome 159 headless / Windows / NVIDIA Ampere / 1440×840），仅作口径与画面并排参考，不暗示上游为 feng3d 背书；未搬运其 5 个 world 素材/贴图，无 CC0 素材入库。
 
+## 通用场景导入（Phase 1）：Basis Universal transcoder 与 glTF 样例
+
+- **Basis Universal transcoder**（Apache-2.0）
+  - 文件：`packages/feng3d/examples/resources/basis/basis_transcoder.js`（62,337 B，sha256 `48a0ef319a28bf0224ee88ded34f74eaf97c175bba9eb18b47fb9720510ad6c4`）、`basis_transcoder.wasm`（499,935 B，sha256 `79ae97d781e10a566659c689b7bb1de91726453f55f9f5e3bcc07a4e3904070f`）
+  - 来源：Basis Universal（<https://github.com/BinomialLLC/basis_universal>，Apache-2.0），经 three.js r160 `examples/jsm/libs/basis/` 分发（<https://github.com/mrdoob/three.js/tree/r160/examples/jsm/libs/basis>）
+  - 用途：仅在示例页 `VirtualMeshImportDemo` 中作为 KTX2/Basis→RGBA8 转码器；许可证副本见根 `LICENSE-APACHE-2.0`。文件未修改。
+  - 来源/哈希说明同时记录在 `packages/feng3d/examples/resources/basis/README.md`。
+- **Khronos glTF-Sample-Assets 样例（不随仓库提交）**
+  - `tools/gltf-samples/fetch-samples.mjs` 下载缓存到 `packages/feng3d/examples/resources/gltf-samples/`（`.gitignore` 忽略，不入库）：DamagedHelmet（`glTF-Binary`，CC-BY-4.0，另列 CC-BY-NC-4.0）、FlightHelmet（`glTF-KTX-BasisU`，CC0-1.0/CC-BY-4.0）、ChronographWatch（`glTF-KTX-BasisU`，CC-BY-4.0，含 Khronos/DGG 商标）、可选 Sponza（`glTF`，Cryengine Limited License Agreement）。来源：<https://github.com/KhronosGroup/glTF-Sample-Assets>。
+  - 示例页快捷样例按钮使用同一公开仓库的 jsDelivr CDN 地址（`https://cdn.jsdelivr.net/gh/KhronosGroup/glTF-Sample-Assets@main/...`）；需要联网，不随仓库分发素材。
+- **测试夹具**：`packages/addons/test/fixtures/chronograph_dgg_basecolor.ktx2`（8,890 B）来自上述 ChronographWatch `glTF-KTX-BasisU`（CC-BY-4.0），仅用于验证 Basis→RGBA8 单测转码链路，随仓库提交时保留本署名。
+- **程序化大样例**：`tools/vgm-offline/make-large-gltf.mjs` 生成的地形 GLB 与 `gltf-to-vm.mjs` 生成的 `.vgm/.vgc` 为 feng3d 原创程序化内容（MIT），输出到忽略/临时目录，不入库。
+
 ## 合规审计与复检（#1057）
 
 - **2026-12-16 审计结论**：当前仓库实际入库的 VM 复用/改写/原文文件共 **10 个**（#1053 八文件 + #1054 两个 WGSL 测试 fixture），均已登记于本文件并带修改声明；`LICENSE-APACHE-2.0` 与上游原件逐字节一致（11,357 B / sha256 见上）；根 `LICENSE`（MIT）未改动；VM 相关新增内容商标禁用词 0 命中、无本地绝对路径残留、无二进制/大资产入库。详见 [docs/virtual-mesh-compliance.md](./docs/virtual-mesh-compliance.md)。
