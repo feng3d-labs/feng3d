@@ -294,13 +294,14 @@ export function createRenderableLogicBase(data: Renderable): { state: Renderable
         getLogicOrThrow(state.entity as Object3D).beforeRender(ro);
 
         // 同对象其他组件的 beforeRender（过渡期保留：Billboard/HoldSize/ParticleSystem 等待
-        // 矩阵链重构后 computed 化）。跳过自身与其它 Renderable：每个 Renderable 的渲染对象由
-        // 自己的 renderObject computed 驱动；若互相调用 beforeRender，同一节点挂多个 primitive
-        // （标准 glTF 多材质 mesh，如 ChronographWatch）会 A→B→A 无限递归。
+        // 矩阵链重构后 computed 化）。保留**自身**调用以执行子类覆写（ParticleSystem / CanvasRenderer
+        // / UIMaterial 等），跳过其它 Renderable（由各自的 renderObject computed 驱动）：若互相调用
+        // beforeRender，同一节点挂多个 primitive（标准 glTF 多材质 mesh，如 ChronographWatch）会
+        // A→B→A 无限递归。
         const components = (state.entity as Object3D).components ?? [];
         for (const element of components)
         {
-            if (element === state.component || matchType(element, 'Renderable')) continue;
+            if (element !== state.component && matchType(element, 'Renderable')) continue;
             const cl = getLogicOrThrow(element);
             if (cl) cl.beforeRender(ro);
         }
