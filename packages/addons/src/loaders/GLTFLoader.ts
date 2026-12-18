@@ -935,23 +935,28 @@ async function finalizeGLTFKtx2(
     const fetchImpl = options.fetchImpl ?? fetch;
     const decodedByImage = new Map<number, { texture: Texture; info: GLTFKtx2Texture }>();
 
-    for (const imageIndex of ktx2ImageIndexes)
+    // 外部 KTX2 贴图并发取回（FlightHelmet 15 张、ChronographWatch 8 张）：逐张串行等待网络会
+    // 把远程样例加载时间拉长数倍；转码仍按顺序（WASM 单线程同步）执行。
+    const imageIndexes = Array.from(ktx2ImageIndexes);
+    const imageBytes = await Promise.all(imageIndexes.map(async (imageIndex) =>
     {
         const source = imageSources[imageIndex];
-        let bytes = source.bytes;
 
-        if (!bytes)
+        if (source.bytes) return { imageIndex, bytes: source.bytes };
+
+        if (!source.uri) throw new Error(`glTF: images[${imageIndex}] 缺少可读取的 KTX2 数据`);
+        const response = await fetchImpl(source.uri);
+
+        if (!response.ok)
         {
-            if (!source.uri) throw new Error(`glTF: images[${imageIndex}] 缺少可读取的 KTX2 数据`);
-            const response = await fetchImpl(source.uri);
-
-            if (!response.ok)
-            {
-                throw new Error(`glTF: 加载 KTX2 贴图 "${source.uri}" 失败（HTTP ${response.status} ${response.statusText}）`);
-            }
-            bytes = new Uint8Array(await response.arrayBuffer());
+            throw new Error(`glTF: 加载 KTX2 贴图 "${source.uri}" 失败（HTTP ${response.status} ${response.statusText}）`);
         }
 
+        return { imageIndex, bytes: new Uint8Array(await response.arrayBuffer()) };
+    }));
+
+    for (const { imageIndex, bytes } of imageBytes)
+    {
         const decoded = transcoder.transcode(bytes);
         const texture = createTextureFromRgba(decoded.width, decoded.height, decoded.rgba);
         const textureIndexes = result.textures
