@@ -71,7 +71,7 @@
       "worldDedupedPages": 0,
       "worldRequestedPages": 2,
       "runtimePageFetchers": ["world", "world", "world"],
-      "note": "小资产多为根页，世界级合并/去重收益在 evalWorld 量化；资产引导合并把 Phase E 13×206 降到 8×206"
+      "note": "小资产多为根页，世界级合并/去重收益在 evalWorld 量化；本 head 实测 8×206，资产引导合并省 5 次（bootstrapSavedRequests=5）；13×206 为 Phase E 历史归档基线，非本 head 同轮 A/B"
     },
     "worldEvalPlannerOn": {
       "budgetMB": 64,
@@ -168,7 +168,7 @@
       "network": { "requests": 16, "all206": true, "bytes": 15316032 },
       "textureRangeRequests": 4,
       "textureRangeBytes": 14680320,
-      "textureLoadMsApprox": "561.5 (single run; ~500-600 ms order)",
+      "textureLoadMsApprox": "约 500–600 ms 量级；clean-head 单次 529.2 ms（逐次精确值以 pinned report 为准）",
       "workerFetchRequests": 6,
       "workerFetchFallbacks": 0,
       "mainThreadDecodeMs": 0,
