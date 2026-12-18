@@ -10,7 +10,7 @@
  * 4. 缺页优先命中解码页缓存直接安装；其余按 slice 分组，经 Range + Worker 解码池取回并安装；
  * 5. 更新收敛统计：上一帧需求页全部驻留且无在途任务即 `converged=true`。
  */
-import type { VgcStreamingAsset } from './streaming-loader';
+import type { FetchDecodePagesOptions, FetchDecodePagesResult, VgcStreamingAsset } from './streaming-loader';
 import type { StreamingPagePool } from '../GPU/streaming-page-pool';
 import { decodeFeedbackRing, growFeedbackRingSize, type FeedbackRingReadback } from './feedback-ring';
 import { createFeedbackThrottle, type FeedbackThrottleOptions } from './feedback-throttle';
@@ -59,6 +59,11 @@ export interface VirtualMeshStreamingControllerOptions
 {
     readonly asset: VgcStreamingAsset;
     readonly pool: StreamingPagePool;
+    /**
+     * #1059 Phase E2：页面取回入口（缺省 `asset.fetchDecodePages`）；世界运行时注入
+     * 世界级调度器/`world.fetchDecodePages` 接入世界级 planner 与跨资产合并。
+     */
+    readonly fetchDecodePages?: (pageIds: readonly number[], options?: FetchDecodePagesOptions) => Promise<FetchDecodePagesResult>;
     /** 异步回读 GPU feedback ring（返回 ring u32 内容，或 `{ring, count}` 以便检测截断）；不提供时只用 CPU 兜底需求 */
     readonly readFeedbackRing?: () => Promise<Uint32Array | FeedbackRingReadback>;
     /** #1059 Phase C：读取当前生效的 feedback ring 槽位数（自适应扩容后变化） */
@@ -211,6 +216,7 @@ function delay(ms: number): Promise<void>
 export function createVirtualMeshStreamingController(options: VirtualMeshStreamingControllerOptions): VirtualMeshStreamingController
 {
     const { asset, pool } = options;
+    const fetchPagePayloads = options.fetchDecodePages ?? asset.fetchDecodePages;
     const vgc = asset.vgc;
     const pageEntries = vgc.pageEntries;
     const totalPages = vgc.header.totalPages;
@@ -850,7 +856,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
                 stats.slicesRequested++;
                 try
                 {
-                    const result = await asset.fetchDecodePages(pages);
+                    const result = await fetchPagePayloads(pages);
 
                     stats.slicesCompleted++;
                     stats.decodeMsTotal += result.decodeMs;
@@ -924,7 +930,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
         initialized = true;
         initPromise = (async () =>
         {
-            const result = await asset.fetchDecodePages(rootPages);
+            const result = await fetchPagePayloads(rootPages);
 
             for (const p of result.pages)
             {

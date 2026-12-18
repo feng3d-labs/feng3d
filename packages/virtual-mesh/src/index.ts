@@ -46,6 +46,7 @@ export * from './streaming/feedback-throttle';
 export * from './streaming/dag-residency';
 export * from './streaming/multi-asset-residency';
 export * from './streaming/world-streaming';
+export * from './streaming/world-page-scheduler';
 export * from './streaming/worker-protocol';
 export * from './streaming/worker-decode-pool';
 export * from './streaming/decode-worker-runtime';

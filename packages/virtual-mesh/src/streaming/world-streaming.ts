@@ -37,6 +37,7 @@ import {
     type RangeGapPolicy,
     type RangeGapRttTier,
     type WorldSliceRequestItem,
+    type WorldSliceSpanSegment,
 } from './range-gap-planner';
 import {
     createVgcStreamingAssetFromVgc,
@@ -99,6 +100,15 @@ export interface OpenVwp1StreamingOptions
     readonly rangeMergeMaxBytes?: number;
     /** #1059 Phase E：RTT 自适应 HTTP/2 gap planner（缺省：未显式给 rangeMergeGapBytes 时开启） */
     readonly rangeGapAdaptive?: boolean;
+    /** #1059 Phase E2：跨资产单 span 合并（字节相邻/近邻的不同资产 slice 一次 Range 取回、按资产段路由解码；默认开启） */
+    readonly crossAssetMerge?: boolean;
+    /**
+     * #1059 Phase E2：资产引导合并上限（字节；低层默认 0 禁用，保持既有逐资产引导语义/单测；
+     * 示例世界运行时显式启用 64 KiB）。当全部目标资产总字节与资产区跨度 ≤ 上限时，一次 Range
+     * 取回资产区（含各资产 header+bootstrap），资产打开阶段不再逐资产发 header/rest 两次 Range；
+     * 大世界超过上限自动回退逐资产引导。
+     */
+    readonly bootstrapMergeMaxBytes?: number;
     readonly signal?: AbortSignal;
     readonly onProgress?: (stage: string) => void;
     readonly onRequest?: (entry: RangeRequestLogEntry) => void;
@@ -236,6 +246,19 @@ export interface Vwp1WorldStreamingStats
     readonly worldDedupedPages: number;
     readonly worldRequestedPages: number;
     readonly worldRequestedSlices: number;
+    /** #1059 Phase E2：跨资产合并 span 数与执行统计 */
+    readonly worldCrossAssetSpans: number;
+    readonly worldCrossAssetSlices: number;
+    readonly worldCrossAssetFetches: number;
+    readonly worldCrossAssetFetchedBytes: number;
+    /** #1059 Phase E2：跨资产预取字节命中并在 Worker 解码的 slice 数/字节数（资产级汇总） */
+    readonly prefetchedSlices: number;
+    readonly prefetchedBytes: number;
+    /** #1059 Phase E2：资产引导合并统计（合并资产数 / 实际 Range 次数与字节 / 相对逐资产引导省下的 Range 次数） */
+    readonly assetBootstrapMergedAssets: number;
+    readonly assetBootstrapMergedRangeRequests: number;
+    readonly assetBootstrapMergedBytes: number;
+    readonly assetBootstrapMergeSavedRequests: number;
 }
 
 export interface Vwp1WorldDecodeRequest
@@ -285,6 +308,11 @@ export interface Vwp1WorldDecodeResult
     readonly dedupedPages: number;
     readonly requestedPages: number;
     readonly requestedSlices: number;
+    /** #1059 Phase E2：跨资产合并 span 数 / 覆盖 slice 数 / 实际执行 Range 次数与字节 */
+    readonly crossAssetSpans: number;
+    readonly crossAssetSlices: number;
+    readonly crossAssetFetches: number;
+    readonly crossAssetFetchedBytes: number;
 }
 
 export interface Vwp1StreamingWorld
@@ -464,6 +492,11 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     const assetOpenMs: Record<string, number> = {};
     const assetBootstrapBytes: Record<string, number> = {};
     const assetErrors = new Map<string, string>();
+    const prefetchedAssetBlobs = new Map<string, Uint8Array>();
+    let assetBootstrapMergedAssets = 0;
+    let assetBootstrapMergedRangeRequests = 0;
+    let assetBootstrapMergedBytes = 0;
+    let assetBootstrapMergedExpectedRequests = 0;
     const assets = new Map<string, Vwp1WorldStreamingAsset>();
     const textures = new Map<string, Vtc1DecodedTexture>();
     const textureBytes = new Map<string, Uint8Array>();
@@ -497,6 +530,10 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     let worldDedupedPages = 0;
     let worldRequestedPages = 0;
     let worldRequestedSlices = 0;
+    let worldCrossAssetSpans = 0;
+    let worldCrossAssetSlices = 0;
+    let worldCrossAssetFetches = 0;
+    let worldCrossAssetFetchedBytes = 0;
 
     function onExternalAbort(): void
     {
@@ -581,23 +618,45 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         options.onProgress?.(`world-asset:${assetId}`);
         try
         {
-            const headerResp = await fetchWorldBytes(entry.offset, entry.offset + 255, signal);
-            const bootstrap = getVwp1AssetBootstrapRange(parsed, assetId, headerResp.bytes);
+            const prefetchedBlob = prefetchedAssetBlobs.get(assetId);
+            let bootstrap: ReturnType<typeof getVwp1AssetBootstrapRange>;
             let bootstrapBytes: Uint8Array;
-            let assetRangeRequests = 1;
+            let assetRangeRequests: number;
 
-            if (bootstrap.byteLength <= 256)
+            if (prefetchedBlob)
             {
-                bootstrapBytes = headerResp.bytes.slice(0, bootstrap.byteLength);
+                // #1059 Phase E2：资产引导合并——字节已一次 Range 取回，直接切出 header + 引导前缀
+                if (prefetchedBlob.byteLength < 256) throw new Error(`VWP1 资产 ${assetId} 预取字节不足 256`);
+                const headerBytes = prefetchedBlob.subarray(0, 256);
+
+                bootstrap = getVwp1AssetBootstrapRange(parsed, assetId, headerBytes);
+                if (bootstrap.byteLength > prefetchedBlob.byteLength)
+                {
+                    throw new Error(`VWP1 资产 ${assetId} 引导长度 ${bootstrap.byteLength} 超出预取字节 ${prefetchedBlob.byteLength}`);
+                }
+                bootstrapBytes = prefetchedBlob.slice(0, bootstrap.byteLength);
+                assetRangeRequests = 0;
+                assetBootstrapMergedExpectedRequests += 1 + (bootstrap.byteLength > 256 ? 1 : 0);
             }
             else
             {
-                const rest = await fetchWorldBytes(entry.offset + 256, entry.offset + bootstrap.byteLength - 1, signal);
+                const headerResp = await fetchWorldBytes(entry.offset, entry.offset + 255, signal);
 
-                assetRangeRequests++;
-                bootstrapBytes = new Uint8Array(bootstrap.byteLength);
-                bootstrapBytes.set(headerResp.bytes.subarray(0, 256), 0);
-                bootstrapBytes.set(rest.bytes, 256);
+                bootstrap = getVwp1AssetBootstrapRange(parsed, assetId, headerResp.bytes);
+                if (bootstrap.byteLength <= 256)
+                {
+                    bootstrapBytes = headerResp.bytes.slice(0, bootstrap.byteLength);
+                    assetRangeRequests = 1;
+                }
+                else
+                {
+                    const rest = await fetchWorldBytes(entry.offset + 256, entry.offset + bootstrap.byteLength - 1, signal);
+
+                    bootstrapBytes = new Uint8Array(bootstrap.byteLength);
+                    bootstrapBytes.set(headerResp.bytes.subarray(0, 256), 0);
+                    bootstrapBytes.set(rest.bytes, 256);
+                    assetRangeRequests = 2;
+                }
             }
             const header: VgcHeader = bootstrap.header;
             const vgc: VgcParsed = parseVgcStreaming(bootstrapBytes, entry.length);
@@ -791,6 +850,8 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         let rttWeightedSum = 0;
         let rttSampleCount = 0;
         let firstPolicy: RangeGapPolicy | null = null;
+        let prefetchedSlices = 0;
+        let prefetchedBytes = 0;
 
         for (const asset of assets.values())
         {
@@ -810,6 +871,8 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             rangeSpansRequested += a.rangeSpansRequested;
             mergedRangeRequests += a.mergedRangeRequests;
             mergedSlices += a.mergedSlices;
+            prefetchedSlices += a.prefetchedSlices;
+            prefetchedBytes += a.prefetchedBytes;
             bridgedSlices += a.slices.bridgedSlices;
             gapBytesFetched += a.slices.gapBytesFetched;
             bridgedCacheHits += a.slices.bridgedCacheHits;
@@ -909,6 +972,16 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             worldDedupedPages,
             worldRequestedPages,
             worldRequestedSlices,
+            worldCrossAssetSpans,
+            worldCrossAssetSlices,
+            worldCrossAssetFetches,
+            worldCrossAssetFetchedBytes,
+            prefetchedSlices,
+            prefetchedBytes,
+            assetBootstrapMergedAssets,
+            assetBootstrapMergedRangeRequests,
+            assetBootstrapMergedBytes,
+            assetBootstrapMergeSavedRequests: Math.max(0, assetBootstrapMergedExpectedRequests - assetBootstrapMergedRangeRequests),
         };
     }
 
@@ -954,13 +1027,18 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         interface DecodeTask
         {
             assetId: string;
-            asset: Vwp1WorldStreamingAsset;
+            asset: Vwp1WorldStreamingAsset | null;
             pageIds: number[];
-            kind: 'cached' | 'root' | 'span';
+            kind: 'cached' | 'root' | 'span' | 'cross';
             sliceIndexes: number[];
             merged: boolean;
             gapBytes: number;
+            segments?: readonly WorldSliceSpanSegment[];
+            rangeStart?: number;
+            rangeEnd?: number;
         }
+        let crossAssetFetches = 0;
+        let crossAssetFetchedBytes = 0;
         const tasks: DecodeTask[] = [];
         const assetFailure = new Map<string, { error: string; aborted: boolean }>();
         const assetResults = new Map<string, Vwp1WorldDecodeItem[]>();
@@ -1049,6 +1127,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             maxSlices: options.rangeMergeMaxSlices,
             maxBytes: options.rangeMergeMaxBytes,
             adaptive: rangeGapAdaptiveEffective,
+            crossAssetMerge: options.crossAssetMerge !== false,
             policyForAsset: (assetId) =>
             {
                 const asset = assets.get(assetId);
@@ -1070,6 +1149,8 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         worldDedupedPages += dedupedPages;
         worldRequestedPages += plan.requestedPages;
         worldRequestedSlices += plan.requestedSlices;
+        worldCrossAssetSpans += plan.crossAssetSpans;
+        worldCrossAssetSlices += plan.crossAssetSlices;
 
         for (const assetId of assetOrder)
         {
@@ -1091,6 +1172,22 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         }
         for (const span of plan.spans)
         {
+            if (span.crossAsset)
+            {
+                tasks.push({
+                    assetId: span.assetId,
+                    asset: null,
+                    pageIds: span.pageIds.slice(),
+                    kind: 'cross',
+                    sliceIndexes: span.sliceIndexes.slice(),
+                    merged: span.merged,
+                    gapBytes: span.gapBytes,
+                    segments: span.segments,
+                    rangeStart: span.rangeStart,
+                    rangeEnd: span.rangeEnd,
+                });
+                continue;
+            }
             const asset = assets.get(span.assetId);
 
             if (!asset) continue;
@@ -1117,62 +1214,166 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
                 while (cursor < tasks.length && !disposed)
                 {
                     const task = tasks[cursor++];
-                    const assetSignal = combinedSignal(task.assetId, fetchOptions.signal);
 
                     activeSliceTasks++;
                     if (activeSliceTasks > peakConcurrentSlices) peakConcurrentSlices = activeSliceTasks;
                     try
                     {
-                        const result: FetchDecodePagesResult = await task.asset.fetchDecodePages(task.pageIds, { signal: assetSignal });
-                        const item: Vwp1WorldDecodeItem = {
-                            assetId: task.assetId,
-                            ok: true,
-                            pages: result.pages.map((p) => ({ pageId: p.pageId, payload: p.payload })),
-                            requested: result.requested,
-                            cacheHits: result.cacheHits,
-                            slicesRequested: result.slicesRequested,
-                            slicesDecoded: result.slicesDecoded,
-                            decodeMs: result.decodeMs,
-                            roundTripMs: result.roundTripMs,
-                            mainThreadDecodeMs: result.mainThreadDecodeMs,
+                        const pushOk = (assetId: string, result: FetchDecodePagesResult): void =>
+                        {
+                            const item: Vwp1WorldDecodeItem = {
+                                assetId,
+                                ok: true,
+                                pages: result.pages.map((p) => ({ pageId: p.pageId, payload: p.payload })),
+                                requested: result.requested,
+                                cacheHits: result.cacheHits,
+                                slicesRequested: result.slicesRequested,
+                                slicesDecoded: result.slicesDecoded,
+                                decodeMs: result.decodeMs,
+                                roundTripMs: result.roundTripMs,
+                                mainThreadDecodeMs: result.mainThreadDecodeMs,
+                            };
+
+                            assetResults.get(assetId)?.push(item);
+                        };
+                        const pushErr = (assetId: string, requestedCount: number, err: unknown, aborted: boolean): void =>
+                        {
+                            const message = err instanceof Error ? err.message : String(err);
+
+                            if (aborted) cancelledTasks++;
+                            else
+                            {
+                                failedTasks++;
+                                fetchErrorCount++;
+                            }
+                            lastError = `资产 ${assetId} 取页失败：${message}`;
+                            if (isAbortError(err) || aborted) cancelledAssets++;
+                            assetFailure.set(assetId, { error: message, aborted });
+                            const item: Vwp1WorldDecodeItem = {
+                                assetId,
+                                ok: false,
+                                pages: [],
+                                requested: requestedCount,
+                                cacheHits: 0,
+                                slicesRequested: 0,
+                                slicesDecoded: 0,
+                                decodeMs: 0,
+                                roundTripMs: 0,
+                                mainThreadDecodeMs: 0,
+                                error: message,
+                                aborted,
+                            };
+
+                            assetResults.get(assetId)?.push(item);
                         };
 
-                        assetResults.get(task.assetId)?.push(item);
-                    }
-                    catch (err)
-                    {
-                        const aborted = isAbortError(err) || assetSignal.aborted;
-                        const message = err instanceof Error ? err.message : String(err);
+                        if (task.kind === 'cross')
+                        {
+                            // #1059 Phase E2：跨资产单 span——一次 Range 取回整个 span 字节，按资产段切分后
+                            // 交给各资产 `fetchDecodePages(prefetchedSlices)` 经 Worker 解码（主线程只搬运不解码）
+                            const segs = task.segments ?? [];
+                            const rangeStart = task.rangeStart ?? 0;
+                            const rangeEnd = task.rangeEnd ?? -1;
+                            let spanBytes: Uint8Array | null = null;
 
-                        if (aborted) cancelledTasks++;
+                            try
+                            {
+                                const resp = await fetchWorldBytes(rangeStart, rangeEnd, fetchOptions.signal);
+
+                                spanBytes = resp.bytes;
+                                crossAssetFetches++;
+                                crossAssetFetchedBytes += resp.bytes.byteLength;
+                            }
+                            catch (err)
+                            {
+                                const aborted = isAbortError(err) || !!fetchOptions.signal?.aborted;
+
+                                for (const assetId of Array.from(new Set(segs.map((s) => s.assetId))))
+                                {
+                                    pushErr(assetId, requestedPagesByAsset.get(assetId)?.length ?? 0, err, aborted);
+                                }
+                                if (!isolate)
+                                {
+                                    failedTaskError = err;
+                                    cursor = tasks.length;
+                                }
+                                continue;
+                            }
+                            if (!spanBytes) continue;
+                            const byAsset = new Map<string, { prefetched: Map<number, Uint8Array>; pageIds: number[] }>();
+
+                            for (const seg of segs)
+                            {
+                                if (!assets.has(seg.assetId)) continue;
+                                let entry = byAsset.get(seg.assetId);
+
+                                if (!entry)
+                                {
+                                    entry = { prefetched: new Map<number, Uint8Array>(), pageIds: [] };
+                                    byAsset.set(seg.assetId, entry);
+                                }
+                                const relStart = seg.rangeStart - rangeStart;
+                                const sliceBytes = spanBytes.slice(relStart, relStart + seg.byteLength);
+
+                                entry.prefetched.set(seg.sliceIndex, sliceBytes);
+                                for (const p of seg.pageIds)
+                                {
+                                    if (!entry.pageIds.includes(p)) entry.pageIds.push(p);
+                                }
+                            }
+                            for (const [assetId, entry] of byAsset)
+                            {
+                                const asset = assets.get(assetId);
+
+                                if (!asset) continue;
+                                const assetSignal = combinedSignal(assetId, fetchOptions.signal);
+
+                                try
+                                {
+                                    const result = await asset.fetchDecodePages(entry.pageIds, {
+                                        signal: assetSignal,
+                                        prefetchedSlices: entry.prefetched,
+                                    });
+
+                                    pushOk(assetId, result);
+                                }
+                                catch (err)
+                                {
+                                    const aborted = isAbortError(err) || assetSignal.aborted;
+
+                                    pushErr(assetId, entry.pageIds.length, err, aborted);
+                                    if (!isolate)
+                                    {
+                                        failedTaskError = err;
+                                        cursor = tasks.length;
+
+                                        break;
+                                    }
+                                }
+                            }
+                        }
                         else
                         {
-                            failedTasks++;
-                            fetchErrorCount++;
-                        }
-                        lastError = `资产 ${task.assetId} 取页失败：${message}`;
-                        if (isAbortError(err) || aborted) cancelledAssets++;
-                        assetFailure.set(task.assetId, { error: message, aborted });
-                        const item: Vwp1WorldDecodeItem = {
-                            assetId: task.assetId,
-                            ok: false,
-                            pages: [],
-                            requested: task.pageIds.length,
-                            cacheHits: 0,
-                            slicesRequested: 0,
-                            slicesDecoded: 0,
-                            decodeMs: 0,
-                            roundTripMs: 0,
-                            mainThreadDecodeMs: 0,
-                            error: message,
-                            aborted,
-                        };
+                            if (!task.asset) continue;
+                            const assetSignal = combinedSignal(task.assetId, fetchOptions.signal);
 
-                        assetResults.get(task.assetId)?.push(item);
-                        if (!isolate)
-                        {
-                            failedTaskError = err;
-                            cursor = tasks.length;
+                            try
+                            {
+                                const result: FetchDecodePagesResult = await task.asset.fetchDecodePages(task.pageIds, { signal: assetSignal });
+
+                                pushOk(task.assetId, result);
+                            }
+                            catch (err)
+                            {
+                                const aborted = isAbortError(err) || assetSignal.aborted;
+
+                                pushErr(task.assetId, task.pageIds.length, err, aborted);
+                                if (!isolate)
+                                {
+                                    failedTaskError = err;
+                                    cursor = tasks.length;
+                                }
+                            }
                         }
                     }
                     finally
@@ -1263,6 +1464,9 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         }
         const cancelledList = Array.from(cancelledAssetSet);
 
+        worldCrossAssetFetches += crossAssetFetches;
+        worldCrossAssetFetchedBytes += crossAssetFetchedBytes;
+
         return {
             items,
             pages,
@@ -1286,6 +1490,10 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             dedupedPages,
             requestedPages: plan.requestedPages,
             requestedSlices: plan.requestedSlices,
+            crossAssetSpans: plan.crossAssetSpans,
+            crossAssetSlices: plan.crossAssetSlices,
+            crossAssetFetches,
+            crossAssetFetchedBytes,
         };
     }
 
@@ -1387,6 +1595,45 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         : parsed.assets.map((a) => a.id);
 
     options.onProgress?.('world-assets');
+    // #1059 Phase E2：资产引导合并——小世界（目标资产总字节/资产区跨度 ≤ 上限）一次 Range 取回资产区，
+    // 跳过逐资产 header/rest 两次 Range；大世界超限自动回退逐资产引导。
+    const bootstrapMergeMaxBytes = Math.max(0, Math.floor(options.bootstrapMergeMaxBytes ?? 0));
+
+    if (bootstrapMergeMaxBytes > 0 && targetAssetIds.length > 1)
+    {
+        const targetEntries = targetAssetIds
+            .map((id) => parsed.assetMap.get(id))
+            .filter((e): e is Vwp1AssetEntry => !!e);
+        const totalBytes = targetEntries.reduce((s, e) => s + e.length, 0);
+        const minOffset = Math.min(...targetEntries.map((e) => e.offset));
+        const maxEnd = Math.max(...targetEntries.map((e) => e.offset + e.length - 1));
+        const assetRegionBytes = maxEnd - minOffset + 1;
+
+        if (targetEntries.length > 1 && totalBytes <= bootstrapMergeMaxBytes && assetRegionBytes <= bootstrapMergeMaxBytes)
+        {
+            try
+            {
+                const resp = await fetchWorldBytes(minOffset, maxEnd, worldSignal);
+
+                assetBootstrapMergedRangeRequests++;
+                assetBootstrapMergedBytes += resp.bytes.byteLength;
+                for (const e of targetEntries)
+                {
+                    prefetchedAssetBlobs.set(e.id, resp.bytes.subarray(e.offset - minOffset, e.offset - minOffset + e.length));
+                    assetBootstrapMergedAssets++;
+                }
+            }
+            catch (err)
+            {
+                if (isAbortError(err)) throw err;
+                // 失败回退逐资产引导（保留原路径）
+                prefetchedAssetBlobs.clear();
+                assetBootstrapMergedAssets = 0;
+                assetBootstrapMergedRangeRequests = 0;
+                assetBootstrapMergedBytes = 0;
+            }
+        }
+    }
     if (options.isolateAssetErrors === false)
     {
         await Promise.all(targetAssetIds.map((id) => openAssetInternal(id)));

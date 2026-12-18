@@ -452,7 +452,7 @@ node packages/feng3d/examples/src/renderer/virtualMeshParityVerify.mjs \
 ### 9.4 复跑与验证
 
 - 新增单测 5 条：`packages/virtual-mesh/test/textureWorkerPhaseE2.spec.ts`（VTCM 双向/损坏拒绝、Worker 池协议/统计/回退、decode-vtc1/decode-image、loader Worker/pregen 命中与未命中回退/sync/无 BC Worker 解码、世界贴图 BC 直传/回退/reuseBuffer）。
-- `vitest run packages/virtual-mesh`：**46 passed files + 4 skipped（50）/ 369 passed + 4 skipped（373）**。
+- `vitest run packages/virtual-mesh`：**47 passed files + 4 skipped（51）/ 374 passed + 4 skipped（378）**（合并 #1106 世界/流式 Phase E2 后）。
 - `virtualMeshParityVerify.mjs` **16/16 checks**（新增 3 项 E2：Worker mip / VTCM 预生成 / AVIF Worker 解码）；`scripts/verify-virtual-mesh-upload-phasee2.mjs` **8/8 checks**。
 - 复跑（干净 clone，Node 22；真实 2K 与 PNG/VTC1 本地放置不入库；1K AVIF 随仓库；本地生成 VTCM sidecar 与 2K 世界包）：
 

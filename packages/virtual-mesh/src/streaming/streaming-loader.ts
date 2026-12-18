@@ -101,6 +101,19 @@ export interface VgcStreamingAssetStats
     readonly rangeSpansRequested: number;
     readonly mergedRangeRequests: number;
     readonly mergedSlices: number;
+    /** #1059 Phase E2：跨资产 span 预取字节命中并跳过 Range 拉取的 slice 数/字节数（仍经 Worker 解码） */
+    readonly prefetchedSlices: number;
+    readonly prefetchedBytes: number;
+}
+
+export interface FetchDecodePagesOptions
+{
+    readonly signal?: AbortSignal;
+    /**
+     * #1059 Phase E2：世界级跨资产 span 已在主线程一次 Range 取回的 slice 字节（sliceIndex → bytes）。
+     * 命中时跳过本资产的 Range 拉取/Worker 内 fetch，仍经 Worker 解码（主线程解码 0 ms）；缺省保持原拉取路径。
+     */
+    readonly prefetchedSlices?: ReadonlyMap<number, Uint8Array>;
 }
 
 export interface FetchDecodePagesResult
@@ -133,7 +146,7 @@ export interface VgcStreamingAsset
     readonly bootstrapBytes: number;
     readonly bootstrapRangeRequests: number;
     readonly stats: () => VgcStreamingAssetStats;
-    readonly fetchDecodePages: (pageIds: readonly number[], options?: { signal?: AbortSignal }) => Promise<FetchDecodePagesResult>;
+    readonly fetchDecodePages: (pageIds: readonly number[], options?: FetchDecodePagesOptions) => Promise<FetchDecodePagesResult>;
     readonly dispose: () => void;
 }
 
@@ -234,6 +247,8 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
     let workerSpansRequested = 0;
     let workerMergedSpans = 0;
     let workerMergedSlices = 0;
+    let prefetchedSlicesDecoded = 0;
+    let prefetchedBytesDecoded = 0;
 
     // Worker 内相对 URL 以 Worker 脚本 URL 为基准解析会与页面基准不同：主线程先解析为绝对 URL
     function resolveWorkerFetchUrl(rawUrl: string): string
@@ -267,7 +282,7 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
 
     async function fetchDecodePages(
         pageIds: readonly number[],
-        fetchOptions: { signal?: AbortSignal } = {},
+        fetchOptions: FetchDecodePagesOptions = {},
     ): Promise<FetchDecodePagesResult>
     {
         if (fetchOptions.signal?.aborted)
@@ -360,8 +375,21 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
             sliceGroupsRequested += span.sliceIndexes.length;
             slicesRequested += span.sliceIndexes.length;
             let spanHandled = false;
+            // #1059 Phase E2：世界级跨资产 span 已取回的 slice 字节直接进入本地 Worker 解码（不再 Range/fetch）
+            const prefetched = fetchOptions.prefetchedSlices;
+            const prefetchedBundle = prefetched && span.sliceIndexes.every((sliceIndex) => prefetched.has(sliceIndex))
+                ? new Map<number, Uint8Array>(span.sliceIndexes.map((sliceIndex) => [sliceIndex, prefetched.get(sliceIndex)!] as [number, Uint8Array]))
+                : null;
 
-            if (workerFetchUsable && workerPool.fetchDecodeSliceSpan)
+            if (prefetchedBundle)
+            {
+                for (const sliceIndex of span.sliceIndexes)
+                {
+                    prefetchedSlicesDecoded++;
+                    prefetchedBytesDecoded += prefetchedBundle.get(sliceIndex)?.byteLength ?? 0;
+                }
+            }
+            else if (workerFetchUsable && workerPool.fetchDecodeSliceSpan)
             {
                 const items = span.sliceIndexes.map((sliceIndex) =>
                 {
@@ -454,11 +482,12 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
 
             if (!spanHandled)
             {
-                const bundle = await sliceSource.fetchSliceBundle(span.sliceIndexes, { signal: fetchOptions.signal });
+                const bundleBytes = prefetchedBundle
+                    ?? (await sliceSource.fetchSliceBundle(span.sliceIndexes, { signal: fetchOptions.signal })).bytesBySlice;
 
                 for (const sliceIndex of span.sliceIndexes)
                 {
-                    const sliceBytes = bundle.bytesBySlice.get(sliceIndex);
+                    const sliceBytes = bundleBytes.get(sliceIndex);
 
                     if (!sliceBytes) throw new Error(`VGC1 slice ${sliceIndex} 未取回字节`);
                     slicesDecoded++;
@@ -564,6 +593,8 @@ export async function createVgcStreamingAssetFromVgc(options: CreateVgcStreaming
                 rangeSpansRequested: sliceStats.rangeSpansRequested + workerSpansRequested,
                 mergedRangeRequests: sliceStats.mergedRangeFetches + workerMergedSpans,
                 mergedSlices: sliceStats.mergedSlices + workerMergedSlices,
+                prefetchedSlices: prefetchedSlicesDecoded,
+                prefetchedBytes: prefetchedBytesDecoded,
             };
         },
         fetchDecodePages,
