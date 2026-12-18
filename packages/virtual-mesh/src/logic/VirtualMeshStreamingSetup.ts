@@ -8,7 +8,7 @@
  *   保留的全零哑页区域 → 三角形退化不产生可见像素；cull 选层/统计仍按完整元数据，GPU feedback
  *   仍能上报该页需求）；
  * - 页驻留时把该页解包后的顶点/法线/索引写入其 arena 槽并更新簇 geom 指向；淘汰时指回哑页；
- * - 页面解码载荷同步写入 GPU page payload arena 槽（`maxPageBytes=16384` stride，VGC1 契约 §4.5）。
+ * - 页面解码载荷同步写入 GPU page payload arena 槽（stride = 资产头 `maxPageBytes`，支持 16/32/64 KiB；VGC1 契约 §4.5）。
  */
 import type { WebGPU } from '@feng3d/webgpu';
 import { Buffer, WGPUBuffer } from '@feng3d/webgpu';
@@ -288,7 +288,7 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         unpackBytesTotal += unpacked.vertexPos.byteLength + unpacked.vertexNormal.byteLength + unpacked.indices.byteLength;
         unpackMismatchCount += unpacked.mismatchCount;
 
-        // GPU 页载荷 arena（16 KiB 槽 stride）
+        // GPU 页载荷 arena（maxPageBytes 槽 stride：16/32/64 KiB 随资产头配置）
         const payloadOffset = arenaSlot * maxPageBytes;
 
         if (rawPayloadArena)

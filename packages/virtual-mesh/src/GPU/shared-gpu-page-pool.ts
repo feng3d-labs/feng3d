@@ -94,9 +94,9 @@ export interface SharedGpuPagePoolOptions
     readonly webgpu?: WebGPU;
     readonly memoryBudgetMB?: number;
     readonly memoryBudgetBytes?: number;
-    /** 块大小（默认 4096；必须为 16 的倍数） */
+    /** 块大小（默认 4096；32/64 KiB 页且未显式指定时自动取 8192/16384；必须为 16 的倍数） */
     readonly blockBytes?: number;
-    /** 单页载荷上限（默认 16384） */
+    /** 单页载荷上限（默认 16384；支持 16/32/64 KiB 页资产） */
     readonly maxPageBytes?: number;
     /** 统一缓冲区镜像（= 磁盘资产镜像，不随资源） */
     readonly streamShares?: SharedGpuStreamBudgetShares;
@@ -394,8 +394,12 @@ interface GpuBufferHolder
 /** 创建跨 runtime 统一 GPU 4 KB 页池（闭包工厂，无模块级副作用）。 */
 export function createSharedGpuPagePool(options: SharedGpuPagePoolOptions = {}): SharedGpuPagePool
 {
-    const blockBytes = Math.floor(options.blockBytes ?? 4096);
     const maxPageBytes = Math.max(4, Math.floor(options.maxPageBytes ?? 16384));
+    // 页大小可配置（Phase 1）：16 KiB 保持 4 KiB 块（逐字节兼容旧资产）；32/64 KiB 默认把块放大到
+    // maxPageBytes/4，使单页载荷仍只占 ≤4 块，同时保持块大小为 16 的倍数。显式 blockBytes 仍按原
+    // 约束校验（maxPageBytes ≤ blockBytes*4）。
+    const defaultBlockBytes = maxPageBytes === 65536 ? 16384 : (maxPageBytes === 32768 ? 8192 : 4096);
+    const blockBytes = Math.floor(options.blockBytes ?? defaultBlockBytes);
     const budgetBytes = options.memoryBudgetBytes !== undefined
         ? Math.floor(options.memoryBudgetBytes)
         : Math.floor((options.memoryBudgetMB ?? 8) * 1024 * 1024);

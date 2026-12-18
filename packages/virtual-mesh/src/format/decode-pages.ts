@@ -17,7 +17,7 @@ import {
 } from './vgm-format';
 import { decodeVmz8SinglePage } from './meshlet-decoder';
 
-/** 单页解码字节数安全上限（默认页 16 KiB；远高于任何合法 v3 页，只拦恶意/损坏头部导致的大分配） */
+/** 单页解码字节数安全上限（页大小可配置 16/32/64 KiB；上限远高于合法页，只拦恶意/损坏头部导致的大分配） */
 export const MAX_DECODED_PAGE_BYTES = 16 * 1024 * 1024;
 
 /** 解码结果：每页的位打包 GPU 页载荷（与页目录索引对应）。 */
