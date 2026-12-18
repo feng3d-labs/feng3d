@@ -1,12 +1,12 @@
 {
   "format": "f3d-vm-upload-phasee2/1",
-  "measuredAt": "2026-12-17T23:43:58.289Z",
+  "measuredAt": "2026-12-18T00:00:55.701Z",
   "meta": {
-    "gitHead": "86c603911044a5052b8d8beb4b312d0ddcd9ccb5",
+    "gitHead": "d78b9d58fbaabf75a3855998c5e9a951e67076c1",
     "gitBranch": "feat/virtual-mesh-parity-e-upload",
-    "collectedAt": "2026-12-17T23:43:58.289Z",
+    "collectedAt": "2026-12-18T00:00:55.701Z",
     "workingTreeDirty": false,
-    "requireCleanRun": false,
+    "requireCleanRun": true,
     "node": "v22.24.0",
     "chrome": "159.0.8154.60",
     "viewport": [
@@ -51,13 +51,13 @@
         "runtimes": 3,
         "worldStats": {
           "worldBytes": 92480,
-          "totalMs": 48.69999999925494,
-          "fetchMs": 3.099999997764826,
-          "parseMs": 1.9000000022351742,
-          "assetsMs": 16.100000001490116,
-          "texturesMs": 27.5,
+          "totalMs": 49.599999997764826,
+          "fetchMs": 2.900000002235174,
+          "parseMs": 2.099999997764826,
+          "assetsMs": 16.699999999254942,
+          "texturesMs": 27.800000000745058,
           "textureRawBytes": 262144,
-          "textureDecodeMs": 7.599999997764826,
+          "textureDecodeMs": 7.699999999254942,
           "textureDecodeSource": "worker",
           "textureWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -73,13 +73,13 @@
       "detail": {
         "worldStats": {
           "worldBytes": 15963904,
-          "totalMs": 773.1999999992549,
-          "fetchMs": 54.80000000074506,
-          "parseMs": 31.299999997019768,
-          "assetsMs": 175.10000000149012,
-          "texturesMs": 512,
+          "totalMs": 777.1000000014901,
+          "fetchMs": 53.29999999701977,
+          "parseMs": 31.200000002980232,
+          "assetsMs": 173.39999999850988,
+          "texturesMs": 519,
           "textureRawBytes": 67108864,
-          "textureDecodeMs": 490.3999999985099,
+          "textureDecodeMs": 496.0999999977648,
           "textureDecodeSource": "worker",
           "textureWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -101,29 +101,29 @@
       "detail": {
         "main": {
           "worldBytes": 15963904,
-          "totalMs": 744.1999999992549,
-          "fetchMs": 52.100000001490116,
-          "parseMs": 31.100000001490116,
-          "assetsMs": 171.60000000149012,
-          "texturesMs": 489.29999999701977,
+          "totalMs": 752.3000000007451,
+          "fetchMs": 57,
+          "parseMs": 31.300000000745058,
+          "assetsMs": 170.19999999925494,
+          "texturesMs": 493.5999999977648,
           "textureRawBytes": 67108864,
-          "textureDecodeMs": 488.9000000022352,
+          "textureDecodeMs": 493.1000000052154,
           "textureDecodeSource": "main",
           "textureWorkerJobs": 0,
-          "textureMainThreadDecodeMs": 489.0000000037253,
+          "textureMainThreadDecodeMs": 493.30000000447035,
           "assetCount": 2,
           "textureCount": 4,
           "instanceCount": 2
         },
         "worker": {
           "worldBytes": 15963904,
-          "totalMs": 773.1999999992549,
-          "fetchMs": 54.80000000074506,
-          "parseMs": 31.299999997019768,
-          "assetsMs": 175.10000000149012,
-          "texturesMs": 512,
+          "totalMs": 777.1000000014901,
+          "fetchMs": 53.29999999701977,
+          "parseMs": 31.200000002980232,
+          "assetsMs": 173.39999999850988,
+          "texturesMs": 519,
           "textureRawBytes": 67108864,
-          "textureDecodeMs": 490.3999999985099,
+          "textureDecodeMs": 496.0999999977648,
           "textureDecodeSource": "worker",
           "textureWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -159,34 +159,34 @@
             "pregenBytes": 0,
             "pregenMisses": 0,
             "syncFallbacks": 0,
-            "workerMs": 1236.8999999985099,
+            "workerMs": 1210.199999999255,
             "mainThreadBlockMs": 0,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "worker",
-                "mipMs": 301.69999999925494,
+                "mipMs": 287.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "worker",
-                "mipMs": 385,
+                "mipMs": 373.8999999985099,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "worker",
-                "mipMs": 372.69999999925494,
+                "mipMs": 362.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "worker",
-                "mipMs": 177.5,
+                "mipMs": 186.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -211,17 +211,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 301.69999999925494,
+                "mipMs": 287.69999999925494,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 301.69999999925494,
+                "mipMs": 287.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 301.69999999925494,
-                "mipRoundTripMs": 302.80000000074506,
+                "mipWorkerMs": 287.69999999925494,
+                "mipRoundTripMs": 288.6000000014901,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -241,17 +241,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 5592432,
                 "baseGpuBytes": 4194304,
-                "mipMs": 385,
+                "mipMs": 373.8999999985099,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 385,
+                "mipMs": 373.8999999985099,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 385,
-                "mipRoundTripMs": 421.8999999985099,
+                "mipWorkerMs": 373.8999999985099,
+                "mipRoundTripMs": 411.69999999925494,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -273,17 +273,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 8388648,
                 "baseGpuBytes": 6291456,
-                "mipMs": 372.69999999925494,
+                "mipMs": 362.30000000074506,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 372.69999999925494,
+                "mipMs": 362.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 372.69999999925494,
-                "mipRoundTripMs": 374.80000000074506,
+                "mipWorkerMs": 362.30000000074506,
+                "mipRoundTripMs": 364.6000000014901,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -303,17 +303,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 177.5,
+                "mipMs": 186.30000000074506,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 177.5,
+                "mipMs": 186.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 177.5,
-                "mipRoundTripMs": 178.80000000074506,
+                "mipWorkerMs": 186.30000000074506,
+                "mipRoundTripMs": 187.60000000149012,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -322,7 +322,7 @@
               }
             }
           ],
-          "buildMs": 423.69999999925494
+          "buildMs": 415.30000000074506
         },
         "rgba8GpuBytesExpected": 89478480,
         "zeroErrors": true,
@@ -338,7 +338,7 @@
       "pass": true,
       "detail": {
         "worker": {
-          "buildMs": 423.69999999925494,
+          "buildMs": 415.30000000074506,
           "mip": {
             "mode": "worker",
             "workerJobs": 4,
@@ -346,34 +346,34 @@
             "pregenBytes": 0,
             "pregenMisses": 0,
             "syncFallbacks": 0,
-            "workerMs": 1236.8999999985099,
+            "workerMs": 1210.199999999255,
             "mainThreadBlockMs": 0,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "worker",
-                "mipMs": 301.69999999925494,
+                "mipMs": 287.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "worker",
-                "mipMs": 385,
+                "mipMs": 373.8999999985099,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "worker",
-                "mipMs": 372.69999999925494,
+                "mipMs": 362.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "worker",
-                "mipMs": 177.5,
+                "mipMs": 186.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -382,7 +382,7 @@
           "gpuBytes": 19573512
         },
         "sync": {
-          "buildMs": 1213,
+          "buildMs": 1221.699999999255,
           "mip": {
             "mode": "sync",
             "workerJobs": 0,
@@ -391,33 +391,33 @@
             "pregenMisses": 0,
             "syncFallbacks": 4,
             "workerMs": 0,
-            "mainThreadBlockMs": 1166.3000000044703,
+            "mainThreadBlockMs": 1174.4999999962747,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "sync",
-                "mipMs": 289.19999999925494,
+                "mipMs": 287.4000000022352,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "sync",
-                "mipMs": 362.1000000014901,
+                "mipMs": 366.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "sync",
-                "mipMs": 363.9000000022352,
+                "mipMs": 369.79999999701977,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "sync",
-                "mipMs": 151,
+                "mipMs": 150.89999999850988,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -469,7 +469,7 @@
           "texturesLoaded": 4,
           "textureRangeRequests": 4,
           "textureRangeBytes": 14680320,
-          "textureLoadMs": 241.60000000149012,
+          "textureLoadMs": 250.80000000074506,
           "textureDecodeSource": "worker",
           "textureDecodeWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -490,34 +490,34 @@
             "pregenBytes": 0,
             "pregenMisses": 0,
             "syncFallbacks": 0,
-            "workerMs": 1277.2000000029802,
+            "workerMs": 1258.6000000014901,
             "mainThreadBlockMs": 0,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "worker",
-                "mipMs": 303.6000000014901,
+                "mipMs": 306.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "worker",
-                "mipMs": 388.30000000074506,
+                "mipMs": 393.19999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "worker",
-                "mipMs": 404.6000000014901,
+                "mipMs": 382.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "worker",
-                "mipMs": 180.69999999925494,
+                "mipMs": 176.40000000223517,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -546,7 +546,7 @@
           "texturesLoaded": 4,
           "textureRangeRequests": 4,
           "textureRangeBytes": 14680320,
-          "textureLoadMs": 236.5,
+          "textureLoadMs": 266,
           "textureDecodeSource": "worker",
           "textureDecodeWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -576,7 +576,7 @@
   "scenarios": {
     "worldDefault": {
       "query": "",
-      "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?",
+      "url": "/src/renderer/VirtualMeshWorldDemo.html?",
       "zeroErrors": true,
       "errors": {
         "consoleErrors": [],
@@ -600,13 +600,13 @@
       },
       "worldStats": {
         "worldBytes": 92480,
-        "totalMs": 48.69999999925494,
-        "fetchMs": 3.099999997764826,
-        "parseMs": 1.9000000022351742,
-        "assetsMs": 16.100000001490116,
-        "texturesMs": 27.5,
+        "totalMs": 49.599999997764826,
+        "fetchMs": 2.900000002235174,
+        "parseMs": 2.099999997764826,
+        "assetsMs": 16.699999999254942,
+        "texturesMs": 27.800000000745058,
         "textureRawBytes": 262144,
-        "textureDecodeMs": 7.599999997764826,
+        "textureDecodeMs": 7.699999999254942,
         "textureDecodeSource": "worker",
         "textureWorkerJobs": 4,
         "textureMainThreadDecodeMs": 0,
@@ -621,7 +621,7 @@
     "realWorld": {
       "rgba8Worker": {
         "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0",
-        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0",
+        "url": "/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0",
         "zeroErrors": true,
         "errors": {
           "consoleErrors": [],
@@ -645,13 +645,13 @@
         },
         "worldStats": {
           "worldBytes": 15963904,
-          "totalMs": 773.1999999992549,
-          "fetchMs": 54.80000000074506,
-          "parseMs": 31.299999997019768,
-          "assetsMs": 175.10000000149012,
-          "texturesMs": 512,
+          "totalMs": 777.1000000014901,
+          "fetchMs": 53.29999999701977,
+          "parseMs": 31.200000002980232,
+          "assetsMs": 173.39999999850988,
+          "texturesMs": 519,
           "textureRawBytes": 67108864,
-          "textureDecodeMs": 490.3999999985099,
+          "textureDecodeMs": 496.0999999977648,
           "textureDecodeSource": "worker",
           "textureWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -676,7 +676,7 @@
       },
       "rgba8Main": {
         "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0&texdec=main",
-        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0&texdec=main",
+        "url": "/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=0&texdec=main",
         "zeroErrors": true,
         "errors": {
           "consoleErrors": [],
@@ -700,16 +700,16 @@
         },
         "worldStats": {
           "worldBytes": 15963904,
-          "totalMs": 744.1999999992549,
-          "fetchMs": 52.100000001490116,
-          "parseMs": 31.100000001490116,
-          "assetsMs": 171.60000000149012,
-          "texturesMs": 489.29999999701977,
+          "totalMs": 752.3000000007451,
+          "fetchMs": 57,
+          "parseMs": 31.300000000745058,
+          "assetsMs": 170.19999999925494,
+          "texturesMs": 493.5999999977648,
           "textureRawBytes": 67108864,
-          "textureDecodeMs": 488.9000000022352,
+          "textureDecodeMs": 493.1000000052154,
           "textureDecodeSource": "main",
           "textureWorkerJobs": 0,
-          "textureMainThreadDecodeMs": 489.0000000037253,
+          "textureMainThreadDecodeMs": 493.30000000447035,
           "assetCount": 2,
           "textureCount": 4,
           "instanceCount": 2
@@ -720,7 +720,7 @@
       },
       "bcWorker": {
         "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=worker",
-        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=worker",
+        "url": "/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=worker",
         "zeroErrors": true,
         "errors": {
           "consoleErrors": [],
@@ -744,13 +744,13 @@
         },
         "worldStats": {
           "worldBytes": 15963904,
-          "totalMs": 767.8999999985099,
-          "fetchMs": 53.5,
-          "parseMs": 31.199999999254942,
-          "assetsMs": 171.90000000223517,
-          "texturesMs": 511.0999999977648,
+          "totalMs": 774.1999999992549,
+          "fetchMs": 59,
+          "parseMs": 31.300000000745058,
+          "assetsMs": 173.09999999776483,
+          "texturesMs": 510.6000000014901,
           "textureRawBytes": 67108864,
-          "textureDecodeMs": 487.9000000022352,
+          "textureDecodeMs": 488.0000000074506,
           "textureDecodeSource": "worker",
           "textureWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -770,34 +770,34 @@
             "pregenBytes": 0,
             "pregenMisses": 0,
             "syncFallbacks": 0,
-            "workerMs": 1236.8999999985099,
+            "workerMs": 1210.199999999255,
             "mainThreadBlockMs": 0,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "worker",
-                "mipMs": 301.69999999925494,
+                "mipMs": 287.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "worker",
-                "mipMs": 385,
+                "mipMs": 373.8999999985099,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "worker",
-                "mipMs": 372.69999999925494,
+                "mipMs": 362.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "worker",
-                "mipMs": 177.5,
+                "mipMs": 186.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -822,17 +822,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 301.69999999925494,
+                "mipMs": 287.69999999925494,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 301.69999999925494,
+                "mipMs": 287.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 301.69999999925494,
-                "mipRoundTripMs": 302.80000000074506,
+                "mipWorkerMs": 287.69999999925494,
+                "mipRoundTripMs": 288.6000000014901,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -852,17 +852,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 5592432,
                 "baseGpuBytes": 4194304,
-                "mipMs": 385,
+                "mipMs": 373.8999999985099,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 385,
+                "mipMs": 373.8999999985099,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 385,
-                "mipRoundTripMs": 421.8999999985099,
+                "mipWorkerMs": 373.8999999985099,
+                "mipRoundTripMs": 411.69999999925494,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -884,17 +884,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 8388648,
                 "baseGpuBytes": 6291456,
-                "mipMs": 372.69999999925494,
+                "mipMs": 362.30000000074506,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 372.69999999925494,
+                "mipMs": 362.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 372.69999999925494,
-                "mipRoundTripMs": 374.80000000074506,
+                "mipWorkerMs": 362.30000000074506,
+                "mipRoundTripMs": 364.6000000014901,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -914,17 +914,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 177.5,
+                "mipMs": 186.30000000074506,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 177.5,
+                "mipMs": 186.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 177.5,
-                "mipRoundTripMs": 178.80000000074506,
+                "mipWorkerMs": 186.30000000074506,
+                "mipRoundTripMs": 187.60000000149012,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -933,7 +933,7 @@
               }
             }
           ],
-          "buildMs": 423.69999999925494
+          "buildMs": 415.30000000074506
         },
         "stream": null,
         "diffVsRgba8": {
@@ -950,7 +950,7 @@
       },
       "bcSync": {
         "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=sync",
-        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=sync",
+        "url": "/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&bc=1&mip=sync",
         "zeroErrors": true,
         "errors": {
           "consoleErrors": [],
@@ -974,13 +974,13 @@
         },
         "worldStats": {
           "worldBytes": 15963904,
-          "totalMs": 770.6000000014901,
-          "fetchMs": 55.100000001490116,
-          "parseMs": 31.300000000745058,
-          "assetsMs": 171.80000000074506,
-          "texturesMs": 512.3000000007451,
+          "totalMs": 778.9000000022352,
+          "fetchMs": 59.400000002235174,
+          "parseMs": 31.600000001490116,
+          "assetsMs": 172.59999999776483,
+          "texturesMs": 515.2000000029802,
           "textureRawBytes": 67108864,
-          "textureDecodeMs": 489.20000000298023,
+          "textureDecodeMs": 491.19999999925494,
           "textureDecodeSource": "worker",
           "textureWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -1001,33 +1001,33 @@
             "pregenMisses": 0,
             "syncFallbacks": 4,
             "workerMs": 0,
-            "mainThreadBlockMs": 1166.3000000044703,
+            "mainThreadBlockMs": 1174.4999999962747,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "sync",
-                "mipMs": 289.19999999925494,
+                "mipMs": 287.4000000022352,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "sync",
-                "mipMs": 362.1000000014901,
+                "mipMs": 366.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "sync",
-                "mipMs": 363.9000000022352,
+                "mipMs": 369.79999999701977,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "sync",
-                "mipMs": 151,
+                "mipMs": 150.89999999850988,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -1052,18 +1052,18 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 289.19999999925494,
+                "mipMs": 287.4000000022352,
                 "mipSource": "sync",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "sync",
-                "mipMs": 289.19999999925494,
+                "mipMs": 287.4000000022352,
                 "pregenBytes": 0,
                 "pregenMiss": false,
                 "mipWorkerMs": 0,
                 "mipRoundTripMs": 0,
-                "mipMainThreadMs": 289.30000000074506,
+                "mipMainThreadMs": 287.5,
                 "syncFallback": false,
                 "decodeSource": "none",
                 "decodeWorkerMs": 0,
@@ -1082,18 +1082,18 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 5592432,
                 "baseGpuBytes": 4194304,
-                "mipMs": 362.1000000014901,
+                "mipMs": 366.30000000074506,
                 "mipSource": "sync",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "sync",
-                "mipMs": 362.1000000014901,
+                "mipMs": 366.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false,
                 "mipWorkerMs": 0,
                 "mipRoundTripMs": 0,
-                "mipMainThreadMs": 362.1000000014901,
+                "mipMainThreadMs": 366.30000000074506,
                 "syncFallback": false,
                 "decodeSource": "none",
                 "decodeWorkerMs": 0,
@@ -1114,18 +1114,18 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 8388648,
                 "baseGpuBytes": 6291456,
-                "mipMs": 363.9000000022352,
+                "mipMs": 369.79999999701977,
                 "mipSource": "sync",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "sync",
-                "mipMs": 363.9000000022352,
+                "mipMs": 369.79999999701977,
                 "pregenBytes": 0,
                 "pregenMiss": false,
                 "mipWorkerMs": 0,
                 "mipRoundTripMs": 0,
-                "mipMainThreadMs": 363.9000000022352,
+                "mipMainThreadMs": 369.79999999701977,
                 "syncFallback": false,
                 "decodeSource": "none",
                 "decodeWorkerMs": 0,
@@ -1144,18 +1144,18 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 151,
+                "mipMs": 150.89999999850988,
                 "mipSource": "sync",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "sync",
-                "mipMs": 151,
+                "mipMs": 150.89999999850988,
                 "pregenBytes": 0,
                 "pregenMiss": false,
                 "mipWorkerMs": 0,
                 "mipRoundTripMs": 0,
-                "mipMainThreadMs": 151,
+                "mipMainThreadMs": 150.89999999850988,
                 "syncFallback": false,
                 "decodeSource": "none",
                 "decodeWorkerMs": 0,
@@ -1163,7 +1163,7 @@
               }
             }
           ],
-          "buildMs": 1213
+          "buildMs": 1221.699999999255
         },
         "stream": null,
         "diffVsWorker": {
@@ -1180,7 +1180,7 @@
       },
       "streamBc": {
         "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=1&mip=worker",
-        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=1&mip=worker",
+        "url": "/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=1&mip=worker",
         "zeroErrors": true,
         "errors": {
           "consoleErrors": [],
@@ -1204,10 +1204,10 @@
         },
         "worldStats": {
           "worldBytes": 15963904,
-          "totalMs": 295.4000000022352,
-          "fetchMs": 6,
+          "totalMs": 312.4000000022352,
+          "fetchMs": 7.199999999254942,
           "parseMs": 0,
-          "assetsMs": 94,
+          "assetsMs": 107.10000000149012,
           "texturesMs": 0,
           "textureRawBytes": 67108864,
           "textureDecodeMs": 0,
@@ -1230,34 +1230,34 @@
             "pregenBytes": 0,
             "pregenMisses": 0,
             "syncFallbacks": 0,
-            "workerMs": 1277.2000000029802,
+            "workerMs": 1258.6000000014901,
             "mainThreadBlockMs": 0,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "worker",
-                "mipMs": 303.6000000014901,
+                "mipMs": 306.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "worker",
-                "mipMs": 388.30000000074506,
+                "mipMs": 393.19999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "worker",
-                "mipMs": 404.6000000014901,
+                "mipMs": 382.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "worker",
-                "mipMs": 180.69999999925494,
+                "mipMs": 176.40000000223517,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -1282,17 +1282,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 303.6000000014901,
+                "mipMs": 306.30000000074506,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 303.6000000014901,
+                "mipMs": 306.30000000074506,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 303.6000000014901,
-                "mipRoundTripMs": 304.5,
+                "mipWorkerMs": 306.30000000074506,
+                "mipRoundTripMs": 307.19999999925494,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -1312,17 +1312,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 5592432,
                 "baseGpuBytes": 4194304,
-                "mipMs": 388.30000000074506,
+                "mipMs": 393.19999999925494,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 388.30000000074506,
+                "mipMs": 393.19999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 388.30000000074506,
-                "mipRoundTripMs": 389.69999999925494,
+                "mipWorkerMs": 393.19999999925494,
+                "mipRoundTripMs": 438.80000000074506,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -1344,17 +1344,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 8388648,
                 "baseGpuBytes": 6291456,
-                "mipMs": 404.6000000014901,
+                "mipMs": 382.69999999925494,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 404.6000000014901,
+                "mipMs": 382.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 404.6000000014901,
-                "mipRoundTripMs": 406.6000000014901,
+                "mipWorkerMs": 382.69999999925494,
+                "mipRoundTripMs": 384.80000000074506,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -1374,17 +1374,17 @@
                 "mipLevelCount": 12,
                 "gpuByteLength": 2796216,
                 "baseGpuBytes": 2097152,
-                "mipMs": 180.69999999925494,
+                "mipMs": 176.40000000223517,
                 "mipSource": "worker",
                 "decodedRgbaBytes": 0
               },
               "mipInfo": {
                 "mipSource": "worker",
-                "mipMs": 180.69999999925494,
+                "mipMs": 176.40000000223517,
                 "pregenBytes": 0,
                 "pregenMiss": false,
-                "mipWorkerMs": 180.69999999925494,
-                "mipRoundTripMs": 181.89999999850988,
+                "mipWorkerMs": 176.40000000223517,
+                "mipRoundTripMs": 177.19999999925494,
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "none",
@@ -1393,13 +1393,13 @@
               }
             }
           ],
-          "buildMs": 459.3999999985099
+          "buildMs": 440.6000000014901
         },
         "stream": {
           "texturesLoaded": 4,
           "textureRangeRequests": 4,
           "textureRangeBytes": 14680320,
-          "textureLoadMs": 241.60000000149012,
+          "textureLoadMs": 250.80000000074506,
           "textureDecodeSource": "worker",
           "textureDecodeWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,
@@ -1413,7 +1413,7 @@
       },
       "streamRgba8": {
         "query": "world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=0",
-        "url": "http://127.0.0.1:3000/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=0",
+        "url": "/src/renderer/VirtualMeshWorldDemo.html?world=../../virtual-mesh/real/world_real_eval.vwp1&streaming=1&budget=64&bc=0",
         "zeroErrors": true,
         "errors": {
           "consoleErrors": [],
@@ -1437,10 +1437,10 @@
         },
         "worldStats": {
           "worldBytes": 15963904,
-          "totalMs": 288.8999999985099,
-          "fetchMs": 6.100000001490116,
+          "totalMs": 328.6000000014901,
+          "fetchMs": 6.899999998509884,
           "parseMs": 0,
-          "assetsMs": 90.89999999850988,
+          "assetsMs": 109.69999999925494,
           "texturesMs": 0,
           "textureRawBytes": 67108864,
           "textureDecodeMs": 0,
@@ -1457,7 +1457,7 @@
           "texturesLoaded": 4,
           "textureRangeRequests": 4,
           "textureRangeBytes": 14680320,
-          "textureLoadMs": 236.5,
+          "textureLoadMs": 266,
           "textureDecodeSource": "worker",
           "textureDecodeWorkerJobs": 4,
           "textureMainThreadDecodeMs": 0,

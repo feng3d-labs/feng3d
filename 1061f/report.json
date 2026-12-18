@@ -1,11 +1,11 @@
 {
   "format": "f3d-vm-parity-render/2",
-  "runId": "parity-2026-12-17T23:42:47.270Z",
-  "measuredAt": "2026-12-17T23:42:47.270Z",
+  "runId": "parity-2026-12-17T23:59:42.572Z",
+  "measuredAt": "2026-12-17T23:59:42.572Z",
   "meta": {
-    "gitHead": "86c603911044a5052b8d8beb4b312d0ddcd9ccb5",
+    "gitHead": "d78b9d58fbaabf75a3855998c5e9a951e67076c1",
     "gitBranch": "feat/virtual-mesh-parity-e-upload",
-    "collectedAt": "2026-12-17T23:42:47.270Z",
+    "collectedAt": "2026-12-17T23:59:42.572Z",
     "workingTreeDirty": false,
     "trackedDirty": false,
     "workingTreeStatus": "",
@@ -236,7 +236,7 @@
         {
           "scope": "loadMs",
           "metric": "avif2k",
-          "actual": 320.1,
+          "actual": 314.1,
           "bounds": [
             120,
             1000
@@ -246,7 +246,7 @@
         {
           "scope": "loadMs",
           "metric": "avif2kMain",
-          "actual": 213.1,
+          "actual": 250.1,
           "bounds": [
             100,
             900
@@ -256,7 +256,7 @@
         {
           "scope": "loadMs",
           "metric": "vtc1",
-          "actual": 476.3,
+          "actual": 483.4,
           "bounds": [
             200,
             1500
@@ -266,7 +266,7 @@
         {
           "scope": "loadMs",
           "metric": "vtc1Sync",
-          "actual": 1257.3,
+          "actual": 1400.8,
           "bounds": [
             700,
             3500
@@ -276,7 +276,7 @@
         {
           "scope": "loadMs",
           "metric": "vtc1Pregen",
-          "actual": 142.2,
+          "actual": 156.2,
           "bounds": [
             40,
             700
@@ -286,7 +286,7 @@
         {
           "scope": "loadMs",
           "metric": "vtc1Rgba",
-          "actual": 249.2,
+          "actual": 286.9,
           "bounds": [
             150,
             1500
@@ -296,7 +296,7 @@
         {
           "scope": "loadMs",
           "metric": "png",
-          "actual": 261.8,
+          "actual": 317.6,
           "bounds": [
             150,
             1200
@@ -306,7 +306,7 @@
         {
           "scope": "loadMs",
           "metric": "avif1k",
-          "actual": 79.5,
+          "actual": 71,
           "bounds": [
             30,
             300
@@ -316,7 +316,7 @@
         {
           "scope": "loadMs",
           "metric": "auto1k",
-          "actual": 63.7,
+          "actual": 69.2,
           "bounds": [
             30,
             350
@@ -326,7 +326,7 @@
         {
           "scope": "loadMs",
           "metric": "noAvif",
-          "actual": 81.6,
+          "actual": 80,
           "bounds": [
             40,
             500
@@ -336,7 +336,7 @@
         {
           "scope": "base",
           "metric": "submitP50",
-          "actual": 0.7,
+          "actual": 0.6,
           "bounds": [
             0.4,
             3
@@ -346,7 +346,7 @@
         {
           "scope": "base",
           "metric": "submitP95",
-          "actual": 1.1,
+          "actual": 2.2,
           "bounds": [
             0.5,
             8
@@ -356,7 +356,7 @@
         {
           "scope": "base",
           "metric": "rafP50",
-          "actual": 18,
+          "actual": 17.5,
           "bounds": [
             14,
             22
@@ -376,7 +376,7 @@
         {
           "scope": "base",
           "metric": "gpuDoneP50",
-          "actual": 4.4,
+          "actual": 3.9,
           "bounds": [
             2,
             10
@@ -406,7 +406,7 @@
         {
           "scope": "gtao",
           "metric": "submitP95",
-          "actual": 1.3,
+          "actual": 2.4,
           "bounds": [
             0.5,
             8
@@ -416,7 +416,7 @@
         {
           "scope": "gtao",
           "metric": "rafP50",
-          "actual": 17.9,
+          "actual": 17.6,
           "bounds": [
             14,
             22
@@ -426,7 +426,7 @@
         {
           "scope": "gtao",
           "metric": "rafP95",
-          "actual": 18.2,
+          "actual": 18.5,
           "bounds": [
             15,
             25
@@ -435,6 +435,66 @@
         },
         {
           "scope": "gtao",
+          "metric": "gpuDoneP50",
+          "actual": 4.1,
+          "bounds": [
+            2,
+            10
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtao",
+          "metric": "gpuDoneP95",
+          "actual": 8.6,
+          "bounds": [
+            3,
+            16
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "submitP50",
+          "actual": 0.7,
+          "bounds": [
+            0.4,
+            3
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "submitP95",
+          "actual": 2.4,
+          "bounds": [
+            0.5,
+            8
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "rafP50",
+          "actual": 17.6,
+          "bounds": [
+            14,
+            22
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
+          "metric": "rafP95",
+          "actual": 18.4,
+          "bounds": [
+            15,
+            25
+          ],
+          "pass": true
+        },
+        {
+          "scope": "gtaoLegacy",
           "metric": "gpuDoneP50",
           "actual": 4,
           "bounds": [
@@ -444,7 +504,7 @@
           "pass": true
         },
         {
-          "scope": "gtao",
+          "scope": "gtaoLegacy",
           "metric": "gpuDoneP95",
           "actual": 5,
           "bounds": [
@@ -454,9 +514,9 @@
           "pass": true
         },
         {
-          "scope": "gtaoLegacy",
+          "scope": "shadow1024",
           "metric": "submitP50",
-          "actual": 0.7,
+          "actual": 0.8,
           "bounds": [
             0.4,
             3
@@ -464,9 +524,9 @@
           "pass": true
         },
         {
-          "scope": "gtaoLegacy",
+          "scope": "shadow1024",
           "metric": "submitP95",
-          "actual": 2.3,
+          "actual": 1.4,
           "bounds": [
             0.5,
             8
@@ -474,9 +534,9 @@
           "pass": true
         },
         {
-          "scope": "gtaoLegacy",
+          "scope": "shadow1024",
           "metric": "rafP50",
-          "actual": 17.8,
+          "actual": 17.9,
           "bounds": [
             14,
             22
@@ -484,7 +544,7 @@
           "pass": true
         },
         {
-          "scope": "gtaoLegacy",
+          "scope": "shadow1024",
           "metric": "rafP95",
           "actual": 18.2,
           "bounds": [
@@ -494,69 +554,9 @@
           "pass": true
         },
         {
-          "scope": "gtaoLegacy",
-          "metric": "gpuDoneP50",
-          "actual": 3.8,
-          "bounds": [
-            2,
-            10
-          ],
-          "pass": true
-        },
-        {
-          "scope": "gtaoLegacy",
-          "metric": "gpuDoneP95",
-          "actual": 6,
-          "bounds": [
-            3,
-            16
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "submitP50",
-          "actual": 0.6,
-          "bounds": [
-            0.4,
-            3
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "submitP95",
-          "actual": 2.3,
-          "bounds": [
-            0.5,
-            8
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "rafP50",
-          "actual": 17.7,
-          "bounds": [
-            14,
-            22
-          ],
-          "pass": true
-        },
-        {
-          "scope": "shadow1024",
-          "metric": "rafP95",
-          "actual": 18.6,
-          "bounds": [
-            15,
-            25
-          ],
-          "pass": true
-        },
-        {
           "scope": "shadow1024",
           "metric": "gpuDoneP50",
-          "actual": 3.7,
+          "actual": 4.4,
           "bounds": [
             2,
             10
@@ -566,7 +566,7 @@
         {
           "scope": "shadow1024",
           "metric": "gpuDoneP95",
-          "actual": 5.1,
+          "actual": 5.4,
           "bounds": [
             3,
             16
@@ -576,7 +576,7 @@
         {
           "scope": "real2kAvif",
           "metric": "submitP50",
-          "actual": 0.7,
+          "actual": 0.9,
           "bounds": [
             0.4,
             3
@@ -586,7 +586,7 @@
         {
           "scope": "real2kAvif",
           "metric": "submitP95",
-          "actual": 1,
+          "actual": 1.4,
           "bounds": [
             0.5,
             8
@@ -606,7 +606,7 @@
         {
           "scope": "real2kAvif",
           "metric": "rafP95",
-          "actual": 18.1,
+          "actual": 18.2,
           "bounds": [
             15,
             25
@@ -616,7 +616,7 @@
         {
           "scope": "real2kAvif",
           "metric": "gpuDoneP50",
-          "actual": 3.8,
+          "actual": 5.2,
           "bounds": [
             2,
             10
@@ -626,7 +626,7 @@
         {
           "scope": "real2kAvif",
           "metric": "gpuDoneP95",
-          "actual": 4.9,
+          "actual": 6.7,
           "bounds": [
             3,
             16
@@ -1109,35 +1109,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.7,
-            "p95": 1.1,
-            "mean": 0.731,
-            "min": 0.5,
-            "max": 1.4
+            "p50": 0.6,
+            "p95": 2.2,
+            "mean": 0.897,
+            "min": 0.4,
+            "max": 2.4
           },
           "rafMs": {
             "count": 105,
-            "p50": 18,
+            "p50": 17.5,
             "p95": 18.2,
-            "mean": 23.498,
-            "min": 17,
-            "max": 607.9
+            "mean": 23.08,
+            "min": 16.7,
+            "max": 603.6
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.04,
-            "mean": 0.043,
+            "p95": 0.139,
+            "mean": 0.044,
             "min": 0.038,
-            "max": 0.125
+            "max": 0.143
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.4,
+            "p50": 3.9,
             "p95": 5,
-            "mean": 4.163,
-            "min": 1.6,
-            "max": 8.5
+            "mean": 3.685,
+            "min": 1.7,
+            "max": 6.7
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1191,34 +1191,34 @@
           "submitMs": {
             "count": 105,
             "p50": 0.7,
-            "p95": 1.3,
-            "mean": 0.758,
-            "min": 0.5,
-            "max": 2.5
+            "p95": 2.4,
+            "mean": 1.126,
+            "min": 0.4,
+            "max": 3.2
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 18.2,
-            "mean": 23.4,
+            "p50": 17.6,
+            "p95": 18.5,
+            "mean": 23.203,
             "min": 16.6,
-            "max": 608.8
+            "max": 608.3
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.179,
-            "mean": 0.066,
+            "p95": 0.18,
+            "mean": 0.056,
             "min": 0.041,
-            "max": 0.179
+            "max": 0.751
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4,
-            "p95": 5,
-            "mean": 4.008,
+            "p50": 4.1,
+            "p95": 8.6,
+            "mean": 4.515,
             "min": 1.6,
-            "max": 7.4
+            "max": 9.2
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1308,34 +1308,34 @@
           "submitMs": {
             "count": 105,
             "p50": 0.7,
-            "p95": 2.3,
-            "mean": 0.867,
+            "p95": 2.4,
+            "mean": 1.045,
             "min": 0.5,
-            "max": 2.6
+            "max": 2.9
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.8,
-            "p95": 18.2,
-            "mean": 23.28,
-            "min": 16.5,
-            "max": 605.1
+            "p50": 17.6,
+            "p95": 18.4,
+            "mean": 23.225,
+            "min": 16.7,
+            "max": 608.7
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.146,
-            "mean": 0.053,
+            "p95": 0.042,
+            "mean": 0.042,
             "min": 0.041,
-            "max": 0.152
+            "max": 0.042
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.8,
-            "p95": 6,
-            "mean": 3.87,
+            "p50": 4,
+            "p95": 5,
+            "mean": 3.793,
             "min": 1.7,
-            "max": 7.8
+            "max": 6.3
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -1344,34 +1344,34 @@
           "submitMs": {
             "count": 105,
             "p50": 0.7,
-            "p95": 1.3,
-            "mean": 0.758,
-            "min": 0.5,
-            "max": 2.5
+            "p95": 2.4,
+            "mean": 1.126,
+            "min": 0.4,
+            "max": 3.2
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 18.2,
-            "mean": 23.4,
+            "p50": 17.6,
+            "p95": 18.5,
+            "mean": 23.203,
             "min": 16.6,
-            "max": 608.8
+            "max": 608.3
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.179,
-            "mean": 0.066,
+            "p95": 0.18,
+            "mean": 0.056,
             "min": 0.041,
-            "max": 0.179
+            "max": 0.751
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4,
-            "p95": 5,
-            "mean": 4.008,
+            "p50": 4.1,
+            "p95": 8.6,
+            "mean": 4.515,
             "min": 1.6,
-            "max": 7.4
+            "max": 9.2
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1404,35 +1404,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.6,
-            "p95": 2.3,
-            "mean": 0.894,
+            "p50": 0.8,
+            "p95": 1.4,
+            "mean": 0.845,
             "min": 0.5,
-            "max": 3.2
+            "max": 1.7
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.7,
-            "p95": 18.6,
-            "mean": 23.121,
-            "min": 16.7,
-            "max": 589.5
+            "p50": 17.9,
+            "p95": 18.2,
+            "mean": 23.449,
+            "min": 16.4,
+            "max": 607.8
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.138,
-            "mean": 0.072,
+            "p95": 0.143,
+            "mean": 0.055,
             "min": 0.038,
-            "max": 0.141
+            "max": 0.146
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.7,
-            "p95": 5.1,
-            "mean": 3.663,
-            "min": 1.6,
-            "max": 5.4
+            "p50": 4.4,
+            "p95": 5.4,
+            "mean": 4.167,
+            "min": 1.8,
+            "max": 5.6
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1449,7 +1449,7 @@
           "loaded": 4,
           "fallback": 0,
           "bytes": 1117528,
-          "loadMs": 320.0999999977648,
+          "loadMs": 314.0999999977648,
           "gpuDirectChannels": 0,
           "gpuBytes": 89478480,
           "decodedRgbaBytes": 67108864,
@@ -1496,7 +1496,7 @@
           "decode": {
             "workerJobs": 4,
             "mainJobs": 0,
-            "workerMs": 984.8999999985099,
+            "workerMs": 920.0999999977648,
             "mainThreadBlockMs": 0
           },
           "channels": [
@@ -1507,8 +1507,8 @@
               "bytes": 565194,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.099999997764826,
-              "decodeMs": 297.6000000014901,
+              "fetchMs": 7,
+              "decodeMs": 292.80000000074506,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1532,7 +1532,7 @@
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "worker",
-                "decodeWorkerMs": 281.80000000074506,
+                "decodeWorkerMs": 270,
                 "decodeMainThreadMs": 0
               }
             },
@@ -1543,8 +1543,8 @@
               "bytes": 103764,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.699999999254942,
-              "decodeMs": 281.80000000074506,
+              "fetchMs": 7.5,
+              "decodeMs": 305.3999999985099,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1568,7 +1568,7 @@
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "worker",
-                "decodeWorkerMs": 266.8999999985099,
+                "decodeWorkerMs": 278.80000000074506,
                 "decodeMainThreadMs": 0
               }
             },
@@ -1579,8 +1579,8 @@
               "bytes": 429563,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.600000001490116,
-              "decodeMs": 312.0999999977648,
+              "fetchMs": 7.600000001490116,
+              "decodeMs": 277.19999999925494,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1604,7 +1604,7 @@
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "worker",
-                "decodeWorkerMs": 297,
+                "decodeWorkerMs": 250.59999999776483,
                 "decodeMainThreadMs": 0
               }
             },
@@ -1615,8 +1615,8 @@
               "bytes": 19007,
               "width": 2048,
               "height": 2048,
-              "fetchMs": 6.699999999254942,
-              "decodeMs": 154.19999999925494,
+              "fetchMs": 7.600000001490116,
+              "decodeMs": 147.19999999925494,
               "failedCandidates": [],
               "gpu": {
                 "directCompressed": false,
@@ -1640,7 +1640,7 @@
                 "mipMainThreadMs": 0,
                 "syncFallback": false,
                 "decodeSource": "worker",
-                "decodeWorkerMs": 139.19999999925494,
+                "decodeWorkerMs": 120.69999999925494,
                 "decodeMainThreadMs": 0
               }
             }
@@ -1650,35 +1650,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.7,
-            "p95": 1,
-            "mean": 0.781,
-            "min": 0.6,
-            "max": 2.3
+            "p50": 0.9,
+            "p95": 1.4,
+            "mean": 0.907,
+            "min": 0.5,
+            "max": 2
           },
           "rafMs": {
             "count": 105,
             "p50": 17.9,
-            "p95": 18.1,
-            "mean": 23.681,
-            "min": 10.8,
-            "max": 650.8
+            "p95": 18.2,
+            "mean": 26.07,
+            "min": 16.1,
+            "max": 886.7
           },
           "gpuTimestampMs": {
             "count": 90,
-            "p50": 0.042,
-            "p95": 0.178,
-            "mean": 0.066,
+            "p50": 0.176,
+            "p95": 0.185,
+            "mean": 0.15,
             "min": 0.041,
-            "max": 0.182
+            "max": 0.187
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.8,
-            "p95": 4.9,
-            "mean": 3.707,
-            "min": 1.7,
-            "max": 5.3
+            "p50": 5.2,
+            "p95": 6.7,
+            "mean": 4.913,
+            "min": 1.9,
+            "max": 6.9
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         }
@@ -1745,9 +1745,9 @@
           "ssim": 0.99415
         },
         "loadMs": {
-          "avif": 320.0999999977648,
-          "vtc1": 476.30000000074506,
-          "png": 261.80000000074506
+          "avif": 314.0999999977648,
+          "vtc1": 483.3999999985099,
+          "png": 317.6000000014901
         }
       }
     },
@@ -1757,11 +1757,11 @@
       "detail": {
         "oneK": {
           "bytes": 335284,
-          "loadMs": 79.5
+          "loadMs": 71
         },
         "twoK": {
           "bytes": 1117528,
-          "loadMs": 320.0999999977648
+          "loadMs": 314.0999999977648
         },
         "resDiff": {
           "width": 1440,
@@ -1790,7 +1790,7 @@
           "gpuDirectChannels": 4,
           "gpuBytes": 19573512,
           "decodedRgbaBytes": 0,
-          "loadMs": 476.30000000074506,
+          "loadMs": 483.3999999985099,
           "textureMemory": 59660104,
           "deviceTotal": 80741736,
           "formats": [
@@ -1826,7 +1826,7 @@
           "gpuDirectChannels": 0,
           "gpuBytes": 89478480,
           "decodedRgbaBytes": 67108864,
-          "loadMs": 249.19999999925494,
+          "loadMs": 286.8999999985099,
           "textureMemory": 129565081,
           "deviceTotal": 150646713
         },
@@ -1854,7 +1854,7 @@
       "pass": true,
       "detail": {
         "worker": {
-          "loadMs": 476.30000000074506,
+          "loadMs": 483.3999999985099,
           "mip": {
             "mode": "auto",
             "workerJobs": 4,
@@ -1862,34 +1862,34 @@
             "pregenBytes": 0,
             "pregenMisses": 0,
             "syncFallbacks": 0,
-            "workerMs": 1227.9000000022352,
+            "workerMs": 1257.8999999910593,
             "mainThreadBlockMs": 0,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "worker",
-                "mipMs": 300.30000000074506,
+                "mipMs": 319.29999999701977,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "worker",
-                "mipMs": 376.4000000022352,
+                "mipMs": 387.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "worker",
-                "mipMs": 367.69999999925494,
+                "mipMs": 363.0999999977648,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "worker",
-                "mipMs": 183.5,
+                "mipMs": 187.79999999701977,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -1899,7 +1899,7 @@
           "textureMemory": 59660104
         },
         "sync": {
-          "loadMs": 1257.300000000745,
+          "loadMs": 1400.800000000745,
           "mip": {
             "mode": "sync",
             "workerJobs": 0,
@@ -1908,33 +1908,33 @@
             "pregenMisses": 0,
             "syncFallbacks": 4,
             "workerMs": 0,
-            "mainThreadBlockMs": 1164.8999999985099,
+            "mainThreadBlockMs": 1290.2000000029802,
             "perChannel": [
               {
                 "channel": "baseColor",
                 "mipSource": "sync",
-                "mipMs": 289.5,
+                "mipMs": 303.69999999925494,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "normal",
                 "mipSource": "sync",
-                "mipMs": 358.5,
+                "mipMs": 393.5,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "orm",
                 "mipSource": "sync",
-                "mipMs": 366.3999999985099,
+                "mipMs": 430.4000000022352,
                 "pregenBytes": 0,
                 "pregenMiss": false
               },
               {
                 "channel": "emissive",
                 "mipSource": "sync",
-                "mipMs": 150.39999999850988,
+                "mipMs": 162.60000000149012,
                 "pregenBytes": 0,
                 "pregenMiss": false
               }
@@ -1967,7 +1967,7 @@
       "pass": true,
       "detail": {
         "pregen": {
-          "loadMs": 142.19999999925494,
+          "loadMs": 156.19999999925494,
           "mip": {
             "mode": "pregen",
             "workerJobs": 0,
@@ -2012,7 +2012,7 @@
           "textureMemory": 59660104,
           "sidecarBytes": 4893608
         },
-        "syncLoadMs": 1257.300000000745,
+        "syncLoadMs": 1400.800000000745,
         "diff": {
           "width": 1440,
           "height": 840,
@@ -2040,10 +2040,10 @@
           "decode": {
             "workerJobs": 4,
             "mainJobs": 0,
-            "workerMs": 984.8999999985099,
+            "workerMs": 920.0999999977648,
             "mainThreadBlockMs": 0
           },
-          "loadMs": 320.0999999977648,
+          "loadMs": 314.0999999977648,
           "textureMemory": 129565081
         },
         "main": {
@@ -2051,9 +2051,9 @@
             "workerJobs": 0,
             "mainJobs": 4,
             "workerMs": 0,
-            "mainThreadBlockMs": 576.7000000029802
+            "mainThreadBlockMs": 672.3000000007451
           },
-          "loadMs": 213.10000000149012,
+          "loadMs": 250.10000000149012,
           "textureMemory": 129565081
         },
         "diff": {
@@ -2084,13 +2084,13 @@
           "format": "avif",
           "bytes": 335284,
           "resolution": "1k",
-          "loadMs": 63.69999999925494
+          "loadMs": 69.19999999925494
         },
         "noavif": {
           "source": "real",
           "format": "png",
           "bytes": 5816766,
-          "loadMs": 81.60000000149012
+          "loadMs": 80
         }
       }
     },
@@ -2142,7 +2142,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 335284,
-            "loadMs": 66.70000000298023,
+            "loadMs": 73.30000000074506,
             "gpuDirectChannels": 0,
             "gpuBytes": 22369616,
             "decodedRgbaBytes": 16777216,
@@ -2189,7 +2189,7 @@
             "decode": {
               "workerJobs": 4,
               "mainJobs": 0,
-              "workerMs": 143.39999999850988,
+              "workerMs": 167.3999999947846,
               "mainThreadBlockMs": 0
             },
             "channels": [
@@ -2200,8 +2200,8 @@
                 "bytes": 131627,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.5,
-                "decodeMs": 58.5,
+                "fetchMs": 4.699999999254942,
+                "decodeMs": 61.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2225,7 +2225,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 42.80000000074506,
+                  "decodeWorkerMs": 45.599999997764826,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -2236,8 +2236,8 @@
                 "bytes": 29331,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.800000000745058,
-                "decodeMs": 46.600000001490116,
+                "fetchMs": 5.100000001490116,
+                "decodeMs": 53.599999997764826,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2261,7 +2261,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 31.600000001490116,
+                  "decodeWorkerMs": 38.79999999701977,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -2272,8 +2272,8 @@
                 "bytes": 167558,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.699999999254942,
-                "decodeMs": 60.899999998509884,
+                "fetchMs": 5,
+                "decodeMs": 67,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2297,7 +2297,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 45.69999999925494,
+                  "decodeWorkerMs": 52.5,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -2308,8 +2308,8 @@
                 "bytes": 6768,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.800000000745058,
-                "decodeMs": 38.69999999925494,
+                "fetchMs": 5.099999997764826,
+                "decodeMs": 45.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -2333,7 +2333,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 23.299999997019768,
+                  "decodeWorkerMs": 30.5,
                   "decodeMainThreadMs": 0
                 }
               }
@@ -2358,7 +2358,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 142.39999999850988,
+            "loadMs": 156.19999999925494,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -2369,34 +2369,34 @@
               "pregenBytes": 0,
               "pregenMisses": 0,
               "syncFallbacks": 0,
-              "workerMs": 383.8999999985099,
+              "workerMs": 380.80000000447035,
               "mainThreadBlockMs": 0,
               "perChannel": [
                 {
                   "channel": "baseColor",
                   "mipSource": "worker",
-                  "mipMs": 90,
+                  "mipMs": 87.10000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "normal",
                   "mipSource": "worker",
-                  "mipMs": 114.30000000074506,
+                  "mipMs": 111.80000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "orm",
                   "mipSource": "worker",
-                  "mipMs": 111.79999999701977,
+                  "mipMs": 113.30000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "emissive",
                   "mipSource": "worker",
-                  "mipMs": 67.80000000074506,
+                  "mipMs": 68.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 }
@@ -2416,8 +2416,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 14,
-                "decodeMs": 90.70000000298023,
+                "fetchMs": 26,
+                "decodeMs": 88.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2427,17 +2427,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 90,
+                  "mipMs": 87.10000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 90,
+                  "mipMs": 87.10000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 90,
-                  "mipRoundTripMs": 90.60000000149012,
+                  "mipWorkerMs": 87.10000000149012,
+                  "mipRoundTripMs": 87.59999999776483,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2452,8 +2452,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 13,
-                "decodeMs": 129.19999999925494,
+                "fetchMs": 26.600000001490116,
+                "decodeMs": 112.59999999776483,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2463,17 +2463,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 114.30000000074506,
+                  "mipMs": 111.80000000074506,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 114.30000000074506,
+                  "mipMs": 111.80000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 114.30000000074506,
-                  "mipRoundTripMs": 128.60000000149012,
+                  "mipWorkerMs": 111.80000000074506,
+                  "mipRoundTripMs": 112.40000000223517,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2488,8 +2488,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 14.100000001490116,
-                "decodeMs": 127.80000000074506,
+                "fetchMs": 27.100000001490116,
+                "decodeMs": 128.79999999701977,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2501,17 +2501,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 111.79999999701977,
+                  "mipMs": 113.30000000074506,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 111.79999999701977,
+                  "mipMs": 113.30000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 111.79999999701977,
-                  "mipRoundTripMs": 112.60000000149012,
+                  "mipWorkerMs": 113.30000000074506,
+                  "mipRoundTripMs": 114.09999999776483,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2526,8 +2526,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 13.900000002235174,
-                "decodeMs": 69,
+                "fetchMs": 27.599999997764826,
+                "decodeMs": 70,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2537,17 +2537,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 67.80000000074506,
+                  "mipMs": 68.60000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 67.80000000074506,
+                  "mipMs": 68.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 67.80000000074506,
-                  "mipRoundTripMs": 68.30000000074506,
+                  "mipWorkerMs": 68.60000000149012,
+                  "mipRoundTripMs": 69.40000000223517,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2576,7 +2576,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 153.09999999776483,
+            "loadMs": 123.60000000149012,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -2587,34 +2587,34 @@
               "pregenBytes": 0,
               "pregenMisses": 0,
               "syncFallbacks": 0,
-              "workerMs": 409.5,
+              "workerMs": 307.19999999925494,
               "mainThreadBlockMs": 0,
               "perChannel": [
                 {
                   "channel": "baseColor",
                   "mipSource": "worker",
-                  "mipMs": 92,
+                  "mipMs": 71.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "normal",
                   "mipSource": "worker",
-                  "mipMs": 132.69999999925494,
+                  "mipMs": 99.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "orm",
                   "mipSource": "worker",
-                  "mipMs": 115.10000000149012,
+                  "mipMs": 89.89999999850988,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "emissive",
                   "mipSource": "worker",
-                  "mipMs": 69.69999999925494,
+                  "mipMs": 46.099999997764826,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 }
@@ -2634,8 +2634,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 19.299999997019768,
-                "decodeMs": 92.60000000149012,
+                "fetchMs": 21,
+                "decodeMs": 72.10000000149012,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2645,17 +2645,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 92,
+                  "mipMs": 71.60000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 92,
+                  "mipMs": 71.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 92,
-                  "mipRoundTripMs": 92.5,
+                  "mipWorkerMs": 71.60000000149012,
+                  "mipRoundTripMs": 71.89999999850988,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2670,8 +2670,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 19.599999997764826,
-                "decodeMs": 133.20000000298023,
+                "fetchMs": 21.100000001490116,
+                "decodeMs": 102.30000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2681,17 +2681,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 132.69999999925494,
+                  "mipMs": 99.60000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 132.69999999925494,
+                  "mipMs": 99.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 132.69999999925494,
-                  "mipRoundTripMs": 133.20000000298023,
+                  "mipWorkerMs": 99.60000000149012,
+                  "mipRoundTripMs": 102.19999999925494,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2706,8 +2706,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 19.900000002235174,
-                "decodeMs": 128.59999999776483,
+                "fetchMs": 21.399999998509884,
+                "decodeMs": 101.80000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2719,17 +2719,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 115.10000000149012,
+                  "mipMs": 89.89999999850988,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 115.10000000149012,
+                  "mipMs": 89.89999999850988,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 115.10000000149012,
-                  "mipRoundTripMs": 115.59999999776483,
+                  "mipWorkerMs": 89.89999999850988,
+                  "mipRoundTripMs": 90.70000000298023,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2744,8 +2744,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 20.199999999254942,
-                "decodeMs": 70.19999999925494,
+                "fetchMs": 22.199999999254942,
+                "decodeMs": 46.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -2755,17 +2755,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 69.69999999925494,
+                  "mipMs": 46.099999997764826,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 69.69999999925494,
+                  "mipMs": 46.099999997764826,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 69.69999999925494,
-                  "mipRoundTripMs": 70.10000000149012,
+                  "mipWorkerMs": 46.099999997764826,
+                  "mipRoundTripMs": 46.400000002235174,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -2865,35 +2865,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.7,
-            "p95": 1.1,
-            "mean": 0.731,
-            "min": 0.5,
-            "max": 1.4
+            "p50": 0.6,
+            "p95": 2.2,
+            "mean": 0.897,
+            "min": 0.4,
+            "max": 2.4
           },
           "rafMs": {
             "count": 105,
-            "p50": 18,
+            "p50": 17.5,
             "p95": 18.2,
-            "mean": 23.498,
-            "min": 17,
-            "max": 607.9
+            "mean": 23.08,
+            "min": 16.7,
+            "max": 603.6
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.04,
-            "mean": 0.043,
+            "p95": 0.139,
+            "mean": 0.044,
             "min": 0.038,
-            "max": 0.125
+            "max": 0.143
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4.4,
+            "p50": 3.9,
             "p95": 5,
-            "mean": 4.163,
-            "min": 1.6,
-            "max": 8.5
+            "mean": 3.685,
+            "min": 1.7,
+            "max": 6.7
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -2973,34 +2973,34 @@
           "submitMs": {
             "count": 105,
             "p50": 0.7,
-            "p95": 1.3,
-            "mean": 0.758,
-            "min": 0.5,
-            "max": 2.5
+            "p95": 2.4,
+            "mean": 1.126,
+            "min": 0.4,
+            "max": 3.2
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.9,
-            "p95": 18.2,
-            "mean": 23.4,
+            "p50": 17.6,
+            "p95": 18.5,
+            "mean": 23.203,
             "min": 16.6,
-            "max": 608.8
+            "max": 608.3
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.179,
-            "mean": 0.066,
+            "p95": 0.18,
+            "mean": 0.056,
             "min": 0.041,
-            "max": 0.179
+            "max": 0.751
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 4,
-            "p95": 5,
-            "mean": 4.008,
+            "p50": 4.1,
+            "p95": 8.6,
+            "mean": 4.515,
             "min": 1.6,
-            "max": 7.4
+            "max": 9.2
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -3063,34 +3063,34 @@
           "submitMs": {
             "count": 105,
             "p50": 0.7,
-            "p95": 2.3,
-            "mean": 0.867,
+            "p95": 2.4,
+            "mean": 1.045,
             "min": 0.5,
-            "max": 2.6
+            "max": 2.9
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.8,
-            "p95": 18.2,
-            "mean": 23.28,
-            "min": 16.5,
-            "max": 605.1
+            "p50": 17.6,
+            "p95": 18.4,
+            "mean": 23.225,
+            "min": 16.7,
+            "max": 608.7
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.042,
-            "p95": 0.146,
-            "mean": 0.053,
+            "p95": 0.042,
+            "mean": 0.042,
             "min": 0.041,
-            "max": 0.152
+            "max": 0.042
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.8,
-            "p95": 6,
-            "mean": 3.87,
+            "p50": 4,
+            "p95": 5,
+            "mean": 3.793,
             "min": 1.7,
-            "max": 7.8
+            "max": 6.3
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -3157,35 +3157,35 @@
           "frames": 90,
           "submitMs": {
             "count": 105,
-            "p50": 0.6,
-            "p95": 2.3,
-            "mean": 0.894,
+            "p50": 0.8,
+            "p95": 1.4,
+            "mean": 0.845,
             "min": 0.5,
-            "max": 3.2
+            "max": 1.7
           },
           "rafMs": {
             "count": 105,
-            "p50": 17.7,
-            "p95": 18.6,
-            "mean": 23.121,
-            "min": 16.7,
-            "max": 589.5
+            "p50": 17.9,
+            "p95": 18.2,
+            "mean": 23.449,
+            "min": 16.4,
+            "max": 607.8
           },
           "gpuTimestampMs": {
             "count": 90,
             "p50": 0.039,
-            "p95": 0.138,
-            "mean": 0.072,
+            "p95": 0.143,
+            "mean": 0.055,
             "min": 0.038,
-            "max": 0.141
+            "max": 0.146
           },
           "gpuDoneWaitMs": {
             "count": 60,
-            "p50": 3.7,
-            "p95": 5.1,
-            "mean": 3.663,
-            "min": 1.6,
-            "max": 5.4
+            "p50": 4.4,
+            "p95": 5.4,
+            "mean": 4.167,
+            "min": 1.8,
+            "max": 5.6
           },
           "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
         },
@@ -3210,7 +3210,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 1117528,
-            "loadMs": 320.0999999977648,
+            "loadMs": 314.0999999977648,
             "gpuDirectChannels": 0,
             "gpuBytes": 89478480,
             "decodedRgbaBytes": 67108864,
@@ -3257,7 +3257,7 @@
             "decode": {
               "workerJobs": 4,
               "mainJobs": 0,
-              "workerMs": 984.8999999985099,
+              "workerMs": 920.0999999977648,
               "mainThreadBlockMs": 0
             },
             "channels": [
@@ -3268,8 +3268,8 @@
                 "bytes": 565194,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.099999997764826,
-                "decodeMs": 297.6000000014901,
+                "fetchMs": 7,
+                "decodeMs": 292.80000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3293,7 +3293,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 281.80000000074506,
+                  "decodeWorkerMs": 270,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -3304,8 +3304,8 @@
                 "bytes": 103764,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.699999999254942,
-                "decodeMs": 281.80000000074506,
+                "fetchMs": 7.5,
+                "decodeMs": 305.3999999985099,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3329,7 +3329,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 266.8999999985099,
+                  "decodeWorkerMs": 278.80000000074506,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -3340,8 +3340,8 @@
                 "bytes": 429563,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.600000001490116,
-                "decodeMs": 312.0999999977648,
+                "fetchMs": 7.600000001490116,
+                "decodeMs": 277.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3365,7 +3365,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 297,
+                  "decodeWorkerMs": 250.59999999776483,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -3376,8 +3376,8 @@
                 "bytes": 19007,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.699999999254942,
-                "decodeMs": 154.19999999925494,
+                "fetchMs": 7.600000001490116,
+                "decodeMs": 147.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3401,7 +3401,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 139.19999999925494,
+                  "decodeWorkerMs": 120.69999999925494,
                   "decodeMainThreadMs": 0
                 }
               }
@@ -3411,35 +3411,35 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 0.7,
-              "p95": 1,
-              "mean": 0.781,
-              "min": 0.6,
-              "max": 2.3
+              "p50": 0.9,
+              "p95": 1.4,
+              "mean": 0.907,
+              "min": 0.5,
+              "max": 2
             },
             "rafMs": {
               "count": 105,
               "p50": 17.9,
-              "p95": 18.1,
-              "mean": 23.681,
-              "min": 10.8,
-              "max": 650.8
+              "p95": 18.2,
+              "mean": 26.07,
+              "min": 16.1,
+              "max": 886.7
             },
             "gpuTimestampMs": {
               "count": 90,
-              "p50": 0.042,
-              "p95": 0.178,
-              "mean": 0.066,
+              "p50": 0.176,
+              "p95": 0.185,
+              "mean": 0.15,
               "min": 0.041,
-              "max": 0.182
+              "max": 0.187
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 3.8,
-              "p95": 4.9,
-              "mean": 3.707,
-              "min": 1.7,
-              "max": 5.3
+              "p50": 5.2,
+              "p95": 6.7,
+              "mean": 4.913,
+              "min": 1.9,
+              "max": 6.9
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -3481,7 +3481,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 1117528,
-            "loadMs": 213.10000000149012,
+            "loadMs": 250.10000000149012,
             "gpuDirectChannels": 0,
             "gpuBytes": 89478480,
             "decodedRgbaBytes": 67108864,
@@ -3529,7 +3529,7 @@
               "workerJobs": 0,
               "mainJobs": 4,
               "workerMs": 0,
-              "mainThreadBlockMs": 576.7000000029802
+              "mainThreadBlockMs": 672.3000000007451
             },
             "channels": [
               {
@@ -3539,8 +3539,8 @@
                 "bytes": 565194,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.599999997764826,
-                "decodeMs": 205.80000000074506,
+                "fetchMs": 8.399999998509884,
+                "decodeMs": 241,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3565,7 +3565,7 @@
                   "syncFallback": false,
                   "decodeSource": "main",
                   "decodeWorkerMs": 0,
-                  "decodeMainThreadMs": 205.69999999925494
+                  "decodeMainThreadMs": 241
                 }
               },
               {
@@ -3575,8 +3575,8 @@
                 "bytes": 103764,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.599999997764826,
-                "decodeMs": 127.20000000298023,
+                "fetchMs": 5.100000001490116,
+                "decodeMs": 144,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3601,7 +3601,7 @@
                   "syncFallback": false,
                   "decodeSource": "main",
                   "decodeWorkerMs": 0,
-                  "decodeMainThreadMs": 127.20000000298023
+                  "decodeMainThreadMs": 143.90000000223517
                 }
               },
               {
@@ -3611,8 +3611,8 @@
                 "bytes": 429563,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 6.800000000745058,
-                "decodeMs": 168.30000000074506,
+                "fetchMs": 7.5,
+                "decodeMs": 196.5,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3637,7 +3637,7 @@
                   "syncFallback": false,
                   "decodeSource": "main",
                   "decodeWorkerMs": 0,
-                  "decodeMainThreadMs": 168.30000000074506
+                  "decodeMainThreadMs": 196.5
                 }
               },
               {
@@ -3647,8 +3647,8 @@
                 "bytes": 19007,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 7,
-                "decodeMs": 75.5,
+                "fetchMs": 7.600000001490116,
+                "decodeMs": 90.89999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -3673,7 +3673,7 @@
                   "syncFallback": false,
                   "decodeSource": "main",
                   "decodeWorkerMs": 0,
-                  "decodeMainThreadMs": 75.5
+                  "decodeMainThreadMs": 90.89999999850988
                 }
               }
             ]
@@ -3691,7 +3691,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 476.30000000074506,
+            "loadMs": 483.3999999985099,
             "gpuDirectChannels": 4,
             "gpuBytes": 19573512,
             "decodedRgbaBytes": 0,
@@ -3702,34 +3702,34 @@
               "pregenBytes": 0,
               "pregenMisses": 0,
               "syncFallbacks": 0,
-              "workerMs": 1227.9000000022352,
+              "workerMs": 1257.8999999910593,
               "mainThreadBlockMs": 0,
               "perChannel": [
                 {
                   "channel": "baseColor",
                   "mipSource": "worker",
-                  "mipMs": 300.30000000074506,
+                  "mipMs": 319.29999999701977,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "normal",
                   "mipSource": "worker",
-                  "mipMs": 376.4000000022352,
+                  "mipMs": 387.69999999925494,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "orm",
                   "mipSource": "worker",
-                  "mipMs": 367.69999999925494,
+                  "mipMs": 363.0999999977648,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "emissive",
                   "mipSource": "worker",
-                  "mipMs": 183.5,
+                  "mipMs": 187.79999999701977,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 }
@@ -3749,8 +3749,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 42.100000001490116,
-                "decodeMs": 315.0999999977648,
+                "fetchMs": 36.69999999925494,
+                "decodeMs": 354.8999999985099,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3760,17 +3760,17 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 2796216,
                   "baseGpuBytes": 2097152,
-                  "mipMs": 300.30000000074506,
+                  "mipMs": 319.29999999701977,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 300.30000000074506,
+                  "mipMs": 319.29999999701977,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 300.30000000074506,
-                  "mipRoundTripMs": 315,
+                  "mipWorkerMs": 319.29999999701977,
+                  "mipRoundTripMs": 353.20000000298023,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -3785,8 +3785,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 42.30000000074506,
-                "decodeMs": 432.8999999985099,
+                "fetchMs": 39,
+                "decodeMs": 443.0999999977648,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3796,17 +3796,17 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 5592432,
                   "baseGpuBytes": 4194304,
-                  "mipMs": 376.4000000022352,
+                  "mipMs": 387.69999999925494,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 376.4000000022352,
+                  "mipMs": 387.69999999925494,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 376.4000000022352,
-                  "mipRoundTripMs": 432.8999999985099,
+                  "mipWorkerMs": 387.69999999925494,
+                  "mipRoundTripMs": 442.9000000022352,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -3821,8 +3821,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 43.400000002235174,
-                "decodeMs": 431.3999999985099,
+                "fetchMs": 52.80000000074506,
+                "decodeMs": 429,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3834,17 +3834,17 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 8388648,
                   "baseGpuBytes": 6291456,
-                  "mipMs": 367.69999999925494,
+                  "mipMs": 363.0999999977648,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 367.69999999925494,
+                  "mipMs": 363.0999999977648,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 367.69999999925494,
-                  "mipRoundTripMs": 385.0999999977648,
+                  "mipWorkerMs": 363.0999999977648,
+                  "mipRoundTripMs": 381.29999999701977,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -3859,8 +3859,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 39.5,
-                "decodeMs": 205,
+                "fetchMs": 37.900000002235174,
+                "decodeMs": 221.59999999776483,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -3870,17 +3870,17 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 2796216,
                   "baseGpuBytes": 2097152,
-                  "mipMs": 183.5,
+                  "mipMs": 187.79999999701977,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 183.5,
+                  "mipMs": 187.79999999701977,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 183.5,
-                  "mipRoundTripMs": 203.30000000074506,
+                  "mipWorkerMs": 187.79999999701977,
+                  "mipRoundTripMs": 220.90000000223517,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -3894,35 +3894,35 @@
             "frames": 90,
             "submitMs": {
               "count": 105,
-              "p50": 0.7,
-              "p95": 2.5,
-              "mean": 1.065,
-              "min": 0.5,
-              "max": 3
+              "p50": 0.8,
+              "p95": 1.1,
+              "mean": 0.838,
+              "min": 0.6,
+              "max": 2.5
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.5,
-              "p95": 18.2,
-              "mean": 23.282,
-              "min": 16.8,
-              "max": 622.9
+              "p50": 17.4,
+              "p95": 17.8,
+              "mean": 23.179,
+              "min": 14.8,
+              "max": 627
             },
             "gpuTimestampMs": {
               "count": 90,
-              "p50": 0.179,
-              "p95": 0.184,
-              "mean": 0.143,
+              "p50": 0.042,
+              "p95": 0.187,
+              "mean": 0.091,
               "min": 0.041,
-              "max": 0.187
+              "max": 0.188
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 5.2,
-              "p95": 8.8,
-              "mean": 5.528,
-              "min": 2,
-              "max": 9.3
+              "p50": 3.5,
+              "p95": 4.6,
+              "mean": 3.525,
+              "min": 1.9,
+              "max": 5.2
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -3939,7 +3939,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 1257.300000000745,
+            "loadMs": 1400.800000000745,
             "gpuDirectChannels": 4,
             "gpuBytes": 19573512,
             "decodedRgbaBytes": 0,
@@ -3951,33 +3951,33 @@
               "pregenMisses": 0,
               "syncFallbacks": 4,
               "workerMs": 0,
-              "mainThreadBlockMs": 1164.8999999985099,
+              "mainThreadBlockMs": 1290.2000000029802,
               "perChannel": [
                 {
                   "channel": "baseColor",
                   "mipSource": "sync",
-                  "mipMs": 289.5,
+                  "mipMs": 303.69999999925494,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "normal",
                   "mipSource": "sync",
-                  "mipMs": 358.5,
+                  "mipMs": 393.5,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "orm",
                   "mipSource": "sync",
-                  "mipMs": 366.3999999985099,
+                  "mipMs": 430.4000000022352,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "emissive",
                   "mipSource": "sync",
-                  "mipMs": 150.39999999850988,
+                  "mipMs": 162.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 }
@@ -3997,8 +3997,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 35.5,
-                "decodeMs": 290.69999999925494,
+                "fetchMs": 23.5,
+                "decodeMs": 304.8999999985099,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4008,18 +4008,18 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 2796216,
                   "baseGpuBytes": 2097152,
-                  "mipMs": 289.5,
+                  "mipMs": 303.69999999925494,
                   "mipSource": "sync",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "sync",
-                  "mipMs": 289.5,
+                  "mipMs": 303.69999999925494,
                   "pregenBytes": 0,
                   "pregenMiss": false,
                   "mipWorkerMs": 0,
                   "mipRoundTripMs": 0,
-                  "mipMainThreadMs": 289.6000000014901,
+                  "mipMainThreadMs": 303.69999999925494,
                   "syncFallback": false,
                   "decodeSource": "none",
                   "decodeWorkerMs": 0,
@@ -4033,8 +4033,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 897.6999999992549,
-                "decodeMs": 358.6000000014901,
+                "fetchMs": 514.8000000007451,
+                "decodeMs": 393.69999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4044,18 +4044,18 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 5592432,
                   "baseGpuBytes": 4194304,
-                  "mipMs": 358.5,
+                  "mipMs": 393.5,
                   "mipSource": "sync",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "sync",
-                  "mipMs": 358.5,
+                  "mipMs": 393.5,
                   "pregenBytes": 0,
                   "pregenMiss": false,
                   "mipWorkerMs": 0,
                   "mipRoundTripMs": 0,
-                  "mipMainThreadMs": 358.5,
+                  "mipMainThreadMs": 393.5,
                   "syncFallback": false,
                   "decodeSource": "none",
                   "decodeWorkerMs": 0,
@@ -4069,8 +4069,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 485.69999999925494,
-                "decodeMs": 411.5,
+                "fetchMs": 908.7999999970198,
+                "decodeMs": 490.80000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4082,18 +4082,18 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 8388648,
                   "baseGpuBytes": 6291456,
-                  "mipMs": 366.3999999985099,
+                  "mipMs": 430.4000000022352,
                   "mipSource": "sync",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "sync",
-                  "mipMs": 366.3999999985099,
+                  "mipMs": 430.4000000022352,
                   "pregenBytes": 0,
                   "pregenMiss": false,
                   "mipWorkerMs": 0,
                   "mipRoundTripMs": 0,
-                  "mipMainThreadMs": 366.3999999985099,
+                  "mipMainThreadMs": 430.4000000022352,
                   "syncFallback": false,
                   "decodeSource": "none",
                   "decodeWorkerMs": 0,
@@ -4107,8 +4107,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 334.69999999925494,
-                "decodeMs": 150.5,
+                "fetchMs": 351.6000000014901,
+                "decodeMs": 162.80000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4118,18 +4118,18 @@
                   "mipLevelCount": 12,
                   "gpuByteLength": 2796216,
                   "baseGpuBytes": 2097152,
-                  "mipMs": 150.39999999850988,
+                  "mipMs": 162.60000000149012,
                   "mipSource": "sync",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "sync",
-                  "mipMs": 150.39999999850988,
+                  "mipMs": 162.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
                   "mipWorkerMs": 0,
                   "mipRoundTripMs": 0,
-                  "mipMainThreadMs": 150.39999999850988,
+                  "mipMainThreadMs": 162.60000000149012,
                   "syncFallback": false,
                   "decodeSource": "none",
                   "decodeWorkerMs": 0,
@@ -4151,7 +4151,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 142.19999999925494,
+            "loadMs": 156.19999999925494,
             "gpuDirectChannels": 4,
             "gpuBytes": 19573512,
             "decodedRgbaBytes": 0,
@@ -4209,8 +4209,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 42.69999999925494,
-                "decodeMs": 21.300000000745058,
+                "fetchMs": 28,
+                "decodeMs": 36.5,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4245,8 +4245,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 42.69999999925494,
-                "decodeMs": 31.200000002980232,
+                "fetchMs": 47.30000000074506,
+                "decodeMs": 34.30000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4281,8 +4281,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 42.900000002235174,
-                "decodeMs": 98.09999999776483,
+                "fetchMs": 47.900000002235174,
+                "decodeMs": 107.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4319,8 +4319,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 28.300000000745058,
-                "decodeMs": 23.399999998509884,
+                "fetchMs": 26.099999997764826,
+                "decodeMs": 32,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -4363,7 +4363,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 14680320,
-            "loadMs": 249.19999999925494,
+            "loadMs": 286.8999999985099,
             "gpuDirectChannels": 0,
             "gpuBytes": 89478480,
             "decodedRgbaBytes": 67108864,
@@ -4410,7 +4410,7 @@
             "decode": {
               "workerJobs": 4,
               "mainJobs": 0,
-              "workerMs": 535.9999999962747,
+              "workerMs": 576.9999999962747,
               "mainThreadBlockMs": 0
             },
             "channels": [
@@ -4421,8 +4421,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 29.699999999254942,
-                "decodeMs": 82.59999999776483,
+                "fetchMs": 43.599999997764826,
+                "decodeMs": 97.09999999776483,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4446,7 +4446,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 82.59999999776483,
+                  "decodeWorkerMs": 97.09999999776483,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4457,8 +4457,8 @@
                 "bytes": 4194368,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 31.199999999254942,
-                "decodeMs": 176.5,
+                "fetchMs": 46.69999999925494,
+                "decodeMs": 201.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4482,7 +4482,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 176.5,
+                  "decodeWorkerMs": 201.19999999925494,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4493,8 +4493,8 @@
                 "bytes": 6291520,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 47.30000000074506,
-                "decodeMs": 186.39999999850988,
+                "fetchMs": 64,
+                "decodeMs": 195,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4518,7 +4518,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 186.39999999850988,
+                  "decodeWorkerMs": 195,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4529,8 +4529,8 @@
                 "bytes": 2097216,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 34.099999997764826,
-                "decodeMs": 90.5,
+                "fetchMs": 63,
+                "decodeMs": 83.69999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4554,7 +4554,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 90.5,
+                  "decodeWorkerMs": 83.69999999925494,
                   "decodeMainThreadMs": 0
                 }
               }
@@ -4573,7 +4573,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 20358519,
-            "loadMs": 261.80000000074506,
+            "loadMs": 317.6000000014901,
             "gpuDirectChannels": 0,
             "gpuBytes": 89478480,
             "decodedRgbaBytes": 67108864,
@@ -4620,7 +4620,7 @@
             "decode": {
               "workerJobs": 4,
               "mainJobs": 0,
-              "workerMs": 631.9000000096858,
+              "workerMs": 793.5999999977648,
               "mainThreadBlockMs": 0
             },
             "channels": [
@@ -4631,8 +4631,8 @@
                 "bytes": 7013766,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 40.69999999925494,
-                "decodeMs": 169.5,
+                "fetchMs": 63.600000001490116,
+                "decodeMs": 227.80000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4656,7 +4656,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 146.20000000298023,
+                  "decodeWorkerMs": 221.19999999925494,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4667,8 +4667,8 @@
                 "bytes": 3062798,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 22.699999999254942,
-                "decodeMs": 211.60000000149012,
+                "fetchMs": 22.5,
+                "decodeMs": 253.5,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4692,7 +4692,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 170.60000000149012,
+                  "decodeWorkerMs": 206.69999999925494,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4703,8 +4703,8 @@
                 "bytes": 10004203,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 59.69999999925494,
-                "decodeMs": 200.89999999850988,
+                "fetchMs": 65.30000000074506,
+                "decodeMs": 251.09999999776483,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4728,7 +4728,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 197.20000000298023,
+                  "decodeWorkerMs": 247.19999999925494,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4739,8 +4739,8 @@
                 "bytes": 277752,
                 "width": 2048,
                 "height": 2048,
-                "fetchMs": 19.600000001490116,
-                "decodeMs": 158.39999999850988,
+                "fetchMs": 18.700000002980232,
+                "decodeMs": 165.39999999850988,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4764,7 +4764,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 117.90000000223517,
+                  "decodeWorkerMs": 118.5,
                   "decodeMainThreadMs": 0
                 }
               }
@@ -4776,33 +4776,33 @@
               "count": 105,
               "p50": 0.7,
               "p95": 0.9,
-              "mean": 0.718,
-              "min": 0.6,
-              "max": 1.2
+              "mean": 0.717,
+              "min": 0.5,
+              "max": 2.2
             },
             "rafMs": {
               "count": 105,
-              "p50": 18,
+              "p50": 17.4,
               "p95": 18.1,
-              "mean": 24.063,
-              "min": 17,
-              "max": 663.2
+              "mean": 23.27,
+              "min": 3.8,
+              "max": 626.6
             },
             "gpuTimestampMs": {
               "count": 90,
-              "p50": 0.043,
-              "p95": 0.179,
-              "mean": 0.106,
+              "p50": 0.173,
+              "p95": 0.176,
+              "mean": 0.117,
               "min": 0.042,
-              "max": 0.186
+              "max": 0.177
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 3.9,
-              "p95": 6.9,
-              "mean": 4.195,
+              "p50": 4,
+              "p95": 5.4,
+              "mean": 4.137,
               "min": 1.7,
-              "max": 6.9
+              "max": 6.5
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -4817,7 +4817,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 335284,
-            "loadMs": 79.5,
+            "loadMs": 71,
             "gpuDirectChannels": 0,
             "gpuBytes": 22369616,
             "decodedRgbaBytes": 16777216,
@@ -4864,7 +4864,7 @@
             "decode": {
               "workerJobs": 4,
               "mainJobs": 0,
-              "workerMs": 173.69999999552965,
+              "workerMs": 143.29999999701977,
               "mainThreadBlockMs": 0
             },
             "channels": [
@@ -4875,8 +4875,8 @@
                 "bytes": 131627,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.300000000745058,
-                "decodeMs": 66,
+                "fetchMs": 5.400000002235174,
+                "decodeMs": 65,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4900,7 +4900,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 47.899999998509884,
+                  "decodeWorkerMs": 46,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4911,8 +4911,8 @@
                 "bytes": 29331,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.800000000745058,
-                "decodeMs": 57.19999999925494,
+                "fetchMs": 4,
+                "decodeMs": 51,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4936,7 +4936,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 40.099999997764826,
+                  "decodeWorkerMs": 31.300000000745058,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4947,8 +4947,8 @@
                 "bytes": 167558,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.699999999254942,
-                "decodeMs": 72.59999999776483,
+                "fetchMs": 5,
+                "decodeMs": 62.100000001490116,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -4972,7 +4972,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 55.5,
+                  "decodeWorkerMs": 43.29999999701977,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -4983,8 +4983,8 @@
                 "bytes": 6768,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 5.699999999254942,
-                "decodeMs": 47.69999999925494,
+                "fetchMs": 5.100000001490116,
+                "decodeMs": 41.599999997764826,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -5008,7 +5008,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 30.199999999254942,
+                  "decodeWorkerMs": 22.699999999254942,
                   "decodeMainThreadMs": 0
                 }
               }
@@ -5019,34 +5019,34 @@
             "submitMs": {
               "count": 105,
               "p50": 0.7,
-              "p95": 0.9,
-              "mean": 0.729,
-              "min": 0.6,
-              "max": 1
+              "p95": 1,
+              "mean": 0.716,
+              "min": 0.5,
+              "max": 1.1
             },
             "rafMs": {
               "count": 105,
-              "p50": 17.9,
-              "p95": 18.1,
-              "mean": 23.562,
-              "min": 17,
-              "max": 621.5
+              "p50": 17.4,
+              "p95": 18,
+              "mean": 23.193,
+              "min": 16.7,
+              "max": 624.5
             },
             "gpuTimestampMs": {
               "count": 90,
               "p50": 0.042,
-              "p95": 0.18,
-              "mean": 0.05,
-              "min": 0.042,
-              "max": 0.186
+              "p95": 0.186,
+              "mean": 0.065,
+              "min": 0.041,
+              "max": 0.189
             },
             "gpuDoneWaitMs": {
               "count": 60,
-              "p50": 3.9,
-              "p95": 4.9,
-              "mean": 3.807,
-              "min": 1.8,
-              "max": 5
+              "p50": 3.7,
+              "p95": 4.3,
+              "mean": 3.463,
+              "min": 1.7,
+              "max": 4.6
             },
             "gpuNote": "GPU timestamp 仅覆盖带 timestampQuery 的 shade/post pass；gpuDoneWaitMs 为 CPU 等待 queue.onSubmittedWorkDone 的整帧 GPU+队列耗时（含 vsync/合成抖动，仅作同机相对趋势，不是 GPU 承诺）"
           },
@@ -5067,7 +5067,7 @@
               "loaded": 4,
               "fallback": 0,
               "bytes": 335284,
-              "loadMs": 63.69999999925494,
+              "loadMs": 69.19999999925494,
               "gpuDirectChannels": 0,
               "gpuBytes": 22369616,
               "decodedRgbaBytes": 16777216,
@@ -5114,7 +5114,7 @@
               "decode": {
                 "workerJobs": 4,
                 "mainJobs": 0,
-                "workerMs": 134.00000000745058,
+                "workerMs": 142.4999999962747,
                 "mainThreadBlockMs": 0
               },
               "channels": [
@@ -5125,8 +5125,8 @@
                   "bytes": 131627,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 3.599999997764826,
-                  "decodeMs": 59.400000002235174,
+                  "fetchMs": 6.399999998509884,
+                  "decodeMs": 62.20000000298023,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5150,7 +5150,7 @@
                     "mipMainThreadMs": 0,
                     "syncFallback": false,
                     "decodeSource": "worker",
-                    "decodeWorkerMs": 43.20000000298023,
+                    "decodeWorkerMs": 45.399999998509884,
                     "decodeMainThreadMs": 0
                   }
                 },
@@ -5161,8 +5161,8 @@
                   "bytes": 29331,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 4.599999997764826,
-                  "decodeMs": 44.5,
+                  "fetchMs": 4.800000000745058,
+                  "decodeMs": 49.599999997764826,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5186,7 +5186,7 @@
                     "mipMainThreadMs": 0,
                     "syncFallback": false,
                     "decodeSource": "worker",
-                    "decodeWorkerMs": 29.400000002235174,
+                    "decodeWorkerMs": 31.699999999254942,
                     "decodeMainThreadMs": 0
                   }
                 },
@@ -5197,8 +5197,8 @@
                   "bytes": 167558,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 4.600000001490116,
-                  "decodeMs": 54.80000000074506,
+                  "fetchMs": 6,
+                  "decodeMs": 59.099999997764826,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5222,7 +5222,7 @@
                     "mipMainThreadMs": 0,
                     "syncFallback": false,
                     "decodeSource": "worker",
-                    "decodeWorkerMs": 40.100000001490116,
+                    "decodeWorkerMs": 42.5,
                     "decodeMainThreadMs": 0
                   }
                 },
@@ -5233,8 +5233,8 @@
                   "bytes": 6768,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 4.599999997764826,
-                  "decodeMs": 36.5,
+                  "fetchMs": 6,
+                  "decodeMs": 39.69999999925494,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5258,7 +5258,7 @@
                     "mipMainThreadMs": 0,
                     "syncFallback": false,
                     "decodeSource": "worker",
-                    "decodeWorkerMs": 21.300000000745058,
+                    "decodeWorkerMs": 22.899999998509884,
                     "decodeMainThreadMs": 0
                   }
                 }
@@ -5293,7 +5293,7 @@
               "loaded": 4,
               "fallback": 0,
               "bytes": 5816766,
-              "loadMs": 81.60000000149012,
+              "loadMs": 80,
               "gpuDirectChannels": 0,
               "gpuBytes": 22369616,
               "decodedRgbaBytes": 16777216,
@@ -5340,7 +5340,7 @@
               "decode": {
                 "workerJobs": 4,
                 "mainJobs": 0,
-                "workerMs": 129.09999999776483,
+                "workerMs": 127.90000000596046,
                 "mainThreadBlockMs": 0
               },
               "channels": [
@@ -5351,8 +5351,8 @@
                   "bytes": 2039998,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 21.699999999254942,
-                  "decodeMs": 54.100000001490116,
+                  "fetchMs": 20.399999998509884,
+                  "decodeMs": 53.100000001490116,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5376,7 +5376,7 @@
                     "mipMainThreadMs": 0,
                     "syncFallback": false,
                     "decodeSource": "worker",
-                    "decodeWorkerMs": 37.399999998509884,
+                    "decodeWorkerMs": 36.80000000074506,
                     "decodeMainThreadMs": 0
                   }
                 },
@@ -5387,8 +5387,8 @@
                   "bytes": 968813,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 13.399999998509884,
-                  "decodeMs": 54.5,
+                  "fetchMs": 18.100000001490116,
+                  "decodeMs": 47.30000000074506,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5412,7 +5412,7 @@
                     "mipMainThreadMs": 0,
                     "syncFallback": false,
                     "decodeSource": "worker",
-                    "decodeWorkerMs": 30,
+                    "decodeWorkerMs": 29.200000002980232,
                     "decodeMainThreadMs": 0
                   }
                 },
@@ -5423,8 +5423,8 @@
                   "bytes": 2724840,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 21.800000000745058,
-                  "decodeMs": 58.79999999701977,
+                  "fetchMs": 21.100000001490116,
+                  "decodeMs": 57.80000000074506,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5448,7 +5448,7 @@
                     "mipMainThreadMs": 0,
                     "syncFallback": false,
                     "decodeSource": "worker",
-                    "decodeWorkerMs": 42.599999997764826,
+                    "decodeWorkerMs": 42.80000000074506,
                     "decodeMainThreadMs": 0
                   }
                 },
@@ -5459,8 +5459,8 @@
                   "bytes": 83115,
                   "width": 1024,
                   "height": 1024,
-                  "fetchMs": 15.100000001490116,
-                  "decodeMs": 41.69999999925494,
+                  "fetchMs": 20.799999997019768,
+                  "decodeMs": 34.400000002235174,
                   "failedCandidates": [],
                   "gpu": {
                     "directCompressed": false,
@@ -5684,7 +5684,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 335284,
-            "loadMs": 66.70000000298023,
+            "loadMs": 73.30000000074506,
             "gpuDirectChannels": 0,
             "gpuBytes": 22369616,
             "decodedRgbaBytes": 16777216,
@@ -5731,7 +5731,7 @@
             "decode": {
               "workerJobs": 4,
               "mainJobs": 0,
-              "workerMs": 143.39999999850988,
+              "workerMs": 167.3999999947846,
               "mainThreadBlockMs": 0
             },
             "channels": [
@@ -5742,8 +5742,8 @@
                 "bytes": 131627,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.5,
-                "decodeMs": 58.5,
+                "fetchMs": 4.699999999254942,
+                "decodeMs": 61.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -5767,7 +5767,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 42.80000000074506,
+                  "decodeWorkerMs": 45.599999997764826,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -5778,8 +5778,8 @@
                 "bytes": 29331,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.800000000745058,
-                "decodeMs": 46.600000001490116,
+                "fetchMs": 5.100000001490116,
+                "decodeMs": 53.599999997764826,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -5803,7 +5803,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 31.600000001490116,
+                  "decodeWorkerMs": 38.79999999701977,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -5814,8 +5814,8 @@
                 "bytes": 167558,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.699999999254942,
-                "decodeMs": 60.899999998509884,
+                "fetchMs": 5,
+                "decodeMs": 67,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -5839,7 +5839,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 45.69999999925494,
+                  "decodeWorkerMs": 52.5,
                   "decodeMainThreadMs": 0
                 }
               },
@@ -5850,8 +5850,8 @@
                 "bytes": 6768,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 4.800000000745058,
-                "decodeMs": 38.69999999925494,
+                "fetchMs": 5.099999997764826,
+                "decodeMs": 45.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": false,
@@ -5875,7 +5875,7 @@
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "worker",
-                  "decodeWorkerMs": 23.299999997019768,
+                  "decodeWorkerMs": 30.5,
                   "decodeMainThreadMs": 0
                 }
               }
@@ -5900,7 +5900,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 142.39999999850988,
+            "loadMs": 156.19999999925494,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -5911,34 +5911,34 @@
               "pregenBytes": 0,
               "pregenMisses": 0,
               "syncFallbacks": 0,
-              "workerMs": 383.8999999985099,
+              "workerMs": 380.80000000447035,
               "mainThreadBlockMs": 0,
               "perChannel": [
                 {
                   "channel": "baseColor",
                   "mipSource": "worker",
-                  "mipMs": 90,
+                  "mipMs": 87.10000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "normal",
                   "mipSource": "worker",
-                  "mipMs": 114.30000000074506,
+                  "mipMs": 111.80000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "orm",
                   "mipSource": "worker",
-                  "mipMs": 111.79999999701977,
+                  "mipMs": 113.30000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "emissive",
                   "mipSource": "worker",
-                  "mipMs": 67.80000000074506,
+                  "mipMs": 68.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 }
@@ -5958,8 +5958,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 14,
-                "decodeMs": 90.70000000298023,
+                "fetchMs": 26,
+                "decodeMs": 88.19999999925494,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -5969,17 +5969,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 90,
+                  "mipMs": 87.10000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 90,
+                  "mipMs": 87.10000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 90,
-                  "mipRoundTripMs": 90.60000000149012,
+                  "mipWorkerMs": 87.10000000149012,
+                  "mipRoundTripMs": 87.59999999776483,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -5994,8 +5994,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 13,
-                "decodeMs": 129.19999999925494,
+                "fetchMs": 26.600000001490116,
+                "decodeMs": 112.59999999776483,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -6005,17 +6005,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 114.30000000074506,
+                  "mipMs": 111.80000000074506,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 114.30000000074506,
+                  "mipMs": 111.80000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 114.30000000074506,
-                  "mipRoundTripMs": 128.60000000149012,
+                  "mipWorkerMs": 111.80000000074506,
+                  "mipRoundTripMs": 112.40000000223517,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -6030,8 +6030,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 14.100000001490116,
-                "decodeMs": 127.80000000074506,
+                "fetchMs": 27.100000001490116,
+                "decodeMs": 128.79999999701977,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -6043,17 +6043,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 111.79999999701977,
+                  "mipMs": 113.30000000074506,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 111.79999999701977,
+                  "mipMs": 113.30000000074506,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 111.79999999701977,
-                  "mipRoundTripMs": 112.60000000149012,
+                  "mipWorkerMs": 113.30000000074506,
+                  "mipRoundTripMs": 114.09999999776483,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -6068,8 +6068,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 13.900000002235174,
-                "decodeMs": 69,
+                "fetchMs": 27.599999997764826,
+                "decodeMs": 70,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -6079,17 +6079,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 67.80000000074506,
+                  "mipMs": 68.60000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 67.80000000074506,
+                  "mipMs": 68.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 67.80000000074506,
-                  "mipRoundTripMs": 68.30000000074506,
+                  "mipWorkerMs": 68.60000000149012,
+                  "mipRoundTripMs": 69.40000000223517,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -6118,7 +6118,7 @@
             "loaded": 4,
             "fallback": 0,
             "bytes": 3670272,
-            "loadMs": 153.09999999776483,
+            "loadMs": 123.60000000149012,
             "gpuDirectChannels": 4,
             "gpuBytes": 4893448,
             "decodedRgbaBytes": 0,
@@ -6129,34 +6129,34 @@
               "pregenBytes": 0,
               "pregenMisses": 0,
               "syncFallbacks": 0,
-              "workerMs": 409.5,
+              "workerMs": 307.19999999925494,
               "mainThreadBlockMs": 0,
               "perChannel": [
                 {
                   "channel": "baseColor",
                   "mipSource": "worker",
-                  "mipMs": 92,
+                  "mipMs": 71.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "normal",
                   "mipSource": "worker",
-                  "mipMs": 132.69999999925494,
+                  "mipMs": 99.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "orm",
                   "mipSource": "worker",
-                  "mipMs": 115.10000000149012,
+                  "mipMs": 89.89999999850988,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 },
                 {
                   "channel": "emissive",
                   "mipSource": "worker",
-                  "mipMs": 69.69999999925494,
+                  "mipMs": 46.099999997764826,
                   "pregenBytes": 0,
                   "pregenMiss": false
                 }
@@ -6176,8 +6176,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 19.299999997019768,
-                "decodeMs": 92.60000000149012,
+                "fetchMs": 21,
+                "decodeMs": 72.10000000149012,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -6187,17 +6187,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 92,
+                  "mipMs": 71.60000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 92,
+                  "mipMs": 71.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 92,
-                  "mipRoundTripMs": 92.5,
+                  "mipWorkerMs": 71.60000000149012,
+                  "mipRoundTripMs": 71.89999999850988,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -6212,8 +6212,8 @@
                 "bytes": 1048640,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 19.599999997764826,
-                "decodeMs": 133.20000000298023,
+                "fetchMs": 21.100000001490116,
+                "decodeMs": 102.30000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -6223,17 +6223,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 1398128,
                   "baseGpuBytes": 1048576,
-                  "mipMs": 132.69999999925494,
+                  "mipMs": 99.60000000149012,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 132.69999999925494,
+                  "mipMs": 99.60000000149012,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 132.69999999925494,
-                  "mipRoundTripMs": 133.20000000298023,
+                  "mipWorkerMs": 99.60000000149012,
+                  "mipRoundTripMs": 102.19999999925494,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -6248,8 +6248,8 @@
                 "bytes": 1572928,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 19.900000002235174,
-                "decodeMs": 128.59999999776483,
+                "fetchMs": 21.399999998509884,
+                "decodeMs": 101.80000000074506,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -6261,17 +6261,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 2097192,
                   "baseGpuBytes": 1572864,
-                  "mipMs": 115.10000000149012,
+                  "mipMs": 89.89999999850988,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 115.10000000149012,
+                  "mipMs": 89.89999999850988,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 115.10000000149012,
-                  "mipRoundTripMs": 115.59999999776483,
+                  "mipWorkerMs": 89.89999999850988,
+                  "mipRoundTripMs": 90.70000000298023,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -6286,8 +6286,8 @@
                 "bytes": 524352,
                 "width": 1024,
                 "height": 1024,
-                "fetchMs": 20.199999999254942,
-                "decodeMs": 70.19999999925494,
+                "fetchMs": 22.199999999254942,
+                "decodeMs": 46.400000002235174,
                 "failedCandidates": [],
                 "gpu": {
                   "directCompressed": true,
@@ -6297,17 +6297,17 @@
                   "mipLevelCount": 11,
                   "gpuByteLength": 699064,
                   "baseGpuBytes": 524288,
-                  "mipMs": 69.69999999925494,
+                  "mipMs": 46.099999997764826,
                   "mipSource": "worker",
                   "decodedRgbaBytes": 0
                 },
                 "mipInfo": {
                   "mipSource": "worker",
-                  "mipMs": 69.69999999925494,
+                  "mipMs": 46.099999997764826,
                   "pregenBytes": 0,
                   "pregenMiss": false,
-                  "mipWorkerMs": 69.69999999925494,
-                  "mipRoundTripMs": 70.10000000149012,
+                  "mipWorkerMs": 46.099999997764826,
+                  "mipRoundTripMs": 46.400000002235174,
                   "mipMainThreadMs": 0,
                   "syncFallback": false,
                   "decodeSource": "none",
@@ -6345,7 +6345,7 @@
       "shotFile": "parity-128-base-canvas.png",
       "shotSha256": "46e2cbbcd51464d8ca17ffa3650d5594aed543c3b474fa6ff1260242f7f254ca",
       "hudFile": "parity-128-base-hud.png",
-      "hudSha256": "8c867a637d855a49b2c619c7990ce481e6b112dee14bf7f774b769d800b5824a",
+      "hudSha256": "5a685cbaf7d46a816b8fe33fd02d7648cfbf36cea75ad2806695927ff3e05295",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -6364,7 +6364,7 @@
       "shotFile": "parity-128-gtao-canvas.png",
       "shotSha256": "700a1f9855eadcad55ac49b8fcccd7ae948bd0857b542a53f7223aa7c26704a4",
       "hudFile": "parity-128-gtao-hud.png",
-      "hudSha256": "7b16e56438ea43f0567703581f9f89b58e89f0be25739d059c50dc78bb622e1d",
+      "hudSha256": "4e998c9e543eb6c5594fcf9457cf0dd7d29d9313a19d4fc7557c69d9efb9f49f",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -6421,7 +6421,7 @@
       "shotFile": "parity-real-2k-avif-canvas.png",
       "shotSha256": "aa365e775508b8aa0a0136ddb65e1fea0986dbe614e527ab7cd8584fff2096e5",
       "hudFile": "parity-real-2k-avif-hud.png",
-      "hudSha256": "7ee97dfa183a183c25473d26b889c78f4c061f46d79c61bc753ce3756199d77b",
+      "hudSha256": "1cb97f4b75b0a451bb5f52a07bb5bbaaa30c7b47e20f0d0fc2f5077243ec83dc",
       "shotStats": {
         "width": 1440,
         "height": 840,
@@ -6681,7 +6681,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 949,
+      "loadMs": 1965,
       "zeroErrors": true,
       "query": {}
     },
@@ -6717,7 +6717,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 900,
+      "loadMs": 717,
       "zeroErrors": true,
       "query": {
         "ssao": "1"
@@ -6755,7 +6755,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 818,
+      "loadMs": 705,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -6794,7 +6794,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 745,
+      "loadMs": 742,
       "zeroErrors": true,
       "query": {
         "shadowmap": "1024"
@@ -6832,7 +6832,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1070,
+      "loadMs": 1075,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -6873,7 +6873,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 892,
+      "loadMs": 1042,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -6915,7 +6915,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1192,
+      "loadMs": 1291,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -6956,7 +6956,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 1939,
+      "loadMs": 2210,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -6998,7 +6998,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 830,
+      "loadMs": 922,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -7040,7 +7040,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 984,
+      "loadMs": 1150,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -7082,7 +7082,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 951,
+      "loadMs": 1055,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -7123,7 +7123,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 770,
+      "loadMs": 829,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -7164,7 +7164,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 758,
+      "loadMs": 783,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -7205,7 +7205,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 759,
+      "loadMs": 767,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -7247,7 +7247,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 789,
+      "loadMs": 824,
       "zeroErrors": true,
       "query": {
         "ssao": "1",
@@ -7288,7 +7288,7 @@
         ]
       },
       "cameraSha256": "b09dd5c46849d0fe73fc7dcbf4022697f4df91c886e3161ae0d0a3200e9a34d2",
-      "loadMs": 696,
+      "loadMs": 712,
       "zeroErrors": true,
       "query": {
         "ssao": "1"
@@ -7617,7 +7617,7 @@
             "mode": "auto",
             "workerJobs": 4,
             "syncFallbacks": 0,
-            "workerMs": 1227.9,
+            "workerMs": 1257.9,
             "mainThreadBlockMs": 0,
             "gpuBytes": 19573512,
             "textureMemory": 59660104,
@@ -7643,7 +7643,7 @@
           "sync": {
             "workerJobs": 0,
             "syncFallbacks": 4,
-            "mainThreadBlockMs": 1164.9,
+            "mainThreadBlockMs": 1290.2,
             "gpuBytes": 19573512,
             "textureMemory": 59660104
           },
@@ -7695,14 +7695,14 @@
           "worker": {
             "workerJobs": 4,
             "mainJobs": 0,
-            "workerMs": 984.9,
+            "workerMs": 920.1,
             "mainThreadBlockMs": 0,
             "textureMemory": 129565081
           },
           "main": {
             "workerJobs": 0,
             "mainJobs": 4,
-            "mainThreadBlockMs": 576.7,
+            "mainThreadBlockMs": 672.3,
             "textureMemory": 129565081
           },
           "diffWorkerVsMain": {
@@ -8020,60 +8020,60 @@
   },
   "timingActual": {
     "loadMs": {
-      "avif2k": 320.0999999977648,
-      "avif2kMain": 213.10000000149012,
-      "vtc1": 476.30000000074506,
-      "vtc1Sync": 1257.300000000745,
-      "vtc1Pregen": 142.19999999925494,
-      "vtc1Rgba": 249.19999999925494,
-      "png": 261.80000000074506,
-      "avif1k": 79.5,
-      "auto1k": 63.69999999925494,
-      "noAvif": 81.60000000149012,
+      "avif2k": 314.0999999977648,
+      "avif2kMain": 250.10000000149012,
+      "vtc1": 483.3999999985099,
+      "vtc1Sync": 1400.800000000745,
+      "vtc1Pregen": 156.19999999925494,
+      "vtc1Rgba": 286.8999999985099,
+      "png": 317.6000000014901,
+      "avif1k": 71,
+      "auto1k": 69.19999999925494,
+      "noAvif": 80,
       "bigMaterial": null,
       "big": null,
       "bigBase": null
     },
     "perfMs": {
       "base": {
-        "submitP50": 0.7,
-        "submitP95": 1.1,
-        "rafP50": 18,
+        "submitP50": 0.6,
+        "submitP95": 2.2,
+        "rafP50": 17.5,
         "rafP95": 18.2,
-        "gpuDoneP50": 4.4,
+        "gpuDoneP50": 3.9,
         "gpuDoneP95": 5
       },
       "gtao": {
         "submitP50": 0.7,
-        "submitP95": 1.3,
-        "rafP50": 17.9,
-        "rafP95": 18.2,
-        "gpuDoneP50": 4,
-        "gpuDoneP95": 5
+        "submitP95": 2.4,
+        "rafP50": 17.6,
+        "rafP95": 18.5,
+        "gpuDoneP50": 4.1,
+        "gpuDoneP95": 8.6
       },
       "gtaoLegacy": {
         "submitP50": 0.7,
-        "submitP95": 2.3,
-        "rafP50": 17.8,
-        "rafP95": 18.2,
-        "gpuDoneP50": 3.8,
-        "gpuDoneP95": 6
+        "submitP95": 2.4,
+        "rafP50": 17.6,
+        "rafP95": 18.4,
+        "gpuDoneP50": 4,
+        "gpuDoneP95": 5
       },
       "shadow1024": {
-        "submitP50": 0.6,
-        "submitP95": 2.3,
-        "rafP50": 17.7,
-        "rafP95": 18.6,
-        "gpuDoneP50": 3.7,
-        "gpuDoneP95": 5.1
+        "submitP50": 0.8,
+        "submitP95": 1.4,
+        "rafP50": 17.9,
+        "rafP95": 18.2,
+        "gpuDoneP50": 4.4,
+        "gpuDoneP95": 5.4
       },
       "real2kAvif": {
-        "submitP50": 0.7,
-        "submitP95": 1,
+        "submitP50": 0.9,
+        "submitP95": 1.4,
         "rafP50": 17.9,
-        "rafP95": 18.1,
-        "gpuDoneP50": 3.8,
-        "gpuDoneP95": 4.9
+        "rafP95": 18.2,
+        "gpuDoneP50": 5.2,
+        "gpuDoneP95": 6.7
       }
     }
   }
