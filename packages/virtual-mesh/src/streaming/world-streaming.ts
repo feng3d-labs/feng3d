@@ -19,7 +19,9 @@
  */
 import type { VgcHeader, VgcParsed } from '../format/vgc-format';
 import { parseVgcStreaming } from '../format/vgc-format';
-import { decodeVtc1, type Vtc1DecodedTexture } from '../format/vtc1';
+import type { Vtc1DecodedTexture } from '../format/vtc1';
+import { decodeVtc1WithWorkerPool } from '../logic/VirtualMeshTextureLoader';
+import type { TextureWorkerPool } from '../GPU/texture-worker-pool';
 import { createSharedWorkerDecodePool, type SharedWorkerDecodePool, type WorkerPort } from './worker-decode-pool';
 import {
     createHttpRangeSource,
@@ -80,6 +82,10 @@ export interface OpenVwp1StreamingOptions
     readonly isolateAssetErrors?: boolean;
     /** #1059 Phase C：世界贴图并行 Range 并发上限（默认 4；1 = 顺序） */
     readonly textureConcurrency?: number;
+    /** 核心冲刺 E2：默认 true（有 Worker 时）用贴图 Worker 池解码 VTC1 贴图；false 强制主线程 */
+    readonly useTextureWorker?: boolean;
+    /** 核心冲刺 E2：显式贴图 Worker 池（null = 强制主线程；缺省懒加载共享池） */
+    readonly textureWorkerPool?: TextureWorkerPool | null;
     /**
      * #1059 Phase C：外部共享解码池（多个世界/资产/实例复用同一组 Worker）。
      * 提供时本世界不拥有该池（dispose 不销毁），缺省自建一个世界级共享池（跨资产共享）。
@@ -205,6 +211,10 @@ export interface Vwp1WorldStreamingStats
     readonly textureLoadMs: number;
     readonly texturePeakConcurrent: number;
     readonly textureConcurrency: number;
+    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程；none=未加载） */
+    readonly textureDecodeSource: 'worker' | 'main' | 'none';
+    readonly textureDecodeWorkerJobs: number;
+    readonly textureMainThreadDecodeMs: number;
     readonly peakConcurrentSlices: number;
     readonly cancelledAssets: number;
     readonly fetchErrorCount: number;
@@ -318,6 +328,8 @@ export interface Vwp1StreamingWorld
     readonly materials: ReadonlyMap<string, Vwp1Material>;
     readonly instances: readonly Vwp1Instance[];
     readonly textures: ReadonlyMap<string, Vtc1DecodedTexture>;
+    /** 核心冲刺 E2：原始 VTC1 字节（按贴图 id；BC 直传世界贴图用） */
+    readonly textureBytes: ReadonlyMap<string, Uint8Array>;
     readonly getAsset: (assetId: string) => Vwp1WorldStreamingAsset | undefined;
     readonly openAsset: (assetId: string, options?: { signal?: AbortSignal }) => Promise<Vwp1WorldStreamingAsset>;
     readonly fetchDecodePages: (
@@ -487,6 +499,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     let assetBootstrapMergedExpectedRequests = 0;
     const assets = new Map<string, Vwp1WorldStreamingAsset>();
     const textures = new Map<string, Vtc1DecodedTexture>();
+    const textureBytes = new Map<string, Uint8Array>();
     const textureEntries = new Map<string, Vwp1TextureEntry>();
 
     for (const entry of parsed.textures) textureEntries.set(entry.id, entry);
@@ -498,6 +511,9 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     let textureInFlight = 0;
     let texturePeakConcurrent = 0;
     let textureLoadMs = 0;
+    let textureDecodeSource: 'worker' | 'main' | 'none' = 'none';
+    let textureDecodeWorkerJobs = 0;
+    let textureMainThreadDecodeMs = 0;
     let peakConcurrentSlices = 0;
     let activeSliceTasks = 0;
     let cancelledAssets = 0;
@@ -924,6 +940,9 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             textureLoadMs,
             texturePeakConcurrent,
             textureConcurrency,
+            textureDecodeSource,
+            textureDecodeWorkerJobs,
+            textureMainThreadDecodeMs,
             peakConcurrentSlices,
             cancelledAssets,
             fetchErrorCount,
@@ -1501,8 +1520,23 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             const resp = await fetchWorldBytes(entry.offset, entry.offset + entry.length - 1, signal);
 
             textureRangeBytes += resp.bytes.byteLength;
-            const decoded = decodeVtc1(resp.bytes);
+            textureBytes.set(textureId, resp.bytes);
+            const res = await decodeVtc1WithWorkerPool(resp.bytes, {
+                decodeWorkerPool: options.textureWorkerPool,
+                useDecodeWorker: options.useTextureWorker,
+            });
+            const decoded = res.decoded;
 
+            if (res.source === 'worker')
+            {
+                textureDecodeSource = 'worker';
+                textureDecodeWorkerJobs++;
+            }
+            else
+            {
+                textureDecodeSource = 'main';
+                textureMainThreadDecodeMs += res.mainThreadMs;
+            }
             textures.set(textureId, decoded);
 
             return decoded;
@@ -1621,6 +1655,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         materials,
         instances: parsed.instances,
         textures,
+        textureBytes,
         getAsset: (assetId: string) => assets.get(assetId),
         openAsset,
         fetchDecodePages,
@@ -1663,6 +1698,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             for (const asset of assets.values()) asset.dispose();
             assets.clear();
             textures.clear();
+            textureBytes.clear();
             if (ownsWorkerPool) sharedPool.dispose();
         },
     };

@@ -10,7 +10,7 @@
  *
  * Usage:
  *   node tools/vgm-offline/pack-textures.mjs --out <dir> [--prefix pbr] [--size 128]
- *        [--verify] [--manifest <path>] [--stats <path>]
+ *        [--verify] [--manifest <path>] [--stats <path>] [--mip-cache]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +31,7 @@ import {
     verifyVtc1Structure,
     vtc1Crc32,
 } from './vtc1.mjs';
+import { buildVtc1MipCacheOffline } from './vtc1-mip-cache.mjs';
 
 function parseArgs(argv)
 {
@@ -43,6 +44,11 @@ function parseArgs(argv)
         if (a === '--verify')
         {
             args.verify = true;
+            continue;
+        }
+        if (a === '--mip-cache')
+        {
+            args.mipCache = true;
             continue;
         }
         if (!a.startsWith('--')) throw new Error(`Unexpected positional argument: ${a}`);
@@ -97,6 +103,13 @@ async function main()
         const filePath = path.join(outDir, file);
 
         fs.writeFileSync(filePath, buffer);
+        // 核心冲刺 E2：可选生成 VTCM mip 缓存 sidecar（`<file>.mip`；运行时 ?mip=pregen 直接校验上传）
+        if (args.mipCache === true)
+        {
+            const cached = buildVtc1MipCacheOffline(buffer);
+
+            fs.writeFileSync(`${filePath}.mip`, cached.bytes);
+        }
         totalRaw += stats.rawBytes;
         totalStored += stats.totalBytes;
         results.push({

@@ -35,7 +35,11 @@ import {
     downsampleRgba8,
     fullMipLevelCount,
     generateVtc1MipChain,
+    type Vtc1MipChain,
 } from '../format/vtc1-mip';
+
+/** 核心冲刺 E2：BC mip 链来源（worker/pregen 异步准备；sync 同步重编码；engine 引擎生成；none 无 mip） */
+export type Vtc1MipSource = 'sync' | 'worker' | 'pregen' | 'engine' | 'none';
 
 /** GPU 上传格式解析结果（纯函数，不依赖 WebGPU 全局）。 */
 export interface Vtc1GpuFormatResolution
@@ -401,6 +405,10 @@ export interface Vtc1GpuTextureDataOptions
     readonly generateMipmaps?: boolean;
     /** 可选 mip 层数上限（1..full；与 generateMipmaps=false 同时出现时以 1 为准） */
     readonly mipLevels?: number;
+    /** 核心冲刺 E2：外部预计算 mip 链（Worker/离线缓存生成；与同步重编码逐字节一致） */
+    readonly mipChain?: Vtc1MipChain;
+    /** 核心冲刺 E2：mip 链来源标注（缺省 sync；传入 mipChain 时由调用方标注 worker/pregen） */
+    readonly mipSource?: Vtc1MipSource;
 }
 
 /**
@@ -433,8 +441,10 @@ export interface Vtc1GpuTextureData
     readonly gpuByteLength: number;
     /** level 0 GPU 字节 */
     readonly baseGpuBytes: number;
-    /** CPU 侧 mip 生成/重编码耗时（ms） */
+    /** CPU 侧 mip 生成/重编码耗时（ms；worker/pregen 时为对应重编码耗时） */
     readonly mipMs: number;
+    /** 核心冲刺 E2：mip 链来源（sync/worker/pregen/engine/none） */
+    readonly mipSource: Vtc1MipSource;
     /** CPU 回退路径解码后的 RGBA8 字节（直传为 0，表示未保留 RGBA8 中间图） */
     readonly decodedRgbaBytes: number;
 }
@@ -487,9 +497,45 @@ export function createVtc1GpuTextureData(
 
     if (resolution.directCompressed)
     {
-        const tMip = performance.now();
-        const chain = mipCount > 1 ? generateVtc1MipChain(bytes, { maxMipLevels: mipCount }) : null;
-        const mipMs = performance.now() - tMip;
+        let chain: Vtc1MipChain | null = null;
+        let mipSource: Vtc1MipSource = 'none';
+
+        if (mipCount > 1)
+        {
+            if (options.mipChain)
+            {
+                const provided = options.mipChain;
+
+                if (provided.mipLevelCount < mipCount || provided.levels.length < mipCount)
+                {
+                    throw new Error(`VTC1 预计算 mip 链层数不足：${provided.mipLevelCount}/${provided.levels.length} < ${mipCount}`);
+                }
+                if (provided.header.width !== header.width || provided.header.height !== header.height || provided.header.encoding !== header.encoding)
+                {
+                    throw new Error(`VTC1 预计算 mip 链与源不匹配：${provided.header.width}x${provided.header.height}/enc${provided.header.encoding}`);
+                }
+                for (let level = 1; level < mipCount; level++)
+                {
+                    const lv = provided.levels[level];
+                    const w = Math.max(1, header.width >> level);
+                    const h = Math.max(1, header.height >> level);
+                    const expected = computeVtc1LevelGpuBytes(header.encoding, w, h);
+
+                    if (lv.level !== level || lv.width !== w || lv.height !== h || lv.payload.byteLength !== expected)
+                    {
+                        throw new Error(`VTC1 预计算 mip 第 ${level} 层不合法`);
+                    }
+                }
+                chain = provided;
+                mipSource = options.mipSource ?? 'sync';
+            }
+            else
+            {
+                chain = generateVtc1MipChain(bytes, { maxMipLevels: mipCount });
+                mipSource = 'sync';
+            }
+        }
+        const mipMs = chain ? chain.reencodeMs : 0;
         const channelFormats = resolution.channelFormats;
         const textures: Texture[] = [];
         const blockBytes = header.encoding === VTC1_ENC_BC1_RGB ? 8 : header.encoding === VTC1_ENC_BC5_RG ? 16 : 24;
@@ -552,6 +598,7 @@ export function createVtc1GpuTextureData(
             gpuByteLength: computeVtc1GpuByteLength(header.encoding, header.width, header.height, mipCount),
             baseGpuBytes,
             mipMs,
+            mipSource,
             decodedRgbaBytes: 0,
         };
     }
@@ -600,6 +647,7 @@ export function createVtc1GpuTextureData(
         gpuByteLength,
         baseGpuBytes: decoded.width * decoded.height * 4,
         mipMs: 0,
+        mipSource: fullMips > 1 ? 'engine' : 'none',
         decodedRgbaBytes: decoded.rgba.byteLength,
     };
 }

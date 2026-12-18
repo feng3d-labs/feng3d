@@ -32,6 +32,7 @@ import {
     loadPbrMaterialFromUrls,
     parseAntiAliasing,
     parseGtaoMode,
+    parsePbrTextureMipMode,
     parsePbrTexturePreference,
     parsePbrTextureResolution,
     VIRTUAL_MESH_BACKGROUND,
@@ -44,6 +45,7 @@ import {
     type VirtualMeshPbrMaterial,
     type VirtualMeshPbrTextureLoadStats,
     type VirtualMeshPbrTexturePreference,
+    type VirtualMeshTextureMipMode,
     type VirtualMeshPhaseCState,
     type VirtualMeshRuntime,
     type VirtualMeshScene,
@@ -163,6 +165,9 @@ const initialTexResolution = parsePbrTextureResolution(params.get('texres') ?? (
 // 核心冲刺 C：真实素材 BC 直传默认开启（设备支持 texture-compression-bc 且未强制 ?bc=0）；?noavif=1 模拟无 AVIF 支持
 const initialForceRgba8 = params.get('bc') === '0';
 const initialDisableAvif = params.get('noavif') === '1';
+// 核心冲刺 E2：BC mip 准备模式（auto/worker=Worker 池；sync=旧同步；pregen=离线 VTCM `<url>.mip` 缓存）与贴图解码 Worker
+const initialMipMode: VirtualMeshTextureMipMode = parsePbrTextureMipMode(params.get('mip') ?? 'auto');
+const initialUseDecodeWorker = params.get('texdec') !== 'main';
 const initialGtaoMode: VirtualMeshGtaoMode = parseGtaoMode(params.get('gtaomode') ?? '2mip');
 const initialShadowMapSize = (() =>
 {
@@ -191,6 +196,8 @@ let texturePreference: VirtualMeshPbrTexturePreference = initialTexPreference;
 let textureResolution = initialTexResolution;
 const forceRgba8 = initialForceRgba8;
 const disableAvif = initialDisableAvif;
+let textureMipMode: VirtualMeshTextureMipMode = initialMipMode;
+const useDecodeWorker = initialUseDecodeWorker;
 const pbrRealMaterialStats: { source: 'procedural' | 'real' | 'fallback-procedural'; real: VirtualMeshPbrTextureLoadStats | null; notice: string } = {
     source: initialAssetMat === 'procedural' ? 'procedural' : 'real',
     real: null,
@@ -270,6 +277,8 @@ async function loadSelectedPbrMaterial(): Promise<VirtualMeshPbrMaterial>
                 preferCompressedGpuFormat: !forceRgba8,
                 hasBcFeature: canUseBcCompression(),
                 disableAvif,
+                mipMode: textureMipMode,
+                useDecodeWorker,
             });
 
             pbrTextureStats = { loaded: loaded.stats.loaded, bytes: loaded.stats.bytes, fallback: loaded.stats.fallback };
@@ -1401,8 +1410,11 @@ function updateHud(now: number): void
         }
         // #1061 Phase B：PBR / 阴影 / 后处理 / 逐三角形剔除
         const realInfo = pbrRealMaterialStats.real;
+        const mipInfo = realInfo
+            ? ` · mip ${realInfo.mip.mode}（worker ${realInfo.mip.workerJobs} · pregen ${realInfo.mip.pregenHits} · sync ${realInfo.mip.syncFallbacks} · 主线程阻塞 ${realInfo.mip.mainThreadBlockMs.toFixed(1)} ms）· 解码 worker ${realInfo.decode.workerJobs}/main ${realInfo.decode.mainJobs}`
+            : '';
         const matInfo = realInfo
-            ? `真实 PBR · ${realInfo.resolution} · ${realInfo.format} · ${realInfo.loaded}/4 通道 · ${fmt(realInfo.bytes)} B · 加载 ${realInfo.loadMs.toFixed(1)} ms`
+            ? `真实 PBR · ${realInfo.resolution} · ${realInfo.format} · ${realInfo.loaded}/4 通道 · ${fmt(realInfo.bytes)} B · 加载 ${realInfo.loadMs.toFixed(1)} ms${mipInfo}`
             : (pbrRealMaterialStats.source === 'fallback-procedural'
                 ? `程序化 VTC1（真实素材回退：${pbrRealMaterialStats.notice}）`
                 : '程序化 VTC1（128²）');
@@ -1821,6 +1833,13 @@ const api = {
     setMaterialSource: async (source: string) => setMaterialSource(source),
     setTextureFormat: async (format: string) => setTextureFormat(format),
     setTextureResolution: async (res: string) => setTextureResolution(res),
+    // 核心冲刺 E2：切换 mip 准备模式（auto/worker/sync/pregen）并重载真实 PBR 材质
+    setMipMode: async (mode: string) =>
+    {
+        textureMipMode = parsePbrTextureMipMode(mode);
+
+        return reloadPbrMaterial();
+    },
     setShadowMapSize: (size: number) => setShadowMapSize(size),
     getMaterialInfo: () => ({
         materialSource,
@@ -1833,6 +1852,8 @@ const api = {
         bcFeature: canUseBcCompression(),
         forceRgba8,
         disableAvif,
+        mipMode: textureMipMode,
+        useDecodeWorker,
     }),
     /** 核心冲刺 A：证据采集用相机/场景参数（固定视角复现口径；不含环境相关字段）。 */
     getCameraState: () =>
