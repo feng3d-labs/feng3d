@@ -159,6 +159,22 @@ describe('RenderableLogic 渲染数据解析', () =>
         expect(reported[0]).not.toMatch(/该对象的键/);
     });
 
+    it('同一 Object3D 挂多个 MeshRenderer（多材质 primitive）：renderObject/beforeRender 不互相递归', () =>
+    {
+        const a = { __type__: 'MeshRenderer' } as unknown as MeshRenderer;
+        const b = { __type__: 'MeshRenderer' } as unknown as MeshRenderer;
+        const object: Object3D = { __type__: 'Object3D', name: '多primitive节点', components: [a, b] };
+
+        logicOrThrow(object);
+        const la = logicOrThrow(a);
+        const lb = logicOrThrow(b);
+
+        expect(() => la.renderObject.value).not.toThrow();
+        expect(() => lb.renderObject.value).not.toThrow();
+        expect(() => la.beforeRender(la.renderObject.value)).not.toThrow();
+        expect(() => lb.beforeRender(lb.renderObject.value)).not.toThrow();
+    });
+
     it('合法声明与缺省字段都不报警（回退只针对真错的那些数据）', () =>
     {
         const messages = captureErrors();

@@ -1,7 +1,8 @@
 import { mat4Append, mat4FromPosition, mat4FromQuaternion, mat4FromScale, mat4Identity, mat4Invert, mat4TransformPoints, mat4TransformVector3, mat4Transpose, Matrix4x4, quatSet } from '@feng3d/math';
-import type { Sampler } from '@feng3d/webgpu';
+import type { Sampler, Texture } from '@feng3d/webgpu';
 import { AssetType, CustomGeometry, Object3D, PropertyClip, PropertyClipPathItemType, reactive, StandardMaterial } from 'feng3d';
 import type { AnimationClipData, Components, Skeleton, StandardMaterialSamplers, TextureResource } from 'feng3d';
+import { createTextureFromRgba, isKTX2Bytes, loadKTX2Transcoder, type KTX2TranscoderConfig } from './ktx2/KTX2Transcoder';
 
 /**
  * glTF 2.0 加载器（做深而非做多）。
@@ -53,9 +54,18 @@ import type { AnimationClipData, Components, Skeleton, StandardMaterialSamplers,
  * `parseGLTF` 直接调用时没有基准、**原样保留**（不猜基准）；`bufferView`（GLB 内嵌图片）转成
  * `data:<mimeType>;base64,…`——GLB 的常见形态，转完即可被引擎加载。
  *
- * 暂不支持：`alphaMode: 'BLEND'` 的透明混合、`occlusionTexture`、非 `TEXCOORD_0` 的纹理坐标、
- * Draco 压缩、外部文件 URI
- * （`buffers[].uri` 指向外部文件需网络/文件读取，暂不实现）。
+ * **Phase 1 通用场景导入扩展**：
+ * - 交错顶点缓冲（`bufferViews[].byteStride`）按步长读取并拷贝为紧凑 TypedArray；
+ * - `KHR_texture_basisu` / `.ktx2` / `image/ktx2` 贴图：`loadGltfFromUrl` / `loadGLTFWithExternalBuffersFromUrl` /
+ *   `loadGLTFFromBuffer` 接受 `options.ktx2`（Basis transcoder JS/WASM 地址或注入 factory），异步转码为 RGBA8
+ *   运行期 `Texture` 并替换材质对应槽位；`GLTFResult.ktx2Textures` 给出转码摘要；
+ * - `cameras` 与 `KHR_lights_punctual` 灯光解析为 `GLTFResult.cameras/lights` 元数据（最小支持）；
+ * - 贴图 `KHR_texture_basisu` / `KHR_texture_webp` / `EXT_texture_avif` 的 source 扩展字段可回退解析。
+ *
+ * 暂不支持：`alphaMode: 'BLEND'` 的透明混合、`occlusionTexture` 映射到材质、非 `TEXCOORD_0` 的纹理坐标、
+ * `KHR_texture_transform` / `KHR_materials_*` 扩展语义、Draco/Meshopt 压缩（必需扩展明确报错）、
+ * 同步 `parseGLTF` 不触发 KTX2 转码（需走异步加载 API）。外部 buffer URI 需用
+ * `loadGLTFWithExternalBuffersFromUrl` 或 `loadGLTFFromBuffer`（内嵌数据）。
  *
  * **动画可播放（本批）**：`animations` 除索引链外，另产出 {@link GLTFResult.animationClips}——
  * 已读好关键帧、换算成毫秒、`path` 为场景根起的名称链，可直接挂到 `Animation` 组件播放。
@@ -299,6 +309,12 @@ interface GLTFTextureDef
     sampler?: number;
     /** 纹理名称（glTF 可选） */
     name?: string;
+    /** 纹理扩展（`KHR_texture_basisu` / `KHR_texture_webp` / `EXT_texture_avif` 提供 source） */
+    extensions?: {
+        readonly KHR_texture_basisu?: { readonly source?: number };
+        readonly KHR_texture_webp?: { readonly source?: number };
+        readonly EXT_texture_avif?: { readonly source?: number };
+    };
 }
 
 /**
@@ -380,8 +396,32 @@ export interface GLTFTextureUsage
 interface GLTFJson
 {
     asset?: { version?: string };
+    /** 使用到的扩展名（用于识别 KTX2/webp/avif 等） */
+    extensionsUsed?: string[];
+    /** 必需扩展名（Draco/Meshopt 等未支持扩展在加载期明确报错） */
+    extensionsRequired?: string[];
+    /** 相机定义（最小支持，`nodes[].camera` 引用本数组下标） */
+    cameras?: {
+        name?: string;
+        type: 'perspective' | 'orthographic';
+        perspective?: { yfov?: number; znear?: number; zfar?: number; aspectRatio?: number };
+        orthographic?: { xmag?: number; ymag?: number; znear?: number; zfar?: number };
+    }[];
+    /** 顶层扩展（当前支持 `KHR_lights_punctual` 灯光元数据） */
+    extensions?: {
+        KHR_lights_punctual?: {
+            lights?: {
+                name?: string;
+                type: 'directional' | 'point' | 'spot';
+                color?: number[];
+                intensity?: number;
+                range?: number;
+                spot?: { innerConeAngle?: number; outerConeAngle?: number };
+            }[];
+        };
+    };
     buffers?: { byteLength: number; uri?: string }[];
-    bufferViews?: { buffer?: number; byteOffset?: number; byteLength: number; target?: number }[];
+    bufferViews?: { buffer?: number; byteOffset?: number; byteLength: number; byteStride?: number; target?: number }[];
     accessors?: {
         bufferView?: number;
         componentType: number;
@@ -426,12 +466,16 @@ interface GLTFJson
     nodes?: {
         mesh?: number;
         skin?: number;
+        camera?: number;
         children?: number[];
         matrix?: number[];
         translation?: number[];
         rotation?: number[];
         scale?: number[];
         name?: string;
+        extensions?: {
+            KHR_lights_punctual?: { light?: number };
+        };
     }[];
     /** 骨骼蒙皮定义（`joints` 为 node 下标列表，`inverseBindMatrices` 为 MAT4 accessor 下标） */
     skins?: {
@@ -590,11 +634,103 @@ export interface GLTFAnimation
     readonly timeMax?: number;
 }
 
+/** glTF 相机定义（最小支持：仅保留投影参数与所在节点，供示例/调用方使用） */
+export interface GLTFCamera
+{
+    /** `cameras[]` 下标 */
+    readonly cameraIndex: number;
+    /** 相机名称（glTF 可选） */
+    readonly name?: string;
+    /** 投影类型 */
+    readonly type: 'perspective' | 'orthographic';
+    /** 透视：垂直视场角（弧度） */
+    readonly yfov?: number;
+    /** 近裁面（米） */
+    readonly znear: number;
+    /** 远裁面（米；透视缺省为无穷远时 undefined） */
+    readonly zfar?: number;
+    /** 透视：宽高比（glTF 可选） */
+    readonly aspectRatio?: number;
+    /** 正交：水平放大系数 */
+    readonly xmag?: number;
+    /** 正交：垂直放大系数 */
+    readonly ymag?: number;
+    /** 引用该相机的节点下标 */
+    readonly nodeIndex?: number;
+    /** 引用该相机的节点名称 */
+    readonly nodeName?: string;
+}
+
+/** glTF 灯光定义（`KHR_lights_punctual` 最小支持：颜色/强度/类型与所在节点） */
+export interface GLTFLight
+{
+    /** 灯光在 `extensions.KHR_lights_punctual.lights[]` 中的下标 */
+    readonly lightIndex: number;
+    /** 灯光名称（glTF 可选） */
+    readonly name?: string;
+    /** 灯光类型 */
+    readonly type: 'directional' | 'point' | 'spot';
+    /** 线性 RGB 颜色（缺省 `[1,1,1]`） */
+    readonly color: [number, number, number];
+    /** 强度（缺省 1；directional 单位 lux，point/spot 单位 candela） */
+    readonly intensity: number;
+    /** 影响范围（point/spot 可选） */
+    readonly range?: number;
+    /** 聚光参数（spot 可选） */
+    readonly spot?: { readonly innerConeAngle: number; readonly outerConeAngle: number };
+    /** 引用该灯光的节点下标 */
+    readonly nodeIndex?: number;
+    /** 引用该灯光的节点名称 */
+    readonly nodeName?: string;
+}
+
+/** 一张 KTX2/Basis 贴图的转码结果摘要 */
+export interface GLTFKtx2Texture
+{
+    /** `images[]` 下标 */
+    readonly imageIndex: number;
+    /** 引用该图片的 `textures[]` 下标列表 */
+    readonly textureIndexes: readonly number[];
+    /** 图像宽 */
+    readonly width: number;
+    /** 图像高 */
+    readonly height: number;
+    /** Basis 源格式（ETC1S / UASTC） */
+    readonly sourceFormat: 'etc1s' | 'uastc';
+    /** 源文件是否带 alpha */
+    readonly hasAlpha: boolean;
+}
+
+/** glTF/GLB 异步加载选项 */
+export interface GLTFLoadOptions
+{
+    /**
+     * KTX2/Basis 转码器配置。文档中包含 `KHR_texture_basisu` / `.ktx2` 图片时必填；
+     * 缺省会抛出带指引的错误（不静默把压缩数据当普通图片加载）。
+     */
+    readonly ktx2?: KTX2TranscoderConfig;
+    /** 自定义 fetch（测试/鉴权场景） */
+    readonly fetchImpl?: typeof fetch;
+}
+
+/** 从内存字节加载 glTF/GLB 的选项 */
+export interface GLTFBufferLoadOptions extends GLTFLoadOptions
+{
+    /** 用于解析相对图片 URL 的基准（文件选择/拖拽单文件场景可省略） */
+    readonly baseUri?: string;
+}
+
 /** glTF 解析结果 */
 export interface GLTFResult
 {
     /** 根节点（含所有 node 层级 + mesh） */
     readonly root: Object3D;
+    /** 全部相机（无 `cameras` 时为空数组） */
+    readonly cameras: GLTFCamera[];
+    /** 全部灯光（无 `KHR_lights_punctual` 时为空数组） */
+    readonly lights: GLTFLight[];
+    /** KTX2/Basis 贴图转码摘要（同步 parse 无转码时为空数组） */
+    readonly ktx2Textures: GLTFKtx2Texture[];
     /** 全部 primitive 的平铺列表（含未挂在场景中的 mesh） */
     readonly primitives: GLTFPrimitive[];
     /** 按 glTF mesh 分组的 primitive 列表 */
@@ -640,18 +776,269 @@ interface AccessorData
     readonly componentType: number;
 }
 
+/** 同步解析后交给异步 KTX2 转码用的图片源描述 */
+interface GLTFImageSource
+{
+    readonly imageIndex: number;
+    readonly uri?: string;
+    readonly mimeType?: string;
+    readonly bytes?: Uint8Array;
+    readonly usedByBasisU: boolean;
+}
+
+/** 材质纹理槽位 → StandardMaterial 字段名（KTX2 转码后替换为运行期 Texture） */
+const SLOT_TO_MATERIAL_FIELD: Partial<Record<GLTFTextureSlot, 's_diffuse' | 's_metallicRoughness' | 's_normal' | 's_emissive'>> = {
+    baseColorTexture: 's_diffuse',
+    metallicRoughnessTexture: 's_metallicRoughness',
+    normalTexture: 's_normal',
+    emissiveTexture: 's_emissive',
+};
+
+function isKtx2ImageSource(source: GLTFImageSource): boolean
+{
+    if (source.usedByBasisU) return true;
+    if (source.mimeType?.toLowerCase() === 'image/ktx2') return true;
+    if (source.bytes && isKTX2Bytes(source.bytes)) return true;
+    if (source.uri)
+    {
+        const path = source.uri.split(/[?#]/)[0].toLowerCase();
+        if (path.endsWith('.ktx2') || path.endsWith('.basis')) return true;
+    }
+
+    return false;
+}
+
+/** 解析 glTF `cameras`（最小支持；节点引用关系从 `nodes[].camera` 反查） */
+function parseCameras(json: GLTFJson, nodes: NonNullable<GLTFJson['nodes']>): GLTFCamera[]
+{
+    const camerasDef = json.cameras || [];
+    if (camerasDef.length === 0) return [];
+
+    const nodeByCamera = new Map<number, number>();
+    for (let i = 0; i < nodes.length; i++)
+    {
+        const cameraIndex = nodes[i]?.camera;
+        if (cameraIndex !== undefined && !nodeByCamera.has(cameraIndex)) nodeByCamera.set(cameraIndex, i);
+    }
+
+    return camerasDef.map((cameraDef, cameraIndex) =>
+    {
+        const nodeIndex = nodeByCamera.get(cameraIndex);
+        const nodeName = nodeIndex === undefined ? undefined : (nodes[nodeIndex]?.name || `node_${nodeIndex}`);
+        const base = {
+            cameraIndex,
+            ...(cameraDef.name !== undefined && { name: cameraDef.name }),
+            ...(nodeIndex !== undefined && { nodeIndex }),
+            ...(nodeName !== undefined && { nodeName }),
+        };
+
+        if (cameraDef.type === 'orthographic')
+        {
+            const ortho = cameraDef.orthographic || {};
+
+            return {
+                ...base,
+                type: 'orthographic' as const,
+                znear: ortho.znear ?? 0,
+                ...(ortho.zfar !== undefined && { zfar: ortho.zfar }),
+                ...(ortho.xmag !== undefined && { xmag: ortho.xmag }),
+                ...(ortho.ymag !== undefined && { ymag: ortho.ymag }),
+            };
+        }
+        const persp = cameraDef.perspective || {};
+
+        return {
+            ...base,
+            type: 'perspective' as const,
+            znear: persp.znear ?? 0.01,
+            ...(persp.yfov !== undefined && { yfov: persp.yfov }),
+            ...(persp.zfar !== undefined && { zfar: persp.zfar }),
+            ...(persp.aspectRatio !== undefined && { aspectRatio: persp.aspectRatio }),
+        };
+    });
+}
+
+/** 解析 `KHR_lights_punctual` 灯光（最小支持；节点引用关系从 `nodes[].extensions` 反查） */
+function parseLights(json: GLTFJson, nodes: NonNullable<GLTFJson['nodes']>): GLTFLight[]
+{
+    const lightsDef = json.extensions?.KHR_lights_punctual?.lights || [];
+    if (lightsDef.length === 0) return [];
+
+    const nodeByLight = new Map<number, number>();
+    for (let i = 0; i < nodes.length; i++)
+    {
+        const lightIndex = nodes[i]?.extensions?.KHR_lights_punctual?.light;
+        if (lightIndex !== undefined && !nodeByLight.has(lightIndex)) nodeByLight.set(lightIndex, i);
+    }
+
+    return lightsDef.map((lightDef, lightIndex) =>
+    {
+        const nodeIndex = nodeByLight.get(lightIndex);
+        const nodeName = nodeIndex === undefined ? undefined : (nodes[nodeIndex]?.name || `node_${nodeIndex}`);
+        const color = lightDef.color;
+        const c0 = color?.[0] ?? 1;
+        const c1 = color?.[1] ?? 1;
+        const c2 = color?.[2] ?? 1;
+
+        return {
+            lightIndex,
+            ...(lightDef.name !== undefined && { name: lightDef.name }),
+            type: lightDef.type,
+            color: [c0, c1, c2] as [number, number, number],
+            intensity: lightDef.intensity ?? 1,
+            ...(lightDef.range !== undefined && { range: lightDef.range }),
+            ...(lightDef.spot !== undefined && {
+                spot: {
+                    innerConeAngle: lightDef.spot.innerConeAngle ?? 0,
+                    outerConeAngle: lightDef.spot.outerConeAngle ?? Math.PI / 4,
+                },
+            }),
+            ...(nodeIndex !== undefined && { nodeIndex }),
+            ...(nodeName !== undefined && { nodeName }),
+        };
+    });
+}
+
+/** 对已解析结果做 KTX2/Basis 异步转码，并把材质槽位换成运行期 Texture */
+async function finalizeGLTFKtx2(
+    json: GLTFJson,
+    result: GLTFResult,
+    imageSources: readonly GLTFImageSource[],
+    options?: GLTFLoadOptions,
+): Promise<GLTFResult>
+{
+    const required = json.extensionsRequired || [];
+    const unsupported = required.filter((ext) => ext === 'KHR_draco_mesh_compression' || ext === 'EXT_meshopt_compression');
+
+    if (unsupported.length > 0)
+    {
+        throw new Error(`glTF: 必需扩展 ${unsupported.join(', ')} 暂不支持（Draco/Meshopt 压缩几何）`);
+    }
+
+    const ktx2ImageIndexes = new Set<number>();
+
+    for (const info of result.textures)
+    {
+        if (info.sourceIndex === undefined) continue;
+        const source = imageSources[info.sourceIndex];
+        if (source && isKtx2ImageSource(source)) ktx2ImageIndexes.add(info.sourceIndex);
+    }
+
+    if (ktx2ImageIndexes.size === 0) return result;
+
+    if (!options?.ktx2)
+    {
+        throw new Error('glTF: 检测到 KTX2/Basis 贴图，但未提供 options.ktx2 转码器配置（basis_transcoder.js / .wasm 地址或 basisFactory）');
+    }
+
+    const transcoder = await loadKTX2Transcoder(options.ktx2);
+    const fetchImpl = options.fetchImpl ?? fetch;
+    const decodedByImage = new Map<number, { texture: Texture; info: GLTFKtx2Texture }>();
+
+    for (const imageIndex of ktx2ImageIndexes)
+    {
+        const source = imageSources[imageIndex];
+        let bytes = source.bytes;
+
+        if (!bytes)
+        {
+            if (!source.uri) throw new Error(`glTF: images[${imageIndex}] 缺少可读取的 KTX2 数据`);
+            const response = await fetchImpl(source.uri);
+
+            if (!response.ok)
+            {
+                throw new Error(`glTF: 加载 KTX2 贴图 "${source.uri}" 失败（HTTP ${response.status} ${response.statusText}）`);
+            }
+            bytes = new Uint8Array(await response.arrayBuffer());
+        }
+
+        const decoded = transcoder.transcode(bytes);
+        const texture = createTextureFromRgba(decoded.width, decoded.height, decoded.rgba);
+        const textureIndexes = result.textures
+            .filter((info) => info.sourceIndex === imageIndex)
+            .map((info) => info.textureIndex);
+
+        decodedByImage.set(imageIndex, {
+            texture,
+            info: {
+                imageIndex,
+                textureIndexes,
+                width: decoded.width,
+                height: decoded.height,
+                sourceFormat: decoded.sourceFormat,
+                hasAlpha: decoded.hasAlpha,
+            },
+        });
+    }
+
+    const textureByIndex = new Map<number, Texture>();
+
+    for (const info of result.textures)
+    {
+        if (info.sourceIndex === undefined) continue;
+        const decoded = decodedByImage.get(info.sourceIndex);
+        if (decoded) textureByIndex.set(info.textureIndex, decoded.texture);
+    }
+
+    for (const primitive of result.primitives)
+    {
+        for (const usage of primitive.textures)
+        {
+            const texture = textureByIndex.get(usage.textureIndex);
+            if (!texture) continue;
+            const field = SLOT_TO_MATERIAL_FIELD[usage.slot];
+            if (!field) continue;
+            (primitive.material as unknown as Record<string, unknown>)[field] = texture;
+        }
+    }
+
+    return {
+        ...result,
+        ktx2Textures: Array.from(decodedByImage.values()).map((entry) => entry.info),
+    };
+}
+
+async function parseGLTFDocumentAsync(
+    json: GLTFJson,
+    buffers: ArrayBuffer[],
+    baseUri: string | undefined,
+    options?: GLTFLoadOptions,
+): Promise<GLTFResult>
+{
+    let imageSources: GLTFImageSource[] = [];
+    const result = parseGLTFDocument(json, buffers, baseUri, (sources) => { imageSources = sources; });
+
+    return finalizeGLTFKtx2(json, result, imageSources, options);
+}
+
+async function parseGLTFTextAsync(
+    text: string,
+    externalBuffers: ReadonlyMap<string, ArrayBuffer> | undefined,
+    baseUri: string | undefined,
+    options?: GLTFLoadOptions,
+): Promise<GLTFResult>
+{
+    const json: GLTFJson = JSON.parse(text);
+    const buffers = (json.buffers || []).map((bufferDef, i) => decodeBuffer(bufferDef, i, null, externalBuffers));
+
+    return parseGLTFDocumentAsync(json, buffers, baseUri, options);
+}
+
 /**
  * 从 URL 加载 glTF 资源。
  *
  * 依据内容魔数分发（比看 URL 后缀可靠，后缀可能是查询串/带 hash 的）：
- * 以 `glTF` 魔数开头走 {@link parseGLB}，否则按 JSON 文档走 {@link parseGLTF}。
- * 外部文件 URI 未支持，`.gltf` 仅支持内嵌 base64 buffer。
+ * 以 `glTF` 魔数开头走 GLB 解析，否则按 JSON 文档解析。
+ * 外部文件 buffer URI 未支持（请用 {@link loadGLTFWithExternalBuffersFromUrl}）。
+ * 文档含 KTX2/Basis 贴图时需在 `options.ktx2` 提供转码器配置。
  *
  * @param url glTF/GLB 资源地址
+ * @param options KTX2 转码器配置与自定义 fetch
  */
-export async function loadGltfFromUrl(url: string): Promise<GLTFResult>
+export async function loadGltfFromUrl(url: string, options?: GLTFLoadOptions): Promise<GLTFResult>
 {
-    const resp = await fetch(url);
+    const fetchImpl = options?.fetchImpl ?? fetch;
+    const resp = await fetchImpl(url);
     if (!resp.ok)
     {
         throw new Error(`glTF: 加载 "${url}" 失败（HTTP ${resp.status} ${resp.statusText}）`);
@@ -661,11 +1048,11 @@ export async function loadGltfFromUrl(url: string): Promise<GLTFResult>
 
     if (buffer.byteLength >= 4 && new DataView(buffer).getUint32(0, true) === GLB_MAGIC)
     {
-        return parseGLB(buffer);
+        return parseGLBBufferAsync(buffer, url, options);
     }
 
     // 传 url 作为图片 uri 的解析基准：纹理声明能直接拿到可加载的绝对地址
-    return parseGLTF(new TextDecoder().decode(buffer), undefined, url);
+    return parseGLTFTextAsync(new TextDecoder().decode(buffer), undefined, url, options);
 }
 
 /** 「调用方没有提供该文件」时提示该怎么办（避免只报错不给方向） */
@@ -710,9 +1097,10 @@ export function collectExternalBufferUris(text: string): string[]
  * @param gltfUrl glTF/GLB 资源地址
  * @returns 解析结果（与 {@link parseGLTF} 相同）
  */
-export async function loadGLTFWithExternalBuffersFromUrl(gltfUrl: string): Promise<GLTFResult>
+export async function loadGLTFWithExternalBuffersFromUrl(gltfUrl: string, options?: GLTFLoadOptions): Promise<GLTFResult>
 {
-    const resp = await fetch(gltfUrl);
+    const fetchImpl = options?.fetchImpl ?? fetch;
+    const resp = await fetchImpl(gltfUrl);
     if (!resp.ok)
     {
         throw new Error(`glTF: 加载 "${gltfUrl}" 失败（HTTP ${resp.status} ${resp.statusText}）`);
@@ -722,7 +1110,7 @@ export async function loadGLTFWithExternalBuffersFromUrl(gltfUrl: string): Promi
     // GLB 自包含（其 BIN chunk 就是全部数据）
     if (buffer.byteLength >= 4 && new DataView(buffer).getUint32(0, true) === GLB_MAGIC)
     {
-        return parseGLB(buffer);
+        return parseGLBBufferAsync(buffer, gltfUrl, options);
     }
 
     const text = new TextDecoder().decode(buffer);
@@ -731,7 +1119,7 @@ export async function loadGLTFWithExternalBuffersFromUrl(gltfUrl: string): Promi
     if (uris.length === 0)
     {
         // 没有外部引用：与 loadGltfFromUrl 完全等价，不必多绕
-        return parseGLTF(text, undefined, gltfUrl);
+        return parseGLTFTextAsync(text, undefined, gltfUrl, options);
     }
 
     // `new URL` 在 gltfUrl 本身是相对地址时会抛错，此处如实抛给调用方（与 #352 一致）
@@ -740,7 +1128,7 @@ export async function loadGLTFWithExternalBuffersFromUrl(gltfUrl: string): Promi
     // 各外部 buffer 互相独立，并发取回；Promise.all 按 urls 顺序收结果，与书写顺序一致
     const contents = await Promise.all(urls.map(async (url) =>
     {
-        const r = await fetch(url);
+        const r = await fetchImpl(url);
         if (!r.ok)
         {
             throw new Error(
@@ -755,7 +1143,28 @@ export async function loadGLTFWithExternalBuffersFromUrl(gltfUrl: string): Promi
     const externalBuffers = new Map<string, ArrayBuffer>();
     uris.forEach((uri, i) => externalBuffers.set(uri, contents[i]));
 
-    return parseGLTF(text, externalBuffers, gltfUrl);
+    return parseGLTFTextAsync(text, externalBuffers, gltfUrl, options);
+}
+
+/**
+ * 从内存字节加载 glTF/GLB（文件选择/拖拽、自定义加载器场景）。
+ *
+ * 仅支持自包含文档：GLB（JSON + BIN + bufferView 贴图）或内嵌 data URI buffer 的 `.gltf`；
+ * 引用了外部 `.bin` 的 `.gltf` 会抛错（请改用 URL 加载或把文件转为 GLB）。
+ * KTX2 图片位于 bufferView 或内嵌 data URI 时可直接转码；外部 `.ktx2` 相对路径需要提供
+ * `baseUri`（否则无法解析）。
+ *
+ * @param buffer glTF/GLB 文件字节
+ * @param options 转码器配置与可选 baseUri
+ */
+export async function loadGLTFFromBuffer(buffer: ArrayBuffer, options?: GLTFBufferLoadOptions): Promise<GLTFResult>
+{
+    if (buffer.byteLength >= 4 && new DataView(buffer).getUint32(0, true) === GLB_MAGIC)
+    {
+        return parseGLBBufferAsync(buffer, options?.baseUri, options);
+    }
+
+    return parseGLTFTextAsync(new TextDecoder().decode(buffer), undefined, options?.baseUri, options);
 }
 
 /**
@@ -770,7 +1179,10 @@ export const loadGLFFromUrl = loadGltfFromUrl;
  *
  * @param buffer GLB 文件字节
  */
-export function parseGLB(buffer: ArrayBuffer): GLTFResult
+function parseGLBBuffer(
+    buffer: ArrayBuffer,
+    baseUri?: string,
+    onImageSources?: (sources: GLTFImageSource[]) => void): GLTFResult
 {
     const view = new DataView(buffer);
     if (buffer.byteLength < 12) throw new Error('GLB: 文件长度不足 12 字节，缺少文件头');
@@ -807,7 +1219,51 @@ export function parseGLB(buffer: ArrayBuffer): GLTFResult
     // buffers[i] 无 uri 时数据来自 BIN chunk（解码失败直接抛错，不静默产出空几何）
     const buffers = (json.buffers || []).map((bufferDef, i) => decodeBuffer(bufferDef, i, binChunk));
 
-    return parseGLTFDocument(json, buffers);
+    return parseGLTFDocument(json, buffers, baseUri, onImageSources);
+}
+
+async function parseGLBBufferAsync(buffer: ArrayBuffer, baseUri: string | undefined, options?: GLTFLoadOptions): Promise<GLTFResult>
+{
+    let imageSources: GLTFImageSource[] = [];
+    const view = new DataView(buffer);
+
+    if (buffer.byteLength < 12 || view.getUint32(0, true) !== GLB_MAGIC)
+    {
+        throw new Error('Not a GLB file (magic mismatch)');
+    }
+
+    const totalLength = view.getUint32(8, true);
+    let offset = 12;
+    let jsonChunk: ArrayBuffer | null = null;
+    let binChunk: ArrayBuffer | null = null;
+
+    while (offset + 8 <= totalLength && offset + 8 <= buffer.byteLength)
+    {
+        const chunkLength = view.getUint32(offset, true);
+        const chunkType = view.getUint32(offset + 4, true);
+
+        if (chunkType === GLB_CHUNK_JSON) jsonChunk = buffer.slice(offset + 8, offset + 8 + chunkLength);
+        else if (chunkType === GLB_CHUNK_BIN) binChunk = buffer.slice(offset + 8, offset + 8 + chunkLength);
+        offset += 8 + chunkLength;
+        if (offset % 4 !== 0) offset += 4 - (offset % 4);
+    }
+
+    if (!jsonChunk) throw new Error('GLB: no JSON chunk');
+    const json: GLTFJson = JSON.parse(new TextDecoder().decode(jsonChunk));
+    const buffers = (json.buffers || []).map((bufferDef, i) => decodeBuffer(bufferDef, i, binChunk));
+    const result = parseGLTFDocument(json, buffers, baseUri, (sources) => { imageSources = sources; });
+
+    return finalizeGLTFKtx2(json, result, imageSources, options);
+}
+
+/**
+ * 解析 GLB 二进制容器。
+ *
+ * @param buffer GLB 文件字节
+ */
+export function parseGLB(buffer: ArrayBuffer): GLTFResult
+{
+    return parseGLBBuffer(buffer);
 }
 
 /**
@@ -1033,7 +1489,11 @@ function resolveTextureUri(uri: string, baseUri: string | undefined): string
     }
 }
 
-function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: string): GLTFResult
+function parseGLTFDocument(
+    json: GLTFJson,
+    buffers: ArrayBuffer[],
+    baseUri?: string,
+    onImageSources?: (sources: GLTFImageSource[]) => void): GLTFResult
 {
     const accessors = json.accessors || [];
     const bufferViews = json.bufferViews || [];
@@ -1256,7 +1716,10 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
     function buildTextureInfo(index: number): GLTFTextureInfo
     {
         const textureDef = texturesDef[index];
-        const sourceIndex = textureDef?.source;
+        const sourceIndex = textureDef?.source
+            ?? textureDef?.extensions?.KHR_texture_basisu?.source
+            ?? textureDef?.extensions?.KHR_texture_webp?.source
+            ?? textureDef?.extensions?.EXT_texture_avif?.source;
         const imageDef = sourceIndex === undefined ? undefined : imagesDef[sourceIndex];
 
         const samplerIndex = textureDef?.sampler;
@@ -1385,27 +1848,53 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         const byteOffset = (bv.byteOffset || 0) + (acc.byteOffset || 0);
         const components = TYPE_COMPONENTS[acc.type] || 1;
         const bytesPerElement = TypedArrayCtor.BYTES_PER_ELEMENT;
-        const byteLength = acc.count * components * bytesPerElement;
+        const elementBytes = components * bytesPerElement;
+        const stride = bv.byteStride ?? elementBytes;
         const accessorByteOffset = acc.byteOffset || 0;
 
-        if (accessorByteOffset + byteLength > bv.byteLength)
+        if (!Number.isInteger(stride) || stride < elementBytes)
         {
-            throw new Error(`glTF: accessors[${index}] 越界（需要 ${accessorByteOffset + byteLength} 字节，`
+            throw new Error(`glTF: bufferViews[${acc.bufferView}] 的 byteStride=${bv.byteStride} 非法（元素字节 ${elementBytes}）`);
+        }
+        // 交错顶点缓冲（byteStride > 元素字节，FlightHelmet 等标准资产常见）：
+        // 末尾元素同样只占 elementBytes，而不是 stride。
+        const viewRequiredBytes = acc.count === 0 ? accessorByteOffset : (accessorByteOffset + (acc.count - 1) * stride + elementBytes);
+
+        if (viewRequiredBytes > bv.byteLength)
+        {
+            throw new Error(`glTF: accessors[${index}] 越界（需要 ${viewRequiredBytes} 字节，`
                 + `bufferViews[${acc.bufferView}] 只有 ${bv.byteLength} 字节）`);
         }
-
-        if (byteOffset + byteLength > buffer.byteLength)
+        if ((bv.byteOffset || 0) + viewRequiredBytes > buffer.byteLength)
         {
-            throw new Error(`glTF: accessors[${index}] 越界（需要 ${byteOffset + byteLength} 字节，buffer 只有 ${buffer.byteLength} 字节）`);
+            throw new Error(`glTF: accessors[${index}] 越界（需要 ${(bv.byteOffset || 0) + viewRequiredBytes} 字节，buffer 只有 ${buffer.byteLength} 字节）`);
         }
 
-        // `new TypedArray(buffer, byteOffset, length)` 要求 byteOffset 按元素大小对齐，而 glTF 只保证
-        // accessor 起点 4 字节对齐——当元素更大（如 MAT4）或从奇数偏移读 uint16 时会直接抛错。
-        // 统一 slice 出对齐的独立副本：既绕开对齐限制，也避免视图共享外部 buffer。
-        const slice = buffer.slice(byteOffset, byteOffset + byteLength);
-        const array = new TypedArrayCtor(slice);
+        if (stride === elementBytes)
+        {
+            // `new TypedArray(buffer, byteOffset, length)` 要求 byteOffset 按元素大小对齐，而 glTF 只保证
+            // accessor 起点 4 字节对齐——当元素更大（如 MAT4）或从奇数偏移读 uint16 时会直接抛错。
+            // 统一 slice 出对齐的独立副本：既绕开对齐限制，也避免视图共享外部 buffer。
+            const byteLength = acc.count * elementBytes;
+            const slice = buffer.slice(byteOffset, byteOffset + byteLength);
+            const array = new TypedArrayCtor(slice);
 
-        return { array, normalized: acc.normalized === true, componentType: acc.componentType };
+            return { array, normalized: acc.normalized === true, componentType: acc.componentType };
+        }
+
+        // 交错布局：逐元素拷贝为紧凑 TypedArray
+        const compact = new TypedArrayCtor(acc.count * components);
+        const srcBytes = new Uint8Array(buffer);
+        const dstBytes = new Uint8Array(compact.buffer);
+
+        for (let i = 0; i < acc.count; i++)
+        {
+            const start = byteOffset + i * stride;
+
+            dstBytes.set(srcBytes.subarray(start, start + elementBytes), i * elementBytes);
+        }
+
+        return { array: compact, normalized: acc.normalized === true, componentType: acc.componentType };
     }
 
     /**
@@ -2452,8 +2941,48 @@ function parseGLTFDocument(json: GLTFJson, buffers: ArrayBuffer[], baseUri?: str
         children: (sceneDef.nodes || []).map(buildNode),
     };
 
+    // 给异步加载器留出图片来源与原始字节（KTX2 在解析后转码；同步 parse 不触发转码）
+    const basisImageIndices = new Set<number>();
+    for (const textureDef of texturesDef)
+    {
+        const source = textureDef?.extensions?.KHR_texture_basisu?.source;
+        if (source !== undefined) basisImageIndices.add(source);
+    }
+    const imageSources: GLTFImageSource[] = imagesDef.map((imageDef, imageIndex) =>
+    {
+        let bytes: Uint8Array | undefined;
+
+        if (imageDef.bufferView !== undefined)
+        {
+            bytes = getBufferViewBytes(imageDef.bufferView);
+        }
+        else if (imageDef.uri?.startsWith('data:'))
+        {
+            try
+            {
+                bytes = new Uint8Array(decodeBuffer({ byteLength: 0, uri: imageDef.uri }, imageIndex, null));
+            }
+            catch
+            {
+                bytes = undefined;
+            }
+        }
+
+        return {
+            imageIndex,
+            ...(imageDef.uri !== undefined && { uri: resolveTextureUri(imageDef.uri, baseUri) }),
+            ...(imageDef.mimeType !== undefined && { mimeType: imageDef.mimeType }),
+            ...(bytes !== undefined && { bytes }),
+            usedByBasisU: basisImageIndices.has(imageIndex),
+        };
+    });
+    onImageSources?.(imageSources);
+
     return {
         root,
+        cameras: parseCameras(json, nodes),
+        lights: parseLights(json, nodes),
+        ktx2Textures: [],
         primitives: allPrimitives,
         meshes: meshGroups,
         skins: allSkins,

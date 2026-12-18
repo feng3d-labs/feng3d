@@ -8,6 +8,7 @@ import { Materials } from '../materials/Material';
 import { PickingCollisionVO } from '../pick/Raycaster';
 import { CullFace } from '../render/data/enums';
 import { shadowRenderer } from '../render/renderer/ShadowRenderer';
+import { matchType } from './Entity';
 import type { Object3D } from './Object3D';
 import { RayCastable } from './RayCastable';
 
@@ -292,11 +293,15 @@ export function createRenderableLogicBase(data: Renderable): { state: Renderable
         // Transform 写入 transform uniform（稳定 binding 实例，字段级更新）
         getLogicOrThrow(state.entity as Object3D).beforeRender(ro);
 
-        // 同对象其他组件的 beforeRender（过渡期保留：Billboard/HoldSize/
-        // SkinnedMeshRenderer/ParticleSystem 等待矩阵链重构后 computed 化）
+        // 同对象其他组件的 beforeRender（过渡期保留：Billboard/HoldSize/ParticleSystem 等待
+        // 矩阵链重构后 computed 化）。保留**自身**调用以执行子类覆写（ParticleSystem / CanvasRenderer
+        // / UIMaterial 等），跳过其它 Renderable（由各自的 renderObject computed 驱动）：若互相调用
+        // beforeRender，同一节点挂多个 primitive（标准 glTF 多材质 mesh，如 ChronographWatch）会
+        // A→B→A 无限递归。
         const components = (state.entity as Object3D).components ?? [];
         for (const element of components)
         {
+            if (element !== state.component && matchType(element, 'Renderable')) continue;
             const cl = getLogicOrThrow(element);
             if (cl) cl.beforeRender(ro);
         }
@@ -337,11 +342,11 @@ export function createRenderableLogicBase(data: Renderable): { state: Renderable
             // Transform 写入 transform uniform
             getLogicOrThrow(state.entity as Object3D).beforeRender(renderObject);
 
-            // 同对象其他组件（跳过自身）
+            // 同对象其他组件（跳过自身与其它 Renderable，避免多个 renderable 组件的 beforeRender 互相递归）
             const components = (state.entity as Object3D).components ?? [];
             for (const element of components)
             {
-                if (element !== state.component)
+                if (element !== state.component && !matchType(element, 'Renderable'))
                 {
                     const cl = getLogicOrThrow(element);
                     if (cl) cl.beforeRender(renderObject);

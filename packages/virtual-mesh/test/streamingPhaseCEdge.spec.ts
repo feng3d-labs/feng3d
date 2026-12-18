@@ -92,6 +92,25 @@ describe('@feng3d/virtual-mesh #1059 Phase C 共享 GPU 页池边界与分支', 
         expect(dominant.vertex).toBeCloseTo(0.1 / 1.2, 10);
         expect(dominant.indices).toBeCloseTo(0.1 / 1.2, 10);
         expect(dominant.payload).toBeCloseTo(1 / 1.2, 10);
+
+        // 页大小可配置（Phase 1）：16/32/64 KiB 页默认块大小随页放大，单页载荷可完整安装
+        for (const pageBytes of [16384, 32768, 65536])
+        {
+            const sized = createSharedGpuPagePool({ memoryBudgetMB: 2, maxPageBytes: pageBytes });
+            const extent = { vertexCount: 4, indexWordCount: 4, payloadBytes: pageBytes };
+
+            sized.registerOwner('sized', { estimatePageExtent: () => extent });
+            const installed = sized.installPage('sized', 0, new Uint8Array(pageBytes), {
+                frame: 0,
+                vertexCount: extent.vertexCount,
+                indexWordCount: extent.indexWordCount,
+                payloadBytes: extent.payloadBytes,
+            });
+
+            expect(installed.ok, `maxPageBytes=${pageBytes}`).toBe(true);
+            expect(installed.layout?.payloadBytes).toBe(pageBytes);
+            expect(installed.layout!.payloadByteOffset % 4096).toBe(0);
+        }
     });
 
     it('安装校验/零顶点仅载荷页/无牺牲页 budget-exhausted/引用计数保护/复位/读写回读', async () =>
