@@ -1,0 +1,43 @@
+{
+  "format": "f3d-gltf-to-vm/1",
+  "source": {
+    "file": "large_1m.glb",
+    "bytes": 18063376,
+    "triangles": 1002528,
+    "vertices": 502681,
+    "meshes": 1,
+    "primitives": 1,
+    "materialCount": 1
+  },
+  "output": {
+    "vgm": "D:\\orca\\workspaces\\feng3d\\fulmar\\tmp\\large-page-variants\\large_1m_32k.vgm",
+    "vgmBytes": 12121984,
+    "vgmSha256": "ed00e8a4b161c2ec3ab06e8be831d1bd7feec9c12026a293ceda586f2f198041",
+    "pageSizeBytes": 32768,
+    "totalPages": 445,
+    "totalClusters": 17901,
+    "totalGroups": 1917,
+    "maxLodLevel": 11,
+    "vgc": "D:\\orca\\workspaces\\feng3d\\fulmar\\packages\\feng3d\\examples\\resources\\gltf-samples\\large_1m_32k.vgc",
+    "vgcBytes": 3335902,
+    "vgcSha256": "3d38d0a193b26a844805bb2acbb46b6aec4c310216f546809468167712a9d3d4"
+  },
+  "options": {
+    "pageBytes": 32768,
+    "mergeDisconnected": true,
+    "vmeshBytes": 30126868
+  },
+  "timing": {
+    "extractMs": 166,
+    "buildMs": 4723,
+    "totalMs": 4917,
+    "packMs": 657
+  },
+  "buildLog": [
+    "[vgm-builder] Done in 4.59 s!",
+    "  Source tris:     1002528",
+    "  DAG clusters:    17901 across 12 LOD levels",
+    "  Streaming pages: 445 (root pinned: 1)",
+    "  File size:       11.56 MB (12.09 B/source tri incl. full LOD DAG)"
+  ]
+}
