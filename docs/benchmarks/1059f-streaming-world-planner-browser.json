@@ -168,7 +168,7 @@
       "network": { "requests": 16, "all206": true, "bytes": 15316032 },
       "textureRangeRequests": 4,
       "textureRangeBytes": 14680320,
-      "textureLoadMsApprox": "约 500–600 ms 量级；clean-head 单次 529.2 ms（逐次精确值以 pinned report 为准）",
+      "textureLoadMsApprox": "合并 master #1105 后世界贴图默认 Worker 解码：约 0.2–0.5 s 量级（首次合并后 clean-head 实测 241.2 ms；合并前 781ff903a 主线程路径 clean-head 单次 529.2 ms；逐次精确值以 pinned report 为准）",
       "workerFetchRequests": 6,
       "workerFetchFallbacks": 0,
       "mainThreadDecodeMs": 0,
