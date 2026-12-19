@@ -81,7 +81,7 @@
         "rimraf": "6.1.4",
         "typedoc": "0.28.19",
         "typescript": "6.0.3",
-        "vite": "6.4.5",
+        "vite": "6.4.6",
         "vitest": "5.0.3"
     },
     "overrides": {
