@@ -6,7 +6,7 @@
 
 - **目标**：VWP1 世界包可选**直接存储 AVIF 贴图字节**（wire 体积接近 AVIF 原文件，省去 Z 时代 VTC1(BC) 3.67 MB/4×1K 与内嵌 VTCM 1.22 MB 的传输），保留既有 VTC1 + 内嵌离线 VTCM（#1060 Phase F-A）作为默认/兼容路径；`pack-vwp1` 可按 spec 选择每张贴图 `vtc1`（默认）或 `avif`（新 opt-in）。
 - **非目标（本轮不做/不擅改）**：
-  - **ORM Cb-null 不改默认**：本仓 ORM 为 RGB（AO/roughness/metalness），Cb-null 2 通道会丢 metalness B；待负责人/维护者三选一（①固定金属度 ②拆独立 metalness 贴图 ③保持 RGB）；本设计保持 RGB ORM，无论存储是 VTC1 还是 AVIF。
+  - **ORM Cb-null 固定金属度（#212 决策已实现，opt-in）**：负责人 2026-12-22 选定「固定金属度」（默认 metalness=0、每材质 scalar 覆盖、不新增独立 metalness 贴图）；**默认仍 RGB ORM（BC4x3 保留 metalness B）**，仅显式 `--orm-cb-null`/ORM BC5_RG 两通道启用；无逐像素 metalness（金属/非金属混合与金属锈蚀细节丢失，不宣称视觉无损）；工具/pack/verify/运行时/量化见 [virtual-mesh-world.md](./virtual-mesh-world.md) §16.6；本设计无论存储 VTC1 还是 AVIF 都不改 ORM 默认。
   - 不做 VWP1 内 AVIF 的 GPU 硬件压缩（WebGPU 无 BC7/硬件 AVIF 采样）；AVIF 直存是**存储/传输格式**，运行时解码后仍是 RGBA8（后续可评估浏览器端 AVIF→BC 转码或 WebCodecs 硬件解码加速）。
   - 不改 `world_demo.vwp1` 既有 golden、不改旧包字节、不 npm publish/不推 tag、不引入新 npm 依赖（AVIF 解码用浏览器原生 `ImageDecoder`/`createImageBitmap`；离线工具仍用可选 `@jsquash/avif` 或系统 avifdec）。
   - 不改 #1059 流式轨道文件语义（`range-gap-planner.ts` 等），避免与 `feat/virtual-mesh-1059-virtual-memory` 冲突；共享的 `world-streaming.ts` 只做小范围贴图加载分支。
@@ -74,5 +74,5 @@
 - **WebCodecs 兼容性**：`ImageDecoder` 在部分浏览器/版本不可用，回退 `createImageBitmap` 依赖浏览器内建 AVIF 解码；Node/CI 默认不解码 AVIF（注入或临时工具链），与现有 #1060 离线口径一致。
 - **GPU 显存放大**：AVIF→RGBA8 使显存上升（按 world.md 同一实测口径：RGBA8 22,369,616 B vs BC 4,893,448 B（约 4.89 MB），约 **4.57×** BC），因此默认仍是 VTC1+VTCM；AVIF 直存适合 wire/首包敏感、显存预算足够或低分辨率贴图；后续可评估浏览器端转 BC（耗时/兼容风险另立）。
 - **版本/兼容**：minor=1 会让旧 reader 拒绝含 AVIF 的包；需在文档/发布说明明确；纯 VTC1 包 minor=0 保持兼容。
-- **范围控制**：不触碰 ORM 默认/`feat/virtual-mesh-1059-virtual-memory` 文件；`world-streaming.ts` 仅加贴图分支，注意与 #1059 后续合并冲突窗口。
+- **范围控制**：不改 ORM 默认 RGB 触发（Cb-null 固定金属度为显式 opt-in，复用现有 ORM 编码/材质字段，见 §16.6）/不动 #1059 虚拟内存文件；`world-streaming.ts` 仅加贴图分支，注意与 #1059 后续合并冲突窗口。
 - **预计**：格式/解析/工具/单测约 0.5 天；运行时静态+流式+注入解码与统计约 0.5 天；浏览器 3 用例/量化/证据/文档/CI 约 0.5 天；合计 **1–2 天**（视 CI 排队与浏览器 AVIF 解码验证一次通过情况）。实现 PR 基于本设计继续在 `feat/virtual-mesh-1060-avif-vwp1` 分支推进。
