@@ -9,6 +9,7 @@
  * - 仅作最小统一：虚拟几何写入自有阴影贴图并 PCF 采样；与 feng3d ForwardRenderer
  *   共享阴影图集/cubemap IBL 留后续（见 docs/virtual-mesh-quality.md Phase B 边界）。
  */
+import { resolveInstanceTransformVec4, type VmInstanceTransformLike } from './scale-constants';
 
 /** 默认阴影贴图尺寸（2048×2048，depth32float；对齐 VM 单方向光 2048² PCF 口径） */
 export const VM_SHADOW_MAP_SIZE = 2048;
@@ -249,6 +250,8 @@ export interface ShadowUniformValues
     readonly params: Float32Array;
     /** Phase C：`[1/mapW, 1/mapH, mode(0=self/1=shared), 0]`（PCF 纹素偏移，取代着色器硬编码 1/1024） */
     readonly params2: Float32Array;
+    /** #1059 跨变换实例共享：`[tx, ty, tz, scale]`（缺省 `[0, 0, 0, 1]`） */
+    readonly instanceTransform: Float32Array;
     readonly stats: ShadowStatsSnapshot;
 }
 
@@ -316,6 +319,8 @@ export function buildShadowUniformValues(input: {
     readonly fallbackMin?: readonly [number, number, number];
     readonly fallbackMax?: readonly [number, number, number];
     readonly mapSize?: number;
+    /** #1059 跨变换实例共享：实例平移+均匀缩放（缺省恒等） */
+    readonly instanceTransform?: VmInstanceTransformLike;
 }): ShadowUniformValues
 {
     const mapSize = input.mapSize ?? VM_SHADOW_MAP_SIZE;
@@ -338,6 +343,7 @@ export function buildShadowUniformValues(input: {
             input.modelScale,
         ]),
         params2: new Float32Array([1 / mapSize, 1 / mapSize, 0, 0]),
+        instanceTransform: new Float32Array(resolveInstanceTransformVec4(input.instanceTransform)),
         stats: {
             enabled: input.enabled,
             mapSize,

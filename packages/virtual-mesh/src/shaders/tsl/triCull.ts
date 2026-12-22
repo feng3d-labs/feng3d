@@ -59,7 +59,7 @@ export const TRI_CULL_STAT = {
     STORED: 7,
 } as const;
 
-/** 逐三角形剔除 uniform 结构体（96 B）：viewProj + params(minPixels, backface, modelScale, capacity) + viewport(w,h,0,0) + bucketBase。 */
+/** 逐三角形剔除 uniform 结构体（112 B）：viewProj + params(minPixels, backface, modelScale, capacity) + viewport(w,h,0,0) + bucketBase + instanceTransform(xyz 平移, w 缩放)。 */
 export function vmTriCullUniformsStruct(): StructType<StructMembers>
 {
     return struct('VmTriCullUniforms', {
@@ -67,6 +67,8 @@ export function vmTriCullUniformsStruct(): StructType<StructMembers>
         params: vec4,
         viewport: vec4,
         bucketBase: uvec4,
+        /** #1059 跨变换实例共享：xyz=实例平移，w=实例均匀缩放（缺省 0,0,0,1） */
+        instanceTransform: vec4,
     });
 }
 
@@ -157,6 +159,10 @@ export function buildVmTriCullShader(workgroupSize = 64): string
             const geomIndexBase = let_('tcIndexBase', clusters.index(clusterBase.add(uint(13))) as any);
             const triCount = let_('tcTriCount', clusters.index(clusterBase.add(uint(14))) as any);
             const modelScale = let_('tcModelScale', u.params.z as any);
+            const totalScale = let_('tcTotalScale', modelScale.multiply(u.instanceTransform.w) as any);
+            const instTx = let_('tcInstTx', u.instanceTransform.x as any);
+            const instTy = let_('tcInstTy', u.instanceTransform.y as any);
+            const instTz = let_('tcInstTz', u.instanceTransform.z as any);
             const minPixels = let_('tcMinPixels', u.params.x as any);
             const backfaceEnabled = let_('tcBackface', u.params.y as any);
             const capacity = let_('tcCapacity', uint(u.params.w as any));
@@ -180,7 +186,12 @@ export function buildVmTriCullShader(workgroupSize = 64): string
                     const p = let_(`tcP${corner}`, vertexPos.index(vBase) as any);
                     const worldPos = let_(
                         `tcWp${corner}`,
-                        vec4(p.x.multiply(modelScale), p.y.multiply(modelScale), p.z.multiply(modelScale), float(1.0)),
+                        vec4(
+                            p.x.multiply(totalScale).add(instTx),
+                            p.y.multiply(totalScale).add(instTy),
+                            p.z.multiply(totalScale).add(instTz),
+                            float(1.0),
+                        ),
                     );
                     const clip = let_(`tcClip${corner}`, u.viewProj.multiply(worldPos) as any);
 

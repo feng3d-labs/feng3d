@@ -20,7 +20,7 @@ export interface VmRenderShaderSet
     readonly fragment: string;
 }
 
-/** render uniform 结构体（128 B）。 */
+/** render uniform 结构体（144 B）；`instanceTransform` = xyz 平移 + w 均匀缩放（#1059 跨变换实例共享顶点流）。 */
 export function vmRenderUniformsStruct(): StructType<StructMembers>
 {
     return struct('VmRenderUniforms', {
@@ -29,6 +29,8 @@ export function vmRenderUniformsStruct(): StructType<StructMembers>
         params: vec4,
         lightDir: vec4,
         bucketBase: uvec4,
+        /** xyz=实例平移（世界单位），w=实例均匀缩放（与 params.y=场景 modelScale 相乘；缺省 0,0,0,1） */
+        instanceTransform: vec4,
     });
 }
 
@@ -142,8 +144,10 @@ export function buildVmRenderShaders(): VmRenderShaderSet
             const ny2 = let_('ny2', oy.add(select(oy.greaterThanOrEqual(float(0.0)), t.negate(), t)));
             const normal = let_('normal', normalize(vec3(nx2, ny2, nz0)));
 
+            // #1059 跨变换实例共享：顶点流保存资产局部坐标，实例平移+均匀缩放在此与世界 modelScale 一起施加
             const modelScale = u.params.y;
-            const worldPos = let_('worldPos', p.xyz.multiply(modelScale));
+            const totalScale = let_('totalScale', modelScale.multiply(u.instanceTransform.w));
+            const worldPos = let_('worldPos', p.xyz.multiply(totalScale).add(u.instanceTransform.xyz));
 
             gl_Position.assign(u.viewProj.multiply(vec4(worldPos, float(1.0))) as any);
             vWorldPos.assign(worldPos);

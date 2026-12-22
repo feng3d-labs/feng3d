@@ -155,7 +155,7 @@ const STREAMING_WORLD_PLANNER = params.get('worldPlanner') !== '0';
 const STREAMING_WORLD_PLAN_BATCH_MS = Math.max(0, Number(params.get('worldPlanBatchMs') ?? '4') || 0);
 // #1059 Phase E2：小世界资产引导合并（默认开 64 KiB 上限；?bootstrapMerge=0 回退逐资产引导）
 const STREAMING_BOOTSTRAP_MERGE = params.get('bootstrapMerge') !== '0';
-// #1059 Phase E2：同资产不同变换实例解码流去重（indices/payload 共享 GPU 块/上传；?dedupeDecoded=0 回退）
+// #1059：同资产不同变换实例解码流去重（vertexPos/vertexNormal/indices/payload 四流共享 GPU 块/上传；实例变换由着色器施加；?dedupeDecoded=0 回退）
 const STREAMING_DEDUPE_DECODED = params.get('dedupeDecoded') !== '0';
 const STREAMING_BUDGET_MB = Math.max(1, Number(params.get('budget') ?? '8') || 8);
 const STREAMING_FEEDBACK_INTERVAL = Math.max(1, Number(params.get('feedbackInterval') ?? '2') || 2);
@@ -482,7 +482,7 @@ function updateHud(force = false): void
             {
                 const gp = sharedGpuPool.stats();
 
-                lines.push(`  统一 GPU 4 KB 页池：缓冲 ${fmtBytes(gp.gpuBufferBytes)}（pos ${fmtBytes(gp.gpuBuffers.vertexPosBytes)} / normal ${fmtBytes(gp.gpuBuffers.vertexNormalBytes)} / idx ${fmtBytes(gp.gpuBuffers.indicesBytes)} / payload ${fmtBytes(gp.gpuBuffers.payloadBytes)}）· 已用 ${fmtBytes(gp.usedBytes)} 峰值 ${fmtBytes(gp.peakUsedBytes)} · 页 ${gp.residentPages} · owner ${gp.owners} · 安装 ${gp.installs} · 淘汰 ${gp.evictions} · 块复用失败 ${gp.budgetExhausted} · 解码流共享 ${gp.sharedStreamPages} 页/命中 ${gp.sharedStreamHits}/省 ${gp.sharedStreamBlocksSaved} 块 ${fmtBytes(gp.sharedStreamBytesSaved)}`);
+                lines.push(`  统一 GPU 4 KB 页池：缓冲 ${fmtBytes(gp.gpuBufferBytes)}（pos ${fmtBytes(gp.gpuBuffers.vertexPosBytes)} / normal ${fmtBytes(gp.gpuBuffers.vertexNormalBytes)} / idx ${fmtBytes(gp.gpuBuffers.indicesBytes)} / payload ${fmtBytes(gp.gpuBuffers.payloadBytes)}）· 已用 ${fmtBytes(gp.usedBytes)} 峰值 ${fmtBytes(gp.peakUsedBytes)} · 页 ${gp.residentPages} · owner ${gp.owners} · 安装 ${gp.installs} · 淘汰 ${gp.evictions} · 块复用失败 ${gp.budgetExhausted} · 解码流共享 ${gp.sharedStreamPages} 页/命中 ${gp.sharedStreamHits}/省 idx+payload ${gp.sharedStreamBlocksSaved} 块 ${fmtBytes(gp.sharedStreamBytesSaved)} + 顶点流 ${gp.sharedStreamVertexBlocksSaved} 块 ${fmtBytes(gp.sharedStreamVertexBytesSaved)}`);
             }
             for (const r of runtimeList)
             {
@@ -853,7 +853,7 @@ async function main(): Promise<void>
                         disposeAssetOnDispose: !STREAMING_SHARE_INSTANCES,
                         // #1059 Phase E2：控制器页面取回走世界级调度器 → world.fetchDecodePages / planWorldSliceSpans
                         fetchDecodePages: pageFetcher,
-                        // #1059 Phase E2：同资产不同变换实例共享 indices/payload GPU 块与上传（vertexPos 独立）
+                        // #1059：同资产不同变换实例共享 vertexPos/vertexNormal/indices/payload GPU 块与上传（实例变换由着色器施加）
                         sharedGpuDecodedShareKey: STREAMING_DEDUPE_DECODED ? inst.assetId : undefined,
                     };
                     const pbrMaterial = await buildInstancePbrMaterial(world, inst.materialId);
@@ -1284,8 +1284,10 @@ const api = {
         return device ? getGPUDeviceStats(device) : null;
     },
     /**
-     * 真实 GPU 内容校验：回读共享 4 KB 页池中指定 owner 的根页块，与离线解码 + 解包 + 实例变换后的
-     * 期望字节逐字节对比（vertexPos/vertexNormal/indices/payload）。
+     * 真实 GPU 内容校验：回读共享 4 KB 页池中指定 owner 的根页块，与离线解码 + 解包后的
+     * 期望字节逐字节对比（vertexPos/vertexNormal/indices/payload）；#1059 跨变换实例共享后
+     * 顶点流保存资产局部坐标（实例平移+均匀缩放由着色器 `instanceTransform` 施加），
+     * 因此同资产不同变换实例的期望字节完全一致，可逐字节校验共享块的复用正确性。
      */
     verifySharedGpuPageContent: async (ownerId: string, pageId = 0) =>
     {
@@ -1327,13 +1329,6 @@ const api = {
             tz = inst.translation[2];
         }
         const vp = unpacked.vertexPos;
-
-        for (let i = 0; i < vp.length; i += 4)
-        {
-            vp[i] = vp[i] * scale + tx;
-            vp[i + 1] = vp[i + 1] * scale + ty;
-            vp[i + 2] = vp[i + 2] * scale + tz;
-        }
         const expected = {
             vertexPos: new Uint8Array(vp.buffer, 0, Math.min(vp.byteLength, layout.vertexCount * 16)),
             vertexNormal: new Uint8Array(unpacked.vertexNormal.buffer, 0, Math.min(unpacked.vertexNormal.byteLength, layout.vertexCount * 4)),
@@ -1364,6 +1359,8 @@ const api = {
             vertexCount: unpacked.vertexCount,
             indexWordCount: unpacked.indexWordCount,
             payloadBytes: payload.byteLength,
+            instanceTransform: { translation: [tx, ty, tz], scale },
+            storedAssetLocal: true,
             diffs,
         };
     },

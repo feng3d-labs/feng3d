@@ -16,6 +16,7 @@
  * `record = ((clusterId & 0xFFFFF) << 7) | (triIndex & 0x7F)`（与 Visibility Buffer 的
  * 簇/三角序号打包一致，但 0 表示合法簇 0 三角 0，空槽无意义，由计数决定有效长度）。
  */
+import { resolveInstanceTransformVec4, type VmInstanceTransformLike } from './scale-constants';
 
 /** 微三角形默认像素面积阈值（px²；仅 `triangleCulling` 开启且未显式设置时生效） */
 export const TRI_CULL_DEFAULT_MIN_PIXELS = 0.25;
@@ -37,6 +38,8 @@ export interface TriCullGeometry
     readonly indices: Uint32Array;
     /** 统一模型缩放 */
     readonly modelScale: number;
+    /** #1059 跨变换实例共享：实例平移+均匀缩放（缺省恒等；与 GPU `uniforms.instanceTransform` 一致） */
+    readonly instanceTransform?: VmInstanceTransformLike;
     /** 列主序 4×4 viewProj */
     readonly viewProj: ArrayLike<number>;
     /** 视口宽高（像素） */
@@ -102,7 +105,8 @@ function readTriangleWorldPositions(
     const triCount = geometry.clusterWords[base + 14] >>> 0;
 
     if (triIndex >= triCount) return null;
-    const scale = geometry.modelScale;
+    const [tx, ty, tz, instScale] = resolveInstanceTransformVec4(geometry.instanceTransform);
+    const scale = geometry.modelScale * instScale;
     const out: [number, number, number][] = [];
 
     for (let corner = 0; corner < 3; corner++)
@@ -113,9 +117,9 @@ function readTriangleWorldPositions(
         const v = (geomVertBase + localVert) * 4;
 
         out.push([
-            geometry.vertexPos[v] * scale,
-            geometry.vertexPos[v + 1] * scale,
-            geometry.vertexPos[v + 2] * scale,
+            geometry.vertexPos[v] * scale + tx,
+            geometry.vertexPos[v + 1] * scale + ty,
+            geometry.vertexPos[v + 2] * scale + tz,
         ]);
     }
 
@@ -392,11 +396,14 @@ export function buildTriCullUniformValues(input: {
     readonly modelScale: number;
     readonly capacity: number;
     readonly bucketBase: Uint32Array;
+    /** #1059 跨变换实例共享：实例平移+均匀缩放（缺省恒等） */
+    readonly instanceTransform?: VmInstanceTransformLike;
 }): {
     readonly viewProj: Float32Array;
     readonly params: Float32Array;
     readonly viewport: Float32Array;
     readonly bucketBase: Uint32Array;
+    readonly instanceTransform: Float32Array;
 }
 {
     const viewProj = input.viewProj instanceof Float32Array ? input.viewProj : new Float32Array(input.viewProj);
@@ -411,6 +418,7 @@ export function buildTriCullUniformValues(input: {
         ]),
         viewport: new Float32Array([Math.max(1, Math.floor(input.width)), Math.max(1, Math.floor(input.height)), 0, 0]),
         bucketBase: input.bucketBase,
+        instanceTransform: new Float32Array(resolveInstanceTransformVec4(input.instanceTransform)),
     };
 }
 
