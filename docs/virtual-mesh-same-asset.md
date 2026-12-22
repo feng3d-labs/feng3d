@@ -1,6 +1,6 @@
 # 虚拟几何同资产同相机 1:1 对比（#1075）：VM Studio 资产 ↔ feng3d `.vgm`
 
-> 状态：**现行**。本文档记录 issue #1075「与 webgpu-virtual-mesh（VM）使用同一资源/示例做 1:1 对比」的 A1（Studio 同资产：`basalt_citadel` / `obsidian_reliquary`）与 A2（10M+ 同资产：`citadel_1024`）实现、同资产对齐数据、官方 4+2 个 Studio 视角同相机截图/并排图、按 #1056 同协议采集的指标 JSON/CSV、与 #1056 现有数据的关系、复现步骤、门禁结果与 M2 映射。
+> 状态：**现行**。本文档记录 issue #1075「与 webgpu-virtual-mesh（VM）使用同一资源/示例做 1:1 对比」的 A1（Studio 同资产：`basalt_citadel` / `obsidian_reliquary`）与 A2（10M+ 同资产：`citadel_1024`）实现、同资产对齐数据、官方 4+2 个 Studio 视角同相机截图/并排图、按 #1056 同协议采集的指标 JSON/CSV、与 #1056 现有数据的关系、复现步骤、门禁结果与 M2 映射；并记录 **§6.3 同材质同颜色对比（VM Studio PBR 公平对比模式，item210）** 的目标管线查明、feng3d 对齐实现、before/after/target 证据与逐像素指标（旧「只比较几何/不比较颜色」口径已作废）。
 
 - 关联 issue：[feng3d-labs/feng3d#1075](https://github.com/feng3d-labs/feng3d/issues/1075)（Refs #1075；M1 里程碑 #10）
 - 负责人要求：与 `webgpu-virtual-mesh` 使用**完全一样的资源与示例**做 1:1 对比；按调研报告方案 **A1+A2** 实现同资产/同相机 1:1。
@@ -10,6 +10,7 @@
 - 落盘数据：`docs/benchmarks/1075-same-asset-metrics.json` / `.csv` / `-samples.csv`（A1，6 pose）与 `docs/benchmarks/1075-same-asset-a2-metrics.json` / `.csv` / `-samples.csv`（A2，4 pose）；脚本同时生成 `*-console.log` / `*-run.log`（`*.log` 不入源码分支，证据副本随 `pr-screenshots` 分支 `1075/` 提交）。
 - 截图与并排图：`pr-screenshots` 分支 `1075/`（证据 commit `cdcdae2c8b6883ef6943f0c2025a272f847f3234`；raw 链接前缀 `https://raw.githubusercontent.com/feng3d-labs/feng3d/cdcdae2c8b6883ef6943f0c2025a272f847f3234/1075/`；大截图不入源码分支）。
 - 采集溯源：`gitHeadAtRun` = `measuredCodeCommit` = `ad0ea423b8c7ac45d533632aec7be51a0f45e5c3`（工作树干净，`workingTreeDirtyAtRun=false`；该提交包含示例页 fov/hud/keepCamera 小改与采集脚本）。采样后的 `362c7de47` **仅**修正 `VirtualMeshMetricsDemo.ts` 两处 TypeScript 类型/断言（`reactive(cameraData as unknown as { fov: number })`、`SamplingResult.statistics.camera: string`），运行时行为与测量逻辑未变；其后提交仅文档/数据/示例 README。
+- 同材质同颜色对比更新（item210，2026-12-22）：新增 `VirtualMeshScene.studioPbr` / `studio.ts` / `VirtualMeshDemo?studio=1` 与 `packages/feng3d/examples/src/renderer/virtualMeshStudioPbrVerify.mjs`；目标管线、公式/常量、before/after/target 证据与逐像素指标见 §6.3 与 `docs/benchmarks/210-same-material-metrics.json`（基于最新 master `1feb729`；当前 PR head、证据 commit 与逐文件 SHA256 见 PR #1117 正文）。
 
 ## 1. 目标、范围与非目标
 
@@ -137,9 +138,88 @@ HUD 证据（1440×840 全页）：`1075-citadel_overview-vm-hud.jpg`（57.18%�
 
 HUD：`1075-a2-citadel1024_overview-vm-hud.jpg`（56.26%）/ `1075-a2-citadel1024_overview-feng3d-hud.jpg`（33.44%）。
 
-> **不报告跨引擎像素 SSIM/PSNR**：两侧渲染通道、材质、光照、背景（VM PBR/IBL/天空/后处理 vs feng3d M1 最小 Lambert+腔体、纯色背景）不同，像素指标无意义；并排图仅用于验证**同资产同相机构图/几何**与 HUD 口径。所有单侧 clean 图非背景像素占比均 >2%（脚本 `*.non-blank` 检查通过）。
+> **口径更新（同材质同颜色对比已补齐）**：本节 §6.1/§6.2 是 #1075 初版的几何/构图/性能专项证据；当时两侧材质/光照/背景不同，因此未做像素级颜色指标。**旧口径「只比较几何、不比较颜色」已作废**：自 VM Studio PBR 公平对比模式起，同场景同材质同颜色对比见 §6.3（目标程序化 Studio PBR 管线对齐、before/after/target 并排图与逐像素指标）；几何/轮廓对齐继续作为附加证据保留。所有单侧 clean 图非背景像素占比均 >2%（脚本 `*.non-blank` 检查通过）。
 >
 > **图注**：环境 = Chrome 159.0.8154.60 headless / Windows 10 Pro 19045 / NVIDIA RTX 3070（Ampere, driver 560.94）/ 1440×840 DPR=1；日期 2026-12-17（Asia/Shanghai）；资产 = `basalt_citadel`↔`citadel_512.vgm`（3,145,728 tri）、`obsidian_reliquary`↔`reliquary_1536.vgm`（2,359,296 tri）、A2 `citadel_1024`↔`citadel_1024.vgm`（12,582,912 tri）；视角/FOV 见 §5；source 对齐依据见 §4（同一 `vgm-builder` preset 同参数生成，源 tris/verts/AABB/maxLod 一致；`reliquary_1536.vgm` 与 VM 在线同资产字节数/簇/页一致，`citadel_512.vgm` 仅构建非确定性微差）。VM 在线数据来源：<https://webgpu-virtual-mesh.neuralcolumn.com/>（2026-12-17 访问，catalog sha256 `398ba8a4…`，bundle `index-BmSHYBL8.js` sha256 `bef76f54…`）；VM 仓库锁定 commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`；不暗示上游为 feng3d 背书。
+
+### 6.3 同材质同颜色对比（VM Studio PBR 公平对比模式）
+
+> 目的：负责人反馈「feng3d VM 对比演示用自研程序化 PBR+GTAO 2-Mip+2048² 阴影+cubemap IBL+ACES，与目标 webgpu-virtual-mesh 单资产默认 Studio PBR 材质/颜色不一致」。本节按**同场景/同相机/同分辨率/同背景/同贴图/同曝光**重做公平对比：目标用什么材质/光照/色调映射，feng3d 对比模式就用同一套参数与输出编码；feng3d 原有高级画质保留为可选模式（仅作 before 对照，不用于公平对比）。**旧口径「只比较几何/不比较颜色」不再适用**；§4/§6.1/§6.2 的几何/对齐/指标数据作为附加证据保留。
+
+#### 6.3.1 目标管线查明（webgpu-virtual-mesh 线上 demo / bundle / 源码）
+
+- 可复现来源（2026-12-22 抓取，与 2026-12-18 一致）：
+  - 线上页面 <https://webgpu-virtual-mesh.neuralcolumn.com/?asset=basalt_citadel>：`index.html` 18,947 B sha256 `51a47d7e7b6ccd0946a1fc43aea5f47e1fbe1e999ba83902e67ae5e2635b762c`；前端 bundle `/assets/index-BmSHYBL8.js` 527,775 B sha256 `bef76f54367a91fbf141ea28c354dd670baf6c609a36739c802c0c5bbbbfd3c6`（含 `shadeStudioPbr`、`vs_sky`/`fs_sky` 与全部常量，逐值与下文一致）；`catalog.json` 6,521 B sha256 `398ba8a4d4cd54d196f43b9d8d6f1877abe1ea3fdedd99ca7fdfdf8e6b27536c`。
+  - 参考源码（本地只读 clone `vm-ref`，`ericflo/webgpu-virtual-mesh` commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`，Apache-2.0）：`src/engine/shaders/render_mesh.wgsl`（`shadeStudioPbr`/`fs_main_shaded`/`fs_main`/`vs_sky`/`fs_sky`）、`src/engine/renderer.ts`（单资产管线/清屏/天空/管线状态）、`src/engine/math.ts`（`OrbitCamera` 默认 `fovYDeg=48, near=0.05, far=160`）。
+  - 资产：`static-assets/vgs/basalt_citadel.vgs` 16,299,265 B sha256 `375306a9…` + `static-assets/meta/basalt_citadel.vmt3.gz` 633,300 B sha256 `16599399…`；catalog：3,145,728 源三角 / 56,592 簇 / 2,963 页 / 16,384 B 页；AABB min `[-3.6034603, -2.0649431, -3.9354334]` / max `[3.7666278, 5.6963630, 3.9002862]`。
+- **材质/贴图/微表面/法线/高度**：单资产默认是**纯程序化 Studio PBR**（`shadeStudioPbr(worldPos, N, cavity)`），**不使用任何贴图资源**（无 baseColor/normal/height/microsurface/ORM/cubemap 贴图，`static-assets` 单资产包只有 `.vgs` 几何 + `.vmt3.gz` 元数据）；法线来自几何属性八面体解码、`cavity` 来自页内顶点压缩属性，无高度/视差/法线贴图。着色参数（全部硬编码常量）：
+  - 高度/层理：`normY=clamp((worldPos.y-aabbMin.y)/max(aabbExtent.y,0.01),0,1)`；`strataBand=0.5+0.5*sin(worldPos.y*16.0+sin(worldPos.x*2.6+worldPos.z*2.6)*1.8)`。
+  - 调色板：黑曜石裂隙 `(0.024,0.028,0.038)`、火山玄武岩 `(0.095,0.105,0.125)`、暖砂岩 `(0.34,0.25,0.17)`、镀金青铜 `(0.72,0.54,0.30)`；`cavPow=pow(clamp(cavity,0,1),1.35)`；`albedo = mix(obsidian,basalt,smoothstep(0.12,0.58,cavPow))`，再按 `(smoothstep(0.38,0.88,normY)*0.42 + strataBand*0.16)*smoothstep(0.20,0.72,cavPow)` 混入砂岩；`ridgeMask=smoothstep(0.66,0.94,cavity)`，混入青铜 `ridgeMask*0.58`。
+  - 粗糙度/金属度/微表面：基础粗糙度 `clamp(0.62-0.36*smoothstep(0.40,0.92,cavity),0.18,0.78)`；屏幕空间导数方差 `clamp(0.28*(dot(dFdx(N),dFdx(N))+dot(dFdy(N),dFdy(N))),0,0.32)`；`roughness=sqrt(clamp(base^2+variance,0.04,0.92))`；`metallic=ridgeMask*0.48`；`F0=mix(0.045,albedo,metallic)`；`diffColor=albedo*((1-metallic)*0.318309886)`；`NdotV=max(dot(N,V),0.001)`，GGX `a=roughness^2,a2=a*a,a2OverPi=a2*0.318309886,k=(roughness+1)^2*0.125`，`D=a2OverPi/((NdotH^2*(a2-1)+1)^2+3.1830989e-6)`，Smith-Schlick `vis=0.25/(NdotV*(1-k)+k)/(NdotL*(1-k)+k)`，Schlick Fresnel `F=F0+(1-F0)*(f1^2)^2*f1`（`f1=1-VdotH`）。
+  - 光照/环境：3 点预归一化棚拍光（方向/线性颜色）`L1=(0.74342767,0.56259391,0.36166751) C1=(3.35,2.72,2.02)`、`L2=(-0.78074206,0.36034249,-0.51048520) C2=(0.52,0.88,1.48)`、`L3=(-0.18050613,-0.62174333,0.76213700) C3=(0.48,0.32,0.24)`，`NdotL<=0` 贡献 0；半球环境光 `mix((0.035,0.042,0.058),(0.14,0.22,0.36),0.5+0.5*N.y)`；cavity AO `mix(0.14,1,cavPow)`，直接光遮蔽 `mix(0.32,1,ao)`；边缘光 `pow(1-NdotV,3.2)*smoothstep(0.18,0.92,cavity)*0.65*(0.38,0.72,1.05)`；最终 `color=lo*mix(0.32,1,ao)+albedo*hemiCol*ao+rim*rimColor`。**无 cubemap IBL、无环境贴图、无地面**（单资产仅网格 + 天空背景）。
+  - 色调映射/曝光/色彩空间：`pow(acesFilm(color*1.15), vec3(1/2.2))`（ACES film fit `a=2.51,b=0.03,c=2.43,d=0.59,e=0.14`），**直接写入非 sRGB 首选画布**（Windows 为 `bgra8unorm`，`alphaMode:'opaque'`）；无 HDR 目标、无后处理曝光参数、无独立色调映射 pass。清屏色 `(0.02,0.025,0.038,0)`。
+  - 天空/背景：网格之后以全屏三角形 `vs_sky`/`fs_sky` 绘制，`depthCompare:'less-equal'`、`depthWriteEnabled:false`；`center=(0.48,0.45)`,`d=length((uv-center)*(1.25,1.0))`；`top=(0.015,0.022,0.038)`,`mid=(0.068,0.088,0.132)`,`warmHorizon=(0.085,0.058,0.042)`,`bottom=(0.012,0.015,0.022)`；`vertical=mix(top,bottom,smoothstep(0,1,uv.y))`；`halo=mix(mid,vertical,smoothstep(0.04,0.88,d))`；`rimWarm=warmHorizon*exp(-((uv.y-0.56)*4.5)^2)*(1-smoothstep(0.15,0.95,d))*0.55`；输出 `halo+rimWarm`。
+- **阴影/GTAO/后处理/AA**：单资产默认路径**无阴影贴图、无 GTAO/SSAO、无后处理/体积光、无 MSAA/FXAA**（`shadowMs=0/prezMs=0/postMs=0/volMs=0`；只有 cluster cull + Hi-Z + 网格 + 天空）。GTAO/虚拟阴影/体积光是场景（如 Canyon 多资产世界）路径才启用，不属于单资产 Studio 材质对比。
+- **视角/相机/分辨率**：`terrace_grazing`、`spire_closeup`、`micro_relief` 与 `overview` 一样**全部使用同一 `shadeStudioPbr` + `fs_sky`**，没有按视角/地形的材质分支；视角仅改变相机 pose（distance/azimuth/elevation/target）。单资产默认 `fovYDeg=48, near=0.05, far=160`；本次两侧统一设为 **FOV 50°**（VM `__vgmBench.setCamera({..., fovYDeg:50})`）、near/far `0.05/160`、视口 `1440×840 DPR=1`。
+- **贴图资源**：无。对比不需要搬运任何 VM 贴图；目标材质常数/公式已全部记录于 `docs/benchmarks/210-same-material-metrics.json` 与 `studioPbr.spec.ts` 断言。
+
+#### 6.3.2 feng3d 对齐实现
+
+- 新增 `packages/virtual-mesh/src/shaders/tsl/studio.ts`（TSL 单源生成 WGSL；独立重写，未复制 VM 着色器文本）：`buildVmStudioShaders()`（与目标 `shadeStudioPbr` 同常量/同公式/同 ACES×1.15/γ2.2 直写编码；顶点复用 PBR 簇路径，绑定仅 render uniform + 5 storage，无贴图/阴影/环境绑定）与 `buildVmStudioSkyShaders()`（与 `fs_sky` 同公式的全屏渐变天空）。
+- `VirtualMeshScene.studioPbr?: boolean`（默认 `false`）：开启后运行期优先于贴图 PBR/阴影/GTAO/IBL/后处理/AA/逐三角形剔除，自动写 `VirtualMeshShade` 使用 Studio 着色器、`studioSky` 全屏天空（depth less-equal）、清屏色 `(0.02,0.025,0.038,0)` 与直写画布；`VmRenderUniforms` 扩展 `aabbMin`/`aabbExtent`（保留 #1059 `instanceTransform`，共 176 B）用于 `normY` 高度分层；`getPhaseCState()/getMaterialInfo()/getPbrState()` 等状态如实标注 `studioPbr` 与强制关闭项。
+- 示例页 `VirtualMeshDemo.html?studio=1&fov=50&asset=...`：新增「VM 对比口径：Studio PBR 公平对比模式」控件与 `__vm.setStudioPbr()/setFov()/setCameraClip()`；HUD/状态显示 Studio 对比模式与关闭的高级画质。**原高级模式（`?pbr=1&shadows=1&ssao=1&ibl=1&assetmat=procedural`，PBR 贴图+GTAO 2-Mip+2048² 阴影+cubemap IBL+ACES）完整保留为可选模式**，不用于公平对比。
+- 单测：`packages/virtual-mesh/test/studioPbr.spec.ts` 5 条（常量和目标逐值一致、WGSL 反射/绑定数/无采样器、天空公式/无绑定、场景默认 false/可开启）与 `test/shaders.spec.ts` WGSL 反射计数扩展。
+- 许可说明：`studio.ts` 是对 VM 公开 WGSL/线上 bundle 中 `shadeStudioPbr`/`fs_sky` 公式与常量的独立 TSL 重写（VM 为 Apache-2.0，commit `563e2b04…`），未复制原始文本；按负责人口径许可不作为阻断项，既有 `LICENSE`/`THIRD_PARTY_NOTICES.md` 等文件**保留不动、未扩写**。
+
+#### 6.3.3 统一对照条件与复跑
+
+| 项 | Before（feng3d 高级模式） | After（feng3d Studio PBR 对齐） | Target（VM 线上） |
+|---|---|---|---|
+| URL | `VirtualMeshDemo.html?pbr=1&shadows=1&ssao=1&ibl=1&assetmat=procedural&fov=50&asset=../../virtual-mesh/same-scene/basalt_citadel.vgc` | `VirtualMeshDemo.html?studio=1&fov=50&asset=../../virtual-mesh/same-scene/basalt_citadel.vgc` | `https://webgpu-virtual-mesh.neuralcolumn.com/?asset=basalt_citadel` |
+| 资产 | 同源 VGC1 `basalt_citadel.vgc`（17,138,605 B sha256 `22e0f1bb…`，2,962/2,962 页 CRC 与 VM `.vgs` 一致） | 同左 | 线上 `.vgs` + `.vmt3.gz`（同几何页数据） |
+| 相机/FOV/裁剪 | 4 个官方 Studio 视角；eye 偏差 0；FOV 50°；near/far 0.05/160 | 同左 | 同左（`setCamera fovYDeg:50`，实测 eye 偏差 0） |
+| 分辨率/DPR/背景 | 1440×840 DPR=1；Studio 模式清屏 + `fs_sky` 渐变天空 | 同左 | 1440×840 DPR=1；`fs_sky` 渐变天空 |
+| 材质/光照/tonemap | 程序化 VTC1 128² 贴图 PBR + 2048² 自阴影 + GTAO 2-Mip + cubemap IBL + HDR/ACES | **程序化 Studio PBR（三点光+半球环境光+cavity AO/边缘光+导数粗糙度）+ ACES×1.15/γ2.2 直写；无贴图/阴影/GTAO/IBL/后处理/AA** | 同左（同一常量/公式/输出编码） |
+| 运行时 | headless Chrome 159.0.8154.60 / Windows / NVIDIA Ampere（`nvidia/ampere`） | 同左 | 同左（同机同浏览器顺序采集） |
+
+复跑命令（需先把 `basalt_citadel.vgc` 放 `packages/feng3d/examples/resources/virtual-mesh/same-scene/`（已 `.gitignore`）；该资产来源/转换见 2026-12-18 同场景报告：从 VM 线上 `basalt_citadel` 静态包用 VM 解码器重建 VGM3 再打包 VGC1，2,962/2,962 页 CRC 一致、源三角/簇/页一致）：
+
+```sh
+npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3517
+node packages/feng3d/examples/src/renderer/virtualMeshStudioPbrVerify.mjs \
+  --fg-url http://127.0.0.1:3517/src/renderer/VirtualMeshDemo.html \
+  --out ./tmp/vm-studio-pbr-evidence
+# 期望 RESULT: PASS (66/66 checks，live VM 线上；--vm-images 复用目标图时为 53/53)；输出 report.json（含 gitHead/workingTreeDirty/generatedAt 与 12 张 PNG 的 bytes/sha256）与 12 张 1440×840 clean PNG
+# 证据采集须在最终 head 干净检出（git status --porcelain 为空）运行；report.json 的 gitHead 即该 head，workingTreeDirty=false
+# 可选：--vm-images <dir> 复用已采集 vm-<pose>-clean.png（跳过 VM 相机/console 检查，checks 为 53/53）；--poses overview 单视角快速验收
+```
+
+#### 6.3.4 量化结果（2026-12-22 实测，同一环境）
+
+逐像素指标（全帧 1440×840 = 1,209,600 px；口径见 `docs/benchmarks/210-same-material-metrics.json`；前景掩膜 = 与目标 `fs_sky` 期望天空色任一通道差 >1，允许 GPU float→unorm 的 1 LSB 舍入；overview/spire 前景像素数与 feng3d GPU coveredPixels 精确一致 240,597/759,280）：
+
+| 视角 | Before vs 目标：mean/p95 \|ΔRGB\| · SSIM · ΔE76 | After vs 目标：mean/p95 \|ΔRGB\| · SSIM · ΔE76 | After 前景 SSIM / 直方图交集 | After 差异像素占比 · 轮廓 IoU |
+|---|---|---|---|---|
+| overview | 14.70 / 57.67 · 0.7500 · 9.57 | **0.0106 / 0 · 0.99977 · 0.0056** | 0.99884 / ≥0.99992 | 0.157% · 1.000000 |
+| spire_closeup | 30.55 / 80.33 · 0.5330 · 21.85 | **0.0008 / 0 · 0.99999 · 0.0013** | 0.99999 / ≥0.99997 | 0.208% · 1.000000 |
+| terrace_grazing | 44.19 / 90.33 · 0.3330 · 34.91 | **0.0016 / 0 · 0.99998 · 0.0018** | 0.99998 / ≥0.99997 | 0.239% · 1.000000 |
+| micro_relief | 39.55 / 76.33 · 0.4054 · 36.16 | **0.0052 / 0 · 0.99989 · 0.0038** | 0.99987 / ≥0.9999 | 0.305% · 0.999997 |
+
+- After 与目标：平均 RGB 差 0.0008–0.0106/255（p95=0，即 ≥95% 像素逐字节一致），SSIM 0.99977–0.99999，ΔE76 均值 0.0013–0.0056，32-bin 直方图交集 ≥0.9999，前景轮廓 IoU **0.999997–1.0（严格阈值 ≥0.99994，不四舍五入；四视角 1.000000 / 1.000000 / 1.000000 / 0.999997）**；背景平均差 ≤0.0001。
+- Before 与目标：平均 RGB 差 14.70–44.19/255（p95 57.67–90.33），SSIM 0.3330–0.7500，ΔE76 9.57–36.16，直方图交集 0.295–0.822；即负责人反馈的「材质/颜色不一致」在旧高级模式下确实存在，改用 Studio PBR 对齐后消失。
+- 区域采样（前景 bbox 3×3 网格）：After 各格平均差绝大多数 ≤0.005/255（overview 底部两格 0.284/0.121、micro_relief 一格 0.039，来自轮廓边缘像素）；逐格数据见 `docs/benchmarks/210-same-material-metrics.json`。
+
+证据图与 pinned 证据在 `pr-screenshots` 分支 `same-material/`（raw 基址 `https://raw.githubusercontent.com/feng3d-labs/feng3d/pr-screenshots/same-material/`；pinned commit、逐文件 bytes/SHA256 与 HTTP 200 清单见 PR #1117 正文；同时 pin **12 张原始 1440×840 PNG**、`verify-report.json`、`metrics.json`、`capture-results.json`、`live-fingerprints.json`，均写准确 `gitHead`/`workingTreeDirty=false`/`generatedAt`）：
+
+- 总览：![same-material contact sheet](https://raw.githubusercontent.com/feng3d-labs/feng3d/pr-screenshots/same-material/contact-sheet.jpg)
+- 逐视角并排图（Before / After / Target，1600×900）：[overview](https://raw.githubusercontent.com/feng3d-labs/feng3d/pr-screenshots/same-material/compare-overview.jpg) · [spire_closeup](https://raw.githubusercontent.com/feng3d-labs/feng3d/pr-screenshots/same-material/compare-spire_closeup.jpg) · [terrace_grazing](https://raw.githubusercontent.com/feng3d-labs/feng3d/pr-screenshots/same-material/compare-terrace_grazing.jpg) · [micro_relief](https://raw.githubusercontent.com/feng3d-labs/feng3d/pr-screenshots/same-material/compare-micro_relief.jpg)
+- 原图：12 张**无损 PNG**（`studio|advanced|vm-<pose>-clean.png`，1440×840，pin 入同一证据目录，SHA256 见 `verify-report.json.rawPngs` / `metrics.json.rawCaptureSha256`）与对应 JPEG（q88，1440×840）；总览/并排图 `contact-sheet.jpg`、`compare-*.jpg`（1600×900/1600×1165）；数据：`verify-report.json`（66/66 checks（live VM；--vm-images 53/53）+ gitHead/dirty/generatedAt）、`metrics.json`、`capture-results.json`、`live-fingerprints.json`、`README.md` 同目录。
+
+#### 6.3.5 剩余差异原因与限制
+
+- **剩余差异**：After 仍有 0.157%–0.305% 像素存在任何差异，>4/255 的像素 2–899 px（overview 899 / spire 2 / terrace 45 / micro 364），>32/255 仅 1–41 px，最大单像素差 85.7–128（如 overview x=783,y=631：差异来自轮廓/LOD 三角形边缘像素）。原因为 feng3d 与 VM 的簇 LOD/Hi-Z 遮挡剔除实现不同造成的极少数轮廓像素覆盖差异，以及 TSL 生成 WGSL 与手写 WGSL 在边缘屏幕导数/浮点求值顺序上的 1 ULP 量化差；**不是材质/光照/色调映射参数差异**（常量与公式逐值一致、非边缘区域逐字节一致）。
+- **范围限制**：同场景对比对象是 VM 线上**单资产 `basalt_citadel`**（3.15M tri）与 4 个官方 Studio 视角；VM 多资产世界（如 `Sanctum of the Sun Canyon` 107.48M、场景路径 GTAO/虚拟阴影/体积光/自定义 hooks）未在本次单资产公平对比范围（需 WMT1 世界运行时，留后续）；VM 线上版本不保证固定（已记录 2026-12-22 抓取的 html/bundle/catalog sha256 与 2026-12-18 相同；本地确定性复现需按 §8 构建）；VM 在线首次收敛受慢网影响（本次 178 s 首收敛，后续视角 4.9–70.3 s，非解码/渲染性能）；跨 GPU/浏览器/移动端未测。
+- **高级模式定位**：feng3d 的 PBR 贴图+GTAO+shadow+IBL+ACES 仍是可选高级画质模式（before），不与目标单资产 Studio PBR 做「同材质」宣称；对外对比必须以 Studio PBR 公平对比模式（或未来接入同样高级特性后的目标场景路径）为准。
 
 ## 7. 指标数据（同机同协议，分列口径）
 
@@ -258,12 +338,12 @@ node scripts/bench-virtual-mesh-same-asset.mjs --target a2 --vm-local-dir tmp/vm
 
 **结论**：
 - 同资产对齐：A1 `obsidian_reliquary`↔`reliquary_1536.vgm` 达到源参数/簇/页/raw 字节完全一致；`basalt_citadel`↔`citadel_512.vgm` 源 tris/verts/AABB/maxLod 完全一致，构建差异为簇 −0.035%、字节 +0.035%、页 +0.51%（15 页，如实记录略超 0.5% 名义目标）。A2 `citadel_1024` 两侧完全同源（同一 `.vgm` 打包）。
-- 相机对齐：官方 4+2 Studio 视角（A2 4 个）在 VM 与 feng3d 两侧实际 eye 偏差 ≤0.00005 / 0，FOV 均为 48°，1440×840 DPR=1；并排图显示轮廓/构图/几何一致（不同着色/材质导致的亮度与细节观感差异是渲染口径差异）。
+- 相机对齐：官方 4+2 Studio 视角（A2 4 个）在 VM 与 feng3d 两侧实际 eye 偏差 ≤0.00005 / 0，FOV 均为 48°，1440×840 DPR=1；并排图显示轮廓/构图/几何一致。**同材质同颜色对比（§6.3）**：4 个官方视角统一 FOV 50°、near/far 0.05/160，两侧实测 eye 偏差 0（≤8.9e-16）；Studio PBR 公平对比模式下 After vs 目标 mean |ΔRGB| 0.0008–0.0106/255、p95=0、SSIM 0.99977–0.99999、ΔE76 0.0013–0.0056、直方图交集 ≥0.9999、前景轮廓 IoU 0.999997–1.0（严格阈值 ≥0.99994）；旧高级模式 Before vs 目标 mean 14.70–44.19/255、p95 57.67–90.33、SSIM 0.3330–0.7500、ΔE76 9.57–36.16。结论：同场景同相机下，对齐 Studio PBR 后材质/颜色/背景/曝光与目标一致（仅 0.157%–0.305% 边缘像素有差异，原因见 §6.3.5）。
 - 指标：同机同浏览器下两侧 rAF 均受 headless 60 Hz pacing（p50≈16.7 ms）；feng3d Shade pass GPU timestamp p50 0.14–3.70 ms 区间随资产/视角/GPU 频率波动，主线程 CPU p50 0.7–2.0 ms；VM 全帧 GPU p50 0.14–0.40 ms（`lastRawGpuTiming`，含 cull/Hi-Z/render，口径与 feng3d 不同，**不可直接换算**）；VM 内部平滑 `frameTimeMs` ~8.7–23.0 ms。加载：feng3d 整包冷加载 1.36–1.78 s（512/1536）与 6.85 s（1024），VM 在线流式首收敛受慢网络 ~58–60 s（12.6–13.3 MB 网络字节，非渲染器性能）。显存：VM 预算池 24 MB（A1）/64 MB（A2），feng3d M1 全量常驻 134.7 / 104.0 / 512.2 MiB（无淘汰，留 #1059）。
 - **可/不可直接比较**：
-  - 可对比：资产身份/离线构建参数与对齐表；同相机几何/构图（并排图、相机校验）；同一 headless 浏览器环境的 rAF/CPU/加载口径（各自分列）。
-  - 不可直接比较：渲染管线/画面像素（VM PBR/IBL/GTAO/Hi-Z/完整后处理 vs feng3d M1 Lambert+cavity、cluster cull）；GPU timestamp 范围（VM 全帧 vs feng3d Shade pass）；显存/页池（流式预算池 vs 全量常驻）；加载（流式 Range 按需页 vs 整包 fetch+全量解码）；选中簇/可见三角形（VM 含 Hi-Z 遮挡剔除 vs feng3d 无遮挡剔除）。
-- **已知限制与波动**：GPU timestamp 受 GPU 频率/功耗波动影响（如 A2 micro_relief feng3d 3 次 p50 为 3.701/3.837/0.861 ms，报告保留全部 3 次与中位数，不取最优）；VM 在线版本不固定（已记录日期/catalog/bundle 哈希）；VM 在线收敛耗时受网络影响；`citadel_512.vgm` 页数 +0.51% 略超 0.5%；A2 VM 需显式提高预算到 64 MB 才无 fallback；本地 VM dist 未用 VM lockfile 精确重现；未做跨引擎像素 SSIM/PSNR。
+  - 可对比：资产身份/离线构建参数与对齐表；同相机几何/构图（并排图、相机校验）；**同场景同材质同颜色（Studio PBR 公平对比模式，§6.3 逐像素 RGB/亮度/ΔE/SSIM/直方图/区域采样）**；同一 headless 浏览器环境的 rAF/CPU/加载口径（各自分列）。
+  - 不可直接比较（默认/高级模式与初版专项）：高级模式（PBR 贴图+GTAO+阴影+IBL+ACES）画面与目标单资产程序化 Studio PBR 不同管线，仅作 before 对照；GPU timestamp 范围（VM 全帧 vs feng3d Shade pass）；显存/页池（流式预算池 vs 全量常驻）；加载（流式 Range 按需页 vs 整包 fetch+全量解码）；选中簇/可见三角形（VM 含 Hi-Z 遮挡剔除 vs feng3d 无遮挡剔除）。同材质对比须使用 §6.3 的 `studioPbr` / `?studio=1`。
+- **已知限制与波动**：GPU timestamp 受 GPU 频率/功耗波动影响（如 A2 micro_relief feng3d 3 次 p50 为 3.701/3.837/0.861 ms，报告保留全部 3 次与中位数，不取最优）；VM 在线版本不固定（已记录日期/catalog/bundle 哈希）；VM 在线收敛耗时受网络影响；`citadel_512.vgm` 页数 +0.51% 略超 0.5%；A2 VM 需显式提高预算到 64 MB 才无 fallback；本地 VM dist 未用 VM lockfile 精确重现；初版（#1075）未做跨引擎像素指标，当前 Studio PBR 公平对比模式已补（§6.3）；该模式仅覆盖单资产 `basalt_citadel`，多资产世界（Canyon）路径不在本次范围。
 - **M2 映射**：完整 5 世界同场景/多资产/实例/贴图/PBR/阴影/GTAO/Hi-Z/VisBuffer → #1059/#1060/#1061；流式/Worker/页池淘汰 → #1059；跨 GPU/浏览器基准与自动化 → #1063；编辑器 → #1062；完整单测/边缘 → #1065。
 
 ## 11. 复现步骤（干净 clone）与门禁
@@ -304,6 +384,12 @@ node scripts/bench-virtual-mesh-same-asset.mjs --target a2 --vm-local-dir tmp/vm
   --os-name "Windows 10 Pro 19045" --gpu-model "NVIDIA GeForce RTX 3070 (Ampere)" --gpu-driver "560.94"
 # 期望 RESULT: PASS (73/73 checks)；输出 14 张截图
 
+# 5b) 同场景同材质同颜色对比（Studio PBR 公平对比模式，§6.3；需 basalt_citadel.vgc 放置于 resources/virtual-mesh/same-scene/，不入库）
+node packages/feng3d/examples/src/renderer/virtualMeshStudioPbrVerify.mjs \
+  --fg-url http://127.0.0.1:3517/src/renderer/VirtualMeshDemo.html \
+  --out ./tmp/vm-studio-pbr-evidence
+# 期望 RESULT: PASS (66/66 checks，live VM 线上；--vm-images 53/53)；输出 report.json（gitHead/workingTreeDirty/generatedAt + rawPngs SHA256）+ 12 张 1440×840 clean PNG
+
 # 6) 推送截图到 pr-screenshots（只追加 1075/，不 force）
 git worktree add -b tmp-screenshots-1075 tmp/pr-screenshots-wt origin/pr-screenshots
 mkdir -p tmp/pr-screenshots-wt/1075 && cp tmp/1075-shots/*.png tmp/1075-shots-a2/*.png tmp/pr-screenshots-wt/1075/
@@ -322,14 +408,15 @@ node scripts/check-examples-imports.mjs
 ```
 
 **门禁结果（最终 push 后由 CI 复测为准；本地实测见交付报告）**：
-- 脚本与示例改动：`eslint`（含 `--max-warnings 0`）通过；`node --check scripts/bench-virtual-mesh-same-asset.mjs` 通过。
-- 浏览器侧：A1 111/111 检查通过、A2 73/73 检查通过；两侧 console error / page error / WebGPU validation error 均为 **0**（见 `*-console.log` 与 JSON `diagnostics`）。
+- 脚本与示例改动：`eslint`（含 `--max-warnings 0`）通过；`node --check scripts/bench-virtual-mesh-same-asset.mjs` 与 `node --check packages/feng3d/examples/src/renderer/virtualMeshStudioPbrVerify.mjs` 通过。
+- 浏览器侧：A1 111/111 检查通过、A2 73/73 检查通过；同材质对比 `virtualMeshStudioPbrVerify.mjs` **66/66 检查通过（live VM 线上；--vm-images 53/53）**（含 gitHead/干净树、相机对齐、Studio 模式强制关闭高级特性、After 量化阈值（含 IoU 严格 ≥0.99994）、Before 确实有差异、两侧 console/page error 0、12 张原始 PNG 哈希）；见 `docs/benchmarks/210-same-material-metrics.json`。
 - `docs/benchmarks/1075-*` 仅小文本数据（JSON/CSV）；截图与日志不入源码分支（`*.log` 被 `.gitignore` 忽略，截图在 `pr-screenshots/1075/`），大资产在 `.gitignore` 的 `resources/virtual-mesh/`。
 
 ## 12. 许可合规与商标（按负责人口径不再作为验收/阻断项）
 
 - 按负责人 2026-12-17 口径，许可合规**不再作为本验收/阻断项**；既有合规文件（`THIRD_PARTY_NOTICES.md`、`LICENSE-APACHE-2.0`、`docs/virtual-mesh-compliance.md` 等）**保留不动、不扩写**。
-- 本任务未复制/改写 VM 代码、着色器或工具；仅按公开 `__vgmBench` 自动化接口调用在线 demo，并在脚本/文档引用其公开指标口径与数据，注明来源 commit `563e2b04…` 与访问日期（2026-12-17）；不暗示上游为 feng3d 背书；未搬运 VM 打包资产入库；大资产与截图均不入源码分支。
+- 本任务（#1075 初版）未复制/改写 VM 代码、着色器或工具；仅按公开 `__vgmBench` 自动化接口调用在线 demo，并在脚本/文档引用其公开指标口径与数据，注明来源 commit `563e2b04…` 与访问日期（2026-12-17）；不暗示上游为 feng3d 背书；未搬运 VM 打包资产入库；大资产与截图均不入源码分支。
+- 同材质同颜色对比（item210，§6.3）的 `packages/virtual-mesh/src/shaders/tsl/studio.ts` 是对 VM 公开 WGSL（`render_mesh.wgsl` 的 `shadeStudioPbr`/`vs_sky`/`fs_sky`）与线上 bundle（`index-BmSHYBL8.js`，sha256 `bef76f54…`）中公式/常量/输出编码的**独立 TSL 重写**（VM 为 Apache-2.0，commit `563e2b04…`）；未复制 VM 着色器文本或打包资产，未搬运贴图素材（目标单资产本无贴图）；既有 `LICENSE`/`LICENSE-APACHE-2.0`/`THIRD_PARTY_NOTICES.md` 等许可文件按负责人口径**保留不动、未扩写**。
 - 文档/脚本/截图图注避免受保护产品/引擎名称与缩写；未新增第三方素材（Studio 资产由已登记的 Apache-2.0 `mesh_gen.hpp` 程序化生成）。
 
 ## 13. 审查者核对清单
@@ -341,5 +428,6 @@ node scripts/check-examples-imports.mjs
 - [ ] 同资产同相机：4+2 Studio 视角相机参数/eye 校验/并排图齐全；A2 10M+ 本地 VM 最小静态包步骤与 sha256 齐全
 - [ ] VM 对照含口径差异（VM 全帧 GPU vs feng3d Shade pass、流式预算池 vs 全量常驻、Hi-Z vs 无遮挡剔除、rAF pacing），未把 VM 数字直接当成本项目标；未混用 787 FPS @ AMD 8060S
 - [ ] 与 #1056 现有数据关系说明清楚（图 5 仍为跨场景不可排比；A2 与 #1056 citadel_1024 互证）
+- [ ] 同材质同颜色对比（§6.3）：目标 Studio PBR 管线/常量/来源（bundle sha256、vm-ref commit、WGSL 文件）记录可复现；feng3d `studioPbr`/`?studio=1` 与目标同材质/同光照/同天空/同 tonemap/同编码；高级模式保留为 before 可选；旧「只比较几何/不比较颜色」口径已删除；before/after/target 并排图与量化（mean/p95、SSIM、ΔE、直方图、区域采样）及复跑脚本/限制齐全
 - [ ] 门禁按任务适用性通过；未破坏既有示例/测试；未合并 master、未 force、未关 issue、未改无关文件
 - [ ] 大资产/截图/日志不入源码分支；`git status` 仅含源码/文档/小数据改动

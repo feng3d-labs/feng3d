@@ -78,6 +78,10 @@
             <label><input type="checkbox" id="vis-buffer" checked> Visibility Buffer/延迟解析</label>
         </div>
         <div class="row">
+            <span class="dim">VM 对比口径：</span>
+            <label><input type="checkbox" id="studio-pbr"> Studio PBR 公平对比模式（与 webgpu-virtual-mesh 单资产默认同材质/同光照/同天空；关闭贴图 PBR/阴影/GTAO/IBL/后处理/AA）</label>
+        </div>
+        <div class="row">
             <span class="dim">Phase C 画质：</span>
             <label>抗锯齿 <select id="aa"><option value="none">关闭</option><option value="fxaa">FXAA</option><option value="msaa4">MSAA 4×</option></select></label>
             <label><input type="checkbox" id="ibl"> cubemap IBL</label>

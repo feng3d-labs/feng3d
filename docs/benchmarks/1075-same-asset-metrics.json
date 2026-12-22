@@ -34,7 +34,7 @@
       "gpuTimestamp": "VM：`lastRawGpuTiming.totalGpuMs` 为 VM 全帧 GPU 口径（含 cull/hiz/render 等，非仅 Shade pass）；feng3d：仅 `VirtualMeshShade` RenderPass beginning/end（不含 VirtualMeshCull/main pass，非整帧）；两侧分列不直接换算",
       "memory": "VM：`telemetry.pool` 流式页池（residentPages/residentGeometryBytes/poolAllocatedBytes=memoryBudgetMB）；feng3d：M1 全量常驻页池（总页数×16 KiB）+ GPU 页池几何缓冲 + GPUBuffer/纹理（@feng3d/webgpu device 存活资源统计）；不可直接对比",
       "load": "feng3d：冷缓存（CDP 禁缓存）与热缓存（`?assetCache=1` Cache Storage 两次导航）分项 fetch/parse/decode/unpack/baseline/hash/upload；VM：收敛加载耗时/流式网络字节/页数（流式 Range 206 按需页，与整包全量加载口径不同）",
-      "screenshots": "每 pose：VM clean（隐藏全部 UI 覆盖层，canvas 1440×840）与 feng3d clean（`setHudVisible(false)`，canvas 1440×840）；overview pose 另截两侧 HUD 全页；并排图左 VM 右 feng3d（2884×840，4px 分隔）；不做跨引擎像素 SSIM/PSNR（材质/着色/背景不同）；pr-screenshots 分支存储 JPEG（quality 85）重编码（同尺寸 1440×840 / 2884×840；受 GitHub 慢速上传限制，原无损 PNG 仅保留在采集本地 tmp/，未入库）；JSON 中截图统计已按 JPEG 解码结果重算",
+      "screenshots": "每 pose：VM clean（隐藏全部 UI 覆盖层，canvas 1440×840）与 feng3d clean（`setHudVisible(false)`，canvas 1440×840）；overview pose 另截两侧 HUD 全页；并排图左 VM 右 feng3d（2884×840，4px 分隔）；本文件为 #1075 初版同资产几何/性能专项数据，同材质同颜色公平对比见 docs/virtual-mesh-same-asset.md「同材质同颜色对比（Studio PBR 公平对比模式）」与 docs/benchmarks/210-same-material-metrics.json；pr-screenshots 分支存储 JPEG（quality 85）重编码（同尺寸 1440×840 / 2884×840；受 GitHub 慢速上传限制，原无损 PNG 仅保留在采集本地 tmp/，未入库）；JSON 中截图统计已按 JPEG 解码结果重算",
       "assets": "A1：VM 在线 catalog 的 basalt_citadel ↔ feng3d citadel_512.vgm、obsidian_reliquary ↔ feng3d reliquary_1536.vgm；A2：本地 VM 最小静态包 citadel_1024 ↔ feng3d citadel_1024.vgm；两侧资产均由同一 vgm-builder preset 生成",
       "license": "仅调用 VM 公开在线 demo API 与公开 catalog/截图数据并注明来源 commit 563e2b04…/访问日期；不搬运 VM 打包资产入库；大资产放被 .gitignore 的 resources/virtual-mesh/，截图进 pr-screenshots 分支"
     }
@@ -15899,7 +15899,7 @@
           "avgRgbSum": 28.45
         }
       },
-      "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
+      "note": "#1075 初版仅并排展示同资产同相机构图/几何与各自 HUD 口径（当时两侧材质/光照/背景口径不同）；同材质/同颜色公平对比已由 Studio PBR 公平对比模式补齐，见 docs/virtual-mesh-same-asset.md 与 docs/benchmarks/210-same-material-metrics.json"
     },
     "citadel_spire_closeup": {
       "file": "1075-citadel_spire_closeup-sbs.jpg",
@@ -15947,7 +15947,7 @@
           "avgRgbSum": 64.46
         }
       },
-      "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
+      "note": "#1075 初版仅并排展示同资产同相机构图/几何与各自 HUD 口径（当时两侧材质/光照/背景口径不同）；同材质/同颜色公平对比已由 Studio PBR 公平对比模式补齐，见 docs/virtual-mesh-same-asset.md 与 docs/benchmarks/210-same-material-metrics.json"
     },
     "citadel_terrace_grazing": {
       "file": "1075-citadel_terrace_grazing-sbs.jpg",
@@ -15995,7 +15995,7 @@
           "avgRgbSum": 77.66
         }
       },
-      "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
+      "note": "#1075 初版仅并排展示同资产同相机构图/几何与各自 HUD 口径（当时两侧材质/光照/背景口径不同）；同材质/同颜色公平对比已由 Studio PBR 公平对比模式补齐，见 docs/virtual-mesh-same-asset.md 与 docs/benchmarks/210-same-material-metrics.json"
     },
     "citadel_micro_relief": {
       "file": "1075-citadel_micro_relief-sbs.jpg",
@@ -16043,7 +16043,7 @@
           "avgRgbSum": 58.1
         }
       },
-      "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
+      "note": "#1075 初版仅并排展示同资产同相机构图/几何与各自 HUD 口径（当时两侧材质/光照/背景口径不同）；同材质/同颜色公平对比已由 Studio PBR 公平对比模式补齐，见 docs/virtual-mesh-same-asset.md 与 docs/benchmarks/210-same-material-metrics.json"
     },
     "reliquary_overview": {
       "file": "1075-reliquary_overview-sbs.jpg",
@@ -16091,7 +16091,7 @@
           "avgRgbSum": 39.39
         }
       },
-      "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
+      "note": "#1075 初版仅并排展示同资产同相机构图/几何与各自 HUD 口径（当时两侧材质/光照/背景口径不同）；同材质/同颜色公平对比已由 Studio PBR 公平对比模式补齐，见 docs/virtual-mesh-same-asset.md 与 docs/benchmarks/210-same-material-metrics.json"
     },
     "reliquary_archway_occlusion": {
       "file": "1075-reliquary_archway_occlusion-sbs.jpg",
@@ -16139,7 +16139,7 @@
           "avgRgbSum": 55.82
         }
       },
-      "note": "仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR"
+      "note": "#1075 初版仅并排展示同资产同相机构图/几何与各自 HUD 口径（当时两侧材质/光照/背景口径不同）；同材质/同颜色公平对比已由 Studio PBR 公平对比模式补齐，见 docs/virtual-mesh-same-asset.md 与 docs/benchmarks/210-same-material-metrics.json"
     }
   },
   "screenshots": [

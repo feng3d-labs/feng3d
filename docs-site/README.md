@@ -106,4 +106,4 @@ node scripts/check-docs-site.mjs                        # 文档站离线校验�
 
 - **使用入门**：[用户指南与文档索引](virtual-mesh-user-guide.md) · [迁移与回退](virtual-mesh-migration.md) · [发布说明](virtual-mesh-release.md) · [文档站说明](virtual-mesh-docs-site.md) · [glTF/GLB 与 KTX2 导入](gltf-import.md)
 - **虚拟几何专项**：[运行时](virtual-mesh-runtime.md) · [流式加载与页缓存](virtual-mesh-streaming.md) · [编码与压缩 VGC1](virtual-mesh-codec.md) · [世界包与 PBR 贴图](virtual-mesh-world.md) · [画质进阶](virtual-mesh-quality.md) · [编辑器集成](virtual-mesh-editor.md) · [离线资产管线](virtual-mesh-offline-pipeline.md)
-- **测试 / CI / 基准**：[测试与边缘覆盖](virtual-mesh-tests.md) · [CI 与发布流程](CI.md) · [虚拟几何 CI 矩阵](virtual-mesh-ci-matrix.md) · [基准与量化指标](virtual-mesh-benchmarks.md) · [基准阈值](virtual-mesh-benchmark-thresholds.md) · [同资产 1:1 对比](virtual-mesh-same-asset.md)
+- **测试 / CI / 基准**：[测试与边缘覆盖](virtual-mesh-tests.md) · [CI 与发布流程](CI.md) · [虚拟几何 CI 矩阵](virtual-mesh-ci-matrix.md) · [基准与量化指标](virtual-mesh-benchmarks.md) · [基准阈值](virtual-mesh-benchmark-thresholds.md) · [同资产 1:1 与同材质同颜色对比](virtual-mesh-same-asset.md)

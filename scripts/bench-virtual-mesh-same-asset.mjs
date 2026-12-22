@@ -29,7 +29,7 @@
  *   - feng3d 侧：复用 #1056 示例 `runSampling({ keepCamera: true, warmupFrames:60, sampleFrames:300 })`
  *     每 pose × 3 次；rAF 帧间隔/主线程 CPU 帧时/`webgpu.submit`/GPU timestamp（仅 VirtualMeshShade RenderPass）。
  *   - 两侧 rAF/CPU/GPU/加载/显存口径不同（整包全量常驻 vs 流式页池；Shade pass vs 全帧），
- *     报表分列并注明，不做跨引擎 SSIM/PSNR；仅做同资产同相机构图与几何/离线指标对齐。
+ *     报表分列并注明；本脚本仅做同资产同相机构图与几何/离线指标对齐；同材质同颜色对比见 packages/feng3d/examples/src/renderer/virtualMeshStudioPbrVerify.mjs 与 docs/virtual-mesh-same-asset.md「同材质同颜色对比（Studio PBR 公平对比模式）」。
  *   - 大资产不入库（放 `.gitignore` 的 `packages/feng3d/examples/resources/virtual-mesh/`），截图进 `pr-screenshots`。
  *
  * 许可：本脚本为 feng3d 原创（MIT）；VM 参考实现为 Apache-2.0（commit 563e2b04…），
@@ -532,7 +532,7 @@ const report = {
             gpuTimestamp: 'VM：`lastRawGpuTiming.totalGpuMs` 为 VM 全帧 GPU 口径（含 cull/hiz/render 等，非仅 Shade pass）；feng3d：仅 `VirtualMeshShade` RenderPass beginning/end（不含 VirtualMeshCull/main pass，非整帧）；两侧分列不直接换算',
             memory: 'VM：`telemetry.pool` 流式页池（residentPages/residentGeometryBytes/poolAllocatedBytes=memoryBudgetMB）；feng3d：M1 全量常驻页池（总页数×16 KiB）+ GPU 页池几何缓冲 + GPUBuffer/纹理（@feng3d/webgpu device 存活资源统计）；不可直接对比',
             load: 'feng3d：冷缓存（CDP 禁缓存）与热缓存（`?assetCache=1` Cache Storage 两次导航）分项 fetch/parse/decode/unpack/baseline/hash/upload；VM：收敛加载耗时/流式网络字节/页数（流式 Range 206 按需页，与整包全量加载口径不同）',
-            screenshots: '每 pose：VM clean（隐藏全部 UI 覆盖层，canvas 1440×840）与 feng3d clean（`setHudVisible(false)`，canvas 1440×840）；overview pose 另截两侧 HUD 全页；并排图左 VM 右 feng3d（2884×840，4px 分隔）；不做跨引擎像素 SSIM/PSNR（材质/着色/背景不同）',
+            screenshots: '每 pose：VM clean（隐藏全部 UI 覆盖层，canvas 1440×840）与 feng3d clean（`setHudVisible(false)`，canvas 1440×840）；overview pose 另截两侧 HUD 全页；并排图左 VM 右 feng3d（2884×840，4px 分隔）；本脚本为 #1075 同资产几何/性能专项采集，同材质同颜色公平对比见 docs/virtual-mesh-same-asset.md「同材质同颜色对比（Studio PBR 公平对比模式）」',
             assets: 'A1：VM 在线 catalog 的 basalt_citadel ↔ feng3d citadel_512.vgm、obsidian_reliquary ↔ feng3d reliquary_1536.vgm；A2：本地 VM 最小静态包 citadel_1024 ↔ feng3d citadel_1024.vgm；两侧资产均由同一 vgm-builder preset 生成',
             license: '仅调用 VM 公开在线 demo API 与公开 catalog/截图数据并注明来源 commit 563e2b04…/访问日期；不搬运 VM 打包资产入库；大资产放被 .gitignore 的 resources/virtual-mesh/，截图进 pr-screenshots 分支',
         },
@@ -1477,7 +1477,7 @@ async function main()
                 right: `feng3d ${p.fengAsset}（VirtualMeshMetricsDemo）`,
                 sameCamera: { pose: p.pose, fovDeg: POSE_FOV_DEG },
                 imageStats: { vm: vmShot.stats, feng3d: fgShot.stats, sbs: sbsStats },
-                note: '仅并排展示同资产同相机构图/几何与各自 HUD 口径；渲染管线/材质/光照/背景不同，不做跨引擎像素 SSIM/PSNR',
+                note: '#1075 初版仅并排展示同资产同相机构图/几何与各自 HUD 口径（当时两侧材质/光照/背景口径不同）；同材质/同颜色公平对比已由 Studio PBR 公平对比模式补齐，见 docs/virtual-mesh-same-asset.md 与 docs/benchmarks/210-same-material-metrics.json',
             };
             report.screenshots.push({ engine: 'sbs', pose: p.id, kind: 'side-by-side', file: sbsName, stats: sbsStats });
             log(`[sbs] ${p.id}:`, JSON.stringify({ vmNonBg: vmShot.stats.nonBackgroundRatio, fgNonBg: fgShot.stats.nonBackgroundRatio, size: [left.width, left.height, right.width, right.height] }));
