@@ -1,0 +1,76 @@
+{
+  "accessedAt": "2026-12-22T09:25:04.804Z",
+  "base": "https://webgpu-virtual-mesh.neuralcolumn.com",
+  "files": {
+    "indexHtml": {
+      "bytes": 18947,
+      "sha256": "51a47d7e7b6ccd0946a1fc43aea5f47e1fbe1e999ba83902e67ae5e2635b762c"
+    },
+    "/assets/index-BmSHYBL8.js": {
+      "bytes": 527775,
+      "sha256": "bef76f54367a91fbf141ea28c354dd670baf6c609a36739c802c0c5bbbbfd3c6"
+    },
+    "/static-assets/catalog.json": {
+      "status": 200,
+      "contentLength": null,
+      "acceptRanges": null
+    },
+    "/static-assets/vgs/basalt_citadel.vgs": {
+      "status": 200,
+      "contentLength": "16299265",
+      "acceptRanges": "bytes"
+    },
+    "/static-assets/meta/basalt_citadel.vmt3.gz": {
+      "status": 200,
+      "contentLength": "633300",
+      "acceptRanges": "bytes"
+    }
+  },
+  "scripts": [
+    "/assets/index-BmSHYBL8.js"
+  ],
+  "bundle": {
+    "src": "/assets/index-BmSHYBL8.js",
+    "checks": {
+      "shadeStudioPbr": true,
+      "fn vs_sky": true,
+      "0.74342767": true,
+      "0.085,0.058,0.042": false,
+      "0.04,0.88": false,
+      "pow(mapped, vec3<f32>(1.0 / 2.2))": true
+    }
+  },
+  "catalog": {
+    "bytes": 6521,
+    "sha256": "398ba8a4d4cd54d196f43b9d8d6f1877abe1ea3fdedd99ca7fdfdf8e6b27536c"
+  },
+  "basaltEntry": {
+    "id": "basalt_citadel",
+    "title": "Basalt Citadel & Carved Caldera",
+    "sourceTriangleCount": 3145728,
+    "sourceVertexCount": 1572866,
+    "totalClusters": 56592,
+    "totalPages": 2963,
+    "maxPageBytes": 16384,
+    "aabbMin": [
+      -3.6034603118896484,
+      -2.0649430751800537,
+      -3.9354333877563477
+    ],
+    "aabbMax": [
+      3.766627788543701,
+      5.6963629722595215,
+      3.9002861976623535
+    ],
+    "defaultCamera": {
+      "distance": 11.8,
+      "azimuth": 0.72,
+      "elevation": 0.26,
+      "target": [
+        0,
+        1.45,
+        0
+      ]
+    }
+  }
+}
