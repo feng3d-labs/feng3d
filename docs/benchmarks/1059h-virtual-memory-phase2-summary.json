@@ -55,14 +55,16 @@
       "physicalPagesPeak": 5,
       "reconcileDrift": 0,
       "bridgeErrors": 0,
-      "feedbackEvents": 9,
-      "feedbackTouches": 12,
-      "feedbackHits": 10,
-      "feedbackMisses": 2,
-      "ghostBypassEvents": 9,
-      "ghostAncestorsSkipped": 3,
-      "ghostBypassedPages": 6,
-      "ghostAncestorsMapped": 0
+      "feedbackEventsRange": [6, 9],
+      "feedbackTouchesRange": [8,12],
+      "feedbackHitsRange": [6, 10],
+      "feedbackMissesRange": [1, 2],
+      "feedbackResidentUnmapped": 0,
+      "ghostBypassEventsRange": [6, 9],
+      "ghostAncestorsSkippedRange": [2, 3],
+      "ghostBypassedPagesRange": [4, 6],
+      "ghostAncestorsMapped": 0,
+      "note": "反馈/ghost 计数随收敛轮次与网络波动（多次采集范围）；mappedPages/tables/syncs/writes/bytes/设备显存差/截图哈希与 0 mismatch 稳定"
     },
     "lookup": {
       "cpuVerify": { "checked": 11, "valid": 10, "unmapped": 1, "mismatches": 0 },
@@ -80,18 +82,18 @@
       "benchQueries": 16384,
       "benchRepeats": 4,
       "gpuComputeMsRange": [3.6, 3.9],
-      "gpuReadbackMsRange": [3.2, 3.6],
-      "cpuTranslateMsRange": [8.1, 9.6],
-      "gpuNsPerQueryRange": [54.9, 59.6],
-      "cpuNsPerQueryRange": [123.6, 146.6],
+      "gpuReadbackMsRange": [2.6, 3.6],
+      "cpuTranslateMsRange": [6.6, 9.6],
+      "gpuNsPerQueryRange": [55, 60],
+      "cpuNsPerQueryRange": [100.7, 146.6],
       "note": "单机 headless Chrome 真实 WebGPU 多次采集范围；GPU 计时为 repeats 总耗时均值化，含提交/队列延迟；逐次精确值以 pinned report 为准"
     },
     "frameMs": {
       "offSteadyP50Range": [16.6, 16.8],
-      "offSteadyP95Range": [18.4, 18.6],
+      "offSteadyP95Range": [17.0, 18.6],
       "onSteadyP50Range": [16.6, 16.8],
-      "onSteadyP95Range": [18.4, 18.6],
-      "note": "稳态 120 帧 requestRender 为同口径判据；加载/收敛期采样数随收敛轮次/网络波动不同（off 56–198 帧 / on 85–88 帧），仅如实记录判定不作比例判据，逐次值以 pinned report 为准"
+      "onSteadyP95Range": [17.0, 18.6],
+      "note": "稳态 120 帧 requestRender 为同口径判据；加载/收敛期采样数随收敛轮次/网络波动不同（off 56–198 帧 / on 63–88 帧），仅如实记录判定不作比例判据，逐次值以 pinned report 为准"
     },
     "workerJobs": {
       "worldStreaming": 4,
@@ -121,6 +123,6 @@
       "loadP95Ratio": 1.8,
       "loadP95SlackMs": 10
     },
-    "conclusion": "opt-in；默认共享页池路径不替换。GPU 查表 microbench 约 2.25× CPU translate，但额外 256 KiB 页表缓冲与页表写入未带来稳态帧时间收益，WebGPU 物理绑定约束未解除；保留规划/间接层，待真实页表驱动查表场景再评估默认化。"
+    "conclusion": "opt-in；默认共享页池路径不替换。GPU 查表 microbench 约 1.8–2.5× CPU translate（单机多次采集范围），但额外 256 KiB 页表缓冲与页表写入未带来稳态帧时间收益，WebGPU 物理绑定约束未解除；保留规划/间接层，待真实页表驱动查表场景再评估默认化。"
   }
 }
