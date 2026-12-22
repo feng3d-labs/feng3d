@@ -1,17 +1,19 @@
 {
   "format": "f3d-feng3d-evidence-manifest/1",
-  "createdAt": "2026-12-22T13:01:49.405Z",
+  "createdAt": "2026-12-22T15:12:23.178Z",
   "repo": "feng3d-labs/feng3d",
   "evidenceBranch": "pr-screenshots",
   "evidenceDir": "1059h",
-  "evidenceCommitShort": "7c4e9a2",
-  "repoHead": "4085c126b89c0262256a9a5b05ea9c4b08abbf5e",
+  "evidenceCommitShort": "1af4543",
+  "repoHead": "73b78290b24656689f24190ac4b04d5e4b63d2a1",
   "workingTreeDirty": false,
+  "cleanTreeCheck": "git status --porcelain --untracked-files=all（包含 untracked，不含 .gitignore 忽略项）",
   "baseMaster": "b7c88fda3",
   "sourceBranch": "feat/virtual-mesh-1059-virtual-memory-phase2",
   "commands": [
     "node scripts/verify-virtual-mesh-virtual-memory-phase2.mjs --out tmp/vm-phase2-browser --port 3057",
-    "npx vitest run packages/virtual-mesh"
+    "npx vitest run packages/virtual-mesh",
+    "npx vitest run scripts/test/virtualMemoryPhase2Verify.spec.ts"
   ],
   "environment": {
     "platform": "win32",
@@ -20,6 +22,8 @@
     "browser": "Chromium/159.0.8154.60",
     "browserEngine": "Playwright chromium",
     "headless": true,
+    "adapterInfo": "nvidia / ampere /  / ",
+    "gpuModelNote": "具体 GPU 型号未由 report 采集（adapterInfo 仅 nvidia/ampere）",
     "viewport": {
       "width": 1440,
       "height": 840
@@ -28,10 +32,11 @@
   },
   "report": {
     "format": "f3d-vm-virtual-memory-phase2-evidence/1",
-    "generatedAt": "2026-12-22T13:01:27.414Z",
+    "generatedAt": "2026-12-22T15:12:04.523Z",
+    "command": "node scripts/verify-virtual-mesh-virtual-memory-phase2.mjs --out tmp/vm-phase2-browser --port 3057",
     "summary": {
-      "total": 41,
-      "passed": 41,
+      "total": 43,
+      "passed": 43,
       "failed": 0
     },
     "passedCheckIds": [
@@ -40,6 +45,7 @@
       "vm-off.world3Assets4Textures3Instances3Runtimes",
       "vm-off.streamingConverged",
       "vm-off.zeroErrors",
+      "vm-off.zeroRequestFailures",
       "vm-off.screenshotNonBackground",
       "vm-off.frameSamples",
       "vm-off.deviceBufferMemory",
@@ -48,6 +54,7 @@
       "vm-on.world3Assets4Textures3Instances3Runtimes",
       "vm-on.streamingConverged",
       "vm-on.zeroErrors",
+      "vm-on.zeroRequestFailures",
       "vm-on.screenshotNonBackground",
       "vm-on.frameSamples",
       "vm-on.deviceBufferMemory",
@@ -224,44 +231,71 @@
         "benchmark": {
           "queries": 16384,
           "repeats": 4,
-          "gpuComputeMs": 2.699999999254942,
-          "gpuReadbackMs": 3.199999999254942,
-          "cpuTranslateMs": 6.100000001490116,
-          "gpuNsPerQuery": 41.198730457381316,
-          "cpuNsPerQuery": 93.07861330398737
+          "gpuComputeMs": 3.2999999998137355,
+          "gpuReadbackMs": 3.300000000046566,
+          "cpuTranslateMs": 6.199999999953434,
+          "gpuNsPerQuery": 50.35400390340783,
+          "cpuNsPerQuery": 94.60449218678946
         },
         "compilationErrors": [],
         "compilationWarnings": []
       }
     },
+    "gpuSpeedupActual": 1.88,
+    "authoritativeRanges": {
+      "gpuComputeMs": [
+        2.5,
+        4.5
+      ],
+      "gpuReadbackMs": [
+        1.5,
+        5
+      ],
+      "cpuTranslateMs": [
+        5,
+        11
+      ],
+      "gpuNsPerQuery": [
+        35,
+        75
+      ],
+      "cpuNsPerQuery": [
+        90,
+        170
+      ],
+      "gpuSpeedup": [
+        1.2,
+        4
+      ]
+    },
     "frameTime": {
       "offLoad": {
-        "count": 46,
+        "count": 93,
         "p50": 16.7,
-        "p95": 105.1,
-        "mean": 37.561,
-        "max": 470.7
+        "p95": 53.6,
+        "mean": 28.096,
+        "max": 478.7
       },
       "onLoad": {
-        "count": 69,
+        "count": 63,
         "p50": 16.6,
-        "p95": 56.1,
-        "mean": 22.645,
-        "max": 296.4
+        "p95": 50.1,
+        "mean": 22.306,
+        "max": 294.8
       },
       "offSteady": {
         "count": 120,
-        "p50": 16.7,
-        "p95": 17.4,
-        "mean": 16.662,
-        "max": 18.3
+        "p50": 16.6,
+        "p95": 18.7,
+        "mean": 16.682,
+        "max": 19.3
       },
       "onSteady": {
         "count": 120,
         "p50": 16.6,
-        "p95": 17.4,
+        "p95": 17.5,
         "mean": 16.667,
-        "max": 18.6
+        "max": 17.6
       }
     },
     "workerJobs": {
@@ -279,8 +313,8 @@
   "files": [
     {
       "file": "report.json",
-      "bytes": 154749,
-      "sha256": "ba7f1623f7f9b3454d105282f86a9c148aaae507477d49981a4c899e434f8549"
+      "bytes": 155246,
+      "sha256": "004b6b4017af606e33e1fd0268e5ec3cfef4890ea46ee7284775be8ac5d566ab"
     },
     {
       "file": "vm-off.png",
@@ -294,8 +328,8 @@
     },
     {
       "file": "README.md",
-      "bytes": 4552,
-      "sha256": "c340be97cd2547347c2b15813b701a13f228e39090bfde332a7485b60b2fd699"
+      "bytes": 5183,
+      "sha256": "53d31c8dae168f9f219e0f40b76afdef58e5eb838a1b3d3713553cb537d45a8e"
     }
   ],
   "manifestNote": "manifest.json 自身不列入 files（避免自引用哈希）；准确字节/SHA 以本文件内容与 GitHub blob 为准。"
