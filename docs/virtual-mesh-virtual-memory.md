@@ -1,6 +1,6 @@
-# 虚拟几何 GPU 虚拟地址 / 多级页表设计（#1059 Phase F-B 草案，2026-12-22）
+# 虚拟几何 GPU 虚拟地址 / 多级页表设计（#1059 Phase F-B，2026-12-22）
 
-> 状态：**设计草案（Phase 0，2026-12-22）**；本文件是 `feat/virtual-mesh-1059-virtual-memory` 分支的设计/接口/分阶段实现口径。关联交付：PR #1112（#1059 Phase F-A 低延迟跨资产引导前缀桥接，已合并 master `059b896c`）；背景见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §9.7/§10、[virtual-mesh-world.md](./virtual-mesh-world.md) 与 [virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md)。
+> 状态：**Phase 1 已实现（2026-12-22）**；Phase 0 设计已随 PR #1114 合并 master `de629ec9`，Phase 1 纯逻辑/接口/单测见本分支（`packages/virtual-mesh/src/streaming/virtual-memory.ts` 与 `packages/virtual-mesh/test/virtualMemoryPhaseF.spec.ts`）；Phase 2 GPU 集成待做。关联交付：PR #1112（#1059 Phase F-A 低延迟跨资产引导前缀桥接，已合并 master `059b896c`）；背景见 [virtual-mesh-streaming.md](./virtual-mesh-streaming.md) §9.7/§10、[virtual-mesh-world.md](./virtual-mesh-world.md) 与 [virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md)。
 
 ## 1. 目标与边界（如实：WebGPU 无硬件虚拟内存）
 
@@ -17,7 +17,8 @@
 
 - **VA/页大小**：VA 48-bit（`0..2^48-1`），页大小 `4096`（12-bit offset），VPN 36-bit 拆 4 级 × 9-bit（每级 512 项，L0 根 → L1 → L2 → L3 叶）。稀疏 48-bit 空间可映射 10M+ 资产与多流，无需连续物理缓冲。
 - **PTE 语义（逻辑层）**：叶条目 `{ valid, read, write, pinned, physicalPage, generation }`；中间条目仅 `{ valid, childIndex }` 逻辑指针。物理页来自现有 4 KB 页池/新页池分配器，VA 层只保存映射，不拥有物理内存。
-- **纯数据类型**（草案，最终以代码为准）：
+- **PTE 8 B 定稿布局（serializeTablePages，little-endian）**：每个页表页为 `512 × 8 B = 4096 B`（4 KB，根表索引 0，按分配顺序追加）；每个 PTE 8 B = `u32 target`（叶表=physicalPage；中间表=子页表索引）+ `u32 meta`（bit0 valid、bit1 read、bit2 write、bit3 pinned、bit4–7 保留 0、bit8–31 generation 24-bit）。空/未映射条目 8 B 全 0。
+- **纯数据类型**（Phase 1 定稿，实现见 `packages/virtual-mesh/src/streaming/virtual-memory.ts`）：
   ```ts
   export const VM_PAGE_SIZE = 4096;
   export const VM_PAGE_SHIFT = 12;
@@ -28,24 +29,50 @@
   export interface VmMapping { readonly va: number; readonly physicalPage: number; readonly flags: VmMapFlags; }
   export interface VmWalkLevel { readonly level: number; readonly tableIndex: number; readonly entryIndex: number; readonly present: boolean; }
   export interface VmWalkResult { readonly va: number; readonly vpn: number; readonly offset: number; readonly physicalPage: number | null; readonly levels: readonly VmWalkLevel[]; }
-  export interface VmStats { readonly tables: number; readonly leafMappings: number; readonly mappedPages: number; readonly intermediateTables: number; readonly maxTables: number; }
-  export interface VirtualAddressSpace { mapPage(va: number, physicalPage: number, flags?: VmMapFlags): void; unmapPage(va: number): boolean; translate(va: number): number | null; walk(va: number): VmWalkResult; serializeTablePages(): Uint8Array; stats(): VmStats; dispose(): void; }
+  export interface VmStats { readonly tables: number; readonly leafMappings: number; readonly mappedPages: number; readonly intermediateTables: number; readonly maxTables: number; readonly rootPhysicalPage: number | null; }
+  export interface VirtualAddressSpace {
+      mapPage(va: number, physicalPage: number, flags?: VmMapFlags): void;
+      remapPage(va: number, physicalPage: number, flags?: VmMapFlags): void;
+      unmapPage(va: number): boolean;
+      translate(va: number): number | null;
+      walk(va: number): VmWalkResult;
+      serializeTablePages(): Uint8Array;
+      stats(): VmStats;
+      dispose(): void;
+  }
   export function createVirtualAddressSpace(options?: { maxTables?: number; rootPhysicalPage?: number }): VirtualAddressSpace;
   ```
-- **核心 API 语义**：`mapPage` 要求 VA 4 KB 对齐、VA 在 48-bit 内、physicalPage 非负整数；重复映射抛错（可显式 `remap` 或先 `unmapPage`）；`translate(va)` 返回 physicalPage 或 null（未映射/缺中间表）；`walk(va)` 返回逐级索引与命中结果（调试/测试）；`unmapPage(va)` 清叶条目并可按策略回收空中间表（Phase 1 先不回收，统计可观察；后续加 `compact()`）；`serializeTablePages()` 输出确定性的 4 KB 对齐页表页字节（每项 8 B 或 4 B；Phase 1 定义逻辑格式，Phase 2 映射到 GPU storage buffer）；`stats()` 返回 tables/mappedPages 等。
+- **核心 API 语义（Phase 1 定稿）**：
+  - `mapPage`：VA 4 KB 对齐、48-bit 内整数、physicalPage `0..2^32-1` 整数；flags 缺省 `read=true/write=true/pinned=false`、非布尔值抛错；重复映射抛错；新表按需分配且先预检 `maxTables`（超限原子抛错，不产生部分映射/部分新表）。
+  - `remapPage`（Q-1 已纳入 Phase 1）：要求 VA 已映射，更新 physicalPage/flags 并 `generation++`（24-bit 回绕）；未映射抛错。
+  - `unmapPage`：清叶条目并返回是否存在；**Phase 1 不回收空页表**（`stats().tables` 不变，`compact()` 明确留 Phase 2）。
+  - `translate`：接受 48-bit 内任意 VA（页内偏移忽略），返回 physicalPage 或 null（未映射/缺中间表）；`walk` 返回 4 级逐级结果（缺失中间表时该级 `present=false`，其后 `tableIndex=-1`）。
+  - `serializeTablePages`：输出确定性的 `tables × 4096 B` 页表页字节（8 B/PTE little-endian，见上）；Phase 2 再映射到 GPU storage buffer。
+  - `stats`：`{ tables, leafMappings, mappedPages, intermediateTables, maxTables, rootPhysicalPage }`（`intermediateTables = tables - 1`、`leafMappings = mappedPages`；Phase 1 不回收空表）。
+  - `dispose`：幂等释放；释放后除再次 `dispose()` 外，其余操作抛 `VirtualAddressSpace 已释放`。
+  - `rootPhysicalPage`（Q-2）：可选，校验 `0..2^32-1` 整数并记录于 `stats().rootPhysicalPage`（未设置 null），预留给 Phase 2 GPU 根表上传；**Phase 1 不分配/不占用物理页**。
 - **容量/护栏**：默认 `maxTables`（如 4096 页表页 = 16 MiB 元数据预算，可按世界规模配置）防页表爆炸；超限抛错并记录统计；`dispose()` 清闭包状态、幂等。
 
-## 3. 最小实现与测试计划（本分支 Phase 1）
+## 3. 最小实现与测试（Phase 1 已实现）
 
-- **新增文件**（与 1060 分支文件不重叠）：`packages/virtual-mesh/src/streaming/virtual-memory.ts`、`packages/virtual-mesh/test/virtualMemoryPhaseF.spec.ts`；不修改 `world-streaming.ts`/`range-gap-planner.ts`/`vwp1-format.ts`（避免与 #1060/已合并代码冲突；Phase 2 才在独立集成点接入页池）。
-- **Phase 1 单测（预计 8–10 条）**：4 KB/48-bit 边界与非法输入（未对齐、越界、负物理页、重复映射）；单页映射→`translate`→`walk` 逐级一致；稀疏高地址（10M+ 资产级 VA）映射/解映射；多页/跨页表边界（L1/L2/L3 索引边界）；共享页表前缀的页表数量统计与 `maxTables` 超限；flags/pinned 保存与解映射语义；`serializeTablePages()` 确定性/长度/对齐；`dispose()` 幂等与之后行为；`stats()` 与实际映射数一致。
-- **Phase 2 候选（后续分支/commits）**：GPU 页表页缓冲布局/上传（`queue.writeBuffer`）、TSL 查表与可见性/indirect 微基准、与 `GPU/shared-gpu-page-pool.ts` 页槽映射集成、淘汰/feedback 同步与代际（generation）；浏览器验收（headless Chrome 公网 Pages 证据）；量化：页表元数据字节/映射页数/查表耗时/帧时间/显存与与现有页池路径对比。- **文档/计数**：实现落地时同步 `docs/virtual-mesh-streaming.md` §9.7/§10、`tests.md`、`user-guide.md`、`CI.md` 与 changelog 的合并后实测计数（以合并树实际 vitest/CI 为准，不预写未核实数字）。
+- **新增文件**（与 1060 分支文件不重叠）：`packages/virtual-mesh/src/streaming/virtual-memory.ts`、`packages/virtual-mesh/test/virtualMemoryPhaseF.spec.ts`；`src/index.ts` 导出 `./streaming/virtual-memory`；未修改 `world-streaming.ts`/`range-gap-planner.ts`/`vwp1-format.ts`（避免与 #1060/已合并代码冲突；Phase 2 才在独立集成点接入页池）。
+- **Phase 1 单测（10 条，已通过）**：① 常量/选项与非法输入（maxTables/rootPhysicalPage/VA 对齐与范围/physicalPage/flags）；② 映射/翻译/walk（页内偏移忽略、4 级索引一致、未映射 null 与逐级 present=false）；③ 重复映射抛错 + `remapPage` 更新 physicalPage/flags/generation 与 PTE 位编码；④ 稀疏高地址/48-bit 边界与 unmap 不回收空表；⑤ 跨页表边界按需分配（相邻页共享叶表；2 MiB/1 GiB/512 GiB 边界分别 +1/+2/+3 表）；⑥ `maxTables` 护栏与原子性；⑦ `serializeTablePages` 确定性/大小/8 B PTE little-endian 布局；⑧ unmap 清零 PTE 与重新映射（保留页表、generation 重置）；⑨ `rootPhysicalPage` 仅校验/记录不分配物理页 + stats；⑩ `dispose` 幂等与释放后操作抛错。
+- **Phase 2 候选（后续分支/commits）**：GPU 页表页缓冲布局/上传（`queue.writeBuffer`）、TSL 查表与可见性/indirect 微基准、与 `GPU/shared-gpu-page-pool.ts` 页槽映射集成、淘汰/feedback 同步与代际（generation）、空页表 `compact()` 回收；浏览器验收（headless Chrome 公网 Pages 证据）；量化：页表元数据字节/映射页数/查表耗时/帧时间/显存与现有页池路径对比。
+- **文档/计数**：Phase 1 落地已同步 `docs/CI.md`、`docs/virtual-mesh-tests.md`、`docs/virtual-mesh-user-guide.md` 与 `docs/releases/virtual-mesh-changelog.md` 的合并后实测计数（以本分支 vitest 本地与 exact-head CI 为准；不预写未核实数字）。
 
 ## 4. 架构影响、风险与缓解
 
-- **收益不确定**：软件页表主要解决稀疏大世界逻辑地址/页元数据管理与 potential 间接查表；WebGPU 物理绑定限制意味着不能宣称「像硬件 GPU VA 一样任意解引用」。缓解：Phase 1 先交付纯逻辑+单测，Phase 2 用微基准/画面证据决定是否接入默认路径；不切换默认渲染路径前不影响现有 78/78 流式验收。
+- **收益不确定**：软件页表主要解决稀疏大世界逻辑地址/页元数据管理与 potential 间接查表；WebGPU 物理绑定限制意味着不能宣称「像硬件 GPU VA 一样任意解引用」。缓解：Phase 1 先交付纯逻辑+单测，Phase 2 用微基准/画面证据决定是否接入默认路径；不切换默认渲染路径前不影响现有 §9.6 Phase F 基线（78/78 浏览器验收，历史/基线口径；当前 Phase F-A §9.7 桥接仍 opt-in 默认关闭）。
 - **页表元数据开销**：4 级 512 项、稀疏映射会增加中间页表页（每新 L2/L3 分支）；10M+ 资产若按页映射会产生大量叶页，需按世界/流划分 VA 子空间 + `maxTables` 限制 + 后续大页（64 KB/2 MB）策略评估。
 - **与现有页池/淘汰/feedback 的交互**：VA 映射需与 `shared-gpu-page-pool.ts` 的 4 KB 槽位、LRU 淘汰、ghost bypass、feedback ring 同步；Phase 2 需明确 generation/version 防 stale PTE，淘汰时解映射/重映射顺序，取消/并发请求安全。
 - **合并冲突风险**：不改 1060 分支文件；Phase 1 只新增文件与各自文档；若后续需改 `world-streaming.ts`/页池，先 rebase 最新 master 并按合并后实测同步文档计数。
 - **范围/时间**：Phase 1（设计+纯逻辑+单测+文档/CI）约 **0.5 天**；Phase 2（GPU 页表 buffer/TSL 查表/集成/浏览器证据/量化）约 **1.5–3 天**，是否替换默认路径取决于实测结果；合计 **2–4 天**（与任务拆分估计一致）。
 - **依赖/决策**：ORM Cb-null 仍待负责人/维护者三选一，本分支不碰；#1061 继续暂缓；不 npm publish/不推 tag；不碰 Pi/手机 P40/系统/不打印密钥。
+
+## 5. 评审问题闭环（Phase 1 首提交）
+
+- **Q-1（remap/compact 接口）**：`remapPage(va, physicalPage, flags?)` 已在 Phase 1 实现并单测（要求已映射，更新物理页/权限并 `generation++`；未映射抛错）；空页表回收 `compact()` **明确留 Phase 2**（Phase 1 `unmapPage` 不回收空表、`tables` 不下降，避免引入回收/代际复杂度；接口暂不声明 `compact`，Phase 2 设计时再加并定回收策略）。
+- **Q-2（rootPhysicalPage 语义/Phase 1 支持）**：`createVirtualAddressSpace({ rootPhysicalPage })` 在 Phase 1 仅校验（`0..2^32-1` 整数）并记录到 `stats().rootPhysicalPage`（默认 null），作为 Phase 2 GPU 根页表上传的预留钩子；Phase 1 不分配/不占用物理页，根表始终是逻辑表索引 0。
+- **Q-3（PTE 8 B 定稿）**：已按 8 B little-endian 定稿并写入 §2 与实现：`u32 target + u32 meta`（valid/read/write/pinned/generation 位定义），页表页 512×8 B=4096 B，root 索引 0；单测覆盖位编码、确定性、对齐与未映射清零。
+- **Q-4（bullet/文档格式）**：修正 §3 中 Phase 2 候选与文档/计数粘连成同一 bullet 的问题，拆为独立 bullet；API 语义、校验顺序、测试列表统一为 `- **项**：...` 顺序列表，代码块与列表间留空行。
+- **Q-5（78/78 基线口径）**：§4 中 78/78 已明确标注为 **§9.6 Phase F 基线（历史/基线口径）**，当前 Phase F-A §9.7 桥接仍为 opt-in 默认关闭，不把基线写成 Phase F-B 当前验收。

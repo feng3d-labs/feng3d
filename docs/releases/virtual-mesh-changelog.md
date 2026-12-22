@@ -2,6 +2,14 @@
 
 > 状态：**现行**（2026-12-22）。记录 M1 原型与 M2 Phase A / Phase B / Phase C / Phase D / Phase E / Phase E2 / Phase F 的版本/变更：特性、关键 PR/commit、已知限制与剩余项。发布前检查与发布步骤见 [virtual-mesh-release.md](../virtual-mesh-release.md) §4；用户入口见 [virtual-mesh-user-guide.md](../virtual-mesh-user-guide.md)。
 
+## [Unreleased] M2 #1059 Phase F-B（GPU 虚拟地址 / 多级页表 Phase 1 纯逻辑）— 2026-12-22（base `de629ec9`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
+
+> 状态：`#1059` 保持 OPEN（Phase 1 纯逻辑/接口/单测已实现；Phase 2 GPU 页表 buffer/TSL 查表/共享 4KB 页池集成与浏览器证据/量化待做）。设计见 [virtual-mesh-virtual-memory.md](../virtual-mesh-virtual-memory.md)。
+
+- **新增模块**：`packages/virtual-mesh/src/streaming/virtual-memory.ts`（`createVirtualAddressSpace` 工厂函数；4 KB 页/48-bit VA/4 级×9-bit 页表；`mapPage/remapPage/unmapPage/translate/walk/serializeTablePages/stats/dispose`；PTE 8 B little-endian 定稿；`maxTables` 原子护栏；`rootPhysicalPage` 仅校验/记录；`remapPage` Phase 1 已提供、`compact` 留 Phase 2；无 class/模块级副作用）；`src/index.ts` 导出。
+- **测试**：新增 `packages/virtual-mesh/test/virtualMemoryPhaseF.spec.ts` 10 条（选项/非法输入、映射/翻译/walk、remap/generation 与 PTE 位、稀疏高地址/unmap 不回收、跨页表边界按需分配、maxTables 原子护栏、序列化确定性/8 B 布局、unmap 清零/重映射、rootPhysicalPage 仅记录、dispose 幂等/释放后抛错）；`virtual-mesh` 55 文件（51 passed + 4 skipped）/ 396 passed + 4 skipped（400），全仓 498 文件（494 passed + 4 skipped）/ 5,288 passed + 5 skipped（5,293）。
+- **限制/剩余**：软件层（WebGPU 无硬件 VA）；Phase 2 才评估 GPU 页表 buffer/TSL 查表/页槽/代际/feedback 集成与量化，收益不足则保留可选规划层；未改 ORM 默认（Cb-null 待决策）、未改 VWP1/AVIF 文件；不 npm publish/不推 tag。
+
 ## [Unreleased] M2 #1064 Phase C（虚拟几何文档站授权并接入 Pages `/docs-site/`）— 2026-12-22（Refs #1064，`@feng3d/virtual-mesh` npm 仍 `0.1.0` 未发布）
 
 > 状态：负责人 2026-12-22 对 #1064「发布/文档站部署」授权部署；本次**仅部署文档站**：已授权且 `pages.yml` 已接入 `/docs-site/`，**PR 仅构建校验，合并 master 后自动部署；Phase C 合并前 `/docs-site/` 仍 404；合并后现已上线 200（2026-12-22）；旧站、`/preview/`、`/dev/` 不替换；npm 不发布、不推 tag**（发布就绪；发布包许可/`dist` 决策未改）。#1064 保持 OPEN（AC-2 实现/本地与 PR 构建验证已达成，公开 URL 复验待合并后闭合；AC-1 待另行授权）。
