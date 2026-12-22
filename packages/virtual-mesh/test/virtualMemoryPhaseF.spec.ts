@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
     createVirtualAddressSpace,
+    encodePteMeta,
+    nextGeneration,
     VM_ENTRIES_PER_TABLE,
     VM_LEVELS,
     VM_PAGE_SHIFT,
@@ -8,6 +10,7 @@ import {
     VM_TABLE_PAGE_BYTES,
     VM_VA_BITS,
 } from '../src/streaming/virtual-memory';
+import { createVirtualAddressSpace as createVirtualAddressSpaceFromIndex } from '../src/index';
 
 const VA_LIMIT = 2 ** VM_VA_BITS;
 const L2_BOUNDARY = VM_ENTRIES_PER_TABLE * VM_PAGE_SIZE; // 2 MiB
@@ -170,7 +173,7 @@ describe('@feng3d/virtual-mesh #1059 Phase F-B GPU 虚拟地址/多级页表 Pha
         expect(space.unmapPage(0x1000)).toBe(false);
     });
 
-    it('跨页表边界按需分配：相邻页共享叶表，2MiB/1GiB/512GiB 边界分别新增 0/1/2/3 张表', () =>
+    it('跨页表边界按需分配：相邻页+0；2MiB/1GiB/512GiB 分别+1/+2/+3 张表', () =>
     {
         const space = createVirtualAddressSpace();
 
@@ -241,7 +244,15 @@ describe('@feng3d/virtual-mesh #1059 Phase F-B GPU 虚拟地址/多级页表 Pha
 
         expect(pte!.target).toBe(0x11223344);
         expect(pte!.meta & 0xf).toBe(1 | 2 | 8);
-        // 未映射条目全 0（第二页 L3 槽）
+        // 真正未映射槽（L3 叶表内相邻条目）8 B 全 0
+        const unmappedWalk = space.walk(VM_PAGE_SIZE);
+        const unmappedBase = unmappedWalk.levels[3].tableIndex * VM_TABLE_PAGE_BYTES + unmappedWalk.levels[3].entryIndex * 8;
+
+        expect(unmappedWalk.levels[3].present).toBe(false);
+        expect(view.getUint32(unmappedBase, true)).toBe(0);
+        expect(view.getUint32(unmappedBase + 4, true)).toBe(0);
+
+        // L2 边界页位于另一叶表，其叶 PTE 为已映射值
         const walk2 = space.walk(L2_BOUNDARY);
         const leafBase = walk2.levels[3].tableIndex * VM_TABLE_PAGE_BYTES + walk2.levels[3].entryIndex * 8;
 
@@ -309,5 +320,54 @@ describe('@feng3d/virtual-mesh #1059 Phase F-B GPU 虚拟地址/多级页表 Pha
         expect(() => space.walk(0)).toThrow('已释放');
         expect(() => space.serializeTablePages()).toThrow('已释放');
         expect(() => space.stats()).toThrow('已释放');
+    });
+
+    it('generation 24-bit 回绕：0xfffffe→0xffffff→0 且序列化 PTE meta bit8-31 同步回绕', () =>
+    {
+        const generations = [0xfffffe, nextGeneration(0xfffffe)];
+
+        generations.push(nextGeneration(generations[1]));
+        expect(generations).toEqual([0xfffffe, 0xffffff, 0]);
+        expect(nextGeneration(0)).toBe(1);
+        expect(generations.map((generation) => (encodePteMeta(true, true, false, generation) >>> 8) & 0xffffff)).toEqual([
+            0xfffffe,
+            0xffffff,
+            0,
+        ]);
+        for (const generation of generations)
+        {
+            const meta = encodePteMeta(true, true, false, generation);
+
+            expect(meta & 0xf).toBe(1 | 2 | 4);
+            expect((meta >>> 8) & 0xffffff).toBe(generation);
+            expect(meta & 0xf0).toBe(0); // bit4–7 保留 0
+        }
+        // serializeTablePages 与 encodePteMeta 使用同一 meta 编码
+        const space = createVirtualAddressSpace();
+
+        space.mapPage(0, 1);
+        space.remapPage(0, 2);
+        const pte = readPte(space, 0);
+
+        expect(pte!.target).toBe(2);
+        expect(pte!.meta).toBe(encodePteMeta(true, true, false, nextGeneration(0)));
+    });
+
+    it('src/index.ts 导出 smoke：createVirtualAddressSpace 可导入并完成映射/翻译/序列化', () =>
+    {
+        const space = createVirtualAddressSpaceFromIndex();
+        const va = 0x2000;
+
+        expect(typeof createVirtualAddressSpaceFromIndex).toBe('function');
+        space.mapPage(va, 12);
+        expect(space.translate(va)).toBe(12);
+        space.remapPage(va, 13);
+        expect(space.translate(va)).toBe(13);
+        const pte = readPte(space, va);
+
+        expect(pte).not.toBeNull();
+        expect(pte!.target).toBe(13);
+        expect((pte!.meta >>> 8) & 0xffffff).toBe(1);
+        expect(space.stats().mappedPages).toBe(1);
     });
 });
