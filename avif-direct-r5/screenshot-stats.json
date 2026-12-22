@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-22T11:55:15.078Z",
+    "command": "node ops/tmp/avif-r5/scripts/collect-evidence-r5.mjs",
+    "gitHead": "c5831a4e8634da69f6ab276bd433d3f1696f3e6a",
+    "workingTreeDirty": false
+  },
+  "avif": {
+    "width": 1440,
+    "height": 840,
+    "bytes": 452343,
+    "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d",
+    "nonBackgroundRatio": 0.17625,
+    "nonBackgroundPct": 17.62,
+    "meanLuminance": 22.32,
+    "backgroundRefRgb": [
+      8,
+      9,
+      12
+    ],
+    "method": "PNG 解码；与左上角背景参考差 >8 任一通道计非背景；亮度 Rec.709"
+  },
+  "vtc1Ref": {
+    "width": 1440,
+    "height": 840,
+    "bytes": 462653,
+    "sha256": "1a07e2f7fb96d21d6af644159106023c0125abc98a45ddd4e78cfb4186a4dd8a",
+    "nonBackgroundRatio": 0.17635,
+    "nonBackgroundPct": 17.63,
+    "meanLuminance": 22.53,
+    "backgroundRefRgb": [
+      8,
+      9,
+      12
+    ],
+    "method": "PNG 解码；与左上角背景参考差 >8 任一通道计非背景；亮度 Rec.709"
+  },
+  "sameCameraPixelDiff": {
+    "file": "pixel-diff.json",
+    "meanMaxChannelDiff": 2.0049,
+    "p95MaxChannelDiff": 4,
+    "p99MaxChannelDiff": 126,
+    "maxChannelDiff": 162,
+    "meanAbsAllChannels": 0.8525,
+    "meanLuminanceAbsDiff": 0.4164,
+    "psnrDb": 30.088,
+    "pixelsDifferentPct": 16.125,
+    "pixelsDiffGt4Pct": 4.871,
+    "pixelsDiffGt8Pct": 2.388,
+    "pixelsDiffGt16Pct": 1.361,
+    "pixelsDiffGt32Pct": 1.168,
+    "totalPixels": 1209600,
+    "thresholds": {
+      "meanMaxChannelDiffMax": 4,
+      "p95MaxChannelDiffMax": 8,
+      "psnrDbMin": 28,
+      "pixelsDiffGt32PctMax": 2
+    },
+    "pass": true
+  }
+}

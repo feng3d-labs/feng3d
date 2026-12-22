@@ -1,0 +1,79 @@
+{
+  "format": "f3d-vm-avif-direct-evidence/1",
+  "generatedAt": "2026-12-22T11:55:15.075Z",
+  "prHead": "c5831a4e8634da69f6ab276bd433d3f1696f3e6a",
+  "workingTreeDirty": false,
+  "evidenceDir": "ops/evidence/feng3d-vm-avif-direct-r5",
+  "pinned": "pr-screenshots@feng3d-labs/feng3d@b7e2d41/avif-direct-r5/",
+  "pinnedShortSha": "b7e2d41",
+  "pinnedFullSha": "见 PR 正文（短 SHA b7e2d41 唯一解析）",
+  "rawPrefix": "https://raw.githubusercontent.com/feng3d-labs/feng3d/b7e2d41/avif-direct-r5/",
+  "note": "manifest.json 自身未列入 files（自引用）；README.md 与 12 证据产物已列；全部文件 bytes/SHA 以 PR 正文表与上传后 raw 200 逐项核对为准",
+  "files": [
+    {
+      "file": "quant-report.json",
+      "bytes": 25789,
+      "sha256": "53235313857c41f2a5b8cb9bd842d9c6f0d18bec7440962cb01c15a2363e2d57"
+    },
+    {
+      "file": "screenshot-stats.json",
+      "bytes": 1686,
+      "sha256": "1e27ef80d1caa893f265e5481976ef9de7c85325811c34398a8054ec6432eb10"
+    },
+    {
+      "file": "pixel-diff.json",
+      "bytes": 2142,
+      "sha256": "36c1b258a4e835d66558878954494cefb4321064a00ca0b00b00d3ea9a5876a2"
+    },
+    {
+      "file": "world-manifest.json",
+      "bytes": 5065,
+      "sha256": "749c80582fb61ae352894bdab1b4aa5454c995cf3fcae98063a0ce8c1f75d110"
+    },
+    {
+      "file": "vtc1-ref-manifest.json",
+      "bytes": 4630,
+      "sha256": "63c01659ca1aa7a20844d872ee814b3a3ac1e086abf07ee76888f34fc9aa0faf"
+    },
+    {
+      "file": "avif-world-stats.json",
+      "bytes": 2035,
+      "sha256": "1cb9ba61235ea946e3a5a23803ec6752987208cbff752f9621d88f714f31b5b4"
+    },
+    {
+      "file": "vtc1-ref-world-stats.json",
+      "bytes": 2844,
+      "sha256": "6c5e33d280380e887dc2e5e4fe5c33a1044eb1ddabd044eaff47db020f2bff53"
+    },
+    {
+      "file": "browser-report-avif.json",
+      "bytes": 6955,
+      "sha256": "95c19fa49d236afa501c8e4a72fe9a328e9cfb3bef1e29daeac114bc56e53f7a"
+    },
+    {
+      "file": "browser-report-vtc1-ref.json",
+      "bytes": 9463,
+      "sha256": "75e7979e917cc4b04a56b6ec0069f0268a57ec4372438d6ae42da08489fc5feb"
+    },
+    {
+      "file": "vtc1-ref-conversion-report.json",
+      "bytes": 4570,
+      "sha256": "8057882924247abcda1895a1e9fc683fa603ade6a45ab1e919bb60e1ec85fef5"
+    },
+    {
+      "file": "browser-avif-world-vtcm-pregen-static.png",
+      "bytes": 452343,
+      "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+    },
+    {
+      "file": "browser-vtc1-ref-world-vtcm-pregen-static.png",
+      "bytes": 462653,
+      "sha256": "1a07e2f7fb96d21d6af644159106023c0125abc98a45ddd4e78cfb4186a4dd8a"
+    },
+    {
+      "file": "README.md",
+      "bytes": 5232,
+      "sha256": "3d80dbb3b3d88c39118dd605b7385c177356ab48308adb673f9afd5cc88c47de"
+    }
+  ]
+}

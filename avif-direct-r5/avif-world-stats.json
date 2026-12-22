@@ -1,0 +1,86 @@
+{
+  "format": "VWP1",
+  "version": "1.1",
+  "worldId": "avif_direct_eval",
+  "bytes": 365936,
+  "sha256": "4000917451bee0c937626db31ec8d1b175b0c799e4ca049760171984719dac4d",
+  "assets": 2,
+  "textures": 4,
+  "materials": 1,
+  "instances": 2,
+  "breakdown": {
+    "header": 256,
+    "manifest": 5065,
+    "assetTable": 152,
+    "textureTable": 322,
+    "materialTable": 51,
+    "instanceTable": 101,
+    "assetsBytes": 24325,
+    "texturesBytes": 335284,
+    "mipCachesBytes": 0,
+    "texturesLogicalBytes": 335284,
+    "alignmentPadding": 380
+  },
+  "dedupe": {
+    "enabled": true,
+    "textureEntries": 4,
+    "uniqueTextures": 4,
+    "duplicateEntries": 0,
+    "logicalBytes": 335284,
+    "storedBytes": 335284,
+    "savedBytes": 0
+  },
+  "assetOffsets": {
+    "cube": {
+      "offset": 6144,
+      "length": 768,
+      "slices": 0,
+      "pagesPerSlice": 4
+    },
+    "small_16": {
+      "offset": 6912,
+      "length": 23557,
+      "slices": 1,
+      "pagesPerSlice": 4
+    }
+  },
+  "textureOffsets": {
+    "pbr_baseColor": {
+      "offset": 30528,
+      "length": 131627,
+      "deduped": false
+    },
+    "pbr_normal": {
+      "offset": 162176,
+      "length": 29331,
+      "deduped": false
+    },
+    "pbr_orm": {
+      "offset": 191552,
+      "length": 167558,
+      "deduped": false
+    },
+    "pbr_emissive": {
+      "offset": 359168,
+      "length": 6768,
+      "deduped": false
+    }
+  },
+  "packMs": 3.825099999999999,
+  "meta": {
+    "generator": "tools/vgm-offline/pack-vwp1.mjs",
+    "generatedAt": "2026-12-22T11:54:45.934Z",
+    "command": "node tools/vgm-offline/pack-vwp1.mjs --spec tmp/avif-direct-r5/avif.spec.json --out tmp/avif-direct-r5/avif.vwp1 --verify --manifest tmp/avif-direct-r5/avif-manifest.json --stats tmp/avif-direct-r5/avif-world-stats.json",
+    "gitHead": "c5831a4e8634da69f6ab276bd433d3f1696f3e6a",
+    "workingTreeDirty": false
+  },
+  "timingsMs": {
+    "total": 115.8531,
+    "pack": 5.411500000000004
+  },
+  "env": {
+    "node": "v20.19.0",
+    "platform": "win32",
+    "arch": "x64"
+  }
+}
