@@ -39,7 +39,7 @@ import { BUCKET_MAX_INDICES, parseVgm, type VgmParsed } from '../format/vgm-form
 import { VGC1_MAGIC, parseVgc } from '../format/vgc-format';
 import { decodeAllVgcPages } from '../format/vgc-decode';
 import { buildGeometryBuffers, type VmGeometryBuffers } from '../GPU/page-pool';
-import { COUNTER, getVirtualMeshShaders } from '../shaders/tsl/index';
+import { COUNTER, getVirtualMeshShaders, VM_STUDIO_PBR_CONSTANTS } from '../shaders/tsl/index';
 import { HIZ_HEADER_FLOATS } from '../shaders/tsl/hiz';
 import { openVgcStreamingAsset, type VgcStreamingAsset } from '../streaming/streaming-loader';
 import { createStreamingSetup, type StreamingSetupResult } from './VirtualMeshStreamingSetup';
@@ -278,6 +278,8 @@ export interface VirtualMeshIndirectDispatchStats
 /** #1061 Phase C：画质特性状态快照（HUD/自动化验收用） */
 export interface VirtualMeshPhaseCState
 {
+    /** VM Studio PBR 公平对比模式（开启时下方 PBR 高级画质字段均为关闭） */
+    readonly studioPbr?: boolean;
     readonly antiAliasing: VirtualMeshAntiAliasing;
     readonly fxaa: boolean;
     readonly msaa: { readonly enabled: boolean; readonly sampleCount: number };
@@ -328,9 +330,10 @@ export interface VirtualMeshGpuStats
     readonly triCull: VirtualMeshTriCullStats | null;
     /** #1061 Phase C：间接分发（dispatchWorkgroupsIndirect）GPU 参数校验 */
     readonly indirectDispatch?: VirtualMeshIndirectDispatchStats;
-    /** #1061 Phase B：PBR/HDR 后处理状态 */
+    /** #1061 Phase B：PBR/HDR 后处理状态（`studioPbr` = VM Studio PBR 公平对比模式） */
     readonly material: {
         readonly pbr: boolean;
+        readonly studioPbr?: boolean;
         readonly postProcess: boolean;
         readonly exposure: number;
         readonly toneMap: 'aces' | 'reinhard' | 'linear';
@@ -1139,6 +1142,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         ssaoRadius?: number;
         gtaoMode?: VirtualMeshGtaoMode;
         shadowMapSize?: number;
+        studioPbr?: boolean;
         revision: number;
     };
 
@@ -1528,7 +1532,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             };
         });
 
-        // render uniform（128 B）：相机 / 调试模式 / 缩放
+        // render uniform（176 B）：相机 / 调试模式 / 缩放
         renderUniformsComputed = computed(() =>
         {
             const vp = viewport.value;
@@ -1542,6 +1546,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
             lastShadeModelScale = modelScale;
 
+            // VM Studio PBR 对比模式：资产头 AABB（与 VM 元数据 header.aabbMin/aabbExtent 同源）用于高度分层着色
+            const aabbMin = loadStats.aabbMin;
+            const aabbMax = loadStats.aabbMax;
+
             return {
                 viewProj: cam.viewProj,
                 camPos: new Float32Array([cam.camPos[0], cam.camPos[1], cam.camPos[2], vp[1]]),
@@ -1551,6 +1559,13 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 bucketBase: bucketBaseU32,
                 // #1059 跨变换实例共享：实例平移+均匀缩放（着色器与 modelScale 相乘后施加到局部顶点）
                 instanceTransform: new Float32Array(instanceTransformVec4),
+                aabbMin: new Float32Array([aabbMin[0], aabbMin[1], aabbMin[2], 0]),
+                aabbExtent: new Float32Array([
+                    aabbMax[0] - aabbMin[0],
+                    aabbMax[1] - aabbMin[1],
+                    aabbMax[2] - aabbMin[2],
+                    0,
+                ]),
             };
         });
 
@@ -1574,7 +1589,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     source: shared,
                     bucketBase: bucketBaseU32,
                     modelScale: scale,
-                    enabled: pbrMaterial != null && shadowsActive,
+                    enabled: r_scene.studioPbr !== true && pbrMaterial != null && shadowsActive,
                     instanceTransform: instanceTransformLike,
                 });
 
@@ -1595,7 +1610,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 lightDirection: lighting.lightDirection,
                 shadowStrength: lighting.shadowStrength,
                 bucketBase: bucketBaseU32,
-                enabled: pbrMaterial != null && shadowsActive,
+                enabled: r_scene.studioPbr !== true && pbrMaterial != null && shadowsActive,
                 fallbackMin: loadStats.decodedAabbMin,
                 fallbackMax: loadStats.decodedAabbMax,
                 mapSize: resolveShadowMapSize(r_scene.shadowMapSize, VM_SHADOW_MAP_SIZE),
@@ -2132,7 +2147,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
 
         // ---- #1061 Phase B：阴影 / 逐三角形剔除 / 后处理开关（由场景响应式字段与 PBR 材质决定） ----
         if (pbrMaterial) ensurePbrUniforms();
-        const pbrMaterialNow = pbrMaterial;
+        // VM Studio PBR 公平对比模式：优先于 PBR 贴图/阴影/后处理/逐三角形剔除/IBL/MSAA；
+        // 这些高级画质路径仅在非 Studio 模式保留。
+        const studioScene = r_scene.studioPbr === true;
+        const studioShaded = studioScene && debugModeToNumber(r_scene.debugMode) === 0;
+        const pbrMaterialNow = studioScene ? null : pbrMaterial;
         const shadowsActive = pbrMaterialNow != null && r_scene.shadows === true;
         const postActive = pbrMaterialNow != null && r_scene.postProcess !== false;
         const triCullActive = pbrMaterialNow != null && r_scene.triangleCulling === true;
@@ -2316,9 +2335,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             visibleTris: { bufferView: visibleTrisU32 },
             ...pbrBindings,
         } as unknown as BindingResources;
-        const shadeShader = pbrMaterialNow ? shaders.pbr : shaders.shade;
+        const shadeShader = studioShaded ? shaders.studio : (pbrMaterialNow ? shaders.pbr : shaders.shade);
+        const shadeLabelTag = studioShaded ? 'Studio' : (pbrMaterialNow ? 'Pbr' : '');
         const shadePipelineBaseline = {
-            label: pbrMaterialNow ? 'VirtualMeshPbrShade' : 'VirtualMeshShade',
+            label: `VirtualMesh${shadeLabelTag}Shade`,
             vertex: { code: shadeShader.vertex },
             fragment: { code: shadeShader.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
@@ -2328,7 +2348,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         // 未共享时保持原 `less-equal` + 不写深度（内部深度预通道已写）。
         // Phase C：MSAA 4× 使用独立 4× 深度附件（clear），遮挡路径改用写深度 `less` 管线。
         const shadePipelineOcclusion = {
-            label: pbrMaterialNow ? 'VirtualMeshPbrShadeOcclusion' : 'VirtualMeshShadeOcclusion',
+            label: `VirtualMesh${shadeLabelTag}ShadeOcclusion`,
             vertex: { code: shadeShader.vertex },
             fragment: { code: shadeShader.fragment },
             primitive: { topology: 'triangle-list' as const, cullFace: 'back' as const, frontFace: 'ccw' as const },
@@ -2356,6 +2376,22 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     : { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
             }
             : shadePipelineOcclusion;
+        // VM Studio 对比模式：屏幕空间天空（目标在网格之后以 depthCompare less-equal、不写深度绘制全屏三角形）
+        const studioSkyPipeline = studioScene
+            ? {
+                label: 'VirtualMeshStudioSky',
+                vertex: { code: shaders.studioSky.vertex },
+                fragment: { code: shaders.studioSky.fragment },
+                primitive: { topology: 'triangle-list' as const, cullFace: 'none' as const, frontFace: 'ccw' as const },
+                depthStencil: { depthWriteEnabled: false, depthCompare: 'less-equal' as const },
+            }
+            : null;
+        const studioSkyObject: RenderObject | null = studioSkyPipeline
+            ? {
+                pipeline: studioSkyPipeline,
+                draw: { __type__: 'DrawVertex', vertexCount: 3, instanceCount: 1 } as unknown as RenderObject['draw'],
+            }
+            : null;
         const makeClusterShadeObjects = (pipeline: RenderPipeline): RenderObject[] =>
         {
             const objects: RenderObject[] = [];
@@ -2369,6 +2405,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     bindingResources: shadeBindings,
                 });
             }
+            if (studioSkyObject) objects.push(studioSkyObject);
 
             return objects;
         };
@@ -2377,12 +2414,19 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             draw: { __type__: 'DrawIndirect', buffer: triArgsBuffer, offset: 0 } as unknown as RenderObject['draw'],
             bindingResources: triShadeBindings,
         }];
-        const bgClearValue: [number, number, number, number] = [
-            VIRTUAL_MESH_BACKGROUND[0],
-            VIRTUAL_MESH_BACKGROUND[1],
-            VIRTUAL_MESH_BACKGROUND[2],
-            VIRTUAL_MESH_BACKGROUND[3],
-        ];
+        const bgClearValue: [number, number, number, number] = studioScene
+            ? [
+                VM_STUDIO_PBR_CONSTANTS.clearColor[0],
+                VM_STUDIO_PBR_CONSTANTS.clearColor[1],
+                VM_STUDIO_PBR_CONSTANTS.clearColor[2],
+                VM_STUDIO_PBR_CONSTANTS.clearColor[3],
+            ]
+            : [
+                VIRTUAL_MESH_BACKGROUND[0],
+                VIRTUAL_MESH_BACKGROUND[1],
+                VIRTUAL_MESH_BACKGROUND[2],
+                VIRTUAL_MESH_BACKGROUND[3],
+            ];
         /** 深附件：共享场景深度（load + store，永不清理）/ MSAA 4× 深度（clear）/ 运行时自有 depth32float */
         const makeShadeDepthAttachment = (depthLoad: 'clear' | 'load') =>
         {
@@ -2437,7 +2481,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             },
             renderPassObjects: options.objects,
         });
-        const hdrTargetMode = pbrMaterialNow != null;
+        const hdrTargetMode = pbrMaterialNow != null; // Studio 模式直写非 sRGB 画布（无 HDR/后处理）
         const shadePassBaseline = makeShadePass('VirtualMeshShade', shadePipelineBaseline, 'clear', {
             objects: makeClusterShadeObjects(shadePipelineBaseline),
             hdrTarget: hdrTargetMode && postActive,
@@ -2671,13 +2715,15 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         let pbrTriBaselinePasses: readonly PassEncoder[] | null = null;
         let pbrTriOcclusionPasses: readonly PassEncoder[] | null = null;
 
-        if (pbrMaterialNow)
+        if (pbrMaterialNow || studioScene)
         {
-            const pbrPassBaseline = makeShadePass('VirtualMeshPbrShade', shadePipelineBaseline, 'clear', {
+            const primaryLabel = studioScene ? 'VirtualMeshStudioShade' : 'VirtualMeshPbrShade';
+            const primaryOcclusionLabel = studioScene ? 'VirtualMeshStudioShadeOcclusion' : 'VirtualMeshPbrShadeOcclusion';
+            const pbrPassBaseline = makeShadePass(primaryLabel, shadePipelineBaseline, 'clear', {
                 objects: makeClusterShadeObjects(shadePipelineBaseline),
                 hdrTarget: postActive,
             });
-            const pbrPassOcclusion = makeShadePass('VirtualMeshPbrShadeOcclusion', shadePipelineOcclusion, 'load', {
+            const pbrPassOcclusion = makeShadePass(primaryOcclusionLabel, shadePipelineOcclusion, 'load', {
                 objects: makeClusterShadeObjects(shadePipelineOcclusion),
                 hdrTarget: postActive,
             });
@@ -2931,9 +2977,12 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             }
         }
         // #1061 Phase B：阴影/后处理/逐三角形剔除/保留背景/PBR 材质变化时重建 pass 数据对象
-        const shadowsActive = pbrMaterial != null && r_scene.shadows === true;
-        const postActive = pbrMaterial != null && r_scene.postProcess !== false;
-        const triCullActive = pbrMaterial != null && r_scene.triangleCulling === true;
+        // VM Studio PBR 对比模式：优先于 PBR 贴图/高级画质；shader 选择还依赖 debugMode（非 shaded 时回退调试着色）
+        const studioScene = r_scene.studioPbr === true;
+        const pbrActive = !studioScene && pbrMaterial != null;
+        const shadowsActive = pbrActive && r_scene.shadows === true;
+        const postActive = pbrActive && r_scene.postProcess !== false;
+        const triCullActive = pbrActive && r_scene.triangleCulling === true;
         const preserveBg = r_scene.preserveBackground === true;
         void r_phaseC.version;
         const sharedShadowNow = resolveCurrentSharedShadow();
@@ -2958,8 +3007,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             `o${shadeOverlay ? 1 : 0}`,
             `d${overlayDepth ? 1 : 0}`,
             `aa${antiAliasing}`,
-            `ibl${r_scene.ibl === true ? 1 : 0}`,
-            `ao${r_scene.ssao === true ? 1 : 0}:${r_scene.ssaoIntensity ?? ''}:${r_scene.ssaoRadius ?? ''}:${parseGtaoMode(r_scene.gtaoMode)}`,
+            `st${studioScene ? 1 : 0}`,
+            `dbg${r_scene.debugMode}`,
+            `ibl${pbrActive && r_scene.ibl === true ? 1 : 0}`,
+            `ao${pbrActive && r_scene.ssao === true ? 1 : 0}:${r_scene.ssaoIntensity ?? ''}:${r_scene.ssaoRadius ?? ''}:${parseGtaoMode(r_scene.gtaoMode)}`,
             `sm${selfShadowMapSize}`,
             `sh${sharedShadowNow ? 1 : 0}:${sharedShadowNow?.writeIntoSharedMap ? 1 : 0}:${sharedShadowNow?.mapSizeX ?? 0}x${sharedShadowNow?.mapSizeY ?? 0}:v${r_phaseC.version}`,
         ].join('|');
@@ -3064,9 +3115,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 ? [passes.visPass, passes.classifyPass, passes.resolvePass, passes.fullscreen]
                 : [passes.fullscreen];
         }
-        if (pbrMaterial)
+        if (pbrMaterial || r_scene.studioPbr === true)
         {
-            const triCull = r_scene.triangleCulling === true;
+            const triCull = r_scene.studioPbr !== true && r_scene.triangleCulling === true;
             const clusterList = occlusionEnabled ? (passes.pbrOcclusion ?? [passes.occlusion]) : (passes.pbrBaseline ?? [passes.baseline]);
             const triList = occlusionEnabled ? (passes.pbrTriOcclusion ?? clusterList) : (passes.pbrTriBaseline ?? clusterList);
             const selected = triCull ? triList : clusterList;
@@ -3192,13 +3243,15 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         const hiz = occlusionEnabledNow && width > 0 && height > 0
             ? { width, height, mipCount: qualityResMips }
             : null;
+        const studioNow = r_scene.studioPbr === true;
+        const pbrActiveNow = !studioNow && pbrMaterial != null;
         const shadow: VirtualMeshShadowStats = {
             ...lastShadowStats,
-            enabled: pbrMaterial != null && r_scene.shadows === true,
+            enabled: pbrActiveNow && r_scene.shadows === true,
         };
         let triCull: VirtualMeshTriCullStats | null = null;
 
-        if (pbrMaterial != null && r_scene.triangleCulling === true)
+        if (pbrActiveNow && r_scene.triangleCulling === true)
         {
             const statsCopied = await webgpu.readBuffer(triStatsU32);
             const statsWords = new Uint32Array(statsCopied);
@@ -3214,11 +3267,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         const triDispatchWords = new Uint32Array(triDispatchCopied);
         const indirectDispatch: VirtualMeshIndirectDispatchStats = {
             cullDispatch: verifyIndirectDispatchArgs(cullDispatchWords, computeClusterCullDispatchArgs(totalClusters)),
-            triDispatch: pbrMaterial != null && r_scene.triangleCulling === true
+            triDispatch: pbrActiveNow && r_scene.triangleCulling === true
                 ? verifyIndirectDispatchArgs(triDispatchWords, computeTriCullDispatchArgs(selectedSum))
                 : null,
         };
-        const postActiveNow = pbrMaterial != null && r_scene.postProcess !== false;
+        const postActiveNow = pbrActiveNow && r_scene.postProcess !== false;
 
         return {
             bucketCounts,
@@ -3240,7 +3293,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             triCull,
             indirectDispatch,
             material: {
-                pbr: pbrMaterial != null,
+                pbr: pbrActiveNow,
+                studioPbr: studioNow,
                 postProcess: postActiveNow,
                 exposure: lighting.exposure,
                 toneMap: lighting.toneMap,
@@ -3573,6 +3627,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             ? (streamingSetup.memory.sharedGpuOwnerUsedBytes ?? 0) + clusterU32.byteLength
             : vertexPos.byteLength + vertexNormal.byteLength + indices.byteLength + clusterU32.byteLength;
         const textureStats = summarizePbrTextureBytes(pbrMaterial);
+        const studioNow = r_scene.studioPbr === true;
+        const pbrActiveNow = !studioNow && pbrMaterial != null;
 
         return {
             features,
@@ -3586,15 +3642,15 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             streaming: streamingSetup !== null,
             occlusionCulling: r_scene.occlusionCulling !== false,
             visibilityBuffer: qualityResVisEnabled,
-            pbr: pbrMaterial != null,
-            shadows: pbrMaterial != null && r_scene.shadows === true,
-            postProcess: pbrMaterial != null && r_scene.postProcess !== false,
-            triangleCulling: pbrMaterial != null && r_scene.triangleCulling === true,
+            pbr: pbrActiveNow,
+            shadows: pbrActiveNow && r_scene.shadows === true,
+            postProcess: pbrActiveNow && r_scene.postProcess !== false,
+            triangleCulling: pbrActiveNow && r_scene.triangleCulling === true,
             // Phase C：抗锯齿 / cubemap IBL / 深度 SSAO / 共享阴影 / 间接分发
-            antiAliasing: parseAntiAliasing(r_scene.antiAliasing),
-            ibl: r_scene.ibl === true,
-            ssao: r_scene.ssao === true,
-            sharedShadow: resolveCurrentSharedShadow() !== null,
+            antiAliasing: studioNow ? 'none' : parseAntiAliasing(r_scene.antiAliasing),
+            ibl: pbrActiveNow && r_scene.ibl === true,
+            ssao: pbrActiveNow && r_scene.ssao === true,
+            sharedShadow: !studioNow && resolveCurrentSharedShadow() !== null,
             indirectDispatch: true,
             textureCount: textureStats.textureCount,
             textureRawBytes: textureStats.textureRawBytes,
@@ -3644,12 +3700,14 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             + occlusionStateU32.byteLength
             + cameraHistoryF32.byteLength
             + visStatsU32.byteLength;
-        // #1061 Phase B 显存分项：阴影贴图 / HDR 目标 / 逐三角形剔除资源
+        // #1061 Phase B 显存分项：阴影贴图 / HDR 目标 / 逐三角形剔除资源（Studio 对比模式全部关闭）
+        const studioNow = r_scene.studioPbr === true;
+        const pbrActiveNow = !studioNow && pbrMaterial != null;
         const phaseBExtra = computePhaseBMemoryBytes({
-            pbr: pbrMaterial != null,
-            shadows: r_scene.shadows === true,
-            postProcess: r_scene.postProcess !== false,
-            triangleCulling: r_scene.triangleCulling === true,
+            pbr: pbrActiveNow,
+            shadows: pbrActiveNow && r_scene.shadows === true,
+            postProcess: pbrActiveNow && r_scene.postProcess !== false,
+            triangleCulling: pbrActiveNow && r_scene.triangleCulling === true,
             width: qualityResW,
             height: qualityResH,
             shadowMapSize: resolveShadowMapSize(r_scene.shadowMapSize, VM_SHADOW_MAP_SIZE),
@@ -3659,9 +3717,9 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         });
         // #1061 Phase C 显存分项：MSAA 4× 附件 / 环境 cubemap / 间接分发参数
         const antiAliasingNow = parseAntiAliasing(r_scene.antiAliasing);
-        const msaaNow = pbrMaterial != null && isMsaaAntiAliasing(antiAliasingNow)
+        const msaaNow = pbrActiveNow && isMsaaAntiAliasing(antiAliasingNow)
             && (!(r_scene.preserveBackground === true || shadeOverlay) || r_scene.postProcess !== false);
-        const envCubeNow = pbrMaterial != null
+        const envCubeNow = pbrActiveNow
             ? getEnvironmentCube()
             : { texture: null, external: false, faceSize: VM_ENV_CUBE_DEFAULT_SIZE };
         const phaseCExtra = computePhaseCMemoryBytes({
@@ -3669,11 +3727,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             width: qualityResW,
             height: qualityResH,
             environmentCubeFaceSize: envCubeNow.faceSize,
-            environmentCubeEnabled: pbrMaterial != null && r_scene.ibl === true,
-            indirectDispatchBytes: cullDispatchU32.byteLength + (r_scene.triangleCulling === true ? triDispatchU32.byteLength : 0),
+            environmentCubeEnabled: pbrActiveNow && r_scene.ibl === true,
+            indirectDispatchBytes: cullDispatchU32.byteLength + (pbrActiveNow && r_scene.triangleCulling === true ? triDispatchU32.byteLength : 0),
         });
         // 核心冲刺 A：GTAO 两张半分辨率 rgba8unorm 目标（AO 开启且未被 MSAA/overlay 互斥关闭时）
-        const gtaoOnNow = pbrMaterial != null && r_scene.postProcess !== false && r_scene.ssao === true && !msaaNow && !overlayDepth;
+        const gtaoOnNow = pbrActiveNow && r_scene.postProcess !== false && r_scene.ssao === true && !msaaNow && !overlayDepth;
         const gtaoMemoryNow = gtaoOnNow
             ? computeGtaoMemoryBytesForMode(qualityResW, qualityResH, parseGtaoMode(r_scene.gtaoMode))
             : { aoTargets: 0, depthPyramid: 0, total: 0 };
@@ -3874,9 +3932,11 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
         },
         getPhaseCState: (): VirtualMeshPhaseCState =>
         {
-            const antiAliasingNow = parseAntiAliasing(r_scene.antiAliasing);
+            const studioNow = r_scene.studioPbr === true;
+            const pbrActiveNow = !studioNow && pbrMaterial != null;
+            const antiAliasingNow = studioNow ? 'none' : parseAntiAliasing(r_scene.antiAliasing);
             const sharedNow = resolveCurrentSharedShadow();
-            const msaaNow = pbrMaterial != null && isMsaaAntiAliasing(antiAliasingNow)
+            const msaaNow = pbrActiveNow && isMsaaAntiAliasing(antiAliasingNow)
                 && (!(r_scene.preserveBackground === true || shadeOverlay) || r_scene.postProcess !== false);
             const modelScale = r_scene.modelScale;
             const modelDiagonalWorld = computeModelDiagonalWorld(
@@ -3887,19 +3947,20 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
             const radiusFactor = Number.isFinite(r_scene.ssaoRadius)
                 ? Math.max(0, r_scene.ssaoRadius as number)
                 : 0.015;
-            const ssaoOn = r_scene.ssao === true && !msaaNow && !overlayDepth;
-            const envInfo = pbrMaterial != null
+            const ssaoOn = pbrActiveNow && r_scene.ssao === true && !msaaNow && !overlayDepth;
+            const envInfo = pbrActiveNow
                 ? getEnvironmentCube()
                 : { texture: null, external: externalEnvironmentCube !== null, faceSize: lastEnvironmentCubeFaceSize };
 
             const ssaoIntensityNow = r_scene.ssaoIntensity ?? 0.75;
-            const gtaoEnabled = ssaoOn && pbrMaterial != null && r_scene.postProcess !== false;
+            const gtaoEnabled = ssaoOn && pbrActiveNow && r_scene.postProcess !== false;
 
             return {
+                studioPbr: studioNow,
                 antiAliasing: antiAliasingNow,
-                fxaa: isFxaaAntiAliasing(antiAliasingNow) && pbrMaterial != null && r_scene.postProcess !== false,
+                fxaa: isFxaaAntiAliasing(antiAliasingNow) && pbrActiveNow && r_scene.postProcess !== false,
                 msaa: { enabled: msaaNow, sampleCount: msaaNow ? 4 : 1 },
-                ibl: pbrMaterial != null && r_scene.ibl === true,
+                ibl: pbrActiveNow && r_scene.ibl === true,
                 environmentCube: { external: envInfo.external, faceSize: envInfo.faceSize },
                 ssao: {
                     enabled: ssaoOn,
@@ -3917,10 +3978,10 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                         : 0,
                 },
                 sharedShadow: {
-                    active: sharedNow !== null,
-                    mode: sharedNow ? 'shared' : (pbrMaterial != null && r_scene.shadows === true ? 'self' : 'off'),
-                    mapSize: sharedNow ? [sharedNow.mapSizeX, sharedNow.mapSizeY] : null,
-                    writeIntoSharedMap: sharedNow?.writeIntoSharedMap === true,
+                    active: sharedNow !== null && !studioNow,
+                    mode: sharedNow && !studioNow ? 'shared' : (pbrActiveNow && r_scene.shadows === true ? 'self' : 'off'),
+                    mapSize: sharedNow && !studioNow ? [sharedNow.mapSizeX, sharedNow.mapSizeY] : null,
+                    writeIntoSharedMap: sharedNow?.writeIntoSharedMap === true && !studioNow,
                 },
             };
         },

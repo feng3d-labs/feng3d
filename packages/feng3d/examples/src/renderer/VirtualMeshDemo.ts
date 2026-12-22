@@ -149,6 +149,31 @@ const initialPbr = params.get('pbr') === '1';
 const initialShadows = params.get('shadows') === '1';
 const initialTriangleCulling = params.get('tricull') === '1';
 const initialPostProcess = params.get('post') !== '0';
+// VM Studio PBR 公平对比模式（与 webgpu-virtual-mesh 单资产默认同材质/同光照/同天空/同输出编码；
+// 高级画质 PBR 贴图/阴影/GTAO/IBL/后处理/AA 保留为可选模式，不用于公平对比）。?studio=1 开启。
+const initialStudio = params.get('studio') === '1';
+/** 相机垂直视场角（度；用于与 VM Studio 视角对齐，默认 50） */
+function clampFov(fov: number): number
+{
+    if (!Number.isFinite(fov) || fov <= 0) return 50;
+
+    return Math.min(170, Math.max(1, fov));
+}
+const initialFov = clampFov(Number(params.get('fov') ?? '50'));
+const initialNear = (() =>
+{
+    const v = Number(params.get('near') ?? '0.05');
+
+    return Number.isFinite(v) && v > 0 ? v : 0.05;
+})();
+const initialFar = (() =>
+{
+    // VM 单资产默认 near=0.05 / far=160；非 Studio 模式保持既有 2000 默认
+    const raw = params.get('far') ?? (initialStudio ? '160' : '2000');
+    const v = Number(raw);
+
+    return Number.isFinite(v) && v > initialNear ? v : (initialStudio ? 160 : 2000);
+})();
 const initialPreserveBackground = params.get('preservebg') === '1';
 const initialTriCullMinPixels = params.get('tricullpx') !== null ? Number(params.get('tricullpx')) : 0.25;
 // #1061 Phase C：抗锯齿 / cubemap IBL / 深度屏幕空间 AO / 共享主场景阴影图（默认保持 Phase B 基线）
@@ -408,11 +433,52 @@ function setShadowMapSize(size: number): number
     return next;
 }
 
-function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels' | 'antiAliasing' | 'ibl' | 'ssao' | 'ssaoIntensity' | 'ssaoRadius' | 'gtaoMode' | 'shadowMapSize'>(key: K, value: VirtualMeshScene[K]): void
+function setSceneField<K extends 'shadows' | 'postProcess' | 'preserveBackground' | 'triangleCulling' | 'triCullMinPixels' | 'antiAliasing' | 'ibl' | 'ssao' | 'ssaoIntensity' | 'ssaoRadius' | 'gtaoMode' | 'shadowMapSize' | 'studioPbr'>(key: K, value: VirtualMeshScene[K]): void
 {
     if (!vmSceneData) return;
     reactive(vmSceneData as unknown as Record<string, unknown>)[key] = value;
     reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+}
+
+/** 开启/关闭 VM Studio PBR 公平对比模式（runtime 侧优先于贴图 PBR/阴影/GTAO/IBL/后处理/AA）。 */
+function setStudioPbr(enabled: boolean): boolean
+{
+    setSceneField('studioPbr', enabled);
+    const el = document.getElementById('studio-pbr') as HTMLInputElement | null;
+
+    if (el) el.checked = enabled;
+    updateHud(performance.now() + 1000);
+
+    return enabled;
+}
+
+/** 设置相机垂直视场角（度；与 VM Studio 视角对齐时用 50/48；默认 50）。 */
+function setFov(fov: number): number
+{
+    const clamped = clampFov(fov);
+
+    if (cameraData) reactive(cameraData as unknown as { fov: number }).fov = clamped;
+    if (vmSceneData) reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+    updateHud(performance.now() + 1000);
+
+    return clamped;
+}
+
+/** 设置相机裁剪面（VM 单资产默认 near=0.05 / far=160；非对比模式默认 far=2000）。 */
+function setCameraClip(near: number, far: number): { near: number; far: number }
+{
+    const safeNear = Number.isFinite(near) && near > 0 ? near : 0.05;
+    const safeFar = Number.isFinite(far) && far > safeNear ? far : Math.max(safeNear + 1, 2000);
+
+    if (cameraData)
+    {
+        reactive(cameraData as unknown as { near: number }).near = safeNear;
+        reactive(cameraData as unknown as { far: number }).far = safeFar;
+    }
+    if (vmSceneData) reactive(vmSceneData as { revision: number }).revision = vmSceneData.revision + 1;
+    updateHud(performance.now() + 1000);
+
+    return { near: safeNear, far: safeFar };
 }
 
 /** #1061 Phase C：启用/关闭共享主场景方向光阴影图（真实 ForwardRenderer 阴影图 + VM 追加写入/采样）。 */
@@ -1026,18 +1092,20 @@ async function main(): Promise<void>
             occlusionCulling: initialOcclusion,
             visibilityBuffer: initialVisibilityBuffer,
             materialCount: initialMaterialCount,
-            shadows: initialShadows,
-            postProcess: initialPostProcess,
+            // Studio 对比模式固定关闭贴图 PBR/阴影/GTAO/IBL/后处理/AA（与 VM 单资产默认管线一致）
+            shadows: initialStudio ? false : initialShadows,
+            postProcess: initialStudio ? false : initialPostProcess,
             preserveBackground: initialPreserveBackground,
-            triangleCulling: initialTriangleCulling,
+            triangleCulling: initialStudio ? false : initialTriangleCulling,
             triCullMinPixels: initialTriCullMinPixels,
-            antiAliasing: initialAntiAliasing,
-            ibl: initialIbl,
-            ssao: initialSsao,
+            antiAliasing: initialStudio ? 'none' : initialAntiAliasing,
+            ibl: initialStudio ? false : initialIbl,
+            ssao: initialStudio ? false : initialSsao,
             gtaoMode: initialGtaoMode,
             shadowMapSize: initialShadowMapSize,
+            studioPbr: initialStudio,
         });
-        if (initialPbr)
+        if (initialPbr && !initialStudio)
         {
             setStatus(materialSource === 'real'
                 ? `加载真实 PBR 贴图（${textureResolution}/${texturePreference}：AVIF→PNG→VTC1 回退）…`
@@ -1049,7 +1117,7 @@ async function main(): Promise<void>
             __type__: 'Object3D',
             name: 'Main Camera',
             position: { x: 6, y: 6, z: 9 },
-            components: [{ __type__: 'PerspectiveCamera', fov: 50, near: 0.05, far: 2000, aspect: 1 }],
+            components: [{ __type__: 'PerspectiveCamera', fov: initialFov, near: initialNear, far: initialFar, aspect: 1 }],
         };
         cameraObject = camObj;
         const lightObject: Object3D = {
@@ -1418,7 +1486,14 @@ function updateHud(now: number): void
             : (pbrRealMaterialStats.source === 'fallback-procedural'
                 ? `程序化 VTC1（真实素材回退：${pbrRealMaterialStats.notice}）`
                 : '程序化 VTC1（128²）');
-        push(`<span class="sec">PBR 材质</span> ${gs.material.pbr ? `贴图开启（${matInfo} · ${pbrTextureStats.loaded}/4 通道 · ${fmt(pbrTextureStats.bytes)} B 存储 · 回退 ${pbrTextureStats.fallback}）` : '关闭（Lambert 无贴图基线）'} · 后处理 ${gs.material.postProcess ? `HDR→ACES/曝光 ${gs.material.exposure}（${gs.material.toneMap}）` : '关'}`);
+        if (vmSceneData?.studioPbr === true)
+        {
+            push('<span class="sec">材质</span> <span class="ok">Studio PBR（VM 对比模式）</span> 程序化三点光 + 半球环境光 + ACES×1.15/γ2.2 直写画布 + 屏幕天空 · 无贴图/阴影/GTAO/IBL/后处理/AA');
+        }
+        else
+        {
+            push(`<span class="sec">PBR 材质</span> ${gs.material.pbr ? `贴图开启（${matInfo} · ${pbrTextureStats.loaded}/4 通道 · ${fmt(pbrTextureStats.bytes)} B 存储 · 回退 ${pbrTextureStats.fallback}）` : '关闭（Lambert 无贴图基线）'} · 后处理 ${gs.material.postProcess ? `HDR→ACES/曝光 ${gs.material.exposure}（${gs.material.toneMap}）` : '关'}`);
+        }
         push(`<span class="sec">阴影贴图</span> ${gs.shadow.enabled ? `开（${gs.shadow.mapSize}² ${gs.shadow.mode === 'shared' ? '共享主场景阴影图' : 'depth32float 自有'} · 纹素 ${gs.shadow.texelWorldSize.toFixed(4)} · 偏置 ${gs.shadow.depthBias.toExponential(2)} · PCF3×3）` : '关'}`);
         if (gs.triCull)
         {
@@ -1432,7 +1507,7 @@ function updateHud(now: number): void
         const phaseC = vmRuntime.getPhaseCState();
 
         lastPhaseCState = phaseC;
-        push(`<span class="sec">Phase C 画质</span> 抗锯齿 ${phaseC.antiAliasing}${phaseC.fxaa ? '（FXAA）' : ''}${phaseC.msaa.enabled ? `（MSAA ${phaseC.msaa.sampleCount}×）` : ''} · cubemap IBL ${phaseC.ibl ? `开（${phaseC.environmentCube.external ? '外部' : '程序化'} ${phaseC.environmentCube.faceSize}²×6）` : '关'} · GTAO 环境遮蔽 ${phaseC.gtao.enabled ? `开（强度 ${phaseC.ssao.intensity} · 半径 ${phaseC.gtao.radiusWorld.toFixed(3)} · 6 方向×4 步 + 5×5 双边去噪）` : '关'}`);
+        push(`<span class="sec">Phase C 画质</span> ${phaseC.studioPbr ? 'Studio 对比模式（高级画质全部关闭） · ' : ''}抗锯齿 ${phaseC.antiAliasing}${phaseC.fxaa ? '（FXAA）' : ''}${phaseC.msaa.enabled ? `（MSAA ${phaseC.msaa.sampleCount}×）` : ''} · cubemap IBL ${phaseC.ibl ? `开（${phaseC.environmentCube.external ? '外部' : '程序化'} ${phaseC.environmentCube.faceSize}²×6）` : '关'} · GTAO 环境遮蔽 ${phaseC.gtao.enabled ? `开（强度 ${phaseC.ssao.intensity} · 半径 ${phaseC.gtao.radiusWorld.toFixed(3)} · 6 方向×4 步 + 5×5 双边去噪）` : '关'}`);
         if (gs.indirectDispatch)
         {
             const cd = gs.indirectDispatch.cullDispatch;
@@ -1543,6 +1618,11 @@ byId<HTMLInputElement>('occlusion-cull').addEventListener('change', (ev) =>
 byId<HTMLInputElement>('vis-buffer').addEventListener('change', (ev) =>
 {
     setVisibilityBuffer((ev.target as HTMLInputElement).checked);
+});
+// VM Studio PBR 公平对比模式开关
+byId<HTMLInputElement>('studio-pbr').addEventListener('change', (ev) =>
+{
+    setStudioPbr((ev.target as HTMLInputElement).checked);
 });
 // #1061 Phase C 控件
 (byId<HTMLSelectElement>('aa')).addEventListener('change', (ev) =>
@@ -1854,6 +1934,7 @@ const api = {
         disableAvif,
         mipMode: textureMipMode,
         useDecodeWorker,
+        studioPbr: vmSceneData?.studioPbr === true,
     }),
     /** 核心冲刺 A：证据采集用相机/场景参数（固定视角复现口径；不含环境相关字段）。 */
     getCameraState: () =>
@@ -1861,12 +1942,14 @@ const api = {
         const camPos = cameraObject
             ? { x: cameraObject.position.x, y: cameraObject.position.y, z: cameraObject.position.z }
             : null;
+        const camComp = (cameraObject?.components?.[0] ?? {}) as { fov?: number; near?: number; far?: number; aspect?: number };
 
         return {
             preset: 'default',
-            fov: 50,
-            near: 0.05,
-            far: 2000,
+            fov: camComp.fov ?? initialFov,
+            near: camComp.near ?? initialNear,
+            far: camComp.far ?? initialFar,
+            aspect: camComp.aspect ?? 1,
             orbit: { theta: orbit.theta, phi: orbit.phi, radius: orbit.radius, target: [orbit.target[0], orbit.target[1], orbit.target[2]] },
             orbitScale,
             cameraPosition: camPos,
@@ -1874,16 +1957,23 @@ const api = {
             errorThresholdPx: vmSceneData?.errorThresholdPx ?? 1,
             mode: vmSceneData?.mode ?? 'virtual',
             debugMode: vmSceneData?.debugMode ?? 'shaded',
+            studioPbr: vmSceneData?.studioPbr === true,
             viewport: [window.innerWidth, window.innerHeight],
         };
     },
+    /** VM Studio PBR 公平对比模式开关（与 webgpu-virtual-mesh 单资产默认同材质/同光照/同天空）。 */
+    setStudioPbr: (enabled: boolean) => setStudioPbr(enabled),
+    /** 设置相机垂直 FOV（度；与 VM Studio 视角对齐）。 */
+    setFov: (fov: number) => setFov(fov),
+    /** 设置相机 near/far（VM 单资产默认 0.05/160）。 */
+    setCameraClip: (near: number, far: number) => setCameraClip(near, far),
     getGtaoState: () =>
     {
         if (!vmRuntime) throw new Error('runtime 未就绪');
 
         return vmRuntime.getPhaseCState().gtao;
     },
-    getPbrState: () => ({ enabled: pbrEnabled, material: pbrMaterial ? {
+    getPbrState: () => ({ enabled: pbrEnabled, studioPbr: vmSceneData?.studioPbr === true, material: pbrMaterial ? {
         baseColorFactor: pbrMaterial.baseColorFactor,
         metallicFactor: pbrMaterial.metallicFactor,
         roughnessFactor: pbrMaterial.roughnessFactor,
@@ -2025,6 +2115,8 @@ const api = {
 (byId<HTMLInputElement>('vis-buffer')).checked = initialVisibilityBuffer;
 const aaSelectEl = document.getElementById('aa') as HTMLSelectElement | null;
 if (aaSelectEl) aaSelectEl.value = initialAntiAliasing;
+const studioPbrEl = document.getElementById('studio-pbr') as HTMLInputElement | null;
+if (studioPbrEl) studioPbrEl.checked = initialStudio;
 const iblEl = document.getElementById('ibl') as HTMLInputElement | null;
 if (iblEl) iblEl.checked = initialIbl;
 const ssaoEl = document.getElementById('ssao') as HTMLInputElement | null;

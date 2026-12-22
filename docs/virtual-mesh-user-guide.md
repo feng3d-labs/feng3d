@@ -347,7 +347,7 @@ npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000
 | [virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md) | 执行者/审核者 | #1063 Phase A：跨 GPU/浏览器/Windows 验证矩阵、e2e 视觉基线、CI 资产链路、本地/CI 验收步骤、Phase B 映射 |
 | [virtual-mesh-benchmark-thresholds.md](./virtual-mesh-benchmark-thresholds.md) | 执行者/审核者 | #1063 Phase A：M2 轻量基准协议、参考读数、22 项环境相关阈值与硬门禁、比较脚本 |
 | [virtual-mesh-benchmarks.md](./virtual-mesh-benchmarks.md) | 执行者/审核者 | #1056：`VirtualMeshMetricsDemo`、`bench-virtual-mesh.mjs` 口径、加载/帧时/显存/簇与 LOD 数据表、VM 口径对照 |
-| [virtual-mesh-same-asset.md](./virtual-mesh-same-asset.md) | 执行者/审核者 | #1075：同资产同相机 1:1 对比（VM 资产↔feng3d `.vgm`、并排截图、指标、复现） |
+| [virtual-mesh-same-asset.md](./virtual-mesh-same-asset.md) | 执行者/审核者 | #1075：同资产同相机 1:1 对比（VM 资产↔feng3d `.vgm`、并排截图、指标、复现）；§6.3 同材质同颜色对比（VM Studio PBR 公平对比模式，before/after/target 与逐像素指标） |
 | [virtual-mesh-sprint-report.md](./virtual-mesh-sprint-report.md) | 决策者/审核者/执行者 | #1058 M1 阶段报告：①–⑥ 整合、自评/AC 闭合、VM 总体对照、风险与遗留→M2 映射 |
 | [virtual-mesh-compliance.md](./virtual-mesh-compliance.md) | 决策者/审核者 | #1057 许可与合规说明：Apache-2.0 义务、逐文件归属映射、商标/路径/资产检查、复检步骤 |
 | [CI.md](./CI.md) | 执行者 | CI 门禁全景、覆盖率、发布流程（`release.yml`）、Pages 部署、PR 预览、已知缺口 |

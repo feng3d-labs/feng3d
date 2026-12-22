@@ -1,6 +1,6 @@
 # 虚拟几何指标数据文件说明（元数据）
 
-本目录为 issue #1056、#1075、#1060（Phase A + Phase B + Phase C）与 #1059 基准采集落盘数据（2026-12-16 / 2026-12-17 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 Phase A 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)；#1060 Phase B 贴图/世界包/元数据熵压缩见 [../virtual-mesh-world.md](../virtual-mesh-world.md)；#1059 流式加载（Range/Worker/页池/淘汰/反馈）见 [../virtual-mesh-streaming.md](../virtual-mesh-streaming.md)（#1056/#1075/#1059 历史浏览器环境为 Chrome 159 headless / Windows / NVIDIA RTX 3070；#1059 视口 1280×720 DPR=1。注：该历史句仅对应 #1056/#1075/#1059 历史条目；#1060 Phase C canonical GPU 报告仅暴露 adapter vendor `nvidia`/architecture `ampere`（`device` 未暴露），故 Phase C 仅写 `nvidia/ampere`、不写具体 GPU 型号）。
+本目录为 issue #1056、#1075、#1060（Phase A + Phase B + Phase C）、#1059 与同材质同颜色对比（item210，2026-12-22）采集落盘数据（2026-12-16 / 2026-12-17 / 2026-12-22 实测）。#1056 完整口径、数据表与复现步骤见 [../virtual-mesh-benchmarks.md](../virtual-mesh-benchmarks.md)；#1075 同资产同相机 1:1 见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md)；#1060 Phase A 编解码（Node 22/CPU）见 [../virtual-mesh-codec.md](../virtual-mesh-codec.md)；#1060 Phase B 贴图/世界包/元数据熵压缩见 [../virtual-mesh-world.md](../virtual-mesh-world.md)；#1059 流式加载（Range/Worker/页池/淘汰/反馈）见 [../virtual-mesh-streaming.md](../virtual-mesh-streaming.md)（#1056/#1075/#1059 历史浏览器环境为 Chrome 159 headless / Windows / NVIDIA RTX 3070；#1059 视口 1280×720 DPR=1。注：该历史句仅对应 #1056/#1075/#1059 历史条目；#1060 Phase C canonical GPU 报告仅暴露 adapter vendor `nvidia`/architecture `ampere`（`device` 未暴露），故 Phase C 仅写 `nvidia/ampere`、不写具体 GPU 型号）。
 
 ## #1061 核心冲刺 A 渲染/素材/画质齐平基准（2026-12-18 实测）
 
@@ -83,6 +83,13 @@
 - `1075-same-asset-a2-metrics.json` / `.csv` / `-samples.csv`：A2（本地 VM 最小静态包 `citadel_1024` 12,582,912 tri ↔ feng3d `citadel_1024.vgm`，4 个 Studio 视角，`memoryBudgetMB=64`）摘要、汇总与 **4,800 行**逐帧采样。
 - 脚本：`scripts/bench-virtual-mesh-same-asset.mjs`（A1 实测 `RESULT: PASS (111/111 checks)`；A2 `RESULT: PASS (73/73 checks)`）。
 - 脚本运行生成的 `1075-*-console.log` / `1075-*-run.log` 被 `.gitignore` 忽略（`*.log`），证据副本随 `pr-screenshots` 分支 `1075/` 提交（与截图、并排图一起；该分支存 JPEG quality 85 重编码，证据 commit `cdcdae2c8b6883ef6943f0c2025a272f847f3234`；无损 PNG 仅保留采集本地 `tmp/` 不入库，JSON 中截图统计按 JPEG 解码重算）。
+- 口径更新（2026-12-22）：#1075 初版「不报告跨引擎像素 SSIM/PSNR（只比较几何）」口径已作废；同材质同颜色公平对比（Studio PBR 公平对比模式）见 `210-same-material-metrics.json` 与 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md) §6.3，本目录 1075 数据继续作为几何/性能专项保留。
+
+## 同场景同材质同颜色对比（item210，2026-12-22 实测）
+
+- `210-same-material-metrics.json`：目标 webgpu-virtual-mesh 线上单资产 `basalt_citadel` 管线查明（bundle/HTML/catalog sha256、`vm-ref@563e2b04` `render_mesh.wgsl` 的 `shadeStudioPbr`/`fs_sky` 常量与公式、无贴图/无阴影/GTAO/IBL/后处理、ACES×1.15+γ2.2 直写、单资产相机默认值）、feng3d `studioPbr` 对齐实现与 4 个官方视角 before/after/target 逐像素指标（mean/p95 RGB 差、ΔE76、SSIM 前景/全帧、直方图交集、3×3 区域采样、前景掩膜 IoU（严格阈值 ≥0.99994，四视角 1.000000/1.000000/1.000000/0.999997）、相机对齐）、`virtualMeshStudioPbrVerify.mjs` 66/66 检查（live VM 线上；`--vm-images` 53/53）；证据采集在最终 head 干净树运行（pinned JSON 写准确 `gitHead`/`workingTreeDirty=false`/`generatedAt`）。
+- 证据：`pr-screenshots` 分支 `same-material/`（pinned commit、逐文件 bytes/SHA256 与 HTTP 200 清单见 PR #1117 正文；含 **12 张原始 1440×840 PNG**、`verify-report.json`、`metrics.json`、`capture-results.json`、`live-fingerprints.json`、contact sheet + 4 张 compare + 12 张单侧 JPEG + README/无本机绝对路径）。
+- 脚本：`packages/feng3d/examples/src/renderer/virtualMeshStudioPbrVerify.mjs`（`RESULT: PASS (66/66 checks，live VM 线上；--vm-images 53/53)`）；复跑见 [../virtual-mesh-same-asset.md](../virtual-mesh-same-asset.md) §6.3.3。
 - 易误读点：VM GPU 为全帧 `lastRawGpuTiming.totalGpuMs`，feng3d GPU 仅 `VirtualMeshShade` RenderPass（`gpuScope` 列区分，不可换算）；VM 在线收敛耗时含慢网络流式 Range 传输（非解码器性能）；`basalt_citadel` 页数差 +15（+0.51%）略超 0.5% 名义目标，已在文档与 JSON 如实记录。
 
 ## #1056 虚拟几何指标数据文件说明（元数据）

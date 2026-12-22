@@ -20,7 +20,11 @@ export interface VmRenderShaderSet
     readonly fragment: string;
 }
 
-/** render uniform 结构体（144 B）；`instanceTransform` = xyz 平移 + w 均匀缩放（#1059 跨变换实例共享顶点流）。 */
+/**
+ * render uniform 结构体（176 B）：
+ * - `instanceTransform` = xyz 平移 + w 均匀缩放（#1059 跨变换实例共享顶点流）；
+ * - 末尾 `aabbMin`/`aabbExtent` 供 Studio PBR 对比模式按资产高度分层着色。
+ */
 export function vmRenderUniformsStruct(): StructType<StructMembers>
 {
     return struct('VmRenderUniforms', {
@@ -31,6 +35,10 @@ export function vmRenderUniformsStruct(): StructType<StructMembers>
         bucketBase: uvec4,
         /** xyz=实例平移（世界单位），w=实例均匀缩放（与 params.y=场景 modelScale 相乘；缺省 0,0,0,1） */
         instanceTransform: vec4,
+        /** xyz=资产头 AABB 最小角（Studio PBR 对比模式 normY 基准）；w 保留 */
+        aabbMin: vec4,
+        /** xyz=资产头 AABB 尺寸（max-min；Studio PBR 对比模式 normY 归一化）；w 保留 */
+        aabbExtent: vec4,
     });
 }
 

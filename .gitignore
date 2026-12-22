@@ -117,6 +117,8 @@ packages/feng3d/examples/resources/virtual-mesh/*.vgm
 packages/feng3d/examples/resources/virtual-mesh/*.vgs
 packages/feng3d/examples/resources/virtual-mesh/*.vmt3.gz
 packages/feng3d/examples/resources/virtual-mesh/*.wmeta.gz
+# 同场景同材质对比（Studio PBR）：basalt_citadel.vgc（17.1 MB）本地放置、不入库（见 docs/virtual-mesh-same-asset.md）
+packages/feng3d/examples/resources/virtual-mesh/same-scene/*.vgc
 # 核心冲刺 A/C：真实照片级 PBR 素材（Khronos DamagedHelmet，CC-BY-4.0 / CC-BY-NC-4.0）
 # 2K 与 PNG/VTC1 本地生成/放置、不入库；仅 1K AVIF 小样（4 文件 ~330 KB）与许可/署名文本入库
 packages/feng3d/examples/resources/virtual-mesh/real/*
