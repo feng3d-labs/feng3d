@@ -81,19 +81,20 @@
       "compilationWarnings": 0,
       "benchQueries": 16384,
       "benchRepeats": 4,
-      "gpuComputeMsRange": [3.6, 3.9],
-      "gpuReadbackMsRange": [2.6, 3.6],
-      "cpuTranslateMsRange": [6.6, 9.6],
-      "gpuNsPerQueryRange": [55, 60],
-      "cpuNsPerQueryRange": [100.7, 146.6],
+      "gpuComputeMsRange": [2.5, 4.5],
+      "gpuReadbackMsRange": [2.0, 4.0],
+      "cpuTranslateMsRange": [6.0, 10.0],
+      "gpuNsPerQueryRange": [40, 65],
+      "cpuNsPerQueryRange": [95, 150],
+      "gpuSpeedupRange": [1.5, 3.5],
       "note": "单机 headless Chrome 真实 WebGPU 多次采集范围；GPU 计时为 repeats 总耗时均值化，含提交/队列延迟；逐次精确值以 pinned report 为准"
     },
     "frameMs": {
-      "offSteadyP50Range": [16.6, 16.8],
-      "offSteadyP95Range": [17.0, 18.6],
-      "onSteadyP50Range": [16.6, 16.8],
-      "onSteadyP95Range": [17.0, 18.6],
-      "note": "稳态 120 帧 requestRender 为同口径判据；加载/收敛期采样数随收敛轮次/网络波动不同（off 56–198 帧 / on 63–88 帧），仅如实记录判定不作比例判据，逐次值以 pinned report 为准"
+      "offSteadyP50Range": [16.5, 16.9],
+      "offSteadyP95Range": [17.0, 19.2],
+      "onSteadyP50Range": [16.5, 16.9],
+      "onSteadyP95Range": [17.0, 19.2],
+      "note": "稳态 120 帧 requestRender 为同口径判据；加载/收敛期采样数随收敛轮次/网络波动不同（off 40–198 帧 / on 60–88 帧），仅如实记录判定不作比例判据，逐次值以 pinned report 为准"
     },
     "workerJobs": {
       "worldStreaming": 4,
@@ -123,6 +124,6 @@
       "loadP95Ratio": 1.8,
       "loadP95SlackMs": 10
     },
-    "conclusion": "opt-in；默认共享页池路径不替换。GPU 查表 microbench 约 1.8–2.5× CPU translate（单机多次采集范围），但额外 256 KiB 页表缓冲与页表写入未带来稳态帧时间收益，WebGPU 物理绑定约束未解除；保留规划/间接层，待真实页表驱动查表场景再评估默认化。"
+    "conclusion": "opt-in；默认共享页池路径不替换。GPU 查表 microbench 约 1.5–3.5× CPU translate（单机多次采集范围），但额外 256 KiB 页表缓冲与页表写入未带来稳态帧时间收益，WebGPU 物理绑定约束未解除；保留规划/间接层，待真实页表驱动查表场景再评估默认化。"
   }
 }
