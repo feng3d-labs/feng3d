@@ -30,7 +30,8 @@
  *
  * ## 不做什么
  *
- * - **不部署、不发布、不启用/触发对外 Pages**：本脚本只做本地构建与校验；对外发布需负责人授权
+ * - **不部署、不发布**：本脚本只做本地构建与校验；对外部署由 `.github/workflows/pages.yml`
+ *   在 master 合并后组装到 Pages `/docs-site/` 子路径（#1064，2026-12-22 负责人授权部署）
  *   （见 docs/virtual-mesh-docs-site.md）。静态模式不访问网络，适合挂 CI 门禁；`--online` 才访问公网示例地址。
  *
  * ## 用法
@@ -43,6 +44,7 @@
  * node scripts/check-docs-site.mjs --serve --port 8080     # 构建并本地预览（Ctrl+C 结束）
  * ```
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
@@ -914,6 +916,22 @@ function parseArgs(argv)
     return opts;
 }
 
+/** 绑定报告到当前 git head 与已跟踪工作树是否脏（证据可复核；无 git 环境返回 unknown）。 */
+function readGitInfo()
+{
+    try
+    {
+        const gitHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+        const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: ROOT, encoding: 'utf8' }).trim();
+
+        return { gitHead, workingTreeDirty: status.length > 0 };
+    }
+    catch
+    {
+        return { gitHead: 'unknown', workingTreeDirty: null };
+    }
+}
+
 function writeReport(reportPath, report)
 {
     const abs = resolve(reportPath);
@@ -952,7 +970,7 @@ async function main()
     if (opts.serve)
     {
         const { server, port } = await createStaticServer(outDir, { port: opts.port });
-        console.log(`本地预览：http://127.0.0.1:${port}/（仅本地验收地址，不是对外验收链接；Ctrl+C 结束；未部署、未对外发布）`);
+        console.log(`本地预览：http://127.0.0.1:${port}/（仅本地验收地址，不是对外验收链接；Ctrl+C 结束；公开站点由 pages.yml 部署到 /feng3d/docs-site/）`);
         await new Promise(() => {});
         server.close();
         return;
@@ -965,6 +983,7 @@ async function main()
     const report = {
         generator: 'scripts/check-docs-site.mjs',
         generatedAt: new Date().toISOString(),
+        ...readGitInfo(),
         node: process.version,
         platform: process.platform,
         outDir: repoRelative(outDir),
@@ -1030,7 +1049,7 @@ async function main()
 
     if (ok)
     {
-        console.log(`\n文档站校验结果：PASS（${opts.browser ? '静态 + headless' : '静态'}${opts.online ? ' + 示例链接' : ''}；未部署、未对外发布）`);
+        console.log(`\n文档站校验结果：PASS（${opts.browser ? '静态 + headless' : '静态'}${opts.online ? ' + 示例链接' : ''}；部署由 pages.yml 在 master 合并后执行）`);
     }
     else
     {

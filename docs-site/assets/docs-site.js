@@ -152,7 +152,7 @@
         if (old) old.parentNode.removeChild(old);
         var footer = document.createElement('div');
         footer.className = 'docs-site-footer';
-        footer.innerHTML = 'feng3d 虚拟几何文档站（docsify 源，发布就绪、<strong>未对外发布</strong>）· '
+        footer.innerHTML = 'feng3d 虚拟几何文档站（docsify 源，<strong>已接入 pages.yml</strong>：PR 仅构建校验，合并 master 后自动部署到 <a href="https://feng3d-labs.github.io/feng3d/docs-site/" target="_blank" rel="noopener">/feng3d/docs-site/</a>；合并前 404；旧站、/preview/、/dev/ 不替换；npm 不发布不推 tag）· '
             + '内容与仓库 <a href="https://github.com/feng3d-labs/feng3d/tree/master/docs" target="_blank" rel="noopener">docs/</a> 单一来源同步 · '
             + '构建/校验：<code>node scripts/build-docs-site.mjs</code> / <code>node scripts/check-docs-site.mjs</code> · '
             + '<a href="https://feng3d-labs.github.io/feng3d/preview/" target="_blank" rel="noopener">在线示例（GitHub Pages）</a>';

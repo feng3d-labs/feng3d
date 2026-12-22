@@ -26,7 +26,8 @@
  * node scripts/build-docs-site.mjs --out <目录>     # 自定义输出目录
  * ```
  *
- * 本脚本只做本地构建，**不部署、不发布、不访问网络**。官方站对外部署需负责人授权
+ * 本脚本只做本地构建（不部署、不发布、不访问网络）；对外部署由 `.github/workflows/pages.yml`
+ * 构建并组装到 Pages 的 `/docs-site/` 子路径（#1064，2026-12-22 负责人授权部署）
  * （见 docs/virtual-mesh-docs-site.md 与 docs/virtual-mesh-release.md）。
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';

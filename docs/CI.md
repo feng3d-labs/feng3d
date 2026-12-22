@@ -5,7 +5,7 @@
 > 相关文件：
 > - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) —— PR / 推送的质量门禁
 > - [`.github/workflows/release.yml`](../.github/workflows/release.yml) —— 推 tag 发布到 npm
-> - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) —— 官网 + 示例预览的 Pages 部署（见 §3.9）
+> - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) —— 官网 + 示例预览 + 虚拟几何文档站（`/docs-site/`）的 Pages 部署（见 §3.9）
 > - [`scripts/release-packages.mjs`](../scripts/release-packages.mjs) —— 发布编排（可本地跑）
 > - [`scripts/run-in-packages.mjs`](../scripts/run-in-packages.mjs) —— 逐包执行 npm 脚本
 > - [`vitest.config.ts`](../vitest.config.ts) + [`vitest.setup.ts`](../scripts/vitest.setup.ts) —— 单元测试范围与全局补齐
@@ -1613,7 +1613,7 @@ CI 会以 `ERR_MODULE_NOT_FOUND: Cannot find module .../node_modules/eslint-plug
 | `virtual-mesh-e2e` | 每次 CI；**`needs: virtual-mesh-assets`**（同 run artifact 交接）；需要 `npm ci` + Playwright（与 `editor-e2e` 同样需 `npx playwright install --with-deps chromium`，root `playwright.config.ts` 用系统 Chrome） | ① 下载 `vm-asset-pipeline-<run_id>-attempt<n>` 到 `tmp/vm-asset-artifact`<br>② `node scripts/verify-virtual-mesh-asset-handoff.mjs --dir tmp/vm-asset-artifact --expect-head "${{ github.sha }}" --require-clean`（离线校验 report/全部 sha256/世界包解码/citadel vgc bit-exact/脱敏/干净 head）<br>③ `--prepare-e2e` 复制世界包与 VGC1 到 examples resources 临时路径<br>④ 后台起 `npm run dev --workspace feng3d-examples -- --host 127.0.0.1 --port 3000 --strictPort` 并轮询 `/index.html` 就绪<br>⑤ `npm run test:e2e:virtual-mesh`（**8 场景**）<br>⑥ `VM_E2E_HANDOFF_ARTIFACT_DIR=tmp/vm-asset-artifact npx playwright test e2e/virtualMeshHandoff.spec.ts`（**2 用例**：浏览器加载 CI 构建世界包与 VGC1，校验 dev server 返回字节 sha256 与 report 一致）<br>⑦ `--cleanup` 清理临时产物（`if: always()`）<br>⑧ 上传失败诊断 `.verify/output/**/error-context.md` 与 dev server 日志（`if: always()`，保留 14 天） | runner 无 GPU：**实测其软件 WebGPU（SwiftShader）设备数秒后被回收、画布截图为黑、流式收敛等待卡在「提交帧」**（与 §2.3 无 GPU runner 记录一致）。因此 e2e 自动识别软件适配器后**只严格校验行为层**（8 场景的加载就绪/回退状态与 `#banner` 提示/资产 `citadel_128` 或 `world_demo.vwp1`、页面/Playwright 的 console·page·validation error 为 0，仅放行 device/gpu/instance dropped 环境噪声；软件适配器识别由共享 `scripts/virtual-mesh-software-adapter.mjs` 提供并去掉裸 `google`），软件渲染下亮像素仅记录 annotation、**不作亮像素阈值/截图断言**；像素基线、画布黑屏（亮像素阈值）与流式收敛/页 CRC/Range 断言在**真实 GPU** 上执行；**CI 托管 runner 的 SwiftShader 仅验证行为层；真实 GPU 像素基线由本地实测证据覆盖，自托管 GPU 像素门禁为 Phase C**；软件环境记录 annotation 不冒充像素/性能证据。轻量基准（`bench-virtual-mesh-m2.mjs` + `check-virtual-mesh-bench.mjs --measured`）同样在真实 GPU 上运行（同参考环境判定 22 项性能阈值；软件/跨环境 SKIP），CI 中由 `virtual-mesh-assets` 的 `--check-baseline` 与质量门禁的比较器单测守住基线与判据；基线/阈值/golden 由 `check-e2e-thresholds`（已扫描 `e2e/virtualMesh.config.ts`）与 `check-e2e-golden`（**205 个基线**）守护 |
 
 - 新增/更新脚本（Phase A + Phase B）：`scripts/bench-virtual-mesh-m2.mjs`、`scripts/check-virtual-mesh-bench.mjs`、`scripts/vm-asset-pipeline.mjs`、`scripts/verify-virtual-mesh-asset-handoff.mjs`、`scripts/virtual-mesh-software-adapter.mjs`、`scripts/test/virtualMeshBenchThresholds.spec.ts`（10 条）、`scripts/test/virtualMeshBenchThresholdsEdge.spec.ts`（5 条，既有）、`scripts/test/virtualMeshSoftwareAdapter.spec.ts`（6 条）、`e2e/virtualMesh.config.ts`、`e2e/virtualMesh.spec.ts`、`e2e/virtualMeshHandoff.spec.ts`；npm scripts：`test:e2e:virtual-mesh`、`test:e2e:virtual-mesh:update`、`test:e2e:virtual-mesh:handoff`、`bench:virtual-mesh:m2`、`check:virtual-mesh-bench`、`verify:virtual-mesh-assets`、`verify:virtual-mesh-handoff`。
-- 文档站构建校验（#1064 Phase B）：`virtual-mesh-e2e` job 在 Playwright chromium 安装后执行 `node scripts/check-docs-site.mjs`（静态：产物/配置/docs 单一来源/站内链接/导航覆盖/示例链接格式）与 `node scripts/check-docs-site.mjs --browser`（本地 127.0.0.1 静态服务 headless：首页/18 关键页/搜索/深色主题/上一页下一页/0 console error；不访问外部示例链接、不部署、不发布）；`--online` 示例链接 200 核对本地/发布核对使用；规则与结果见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md)。`pages.yml` 未改，不新增对外部署步骤。
+- 文档站构建校验（#1064 Phase B→Phase C）：`virtual-mesh-e2e` job 在 Playwright chromium 安装后执行 `node scripts/check-docs-site.mjs`（静态：产物/配置/docs 单一来源/站内链接/导航覆盖/示例链接格式）与 `node scripts/check-docs-site.mjs --browser`（本地 127.0.0.1 静态服务 headless：首页/18 关键页/搜索/深色主题/上一页下一页/0 console error；不访问外部示例链接、不部署、不发布）；`--online` 示例链接 200 核对使用；规则与结果见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md)。**Phase C（2026-12-22 授权）：已授权且 `pages.yml` 已接入 `/docs-site/`——PR 仅构建校验、不部署；合并 master 后由 Deploy pages 自动部署；合并前 `/docs-site/` 仍 404；旧站、`/preview/`、`/dev/` 不替换；npm 不发布、不推 tag。**
 - 本地/跨浏览器开关（只影响显式设置时，默认行为不变）：`PLAYWRIGHT_CHANNEL=msedge` 用 Edge 跑同一套 e2e；`VM_E2E_CHROME_ARGS="--use-webgpu-adapter=swiftshader|d3d12"` 追加 Chrome 启动参数（用于软件冒烟 / Windows D3D12 验证记录）；`PLAYWRIGHT_DEV_PORT` / `PLAYWRIGHT_BASE_URL` 可在本机并行工作树避让 3000 端口（默认仍 3000，CI 不设置）；`VM_E2E_HANDOFF_ARTIFACT_DIR` 设置时启用资产交接浏览器用例（否则 skip）。
 - CI 实测（Phase A run 49948501462 / 49949505855 / 49952751691 / master 49985046875）：`virtual-mesh-assets` 首次冷缓存 job 墙钟 **23 s**（其中编译 7.54 s / pipeline 8.39 s，其余为 checkout/setup/上传）、缓存命中 job 墙钟 **13–15 s**；`virtual-mesh-e2e` **59–63 s**；新增 job 不显著拉长总墙钟（质量门禁 5m11s / 6m24s、编辑器 e2e 3m47s / 3m57s），连续多次 green run 无 flaky（首次 run 49947155979 失败为托管 runner SwiftShader 环境限制，已在 run 49948501462 前降级修复）；**软件渲染分支与配置头注释一致：仅严格校验行为层，亮像素仅记录 annotation，不作亮像素阈值/截图断言；像素基线与亮像素阈值仅在真实 GPU 上执行**。
 - **CI 实测（Phase B；历史与最终 run 分列）**：
@@ -1830,17 +1830,19 @@ Pages 不属于 npm 发布（不发包、不建 Release），但它决定「合�
 | `/preview/engine/` | **引擎示例验收站** | `packages/feng3d/examples`（CI 中 `npx vite build`） |
 | `/preview/webgpu/` | **WebGPU 示例验收站** | `packages/webgpu/examples`（`npm run build --workspace webgpu-examples`） |
 | `/preview/editor/` | **编辑器只读预览** | `packages/editor`（`npm run build --workspace feng3d-editor`） |
+| `/docs-site/` | **虚拟几何文档站**（#1064，2026-12-22 授权部署） | `docs-site/` + `docs/` 单一来源（`node scripts/check-docs-site.mjs` 构建到 `tmp/docs-site-dist` 并静态校验后复制到 `_site/docs-site/`；不替换旧站与 `/preview/`） |
 
 - **触发**：`push` 到 `main` / `master` / `dev` 一律重新组装并部署；PR 只在改动
-  `packages/feng3d.com/**`、两个 `examples` 目录、`packages/editor/**` 或本工作流时触发，且**只构建、不部署**（验证组装脚本本身没坏）。
+  `packages/feng3d.com/**`、两个 `examples` 目录、`packages/editor/**`、`docs-site/**`、`docs/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs` 或本工作流时触发，且**只构建、不部署**（验证组装脚本本身没坏）。
 - **合并即验收**：master 合并后打开 <https://feng3d-labs.github.io/feng3d/preview/>，
   页面显示本次构建的 commit SHA，两个入口分别对应引擎示例与 WebGPU 示例。
 - **不再有「版本号门禁」**：旧规则是 `packages/feng3d.com/package.json` 版本号不变则跳过部署；
   现在示例预览必须随每次合并更新，所以 master / dev 推送一律部署（该版本号仍决定站点页脚显示，
   见 [packages/feng3d.com/README.md](../packages/feng3d.com/README.md)）。
-- **安全阀**：正式分支、示例或编辑器产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
+- **安全阀**：正式分支、示例或编辑器产物缺少入口 `index.html`（或文档站缺少 `index.html`/`docs/README.md`）时直接失败，拒绝用空站点覆盖线上 Pages。
+- **虚拟几何文档站（#1064 Phase C，2026-12-22 授权部署）**：组装步骤运行 `node scripts/check-docs-site.mjs`（静态校验：必需产物/docsify 配置/单一来源同步/站内链接/导航覆盖/示例链接格式/无本机路径），通过后复制 `tmp/docs-site-dist/` 到 `_site/docs-site/`；公开地址 <https://feng3d-labs.github.io/feng3d/docs-site/>；`/preview/` 入口页新增文档站链接；回滚/复验见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md) §7.3（revert `pages.yml` 文档站块即可让 `/docs-site/` 404，不影响旧站与 `/preview/`）。
 - **本地等价命令**：在 `packages/feng3d/examples` 下 `npx vite build --config vite.config.ts`；
-  `npm run build --workspace webgpu-examples`；`npm run build --workspace feng3d-editor`。
+  `npm run build --workspace webgpu-examples`；`npm run build --workspace feng3d-editor`；`node scripts/check-docs-site.mjs`（文档站构建 + 静态校验）。
 - **编辑器预览边界**：`/preview/editor/` 使用内置默认场景，可浏览场景、层级、属性、地形与 ObjectView
   UI；没有 Node 宿主，因此项目读写、保存/导入/导出、宿主构建、本地 patch 与 AI 桥接不可用。该路径会主动
   跳过宿主探测和桥接请求，不把正常降级显示成 4xx 错误；宿主启动的完整编辑器不受影响。

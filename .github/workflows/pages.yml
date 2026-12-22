@@ -7,6 +7,8 @@
 #   * 正式站：packages/feng3d.com → 站点根目录（内容随 master 走，版本号见下）
 #   * 示例预览：packages/feng3d/examples 与 packages/webgpu/examples 构建出的静态站
 #     → /preview/engine/ 与 /preview/webgpu/（每次 master 合并都重建，供测试验收）
+#   * 虚拟几何文档站（#1064，2026-12-22 负责人授权部署）：docs-site/ + docs/ 单一来源
+#     由 scripts/build-docs-site.mjs 构建 → /docs-site/ 子路径（不替换 packages/feng3d.com 旧站与 /preview/）
 #   * dev 预览：dev 分支的 packages/feng3d.com → /dev/ 子路径（分支不存在时跳过）
 #
 # ## 触发与部署规则
@@ -40,6 +42,10 @@ on:
       - 'packages/feng3d/examples/**'
       - 'packages/webgpu/examples/**'
       - 'packages/editor/**'
+      - 'docs-site/**'
+      - 'docs/**'
+      - 'scripts/build-docs-site.mjs'
+      - 'scripts/check-docs-site.mjs'
   workflow_dispatch:
 
 concurrency:
@@ -191,8 +197,20 @@ jobs:
           echo "origin/$OFFICIAL = $(git rev-parse "origin/$OFFICIAL")"
           echo "--- _site/index.html 前 12 行 ---"
           head -n 12 _site/index.html
+
+          # 虚拟几何文档站（#1064 授权部署）：docs/ 单一来源 → /docs-site/ 子路径；
+          # 不替换 packages/feng3d.com 旧站与 /preview/，失败则构建步骤失败、不覆盖线上。
+          echo "--- 构建虚拟几何文档站（/docs-site/） ---"
+          node scripts/check-docs-site.mjs
+          if [ ! -f tmp/docs-site-dist/index.html ] || [ ! -d tmp/docs-site-dist/docs ]; then
+            echo "::error::docs-site 构建产物缺少 index.html 或 docs 首页目录，拒绝部署"
+            exit 1
+          fi
+          mkdir -p _site/docs-site
+          cp -a tmp/docs-site-dist/. _site/docs-site/
+          touch _site/docs-site/.nojekyll
           echo "--- 预览产物体量 ---"
-          du -sh _site/preview/engine _site/preview/webgpu _site/preview/editor
+          du -sh _site/preview/engine _site/preview/webgpu _site/preview/editor _site/docs-site
           # 静态站点不要走 Jekyll（_images 等下划线目录会被忽略）
           touch _site/.nojekyll
 
@@ -224,6 +242,7 @@ jobs:
               <li><a href="./engine/">引擎示例</a> —— packages/feng3d/examples（WebGL / WebGPU 引擎功能验收）</li>
               <li><a href="./webgpu/">WebGPU 示例</a> —— packages/webgpu/examples（原生 WebGPU 后端验收，需要浏览器支持 WebGPU）</li>
               <li><a href="./editor/">编辑器只读预览</a> —— packages/editor（内置默认场景，可浏览层级、属性与场景；不连接 Node 宿主，不保存项目）</li>
+              <li><a href="../docs-site/">虚拟几何文档站</a> —— docs-site/ + docs/ 单一来源（docsify；虚拟几何用户指南/流式/编码/世界/测试/发布说明）</li>
             </ul>
             <p class="meta">本页每次 master 合并都会重建；访问的站点内容与上方提交一一对应。</p>
           </body>
