@@ -12,6 +12,16 @@
 - **回滚**：revert `pages.yml` 文档站接入块后 `/docs-site/` 返回 404，旧站与 `/preview/` 不受影响；整站可重跑上一成功 Deploy pages；详见 [virtual-mesh-docs-site.md](../virtual-mesh-docs-site.md) §7.3。
 - **未做**：`npm publish`/tag/发布包许可与 `dist` 决策（待另行授权）；不改 `packages/feng3d.com` 上游快照与外部 DNS/证书/系统；无运行时/测试代码改动。
 
+## [Unreleased] M2 #1060 Phase F-A（VWP1 内嵌离线 VTCM + AVIF→VTC1(BC) 批量链路）— 2026-12-22（base `451db4a61`；Refs #1060，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
+
+> 状态：`#1060` 保持 OPEN（剩余 VWP1 AVIF 直存、ORM Cb-null 待决策、真实 2K 素材入库/托管策略）；本批不改运行时渲染路径，仅格式可选扩展 + 离线工具 + 贴图 mip 来源接续。详见 [virtual-mesh-world.md](../virtual-mesh-world.md) §16。
+
+- **VWP1 内嵌离线 VTCM**：`buildVwp1` 支持贴图可选 `mipCache` 字节（校验与源 VTC1 绑定）；manifest `textures[i].mipCache = { offset, length, crc32, sha256 }`（64 B 对齐 blob 区；**二进制 TextureTable 不变**、旧世界 `world_demo.vwp1` 输出逐字节不变）；`pack-vwp1.mjs --embed-mip-cache` / spec `embedMipCache` / 单贴图 `mipCache`；`parseVwp1`/`parseVwp1Prefix` 解析可选 mipCache 并新增 `getTextureMipCacheBytes`；`loadVirtualWorldAsset` 暴露 `textureMipCaches` + `stats.textureMipCacheCount/Bytes`；`openVwp1StreamingWorld` 按需 Range 取回 VTCM（同偏移共享、失败不阻断回退 Worker）并新增 `textureMipCacheCount/Requests/Bytes/Failures` 与 `textureMipCaches`；`prepareVtc1Texture`/`createPbrMaterialFromVtc1Bytes` 支持 `mipCacheBytes`（`pregen`/`auto` 命中内嵌缓存时 0 网络 sidecar、0 Worker 重编码、0 主线程阻塞，损坏自动回退）；`WorldDemo` 透传 `textureMipCaches`。
+- **AVIF 贴图集 → VTC1(BC) 批量工具**：新增 `tools/vgm-offline/avif-set-to-vtc1.mjs`（语义推断 baseColor/emissive→BC1 sRGB、normal→BC5 linear、orm→BC4x3 linear；可选 `--with-mip-cache` 生成 VTCM；`--base-spec/--spec-out` 按名称/语义边界匹配写 world spec；AVIF 解码复用可选 `@jsquash/avif`/系统 avifdec，不写入仓库依赖）；`make-world-demo.mjs --embed-mip-cache` 可选生成带 VTCM 示例世界（默认 golden 不变）。
+- **量化（本机 2026-12-22，Node v22.24.0 / `@jsquash/avif@2.1.1`，`tmp/` 不入库）**：1K AVIF 小样 335,284 B → VTC1 3,670,272 B + VTCM 1,223,592 B（批量约 1.7–1.8 s，多次运行 1.69–1.79 s 计时波动，报告记录当次精确值；PSNR vs AVIF 解码 RGBA：baseColor 34.64 / normal 51.63（平均法线角 0.121°）/ orm 42.71 / emissive 45.90 dB）；拼装 2 资产世界 VWP1 4,924,064 B（assets 24,325 / textures 3,670,272 / mipCaches 1,223,592 / padding 366）。Chrome 159 headless（1440×840，WorldDemo `?bc=1&texdec=main`）3 用例 0 console/page/validation error：静态/流式 pregen 与 auto 均 `pregenHits=4`、`workerJobs=0`、`mainThreadBlockMs=0`、`pregenBytes=1,223,592`；流式 `textureMipCacheCount=4/requests=4/bytes=1,223,592/failures=0`、`rangeRequests206=12/full200=0/failed=0`；三用例截图 PNG 字节完全一致（sha256 `1a07e2f7…`，462,653 B）。
+- **测试/文档**：新增 `packages/virtual-mesh/test/worldPhaseF1060.spec.ts` 6 条（VWP1 嵌入/前缀/旧包兼容/损坏拒绝、静态加载 map/stats、pregen/auto 0 Worker 与 sync GPU 字节等价、损坏回退、流式 Range 206+二次命中、AVIF 语义推断/spec 匹配、N1/N3 重复贴图共享 VTCM 偏移 + 并发同偏移 in-flight 去重）；`docs/virtual-mesh-world.md` §16、`docs/virtual-mesh-parity-render.md` 剩余项、用户指南/测试/CI 计数同步；**未改** `world_demo.vwp1`/VWP1 旧包、许可文件、外部站点/系统设置。
+- **限制/剩余**：VWP1 AVIF 直存未做（TextureTable 仍只接受 VTC1；另立分支 `feat/virtual-mesh-1060-avif-vwp1`）；ORM Cb-null 需先决定 metalness 方案（固定/拆独立贴图/保持 RGB，不擅自定）；AVIF 工具需离线临时工具链，CI 默认不运行 AVIF 解码；PSNR 为 AVIF 解码 RGBA vs VTC1 解码 RGBA（非源 PNG）。
+
 ## [Unreleased] M2 #1059 Phase F（跨变换实例共享：着色器侧实例变换 + 四流 GPU 共享）— 2026-12-22（base `9be7aaff4`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
 
 > 状态：Phase F 交付（**#1059 保持 OPEN**：剩余更深 GPU 虚拟地址/多级页表、大世界跨资产桥接/引导缓存复用、AVIF 直存 VWP1/AVIF→BC、跨 GPU/移动端矩阵等见 [streaming.md](../virtual-mesh-streaming.md) §9.6.4 与 §10）。

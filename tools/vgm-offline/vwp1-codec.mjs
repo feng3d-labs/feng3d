@@ -13,6 +13,9 @@
 import crypto from 'node:crypto';
 import { VTC1_MAGIC, decodeVtc1, vtc1Crc32 } from './vtc1.mjs';
 import { VGC1_MAGIC, crc32, verifyVgc1Structure } from './vgc-codec.mjs';
+import { verifyVtc1MipCacheOffline } from './vtc1-mip-cache.mjs';
+
+const VWP1_VTCM_MAGIC = 0x4d435456; // "VTCM"
 
 export const VWP1_MAGIC = 0x31505756; // "VWP1"
 export const VWP1_MAJOR = 1;
@@ -137,8 +140,25 @@ export function buildVwp1(input)
 
         if (!v.ok) throw new Error(`VWP1 贴图 ${t.id} 非法：${v.error}`);
         const dec = decodeVtc1(bytes);
+        let rawCache = t.mipCache ?? t.mipCacheBytes ?? null;
+        let mipCacheBytes = null;
+        let mipCacheSha256 = null;
+        let mipCacheCrc32 = 0;
+        let mipCacheInfo = null;
 
-        return { id: t.id, bytes, summary: vtc1HeaderSummary(bytes), decoded: dec, sha256: sha256Hex(bytes), crc32: vtc1Crc32(bytes) };
+        if (rawCache !== null && rawCache !== undefined)
+        {
+            if (rawCache === false) rawCache = null;
+            else
+            {
+                mipCacheBytes = Buffer.isBuffer(rawCache) ? rawCache : Buffer.from(rawCache.buffer, rawCache.byteOffset, rawCache.byteLength);
+                mipCacheInfo = verifyVtc1MipCacheOffline(mipCacheBytes, bytes);
+                mipCacheSha256 = sha256Hex(mipCacheBytes);
+                mipCacheCrc32 = crc32(mipCacheBytes);
+            }
+        }
+
+        return { id: t.id, bytes, summary: vtc1HeaderSummary(bytes), decoded: dec, sha256: sha256Hex(bytes), crc32: vtc1Crc32(bytes), mipCacheBytes, mipCacheSha256, mipCacheCrc32, mipCacheInfo };
     });
 
     const dup = (arr, kind) =>
@@ -168,7 +188,25 @@ export function buildVwp1(input)
     {
         if (dedupeTextures && texBySha.has(t.sha256))
         {
-            t.blob = texBySha.get(t.sha256);
+            const blob = texBySha.get(t.sha256);
+
+            // 相同 VTC1 的 VTCM 缓存确定性一致：若任一条目带缓存则共享；显式不一致直接拒绝
+            if (t.mipCacheBytes && blob.mipCacheBytes && t.mipCacheSha256 !== blob.mipCacheSha256)
+            {
+                throw new Error(`VWP1 贴图 ${t.id} 与同内容贴图 ${blob.id} 的 mipCache 不一致`);
+            }
+            if (t.mipCacheBytes && !blob.mipCacheBytes)
+            {
+                blob.mipCacheBytes = t.mipCacheBytes;
+                blob.mipCacheSha256 = t.mipCacheSha256;
+                blob.mipCacheCrc32 = t.mipCacheCrc32;
+                blob.mipCacheInfo = t.mipCacheInfo;
+            }
+            t.mipCacheBytes = blob.mipCacheBytes;
+            t.mipCacheSha256 = blob.mipCacheSha256;
+            t.mipCacheCrc32 = blob.mipCacheCrc32;
+            t.mipCacheInfo = blob.mipCacheInfo;
+            t.blob = blob;
             t.deduped = true;
         }
         else
@@ -180,6 +218,7 @@ export function buildVwp1(input)
         }
     }
     const uniqueTexturesBytes = uniqueTextures.reduce((s, t) => s + t.bytes.length, 0);
+    const uniqueMipCacheBytes = uniqueTextures.reduce((s, t) => s + (t.mipCacheBytes ? t.mipCacheBytes.length : 0), 0);
     const dedupeSavedBytes = logicalTexturesBytes - uniqueTexturesBytes;
     const dedupeSummary = {
         enabled: dedupeTextures,
@@ -273,6 +312,7 @@ export function buildVwp1(input)
             semantic: t.summary.semantic,
             colorSpace: t.summary.colorSpace,
             rawBytes: t.summary.rawBytes,
+            ...(t.mipCacheBytes ? { mipCache: { offset: 0, length: t.mipCacheBytes.length, crc32: t.mipCacheCrc32, sha256: t.mipCacheSha256 } } : {}),
         })),
         materials,
         instances,
@@ -417,18 +457,34 @@ export function buildVwp1(input)
         {
             t.offset = cursor;
             cursor = alignUp(cursor + t.bytes.length, VWP1_ALIGNMENT);
+            if (t.mipCacheBytes)
+            {
+                t.mipCacheOffset = cursor;
+                cursor = alignUp(cursor + t.mipCacheBytes.length, VWP1_ALIGNMENT);
+            }
         }
         for (const t of textures) t.offset = t.blob.offset;
         let lastEnd = blobRegionOffset;
 
         for (const a of assets) lastEnd = Math.max(lastEnd, a.offset + a.bytes.length);
-        for (const t of uniqueTextures) lastEnd = Math.max(lastEnd, t.offset + t.bytes.length);
+        for (const t of uniqueTextures)
+        {
+            lastEnd = Math.max(lastEnd, t.offset + t.bytes.length);
+            if (t.mipCacheBytes) lastEnd = Math.max(lastEnd, t.mipCacheOffset + t.mipCacheBytes.length);
+        }
         const nextManifest = {
             ...manifestBase,
             blobRegionOffset,
             fileBytes: lastEnd,
             assets: manifestBase.assets.map((m, i) => ({ ...m, offset: assets[i].offset, length: assets[i].bytes.length })),
-            textures: manifestBase.textures.map((m, i) => ({ ...m, offset: textures[i].blob.offset, length: textures[i].blob.bytes.length })),
+            textures: manifestBase.textures.map((m, i) => ({
+                ...m,
+                offset: textures[i].blob.offset,
+                length: textures[i].blob.bytes.length,
+                ...(textures[i].blob.mipCacheBytes
+                    ? { mipCache: { offset: textures[i].blob.mipCacheOffset, length: textures[i].blob.mipCacheBytes.length, crc32: textures[i].blob.mipCacheCrc32, sha256: textures[i].blob.mipCacheSha256 } }
+                    : {}),
+            })),
         };
         const nextJson = Buffer.from(JSON.stringify(nextManifest, null, 2) + '\n', 'utf8');
 
@@ -471,7 +527,11 @@ export function buildVwp1(input)
     out.set(materialTable, materialTableOffset);
     out.set(instanceTable, instanceTableOffset);
     for (const a of assets) out.set(a.bytes, a.offset);
-    for (const t of uniqueTextures) out.set(t.bytes, t.offset);
+    for (const t of uniqueTextures)
+    {
+        out.set(t.bytes, t.offset);
+        if (t.mipCacheBytes) out.set(t.mipCacheBytes, t.mipCacheOffset);
+    }
 
     const h = out.subarray(0, VWP1_HEADER_BYTES);
 
@@ -528,12 +588,18 @@ export function buildVwp1(input)
             instanceTable: instanceTable.length,
             assetsBytes: assets.reduce((s, a) => s + a.bytes.length, 0),
             texturesBytes: uniqueTexturesBytes,
+            mipCachesBytes: uniqueMipCacheBytes,
             texturesLogicalBytes: logicalTexturesBytes,
-            alignmentPadding: fileBytes - (VWP1_HEADER_BYTES + finalManifestJson.length + assetTable.length + textureTable.length + materialTable.length + instanceTable.length + assets.reduce((s, a) => s + a.bytes.length, 0) + uniqueTexturesBytes),
+            alignmentPadding: fileBytes - (VWP1_HEADER_BYTES + finalManifestJson.length + assetTable.length + textureTable.length + materialTable.length + instanceTable.length + assets.reduce((s, a) => s + a.bytes.length, 0) + uniqueTexturesBytes + uniqueMipCacheBytes),
         },
         dedupe: dedupeSummary,
         assetOffsets: Object.fromEntries(assets.map((a) => [a.id, { offset: a.offset, length: a.bytes.length, slices: a.summary.sliceCount, pagesPerSlice: a.summary.pagesPerSlice }])),
-        textureOffsets: Object.fromEntries(textures.map((t) => [t.id, { offset: t.blob.offset, length: t.blob.bytes.length, deduped: t.deduped }])),
+        textureOffsets: Object.fromEntries(textures.map((t) => [t.id, {
+            offset: t.blob.offset,
+            length: t.blob.bytes.length,
+            deduped: t.deduped,
+            ...(t.blob.mipCacheBytes ? { mipCache: { offset: t.blob.mipCacheOffset, length: t.blob.mipCacheBytes.length, crc32: t.blob.mipCacheCrc32, sha256: t.blob.mipCacheSha256 } } : {}),
+        }])),
         packMs,
     };
 
@@ -769,6 +835,29 @@ export function verifyVwp1Structure(input, options = {})
         check(Array.isArray(manifest.textures) && manifest.textures.length === textureCount, 'manifest textures count mismatch');
         check(Array.isArray(manifest.materials) && manifest.materials.length === materialCount, 'manifest materials count mismatch');
         check(Array.isArray(manifest.instances) && manifest.instances.length === instanceCount, 'manifest instances count mismatch');
+        // #1060-A：可选内嵌离线 VTCM（VTC1 mip 缓存）sidecar 校验（范围/对齐/CRC/magic）
+        if (Array.isArray(manifest.textures))
+        {
+            for (let i = 0; i < manifest.textures.length; i++)
+            {
+                const mt = manifest.textures[i];
+                const mc = mt && mt.mipCache;
+
+                if (!mc) continue;
+                const label = `texture ${mt.id ?? i} mipCache`;
+
+                if (!check(Number.isInteger(mc.offset) && Number.isInteger(mc.length) && mc.length >= 40, `${label} invalid offset/length`)) continue;
+                check(mc.offset >= blobRegionOffset && mc.offset % VWP1_ALIGNMENT === 0, `${label} offset ${mc.offset} unaligned/outside blob`);
+                check(mc.offset + mc.length <= fileBytes, `${label} range ${mc.offset}+${mc.length} > fileBytes ${fileBytes}`);
+                if (mc.offset + mc.length <= buf.length)
+                {
+                    const cb = buf.subarray(mc.offset, mc.offset + mc.length);
+
+                    check(crc32(cb) === (mc.crc32 >>> 0), `${label} crc mismatch`);
+                    check(readU32(cb, 0) === VWP1_VTCM_MAGIC, `${label} missing VTCM magic`);
+                }
+            }
+        }
     }
 
     if (errors.length === 0)

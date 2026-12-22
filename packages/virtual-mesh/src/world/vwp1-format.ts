@@ -80,6 +80,15 @@ export interface Vwp1AssetEntry
     readonly pagesPerSlice: number;
 }
 
+/** VWP1 可选内嵌 VTCM（离线预生成 VTC1 mip 缓存）sidecar 元数据（manifest 扩展字段，二进制表不变）。 */
+export interface Vwp1TextureMipCache
+{
+    readonly offset: number;
+    readonly length: number;
+    readonly crc32: number;
+    readonly sha256: string;
+}
+
 /** 贴图表条目（内嵌 `.vtc1` 的绝对字节偏移与格式摘要）。 */
 export interface Vwp1TextureEntry
 {
@@ -96,6 +105,8 @@ export interface Vwp1TextureEntry
     readonly flags: number;
     readonly rawBytes: number;
     readonly payloadBytes: number;
+    /** #1060-A：可选内嵌离线 VTCM 缓存（manifest texture.mipCache；缺省 = 无内嵌缓存，旧包兼容） */
+    readonly mipCache?: Vwp1TextureMipCache;
 }
 
 /** 材质条目（贴图引用已解析为 id 或 null）。 */
@@ -159,6 +170,8 @@ export interface Vwp1Parsed
     readonly getAssetBytes: (assetId: string) => Uint8Array;
     /** 完整缓冲模式下返回内嵌贴图 `.vtc1` 字节视图 */
     readonly getTextureBytes: (textureId: string) => Uint8Array;
+    /** 内嵌离线 VTCM（mip 缓存）字节视图；无内嵌缓存返回 null；稀疏模式不提供字节（返回 null） */
+    readonly getTextureMipCacheBytes: (textureId: string) => Uint8Array | null;
 }
 
 /** 世界级 slice Range 字节段（绝对世界文件偏移，可直接用于 HTTP Range）。 */
@@ -462,15 +475,56 @@ function parseCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean
             throw new Error(`VWP1 贴图 ${id} 字节范围非法：[${entry.offset}, +${entry.length})`);
         }
         if (entry.length < 64) throw new Error(`VWP1 贴图 ${id} 长度 ${entry.length} 过短`);
-        if (!sparse)
-        {
-            const tb = bytes.subarray(entry.offset, entry.offset + entry.length);
+        const tb = !sparse ? bytes.subarray(entry.offset, entry.offset + entry.length) : null;
 
+        if (tb)
+        {
             if (crc32(tb) !== entry.crc32) throw new Error(`VWP1 贴图 ${id} CRC 不匹配`);
             if (readU32(tb, 0) !== VTC1_MAGIC) throw new Error(`VWP1 贴图 ${id} 缺少 VTC1 magic`);
         }
-        textures.push(entry);
-        textureMap.set(id, entry);
+        // #1060-A：manifest.textures[i].mipCache 可选扩展（旧包无此字段，不影响现有解析）。
+        // 硬化边界（N2）：manifest 的 textures[i].id/sha256 与二进制 TextureTable 的一致性由离线 packer 保证，
+        // 运行时未逐项重校验（历史/fuzz 旧包兼容；不改变现有解析契约）；mipCache 范围/对齐/CRC/magic 在本层校验，
+        // 与源 VTC1 的绑定由 parseVtc1MipCache 在使用时校验。后续若要硬化 id/sha256 需同步 fuzz 语料与旧包兼容策略。
+        const manifestTexture = Array.isArray(manifest.textures) ? manifest.textures[i] as { id?: unknown; mipCache?: unknown } : null;
+        const mc = manifestTexture && typeof manifestTexture === 'object' && manifestTexture.mipCache && typeof manifestTexture.mipCache === 'object'
+            ? manifestTexture.mipCache as { offset?: unknown; length?: unknown; crc32?: unknown; sha256?: unknown }
+            : null;
+        let mipCache: Vwp1TextureMipCache | undefined;
+
+        if (mc)
+        {
+            const mOffset = mc.offset;
+            const mLength = mc.length;
+            const mCrc = mc.crc32;
+            const mSha = mc.sha256;
+
+            if (!Number.isInteger(mOffset) || !Number.isInteger(mLength) || (mOffset as number) < 0 || (mLength as number) < 40)
+            {
+                throw new Error(`VWP1 贴图 ${id} mipCache 偏移/长度非法`);
+            }
+            if (!Number.isInteger(mCrc) || typeof mSha !== 'string' || !/^[0-9a-f]{64}$/.test(mSha))
+            {
+                throw new Error(`VWP1 贴图 ${id} mipCache crc32/sha256 非法`);
+            }
+            const mipOffset = mOffset as number;
+            const mipLength = mLength as number;
+
+            if (mipOffset % VWP1_ALIGNMENT !== 0 || mipOffset < header.blobRegionOffset || mipOffset + mipLength > header.fileBytes)
+            {
+                throw new Error(`VWP1 贴图 ${id} mipCache 字节范围非法：[${mipOffset}, +${mipLength})`);
+            }
+            if (!sparse)
+            {
+                const cb = bytes.subarray(mipOffset, mipOffset + mipLength);
+
+                if (crc32(cb) !== ((mCrc as number) >>> 0)) throw new Error(`VWP1 贴图 ${id} mipCache CRC 不匹配`);
+                if (readU32(cb, 0) !== 0x4d435456) throw new Error(`VWP1 贴图 ${id} mipCache 缺少 VTCM magic`);
+            }
+            mipCache = { offset: mipOffset, length: mipLength, crc32: (mCrc as number) >>> 0, sha256: mSha };
+        }
+        textures.push(mipCache ? { ...entry, mipCache } : entry);
+        textureMap.set(id, mipCache ? { ...entry, mipCache } : entry);
     }
     if (cur !== header.textureTableBytes) throw new Error(`VWP1 textureTable 尾随字节：${header.textureTableBytes - cur}`);
 
@@ -570,6 +624,15 @@ function parseCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean
 
         return bytes.subarray(e.offset, e.offset + e.length);
     };
+    const getTextureMipCacheBytes = (textureId: string): Uint8Array | null =>
+    {
+        const e = textureMap.get(textureId);
+
+        if (!e) throw new Error(`VWP1 未知贴图：${textureId}`);
+        if (!e.mipCache || sparse) return null;
+
+        return bytes.subarray(e.mipCache.offset, e.mipCache.offset + e.mipCache.length);
+    };
 
     return {
         header,
@@ -583,6 +646,7 @@ function parseCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean
         materialMap,
         getAssetBytes,
         getTextureBytes,
+        getTextureMipCacheBytes,
     };
 }
 

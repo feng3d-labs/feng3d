@@ -476,9 +476,9 @@ node scripts/verify-virtual-mesh-upload-phasee2.mjs \
 
 ### 9.5 剩余 / 风险（如实）
 
-- **AVIF 直存 VWP1 / AVIF→BC**：VWP1 贴图条目仍为 VTC1（`parseVwp1` 校验 VTC1 magic），AVIF 仍解码为 RGBA8 上传（2K 4 通道 RGBA8 mip 89.48 MB）；离线 AVIF→BC 转码/BC7 未做（后续 #1060）。
-- **ORM Cb-null**：仍保留 metalness B（2K ORM AVIF 429,563 B 未再降）；如拆金属度独立贴图可再评估（质量/体积权衡，未做）。
-- **世界贴图离线预生成**：VTCM 预生成只覆盖单贴图 URL 路径（Demo `?mip=pregen`）；VWP1 内嵌贴图无 sidecar 容器字段，世界路径用 Worker/同步 mip（边界）。
+- **AVIF 直存 VWP1（未做）**：VWP1 贴图条目仍为 VTC1（`parseVwp1` 校验 VTC1 magic），AVIF 仍解码为 RGBA8 上传（2K 4 通道 RGBA8 mip 89.48 MB）；BC7 未做。**离线 AVIF→VTC1(BC) 批量链路 + VWP1 内嵌离线 VTCM 已由 #1060 Phase F（2026-12-22）补齐**，见 [virtual-mesh-world.md](./virtual-mesh-world.md) §16（1K AVIF 335,284 B → VTC1 3,670,272 B + VTCM 1,223,592 B，浏览器 pregen 4/4 命中、0 error）。
+- **ORM Cb-null（待决策）**：仍保留 metalness B（2K ORM AVIF 429,563 B 未再降）；如拆金属度独立贴图或固定金属度可再评估（质量/体积权衡，需负责人/维护者决定；本仓 ORM RGB 与 VM 仅 RG 的 ARM 口径不同）。
+- **世界贴图离线预生成**：Phase F §16 已新增 VWP1 manifest 内嵌离线 VTCM（`mipCache`，流式按需 Range 取回、同偏移共享与并发 in-flight 去重），`pregen`/`auto` 直接使用内嵌缓存（0 Worker/0 主线程阻塞）；单贴图 URL 路径仍支持 `<channel>.vtc1.mip` sidecar；无内嵌缓存或旧包回退 Worker/同步 mip。
 - **贴图 Worker 解码主线程耗时口径**：图像解码的 `mainThreadBlockMs` 含 `createImageBitmap` 异步等待 + Canvas 取像素的调用墙钟（非纯主线程同步 CPU 阻塞）；Worker 路径该值为 0。
 - **像素对比口径**：Demo 的 Worker/同步/pregen 对比统一 `perf:true`（同渲染帧序列）保证逐像素可比；非 perf 与 perf 路径截图存在渲染序列差异（与贴图内容无关，验证脚本按同条件对比）。
 - **10M+/跨 GPU**：本批未重跑 10M+（无本地大资产）；跨 GPU/移动端/CI 端到端矩阵留 #1063/#1065；VM 数字仅参考、不直接横比；`#1059/#1060` 保持 OPEN。

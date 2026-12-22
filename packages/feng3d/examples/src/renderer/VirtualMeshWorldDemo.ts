@@ -315,6 +315,7 @@ async function buildInstancePbrMaterial(world: LoadedVirtualWorld, materialId: s
         const built = await createPbrMaterialFromVtc1Bytes({
             material: material as never,
             textureBytes: world.textureBytes,
+            mipCacheBytes: world.textureMipCaches,
             decodedTextures: world.textures,
             hasBcFeature: true,
             preferCompressedGpuFormat: true,
@@ -419,6 +420,8 @@ function makeWorldViewFromStreaming(sw: Vwp1StreamingWorld, loadMs: number): Loa
         textureDecodeSource: swStats.textureDecodeSource,
         textureWorkerJobs: swStats.textureDecodeWorkerJobs,
         textureMainThreadDecodeMs: swStats.textureMainThreadDecodeMs,
+        textureMipCacheCount: swStats.textureMipCacheCount,
+        textureMipCacheBytes: swStats.textureMipCacheBytes,
     };
 
     return {
@@ -428,6 +431,7 @@ function makeWorldViewFromStreaming(sw: Vwp1StreamingWorld, loadMs: number): Loa
         assets: new Map(),
         textures: sw.textures,
         textureBytes: sw.textureBytes,
+        textureMipCaches: sw.textureMipCaches,
         materials: sw.materials,
         instances: sw.instances,
         stats: statsWithTextureDecode,

@@ -165,6 +165,7 @@ BlobRegion（assets .vgc + textures .vtc1，按顺序逐个 64 B 对齐；文件
   `3×f32 translation` → `4×f32 rotation(quaternion x,y,z,w)` → `3×f32 scale`（固定 44 B + name）。
 - id 字符集 `[A-Za-z0-9_.-]+`、非空、表内唯一；UTF-8 严格解码；manifest 中 `assets/textures/materials/instances` 计数必须与表一致；
   JSON manifest 字段：`format/worldId/title/description/generator/pagesPerSlice/assets/textures/materials/instances/fallback/blobRegionOffset/fileBytes`。
+`textures[i]` 可选 `mipCache: { offset, length, crc32, sha256 }`（#1060-A 内嵌离线 VTCM，二进制表不变、旧包无此字段；见 §16）。
 - **校验**：`parseVwp1` 校验头/段 CRC、段对齐与顺序（manifest→各表→blob 不重叠）、表条目越界/重复 id/引用索引、
   内嵌资产 CRC + VGC1 magic、内嵌贴图 CRC + VTC1 magic；完整加载/校验再解码 VGC1 全页/VTC1 全量（`verify-vwp1.mjs` 默认）。
   任意截断/损坏/非法输入抛带 `VWP1` 前缀错误（运行时 `parseVwp1`）或 errors 列表（离线校验器）。
@@ -224,7 +225,7 @@ BlobRegion（assets .vgc + textures .vtc1，按顺序逐个 64 B 对齐；文件
 - 贴图：`parseVtc1Header`、`decodeVtc1`、`verifyVtc1Structure`（离线）、`uploadVtc1ToGpuTexture`（原始 GPUDevice）、
   `createVtc1TextureData`（@feng3d/webgpu `Texture` 数据对象）；类型 `Vtc1Header` / `Vtc1DecodedTexture`。
 - 世界包：`parseVwp1`、`parseVwp1Prefix`、`getVwp1AssetBootstrapRange`、`resolveVwp1SliceRange`、
-  `resolveVwp1SliceRangeFromParsed`、`loadVirtualWorldAsset`、`loadVirtualWorldWithFallback`、`createWorldAssetFetcher`、
+  `resolveVwp1SliceRangeFromParsed`、`loadVirtualWorldAsset`、`loadVirtualWorldWithFallback`、`createWorldAssetFetcher`（#1060-A：`Vwp1Parsed.getTextureMipCacheBytes`、`LoadedVirtualWorld.textureMipCaches`、`Vwp1StreamingWorld.textureMipCaches`、`createPbrMaterialFromVtc1Bytes({ mipCacheBytes })`，见 §16）、
   `transformLoadedVirtualMeshAsset`、`buildWorldAssetUrl`、`parseWorldAssetId`；类型 `Vwp1Parsed` / `Vwp1AssetEntry` /
   `Vwp1TextureEntry` / `Vwp1Material` / `Vwp1Instance` / `LoadedVirtualWorld` / `VirtualWorldLoadStats`。
 - 运行时扩展：`createVirtualMeshRuntime({ pbrMaterial?, preloaded?, shadeOverlay? })`（原有参数/行为不变；`pbrMaterial`
@@ -689,14 +690,14 @@ node scripts/bench-virtual-mesh-assets.mjs \
   `decode-image`（AVIF/PNG `createImageBitmap`+OffscreenCanvas→RGBA8）；结果 Transferable 返回、主线程零阻塞；
   Worker 不可用/构造失败/异常/错误响应时按任务回退主线程并保留统计（`mode/fallbackReason/workerMipJobs/mainMipJobs/workerReencodeMs/mainThreadMipMs/workerDecodeJobs/...`）。
 - **VTC1 BC mip 默认走 Worker（4 通道并行）**：`prepareVtc1Texture` / `loadPbrMaterialFromUrls` / `loadPbrTextureChannel` 新增
-  `mipMode: 'auto'|'worker'|'sync'|'pregen'`（默认 `auto`；`?mip=sync` 保留旧同步路径，`?mip=pregen` 走离线缓存，`?mip=worker` 强制 Worker 池）；
+  `mipMode: 'auto'|'worker'|'sync'|'pregen'`（默认 `auto`；`?mip=sync` 保留旧同步路径，`?mip=pregen` 走离线缓存，`?mip=worker` 强制 Worker 池；**Phase F §16 起 `auto` 在 VWP1 内嵌 VTCM 可用时优先用内嵌缓存**）；
   `createVtc1GpuTextureData` 接受外部 `mipChain` + `mipSource`（`worker/pregen/sync/engine/none`）并校验层数/尺寸/字节数；
   失败自动回退同步重编码；输出与同步路径逐字节一致（2K 4 通道验收：Worker vs 同步 vs 预生成渲染像素 `diffPixels=0`、GPU 字节/纹理显存一致）。
 - **离线预生成 VTCM 缓存（`<channel>.vtc1.mip`，sidecar）**：新增 `src/format/vtc1-mip-cache.ts`（`buildVtc1MipCache` / `parseVtc1MipCache`）
   与离线工具 `tools/vgm-offline/vtc1-mip-cache.mjs`（`--dir <vtc1 目录>` / `--vtc1 <in> --out <out.mip>`）；`pack-textures.mjs --mip-cache` 可为程序化贴图集附带 sidecar。
   VTCM 布局（40 B 头 `VTCM` magic/版本/层数/源长度与 CRC32/宽高/格式摘要/头 CRC/载荷长度与 CRC，level 0 复用源 VTC1 payload，
   level ≥1 逐层载荷；与运行时/离线生成逐字节一致）；运行时校验 magic/版本/头 CRC/载荷 CRC/源 CRC/尺寸/格式/层数/尾随字节，
-  不匹配抛 `VTCM` 前缀错误并回退 Worker/同步；**仅显式 `?mip=pregen` 拉取 sidecar（默认不探测，避免 404 噪声）；VWP1 内嵌 VTC1 不支持 sidecar**（边界）。
+  不匹配抛 `VTCM` 前缀错误并回退 Worker/同步；**仅显式 `?mip=pregen` 拉取 sidecar（默认不探测，避免 404 噪声）；VWP1 内嵌 VTC1 不支持 sidecar**（Phase E2 边界；**Phase F §16 已新增 VWP1 内嵌 VTCM manifest 扩展与 Range 加载，auto/pregen 可直接命中内嵌缓存**）。
 - **贴图 Worker 解码（AVIF/PNG/VTC1）**：`VirtualMeshTextureLoader` 默认用共享贴图 Worker 池解码 AVIF/PNG（`?texdec=main` 对照组）与
   VTC1 RGBA8 回退；`loadVirtualWorldAsset` / `openVwp1StreamingWorld` 新增 `useTextureWorker` / `textureWorkerPool`，
   VTC1 贴图解码默认走 Worker（`textureDecodeSource='worker'`、`textureWorkerJobs`、`textureMainThreadDecodeMs`），`?texdec=main` 回退主线程；
@@ -717,5 +718,68 @@ node scripts/bench-virtual-mesh-assets.mjs \
   decode-vtc1/decode-image、4 通道 BC Worker/pregen 命中与未命中回退/sync/无 BC Worker 解码、世界贴图 BC 直传与 RGBA8 回退）；
   `virtualMeshParityVerify.mjs` 16/16 checks（新增 3 项 E2）；`scripts/verify-virtual-mesh-upload-phasee2.mjs` 8/8 checks（世界静态/流式 BC 直传与 Worker 贴图解码）；
   复跑命令见 [virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md) §9.4。
-- **仍差/边界**：AVIF 直存 VWP1（VWP1 贴图仍为 VTC1，AVIF 仍 RGBA8 上传，无 BC7/离线 AVIF→BC 转码）；ORM Cb-null（保留 metalness B，质量优先）；
-  世界贴图无离线 VTCM sidecar（预生成仅单贴图 URL 路径）；10M+ 本批未重跑（沿用冲刺 A/B/E 记录）；跨 GPU/移动端矩阵留 #1063/#1065；VM 数字仅参考、不直接横比。
+- **仍差/边界**：AVIF 直存 VWP1（VWP1 贴图仍为 VTC1，AVIF 仍 RGBA8 上传，无 BC7）；**离线 AVIF→VTC1(BC) 批量 + VWP1 内嵌离线 VTCM 已由 Phase F §16 补齐**；ORM Cb-null（保留 metalness B，质量优先）；
+  世界贴图离线 VTCM：Phase F §16 已新增 VWP1 manifest 内嵌 `mipCache`（流式按需 Range、同偏移共享与并发 in-flight 去重；`pregen`/`auto` 命中内嵌缓存），单贴图 URL 路径仍支持 `<channel>.vtc1.mip` sidecar；无内嵌缓存/旧包回退 Worker/同步 mip。10M+ 本批未重跑（沿用冲刺 A/B/E 记录）；跨 GPU/移动端矩阵留 #1063/#1065；VM 数字仅参考、不直接横比。
+
+---
+
+## 16. Phase F #1060-A（2026-12-22）：VWP1 内嵌离线 VTCM + AVIF→VTC1(BC) 批量链路
+
+> 范围：把已有离线 VTCM（VTC1 预生成 mip 缓存）与 AVIF/BC 互转工具串成「AVIF 贴图集 → VTC1(BC) → VTCM → VWP1 世界包 → 运行时 pregen 直传」链路；**不改 VWP1 二进制表布局与旧包字节**，**不做 VWP1 AVIF 直存 / ORM Cb-null 默认化**（仍留后续，见文末）。
+
+### 16.1 VWP1 内嵌离线 VTCM（manifest 可选扩展，二进制表不变）
+
+- `buildVwp1` 的 texture 输入支持可选 `mipCache`（VTCM 字节，须与源 VTC1 匹配，复用 `verifyVtc1MipCacheOffline` 校验）；manifest `textures[i]` 仅在存在缓存时写入 `mipCache: { offset, length, crc32, sha256 }`（世界绝对偏移，64 B 对齐，存于 blob 区域，与贴图同内容去重共享）。**TextureTable 二进制条目不变**、manifest format 仍 `f3d-vwp1-manifest/1`：无内嵌缓存的旧世界（如 `world_demo.vwp1`）输出逐字节不变（实测 sha256 `576078323fd7b434…`）。
+- `pack-vwp1.mjs`：`--embed-mip-cache` 或 spec `embedMipCache:true` 为全部贴图自动生成 VTCM；单贴图可用 `mipCache:true|'auto'|<file.mip>`；`--verify` 同时校验 mipCache 范围/对齐/CRC/VTCM magic；`--stats` 新增 `breakdown.mipCachesBytes` 与 `textureOffsets[id].mipCache`。
+- 运行时解析/加载：`parseVwp1`/`parseVwp1Prefix` 的贴图条目带可选 `mipCache`（稀疏前缀也可解析元数据，完整模式校验 CRC/magic）并新增 `getTextureMipCacheBytes(id)`；`loadVirtualWorldAsset` 暴露 `textureMipCaches`（按 blob 偏移共享）与 `stats.textureMipCacheCount/textureMipCacheBytes`；`openVwp1StreamingWorld` 的 `loadTexture` 按需 Range 取回 VTCM（同偏移共享，失败不阻断，回退 Worker mip），新增统计 `textureMipCacheCount/textureMipCacheRequests/textureMipCacheBytes/textureMipCacheFailures`，世界对象暴露 `textureMipCaches`；`createPbrMaterialFromVtc1Bytes({ mipCacheBytes })` → `prepareVtc1Texture({ mipCacheBytes })`：**`pregen` 与 `auto`（有内嵌缓存时优先）直接解析内嵌 VTCM 上传，不经网络 sidecar、0 Worker 重编码/0 主线程阻塞**；缓存损坏/不匹配自动回退 Worker/sync mip。
+- `WorldDemo`（`?bc=1`）：支持 `?mip=pregen|worker|sync|auto`，内嵌 VTCM 自动传递；`?streaming=1` 时并行 Range 取回贴图 + VTCM（每贴图 1 次 Range），统计见 `window.__vmWorld.getStreamingSnapshot().world.stats`。
+
+### 16.2 AVIF 贴图集 → VTC1(BC) 批量工具（含临时工具链安装/运行命令，N4）
+
+- 新增 `tools/vgm-offline/avif-set-to-vtc1.mjs`（MIT；AVIF 解码复用 `avif-interop.mjs` 的可选 `@jsquash/avif` 或系统 `avifdec`，**不写入仓库依赖**）：扫描输入目录 `.avif`，按文件名推断语义（`baseColor/emissive`→BC1 sRGB；`normal`→BC5 linear；`orm`→BC4x3 linear；未识别→other+BC1 sRGB），解码 → 编码 VTC1 → 可选 `--with-mip-cache` 同时生成 `<name>.vtc1.mip` → 可选 `--base-spec/--spec-out` 把结果按名称/语义边界匹配写入 world spec（如 `pbr_orm` 不会被 `normal` 误匹配），失败即报错不静默跳过。
+- 典型命令：
+
+```bash
+# 临时工具链（仅离线评估，不入 package.json/lock）
+npm install --prefix tmp/avif-toolchain --no-save @jsquash/avif@2.1.1
+# AVIF 集 → VTC1(BC) + VTCM + 世界 spec（可直接 pack-vwp1，spec 贴图带 mipCache:true）
+node tools/vgm-offline/avif-set-to-vtc1.mjs --in packages/feng3d/examples/resources/virtual-mesh/real/1k/avif \
+  --out tmp/avif1k --jsquash tmp/avif-toolchain/node_modules/@jsquash/avif --with-mip-cache \
+  --base-spec tmp/world.spec.json --spec-out tmp/avif1k.world.spec.json --json tmp/avif1k/report.json
+node tools/vgm-offline/pack-vwp1.mjs --spec tmp/avif1k.world.spec.json --out tmp/avif1k.vwp1 --verify --embed-mip-cache
+```
+
+- 环境与清理：Node 22（本机实测 v22.24.0 / npm 10.9.x；`@jsquash/avif@2.1.1` 仅临时安装于 `tmp/avif-toolchain`，不入 `package.json`/`package-lock`）；命令均在仓库根运行，`--json`/`--stats`/spec 输出使用 `tmp/` 相对路径，可随时删除 `tmp/avif-toolchain` 与 `tmp/avif1k*`。
+
+### 16.3 实测量化（2026-12-22，本机 Node v22.24.0 / `@jsquash/avif@2.1.1`；`tmp/` 产物不入库）
+
+**1K 入库 AVIF 小样（DamagedHelmet CC-BY-4.0，`real/1k/avif/`）→ VTC1 BC + VTCM：**
+
+| 贴图 | AVIF B | 语义/编码 | VTC1 B | VTCM B | PSNR（vs AVIF 解码 RGBA） | AVIF 解码 ms | VTC1 编码 ms | VTCM 生成 ms |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| baseColor | 131,627 | baseColor / BC1 sRGB | 524,352 | 174,816 | 34.64 dB | 205.7 | 89.3 | 146.7 |
+| normal | 29,331 | normal / BC5 linear | 1,048,640 | 349,592 | 51.63 dB（平均法线角 0.121°，max 20.45°） | 73.2 | 144.1 | 135.3 |
+| orm | 167,558 | orm / BC4x3 linear | 1,572,928 | 524,368 | 42.71 dB | 175.2 | 178.3 | 170.8 |
+| emissive | 6,768 | emissive / BC1 sRGB | 524,352 | 174,816 | 45.90 dB | 33.6 | 53.8 | 58.5 |
+| **合计** | **335,284** | — | **3,670,272** | **1,223,592** | — | **487.6** | **465.4** | **511.3** |
+
+- 4 文件批量总耗时约 1.7–1.8 s（含解码/编码/VTCM/IO；多次运行实测 1.69–1.79 s，存在计时波动，pinned 报告记录当次精确值）；报告 `meta` 记录生成命令/`gitHead`/`workingTreeDirty`/Node/平台，路径为相对仓库根的相对路径（无本机绝对路径）；`pack-vwp1 --stats` 的 `meta` 同样记录命令/`gitHead`/`workingTreeDirty`，`env` 仅保留 Node/平台/架构（不输出 CPU 型号/内存等本机硬件信息）；体积关系：AVIF 335,284 B → VTC1 3,670,272 B（10.95×；BC 块固定 4/8 B/块）→ VWP1 内嵌 VTCM 再 +1,223,592 B；这是「运行时零重编码、可直接 BC 直传」的代价，**不是**体积优化结论。
+- PSNR 是「AVIF 解码 RGBA vs VTC1 解码 RGBA」的二次编码损失，**不是**对源 PNG 的精度（1K 小样无源 PNG）；与 2K 真实素材/程序化素材数字不可直接横比。
+- 拼装 2 资产世界（cube + small_16 夹具 24,325 B）VWP1：**4,924,064 B**（header 256 / manifest 4,627 / assetTable 152 / textureTable 322 / materialTable 51 / instanceTable 101 / assets 24,325 / textures 3,670,272 / mipCaches 1,223,592 / padding 366；sha256 `42839b8fb133332a…`），`verifyVwp1Structure(..., { decodeEmbedded: true })` PASS。
+
+### 16.4 运行时/浏览器验收（Chrome 159 headless，1440×840，本机 Vite dev server；真实 WebGPU + BC）
+
+- 3 个用例（`?world=…&bc=1&texdec=main`）：`mip=pregen&streaming=0`、`mip=pregen&streaming=1`、`mip=auto&streaming=1` 全部 **0 console / 0 page / 0 validation error**；
+  - 静态 pregen：`pregenHits=4`、`pregenBytes=1,223,592`、`workerJobs=0`、`mainThreadBlockMs=0`、`pregenMisses=0`；
+  - 流式 pregen/auto：`textureMipCacheCount=4`、`textureMipCacheRequests=4`、`textureMipCacheBytes=1,223,592`、`textureMipCacheFailures=0`、`textureRangeRequests=4`、`rangeRequests206=12`、`rangeRequestsFull200=0`、`rangeRequestsFailed=0`；4 通道 `mipSource=pregen`、11 层 mip、4 通道 BC 直传；`auto` 有内嵌缓存时同样命中 pregen（workerJobs=0）。
+  - 三用例所有隐藏 HUD 后的 `#webgpu` 截图 PNG 字节完全一致（sha256 `1a07e2f7fb96d21d6af644159106023c0125abc98a45ddd4e78cfb4186a4dd8a`，462,653 B，1440×840）→ 静态/流式/pregen/auto 渲染结果 0 像素差异（本地证据 `evidence/feng3d-vm-1060a-vtcm-avifbc/`，截图与报告 pinned 到 PR）。
+- 单测：`packages/virtual-mesh/test/worldPhaseF1060.spec.ts` 6 条（嵌入/前缀/旧包兼容/损坏 CRC 拒绝、静态加载 map/stats、pregen 与 auto 0 Worker/0 阻塞与 sync GPU 字节等价、损坏缓存回退、流式 Range 206 + 二次命中、AVIF 语义推断/spec 匹配、N1/N3 重复贴图共享 VTCM 偏移 + 并发同偏移 in-flight 去重）；现有 vwp1/textureWorker/streaming/error-path 36 条回归通过；复现脚本 `scripts/verify-virtual-mesh-vtcm-avifbc.mjs --world <vwp1> --out tmp/...` 在最终 head 干净树重跑 3 用例并输出含 `meta.gitHead`/`workingTreeDirty`/命令/版本的 report。
+
+### 16.5 限制与剩余（不虚报）
+
+- **VWP1 AVIF 直存未做**：VWP1 TextureTable 仍只接受 VTC1 magic（CRC/解码路径均按 VTC1），AVIF 仍走独立文件/`createImageBitmap` 路径；需要格式扩展（texture kind=AVIF/宽高/语义/颜色空间）+ 解码 Worker/运行时 BC 上传，另立分支 `feat/virtual-mesh-1060-avif-vwp1`。
+- **ORM Cb-null 未做且需决策**：本仓 ORM 用 RGB（AO/roughness/metalness），Cb-null 2 通道会丢 metalness B（VM 的 ARM 仅用 RG）；需负责人/维护者选择「固定金属度 / 拆独立 metalness 贴图 / 保持 RGB」，`avifDefaultsForSemantic` 仍只在显式 `--cb-null` 时对 ORM 启用。
+- AVIF→VTC1 工具需离线临时 AVIF 工具链（本机无系统 avifdec，使用 `@jsquash/avif@2.1.1` 临时安装到 `tmp/avif-toolchain`，不写入仓库依赖；安装/运行命令见 §16.2）；CI 默认不跑 AVIF 解码用例（本批实测为本机离线证据）。
+- **硬化边界（N2）**：`parseVwp1` 校验二进制表与内嵌 VTC1 CRC/magic，并校验 manifest `mipCache` 范围/对齐/CRC/VTCM magic（源绑定由 `parseVtc1MipCache` 在使用时校验）；manifest `textures[i].id`/`sha256` 与二进制表的一致性由离线 packer 保证，运行时未逐项重校验（历史/旧包兼容；后续硬化需同步 fuzz 语料）。
+- 未改 `world_demo.vwp1`/`world_demo.build.json` 既有 golden（旧世界无 VTCM 保持逐字节不变）；浏览器证据来自临时生成的 AVIF 1K 世界（不入库）。
+- 待 `#1064` PR #1110 合并后更新公开文档站；本批不改运行时代码以外的构建/许可/DNS/系统设置。
