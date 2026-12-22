@@ -4,9 +4,9 @@
 
 ## [Unreleased] M2 #1064 Phase C（虚拟几何文档站授权并接入 Pages `/docs-site/`）— 2026-12-22（Refs #1064，`@feng3d/virtual-mesh` npm 仍 `0.1.0` 未发布）
 
-> 状态：负责人 2026-12-22 对 #1064「发布/文档站部署」授权部署；本次**仅部署文档站**：已授权且 `pages.yml` 已接入 `/docs-site/`，**PR 仅构建校验，合并 master 后自动部署；合并前 `/docs-site/` 仍 404；旧站、`/preview/`、`/dev/` 不替换；npm 不发布、不推 tag**（发布就绪；发布包许可/`dist` 决策未改）。#1064 保持 OPEN（AC-2 实现/本地与 PR 构建验证已达成，公开 URL 复验待合并后闭合；AC-1 待另行授权）。
+> 状态：负责人 2026-12-22 对 #1064「发布/文档站部署」授权部署；本次**仅部署文档站**：已授权且 `pages.yml` 已接入 `/docs-site/`，**PR 仅构建校验，合并 master 后自动部署；Phase C 合并前 `/docs-site/` 仍 404；合并后现已上线 200（2026-12-22）；旧站、`/preview/`、`/dev/` 不替换；npm 不发布、不推 tag**（发布就绪；发布包许可/`dist` 决策未改）。#1064 保持 OPEN（AC-2 实现/本地与 PR 构建验证已达成，公开 URL 复验待合并后闭合；AC-1 待另行授权）。
 
-- **部署接入**：`.github/workflows/pages.yml` 组装步骤新增 `node scripts/check-docs-site.mjs` 构建 + 静态校验，并复制 `tmp/docs-site-dist/` 到 `_site/docs-site/`（含 `.nojekyll`）；`pull_request.paths` 增加 `docs-site/**`、`docs/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs`（PR 仅构建校验不部署）；`/preview/` 入口页新增「虚拟几何文档站」链接；不替换 `packages/feng3d.com` 旧站、`/preview/`、`/dev/`；**合并 master 后自动部署到 `/docs-site/`（合并前仍 404）**。
+- **部署接入**：`.github/workflows/pages.yml` 组装步骤新增 `node scripts/check-docs-site.mjs` 构建 + 静态校验，并复制 `tmp/docs-site-dist/` 到 `_site/docs-site/`（含 `.nojekyll`）；`pull_request.paths` 增加 `docs-site/**`、`docs/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs`（PR 仅构建校验不部署）；`/preview/` 入口页新增「虚拟几何文档站」链接；不替换 `packages/feng3d.com` 旧站、`/preview/`、`/dev/`；**合并 master 后自动部署到 `/docs-site/`（Phase C 合并前仍 404；合并后现已上线 200（2026-12-22））**。
 - **公开地址**：<https://feng3d-labs.github.io/feng3d/docs-site/>（docsify；`docs-site/` + 仓库 `docs/` 单一来源，内容同步至 Phase F 当前口径：能力/示例/边界/发布流程/计数）。
 - **内容/文档同步**：`docs-site/{README.md,_coverpage.md,_sidebar.md,assets/docs-site.js}` 去掉「未对外发布」并指向 `/docs-site/` 公开地址（合并后生效）；`docs/virtual-mesh-docs-site.md` §7 更新为授权/接入状态、配置、回滚与 AC；`docs/virtual-mesh-release.md` §13、用户指南、CI §3.9 同步；本地 `check-docs-site --browser --online` 通过（静态 60→61 页/913 内部链接 0 坏链；headless 18/18 页、搜索/深色/分页、0 error；6/6 示例链接 200）+ `/docs-site/` 子路径模拟通过（43 个前缀请求、0 error）；合并后公开 URL 复验与 Range 206 记录在 PR/issue #1064。
 - **回滚**：revert `pages.yml` 文档站接入块后 `/docs-site/` 返回 404，旧站与 `/preview/` 不受影响；整站可重跑上一成功 Deploy pages；详见 [virtual-mesh-docs-site.md](../virtual-mesh-docs-site.md) §7.3。
