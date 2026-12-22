@@ -14,8 +14,10 @@ import crypto from 'node:crypto';
 import { VTC1_MAGIC, decodeVtc1, vtc1Crc32 } from './vtc1.mjs';
 import { VGC1_MAGIC, crc32, verifyVgc1Structure } from './vgc-codec.mjs';
 import { verifyVtc1MipCacheOffline } from './vtc1-mip-cache.mjs';
+import { parseAvifContainer } from './avif-vwp1-meta.mjs';
 
 const VWP1_VTCM_MAGIC = 0x4d435456; // "VTCM"
+const VWP1_ENC_AVIF = 4;
 
 export const VWP1_MAGIC = 0x31505756; // "VWP1"
 export const VWP1_MAJOR = 1;
@@ -136,6 +138,35 @@ export function buildVwp1(input)
     const textures = (input.textures || []).map((t) =>
     {
         const bytes = Buffer.isBuffer(t.bytes) ? t.bytes : Buffer.from(t.bytes.buffer, t.bytes.byteOffset, t.bytes.byteLength);
+        // #1060 Phase F-B：VWP1 AVIF 直存（encoding=4，blob 区原始 AVIF；与 VTCM/mipCache 互斥）
+        if (t.format === 'avif' || t.encoding === VWP1_ENC_AVIF)
+        {
+            if ((t.mipCache !== undefined && t.mipCache !== null && t.mipCache !== false) || t.mipCacheBytes)
+            {
+                throw new Error(`VWP1 贴图 ${t.id}：AVIF 直存与 mipCache（VTCM）互斥`);
+            }
+            const info = parseAvifContainer(bytes);
+            const semantic = t.semantic ?? 0;
+            const colorSpace = t.colorSpace ?? 0;
+
+            if (![0, 1, 2, 3, 4].includes(semantic)) throw new Error(`VWP1 贴图 ${t.id} 语义非法：${semantic}`);
+            if (![0, 1].includes(colorSpace)) throw new Error(`VWP1 贴图 ${t.id} 色彩空间非法：${colorSpace}`);
+
+            return {
+                id: t.id,
+                bytes,
+                summary: { width: info.width, height: info.height, encoding: VWP1_ENC_AVIF, semantic, colorSpace, rawBytes: bytes.length, payloadBytes: bytes.length, flags: 0 },
+                decoded: null,
+                sha256: sha256Hex(bytes),
+                crc32: crc32(bytes),
+                mipCacheBytes: null,
+                mipCacheSha256: null,
+                mipCacheCrc32: 0,
+                mipCacheInfo: null,
+                isAvif: true,
+                avifInfo: info,
+            };
+        }
         const v = verifyVtc1StructureSafe(bytes);
 
         if (!v.ok) throw new Error(`VWP1 贴图 ${t.id} 非法：${v.error}`);
@@ -312,6 +343,14 @@ export function buildVwp1(input)
             semantic: t.summary.semantic,
             colorSpace: t.summary.colorSpace,
             rawBytes: t.summary.rawBytes,
+            ...(t.isAvif ? { avif: {
+                width: t.summary.width,
+                height: t.summary.height,
+                colorSpace: t.summary.colorSpace,
+                semantic: t.summary.semantic,
+                ...(t.avifInfo.hasAlpha ? { hasAlpha: true } : {}),
+                ...(t.avifInfo.av1Profile !== null ? { av1Profile: t.avifInfo.av1Profile } : {}),
+            } } : {}),
             ...(t.mipCacheBytes ? { mipCache: { offset: 0, length: t.mipCacheBytes.length, crc32: t.mipCacheCrc32, sha256: t.mipCacheSha256 } } : {}),
         })),
         materials,
@@ -481,6 +520,20 @@ export function buildVwp1(input)
                 ...m,
                 offset: textures[i].blob.offset,
                 length: textures[i].blob.bytes.length,
+                ...(textures[i].blob.isAvif
+                    ? { avif: {
+                        offset: textures[i].blob.offset,
+                        length: textures[i].blob.bytes.length,
+                        width: textures[i].blob.summary.width,
+                        height: textures[i].blob.summary.height,
+                        crc32: textures[i].blob.crc32,
+                        sha256: textures[i].blob.sha256,
+                        colorSpace: textures[i].blob.summary.colorSpace,
+                        semantic: textures[i].blob.summary.semantic,
+                        ...(textures[i].blob.avifInfo.hasAlpha ? { hasAlpha: true } : {}),
+                        ...(textures[i].blob.avifInfo.av1Profile !== null ? { av1Profile: textures[i].blob.avifInfo.av1Profile } : {}),
+                    } }
+                    : {}),
                 ...(textures[i].blob.mipCacheBytes
                     ? { mipCache: { offset: textures[i].blob.mipCacheOffset, length: textures[i].blob.mipCacheBytes.length, crc32: textures[i].blob.mipCacheCrc32, sha256: textures[i].blob.mipCacheSha256 } }
                     : {}),
@@ -534,10 +587,12 @@ export function buildVwp1(input)
     }
 
     const h = out.subarray(0, VWP1_HEADER_BYTES);
+    const hasAvif = textures.some((t) => t.blob?.isAvif === true);
+    const vwpMinor = hasAvif ? 1 : 0;
 
     writeU32(h, 0, VWP1_MAGIC);
     h.writeUInt16LE(VWP1_MAJOR, 4);
-    h.writeUInt16LE(VWP1_MINOR, 6);
+    h.writeUInt16LE(vwpMinor, 6);
     writeU32(h, 8, 0); // flags
     writeU32(h, 12, assets.length);
     writeU32(h, 16, textures.length);
@@ -571,7 +626,7 @@ export function buildVwp1(input)
     const sha256 = sha256Hex(out);
     const stats = {
         format: 'VWP1',
-        version: `${VWP1_MAJOR}.${VWP1_MINOR}`,
+        version: `${VWP1_MAJOR}.${vwpMinor}`,
         worldId: input.worldId,
         bytes: fileBytes,
         sha256,
@@ -637,7 +692,7 @@ export function verifyVwp1Structure(input, options = {})
     const magic = dv.getUint32(0, true);
 
     check(magic === VWP1_MAGIC, `bad magic 0x${magic.toString(16)}`);
-    check(dv.getUint16(4, true) === VWP1_MAJOR && dv.getUint16(6, true) <= VWP1_MINOR, `bad version ${dv.getUint16(4, true)}.${dv.getUint16(6, true)}`);
+    check(dv.getUint16(4, true) === VWP1_MAJOR && dv.getUint16(6, true) <= 1, `bad version ${dv.getUint16(4, true)}.${dv.getUint16(6, true)}`);
     check(dv.getUint32(8, true) === 0, `unsupported flags 0x${dv.getUint32(8, true).toString(16)}`);
     check(dv.getUint32(124, true) === VWP1_HEADER_BYTES, `headerBytes=${dv.getUint32(124, true)}`);
     check(dv.getUint32(128, true) === VWP1_ALIGNMENT, `alignment=${dv.getUint32(128, true)}`);
@@ -742,7 +797,9 @@ export function verifyVwp1Structure(input, options = {})
     check(assetCursor === assetTableBytes, `assetTable trailing bytes ${assetTableBytes - assetCursor}`);
 
     const textureIds = [];
+    const textureInfos = [];
     let texCursor = 0;
+    let hasAnyAvif = false;
 
     for (let i = 0; i < textureCount; i++)
     {
@@ -766,7 +823,32 @@ export function verifyVwp1Structure(input, options = {})
         check(!textureIds.includes(id), `duplicate texture id ${id}`);
         textureIds.push(id);
         check(offset % VWP1_ALIGNMENT === 0 && offset >= blobRegionOffset && offset + length <= buf.length, `texture ${id} range invalid`);
-        if (offset + length <= buf.length)
+        const encoding = buf[fieldBase + 64];
+        const semantic = buf[fieldBase + 65];
+        const colorSpace = buf[fieldBase + 66];
+        const tWidth = dv.getUint32(fieldBase + 48, true);
+        const tHeight = dv.getUint32(fieldBase + 52, true);
+
+        textureInfos.push({ id, offset, length, crc32: crc, sha256: sha, encoding, semantic, colorSpace, width: tWidth, height: tHeight });
+        if (encoding === VWP1_ENC_AVIF)
+        {
+            hasAnyAvif = true;
+            const bytes = buf.subarray(offset, offset + length);
+
+            check(crc32(bytes) === crc, `texture ${id} crc mismatch`);
+            check(sha256Hex(bytes) === sha, `texture ${id} sha256 mismatch`);
+            try
+            {
+                const info = parseAvifContainer(bytes);
+
+                check(info.width === tWidth && info.height === tHeight, `texture ${id} AVIF ispe 尺寸与表不一致：${info.width}x${info.height} vs ${tWidth}x${tHeight}`);
+            }
+            catch (err)
+            {
+                check(false, `texture ${id} AVIF 容器非法：${err instanceof Error ? err.message : String(err)}`);
+            }
+        }
+        else if (offset + length <= buf.length)
         {
             const bytes = buf.subarray(offset, offset + length);
 
@@ -841,6 +923,27 @@ export function verifyVwp1Structure(input, options = {})
             for (let i = 0; i < manifest.textures.length; i++)
             {
                 const mt = manifest.textures[i];
+                const ti = textureInfos[i];
+
+                if (ti && ti.encoding === VWP1_ENC_AVIF)
+                {
+                    const av = mt && mt.avif;
+
+                    check(!!av && typeof av === 'object', `manifest texture ${mt?.id ?? i} 缺少 AVIF 摘要（encoding=4 必填）`);
+                    check(!(mt && mt.mipCache), `manifest texture ${mt?.id ?? i} AVIF 与 mipCache 互斥`);
+                    if (av && typeof av === 'object')
+                    {
+                        check(av.offset === ti.offset && av.length === ti.length, `manifest texture ${mt?.id ?? i} avif offset/length 与二进制不一致`);
+                        check(av.width === ti.width && av.height === ti.height, `manifest texture ${mt?.id ?? i} avif 宽高与表不一致`);
+                        check((av.crc32 >>> 0) === ti.crc32, `manifest texture ${mt?.id ?? i} avif crc32 不一致`);
+                        check(av.sha256 === ti.sha256, `manifest texture ${mt?.id ?? i} avif sha256 不一致`);
+                        check(av.semantic === ti.semantic && av.colorSpace === ti.colorSpace, `manifest texture ${mt?.id ?? i} avif semantic/colorSpace 不一致`);
+                    }
+                }
+                else if (mt && mt.avif !== undefined)
+                {
+                    check(false, `manifest texture ${mt.id ?? i} 非 AVIF 贴图不应带 avif 摘要`);
+                }
                 const mc = mt && mt.mipCache;
 
                 if (!mc) continue;
@@ -858,6 +961,7 @@ export function verifyVwp1Structure(input, options = {})
                 }
             }
         }
+        check(dv.getUint16(6, true) === (hasAnyAvif ? 1 : 0), `header minor (${dv.getUint16(6, true)}) 与 AVIF 条目存在性（${hasAnyAvif}）不一致`);
     }
 
     if (errors.length === 0)

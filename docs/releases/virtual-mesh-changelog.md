@@ -2,6 +2,16 @@
 
 > 状态：**现行**（2026-12-22）。记录 M1 原型与 M2 Phase A / Phase B / Phase C / Phase D / Phase E / Phase E2 / Phase F 的版本/变更：特性、关键 PR/commit、已知限制与剩余项。发布前检查与发布步骤见 [virtual-mesh-release.md](../virtual-mesh-release.md) §4；用户入口见 [virtual-mesh-user-guide.md](../virtual-mesh-user-guide.md)。
 
+## [Unreleased] M2 #1060 Phase F-B（VWP1 AVIF 直存实现，显式 opt-in；默认仍 VTC1+VTCM）— 2026-12-22（base `eece23ea3`；Refs #1060，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
+
+> 状态：VWP1 AVIF 直存按已合并设计（PR #1113 / merge d6ac9edd）实现；默认仍保留 VTC1 + 内嵌离线 VTCM；AVIF 直存为显式 opt-in（spec `format:'avif'`/--avif-direct）；#1060 保持 OPEN（合并/剩余真实 2K 素材与后续优化）。
+
+- **格式/工具**：VWP1 TextureTable 布局不变（68 B + id），新增 `encoding=4 = AVIF`（原始 AVIF blob）；含 AVIF 时 Header major.minor=1.1（纯 VTC1 世界仍 1.0/旧字节不变）；manifest `textures[i].avif` 摘要必填（offset/length/width/height/crc32/sha256/semantic/colorSpace + 可选 hasAlpha/av1Profile），二进制为权威、摘要不一致/缺摘要/非 AVIF 带摘要/minor 不一致拒绝；AVIF 与 `mipCache`（VTCM）互斥；新增 `tools/vgm-offline/avif-vwp1-meta.mjs`（ftyp/ispe/av1C 解析）、`pack-vwp1` `format:'avif'`/`avif`/`--avif-direct`、`vwp1-codec.mjs` build/verify 与 `vwp1-format.ts` 解析/稀疏前缀校验。
+- **运行时**：`format/avif-direct.ts` `decodeAvifTexture`（缺省复用既有 `createImageBitmap` + Canvas2D → RGBA8；Node/宿主可注入 `decodeAvif`；尺寸校验；失败 1×1 品红占位）；`virtual-world-loader.ts` 静态路径与 `world-streaming.ts` Range 路径 AVIF 分支（统计 `textureAvifDirectCount/Requests/Bytes/DecodeMs/Failures`、失败占位不抛错、rangePlan 含 AVIF 条目）；合成 `Vtc1DecodedTexture`（RAW_RGBA8）经 `decodedTextures` 回退复用 RGBA8 上传（`source=decoded`）；`VirtualMeshWorldDemo` 透传统计；不伪装内嵌 VTCM（pregen 0 命中）。
+- **量化（1K 入库 AVIF 集 335,284 B，本机/浏览器最终干净 head）**：AVIF 直存世界 VWP1 **365,936 B**（2 资产 + 4×1K AVIF）；GPU 显存 RGBA8 完整 mip 约 **22,369,616 B** vs BC 直传 **4,893,448 B**（约 **4.57×**，直存主要代价）；浏览器 3 用例（静态/流式/auto）`allZeroErrors=true`、0 error、pregen 0 命中符合预期、流式按 Range 取回 AVIF（4 请求）；`gpuDirectChannels/gpuBytes` 仅统计压缩直传（AVIF RGBA8 路径为 0/不计入，后续扩展口径）；证据 pinned pr-screenshots（截图/非背景/亮度/哈希与报告）。
+- **限制/未做（如实）**：运行时当前用 `createImageBitmap`（未用 ImageDecoder，后续可优化）；AVIF 解码为 RGBA8 上传导致显存 4.57×；`avif-set-to-vtc1 --copy-avif-to-world-spec` 未新增（可后续）；#212 ORM Cb-null 固定金属度为独立 PR #1116（不混本 PR）；未 npm publish/未推 tag/不改许可/不碰 Pi/手机 P40/系统。
+- **测试**：新增 `packages/virtual-mesh/test/worldAvifDirectPhaseF.spec.ts` 6 条；本机 `virtual-mesh` 56 文件（52 passed + 4 skipped）/ 402 passed + 4 skipped（406），全仓 499 文件（495 passed + 4 skipped）/ 5,294 passed + 5 skipped（5,299）（exact-head CI 复核）。
+
 ## [Unreleased] M2 #1059 Phase F-B（GPU 虚拟地址 / 多级页表 Phase 1 纯逻辑）— 2026-12-22（base `de629ec9`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
 
 > 状态：`#1059` 保持 OPEN（Phase 1 纯逻辑/接口/单测已实现；Phase 2 GPU 页表 buffer/TSL 查表/共享 4KB 页池集成与浏览器证据/量化待做）。设计见 [virtual-mesh-virtual-memory.md](../virtual-mesh-virtual-memory.md)。

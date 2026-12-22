@@ -1,4 +1,4 @@
-# 虚拟几何 VWP1 AVIF 直存设计（#1060 Phase F-B 草案，2026-12-22）
+# 虚拟几何 VWP1 AVIF 直存设计（#1060 Phase F-B，2026-12-22；设计已合并，实现状态见 §6）
 
 > 状态：**设计草案（Phase 0，2026-12-22）**；本文件是 `feat/virtual-mesh-1060-avif-vwp1` 分支的设计与验收口径，实现/证据在后续 commit 补齐。关联交付：PR #1111（#1060 Phase F-A，VWP1 内嵌离线 VTCM + AVIF→VTC1(BC) 批量链路，已合并 master `1d3e556`）。相关背景见 [virtual-mesh-world.md](./virtual-mesh-world.md) §16、[virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md) 与 [virtual-mesh-tests.md](./virtual-mesh-tests.md)。
 
@@ -76,3 +76,13 @@
 - **版本/兼容**：minor=1 会让旧 reader 拒绝含 AVIF 的包；需在文档/发布说明明确；纯 VTC1 包 minor=0 保持兼容。
 - **范围控制**：不触碰 ORM 默认/`feat/virtual-mesh-1059-virtual-memory` 文件；`world-streaming.ts` 仅加贴图分支，注意与 #1059 后续合并冲突窗口。
 - **预计**：格式/解析/工具/单测约 0.5 天；运行时静态+流式+注入解码与统计约 0.5 天；浏览器 3 用例/量化/证据/文档/CI 约 0.5 天；合计 **1–2 天**（视 CI 排队与浏览器 AVIF 解码验证一次通过情况）。实现 PR 基于本设计继续在 `feat/virtual-mesh-1060-avif-vwp1` 分支推进。
+
+## 6. Phase F-B 实现状态（2026-12-22，PR 待审核）
+
+- **已实现**：
+  - `tools/vgm-offline/avif-vwp1-meta.mjs`（AVIF 容器最小解析：ftyp 品牌/ispe 宽高/av1C/auxC）；`pack-vwp1.mjs` spec `format:'avif'`/`avif`/`file` 与 `--avif-direct`（AVIF 与 mipCache 互斥明确报错）；`vwp1-codec.mjs` 打包/校验（encoding=4、major.minor=1.1、manifest `textures[i].avif` 摘要必填且与二进制一致、AVIF ftyp/尺寸校验、minor 与 AVIF 存在性一致、纯 VTC1 世界 minor=0/旧字节不变）；`vwp1-format.ts` 解析/稀疏前缀校验（minor≤1、AVIF 摘要/互斥/品牌）；
+  - 运行时：`format/avif-direct.ts`（`decodeAvifTexture` 缺省复用既有 `createImageBitmap` + Canvas2D → RGBA8，支持注入 `decodeAvif`；尺寸校验；失败 1×1 品红占位）；`virtual-world-loader.ts` 静态路径与 `world-streaming.ts` Range 路径 AVIF 分支（统计 `textureAvifDirectCount/Requests/Bytes/DecodeMs/Failures`、注入 `decodeAvif`、失败占位不抛错、rangePlan 含 AVIF 条目）；合成 `Vtc1DecodedTexture`（RAW_RGBA8）经 `decodedTextures` 回退复用 RGBA8 上传（`source=decoded`）；`VirtualMeshWorldDemo` 透传统计；
+  - 单测：`packages/virtual-mesh/test/worldAvifDirectPhaseF.spec.ts` 6 条（详见 [virtual-mesh-tests.md](./virtual-mesh-tests.md) §20）；浏览器 1K AVIF 直存世界（2 资产/4×1K）3 用例 `allZeroErrors=true`（静态/流式/auto，pregen 0 命中符合预期），世界 365,936 B、截图/非背景/哈希与量化见 PR 证据（pinned pr-screenshots）；
+  - 量化：1K 4 贴图 AVIF 合计 335,284 B；AVIF 直存 VWP1 365,936 B（含 2 资产 24,325 B + manifest/表/对齐）；GPU 显存 RGBA8 完整 mip 约 22,369,616 B vs BC 直传 4,893,448 B（约 4.57×，直存主要代价）；AVIF 解码 RGBA8 不计入 `gpuDirectChannels/gpuBytes`（压缩直传统计口径，后续可扩展）；
+  - 与设计差异（如实）：运行时当前未使用 `ImageDecoder`，复用既有 `createImageBitmap` 路径（可作为后续优化）；`avif-set-to-vtc1 --copy-avif-to-world-spec` 未新增（本轮以 spec `format:'avif'`/--avif-direct 打包并在证据脚本手工生成 spec）；失败占位为 1×1 品红；
+  - 范围：默认仍 VTC1+VTCM；旧 VTC1 世界字节不变；#212 ORM Cb-null 固定金属度为独立 PR #1116（未混入本分支）；未 npm publish/未推 tag/不改许可。

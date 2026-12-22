@@ -423,6 +423,11 @@ function makeWorldViewFromStreaming(sw: Vwp1StreamingWorld, loadMs: number): Loa
         textureMainThreadDecodeMs: swStats.textureMainThreadDecodeMs,
         textureMipCacheCount: swStats.textureMipCacheCount,
         textureMipCacheBytes: swStats.textureMipCacheBytes,
+        textureAvifDirectCount: swStats.textureAvifDirectCount,
+        textureAvifDirectRequests: swStats.textureAvifDirectRequests,
+        textureAvifDirectBytes: swStats.textureAvifDirectBytes,
+        textureAvifDirectDecodeMs: swStats.textureAvifDirectDecodeMs,
+        textureAvifDirectFailures: swStats.textureAvifDirectFailures,
     };
 
     return {
