@@ -2,9 +2,9 @@
 
 > 状态：**现行**（2026-12-22；对应 M2 issue [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) 的 Phase A：npm 包/版本策略与打包验证、示例/文档站点核验与索引、文档整合、迁移/回退与发布清单；**Phase B**：docsify 文档站源 `docs-site/` 内容与配置就绪、单一来源构建/静态+headless 校验、示例链接核对与内容同步，见 §12 与 [文档站说明](./virtual-mesh-docs-site.md)）；**Phase C（2026-12-22 负责人授权部署）**：已授权且 `.github/workflows/pages.yml` 已接入 `/docs-site/`；**PR 仅构建校验，合并 master 后由 Deploy pages 自动部署；合并前 `/docs-site/` 仍 404；旧站 `/`、`/preview/`、`/dev/` 不替换；`@feng3d/virtual-mesh` 不发布 npm、不推 tag**（发布就绪；未改许可/`dist` 决策、未修改仓库外部设置；2026-12-17 决定暂不发布 npm、2026-12-22 仅授权部署），详见 §13 与 [文档站说明](./virtual-mesh-docs-site.md) §7。因此 **#1064 保持 OPEN**：AC-2 的 Phase C 实现/本地与 PR 构建验证已达成、公开 URL 复验待合并后闭合；AC-1 npm 发布待另行授权。
 
-- 关联 issue：[feng3d-labs/feng3d#1064](https://github.com/feng3d-labs/feng3d/issues/1064)（M2 milestone #11；Phase A 发布就绪/文档整合，OPEN）
+- 关联 issue：[feng3d-labs/feng3d#1064](https://github.com/feng3d-labs/feng3d/issues/1064)（M2 milestone #11；Phase A 发布就绪/文档整合 + Phase B 文档站源 + Phase C 文档站已授权并接入 `pages.yml`；OPEN）
 - 相关文档：[用户指南](./virtual-mesh-user-guide.md)、[迁移与回退](./virtual-mesh-migration.md)、[变更记录](./releases/virtual-mesh-changelog.md)、[CI.md](./CI.md)（发布流程/Pages/预览）、[compliance.md](./virtual-mesh-compliance.md)（许可合规现状）
-- 基准基线：`origin/master = 79c7c422f`（M2 Phase A 已合并：#1065 `8683eb5c4`、#1060 `4fbc768ac`、#1059 `b218d7ee8`、#1061 `30b1aeb3`、#1062 `10540d081`、#1063 `79c7c422f`）；本 PR 分支 `feat/virtual-mesh-m2-release`（Draft，`Refs #1064` 不关闭 issue）
+- 基准基线：`origin/master = 451db4a61`（含 #1059 Phase F 合并 `451db4a61`；M2 Phase A–F 与 #1107/#1108）；本 PR 分支 `feat/virtual-mesh-docs-site-deploy`（PR #1110，`Refs #1064` 不关闭 issue；PR 仅构建校验，合并 master 后自动部署 `/docs-site/`）
 
 ---
 
@@ -332,7 +332,7 @@ npm run types:packages
 #   对表内 URL 逐个 GET/带 Range GET，期望状态列一致；报告见 PR 正文链接核对表
 ```
 
-- 本 PR 的 CI 结果、链接核对表（含文档/PR/证据 raw 链接）与完整验收正文见 Draft PR 正文（`Refs #1064`，不关闭 issue）。
+- 本 PR 的 CI 结果、链接核对表（含文档/PR/证据 raw 链接）与完整验收正文见 PR #1110 正文（`Refs #1064`，不关闭 issue；Phase C 文档站已授权并接入 `pages.yml`，合并后自动部署 `/docs-site/`）。
 - 未执行项：`npm publish` / tag / Release workflow / 外部站点部署（均需授权）；10M+ 大资产复测未在本批重跑（引用既有 #1055/#1063/#1075 证据并注明口径）。
 
 ---
