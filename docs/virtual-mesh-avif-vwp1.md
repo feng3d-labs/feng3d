@@ -1,6 +1,6 @@
 # 虚拟几何 VWP1 AVIF 直存设计（#1060 Phase F-B，2026-12-22；设计已合并，实现状态见 §6）
 
-> 状态：**设计草案（Phase 0，2026-12-22）**；本文件是 `feat/virtual-mesh-1060-avif-vwp1` 分支的设计与验收口径，实现/证据在后续 commit 补齐。关联交付：PR #1111（#1060 Phase F-A，VWP1 内嵌离线 VTCM + AVIF→VTC1(BC) 批量链路，已合并 master `1d3e556`）。相关背景见 [virtual-mesh-world.md](./virtual-mesh-world.md) §16、[virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md) 与 [virtual-mesh-tests.md](./virtual-mesh-tests.md)。
+> 状态：**设计（Phase 0，2026-12-22；已随 PR #1113 合并 master）**；本文件是 master 上的设计与验收口径，实现/证据见 PR #1118。关联交付：PR #1111（#1060 Phase F-A，VWP1 内嵌离线 VTCM + AVIF→VTC1(BC) 批量链路，已合并 master `1d3e556`）。相关背景见 [virtual-mesh-world.md](./virtual-mesh-world.md) §16、[virtual-mesh-parity-render.md](./virtual-mesh-parity-render.md) 与 [virtual-mesh-tests.md](./virtual-mesh-tests.md)。
 
 ## 1. 目标与非目标
 
@@ -9,7 +9,7 @@
   - **ORM Cb-null 固定金属度（#212 决策已实现，opt-in）**：负责人 2026-12-22 选定「固定金属度」（默认 metalness=0、每材质 scalar 覆盖、不新增独立 metalness 贴图）；**默认仍 RGB ORM（BC4x3 保留 metalness B）**，仅显式 `--orm-cb-null`/ORM BC5_RG 两通道启用；无逐像素 metalness（金属/非金属混合与金属锈蚀细节丢失，不宣称视觉无损）；工具/pack/verify/运行时/量化见 [virtual-mesh-world.md](./virtual-mesh-world.md) §16.6；本设计无论存储 VTC1 还是 AVIF 都不改 ORM 默认。
   - 不做 VWP1 内 AVIF 的 GPU 硬件压缩（WebGPU 无 BC7/硬件 AVIF 采样）；AVIF 直存是**存储/传输格式**，运行时解码后仍是 RGBA8（后续可评估浏览器端 AVIF→BC 转码或 WebCodecs 硬件解码加速）。
   - 不改 `world_demo.vwp1` 既有 golden、不改旧包字节、不 npm publish/不推 tag、不引入新 npm 依赖（AVIF 解码用浏览器原生 `ImageDecoder`/`createImageBitmap`；离线工具仍用可选 `@jsquash/avif` 或系统 avifdec）。
-  - 不改 #1059 流式轨道文件语义（`range-gap-planner.ts` 等），避免与 `feat/virtual-mesh-1059-virtual-memory` 冲突；共享的 `world-streaming.ts` 只做小范围贴图加载分支。
+  - 不改 #1059 流式轨道文件语义（`range-gap-planner.ts` 等），避免与 #1059 虚拟内存文件冲突；共享的 `world-streaming.ts` 只做小范围贴图加载分支。
 
 ## 2. 格式扩展（VWP1 1.x 兼容、旧包逐字节不变）
 
@@ -20,13 +20,13 @@
 - `Textures[i]` 仍是同一条目布局：**68 B 固定区 + id（u16 idLen 前缀）**（与 [vwp1-format.ts](../packages/virtual-mesh/src/world/vwp1-format.ts) 的 `cur += idLen + 68` 一致；字段 `offset/length/width/height/encoding/semantic/colorSpace/flags/rawBytes/payloadBytes/...` 与顺序不变），仅新增一个 `encoding` 枚举值：`4 = AVIF`（现有 VTC1 编码值保持不变；旧包的 encoding 不会命中 4）。
 - `offset/length` 指向 blob 区中该 `.avif` 文件的原始字节（64 B 对齐，`rawBytes = payloadBytes = length`）；`width/height` 从 AVIF 容器 `ispe`/`av1C` 读取或取 manifest 校验值；`crc32/sha256` 为 AVIF 原始字节校验；`semantic/colorSpace` 语义与 VTC1 一致（0=baseColor、1=normal、2=orm、3=emissive；0=sRGB、1=linear；normal 为 linear）。
 - `manifest.format` 保持 `f3d-vwp1-manifest/1`；含 AVIF 条目时 Header `minor` 升为 **1**（`VWP1_MINOR=1`，仅当存在 encoding=4 时；纯 VTC1 世界仍写 minor=0，输出逐字节不变）。旧 reader 对 minor=1 明确拒绝（不误读、不崩溃），新 reader 支持 minor≤1。
-- manifest 可选 `textures[i].avif = { offset, length, width, height, crc32, sha256, colorSpace, semantic, hasAlpha?: boolean, av1Profile?: number }` 作为冗余摘要供快速 Range 规划/校验。**权威来源是二进制 TextureTable 条目**：摘要存在时必须与权威条目字段逐项一致（offset/length/width/height/crc32/sha256/colorSpace/semantic；hasAlpha/av1Profile 若写也必须与容器解析一致），不一致时 `parseVwp1`/`parseVwp1Prefix`/`verifyVwp1Structure` 一律拒绝；`pack-vwp1` 也拒绝生成不一致摘要（摘要可由工具从条目/容器生成，但不覆盖条目）。
+- manifest 的 `textures[i].avif = { offset, length, width, height, crc32, sha256, colorSpace, semantic, hasAlpha?: boolean, av1Profile?: number }` 摘要：**`encoding=4` 时 manifest 摘要必需；VTC1 条目不得带 `avif` 摘要**，作为冗余摘要供快速 Range 规划/校验。**权威来源是二进制 TextureTable 条目**：摘要存在时必须与权威条目字段逐项一致（offset/length/width/height/crc32/sha256/colorSpace/semantic；hasAlpha/av1Profile 若写也必须与容器解析一致），不一致时 `parseVwp1`/`parseVwp1Prefix`/`verifyVwp1Structure` 一律拒绝；`pack-vwp1` 也拒绝生成不一致摘要（摘要可由工具从条目/容器生成，但不覆盖条目）。
 - **校验顺序定稿**（`pack-vwp1` 生成时同样执行，保证不产出违反顺序的包）：
   1. **Header/版本**：magic/版本检查；`minor ∈ {0,1}`；`minor=1` 当且仅当包内至少含 1 个 `encoding=4` 的 AVIF 条目；`minor=0` 的包出现 AVIF 条目、或 `minor=1` 的包没有任何 AVIF 条目 → 拒绝；`minor>1` 拒绝。纯 VTC1 世界必须 `minor=0`（输出逐字节不变）。
   2. **表与条目边界**：TextureTable 按 **68 B 固定区 + id（u16 idLen 前缀）** 逐项读取，校验表长度/对齐/id 合法与 entry 数量。
   3. **每条目 encoding 与互斥**：`encoding` 必须是已知 VTC1 编码或 `4=AVIF`；若 `encoding=4`：必须存在合法 `textures[i].avif` 摘要（manifest 缺失则拒绝），且 **`mipCache` 必须缺席（AVIF 与内嵌 VTCM/mipCache 互斥，存在即拒绝）**；若为 VTC1 编码：manifest 不得带 `avif` 摘要，`mipCache` 按 #1060-A 既有规则可选。
   4. **blob 范围/完整性**：entry 指向的 blob `offset/length` 64 B 对齐、在文件范围内、CRC32/SHA256 匹配；AVIF 条目检查容器 `ftyp`/`avif` 品牌与 `ispe`/`av1C` 尺寸/profile 合法（完整解码仍由浏览器/工具负责）；`verifyVwp1Structure` 在 1–4 全部通过后做结构/容器/摘要校验。
-  5. **manifest 摘要一致性**：最后逐项比对 `textures[i].avif` 与权威二进制条目（不一致 → `parseVwp1`/`parseVwp1Prefix`/`verifyVwp1Structure` 拒绝；无摘要则接受并使用二进制条目）。
+  5. **manifest 摘要一致性（仅 `encoding=4` 的 AVIF 条目；VTC1/无 `avif` 摘要条目不走本步）**：最后逐项比对 `textures[i].avif` 与权威二进制条目（不一致 → `parseVwp1`/`parseVwp1Prefix`/`verifyVwp1Structure` 拒绝）；`encoding=4` 缺摘要与 VTC1 带摘要均已在前一步拒绝。
   6. `pack-vwp1` 校验同一顺序并拒绝把 AVIF 字节写入 VTC1 条目或反之、拒绝 AVIF 与 mipCache 同时存在或 minor 与 AVIF 条目不一致的包。
 - 备选方案 B（仅 manifest 声明、不进 TextureTable）：不推荐，因 `parseVwp1` 运行时需同时读 manifest 与表并可能破坏 Range 稀疏解析；方案 A 对旧包与现有 `parseVwp1Prefix` 最小侵入。
 
@@ -75,7 +75,7 @@
 - **GPU 显存放大**：AVIF→RGBA8 使显存上升（按 world.md 同一实测口径：RGBA8 22,369,616 B vs BC 4,893,448 B（约 4.89 MB），约 **4.57×** BC），因此默认仍是 VTC1+VTCM；AVIF 直存适合 wire/首包敏感、显存预算足够或低分辨率贴图；后续可评估浏览器端转 BC（耗时/兼容风险另立）。
 - **版本/兼容**：minor=1 会让旧 reader 拒绝含 AVIF 的包；需在文档/发布说明明确；纯 VTC1 包 minor=0 保持兼容。
 - **范围控制**：不改 ORM 默认 RGB 触发（Cb-null 固定金属度为显式 opt-in，复用现有 ORM 编码/材质字段，见 §16.6）/不动 #1059 虚拟内存文件；`world-streaming.ts` 仅加贴图分支，注意与 #1059 后续合并冲突窗口。
-- **预计**：格式/解析/工具/单测约 0.5 天；运行时静态+流式+注入解码与统计约 0.5 天；浏览器 3 用例/量化/证据/文档/CI 约 0.5 天；合计 **1–2 天**（视 CI 排队与浏览器 AVIF 解码验证一次通过情况）。实现 PR 基于本设计继续在 `feat/virtual-mesh-1060-avif-vwp1` 分支推进。
+- **预计**：格式/解析/工具/单测约 0.5 天；运行时静态+流式+注入解码与统计约 0.5 天；浏览器 3 用例/量化/证据/文档/CI 约 0.5 天；合计 **1–2 天**（视 CI 排队与浏览器 AVIF 解码验证一次通过情况）。实现与证据见 PR #1118。
 
 ## 6. Phase F-B 实现状态（2026-12-22，PR 待审核）
 

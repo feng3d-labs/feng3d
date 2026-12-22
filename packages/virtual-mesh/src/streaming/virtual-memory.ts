@@ -175,6 +175,25 @@ function normalizeFlags(flags: VmMapFlags | undefined): { read: boolean; write: 
     return { read, write, pinned };
 }
 
+/** 24-bit generation 自增（0xffffff → 0 回绕）。 */
+export function nextGeneration(generation: number): number
+{
+    return (generation + 1) & PTE_GENERATION_MASK;
+}
+
+/** 编码 PTE meta（bit0 valid、bit1 read、bit2 write、bit3 pinned、bit4–7 保留 0、bit8–31 generation）。 */
+export function encodePteMeta(read: boolean, write: boolean, pinned: boolean, generation: number): number
+{
+    let meta = PTE_VALID;
+
+    if (read) meta |= PTE_READ;
+    if (write) meta |= PTE_WRITE;
+    if (pinned) meta |= PTE_PINNED;
+    meta |= (generation & PTE_GENERATION_MASK) << PTE_GENERATION_SHIFT;
+
+    return meta >>> 0;
+}
+
 /** 拆分 48-bit VA 为 4 级页表索引（L0..L3，高位到低位）。 */
 function splitVaIndices(vpn: number): [number, number, number, number]
 {
@@ -354,7 +373,7 @@ export function createVirtualAddressSpace(options?: { maxTables?: number; rootPh
             existing.entry.read = normalized.read;
             existing.entry.write = normalized.write;
             existing.entry.pinned = normalized.pinned;
-            existing.entry.generation = (existing.entry.generation + 1) & PTE_GENERATION_MASK;
+            existing.entry.generation = nextGeneration(existing.entry.generation);
         },
         unmapPage(va: number): boolean
         {
@@ -439,14 +458,10 @@ export function createVirtualAddressSpace(options?: { maxTables?: number; rootPh
 
                     if (!entry || !entry.valid) continue;
                     const base = tableBase + e * VM_PTE_BYTES;
-                    let meta = PTE_VALID;
+                    const meta = encodePteMeta(entry.read, entry.write, entry.pinned, entry.generation);
 
-                    if (entry.read) meta |= PTE_READ;
-                    if (entry.write) meta |= PTE_WRITE;
-                    if (entry.pinned) meta |= PTE_PINNED;
-                    meta |= (entry.generation & PTE_GENERATION_MASK) << PTE_GENERATION_SHIFT;
                     view.setUint32(base, entry.target >>> 0, true);
-                    view.setUint32(base + 4, meta >>> 0, true);
+                    view.setUint32(base + 4, meta, true);
                 }
             }
 
