@@ -1,0 +1,222 @@
+{
+  "generator": "scripts/verify-virtual-mesh-vtcm-avifbc.mjs",
+  "meta": {
+    "generatedAt": "2026-12-22T09:49:20.188Z",
+    "command": "node scripts/verify-virtual-mesh-vtcm-avifbc.mjs --world tmp/avif-direct/avif.vwp1 --out tmp/avif-direct/browser-clean",
+    "gitHead": "8928cd9350e24257a9457af610305a127319fec4",
+    "workingTreeDirty": false,
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "browser": "Chrome 159.0.8154.60 headless"
+  },
+  "viewport": [
+    1440,
+    840
+  ],
+  "world": {
+    "source": "tmp/avif-direct/avif.vwp1",
+    "bytes": 365936,
+    "sha256": "4000917451bee0c937626db31ec8d1b175b0c799e4ca049760171984719dac4d"
+  },
+  "outDir": "tmp/avif-direct/browser-clean",
+  "caseCount": 3,
+  "allZeroErrors": true,
+  "cases": [
+    {
+      "name": "world-vtcm-pregen-static",
+      "query": "world=../../virtual-mesh/world/avif1k_eval_1060a.vwp1&bc=1&texdec=main&mip=pregen&streaming=0",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "textureGpu": {
+        "gpuDirectChannels": 0,
+        "gpuBytes": 0,
+        "buildMs": 5.599999999627471,
+        "mip": {
+          "mode": "pregen",
+          "workerJobs": 0,
+          "pregenHits": 0,
+          "pregenBytes": 0,
+          "pregenMisses": 0,
+          "syncFallbacks": 0,
+          "workerMs": 0,
+          "mainThreadBlockMs": 0,
+          "perChannel": []
+        },
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "normal",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "orm",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "emissive",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          }
+        ]
+      },
+      "streaming": null,
+      "screenshot": {
+        "file": "tmp/avif-direct/browser-clean/world-vtcm-pregen-static.png",
+        "bytes": 452343,
+        "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+      }
+    },
+    {
+      "name": "world-vtcm-pregen-streaming",
+      "query": "world=../../virtual-mesh/world/avif1k_eval_1060a.vwp1&bc=1&texdec=main&mip=pregen&streaming=1",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "textureGpu": {
+        "gpuDirectChannels": 0,
+        "gpuBytes": 0,
+        "buildMs": 7.799999998882413,
+        "mip": {
+          "mode": "pregen",
+          "workerJobs": 0,
+          "pregenHits": 0,
+          "pregenBytes": 0,
+          "pregenMisses": 0,
+          "syncFallbacks": 0,
+          "workerMs": 0,
+          "mainThreadBlockMs": 0,
+          "perChannel": []
+        },
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "normal",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "orm",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "emissive",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          }
+        ]
+      },
+      "streaming": {
+        "textureMipCacheCount": 0,
+        "textureMipCacheRequests": 0,
+        "textureMipCacheBytes": 0,
+        "textureMipCacheFailures": 0,
+        "textureRangeRequests": 4,
+        "rangeRequests206": 8,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0
+      },
+      "screenshot": {
+        "file": "tmp/avif-direct/browser-clean/world-vtcm-pregen-streaming.png",
+        "bytes": 452343,
+        "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+      }
+    },
+    {
+      "name": "world-vtcm-auto-streaming",
+      "query": "world=../../virtual-mesh/world/avif1k_eval_1060a.vwp1&bc=1&texdec=main&mip=auto&streaming=1",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "textureGpu": {
+        "gpuDirectChannels": 0,
+        "gpuBytes": 0,
+        "buildMs": 5.900000000372529,
+        "mip": {
+          "mode": "auto",
+          "workerJobs": 0,
+          "pregenHits": 0,
+          "pregenBytes": 0,
+          "pregenMisses": 0,
+          "syncFallbacks": 0,
+          "workerMs": 0,
+          "mainThreadBlockMs": 0,
+          "perChannel": []
+        },
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "normal",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "orm",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          },
+          {
+            "channel": "emissive",
+            "source": "decoded",
+            "mipSource": null,
+            "mipLevels": null
+          }
+        ]
+      },
+      "streaming": {
+        "textureMipCacheCount": 0,
+        "textureMipCacheRequests": 0,
+        "textureMipCacheBytes": 0,
+        "textureMipCacheFailures": 0,
+        "textureRangeRequests": 4,
+        "rangeRequests206": 8,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0
+      },
+      "screenshot": {
+        "file": "tmp/avif-direct/browser-clean/world-vtcm-auto-streaming.png",
+        "bytes": 452343,
+        "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+      }
+    }
+  ]
+}

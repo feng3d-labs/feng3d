@@ -1,0 +1,13 @@
+{
+  "width": 1440,
+  "height": 840,
+  "nonBackgroundRatio": 0.17625,
+  "nonBackgroundPct": 17.62,
+  "meanLuminance": 22.32,
+  "backgroundRefRgb": [
+    8,
+    9,
+    12
+  ],
+  "method": "PNG 解码；与左上角背景参考差 >8 任一通道计非背景；亮度 Rec.709"
+}
