@@ -1,0 +1,1117 @@
+{
+  "meta": {
+    "gitHead": "5b9ada7ddd8620bc4275790cdc64c093a85c1dd1",
+    "workingTreeDirty": false,
+    "command": "node tmp/verify/run.cjs",
+    "timestamp": "2026-12-22T13:10:59.125Z",
+    "browserVersion": "159.0.8154.60",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "nodeVersion": "v20.19.0",
+    "platform": "win32",
+    "policy": "default legacy (opt-in tsl via ?glslSource=tsl / setMaterialGlslSource / RenderBackend option)"
+  },
+  "thresholds": {
+    "pixelDiffRule": "RGB 任一通道差 > 0 记为不同像素；全帧以 256x256 总像素为分母；内部区域排除任一图 3x3 梯度 > 24 的边缘并膨胀 2px",
+    "pairs": {
+      "webgl2-tsl~webgpu": {
+        "fullMaxRatio": 0.05,
+        "interiorMaxRatio": 0.005,
+        "maxInteriorMax": 16
+      },
+      "webgl2-tsl-nopbr~webgpu-nopbr": {
+        "fullMaxRatio": 0.05,
+        "interiorMaxRatio": 0.002,
+        "maxInteriorMax": 16
+      },
+      "webgl2-tsl~webgl2-legacy": {
+        "fullMaxRatio": 0.12,
+        "interiorMaxRatio": 0.08,
+        "maxInteriorMax": 96,
+        "note": "仅 PBR 方块区域应不同（手写 GLSL 无 PBR 金属粗糙度）；no-PBR 必须 0 差异"
+      },
+      "webgl1-tsl-nopbr~webgl2-tsl-nopbr": {
+        "fullMaxRatio": 0,
+        "interiorMaxRatio": 0,
+        "maxInteriorMax": 0
+      },
+      "webgl1-tsl-pbr~webgl2-tsl": {
+        "fullMaxRatio": 0,
+        "interiorMaxRatio": 0,
+        "maxInteriorMax": 0
+      },
+      "webgl1-only-standard~webgl2-only-standard": {
+        "fullMaxRatio": 0,
+        "interiorMaxRatio": 0,
+        "maxInteriorMax": 0
+      },
+      "webgl1-only-point~webgl2-only-point": {
+        "fullMaxRatio": 0,
+        "interiorMaxRatio": 0,
+        "maxInteriorMax": 0
+      },
+      "webgl2-default~webgl2-legacy": {
+        "fullMaxRatio": 0,
+        "interiorMaxRatio": 0,
+        "maxInteriorMax": 0
+      },
+      "webgl2-tsl-nopbr~webgl2-legacy-nopbr": {
+        "fullMaxRatio": 0,
+        "interiorMaxRatio": 0,
+        "maxInteriorMax": 0
+      },
+      "webgl2-shadow~webgpu-shadow": {
+        "fullMaxRatio": 0.05,
+        "interiorMaxRatio": 0.005,
+        "maxInteriorMax": 16
+      }
+    }
+  },
+  "compile": {
+    "supported": true,
+    "results": {
+      "color": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "point": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "segment": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standard": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbr": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbrLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      }
+    }
+  },
+  "compile1": {
+    "supported": true,
+    "results": {
+      "color": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "point": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "segment": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standard": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbr": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbrLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      }
+    }
+  },
+  "pageErrors": [],
+  "runs": {
+    "webgl2-default": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 16978,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-tsl": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 16976,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-legacy": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 16978,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-tsl-nopbr": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 12775,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-legacy-nopbr": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 12775,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-tsl-nopbr": {
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 12775,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）"
+      ],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-tsl-pbr": {
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 16976,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）",
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）"
+      ],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-only-point": {
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 3468,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-only-point": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 3468,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-only-standard": {
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 6196,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）"
+      ],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-only-standard": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 6196,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-only-pbr": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 5841,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgpu": {
+      "backend": "webgpu",
+      "webglVersion": 0,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgpu",
+        "shadingLanguage": "wgsl",
+        "wgsl": true,
+        "glslEs3": false,
+        "glslEs1": false,
+        "compute": true,
+        "storageBuffers": true,
+        "atomics": true,
+        "indirectDraw": true,
+        "transformFeedback": false,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": true
+      },
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgpu",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgpu-nopbr": {
+      "backend": "webgpu",
+      "webglVersion": 0,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgpu",
+        "shadingLanguage": "wgsl",
+        "wgsl": true,
+        "glslEs3": false,
+        "glslEs1": false,
+        "compute": true,
+        "storageBuffers": true,
+        "atomics": true,
+        "indirectDraw": true,
+        "transformFeedback": false,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": true
+      },
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgpu",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-shadow": {
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 16976,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-shadow": {
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "nonBg": 16976,
+      "glErrors": [],
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 跳过 depth-only 渲染通道（阴影 Pass）：WebGL1 能力子集不支持阴影贴图；请使用 WebGL2 或 WebGPU。",
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）",
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）",
+        "[WebGL1] 跳过 depth-only 渲染通道（阴影 Pass）：WebGL1 能力子集不支持阴影贴图；请使用 WebGL2 或 WebGPU。"
+      ],
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgpu-shadow": {
+      "backend": "webgpu",
+      "webglVersion": 0,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgpu",
+        "shadingLanguage": "wgsl",
+        "wgsl": true,
+        "glslEs3": false,
+        "glslEs1": false,
+        "compute": true,
+        "storageBuffers": true,
+        "atomics": true,
+        "indirectDraw": true,
+        "transformFeedback": false,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": true
+      },
+      "glErrors": [],
+      "errors": [],
+      "warnings": [],
+      "status": {
+        "backend": "webgpu",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-default": {
+      "ok": false,
+      "error": "Error: [WebGL1] vertex 着色器缺少 GLSL ES 1.00（glsl1）能力子集代码；该材质/着色器不支持 WebGL1，请改用 WebGL2 或降级材质。\n    at selectStageSource (http://127.0.0.1:56467/harness.js:38867:13)\n    at getGLProgram (http://127.0.0.1:56467/harness.js:38890:23)\n    at runProgram (http://127.0.0.1:56467/harness.js:39488:21)\n    at runRenderPipeline (http://127.0.0.1:56467/harness.js:39554:5)\n    at runRenderObject2 (http://127.0.0.1:56467/harness.js:40083:5)\n    at http://127.0.0.1:56467/harness.js:40179:11\n    at Array.forEach (<anonymous>)\n    at runRenderPass2 (http://127.0.0.1:56467/harness.js:40175:37)\n    at http://127.0.0.1:56467/harness.js:40374:9\n    at Array.forEach (<anonymous>)",
+      "errors": [],
+      "warnings": [],
+      "glslSource": "legacy"
+    }
+  },
+  "diffs": [
+    {
+      "pairs": [
+        "webgl2-tsl",
+        "webgpu"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 2243,
+      "diffRatio": 0.0342,
+      "interiorDiffPixels": 129,
+      "interiorDiffRatio": 0.00197,
+      "maxChannelDiff": 165,
+      "maxInteriorChannelDiff": 8,
+      "meanInteriorDiff": 0.0071
+    },
+    {
+      "pairs": [
+        "webgl2-tsl-nopbr",
+        "webgpu-nopbr"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 2116,
+      "diffRatio": 0.0323,
+      "interiorDiffPixels": 29,
+      "interiorDiffRatio": 0.00044,
+      "maxChannelDiff": 165,
+      "maxInteriorChannelDiff": 5,
+      "meanInteriorDiff": 0.0011
+    },
+    {
+      "pairs": [
+        "webgl2-tsl",
+        "webgl2-legacy"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 5850,
+      "diffRatio": 0.0893,
+      "interiorDiffPixels": 3928,
+      "interiorDiffRatio": 0.05994,
+      "maxChannelDiff": 63,
+      "maxInteriorChannelDiff": 63,
+      "meanInteriorDiff": 3.2981
+    },
+    {
+      "pairs": [
+        "webgl2-tsl-nopbr",
+        "webgl2-legacy-nopbr"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "interiorDiffPixels": 0,
+      "interiorDiffRatio": 0,
+      "maxChannelDiff": 0,
+      "maxInteriorChannelDiff": 0,
+      "meanInteriorDiff": 0
+    },
+    {
+      "pairs": [
+        "webgl2-default",
+        "webgl2-legacy"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "interiorDiffPixels": 0,
+      "interiorDiffRatio": 0,
+      "maxChannelDiff": 0,
+      "maxInteriorChannelDiff": 0,
+      "meanInteriorDiff": 0
+    },
+    {
+      "pairs": [
+        "webgl2-only-pbr",
+        "webgl2-only-standard"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 12067,
+      "diffRatio": 0.1841,
+      "interiorDiffPixels": 9200,
+      "interiorDiffRatio": 0.14038,
+      "maxChannelDiff": 141,
+      "maxInteriorChannelDiff": 141,
+      "meanInteriorDiff": 6.191
+    },
+    {
+      "pairs": [
+        "webgl1-tsl-nopbr",
+        "webgl2-tsl-nopbr"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "interiorDiffPixels": 0,
+      "interiorDiffRatio": 0,
+      "maxChannelDiff": 0,
+      "maxInteriorChannelDiff": 0,
+      "meanInteriorDiff": 0
+    },
+    {
+      "pairs": [
+        "webgl1-tsl-pbr",
+        "webgl2-tsl"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "interiorDiffPixels": 0,
+      "interiorDiffRatio": 0,
+      "maxChannelDiff": 0,
+      "maxInteriorChannelDiff": 0,
+      "meanInteriorDiff": 0
+    },
+    {
+      "pairs": [
+        "webgl1-only-standard",
+        "webgl2-only-standard"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "interiorDiffPixels": 0,
+      "interiorDiffRatio": 0,
+      "maxChannelDiff": 0,
+      "maxInteriorChannelDiff": 0,
+      "meanInteriorDiff": 0
+    },
+    {
+      "pairs": [
+        "webgl1-only-point",
+        "webgl2-only-point"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "interiorDiffPixels": 0,
+      "interiorDiffRatio": 0,
+      "maxChannelDiff": 0,
+      "maxInteriorChannelDiff": 0,
+      "meanInteriorDiff": 0
+    },
+    {
+      "pairs": [
+        "webgl1-shadow",
+        "webgl2-shadow"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 2131,
+      "diffRatio": 0.0325,
+      "interiorDiffPixels": 1366,
+      "interiorDiffRatio": 0.02084,
+      "maxChannelDiff": 33,
+      "maxInteriorChannelDiff": 20,
+      "meanInteriorDiff": 0.3065
+    },
+    {
+      "pairs": [
+        "webgl2-shadow",
+        "webgpu-shadow"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 2236,
+      "diffRatio": 0.0341,
+      "interiorDiffPixels": 110,
+      "interiorDiffRatio": 0.00168,
+      "maxChannelDiff": 165,
+      "maxInteriorChannelDiff": 12,
+      "meanInteriorDiff": 0.0076
+    },
+    {
+      "pairs": [
+        "webgl2-tsl",
+        "webgl2-shadow"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 2131,
+      "diffRatio": 0.0325,
+      "interiorDiffPixels": 1366,
+      "interiorDiffRatio": 0.02084,
+      "maxChannelDiff": 33,
+      "maxInteriorChannelDiff": 20,
+      "meanInteriorDiff": 0.3065
+    },
+    {
+      "pairs": [
+        "webgpu",
+        "webgpu-shadow"
+      ],
+      "width": 256,
+      "height": 256,
+      "diffPixels": 2050,
+      "diffRatio": 0.0313,
+      "interiorDiffPixels": 1363,
+      "interiorDiffRatio": 0.0208,
+      "maxChannelDiff": 33,
+      "maxInteriorChannelDiff": 20,
+      "meanInteriorDiff": 0.3063
+    }
+  ],
+  "verdict": {
+    "ok": true,
+    "failures": []
+  }
+}

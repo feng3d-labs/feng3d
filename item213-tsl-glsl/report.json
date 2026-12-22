@@ -1,0 +1,3996 @@
+{
+  "meta": {
+    "gitHead": "5b9ada7ddd8620bc4275790cdc64c093a85c1dd1",
+    "workingTreeDirty": false,
+    "command": "node tmp/verify/run.cjs",
+    "timestamp": "2026-12-22T13:10:59.125Z",
+    "browserVersion": "159.0.8154.60",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "nodeVersion": "v20.19.0",
+    "platform": "win32",
+    "policy": "default legacy (opt-in tsl via ?glslSource=tsl / setMaterialGlslSource / RenderBackend option)"
+  },
+  "pageErrors": [],
+  "compile": {
+    "supported": true,
+    "results": {
+      "color": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "point": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "segment": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standard": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbr": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbrLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      }
+    }
+  },
+  "compile1": {
+    "supported": true,
+    "results": {
+      "color": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "point": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "segment": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standard": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbr": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      },
+      "standardPbrLinear": {
+        "vOk": true,
+        "vLog": "",
+        "fOk": true,
+        "fLog": "",
+        "link": {
+          "ok": true,
+          "log": ""
+        }
+      }
+    }
+  },
+  "runs": {
+    "webgl2-default": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 16978,
+        "nonBgRatio": 0.259063720703125,
+        "avgR": 34.37422180175781,
+        "avgG": 40.6331787109375,
+        "avgB": 42.81889343261719,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-tsl": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 16976,
+        "nonBgRatio": 0.259033203125,
+        "avgR": 31.050857543945312,
+        "avgG": 36.776947021484375,
+        "avgB": 38.161346435546875,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-legacy": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 16978,
+        "nonBgRatio": 0.259063720703125,
+        "avgR": 34.37422180175781,
+        "avgG": 40.6331787109375,
+        "avgB": 42.81889343261719,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-tsl-nopbr": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 12775,
+        "nonBgRatio": 0.1949310302734375,
+        "avgR": 32.30073547363281,
+        "avgG": 38.46092224121094,
+        "avgB": 40.33062744140625,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-legacy-nopbr": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 12775,
+        "nonBgRatio": 0.1949310302734375,
+        "avgR": 32.30073547363281,
+        "avgG": 38.46092224121094,
+        "avgB": 40.33062744140625,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-tsl-nopbr": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）"
+      ],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 12775,
+        "nonBgRatio": 0.1949310302734375,
+        "avgR": 32.30073547363281,
+        "avgG": 38.46092224121094,
+        "avgB": 40.33062744140625,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-tsl-pbr": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）",
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）"
+      ],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 16976,
+        "nonBgRatio": 0.259033203125,
+        "avgR": 31.050857543945312,
+        "avgG": 36.776947021484375,
+        "avgB": 38.161346435546875,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-only-point": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 3468,
+        "nonBgRatio": 0.05291748046875,
+        "avgR": 20.7958984375,
+        "avgG": 31.244140625,
+        "avgB": 38.64178466796875,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-only-point": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 3468,
+        "nonBgRatio": 0.05291748046875,
+        "avgR": 20.7958984375,
+        "avgG": 31.244140625,
+        "avgB": 38.64178466796875,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-only-standard": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）"
+      ],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 6196,
+        "nonBgRatio": 0.09454345703125,
+        "avgR": 16.967666625976562,
+        "avgG": 25.538589477539062,
+        "avgB": 36.32554626464844,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-only-standard": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 6196,
+        "nonBgRatio": 0.09454345703125,
+        "avgR": 16.967666625976562,
+        "avgG": 25.538589477539062,
+        "avgB": 36.32554626464844,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-only-pbr": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 5841,
+        "nonBgRatio": 0.0891265869140625,
+        "avgR": 11.4166259765625,
+        "avgG": 23.644210815429688,
+        "avgB": 37.911895751953125,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgpu": {
+      "ok": true,
+      "backend": "webgpu",
+      "webglVersion": 0,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgpu",
+        "shadingLanguage": "wgsl",
+        "wgsl": true,
+        "glslEs3": false,
+        "glslEs1": false,
+        "compute": true,
+        "storageBuffers": true,
+        "atomics": true,
+        "indirectDraw": true,
+        "transformFeedback": false,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": true
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": null,
+      "status": {
+        "backend": "webgpu",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgpu-nopbr": {
+      "ok": true,
+      "backend": "webgpu",
+      "webglVersion": 0,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgpu",
+        "shadingLanguage": "wgsl",
+        "wgsl": true,
+        "glslEs3": false,
+        "glslEs1": false,
+        "compute": true,
+        "storageBuffers": true,
+        "atomics": true,
+        "indirectDraw": true,
+        "transformFeedback": false,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": true
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": null,
+      "status": {
+        "backend": "webgpu",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl2-shadow": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 2,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl2",
+        "shadingLanguage": "glsl-es3",
+        "wgsl": false,
+        "glslEs3": true,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": true,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 16976,
+        "nonBgRatio": 0.259033203125,
+        "avgR": 30.7001953125,
+        "avgG": 36.3829345703125,
+        "avgB": 37.70518493652344,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-shadow": {
+      "ok": true,
+      "backend": "webgl",
+      "webglVersion": 1,
+      "glslSource": "tsl",
+      "capabilities": {
+        "backend": "webgl1",
+        "shadingLanguage": "glsl-es1",
+        "wgsl": false,
+        "glslEs3": false,
+        "glslEs1": true,
+        "compute": false,
+        "storageBuffers": false,
+        "atomics": false,
+        "indirectDraw": false,
+        "transformFeedback": false,
+        "uniformBlocks": false,
+        "uintTypes": false,
+        "textureArrays": false,
+        "texture3D": false,
+        "integerSamplers": false,
+        "comparisonSamplers": false,
+        "vertexId": false,
+        "instancedArrays": true,
+        "shadowMap": false,
+        "pointSpotLights": false,
+        "envMap": false,
+        "pbr": true,
+        "forwardBatch": false
+      },
+      "errors": [],
+      "warnings": [
+        "[WebGL1] 跳过 depth-only 渲染通道（阴影 Pass）：WebGL1 能力子集不支持阴影贴图；请使用 WebGL2 或 WebGPU。",
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）",
+        "[WebGL1] 使用 GLSL ES 1.00 能力子集，已显式降级省略特性：shadowMap, pointLights, spotLights, envMap（WebGL2/WebGPU 支持完整特性）",
+        "[WebGL1] 跳过 depth-only 渲染通道（阴影 Pass）：WebGL1 能力子集不支持阴影贴图；请使用 WebGL2 或 WebGPU。"
+      ],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": {
+        "nonBg": 16976,
+        "nonBgRatio": 0.259033203125,
+        "avgR": 31.050857543945312,
+        "avgG": 36.776947021484375,
+        "avgB": 38.161346435546875,
+        "pixels": []
+      },
+      "status": {
+        "backend": "webgl",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgpu-shadow": {
+      "ok": true,
+      "backend": "webgpu",
+      "webglVersion": 0,
+      "glslSource": "legacy",
+      "capabilities": {
+        "backend": "webgpu",
+        "shadingLanguage": "wgsl",
+        "wgsl": true,
+        "glslEs3": false,
+        "glslEs1": false,
+        "compute": true,
+        "storageBuffers": true,
+        "atomics": true,
+        "indirectDraw": true,
+        "transformFeedback": false,
+        "uniformBlocks": true,
+        "uintTypes": true,
+        "textureArrays": true,
+        "texture3D": true,
+        "integerSamplers": true,
+        "comparisonSamplers": true,
+        "vertexId": true,
+        "instancedArrays": true,
+        "shadowMap": true,
+        "pointSpotLights": true,
+        "envMap": true,
+        "pbr": true,
+        "forwardBatch": true
+      },
+      "errors": [],
+      "warnings": [],
+      "glErrors": [],
+      "glTrace": [],
+      "stats": null,
+      "status": {
+        "backend": "webgpu",
+        "fallbackReason": "",
+        "lastError": ""
+      }
+    },
+    "webgl1-default": {
+      "ok": false,
+      "error": "Error: [WebGL1] vertex 着色器缺少 GLSL ES 1.00（glsl1）能力子集代码；该材质/着色器不支持 WebGL1，请改用 WebGL2 或降级材质。\n    at selectStageSource (http://127.0.0.1:56467/harness.js:38867:13)\n    at getGLProgram (http://127.0.0.1:56467/harness.js:38890:23)\n    at runProgram (http://127.0.0.1:56467/harness.js:39488:21)\n    at runRenderPipeline (http://127.0.0.1:56467/harness.js:39554:5)\n    at runRenderObject2 (http://127.0.0.1:56467/harness.js:40083:5)\n    at http://127.0.0.1:56467/harness.js:40179:11\n    at Array.forEach (<anonymous>)\n    at runRenderPass2 (http://127.0.0.1:56467/harness.js:40175:37)\n    at http://127.0.0.1:56467/harness.js:40374:9\n    at Array.forEach (<anonymous>)",
+      "errors": [],
+      "warnings": [],
+      "glslSource": "legacy"
+    }
+  },
+  "sets": {
+    "color": {
+      "wgsl": {
+        "vertex": 909,
+        "fragment": 455
+      },
+      "glsl": {
+        "es3": {
+          "v": 725,
+          "f": 408
+        },
+        "es1": {
+          "v": 612,
+          "f": 341
+        }
+      },
+      "errors": {},
+      "layout": {
+        "attributes": [
+          {
+            "name": "a_position",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_color",
+            "location": 1,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>"
+          }
+        ],
+        "uniforms": [
+          {
+            "name": "transform",
+            "kind": "struct",
+            "group": 0,
+            "binding": 0,
+            "glslType": "TransformUniforms",
+            "wgslType": "TransformUniforms",
+            "structName": "TransformUniforms",
+            "blockNames": [
+              "TransformUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_modelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_ITModelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "cameraUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 1,
+            "glslType": "CameraUniforms",
+            "wgslType": "CameraUniforms",
+            "structName": "CameraUniforms",
+            "blockNames": [
+              "CameraUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_projectionMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewProjection",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraPos",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_skyBoxSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_scaleByDepth",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "material_uniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 3,
+            "glslType": "ColorUniforms",
+            "wgslType": "ColorUniforms",
+            "structName": "ColorUniforms",
+            "blockNames": [
+              "ColorUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_diffuseInput",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              }
+            ]
+          }
+        ],
+        "samplers": [],
+        "varyings": [
+          {
+            "name": "color",
+            "location": 0,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          }
+        ],
+        "vertexBuiltins": [
+          "gl_Position"
+        ],
+        "fragmentBuiltins": [],
+        "fragmentOutputs": [
+          {
+            "location": 0,
+            "name": "fragColor"
+          }
+        ],
+        "precisions": [
+          {
+            "stage": "vertex",
+            "type": "float",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "vertex",
+            "type": "int",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "fragment",
+            "type": "float",
+            "precision": "highp",
+            "source": "default"
+          }
+        ],
+        "state": {
+          "topology": "triangle-list",
+          "cullFace": "back",
+          "frontFace": "ccw",
+          "depthWriteEnabled": true,
+          "depthCompare": "less",
+          "blend": false,
+          "colorTargetCount": 1
+        },
+        "variants": {
+          "wgsl": {
+            "target": "webgpu",
+            "language": "wgsl",
+            "shaderKey": "wgsl",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs3": {
+            "target": "webgl2",
+            "language": "glsl-es3",
+            "shaderKey": "es3",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs1": {
+            "target": "webgl1",
+            "language": "glsl-es1",
+            "shaderKey": "es1",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          }
+        }
+      }
+    },
+    "point": {
+      "wgsl": {
+        "vertex": 1425,
+        "fragment": 363
+      },
+      "glsl": {
+        "es3": {
+          "v": 1198,
+          "f": 325
+        },
+        "es1": {
+          "v": 1040,
+          "f": 258
+        }
+      },
+      "errors": {},
+      "layout": {
+        "attributes": [
+          {
+            "name": "a_position",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_uv",
+            "location": 2,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>"
+          },
+          {
+            "name": "a_color",
+            "location": 1,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>"
+          }
+        ],
+        "uniforms": [
+          {
+            "name": "transform",
+            "kind": "struct",
+            "group": 0,
+            "binding": 0,
+            "glslType": "TransformUniforms",
+            "wgslType": "TransformUniforms",
+            "structName": "TransformUniforms",
+            "blockNames": [
+              "TransformUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_modelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_ITModelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "cameraUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 1,
+            "glslType": "CameraUniforms",
+            "wgslType": "CameraUniforms",
+            "structName": "CameraUniforms",
+            "blockNames": [
+              "CameraUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_projectionMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewProjection",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraPos",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_skyBoxSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_scaleByDepth",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "material_uniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 3,
+            "glslType": "PointUniforms",
+            "wgslType": "PointUniforms",
+            "structName": "PointUniforms",
+            "blockNames": [
+              "PointUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_color",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_PointSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "globalUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 2,
+            "glslType": "GlobalUniforms",
+            "wgslType": "GlobalUniforms",
+            "structName": "GlobalUniforms",
+            "blockNames": [
+              "GlobalUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_sceneAmbientColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_Viewport",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              }
+            ]
+          }
+        ],
+        "samplers": [],
+        "varyings": [
+          {
+            "name": "color",
+            "location": 0,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          }
+        ],
+        "vertexBuiltins": [
+          "gl_Position"
+        ],
+        "fragmentBuiltins": [],
+        "fragmentOutputs": [
+          {
+            "location": 0,
+            "name": "fragColor"
+          }
+        ],
+        "precisions": [
+          {
+            "stage": "vertex",
+            "type": "float",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "vertex",
+            "type": "int",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "fragment",
+            "type": "float",
+            "precision": "highp",
+            "source": "default"
+          }
+        ],
+        "state": {
+          "topology": "triangle-list",
+          "cullFace": "none",
+          "frontFace": "ccw",
+          "depthWriteEnabled": true,
+          "depthCompare": "less",
+          "blend": false,
+          "colorTargetCount": 1
+        },
+        "variants": {
+          "wgsl": {
+            "target": "webgpu",
+            "language": "wgsl",
+            "shaderKey": "wgsl",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs3": {
+            "target": "webgl2",
+            "language": "glsl-es3",
+            "shaderKey": "es3",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs1": {
+            "target": "webgl1",
+            "language": "glsl-es1",
+            "shaderKey": "es1",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          }
+        }
+      }
+    },
+    "segment": {
+      "wgsl": {
+        "vertex": 909,
+        "fragment": 459
+      },
+      "glsl": {
+        "es3": {
+          "v": 725,
+          "f": 410
+        },
+        "es1": {
+          "v": 612,
+          "f": 345
+        }
+      },
+      "errors": {},
+      "layout": {
+        "attributes": [
+          {
+            "name": "a_position",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_color",
+            "location": 1,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>"
+          }
+        ],
+        "uniforms": [
+          {
+            "name": "transform",
+            "kind": "struct",
+            "group": 0,
+            "binding": 0,
+            "glslType": "TransformUniforms",
+            "wgslType": "TransformUniforms",
+            "structName": "TransformUniforms",
+            "blockNames": [
+              "TransformUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_modelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_ITModelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "cameraUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 1,
+            "glslType": "CameraUniforms",
+            "wgslType": "CameraUniforms",
+            "structName": "CameraUniforms",
+            "blockNames": [
+              "CameraUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_projectionMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewProjection",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraPos",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_skyBoxSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_scaleByDepth",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "material_uniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 3,
+            "glslType": "SegmentUniforms",
+            "wgslType": "SegmentUniforms",
+            "structName": "SegmentUniforms",
+            "blockNames": [
+              "SegmentUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_segmentColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              }
+            ]
+          }
+        ],
+        "samplers": [],
+        "varyings": [
+          {
+            "name": "color",
+            "location": 0,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          }
+        ],
+        "vertexBuiltins": [
+          "gl_Position"
+        ],
+        "fragmentBuiltins": [],
+        "fragmentOutputs": [
+          {
+            "location": 0,
+            "name": "fragColor"
+          }
+        ],
+        "precisions": [
+          {
+            "stage": "vertex",
+            "type": "float",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "vertex",
+            "type": "int",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "fragment",
+            "type": "float",
+            "precision": "highp",
+            "source": "default"
+          }
+        ],
+        "state": {
+          "topology": "line-list",
+          "cullFace": "none",
+          "frontFace": "ccw",
+          "depthWriteEnabled": true,
+          "depthCompare": "less",
+          "blend": true,
+          "colorTargetCount": 1
+        },
+        "variants": {
+          "wgsl": {
+            "target": "webgpu",
+            "language": "wgsl",
+            "shaderKey": "wgsl",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs3": {
+            "target": "webgl2",
+            "language": "glsl-es3",
+            "shaderKey": "es3",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs1": {
+            "target": "webgl1",
+            "language": "glsl-es1",
+            "shaderKey": "es1",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          }
+        }
+      }
+    },
+    "standard": {
+      "wgsl": {
+        "vertex": 2282,
+        "fragment": 15210
+      },
+      "glsl": {
+        "es3": {
+          "v": 1929,
+          "f": 13273
+        },
+        "es1": {
+          "v": 1785,
+          "f": 4794
+        }
+      },
+      "errors": {},
+      "layout": {
+        "attributes": [
+          {
+            "name": "a_position",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_normal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_tangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_uv",
+            "location": 3,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>"
+          },
+          {
+            "name": "a_color",
+            "location": 4,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>"
+          }
+        ],
+        "uniforms": [
+          {
+            "name": "transform",
+            "kind": "struct",
+            "group": 0,
+            "binding": 0,
+            "glslType": "TransformUniforms",
+            "wgslType": "TransformUniforms",
+            "structName": "TransformUniforms",
+            "blockNames": [
+              "TransformUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_modelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_ITModelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "cameraUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 1,
+            "glslType": "CameraUniforms",
+            "wgslType": "CameraUniforms",
+            "structName": "CameraUniforms",
+            "blockNames": [
+              "CameraUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_projectionMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewProjection",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraPos",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_skyBoxSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_scaleByDepth",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "shadowData",
+            "kind": "struct",
+            "group": 0,
+            "binding": 5,
+            "glslType": "ShadowVPUniforms",
+            "wgslType": "ShadowVPUniforms",
+            "structName": "ShadowVPUniforms",
+            "blockNames": [
+              "ShadowVPUniforms",
+              "ShadowUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_shadowVP",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_lightPosition",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_shadowCameraNear",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowCameraFar",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowBias",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowEnabled",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowType",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowMapSize",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              },
+              {
+                "name": "u_shadowRadius",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "material_uniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 3,
+            "glslType": "StandardUniforms",
+            "wgslType": "StandardUniforms",
+            "structName": "StandardUniforms",
+            "blockNames": [
+              "StandardUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_diffuse",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_alphaThreshold",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_specular",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_glossiness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_metallic",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_roughness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_normalScale",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_ambient",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_reflectivity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMinDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMaxDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_fogDensity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMode",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_emissive",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "globalUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 2,
+            "glslType": "GlobalUniforms",
+            "wgslType": "GlobalUniforms",
+            "structName": "GlobalUniforms",
+            "blockNames": [
+              "GlobalUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_sceneAmbientColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_Viewport",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              }
+            ]
+          },
+          {
+            "name": "lights",
+            "kind": "struct",
+            "group": 0,
+            "binding": 4,
+            "glslType": "LightsUniform",
+            "wgslType": "LightsUniform",
+            "structName": "LightsUniform",
+            "blockNames": [
+              "LightsUniform"
+            ],
+            "members": [
+              {
+                "name": "u_directionalLight",
+                "kind": "struct",
+                "structName": "DirectionalLightData",
+                "glslType": "DirectionalLightData",
+                "wgslType": "DirectionalLightData"
+              },
+              {
+                "name": "u_pointLightCount",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad0",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad1",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad2",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_pointLights",
+                "kind": "array",
+                "length": 8,
+                "glslType": "PointLightData",
+                "wgslType": "PointLightData"
+              },
+              {
+                "name": "u_spotLight",
+                "kind": "struct",
+                "structName": "SpotLightData",
+                "glslType": "SpotLightData",
+                "wgslType": "SpotLightData"
+              }
+            ]
+          }
+        ],
+        "samplers": [
+          {
+            "name": "s_normal",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 6
+          },
+          {
+            "name": "s_diffuse",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 0
+          },
+          {
+            "name": "s_shadowMap",
+            "glslSamplerType": "sampler2DShadow",
+            "wgslTextureType": "texture_depth_2d",
+            "wgslSamplerType": "sampler_comparison",
+            "textureOnly": false,
+            "isDepth": true,
+            "group": 2,
+            "binding": 0
+          },
+          {
+            "name": "s_specular",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 2
+          },
+          {
+            "name": "s_envMap",
+            "glslSamplerType": "samplerCube",
+            "wgslTextureType": "texture_cube<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 4
+          }
+        ],
+        "varyings": [
+          {
+            "name": "color",
+            "location": 5,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "uv",
+            "location": 4,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldTangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldBitangent",
+            "location": 3,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldNormal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldPosition",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "shadowPos",
+            "location": 6,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          }
+        ],
+        "vertexBuiltins": [
+          "gl_Position"
+        ],
+        "fragmentBuiltins": [],
+        "fragmentOutputs": [
+          {
+            "location": 0,
+            "name": "fragColor"
+          }
+        ],
+        "precisions": [
+          {
+            "stage": "vertex",
+            "type": "float",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "vertex",
+            "type": "int",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "fragment",
+            "type": "float",
+            "precision": "highp",
+            "source": "default"
+          },
+          {
+            "stage": "fragment",
+            "type": "sampler2DShadow",
+            "precision": "highp",
+            "source": "default"
+          }
+        ],
+        "state": {
+          "topology": "triangle-list",
+          "cullFace": "back",
+          "frontFace": "ccw",
+          "depthWriteEnabled": true,
+          "depthCompare": "less",
+          "blend": false,
+          "colorTargetCount": 1
+        },
+        "variants": {
+          "wgsl": {
+            "target": "webgpu",
+            "language": "wgsl",
+            "shaderKey": "wgsl",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs3": {
+            "target": "webgl2",
+            "language": "glsl-es3",
+            "shaderKey": "es3",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs1": {
+            "target": "webgl1",
+            "language": "glsl-es1",
+            "shaderKey": "es1",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          }
+        }
+      }
+    },
+    "standardLinear": {
+      "wgsl": {
+        "vertex": 2282,
+        "fragment": 15478
+      },
+      "glsl": {
+        "es3": {
+          "v": 1929,
+          "f": 13533
+        },
+        "es1": {
+          "v": 1785,
+          "f": 5054
+        }
+      },
+      "errors": {},
+      "layout": {
+        "attributes": [
+          {
+            "name": "a_position",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_normal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_tangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_uv",
+            "location": 3,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>"
+          },
+          {
+            "name": "a_color",
+            "location": 4,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>"
+          }
+        ],
+        "uniforms": [
+          {
+            "name": "transform",
+            "kind": "struct",
+            "group": 0,
+            "binding": 0,
+            "glslType": "TransformUniforms",
+            "wgslType": "TransformUniforms",
+            "structName": "TransformUniforms",
+            "blockNames": [
+              "TransformUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_modelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_ITModelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "cameraUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 1,
+            "glslType": "CameraUniforms",
+            "wgslType": "CameraUniforms",
+            "structName": "CameraUniforms",
+            "blockNames": [
+              "CameraUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_projectionMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewProjection",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraPos",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_skyBoxSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_scaleByDepth",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "shadowData",
+            "kind": "struct",
+            "group": 0,
+            "binding": 5,
+            "glslType": "ShadowVPUniforms",
+            "wgslType": "ShadowVPUniforms",
+            "structName": "ShadowVPUniforms",
+            "blockNames": [
+              "ShadowVPUniforms",
+              "ShadowUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_shadowVP",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_lightPosition",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_shadowCameraNear",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowCameraFar",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowBias",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowEnabled",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowType",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowMapSize",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              },
+              {
+                "name": "u_shadowRadius",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "material_uniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 3,
+            "glslType": "StandardUniforms",
+            "wgslType": "StandardUniforms",
+            "structName": "StandardUniforms",
+            "blockNames": [
+              "StandardUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_diffuse",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_alphaThreshold",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_specular",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_glossiness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_metallic",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_roughness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_normalScale",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_ambient",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_reflectivity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMinDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMaxDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_fogDensity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMode",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_emissive",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "globalUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 2,
+            "glslType": "GlobalUniforms",
+            "wgslType": "GlobalUniforms",
+            "structName": "GlobalUniforms",
+            "blockNames": [
+              "GlobalUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_sceneAmbientColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_Viewport",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              }
+            ]
+          },
+          {
+            "name": "lights",
+            "kind": "struct",
+            "group": 0,
+            "binding": 4,
+            "glslType": "LightsUniform",
+            "wgslType": "LightsUniform",
+            "structName": "LightsUniform",
+            "blockNames": [
+              "LightsUniform"
+            ],
+            "members": [
+              {
+                "name": "u_directionalLight",
+                "kind": "struct",
+                "structName": "DirectionalLightData",
+                "glslType": "DirectionalLightData",
+                "wgslType": "DirectionalLightData"
+              },
+              {
+                "name": "u_pointLightCount",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad0",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad1",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad2",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_pointLights",
+                "kind": "array",
+                "length": 8,
+                "glslType": "PointLightData",
+                "wgslType": "PointLightData"
+              },
+              {
+                "name": "u_spotLight",
+                "kind": "struct",
+                "structName": "SpotLightData",
+                "glslType": "SpotLightData",
+                "wgslType": "SpotLightData"
+              }
+            ]
+          }
+        ],
+        "samplers": [
+          {
+            "name": "s_normal",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 6
+          },
+          {
+            "name": "s_diffuse",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 0
+          },
+          {
+            "name": "s_shadowMap",
+            "glslSamplerType": "sampler2DShadow",
+            "wgslTextureType": "texture_depth_2d",
+            "wgslSamplerType": "sampler_comparison",
+            "textureOnly": false,
+            "isDepth": true,
+            "group": 2,
+            "binding": 0
+          },
+          {
+            "name": "s_specular",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 2
+          },
+          {
+            "name": "s_envMap",
+            "glslSamplerType": "samplerCube",
+            "wgslTextureType": "texture_cube<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 4
+          }
+        ],
+        "varyings": [
+          {
+            "name": "color",
+            "location": 5,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "uv",
+            "location": 4,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldTangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldBitangent",
+            "location": 3,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldNormal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldPosition",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "shadowPos",
+            "location": 6,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          }
+        ],
+        "vertexBuiltins": [
+          "gl_Position"
+        ],
+        "fragmentBuiltins": [],
+        "fragmentOutputs": [
+          {
+            "location": 0,
+            "name": "fragColor"
+          }
+        ],
+        "precisions": [
+          {
+            "stage": "vertex",
+            "type": "float",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "vertex",
+            "type": "int",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "fragment",
+            "type": "float",
+            "precision": "highp",
+            "source": "default"
+          },
+          {
+            "stage": "fragment",
+            "type": "sampler2DShadow",
+            "precision": "highp",
+            "source": "default"
+          }
+        ],
+        "state": {
+          "topology": "triangle-list",
+          "cullFace": "back",
+          "frontFace": "ccw",
+          "depthWriteEnabled": true,
+          "depthCompare": "less",
+          "blend": false,
+          "colorTargetCount": 1
+        },
+        "variants": {
+          "wgsl": {
+            "target": "webgpu",
+            "language": "wgsl",
+            "shaderKey": "wgsl",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs3": {
+            "target": "webgl2",
+            "language": "glsl-es3",
+            "shaderKey": "es3",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs1": {
+            "target": "webgl1",
+            "language": "glsl-es1",
+            "shaderKey": "es1",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          }
+        }
+      }
+    },
+    "standardPbr": {
+      "wgsl": {
+        "vertex": 2282,
+        "fragment": 16520
+      },
+      "glsl": {
+        "es3": {
+          "v": 1929,
+          "f": 14454
+        },
+        "es1": {
+          "v": 1785,
+          "f": 6221
+        }
+      },
+      "errors": {},
+      "layout": {
+        "attributes": [
+          {
+            "name": "a_position",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_normal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_tangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_uv",
+            "location": 3,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>"
+          },
+          {
+            "name": "a_color",
+            "location": 4,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>"
+          }
+        ],
+        "uniforms": [
+          {
+            "name": "transform",
+            "kind": "struct",
+            "group": 0,
+            "binding": 0,
+            "glslType": "TransformUniforms",
+            "wgslType": "TransformUniforms",
+            "structName": "TransformUniforms",
+            "blockNames": [
+              "TransformUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_modelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_ITModelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "cameraUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 1,
+            "glslType": "CameraUniforms",
+            "wgslType": "CameraUniforms",
+            "structName": "CameraUniforms",
+            "blockNames": [
+              "CameraUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_projectionMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewProjection",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraPos",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_skyBoxSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_scaleByDepth",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "shadowData",
+            "kind": "struct",
+            "group": 0,
+            "binding": 5,
+            "glslType": "ShadowVPUniforms",
+            "wgslType": "ShadowVPUniforms",
+            "structName": "ShadowVPUniforms",
+            "blockNames": [
+              "ShadowVPUniforms",
+              "ShadowUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_shadowVP",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_lightPosition",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_shadowCameraNear",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowCameraFar",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowBias",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowEnabled",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowType",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowMapSize",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              },
+              {
+                "name": "u_shadowRadius",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "material_uniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 3,
+            "glslType": "StandardUniforms",
+            "wgslType": "StandardUniforms",
+            "structName": "StandardUniforms",
+            "blockNames": [
+              "StandardUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_diffuse",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_alphaThreshold",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_specular",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_glossiness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_metallic",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_roughness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_normalScale",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_ambient",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_reflectivity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMinDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMaxDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_fogDensity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMode",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_emissive",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "globalUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 2,
+            "glslType": "GlobalUniforms",
+            "wgslType": "GlobalUniforms",
+            "structName": "GlobalUniforms",
+            "blockNames": [
+              "GlobalUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_sceneAmbientColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_Viewport",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              }
+            ]
+          },
+          {
+            "name": "lights",
+            "kind": "struct",
+            "group": 0,
+            "binding": 4,
+            "glslType": "LightsUniform",
+            "wgslType": "LightsUniform",
+            "structName": "LightsUniform",
+            "blockNames": [
+              "LightsUniform"
+            ],
+            "members": [
+              {
+                "name": "u_directionalLight",
+                "kind": "struct",
+                "structName": "DirectionalLightData",
+                "glslType": "DirectionalLightData",
+                "wgslType": "DirectionalLightData"
+              },
+              {
+                "name": "u_pointLightCount",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad0",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad1",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad2",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_pointLights",
+                "kind": "array",
+                "length": 8,
+                "glslType": "PointLightData",
+                "wgslType": "PointLightData"
+              },
+              {
+                "name": "u_spotLight",
+                "kind": "struct",
+                "structName": "SpotLightData",
+                "glslType": "SpotLightData",
+                "wgslType": "SpotLightData"
+              }
+            ]
+          }
+        ],
+        "samplers": [
+          {
+            "name": "s_normal",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 6
+          },
+          {
+            "name": "s_diffuse",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 0
+          },
+          {
+            "name": "s_shadowMap",
+            "glslSamplerType": "sampler2DShadow",
+            "wgslTextureType": "texture_depth_2d",
+            "wgslSamplerType": "sampler_comparison",
+            "textureOnly": false,
+            "isDepth": true,
+            "group": 2,
+            "binding": 0
+          },
+          {
+            "name": "s_metallicRoughness",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 8
+          },
+          {
+            "name": "s_emissive",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 10
+          },
+          {
+            "name": "s_envMap",
+            "glslSamplerType": "samplerCube",
+            "wgslTextureType": "texture_cube<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 4
+          }
+        ],
+        "varyings": [
+          {
+            "name": "color",
+            "location": 5,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "uv",
+            "location": 4,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldTangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldBitangent",
+            "location": 3,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldNormal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldPosition",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "shadowPos",
+            "location": 6,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          }
+        ],
+        "vertexBuiltins": [
+          "gl_Position"
+        ],
+        "fragmentBuiltins": [],
+        "fragmentOutputs": [
+          {
+            "location": 0,
+            "name": "fragColor"
+          }
+        ],
+        "precisions": [
+          {
+            "stage": "vertex",
+            "type": "float",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "vertex",
+            "type": "int",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "fragment",
+            "type": "float",
+            "precision": "highp",
+            "source": "default"
+          },
+          {
+            "stage": "fragment",
+            "type": "sampler2DShadow",
+            "precision": "highp",
+            "source": "default"
+          }
+        ],
+        "state": {
+          "topology": "triangle-list",
+          "cullFace": "back",
+          "frontFace": "ccw",
+          "depthWriteEnabled": true,
+          "depthCompare": "less",
+          "blend": false,
+          "colorTargetCount": 1
+        },
+        "variants": {
+          "wgsl": {
+            "target": "webgpu",
+            "language": "wgsl",
+            "shaderKey": "wgsl",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs3": {
+            "target": "webgl2",
+            "language": "glsl-es3",
+            "shaderKey": "es3",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs1": {
+            "target": "webgl1",
+            "language": "glsl-es1",
+            "shaderKey": "es1",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          }
+        }
+      }
+    },
+    "standardPbrLinear": {
+      "wgsl": {
+        "vertex": 2282,
+        "fragment": 16649
+      },
+      "glsl": {
+        "es3": {
+          "v": 1929,
+          "f": 14579
+        },
+        "es1": {
+          "v": 1785,
+          "f": 6346
+        }
+      },
+      "errors": {},
+      "layout": {
+        "attributes": [
+          {
+            "name": "a_position",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_normal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_tangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>"
+          },
+          {
+            "name": "a_uv",
+            "location": 3,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>"
+          },
+          {
+            "name": "a_color",
+            "location": 4,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>"
+          }
+        ],
+        "uniforms": [
+          {
+            "name": "transform",
+            "kind": "struct",
+            "group": 0,
+            "binding": 0,
+            "glslType": "TransformUniforms",
+            "wgslType": "TransformUniforms",
+            "structName": "TransformUniforms",
+            "blockNames": [
+              "TransformUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_modelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_ITModelMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "cameraUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 1,
+            "glslType": "CameraUniforms",
+            "wgslType": "CameraUniforms",
+            "structName": "CameraUniforms",
+            "blockNames": [
+              "CameraUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_projectionMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewProjection",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_viewMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraMatrix",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_cameraPos",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_skyBoxSize",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_scaleByDepth",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "shadowData",
+            "kind": "struct",
+            "group": 0,
+            "binding": 5,
+            "glslType": "ShadowVPUniforms",
+            "wgslType": "ShadowVPUniforms",
+            "structName": "ShadowVPUniforms",
+            "blockNames": [
+              "ShadowVPUniforms",
+              "ShadowUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_shadowVP",
+                "kind": "value",
+                "glslType": "mat4",
+                "wgslType": "mat4x4<f32>"
+              },
+              {
+                "name": "u_lightPosition",
+                "kind": "value",
+                "glslType": "vec3",
+                "wgslType": "vec3<f32>"
+              },
+              {
+                "name": "u_shadowCameraNear",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowCameraFar",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowBias",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowEnabled",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowType",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_shadowMapSize",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              },
+              {
+                "name": "u_shadowRadius",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              }
+            ]
+          },
+          {
+            "name": "material_uniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 3,
+            "glslType": "StandardUniforms",
+            "wgslType": "StandardUniforms",
+            "structName": "StandardUniforms",
+            "blockNames": [
+              "StandardUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_diffuse",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_alphaThreshold",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_specular",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_glossiness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_metallic",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_roughness",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_normalScale",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_ambient",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_reflectivity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMinDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMaxDistance",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_fogDensity",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_fogMode",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_emissive",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              }
+            ]
+          },
+          {
+            "name": "globalUniforms",
+            "kind": "struct",
+            "group": 0,
+            "binding": 2,
+            "glslType": "GlobalUniforms",
+            "wgslType": "GlobalUniforms",
+            "structName": "GlobalUniforms",
+            "blockNames": [
+              "GlobalUniforms"
+            ],
+            "members": [
+              {
+                "name": "u_sceneAmbientColor",
+                "kind": "value",
+                "glslType": "vec4",
+                "wgslType": "vec4<f32>"
+              },
+              {
+                "name": "u_Viewport",
+                "kind": "value",
+                "glslType": "vec2",
+                "wgslType": "vec2<f32>"
+              }
+            ]
+          },
+          {
+            "name": "lights",
+            "kind": "struct",
+            "group": 0,
+            "binding": 4,
+            "glslType": "LightsUniform",
+            "wgslType": "LightsUniform",
+            "structName": "LightsUniform",
+            "blockNames": [
+              "LightsUniform"
+            ],
+            "members": [
+              {
+                "name": "u_directionalLight",
+                "kind": "struct",
+                "structName": "DirectionalLightData",
+                "glslType": "DirectionalLightData",
+                "wgslType": "DirectionalLightData"
+              },
+              {
+                "name": "u_pointLightCount",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad0",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad1",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "_pad2",
+                "kind": "value",
+                "glslType": "float",
+                "wgslType": "f32"
+              },
+              {
+                "name": "u_pointLights",
+                "kind": "array",
+                "length": 8,
+                "glslType": "PointLightData",
+                "wgslType": "PointLightData"
+              },
+              {
+                "name": "u_spotLight",
+                "kind": "struct",
+                "structName": "SpotLightData",
+                "glslType": "SpotLightData",
+                "wgslType": "SpotLightData"
+              }
+            ]
+          }
+        ],
+        "samplers": [
+          {
+            "name": "s_normal",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 6
+          },
+          {
+            "name": "s_diffuse",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 0
+          },
+          {
+            "name": "s_shadowMap",
+            "glslSamplerType": "sampler2DShadow",
+            "wgslTextureType": "texture_depth_2d",
+            "wgslSamplerType": "sampler_comparison",
+            "textureOnly": false,
+            "isDepth": true,
+            "group": 2,
+            "binding": 0
+          },
+          {
+            "name": "s_metallicRoughness",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 8
+          },
+          {
+            "name": "s_emissive",
+            "glslSamplerType": "sampler2D",
+            "wgslTextureType": "texture_2d<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 10
+          },
+          {
+            "name": "s_envMap",
+            "glslSamplerType": "samplerCube",
+            "wgslTextureType": "texture_cube<f32>",
+            "wgslSamplerType": "sampler",
+            "textureOnly": false,
+            "isDepth": false,
+            "group": 1,
+            "binding": 4
+          }
+        ],
+        "varyings": [
+          {
+            "name": "color",
+            "location": 5,
+            "glslType": "vec4",
+            "wgslType": "vec4<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "uv",
+            "location": 4,
+            "glslType": "vec2",
+            "wgslType": "vec2<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldTangent",
+            "location": 2,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldBitangent",
+            "location": 3,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldNormal",
+            "location": 1,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "worldPosition",
+            "location": 0,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          },
+          {
+            "name": "shadowPos",
+            "location": 6,
+            "glslType": "vec3",
+            "wgslType": "vec3<f32>",
+            "interpolation": "perspective",
+            "sampling": "center"
+          }
+        ],
+        "vertexBuiltins": [
+          "gl_Position"
+        ],
+        "fragmentBuiltins": [],
+        "fragmentOutputs": [
+          {
+            "location": 0,
+            "name": "fragColor"
+          }
+        ],
+        "precisions": [
+          {
+            "stage": "vertex",
+            "type": "float",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "vertex",
+            "type": "int",
+            "precision": "highp",
+            "source": "builtin"
+          },
+          {
+            "stage": "fragment",
+            "type": "float",
+            "precision": "highp",
+            "source": "default"
+          },
+          {
+            "stage": "fragment",
+            "type": "sampler2DShadow",
+            "precision": "highp",
+            "source": "default"
+          }
+        ],
+        "state": {
+          "topology": "triangle-list",
+          "cullFace": "back",
+          "frontFace": "ccw",
+          "depthWriteEnabled": true,
+          "depthCompare": "less",
+          "blend": false,
+          "colorTargetCount": 1
+        },
+        "variants": {
+          "wgsl": {
+            "target": "webgpu",
+            "language": "wgsl",
+            "shaderKey": "wgsl",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs3": {
+            "target": "webgl2",
+            "language": "glsl-es3",
+            "shaderKey": "es3",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          },
+          "glslEs1": {
+            "target": "webgl1",
+            "language": "glsl-es1",
+            "shaderKey": "es1",
+            "vertexEntryPoint": "main",
+            "fragmentEntryPoint": "main",
+            "vertexSourceAvailable": true,
+            "fragmentSourceAvailable": true
+          }
+        }
+      }
+    }
+  }
+}
