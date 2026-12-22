@@ -11,7 +11,7 @@
  *   InstanceTable -> BlobRegion（assets .vgc + textures .vtc1，逐个 64 B 对齐）。
  */
 import crypto from 'node:crypto';
-import { VTC1_MAGIC, decodeVtc1, vtc1Crc32 } from './vtc1.mjs';
+import { VTC1_ENC_BC4X3_RGB, VTC1_ENC_BC5_RG, VTC1_MAGIC, VTC1_SEM_ORM, decodeVtc1, vtc1Crc32 } from './vtc1.mjs';
 import { VGC1_MAGIC, crc32, verifyVgc1Structure } from './vgc-codec.mjs';
 import { verifyVtc1MipCacheOffline } from './vtc1-mip-cache.mjs';
 
@@ -158,7 +158,19 @@ export function buildVwp1(input)
             }
         }
 
-        return { id: t.id, bytes, summary: vtc1HeaderSummary(bytes), decoded: dec, sha256: sha256Hex(bytes), crc32: vtc1Crc32(bytes), mipCacheBytes, mipCacheSha256, mipCacheCrc32, mipCacheInfo };
+        // #212 ORM Cb-null 固定金属度：ORM 语义仅允许 BC4X3_RGB（RGB metalness）或 BC5_RG（两通道 AO/roughness + 材质 scalar）
+        if (dec.semantic === VTC1_SEM_ORM && dec.encoding !== VTC1_ENC_BC4X3_RGB && dec.encoding !== VTC1_ENC_BC5_RG)
+        {
+            throw new Error(`VWP1 贴图 ${t.id}：ORM 语义仅支持 BC4X3_RGB（RGB metalness）或 BC5_RG（Cb-null 固定金属度两通道），实际 encoding=${dec.encoding}`);
+        }
+        const derivedOrmCbNull = dec.semantic === VTC1_SEM_ORM && dec.encoding === VTC1_ENC_BC5_RG;
+
+        if (t.ormCbNull !== undefined && t.ormCbNull !== derivedOrmCbNull)
+        {
+            throw new Error(`VWP1 贴图 ${t.id} ormCbNull=${t.ormCbNull} 与 VTC1 条目（semantic=${dec.semantic}, encoding=${dec.encoding}）不一致`);
+        }
+
+        return { id: t.id, bytes, summary: vtc1HeaderSummary(bytes), decoded: dec, sha256: sha256Hex(bytes), crc32: vtc1Crc32(bytes), mipCacheBytes, mipCacheSha256, mipCacheCrc32, mipCacheInfo, ormCbNull: derivedOrmCbNull };
     });
 
     const dup = (arr, kind) =>
@@ -252,11 +264,21 @@ export function buildVwp1(input)
             }
         }
 
+        const ormTex = refs.ormTexture !== VWP1_NO_TEXTURE ? textures[refs.ormTexture] : null;
+        const ormCbNull = !!ormTex && ormTex.ormCbNull === true;
+        let metallicFactor = m.metallicFactor;
+
+        if (metallicFactor === undefined || metallicFactor === null) metallicFactor = ormCbNull ? 0 : 1;
+        if (typeof metallicFactor !== 'number' || !Number.isFinite(metallicFactor) || metallicFactor < 0 || metallicFactor > 1)
+        {
+            throw new Error(`VWP1 材质 ${m.id} metallicFactor 必须是 0..1 的有限数：${m.metallicFactor}`);
+        }
+
         return {
             id: m.id,
             ...refs,
             baseColorFactor: m.baseColorFactor || [1, 1, 1, 1],
-            metallicFactor: m.metallicFactor ?? 1,
+            metallicFactor,
             roughnessFactor: m.roughnessFactor ?? 1,
             emissiveStrength: m.emissiveStrength ?? 1,
             flags: (m.doubleSided ? 1 : 0),
@@ -312,6 +334,7 @@ export function buildVwp1(input)
             semantic: t.summary.semantic,
             colorSpace: t.summary.colorSpace,
             rawBytes: t.summary.rawBytes,
+            ...(t.ormCbNull ? { ormCbNull: true } : {}),
             ...(t.mipCacheBytes ? { mipCache: { offset: 0, length: t.mipCacheBytes.length, crc32: t.mipCacheCrc32, sha256: t.mipCacheSha256 } } : {}),
         })),
         materials,
@@ -742,6 +765,7 @@ export function verifyVwp1Structure(input, options = {})
     check(assetCursor === assetTableBytes, `assetTable trailing bytes ${assetTableBytes - assetCursor}`);
 
     const textureIds = [];
+    const textureDetails = [];
     let texCursor = 0;
 
     for (let i = 0; i < textureCount; i++)
@@ -766,6 +790,16 @@ export function verifyVwp1Structure(input, options = {})
         check(!textureIds.includes(id), `duplicate texture id ${id}`);
         textureIds.push(id);
         check(offset % VWP1_ALIGNMENT === 0 && offset >= blobRegionOffset && offset + length <= buf.length, `texture ${id} range invalid`);
+        const encoding = buf[fieldBase + 64];
+        const semantic = buf[fieldBase + 65];
+
+        if (semantic === VTC1_SEM_ORM && encoding !== VTC1_ENC_BC4X3_RGB && encoding !== VTC1_ENC_BC5_RG)
+        {
+            check(false, `texture ${id} ORM semantic encoding=${encoding} unsupported（仅 BC4X3_RGB(3) 或 BC5_RG(2) Cb-null 固定金属度）`);
+        }
+        const ormCbNull = semantic === VTC1_SEM_ORM && encoding === VTC1_ENC_BC5_RG;
+
+        textureDetails.push({ id, encoding, semantic, ormCbNull });
         if (offset + length <= buf.length)
         {
             const bytes = buf.subarray(offset, offset + length);
@@ -786,6 +820,7 @@ export function verifyVwp1Structure(input, options = {})
     // 材质/实例表：解析校验
     let matCursor = 0;
     const materialIds = [];
+    const materialMetallics = [];
 
     for (let i = 0; i < materialCount; i++)
     {
@@ -806,6 +841,11 @@ export function verifyVwp1Structure(input, options = {})
 
             check(idx === VWP1_NO_TEXTURE || idx < textureCount, `material ${id} texture index ${idx} out of range`);
         }
+        // #212 ORM Cb-null 固定金属度：metallicFactor 必须是 0..1 有限数（二进制 MaterialTable f32）
+        const metallicFactor = dv.getFloat32(materialTableOffset + o + 24, true);
+
+        check(Number.isFinite(metallicFactor) && metallicFactor >= 0 && metallicFactor <= 1, `material ${id} metallicFactor out of range/NaN: ${metallicFactor}`);
+        materialMetallics.push(metallicFactor);
         matCursor = o + 40;
     }
     check(matCursor === materialTableBytes, `materialTable trailing bytes ${materialTableBytes - matCursor}`);
@@ -841,6 +881,14 @@ export function verifyVwp1Structure(input, options = {})
             for (let i = 0; i < manifest.textures.length; i++)
             {
                 const mt = manifest.textures[i];
+                const td = textureDetails[i];
+
+                // #212 ORM Cb-null 固定金属度：manifest 摘要标记必须与二进制条目（semantic=ORM, encoding=BC5_RG）一致
+                if (mt && td)
+                {
+                    if (td.ormCbNull) check(mt.ormCbNull === true, `manifest texture ${mt.id ?? i} 缺少/错误 ormCbNull=true（二进制为 ORM BC5_RG Cb-null）`);
+                    else check(mt.ormCbNull === undefined || mt.ormCbNull === false, `manifest texture ${mt.id ?? i} ormCbNull 与二进制条目不一致`);
+                }
                 const mc = mt && mt.mipCache;
 
                 if (!mc) continue;
@@ -856,6 +904,31 @@ export function verifyVwp1Structure(input, options = {})
                     check(crc32(cb) === (mc.crc32 >>> 0), `${label} crc mismatch`);
                     check(readU32(cb, 0) === VWP1_VTCM_MAGIC, `${label} missing VTCM magic`);
                 }
+            }
+        }
+        // #212：manifest 材质 metallicFactor 与二进制 MaterialTable 一致；ORM Cb-null 材质必须带 scalar 0..1
+        if (Array.isArray(manifest.materials))
+        {
+            const textureDetailById = new Map(textureDetails.map((t) => [t.id, t]));
+
+            for (let i = 0; i < manifest.materials.length; i++)
+            {
+                const mm = manifest.materials[i];
+                const binMetallic = materialMetallics[i];
+
+                if (!mm) continue;
+                if (typeof mm.metallicFactor === 'number')
+                {
+                    check(Number.isFinite(mm.metallicFactor) && mm.metallicFactor >= 0 && mm.metallicFactor <= 1, `manifest material ${mm.id ?? i} metallicFactor 非法`);
+                    if (typeof binMetallic === 'number') check(Math.abs(mm.metallicFactor - binMetallic) <= 1e-6, `manifest material ${mm.id ?? i} metallicFactor 与 MaterialTable 不一致`);
+                }
+                else
+                {
+                    check(false, `manifest material ${mm.id ?? i} 缺少 metallicFactor`);
+                }
+                const od = mm.ormTexture ? textureDetailById.get(mm.ormTexture) : null;
+
+                if (od && od.ormCbNull) check(typeof mm.metallicFactor === 'number', `manifest material ${mm.id ?? i} ORM Cb-null 固定金属度缺少 metallicFactor`);
             }
         }
     }

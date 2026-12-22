@@ -4,7 +4,9 @@
  *
  * Usage:
  *   node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1>
- *        [--verify] [--manifest <path>] [--stats <path>]
+ *        [--verify] [--embed-mip-cache] [--metalness <0..1>] [--manifest <path>] [--stats <path>]
+ *   --metalness：ORM Cb-null（BC5_RG 两通道）材质的默认 scalar metalness（0..1；spec 材质显式
+ *   metallicFactor 优先；不适用于 RGB ORM，RGB 默认仍为 1）。
  *
  * spec JSON（路径相对 spec 文件所在目录）：
  * {
@@ -52,7 +54,16 @@ function parseArgs(argv)
     return args;
 }
 
-const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--embed-mip-cache] [--manifest <path>] [--stats <path>]';
+const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--embed-mip-cache] [--metalness <0..1>] [--manifest <path>] [--stats <path>]';
+
+function parseMetalnessOption(value)
+{
+    const num = Number(value);
+
+    if (!Number.isFinite(num) || num < 0 || num > 1) throw new Error(`--metalness 必须是 0..1 的有限数：${value}`);
+
+    return num;
+}
 
 async function main()
 {
@@ -68,6 +79,7 @@ async function main()
     const specDir = path.dirname(specPath);
     const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
     const outPath = path.resolve(args.out);
+    const defaultMetalness = args.metalness !== undefined ? parseMetalnessOption(args.metalness) : undefined;
     const assets = [];
     const assetStats = [];
     const pagesPerSlice = spec.pagesPerSlice ?? 4;
@@ -129,8 +141,17 @@ async function main()
             verifyVtc1MipCacheOffline(mipCache, bytes);
         }
 
-        return { id: t.id, bytes, ...(mipCache ? { mipCache } : {}) };
+        return {
+            id: t.id,
+            bytes,
+            ...(t.ormCbNull !== undefined ? { ormCbNull: t.ormCbNull } : {}),
+            ...(mipCache ? { mipCache } : {}),
+        };
     });
+    const materials = (spec.materials || []).map((m) => ({
+        ...m,
+        ...(m.metallicFactor === undefined && defaultMetalness !== undefined ? { metallicFactor: defaultMetalness } : {}),
+    }));
     const tPack = performance.now();
     const { buffer, manifest, stats } = buildVwp1({
         worldId: spec.worldId,
@@ -140,7 +161,7 @@ async function main()
         dedupeTextures: spec.dedupeTextures,
         assets,
         textures,
-        materials: spec.materials || [],
+        materials,
         instances: spec.instances || [],
     });
     const packMs = performance.now() - tPack;

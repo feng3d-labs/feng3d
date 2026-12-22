@@ -314,6 +314,12 @@ function buildPbrFragmentShader(vertexShader: any): string
             roughRaw.assign(gRaw);
             metalRaw.assign(bRaw);
         });
+        // #212 ORM Cb-null 固定金属度：2 通道 ORM（BC5_RG：R=AO/G=roughness）无逐像素 metalness；
+        // 令 metalRaw=1 使下方 `metalRaw * metallicFactor` 直接得到材质 scalar（默认 0，可每材质覆盖）。
+        if_(m.params4.z.greaterThan(float(0.5)), () =>
+        {
+            metalRaw.assign(float(1.0));
+        });
         const ao = let_(
             'pbrAo',
             clamp(float(1.0).subtract(float(1.0).subtract(aoRaw).multiply(m.params2.x)), float(0.0), float(1.0)) as any,
