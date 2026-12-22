@@ -56,6 +56,11 @@ describe('@feng3d/virtual-mesh TSL 着色器（WGSL 生成 + 反射 + ≤8 stora
             ['pbr.fragment', shaders.pbr.fragment, 0],
             ['pbrTri.vertex', shaders.pbrTri.vertex, 5],
             ['pbrTri.fragment', shaders.pbrTri.fragment, 0],
+            // VM Studio PBR 公平对比材质 + 屏幕空间天空
+            ['studio.vertex', shaders.studio.vertex, 5],
+            ['studio.fragment', shaders.studio.fragment, 0],
+            ['studioSky.vertex', shaders.studioSky.vertex, 0],
+            ['studioSky.fragment', shaders.studioSky.fragment, 0],
             ['shadow.vertex', shaders.shadowVertex, 4],
             ['post.vertex', shaders.post.vertex, 0],
             ['post.fragment', shaders.post.fragment, 0],

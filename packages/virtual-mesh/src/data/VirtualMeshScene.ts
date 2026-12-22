@@ -115,6 +115,14 @@ export interface VirtualMeshScene
      * 共享主场景阴影源时以光源 `shadowMapSize` 为准；非法/非有限值回退默认 2048。
      */
     readonly shadowMapSize?: number;
+    /**
+     * VM Studio PBR 公平对比模式（默认 false）：
+     * 开启后 `VirtualMeshShade` 使用与 `webgpu-virtual-mesh` 单资产默认管线相同的程序化 Studio PBR
+     * （`shaders/tsl/studio.ts`：资产 AABB 分层 + cavity 调色/粗糙度/金属度 + 3 点棚拍光 + 半球环境光 +
+     * ACES×1.15 + γ2.2 直写非 sRGB 画布）与屏幕空间天空（网格后 `less-equal` 全屏三角形），
+     * 并强制不使用贴图 PBR / 阴影贴图 / GTAO / cubemap IBL / 后处理 / 抗锯齿（这些仅保留在高级模式）。
+     */
+    readonly studioPbr?: boolean;
     /** 任意变更版本号（HUD/调试/基准连续渲染用；运行时 uniform computed 读取它，变更即触发重提交） */
     readonly revision: number;
 }
@@ -146,6 +154,7 @@ export function createVirtualMeshScene(options: Partial<Omit<VirtualMeshScene, '
         ssaoRadius: options.ssaoRadius ?? 0.015,
         gtaoMode: options.gtaoMode ?? '2mip',
         shadowMapSize: options.shadowMapSize ?? 2048,
+        studioPbr: options.studioPbr ?? false,
         revision: options.revision ?? 0,
     };
 }

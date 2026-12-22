@@ -82,7 +82,7 @@ export function vmPbrMaterialUniformsStruct(): StructType<StructMembers>
 }
 
 /** 八面体法线解码 + 世界空间位置/法线（与 material.ts / shadow.ts 同一公式）。 */
-function buildVertexMain(mode: 'cluster' | 'triangle')
+export function buildVmPbrVertexMain(mode: 'cluster' | 'triangle')
 {
     const RenderUniforms = vmRenderUniformsStruct();
     const u = RenderUniforms(uniform('vmRenderUniforms', 0, 0)) as any;
@@ -564,7 +564,7 @@ function buildPbrFragmentShader(vertexShader: any): string
 /** 构建簇间接绘制路径的 PBR 着色器（DrawIndexedIndirect 4 桶）。 */
 export function buildVmPbrShaders(): VmRenderShaderSet
 {
-    const vertexShader = vertex('main', buildVertexMain('cluster'));
+    const vertexShader = vertex('main', buildVmPbrVertexMain('cluster'));
 
     return {
         vertex: vertexShader.toWGSL(),
@@ -575,7 +575,7 @@ export function buildVmPbrShaders(): VmRenderShaderSet
 /** 构建逐三角形剔除路径的 PBR 着色器（DrawIndirect：3 顶点 × 可见三角形数）。 */
 export function buildVmPbrTriangleShaders(): VmRenderShaderSet
 {
-    const vertexShader = vertex('main', buildVertexMain('triangle'));
+    const vertexShader = vertex('main', buildVmPbrVertexMain('triangle'));
 
     return {
         vertex: vertexShader.toWGSL(),

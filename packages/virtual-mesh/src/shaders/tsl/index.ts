@@ -4,6 +4,7 @@
 import { buildVmClusterDispatchArgsShader, buildVmCullShaders, type VmCullShaderSet } from './cull';
 import { buildVmRenderShaders, type VmRenderShaderSet } from './material';
 import { buildVmPbrShaders, buildVmPbrTriangleShaders } from './pbr';
+import { buildVmStudioShaders, buildVmStudioSkyShaders } from './studio';
 import { buildVmPostShaders, type VmPostShaderSet } from './postprocess';
 import { buildVmGtaoShaders, type VmGtaoShaderSet } from './gtao';
 import { buildVmGtao2MipShaders, type VmGtao2MipShaderSet } from './gtao2mip';
@@ -27,6 +28,10 @@ export interface VirtualMeshShaderSet
     readonly pbr: VmRenderShaderSet;
     /** #1061 Phase B：逐三角形剔除路径的 PBR 着色器（DrawIndirect 3 顶点 × 可见三角形数） */
     readonly pbrTri: VmRenderShaderSet;
+    /** VM Studio PBR 公平对比材质（与 webgpu-virtual-mesh 单资产默认管线同算法/同参数/同输出编码） */
+    readonly studio: VmRenderShaderSet;
+    /** VM Studio 屏幕空间天空（全屏三角形渐变背景） */
+    readonly studioSky: VmRenderShaderSet;
     /** #1061 Phase B：方向光阴影贴图深度顶点着色器（无 fragment） */
     readonly shadowVertex: string;
     /** #1061 Phase B：HDR 后处理全屏链（色调映射 + sRGB 编码 + 混合叠加） */
@@ -61,6 +66,8 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
             shade: buildVmRenderShaders(),
             pbr: buildVmPbrShaders(),
             pbrTri: buildVmPbrTriangleShaders(),
+            studio: buildVmStudioShaders(),
+            studioSky: buildVmStudioSkyShaders(),
             shadowVertex: buildVmShadowVertexShader(),
             post: buildVmPostShaders(),
             gtao: buildVmGtaoShaders(),
@@ -74,7 +81,8 @@ export function getVirtualMeshShaders(): VirtualMeshShaderSet
     return cachedShaders;
 }
 
-export { buildVmCullShaders, buildVmClusterDispatchArgsShader, buildVmRenderShaders, buildVmPbrShaders, buildVmPbrTriangleShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders, buildVmShadowVertexShader, buildVmPostShaders, buildVmGtaoShaders, buildVmGtao2MipShaders, buildVmTriCullShaders, buildVmTriCullDispatchArgsShader };
+export { buildVmCullShaders, buildVmClusterDispatchArgsShader, buildVmRenderShaders, buildVmPbrShaders, buildVmPbrTriangleShaders, buildVmStudioShaders, buildVmStudioSkyShaders, buildVmFeedbackShaders, buildVmHizShaders, buildVmVisibilityShaders, buildVmShadowVertexShader, buildVmPostShaders, buildVmGtaoShaders, buildVmGtao2MipShaders, buildVmTriCullShaders, buildVmTriCullDispatchArgsShader };
+export { VM_STUDIO_PBR_CONSTANTS, VM_STUDIO_SKY_CONSTANTS } from './studio';
 export type { VmCullShaderSet, VmRenderShaderSet, VmFeedbackShaderSet, VmHizShaderSet, VmVisibilityShaderSet, VmPostShaderSet, VmGtaoShaderSet, VmGtao2MipShaderSet, VmTriCullShaderSet };
 export { COUNTER, INVALID_GROUP_ID, RESCUED_CLUSTER_BIT, vmClusterStruct, vmCullUniformsStruct } from './cull';
 export { vmRenderUniformsStruct } from './material';
