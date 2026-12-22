@@ -66,6 +66,9 @@ export interface VirtualWorldLoadStats
     readonly textureWorkerJobs: number;
     /** 核心冲刺 E2：主线程解码 VTC1 阻塞耗时（ms） */
     readonly textureMainThreadDecodeMs: number;
+    /** #1060-A：内嵌离线 VTCM 缓存条目数/字节（无内嵌缓存时为 0） */
+    readonly textureMipCacheCount?: number;
+    readonly textureMipCacheBytes?: number;
     readonly sourceTriangles: number;
     readonly totalPages: number;
     readonly totalClusters: number;
@@ -80,6 +83,8 @@ export interface LoadedVirtualWorld
     readonly textures: ReadonlyMap<string, Vtc1DecodedTexture>;
     /** 核心冲刺 E2：原始 VTC1 字节（按贴图 id；BC 直传世界贴图用；与 decoded 同偏移去重） */
     readonly textureBytes: ReadonlyMap<string, Uint8Array>;
+    /** #1060-A：内嵌离线 VTCM（预生成 mip 缓存）字节（按贴图 id；无内嵌缓存的贴图不出现） */
+    readonly textureMipCaches: ReadonlyMap<string, Uint8Array>;
     readonly materials: ReadonlyMap<string, Vwp1Material>;
     readonly instances: readonly Vwp1Instance[];
     readonly stats: VirtualWorldLoadStats;
@@ -221,6 +226,28 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
 
     const textures = new Map<string, Vtc1DecodedTexture>();
     const textureBytes = new Map<string, Uint8Array>();
+    const textureMipCaches = new Map<string, Uint8Array>();
+    let textureMipCacheBytes = 0;
+
+    // #1060-A：内嵌离线 VTCM（预生成 mip 缓存）；同一 blob 偏移共享字节视图
+    const mipCacheByOffset = new Map<number, Uint8Array>();
+
+    for (const entry of world.textures)
+    {
+        if (!entry.mipCache) continue;
+        let cacheBytes = mipCacheByOffset.get(entry.mipCache.offset);
+
+        if (!cacheBytes)
+        {
+            const raw = world.getTextureMipCacheBytes(entry.id);
+
+            if (!raw) continue;
+            cacheBytes = raw;
+            mipCacheByOffset.set(entry.mipCache.offset, cacheBytes);
+            textureMipCacheBytes += raw.byteLength;
+        }
+        textureMipCaches.set(entry.id, cacheBytes);
+    }
     let texturesMs = 0;
     let textureDecodeMs = 0;
     let textureRawBytes = 0;
@@ -317,6 +344,8 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
         textureDecodeSource,
         textureWorkerJobs,
         textureMainThreadDecodeMs,
+        textureMipCacheCount: textureMipCaches.size,
+        textureMipCacheBytes,
         sourceTriangles,
         totalPages,
         totalClusters,
@@ -329,6 +358,7 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
         assets,
         textures,
         textureBytes,
+        textureMipCaches,
         materials,
         instances: world.instances,
         stats,

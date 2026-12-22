@@ -207,6 +207,11 @@ export interface Vwp1WorldStreamingStats
     readonly textureRangeRequests: number;
     readonly textureRangeBytes: number;
     readonly texturesLoaded: number;
+    /** #1060-A：内嵌离线 VTCM Range 统计（缓存命中数/请求数/字节/失败数） */
+    readonly textureMipCacheCount: number;
+    readonly textureMipCacheRequests: number;
+    readonly textureMipCacheBytes: number;
+    readonly textureMipCacheFailures: number;
     /** #1059 Phase C：贴图并行 Range 统计（loadAllTextures 墙钟耗时、并发峰值、配置并发） */
     readonly textureLoadMs: number;
     readonly texturePeakConcurrent: number;
@@ -330,6 +335,8 @@ export interface Vwp1StreamingWorld
     readonly textures: ReadonlyMap<string, Vtc1DecodedTexture>;
     /** 核心冲刺 E2：原始 VTC1 字节（按贴图 id；BC 直传世界贴图用） */
     readonly textureBytes: ReadonlyMap<string, Uint8Array>;
+    /** #1060-A：内嵌离线 VTCM（预生成 mip 缓存）字节（按贴图 id；Range 取回后缓存） */
+    readonly textureMipCaches: ReadonlyMap<string, Uint8Array>;
     readonly getAsset: (assetId: string) => Vwp1WorldStreamingAsset | undefined;
     readonly openAsset: (assetId: string, options?: { signal?: AbortSignal }) => Promise<Vwp1WorldStreamingAsset>;
     readonly fetchDecodePages: (
@@ -500,12 +507,18 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     const assets = new Map<string, Vwp1WorldStreamingAsset>();
     const textures = new Map<string, Vtc1DecodedTexture>();
     const textureBytes = new Map<string, Uint8Array>();
+    const textureMipCaches = new Map<string, Uint8Array>();
+    const textureMipCachesByOffset = new Map<number, Uint8Array>();
+    const textureMipCachesInFlight = new Map<number, Promise<Uint8Array | null>>();
     const textureEntries = new Map<string, Vwp1TextureEntry>();
 
     for (const entry of parsed.textures) textureEntries.set(entry.id, entry);
 
     let textureRangeRequests = 0;
     let textureRangeBytes = 0;
+    let textureMipCacheRequests = 0;
+    let textureMipCacheBytes = 0;
+    let textureMipCacheFailures = 0;
     // #1059 Phase C：世界贴图并行 Range 统计
     const textureConcurrency = Math.max(1, Math.floor(options.textureConcurrency ?? 4));
     let textureInFlight = 0;
@@ -937,6 +950,10 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             textureRangeRequests,
             textureRangeBytes,
             texturesLoaded: textures.size,
+            textureMipCacheCount: textureMipCaches.size,
+            textureMipCacheRequests,
+            textureMipCacheBytes,
+            textureMipCacheFailures,
             textureLoadMs,
             texturePeakConcurrent,
             textureConcurrency,
@@ -1521,6 +1538,49 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 
             textureRangeBytes += resp.bytes.byteLength;
             textureBytes.set(textureId, resp.bytes);
+            // #1060-A：按需 Range 取回内嵌离线 VTCM（同 blob 偏移共享 + 并发 in-flight 去重；失败不阻断页面，回退 Worker mip）
+            if (entry.mipCache)
+            {
+                const mipOffset = entry.mipCache.offset;
+                const mipLength = entry.mipCache.length;
+                let cacheBytes = textureMipCachesByOffset.get(mipOffset);
+
+                if (!cacheBytes)
+                {
+                    let pending = textureMipCachesInFlight.get(mipOffset);
+
+                    if (!pending)
+                    {
+                        textureMipCacheRequests++;
+                        pending = (async () =>
+                        {
+                            try
+                            {
+                                const cacheResp = await fetchWorldBytes(mipOffset, mipOffset + mipLength - 1, signal);
+
+                                textureMipCacheBytes += cacheResp.bytes.byteLength;
+                                textureMipCachesByOffset.set(mipOffset, cacheResp.bytes);
+
+                                return cacheResp.bytes;
+                            }
+                            catch (err)
+                            {
+                                if (isAbortError(err)) throw err;
+                                textureMipCacheFailures++;
+
+                                return null;
+                            }
+                            finally
+                            {
+                                textureMipCachesInFlight.delete(mipOffset);
+                            }
+                        })();
+                        textureMipCachesInFlight.set(mipOffset, pending);
+                    }
+                    cacheBytes = await pending ?? undefined;
+                }
+                if (cacheBytes) textureMipCaches.set(textureId, cacheBytes);
+            }
             const res = await decodeVtc1WithWorkerPool(resp.bytes, {
                 decodeWorkerPool: options.textureWorkerPool,
                 useDecodeWorker: options.useTextureWorker,
@@ -1656,6 +1716,7 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         instances: parsed.instances,
         textures,
         textureBytes,
+        textureMipCaches,
         getAsset: (assetId: string) => assets.get(assetId),
         openAsset,
         fetchDecodePages,
@@ -1699,6 +1760,9 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             assets.clear();
             textures.clear();
             textureBytes.clear();
+            textureMipCaches.clear();
+            textureMipCachesByOffset.clear();
+            textureMipCachesInFlight.clear();
             if (ownsWorkerPool) sharedPool.dispose();
         },
     };

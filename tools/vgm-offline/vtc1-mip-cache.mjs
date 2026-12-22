@@ -287,6 +287,56 @@ function parseArgs(argv)
     return out;
 }
 
+/**
+ * 校验 VTCM 缓存与源 VTC1 匹配（离线 packer/校验用；与运行时 `parseVtc1MipCache` 同判据）。
+ * 失败抛 `VTCM` 前缀 Error；成功返回缓存摘要信息。
+ */
+export function verifyVtc1MipCacheOffline(cacheInput, vtc1Input)
+{
+    const cache = Buffer.isBuffer(cacheInput) ? cacheInput : Buffer.from(cacheInput.buffer, cacheInput.byteOffset, cacheInput.byteLength);
+    const src = Buffer.isBuffer(vtc1Input) ? vtc1Input : Buffer.from(vtc1Input.buffer, vtc1Input.byteOffset, vtc1Input.byteLength);
+    const u32 = (buf, off) => (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+
+    if (cache.length < VTC1_MIP_CACHE_HEADER_BYTES) throw new Error(`VTCM 长度不足：${cache.length} B`);
+    if (u32(cache, 0) !== VTC1_MIP_CACHE_MAGIC) throw new Error('VTCM magic 不匹配（应为 VTCM）');
+    const version = cache.readUInt16LE(4);
+    const mipLevelCount = cache.readUInt16LE(6);
+
+    if (version !== VTC1_MIP_CACHE_VERSION) throw new Error(`VTCM 版本不支持：${version}`);
+    if (cache[27] !== 0) throw new Error(`VTCM 保留字节非零：${cache[27]}`);
+    if (vtc1Crc32(cache, 0, 28) !== u32(cache, 28)) throw new Error('VTCM 头 CRC 不匹配');
+    const payloadBytes = u32(cache, 32);
+
+    if (cache.length !== VTC1_MIP_CACHE_HEADER_BYTES + payloadBytes) throw new Error(`VTCM 长度不匹配：${cache.length} != ${VTC1_MIP_CACHE_HEADER_BYTES + payloadBytes}`);
+    if (vtc1Crc32(cache, VTC1_MIP_CACHE_HEADER_BYTES, cache.length) !== u32(cache, 36)) throw new Error('VTCM 载荷 CRC 不匹配');
+    const dec = decodeVtc1(src);
+    const full = fullMipLevelCount(dec.width, dec.height);
+
+    if (u32(cache, 8) !== src.length) throw new Error(`VTCM 源长度不匹配：${u32(cache, 8)} != ${src.length}`);
+    if (u32(cache, 12) !== vtc1Crc32(src)) throw new Error('VTCM 源 VTC1 CRC 不匹配（缓存与贴图不匹配或已过期）');
+    if (u32(cache, 16) !== dec.width || u32(cache, 20) !== dec.height) throw new Error(`VTCM 尺寸不匹配：${u32(cache, 16)}x${u32(cache, 20)} != ${dec.width}x${dec.height}`);
+    if (cache[24] !== dec.encoding || cache[25] !== dec.semantic || cache[26] !== dec.colorSpace)
+    {
+        throw new Error(`VTCM 格式摘要不匹配：enc=${cache[24]}/sem=${cache[25]}/cs=${cache[26]} vs ${dec.encoding}/${dec.semantic}/${dec.colorSpace}`);
+    }
+    if (mipLevelCount !== full) throw new Error(`VTCM mip 层数不匹配：${mipLevelCount} != ${full}`);
+    if (mipLevelCount < 1) throw new Error('VTCM mip 层数非法');
+
+    return {
+        version,
+        mipLevelCount,
+        sourceBytes: src.length,
+        sourceCrc32: u32(cache, 12),
+        width: dec.width,
+        height: dec.height,
+        encoding: dec.encoding,
+        semantic: dec.semantic,
+        colorSpace: dec.colorSpace,
+        payloadBytes,
+        cacheBytes: cache.length,
+    };
+}
+
 function main()
 {
     const args = parseArgs(process.argv);

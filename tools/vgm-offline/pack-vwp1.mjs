@@ -15,10 +15,13 @@
  *   "instances": [{ "name": "...", "asset": "cube", "material": "stone", "translation": [0,0,0], ... }]
  * }
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { encodeVgc1, verifyVgc1Structure } from './vgc-codec.mjs';
 import { buildVwp1, verifyVwp1Structure } from './vwp1-codec.mjs';
+import { buildVtc1MipCacheOffline, verifyVtc1MipCacheOffline } from './vtc1-mip-cache.mjs';
 
 function parseArgs(argv)
 {
@@ -33,6 +36,11 @@ function parseArgs(argv)
             args.verify = true;
             continue;
         }
+        if (a === '--embed-mip-cache')
+        {
+            args.embedMipCache = true;
+            continue;
+        }
         if (!a.startsWith('--')) throw new Error(`Unexpected positional argument: ${a}`);
         const key = a.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
         const val = argv[++i];
@@ -44,7 +52,7 @@ function parseArgs(argv)
     return args;
 }
 
-const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--manifest <path>] [--stats <path>]';
+const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--embed-mip-cache] [--manifest <path>] [--stats <path>]';
 
 async function main()
 {
@@ -95,12 +103,33 @@ async function main()
         }
         assets.push({ id: a.id, bytes, source });
     }
+    const embedMipCacheDefault = args.embedMipCache === true || spec.embedMipCache === true;
     const textures = (spec.textures || []).map((t) =>
     {
         if (!t.vtc1) throw new Error(`贴图 ${t.id} 需指定 vtc1 路径`);
         const p = path.resolve(specDir, t.vtc1);
+        const bytes = fs.readFileSync(p);
+        let mipCache = null;
+        const cacheOpt = t.mipCache !== undefined ? t.mipCache : (t.embedMipCache !== undefined ? t.embedMipCache : embedMipCacheDefault);
 
-        return { id: t.id, bytes: fs.readFileSync(p) };
+        if (cacheOpt === true || cacheOpt === 'auto')
+        {
+            mipCache = buildVtc1MipCacheOffline(bytes).bytes;
+        }
+        else if (typeof cacheOpt === 'string' && cacheOpt.length > 0)
+        {
+            const cp = path.resolve(specDir, cacheOpt);
+
+            mipCache = fs.readFileSync(cp);
+            verifyVtc1MipCacheOffline(mipCache, bytes);
+        }
+        else if (t.mipCachePath)
+        {
+            mipCache = fs.readFileSync(path.resolve(specDir, t.mipCachePath));
+            verifyVtc1MipCacheOffline(mipCache, bytes);
+        }
+
+        return { id: t.id, bytes, ...(mipCache ? { mipCache } : {}) };
     });
     const tPack = performance.now();
     const { buffer, manifest, stats } = buildVwp1({
@@ -136,30 +165,41 @@ async function main()
     }
     if (args.stats)
     {
-        const os = await import('node:os');
-        const mem = process.memoryUsage();
-        const ru = process.resourceUsage();
+        const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+        let gitHead = 'unknown';
+        let workingTreeDirty = null;
 
+        try
+        {
+            gitHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+            workingTreeDirty = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: repoRoot, encoding: 'utf8' }).trim().length > 0;
+        }
+        catch
+        {
+            // 无 git 环境：保持 unknown（不阻断打包）
+        }
         fs.mkdirSync(path.dirname(path.resolve(args.stats)), { recursive: true });
         fs.writeFileSync(path.resolve(args.stats), JSON.stringify({
             ...stats,
+            meta: {
+                generator: 'tools/vgm-offline/pack-vwp1.mjs',
+                generatedAt: new Date().toISOString(),
+                command: `node tools/vgm-offline/pack-vwp1.mjs ${process.argv.slice(2).join(' ')}`,
+                gitHead,
+                workingTreeDirty,
+            },
             timingsMs: { total: performance.now() - t0, pack: packMs },
             env: {
+                // 仅保留必要运行时信息；不输出 CPU 型号/内存等本机硬件信息（公开证据脱敏）
                 node: process.version,
                 platform: process.platform,
                 arch: process.arch,
-                cpu: os.cpus()[0]?.model,
-                cpuCount: os.cpus().length,
-                totalMemMB: Math.round(os.totalmem() / 1048576),
-                rssBytes: mem.rss,
-                heapUsedBytes: mem.heapUsed,
-                maxRssKb: ru.maxRSS,
             },
         }, null, 2) + '\n');
     }
 
     console.log(`[pack-vwp1] ${spec.worldId}: ${stats.bytes} B, assets=${stats.assets}, textures=${stats.textures}, materials=${stats.materials}, instances=${stats.instances}, sha256=${stats.sha256}`);
-    console.log(`  breakdown: header=${stats.breakdown.header} manifest=${stats.breakdown.manifest} assetTable=${stats.breakdown.assetTable} textureTable=${stats.breakdown.textureTable} materialTable=${stats.breakdown.materialTable} instanceTable=${stats.breakdown.instanceTable} assets=${stats.breakdown.assetsBytes} textures=${stats.breakdown.texturesBytes} padding=${stats.breakdown.alignmentPadding}`);
+    console.log(`  breakdown: header=${stats.breakdown.header} manifest=${stats.breakdown.manifest} assetTable=${stats.breakdown.assetTable} textureTable=${stats.breakdown.textureTable} materialTable=${stats.breakdown.materialTable} instanceTable=${stats.breakdown.instanceTable} assets=${stats.breakdown.assetsBytes} textures=${stats.breakdown.texturesBytes} mipCaches=${stats.breakdown.mipCachesBytes ?? 0} padding=${stats.breakdown.alignmentPadding}`);
     if (stats.dedupe && stats.dedupe.savedBytes > 0) console.log(`  dedupe: logicalTextures=${stats.dedupe.logicalBytes} uniqueTextures=${stats.dedupe.storedBytes} saved=${stats.dedupe.savedBytes} B (${stats.dedupe.textureEntries} entries → ${stats.dedupe.uniqueTextures} blobs)`);
     console.log(`  pack: ${packMs.toFixed(2)} ms total wall=${(performance.now() - t0).toFixed(2)} ms`);
     console.log(`  output: ${outPath}`);

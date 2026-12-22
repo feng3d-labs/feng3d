@@ -390,6 +390,8 @@ export interface PrepareVtc1TextureOptions
     readonly mipWorkerPool?: TextureWorkerPool | null;
     /** pregen 模式的 VTCM sidecar URL（缺省 `<vtc1Url>.mip`；无 vtc1Url 时不尝试） */
     readonly mipCacheUrl?: string | null;
+    /** #1060-A：pregen 模式的内嵌 VTCM 字节（VWP1 世界贴图内嵌 mip 缓存；优先于 URL，校验失败回退） */
+    readonly mipCacheBytes?: Uint8Array | null;
     /** pregen sidecar fetch 注入（测试用；缺省全局 fetch） */
     readonly mipCacheFetch?: typeof fetch;
     /** 解码 Worker 池（图像 AVIF/PNG 与 VTC1 RGBA8 回退解码）；缺省共享池 */
@@ -529,9 +531,23 @@ export async function prepareVtc1Texture(
 
         if (fullMips > 1)
         {
-            if (mipMode === 'pregen')
+            if (mipMode === 'pregen' || (mipMode === 'auto' && options.mipCacheBytes && options.mipCacheBytes.byteLength > 0))
             {
-                if (options.mipCacheUrl)
+                // #1060-A：优先使用 VWP1 内嵌 VTCM 字节（不经网络；与源 VTC1 校验绑定）
+                if (options.mipCacheBytes && options.mipCacheBytes.byteLength > 0)
+                {
+                    try
+                    {
+                        chain = parseVtc1MipCache(options.mipCacheBytes, bytes);
+                        mipSource = 'pregen';
+                        pregenBytes = options.mipCacheBytes.byteLength;
+                    }
+                    catch
+                    {
+                        chain = null;
+                    }
+                }
+                if (!chain && mipMode === 'pregen' && options.mipCacheUrl)
                 {
                     const fetchImpl = options.mipCacheFetch ?? (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
                     const fetched = fetchImpl ? await tryFetchPregenChain(bytes, options.mipCacheUrl, fetchImpl) : null;
@@ -542,15 +558,8 @@ export async function prepareVtc1Texture(
                         mipSource = 'pregen';
                         pregenBytes = fetched.bytes;
                     }
-                    else
-                    {
-                        pregenMiss = true;
-                    }
                 }
-                else
-                {
-                    pregenMiss = true;
-                }
+                if (!chain && mipMode === 'pregen') pregenMiss = true;
             }
             if (!chain && mipMode !== 'sync')
             {
@@ -1169,6 +1178,8 @@ export async function createPbrMaterialFromVtc1Bytes(options: {
     readonly decodeWorkerPool?: TextureWorkerPool | null;
     readonly useDecodeWorker?: boolean;
     readonly labelPrefix?: string;
+    /** #1060-A：VWP1 内嵌离线 VTCM（按贴图 id；pregen 模式直接校验上传，免 CPU 重编码/免网络 sidecar） */
+    readonly mipCacheBytes?: ReadonlyMap<string, Uint8Array>;
 }): Promise<{ readonly material: VirtualMeshPbrMaterial; readonly stats: VirtualMeshWorldTextureGpuStats }>
 {
     const materialDef = options.material;
@@ -1195,6 +1206,7 @@ export async function createPbrMaterialFromVtc1Bytes(options: {
                     hasBcFeature: options.hasBcFeature === true,
                     mipMode,
                     mipWorkerPool: options.mipWorkerPool,
+                    mipCacheBytes: textureId ? options.mipCacheBytes?.get(textureId) ?? null : null,
                     decodeWorkerPool: options.decodeWorkerPool,
                     useDecodeWorker: options.useDecodeWorker,
                     label: `${labelPrefix}_${channel}_${textureId}`,

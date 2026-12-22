@@ -3,7 +3,7 @@
  * 确定性生成示例世界包（VWP1）：程序化 PBR VTC1 贴图 + 3 个仓库内小型 VGM 夹具 → VGC1 → VWP1。
  * 输出到 packages/feng3d/examples/resources/virtual-mesh/world/（小型确定性资产，随仓库跟踪）。
  *
- * Usage: node tools/vgm-offline/make-world-demo.mjs [--out <dir>] [--verify]
+ * Usage: node tools/vgm-offline/make-world-demo.mjs [--out <dir>] [--verify] [--embed-mip-cache]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,6 +25,7 @@ import {
 } from './vtc1.mjs';
 import { encodeVgc1 } from './vgc-codec.mjs';
 import { buildVwp1, verifyVwp1Structure } from './vwp1-codec.mjs';
+import { buildVtc1MipCacheOffline } from './vtc1-mip-cache.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');
@@ -40,6 +41,11 @@ function parseArgs(argv)
         if (a === '--verify')
         {
             args.verify = true;
+            continue;
+        }
+        if (a === '--embed-mip-cache')
+        {
+            args.embedMipCache = true;
             continue;
         }
         if (!a.startsWith('--')) throw new Error(`Unexpected positional argument: ${a}`);
@@ -80,7 +86,7 @@ async function main()
         const dec = decodeVtc1(buffer);
         const metrics = computeTextureMetrics(def.pixels, dec.rgba, def.semantic);
 
-        textures.push({ id: `pbr_${def.name}`, bytes: buffer });
+        textures.push({ id: `pbr_${def.name}`, bytes: buffer, ...(args.embedMipCache ? { mipCache: buildVtc1MipCacheOffline(buffer).bytes } : {}) });
         textureStats.push({
             id: `pbr_${def.name}`,
             name: def.name,
