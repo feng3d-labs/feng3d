@@ -1,9 +1,9 @@
 {
   "generator": "scripts/verify-virtual-mesh-vtcm-avifbc.mjs",
   "meta": {
-    "generatedAt": "2026-12-22T10:41:31.374Z",
+    "generatedAt": "2026-12-22T10:44:19.739Z",
     "command": "node scripts/verify-virtual-mesh-vtcm-avifbc.mjs --world tmp/avif-direct-r3/vtc1-ref.vwp1 --out tmp/avif-direct-r3/browser-vtc1-ref --port 3056",
-    "gitHead": "af2c89f971c5df2178f32b404f5a66d6c6639eda",
+    "gitHead": "3f0a4521bd8b4b2b48a60424b54dfebe388efa96",
     "workingTreeDirty": false,
     "node": "v20.19.0",
     "platform": "win32",
@@ -36,7 +36,7 @@
       "textureGpu": {
         "gpuDirectChannels": 4,
         "gpuBytes": 4893448,
-        "buildMs": 31.699999999254942,
+        "buildMs": 26.40000000037253,
         "mip": {
           "mode": "pregen",
           "workerJobs": 0,
@@ -124,7 +124,7 @@
       "textureGpu": {
         "gpuDirectChannels": 4,
         "gpuBytes": 4893448,
-        "buildMs": 27,
+        "buildMs": 26.799999998882413,
         "mip": {
           "mode": "pregen",
           "workerJobs": 0,
@@ -203,7 +203,7 @@
         "rangeRequestsFailed": 0,
         "textureDecodeSource": "main",
         "textureDecodeWorkerJobs": 0,
-        "textureMainThreadDecodeMs": 154,
+        "textureMainThreadDecodeMs": 152.1999999973923,
         "textureAvifDirectCount": 0,
         "textureAvifDirectRequests": 0,
         "textureAvifDirectBytes": 0,
@@ -229,7 +229,7 @@
       "textureGpu": {
         "gpuDirectChannels": 4,
         "gpuBytes": 4893448,
-        "buildMs": 27.899999998509884,
+        "buildMs": 26.699999999254942,
         "mip": {
           "mode": "auto",
           "workerJobs": 0,
@@ -308,7 +308,7 @@
         "rangeRequestsFailed": 0,
         "textureDecodeSource": "main",
         "textureDecodeWorkerJobs": 0,
-        "textureMainThreadDecodeMs": 159.40000000037253,
+        "textureMainThreadDecodeMs": 145.19999999925494,
         "textureAvifDirectCount": 0,
         "textureAvifDirectRequests": 0,
         "textureAvifDirectBytes": 0,
