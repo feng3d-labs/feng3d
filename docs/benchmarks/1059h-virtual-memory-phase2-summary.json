@@ -1,9 +1,9 @@
 {
   "format": "f3d-vm-virtual-memory-phase2-summary/1",
-  "note": "Phase F-B Phase 2（GPU 虚拟地址/多级页表，opt-in）稳定摘要；查表耗时/帧时间等易抖动字段为一次本机采集示例，精确值以 pinned pr-screenshots@7c4e9a2/1059h/report.json 为准。",
+  "note": "Phase F-B Phase 2（GPU 虚拟地址/多级页表，opt-in）稳定摘要；查表耗时/帧时间等易抖动字段为多次本机采集范围（单机 headless Chrome / adapterInfo=nvidia / ampere /  / ，具体 GPU 型号未由 report 采集），精确值以 pinned pr-screenshots@1af4543/1059h/report.json 为准。",
   "baseMaster": "b7c88fda3",
   "branch": "feat/virtual-mesh-1059-virtual-memory-phase2",
-  "evidencePinned": "pr-screenshots@7c4e9a2/1059h/",
+  "evidencePinned": "pr-screenshots@1af4543/1059h/",
   "layout": {
     "pageSize": 4096,
     "vaBits": 48,
@@ -25,7 +25,7 @@
       "phase2": "streaming=1&bc=1&vm=1"
     },
     "viewport": { "width": 1440, "height": 840, "dpr": 1 },
-    "checks": { "total": 41, "passed": 41, "failed": 0 },
+    "checks": { "total": 43, "passed": 43, "failed": 0 },
     "visual": {
       "screenshotBytes": 297471,
       "screenshotSha256": "c357f8a922e8bb0f9f3b1e8766bf7d97b6461f29b68abaad89c42c42724007cb",
@@ -81,7 +81,7 @@
       "compilationWarnings": 0,
       "benchQueries": 16384,
       "benchRepeats": 4,
-      "gpuComputeMsRange": [2.0, 5.0],
+      "gpuComputeMsRange": [2.5, 4.5],
       "gpuReadbackMsRange": [1.5, 5.0],
       "cpuTranslateMsRange": [5.0, 11.0],
       "gpuNsPerQueryRange": [35, 75],
@@ -94,7 +94,7 @@
       "offSteadyP95Range": [16.5, 20.0],
       "onSteadyP50Range": [16.4, 17.0],
       "onSteadyP95Range": [16.5, 20.0],
-      "note": "稳态 120 帧 requestRender 为同口径判据；加载/收敛期采样数随收敛轮次/网络波动不同（off 40–198 帧 / on 60–88 帧），仅如实记录判定不作比例判据，逐次值以 pinned report 为准"
+      "note": "稳态 120 帧 requestRender 为同口径判据；加载/收敛期采样数随收敛轮次/网络波动不同（off 40–198 帧 / on 59–88 帧），仅如实记录判定不作比例判据，逐次值以 pinned report 为准"
     },
     "workerJobs": {
       "worldStreaming": 4,
@@ -124,6 +124,6 @@
       "loadP95Ratio": 1.8,
       "loadP95SlackMs": 10
     },
-    "conclusion": "opt-in；默认共享页池路径不替换。GPU 查表 microbench 约 1.5–3.5× CPU translate（单机多次采集范围），但额外 256 KiB 页表缓冲与页表写入未带来稳态帧时间收益，WebGPU 物理绑定约束未解除；保留规划/间接层，待真实页表驱动查表场景再评估默认化。"
+    "conclusion": "opt-in；默认共享页池路径不替换。GPU 查表 microbench 约 1.2–4.0× CPU translate（单机多次采集范围；单机 headless Chrome / adapterInfo=nvidia / ampere，具体 GPU 型号未由 report 采集），但额外 256 KiB 页表缓冲与页表写入未带来稳态帧时间收益，WebGPU 物理绑定约束未解除；保留规划/间接层，待真实页表驱动查表场景再评估默认化。"
   }
 }
