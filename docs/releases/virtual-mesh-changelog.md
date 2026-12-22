@@ -10,6 +10,16 @@
 - **测试**：新增 `packages/virtual-mesh/test/virtualMemoryPhaseF.spec.ts` 10 条（选项/非法输入、映射/翻译/walk、remap/generation 与 PTE 位、稀疏高地址/unmap 不回收、跨页表边界按需分配、maxTables 原子护栏、序列化确定性/8 B 布局、unmap 清零/重映射、rootPhysicalPage 仅记录、dispose 幂等/释放后抛错）；`virtual-mesh` 55 文件（51 passed + 4 skipped）/ 396 passed + 4 skipped（400），全仓 498 文件（494 passed + 4 skipped）/ 5,288 passed + 5 skipped（5,293）。
 - **限制/剩余**：软件层（WebGPU 无硬件 VA）；Phase 2 才评估 GPU 页表 buffer/TSL 查表/页槽/代际/feedback 集成与量化，收益不足则保留可选规划层；未改 ORM 默认（Cb-null 待决策）、未改 VWP1/AVIF 文件；不 npm publish/不推 tag。
 
+## [Unreleased] M2 #212 / #1060（ORM Cb-null 固定金属度，opt-in）— 2026-12-22（base `eece23ea3`；Refs #212/#1060，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
+
+> 状态：负责人 #212 决策「固定金属度」已实现（默认 metalness=0，每材质 scalar 覆盖，不新增独立 metalness 贴图）；**默认仍 RGB ORM（BC4x3，保留 metalness B）**，仅显式 `--orm-cb-null`/ORM BC5_RG 两通道 opt-in 启用；无逐像素 metalness 限制。`#1060` 保持 OPEN（剩余 VWP1 AVIF 直存、真实 2K 素材策略等）。
+
+- **格式/工具**：`avif-set-to-vtc1.mjs` 新增 `--orm-cb-null` / `--metalness <0..1>`：ORM 转 VTC1 `BC5_RG` 两通道（R=AO、G=roughness，丢弃 metalness B）；spec 贴图写 `ormCbNull:true`，引用材质写 `metallicFactor`（默认 `--metalness` 0，可每材质覆盖 0..1；非法值/未匹配 ORM 明确报错；RGB 重转清除残留 `ormCbNull`）；`pack-vwp1.mjs --metalness` 仅对 ORM Cb-null/BC5_RG 缺省材质生效（RGB ORM 缺省仍 1；显式因子优先）；`vwp1-codec.mjs` 校验 ORM 语义仅支持 BC4X3_RGB/BC5_RG，按数值索引校验 manifest `ormCbNull`/材质贴图引用/metallicFactor 与二进制 MaterialTable 一致，Cb-null 缺省 0、RGB 缺省 1（旧 RGB 世界字节不变；篡改负向测试覆盖）。
+- **运行时/材质**：`VirtualMeshPbrMaterial.ormFixedMetalness`；`VirtualMeshPbr`/`VirtualMeshTextureLoader`（decoded/VTC1 bytes/URL 路径）检测 `semantic=ORM + encoding=BC5_RG` 为固定金属度：`metallicFactor` 缺省 0（显式 0..1 clamp），RGB ORM 旧行为不变；`buildPbrUniformValues.params4.z` 标记；`shaders/tsl/pbr.ts` 固定分支令 `metallic=metallicFactor`，AO/roughness 仍采 BC5_RG 的 R/G，GPU 直传单张 `bc5-rg-unorm`。
+- **量化（1K 样本 orm.avif 167,558 B；本机离线，@jsquash/avif@2.1.1 临时工具链）**：AVIF RGB 167,264 B vs Cb-null 118,171 B（−49,093 B / −29.35%；PSNR RGB 3ch 43.14 dB vs Cb-null R/G 2ch 40.77 dB）；VTC1 1,572,928 → 1,048,640 B（−524,288 B / −33.33%）；完整 mip GPU 字节 2,097,192 → 1,398,128 B（−699,064 B / −33.33%；1K 4 通道 BC 直传 4,893,448 → 4,194,384 B，浏览器实测一致）。2K 既有基线 RGB ORM AVIF 429,563 B 预期同向降低（仓库无 2K 源，未重编码，待复测）。
+- **限制**：无逐像素 metalness（1K 样本均值 0.64、71.67% 像素 >0.1；金属/非金属混合与锈蚀细节丢失，不宣称视觉无损）；后续可升级独立 metalness 贴图；未 npm publish/未推 tag/不改许可。
+- **测试**：新增 `packages/virtual-mesh/test/ormCbNullMetalness.spec.ts` 8 条（工具/spec、VTC1 BC5_RG、VWP1 打包校验、非法输入拒绝、运行时材质/GPU 字节与 params4.z、pack-vwp1 CLI `--metalness` 仅 Cb-null/RGB 默认 1、verify 篡改负向、RGB 重转残留 ormCbNull 清理）；本机 `virtual-mesh` 56 文件（52 passed + 4 skipped）/ 404 passed + 4 skipped（408），全仓 499 文件（495 passed + 4 skipped）/ 5,296 passed + 5 skipped（5,301）（exact-head CI 复核）。
+
 ## [Unreleased] M2 #1064 Phase C（虚拟几何文档站授权并接入 Pages `/docs-site/`）— 2026-12-22（Refs #1064，`@feng3d/virtual-mesh` npm 仍 `0.1.0` 未发布）
 
 > 状态：负责人 2026-12-22 对 #1064「发布/文档站部署」授权部署；本次**仅部署文档站**：已授权且 `pages.yml` 已接入 `/docs-site/`，**PR 仅构建校验，合并 master 后自动部署；Phase C 合并前 `/docs-site/` 仍 404；合并后现已上线 200（2026-12-22）；旧站、`/preview/`、`/dev/` 不替换；npm 不发布、不推 tag**（发布就绪；发布包许可/`dist` 决策未改）。#1064 保持 OPEN（AC-2 实现/本地与 PR 构建验证已达成，公开 URL 复验待合并后闭合；AC-1 待另行授权）。
