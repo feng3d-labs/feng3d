@@ -1,10 +1,15 @@
 {
-  "generatedAt": "2026-12-22T09:27:09.624Z",
+  "generatedAt": "2026-12-22T10:40:22.559Z",
+  "captureGeneratedAt": "2026-12-22T10:40:17.718Z",
+  "gitHead": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04",
+  "workingTreeDirty": false,
+  "workingTreeStatus": [],
+  "vmSource": "live",
   "environment": {
     "os": "win32",
     "node": "v20.19.0",
     "chrome": "159.0.8154.60",
-    "method": "PNG 8-bit sRGB; mean/p95 为逐像素 RGB 平均绝对差（0-255）；ΔE76 为 CIELAB D65；SSIM 为 8×8 亮度块均值（C1/C2 标准）；前景掩膜 = 与 VM fs_sky 期望天空色任一通道差 >8；区域采样为前景 bbox 3×3 网格均值"
+    "method": "PNG 8-bit sRGB; mean/p95 为逐像素 RGB 平均绝对差（0-255）；ΔE76 为 CIELAB D65；SSIM 为 8×8 亮度块均值（C1/C2 标准）；前景掩膜 = 与 VM fs_sky 期望天空色任一通道差 >1（1 LSB 舍入容差）；区域采样为前景 bbox 3×3 网格均值"
   },
   "poses": {
     "overview": {
@@ -13,7 +18,6 @@
         840
       ],
       "afterStudioVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 0.0106,
           "p50AbsRgb": 0,
@@ -43,8 +47,8 @@
             33.703,
             37.302
           ],
-          "backgroundMeanAbsDiff": 0.0001,
-          "backgroundPixels": 969113,
+          "backgroundMeanAbsDiff": 0,
+          "backgroundPixels": 969003,
           "pixelsNonzero": 1897,
           "pixelsNonzeroRatio": 0.001568,
           "pixelsGt1": 1352,
@@ -74,10 +78,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 240487,
-          "targetRatio": 0.198815,
-          "studioMaskPixels": 240490,
-          "maskIoU": 0.999938,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 240597,
+          "targetRatio": 0.198906,
+          "studioMaskPixels": 240597,
+          "studioRatio": 0.198906,
+          "intersectionPixels": 240597,
+          "unionPixels": 240597,
+          "maskIoU": 1,
+          "maskIoUFull": 1,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": true,
           "bbox": [
             450,
             76,
@@ -95,35 +106,35 @@
             "col": 0,
             "pixels": 14440,
             "deltaMeanRgb": [
-              -0.00006925207756232688,
-              -0.0002770083102493075,
-              -0.00006925207756232688
+              -0.0001,
+              -0.0003,
+              -0.0001
             ],
-            "meanAbsDiff": 0.0004155124653739611,
-            "maxAbsDiff": 0.6666666666666666
+            "meanAbsDiff": 0.0004,
+            "maxAbsDiff": 0.6667
           },
           {
             "row": 0,
             "col": 1,
             "pixels": 31789,
             "deltaMeanRgb": [
-              0.00028311680140929253,
-              0.0001572871118940514,
-              0.00012582968951524112
+              0.0003,
+              0.0002,
+              0.0001
             ],
-            "meanAbsDiff": 0.0011534388205563767,
-            "maxAbsDiff": 1.3333333333333333
+            "meanAbsDiff": 0.0012,
+            "maxAbsDiff": 1.3333
           },
           {
             "row": 0,
             "col": 2,
             "pixels": 9335,
             "deltaMeanRgb": [
-              0.00010712372790573112,
-              0.00010712372790573112,
-              0.00032137118371719335
+              0.0001,
+              0.0001,
+              0.0003
             ],
-            "meanAbsDiff": 0.0004642028209248348,
+            "meanAbsDiff": 0.0005,
             "maxAbsDiff": 1
           },
           {
@@ -131,77 +142,76 @@
             "col": 0,
             "pixels": 36204,
             "deltaMeanRgb": [
-              -0.00008286377195889956,
-              -0.00022097005855706552,
-              -0.00008286377195889956
+              -0.0001,
+              -0.0002,
+              -0.0001
             ],
-            "meanAbsDiff": 0.0005892534894855079,
-            "maxAbsDiff": 2.3333333333333335
+            "meanAbsDiff": 0.0006,
+            "maxAbsDiff": 2.3333
           },
           {
             "row": 1,
             "col": 1,
-            "pixels": 39138,
+            "pixels": 39140,
             "deltaMeanRgb": [
-              -0.0005621135469364812,
-              -0.0006387653942460013,
-              -0.0006898666257856814
+              -0.0006,
+              -0.0006,
+              -0.0007
             ],
-            "meanAbsDiff": 0.0009538896554073628,
-            "maxAbsDiff": 9.666666666666666
+            "meanAbsDiff": 0.001,
+            "maxAbsDiff": 9.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 33530,
             "deltaMeanRgb": [
-              -0.0013719057560393677,
-              -0.0020280345958842826,
-              -0.003101699970175962
+              -0.0014,
+              -0.002,
+              -0.0031
             ],
-            "meanAbsDiff": 0.0028631076647778098,
-            "maxAbsDiff": 78.66666666666667
+            "meanAbsDiff": 0.0029,
+            "maxAbsDiff": 78.6667
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 22284,
+            "pixels": 22291,
             "deltaMeanRgb": [
-              -0.00022437623406928737,
-              -0.0001795009872554299,
-              -0.00044875246813857474
+              -0.0002,
+              -0.0002,
+              -0.0004
             ],
-            "meanAbsDiff": 0.0005833782085801475,
-            "maxAbsDiff": 0.3333333333333333
+            "meanAbsDiff": 0.0006,
+            "maxAbsDiff": 0.3333
           },
           {
             "row": 2,
             "col": 1,
-            "pixels": 37345,
+            "pixels": 37432,
             "deltaMeanRgb": [
-              0.025197482929441694,
-              -0.010523497121435266,
-              -0.03775605837461508
+              0.0252,
+              -0.0105,
+              -0.0376
             ],
-            "meanAbsDiff": 0.2844468246530103,
-            "maxAbsDiff": 112.33333333333333
+            "meanAbsDiff": 0.2843,
+            "maxAbsDiff": 112.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 16431,
+            "pixels": 16436,
             "deltaMeanRgb": [
-              -0.0028604467165723327,
-              -0.0237964822591443,
-              -0.03815957641044367
+              -0.0029,
+              -0.0238,
+              -0.0381
             ],
-            "meanAbsDiff": 0.12068650721197732,
-            "maxAbsDiff": 86.33333333333333
+            "meanAbsDiff": 0.1206,
+            "maxAbsDiff": 86.3333
           }
         ]
       },
       "beforeAdvancedVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 14.6978,
           "p50AbsRgb": 7.6667,
@@ -214,7 +224,7 @@
           "p95DeltaE76": 40.3277,
           "psnrDb": 19.679,
           "ssim": 0.750026,
-          "ssimForeground": 0.60566,
+          "ssimForeground": 0.741595,
           "histIntersection": {
             "r": 0.645706,
             "g": 0.517526,
@@ -231,8 +241,8 @@
             33.703,
             37.302
           ],
-          "backgroundMeanAbsDiff": 6.6059,
-          "backgroundPixels": 969113,
+          "backgroundMeanAbsDiff": 6.6015,
+          "backgroundPixels": 969003,
           "pixelsNonzero": 1206915,
           "pixelsNonzeroRatio": 0.99778,
           "pixelsGt1": 1142360,
@@ -262,10 +272,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 240487,
-          "targetRatio": 0.198815,
-          "studioMaskPixels": 716136,
-          "maskIoU": 0.335812,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 240597,
+          "targetRatio": 0.198906,
+          "studioMaskPixels": 1169743,
+          "studioRatio": 0.967049,
+          "intersectionPixels": 240597,
+          "unionPixels": 1169743,
+          "maskIoU": 0.205684,
+          "maskIoUFull": 0.20568364162042432,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             450,
             76,
@@ -283,11 +300,11 @@
             "col": 0,
             "pixels": 38950,
             "deltaMeanRgb": [
-              9.342644415917844,
-              25.58372272143774,
-              33.725750962772786
+              9.3426,
+              25.5837,
+              33.7258
             ],
-            "meanAbsDiff": 25.684843816859434,
+            "meanAbsDiff": 25.6848,
             "maxAbsDiff": 202
           },
           {
@@ -295,11 +312,11 @@
             "col": 1,
             "pixels": 38950,
             "deltaMeanRgb": [
-              1.1945057766367138,
-              35.59935815147625,
-              49.914454428754816
+              1.1945,
+              35.5994,
+              49.9145
             ],
-            "meanAbsDiff": 38.876585365853536,
+            "meanAbsDiff": 38.8766,
             "maxAbsDiff": 202
           },
           {
@@ -307,23 +324,23 @@
             "col": 2,
             "pixels": 38950,
             "deltaMeanRgb": [
-              9.977792041078306,
-              21.230295250320925,
-              28.1798973042362
+              9.9778,
+              21.2303,
+              28.1799
             ],
-            "meanAbsDiff": 20.856568249894032,
-            "maxAbsDiff": 195.66666666666666
+            "meanAbsDiff": 20.8566,
+            "maxAbsDiff": 195.6667
           },
           {
             "row": 1,
             "col": 0,
             "pixels": 39140,
             "deltaMeanRgb": [
-              11.119187531936637,
-              48.7626213592233,
-              60.24647419519673
+              11.1192,
+              48.7626,
+              60.2465
             ],
-            "meanAbsDiff": 47.50462442514094,
+            "meanAbsDiff": 47.5046,
             "maxAbsDiff": 212
           },
           {
@@ -331,65 +348,64 @@
             "col": 1,
             "pixels": 39140,
             "deltaMeanRgb": [
-              -7.681374552887072,
-              37.43344404701073,
-              56.17904956566173
+              -7.6814,
+              37.4334,
+              56.179
             ],
-            "meanAbsDiff": 42.85392607732934,
-            "maxAbsDiff": 190.66666666666666
+            "meanAbsDiff": 42.8539,
+            "maxAbsDiff": 190.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 39140,
             "deltaMeanRgb": [
-              1.709197751660705,
-              39.677950945324476,
-              55.40945324476239
+              1.7092,
+              39.678,
+              55.4095
             ],
-            "meanAbsDiff": 42.79265031510788,
-            "maxAbsDiff": 202.33333333333334
+            "meanAbsDiff": 42.7927,
+            "maxAbsDiff": 202.3333
           },
           {
             "row": 2,
             "col": 0,
             "pixels": 39140,
             "deltaMeanRgb": [
-              -0.35715380684721515,
-              30.438426162493613,
-              45.00015329586101
+              -0.3572,
+              30.4384,
+              45.0002
             ],
-            "meanAbsDiff": 34.92109521376226,
-            "maxAbsDiff": 188.66666666666666
+            "meanAbsDiff": 34.9211,
+            "maxAbsDiff": 188.6667
           },
           {
             "row": 2,
             "col": 1,
             "pixels": 39140,
             "deltaMeanRgb": [
-              -27.46969851814001,
-              25.870567194685744,
-              53.02728666326009
+              -27.4697,
+              25.8706,
+              53.0273
             ],
-            "meanAbsDiff": 43.013779594618676,
-            "maxAbsDiff": 204.66666666666666
+            "meanAbsDiff": 43.0138,
+            "maxAbsDiff": 204.6667
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 39107,
+            "pixels": 39140,
             "deltaMeanRgb": [
-              0.18239701332242308,
-              22.80031707878385,
-              36.03260285882323
+              0.1856,
+              22.7853,
+              36.009
             ],
-            "meanAbsDiff": 27.131579171674844,
+            "meanAbsDiff": 27.1135,
             "maxAbsDiff": 202
           }
         ]
       },
       "beforeAdvancedVsAfterStudio": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 14.6984,
           "p50AbsRgb": 7.6667,
@@ -402,7 +418,7 @@
           "p95DeltaE76": 40.3329,
           "psnrDb": 19.678,
           "ssim": 0.750075,
-          "ssimForeground": 0.605744,
+          "ssimForeground": 0.741646,
           "histIntersection": {
             "r": 0.645715,
             "g": 0.517521,
@@ -419,8 +435,8 @@
             33.703,
             37.304
           ],
-          "backgroundMeanAbsDiff": 6.6057,
-          "backgroundPixels": 969110,
+          "backgroundMeanAbsDiff": 6.6015,
+          "backgroundPixels": 969003,
           "pixelsNonzero": 1206915,
           "pixelsNonzeroRatio": 0.99778,
           "pixelsGt1": 1142360,
@@ -450,10 +466,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 240490,
-          "targetRatio": 0.198818,
-          "studioMaskPixels": 716136,
-          "maskIoU": 0.335816,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 240597,
+          "targetRatio": 0.198906,
+          "studioMaskPixels": 1169743,
+          "studioRatio": 0.967049,
+          "intersectionPixels": 240597,
+          "unionPixels": 1169743,
+          "maskIoU": 0.205684,
+          "maskIoUFull": 0.20568364162042432,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             450,
             76,
@@ -471,11 +494,11 @@
             "col": 0,
             "pixels": 38950,
             "deltaMeanRgb": [
-              9.342670089858792,
-              25.583825417201542,
-              33.72577663671373
+              9.3427,
+              25.5838,
+              33.7258
             ],
-            "meanAbsDiff": 25.684878048780703,
+            "meanAbsDiff": 25.6849,
             "maxAbsDiff": 202
           },
           {
@@ -483,11 +506,11 @@
             "col": 1,
             "pixels": 38950,
             "deltaMeanRgb": [
-              1.1942747111681644,
-              35.5992297817715,
-              49.914351732991015
+              1.1943,
+              35.5992,
+              49.9144
             ],
-            "meanAbsDiff": 38.876362858365276,
+            "meanAbsDiff": 38.8764,
             "maxAbsDiff": 202
           },
           {
@@ -495,23 +518,23 @@
             "col": 2,
             "pixels": 38950,
             "deltaMeanRgb": [
-              9.977766367137356,
-              21.230269576379975,
-              28.17982028241335
+              9.9778,
+              21.2303,
+              28.1798
             ],
-            "meanAbsDiff": 20.85652545999245,
-            "maxAbsDiff": 195.66666666666666
+            "meanAbsDiff": 20.8565,
+            "maxAbsDiff": 195.6667
           },
           {
             "row": 1,
             "col": 0,
             "pixels": 39140,
             "deltaMeanRgb": [
-              11.119264179867143,
-              48.76282575370465,
-              60.24655084312724
+              11.1193,
+              48.7628,
+              60.2466
             ],
-            "meanAbsDiff": 47.50474365525507,
+            "meanAbsDiff": 47.5047,
             "maxAbsDiff": 212
           },
           {
@@ -519,59 +542,59 @@
             "col": 1,
             "pixels": 39140,
             "deltaMeanRgb": [
-              -7.680812468063363,
-              37.43408277976495,
-              56.17973939703628
+              -7.6808,
+              37.4341,
+              56.1797
             ],
-            "meanAbsDiff": 42.8545392607734,
-            "maxAbsDiff": 190.66666666666666
+            "meanAbsDiff": 42.8545,
+            "maxAbsDiff": 190.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 39140,
             "deltaMeanRgb": [
-              1.710373019928462,
-              39.67968829841594,
-              55.41211037301993
+              1.7104,
+              39.6797,
+              55.4121
             ],
-            "meanAbsDiff": 42.793995912110084,
-            "maxAbsDiff": 202.33333333333334
+            "meanAbsDiff": 42.794,
+            "maxAbsDiff": 202.3333
           },
           {
             "row": 2,
             "col": 0,
             "pixels": 39140,
             "deltaMeanRgb": [
-              -0.357026060296372,
-              30.43852835973429,
-              45.000408788962694
+              -0.357,
+              30.4385,
+              45.0004
             ],
-            "meanAbsDiff": 34.921222960313095,
-            "maxAbsDiff": 188.66666666666666
+            "meanAbsDiff": 34.9212,
+            "maxAbsDiff": 188.6667
           },
           {
             "row": 2,
             "col": 1,
             "pixels": 39140,
             "deltaMeanRgb": [
-              -27.493791517629024,
-              25.880608073582014,
-              53.063234542667345
+              -27.4938,
+              25.8806,
+              53.0632
             ],
-            "meanAbsDiff": 43.02244081076597,
-            "maxAbsDiff": 204.66666666666666
+            "meanAbsDiff": 43.0224,
+            "maxAbsDiff": 204.6667
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 39107,
+            "pixels": 39140,
             "deltaMeanRgb": [
-              0.18359884419669112,
-              22.810315288822974,
-              36.048635794103355
+              0.1868,
+              22.7953,
+              36.025
             ],
-            "meanAbsDiff": 27.139429428662133,
+            "meanAbsDiff": 27.1213,
             "maxAbsDiff": 202
           }
         ]
@@ -583,7 +606,6 @@
         840
       ],
       "afterStudioVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 0.0008,
           "p50AbsRgb": 0,
@@ -614,7 +636,7 @@
             71.492
           ],
           "backgroundMeanAbsDiff": 0,
-          "backgroundPixels": 450334,
+          "backgroundPixels": 450320,
           "pixelsNonzero": 2521,
           "pixelsNonzeroRatio": 0.002084,
           "pixelsGt1": 19,
@@ -644,10 +666,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 759266,
-          "targetRatio": 0.6277,
-          "studioMaskPixels": 759266,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 759280,
+          "targetRatio": 0.627712,
+          "studioMaskPixels": 759280,
+          "studioRatio": 0.627712,
+          "intersectionPixels": 759280,
+          "unionPixels": 759280,
           "maskIoU": 1,
+          "maskIoUFull": 1,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": true,
           "bbox": [
             0,
             25,
@@ -665,11 +694,11 @@
             "col": 0,
             "pixels": 18648,
             "deltaMeanRgb": [
-              -0.000053625053625053626,
-              0.00016087516087516087,
-              0.00048262548262548264
+              -0.0001,
+              0.0002,
+              0.0005
             ],
-            "meanAbsDiff": 0.0017696267696267678,
+            "meanAbsDiff": 0.0018,
             "maxAbsDiff": 2
           },
           {
@@ -677,83 +706,83 @@
             "col": 1,
             "pixels": 85909,
             "deltaMeanRgb": [
-              0.00019788380728445217,
-              0.0005936514218533564,
-              0.0005005296301900849
+              0.0002,
+              0.0006,
+              0.0005
             ],
-            "meanAbsDiff": 0.0011446220225277092,
-            "maxAbsDiff": 11.666666666666666
+            "meanAbsDiff": 0.0011,
+            "maxAbsDiff": 11.6667
           },
           {
             "row": 0,
             "col": 2,
             "pixels": 24440,
             "deltaMeanRgb": [
-              -0.00016366612111292964,
-              0.0005319148936170213,
-              -0.0001227495908346972
+              -0.0002,
+              0.0005,
+              -0.0001
             ],
-            "meanAbsDiff": 0.0013093289689034351,
-            "maxAbsDiff": 0.6666666666666666
+            "meanAbsDiff": 0.0013,
+            "maxAbsDiff": 0.6667
           },
           {
             "row": 1,
             "col": 0,
             "pixels": 65487,
             "deltaMeanRgb": [
-              -0.0004886466016155878,
-              -0.0011299952662360468,
-              -0.0015881014552506605
+              -0.0005,
+              -0.0011,
+              -0.0016
             ],
-            "meanAbsDiff": 0.002351611770275021,
-            "maxAbsDiff": 85.66666666666667
+            "meanAbsDiff": 0.0024,
+            "maxAbsDiff": 85.6667
           },
           {
             "row": 1,
             "col": 1,
-            "pixels": 126194,
+            "pixels": 126208,
             "deltaMeanRgb": [
-              0.00015848614038702316,
-              0.00021395628952248125,
-              0.00041998827202561134
+              0.0002,
+              0.0002,
+              0.0004
             ],
-            "meanAbsDiff": 0.0014792039769455552,
-            "maxAbsDiff": 2.6666666666666665
+            "meanAbsDiff": 0.0015,
+            "maxAbsDiff": 2.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 87878,
             "deltaMeanRgb": [
-              0.00014793236077288968,
-              0.00029586472154577935,
-              0.0003527617833815062
+              0.0001,
+              0.0003,
+              0.0004
             ],
-            "meanAbsDiff": 0.0013503569342345769,
-            "maxAbsDiff": 2.6666666666666665
+            "meanAbsDiff": 0.0014,
+            "maxAbsDiff": 2.6667
           },
           {
             "row": 2,
             "col": 0,
             "pixels": 106868,
             "deltaMeanRgb": [
-              -0.00004678669012239398,
-              -0.00008421604222030917,
-              0.00004678669012239398
+              0,
+              -0.0001,
+              0
             ],
-            "meanAbsDiff": 0.0009949969432695748,
-            "maxAbsDiff": 2.6666666666666665
+            "meanAbsDiff": 0.001,
+            "maxAbsDiff": 2.6667
           },
           {
             "row": 2,
             "col": 1,
             "pixels": 126208,
             "deltaMeanRgb": [
-              0.00035655425963488843,
-              0.00036447768762677484,
-              0.00045955882352941176
+              0.0004,
+              0.0004,
+              0.0005
             ],
-            "meanAbsDiff": 0.0011119210615280568,
+            "meanAbsDiff": 0.0011,
             "maxAbsDiff": 3
           },
           {
@@ -761,17 +790,16 @@
             "col": 2,
             "pixels": 117634,
             "deltaMeanRgb": [
-              0.00004250471802370063,
-              0.000034003774418960504,
-              0.00002550283081422038
+              0,
+              0,
+              0
             ],
-            "meanAbsDiff": 0.001224135879082576,
+            "meanAbsDiff": 0.0012,
             "maxAbsDiff": 4
           }
         ]
       },
       "beforeAdvancedVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 30.5541,
           "p50AbsRgb": 29,
@@ -784,7 +812,7 @@
           "p95DeltaE76": 50.4821,
           "psnrDb": 15.28,
           "ssim": 0.533016,
-          "ssimForeground": 0.408809,
+          "ssimForeground": 0.526858,
           "histIntersection": {
             "r": 0.822826,
             "g": 0.574241,
@@ -801,8 +829,8 @@
             75.828,
             71.492
           ],
-          "backgroundMeanAbsDiff": 4.9013,
-          "backgroundPixels": 450334,
+          "backgroundMeanAbsDiff": 4.9003,
+          "backgroundPixels": 450320,
           "pixelsNonzero": 1206950,
           "pixelsNonzeroRatio": 0.997809,
           "pixelsGt1": 1185864,
@@ -832,10 +860,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 759266,
-          "targetRatio": 0.6277,
-          "studioMaskPixels": 936483,
-          "maskIoU": 0.810763,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 759280,
+          "targetRatio": 0.627712,
+          "studioMaskPixels": 1193518,
+          "studioRatio": 0.986705,
+          "intersectionPixels": 759280,
+          "unionPixels": 1193518,
+          "maskIoU": 0.63617,
+          "maskIoUFull": 0.6361697100504559,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             0,
             25,
@@ -851,49 +886,49 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 63539,
+            "pixels": 125744,
             "deltaMeanRgb": [
-              12.672342970459088,
-              25.22943389099608,
-              29.348290026597837
+              6.5259,
+              13.653,
+              17.2057
             ],
-            "meanAbsDiff": 23.343374410466087,
-            "maxAbsDiff": 208.66666666666666
+            "meanAbsDiff": 13.1328,
+            "maxAbsDiff": 208.6667
           },
           {
             "row": 0,
             "col": 1,
             "pixels": 125744,
             "deltaMeanRgb": [
-              1.9110494337701998,
-              29.845606947448786,
-              42.94665351825932
+              1.911,
+              29.8456,
+              42.9467
             ],
-            "meanAbsDiff": 34.48118664376299,
+            "meanAbsDiff": 34.4812,
             "maxAbsDiff": 206
           },
           {
             "row": 0,
             "col": 2,
-            "pixels": 60927,
+            "pixels": 125744,
             "deltaMeanRgb": [
-              2.6546358757201243,
-              19.689956833587736,
-              26.82689119766278
+              1.3771,
+              10.4362,
+              15.4081
             ],
-            "meanAbsDiff": 22.076567039242878,
-            "maxAbsDiff": 205.66666666666666
+            "meanAbsDiff": 12.0632,
+            "maxAbsDiff": 205.6667
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 98342,
+            "pixels": 126205,
             "deltaMeanRgb": [
-              6.913322893575481,
-              33.5118159077505,
-              43.67641496003742
+              6.3418,
+              27.068,
+              35.3372
             ],
-            "meanAbsDiff": 34.308823629103536,
+            "meanAbsDiff": 27.8053,
             "maxAbsDiff": 203
           },
           {
@@ -901,35 +936,35 @@
             "col": 1,
             "pixels": 126208,
             "deltaMeanRgb": [
-              -22.386694979716026,
-              23.04136029411765,
-              46.50852560851927
+              -22.3867,
+              23.0414,
+              46.5085
             ],
-            "meanAbsDiff": 41.30571754563943,
+            "meanAbsDiff": 41.3057,
             "maxAbsDiff": 169
           },
           {
             "row": 1,
             "col": 2,
-            "pixels": 98381,
+            "pixels": 126127,
             "deltaMeanRgb": [
-              -2.784094489789695,
-              34.16049847023307,
-              47.55739421229709
+              -1.2926,
+              27.5311,
+              38.3207
             ],
-            "meanAbsDiff": 43.64882785632782,
-            "maxAbsDiff": 218.66666666666666
+            "meanAbsDiff": 35.0433,
+            "maxAbsDiff": 218.6667
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 106868,
+            "pixels": 119869,
             "deltaMeanRgb": [
-              13.680184900999365,
-              51.6899071752068,
-              58.00729872365909
+              12.0195,
+              45.9212,
+              51.572
             ],
-            "meanAbsDiff": 48.26555813402239,
+            "meanAbsDiff": 43.3199,
             "maxAbsDiff": 214
           },
           {
@@ -937,29 +972,28 @@
             "col": 1,
             "pixels": 126208,
             "deltaMeanRgb": [
-              -19.00122020791075,
-              28.205169244421906,
-              49.698481871196755
+              -19.0012,
+              28.2052,
+              49.6985
             ],
-            "meanAbsDiff": 41.10995605138639,
-            "maxAbsDiff": 193.33333333333334
+            "meanAbsDiff": 41.11,
+            "maxAbsDiff": 193.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 117634,
+            "pixels": 121937,
             "deltaMeanRgb": [
-              -8.060594726014587,
-              36.71459782035806,
-              57.27775983134128
+              -7.8055,
+              35.39,
+              55.2386
             ],
-            "meanAbsDiff": 48.43869119472249,
-            "maxAbsDiff": 219.66666666666666
+            "meanAbsDiff": 46.8208,
+            "maxAbsDiff": 219.6667
           }
         ]
       },
       "beforeAdvancedVsAfterStudio": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 30.5541,
           "p50AbsRgb": 29,
@@ -972,7 +1006,7 @@
           "p95DeltaE76": 50.4822,
           "psnrDb": 15.28,
           "ssim": 0.533023,
-          "ssimForeground": 0.408817,
+          "ssimForeground": 0.526864,
           "histIntersection": {
             "r": 0.822829,
             "g": 0.574242,
@@ -989,8 +1023,8 @@
             75.828,
             71.492
           ],
-          "backgroundMeanAbsDiff": 4.9013,
-          "backgroundPixels": 450334,
+          "backgroundMeanAbsDiff": 4.9003,
+          "backgroundPixels": 450320,
           "pixelsNonzero": 1206949,
           "pixelsNonzeroRatio": 0.997808,
           "pixelsGt1": 1185864,
@@ -1020,10 +1054,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 759266,
-          "targetRatio": 0.6277,
-          "studioMaskPixels": 936483,
-          "maskIoU": 0.810763,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 759280,
+          "targetRatio": 0.627712,
+          "studioMaskPixels": 1193518,
+          "studioRatio": 0.986705,
+          "intersectionPixels": 759280,
+          "unionPixels": 1193518,
+          "maskIoU": 0.63617,
+          "maskIoUFull": 0.6361697100504559,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             0,
             25,
@@ -1039,49 +1080,49 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 63539,
+            "pixels": 125744,
             "deltaMeanRgb": [
-              12.672358708824502,
-              25.229386675899843,
-              29.348148381309116
+              6.5259,
+              13.653,
+              17.2057
             ],
-            "meanAbsDiff": 23.343327195369838,
-            "maxAbsDiff": 208.66666666666666
+            "meanAbsDiff": 13.1328,
+            "maxAbsDiff": 208.6667
           },
           {
             "row": 0,
             "col": 1,
             "pixels": 125744,
             "deltaMeanRgb": [
-              1.9109142384527293,
-              29.845201361496372,
-              42.946311553632775
+              1.9109,
+              29.8452,
+              42.9463
             ],
-            "meanAbsDiff": 34.48091890401661,
+            "meanAbsDiff": 34.4809,
             "maxAbsDiff": 206
           },
           {
             "row": 0,
             "col": 2,
-            "pixels": 60927,
+            "pixels": 125744,
             "deltaMeanRgb": [
-              2.654701528058168,
-              19.689743463489094,
-              26.82694043691631
+              1.3772,
+              10.4361,
+              15.4081
             ],
-            "meanAbsDiff": 22.0764685607358,
-            "maxAbsDiff": 205.66666666666666
+            "meanAbsDiff": 12.0632,
+            "maxAbsDiff": 205.6667
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 98342,
+            "pixels": 126205,
             "deltaMeanRgb": [
-              6.913648288625409,
-              33.51256838380346,
-              43.677472493949686
+              6.342,
+              27.0686,
+              35.338
             ],
-            "meanAbsDiff": 34.30918291947117,
+            "meanAbsDiff": 27.8055,
             "maxAbsDiff": 203
           },
           {
@@ -1089,35 +1130,35 @@
             "col": 1,
             "pixels": 126208,
             "deltaMeanRgb": [
-              -22.38685344827586,
-              23.041146361561864,
-              46.5081056668357
+              -22.3869,
+              23.0411,
+              46.5081
             ],
-            "meanAbsDiff": 41.3055115365116,
+            "meanAbsDiff": 41.3055,
             "maxAbsDiff": 169
           },
           {
             "row": 1,
             "col": 2,
-            "pixels": 98381,
+            "pixels": 126127,
             "deltaMeanRgb": [
-              -2.7842266291255426,
-              34.16023419156138,
-              47.55707911080392
+              -1.2927,
+              27.5309,
+              38.3204
             ],
-            "meanAbsDiff": 43.648563577656105,
-            "maxAbsDiff": 218.66666666666666
+            "meanAbsDiff": 35.0431,
+            "maxAbsDiff": 218.6667
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 106868,
+            "pixels": 119869,
             "deltaMeanRgb": [
-              13.680231687689487,
-              51.689991391249016,
-              58.00725193696897
+              12.0195,
+              45.9213,
+              51.572
             ],
-            "meanAbsDiff": 48.265561253135076,
+            "meanAbsDiff": 43.3199,
             "maxAbsDiff": 214
           },
           {
@@ -1125,24 +1166,24 @@
             "col": 1,
             "pixels": 126208,
             "deltaMeanRgb": [
-              -19.001576762170384,
-              28.20480476673428,
-              49.698022312373226
+              -19.0016,
+              28.2048,
+              49.698
             ],
-            "meanAbsDiff": 41.10973683654522,
-            "maxAbsDiff": 193.33333333333334
+            "meanAbsDiff": 41.1097,
+            "maxAbsDiff": 193.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 117634,
+            "pixels": 121937,
             "deltaMeanRgb": [
-              -8.060637230732612,
-              36.71456381658364,
-              57.27773432851046
+              -7.8056,
+              35.39,
+              55.2386
             ],
-            "meanAbsDiff": 48.43868552742683,
-            "maxAbsDiff": 219.66666666666666
+            "meanAbsDiff": 46.8208,
+            "maxAbsDiff": 219.6667
           }
         ]
       }
@@ -1153,7 +1194,6 @@
         840
       ],
       "afterStudioVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 0.0016,
           "p50AbsRgb": 0,
@@ -1183,8 +1223,8 @@
             92.422,
             91.831
           ],
-          "backgroundMeanAbsDiff": 0.0001,
-          "backgroundPixels": 130528,
+          "backgroundMeanAbsDiff": 0,
+          "backgroundPixels": 108535,
           "pixelsNonzero": 2888,
           "pixelsNonzeroRatio": 0.002388,
           "pixelsGt1": 90,
@@ -1214,10 +1254,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 1079072,
-          "targetRatio": 0.89209,
-          "studioMaskPixels": 1079071,
-          "maskIoU": 0.999999,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 1101065,
+          "targetRatio": 0.910272,
+          "studioMaskPixels": 1101065,
+          "studioRatio": 0.910272,
+          "intersectionPixels": 1101065,
+          "unionPixels": 1101065,
+          "maskIoU": 1,
+          "maskIoUFull": 1,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": true,
           "bbox": [
             0,
             0,
@@ -1233,61 +1280,61 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 78152,
+            "pixels": 79375,
             "deltaMeanRgb": [
-              0.00019193366772443443,
-              0.0003582761797522776,
-              0.0002175248234210257
+              0.0002,
+              0.0004,
+              0.0002
             ],
-            "meanAbsDiff": 0.0010065854573992554,
+            "meanAbsDiff": 0.001,
             "maxAbsDiff": 2
           },
           {
             "row": 0,
             "col": 1,
-            "pixels": 133391,
+            "pixels": 134384,
             "deltaMeanRgb": [
-              0.00020990921426483047,
-              0.00026988327548335347,
-              0.00020990921426483047
+              0.0002,
+              0.0003,
+              0.0002
             ],
-            "meanAbsDiff": 0.000894613079842964,
-            "maxAbsDiff": 1.6666666666666667
+            "meanAbsDiff": 0.0009,
+            "maxAbsDiff": 1.6667
           },
           {
             "row": 0,
             "col": 2,
-            "pixels": 120170,
+            "pixels": 120197,
             "deltaMeanRgb": [
-              -0.00011650162270117334,
-              0.00024132478988100192,
-              0.0005492219355912458
+              -0.0001,
+              0.0002,
+              0.0005
             ],
-            "meanAbsDiff": 0.001822418240825506,
+            "meanAbsDiff": 0.0018,
             "maxAbsDiff": 57
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 101808,
+            "pixels": 111639,
             "deltaMeanRgb": [
-              -0.00038307402168788306,
-              -0.000058934464875058934,
+              -0.0003,
+              -0.0001,
               0
             ],
-            "meanAbsDiff": 0.001299832364188795,
+            "meanAbsDiff": 0.0012,
             "maxAbsDiff": 2
           },
           {
             "row": 1,
             "col": 1,
-            "pixels": 132328,
+            "pixels": 134357,
             "deltaMeanRgb": [
-              0.00034762106281361466,
-              0.0004836466960885073,
-              0.000415633879451061
+              0.0003,
+              0.0005,
+              0.0004
             ],
-            "meanAbsDiff": 0.0011814078149245317,
+            "meanAbsDiff": 0.0012,
             "maxAbsDiff": 49
           },
           {
@@ -1295,53 +1342,52 @@
             "col": 2,
             "pixels": 134400,
             "deltaMeanRgb": [
-              0.00005208333333333334,
-              -0.00005208333333333334,
-              0.000037202380952380956
+              0.0001,
+              -0.0001,
+              0
             ],
-            "meanAbsDiff": 0.0007762896825396797,
+            "meanAbsDiff": 0.0008,
             "maxAbsDiff": 4
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 121306,
+            "pixels": 128930,
             "deltaMeanRgb": [
-              -0.002242263367022241,
-              -0.002448353750020609,
-              -0.002596738825779434
+              -0.0021,
+              -0.0023,
+              -0.0024
             ],
-            "meanAbsDiff": 0.003715122637517216,
-            "maxAbsDiff": 96.33333333333333
+            "meanAbsDiff": 0.0035,
+            "maxAbsDiff": 96.3333
           },
           {
             "row": 2,
             "col": 1,
-            "pixels": 134125,
+            "pixels": 134391,
             "deltaMeanRgb": [
-              -0.0004697110904007456,
-              -0.00038024231127679404,
-              -0.00014911463187325256
+              -0.0005,
+              -0.0004,
+              -0.0001
             ],
-            "meanAbsDiff": 0.0014464119291705622,
-            "maxAbsDiff": 8.333333333333334
+            "meanAbsDiff": 0.0014,
+            "maxAbsDiff": 8.3333
           },
           {
             "row": 2,
             "col": 2,
             "pixels": 123392,
             "deltaMeanRgb": [
-              -0.002212461099585062,
-              -0.0008104253112033196,
-              0.0005997147302904565
+              -0.0022,
+              -0.0008,
+              0.0006
             ],
-            "meanAbsDiff": 0.0034713217496542,
-            "maxAbsDiff": 26.333333333333332
+            "meanAbsDiff": 0.0035,
+            "maxAbsDiff": 26.3333
           }
         ]
       },
       "beforeAdvancedVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 44.1937,
           "p50AbsRgb": 40.3333,
@@ -1354,7 +1400,7 @@
           "p95DeltaE76": 61.76,
           "psnrDb": 13.002,
           "ssim": 0.332968,
-          "ssimForeground": 0.280502,
+          "ssimForeground": 0.332968,
           "histIntersection": {
             "r": 0.741069,
             "g": 0.644527,
@@ -1371,8 +1417,8 @@
             92.422,
             91.831
           ],
-          "backgroundMeanAbsDiff": 11.7133,
-          "backgroundPixels": 130528,
+          "backgroundMeanAbsDiff": 3.6134,
+          "backgroundPixels": 108535,
           "pixelsNonzero": 1209600,
           "pixelsNonzeroRatio": 1,
           "pixelsGt1": 1207146,
@@ -1402,10 +1448,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 1079072,
-          "targetRatio": 0.89209,
-          "studioMaskPixels": 1112946,
-          "maskIoU": 0.969562,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 1101065,
+          "targetRatio": 0.910272,
+          "studioMaskPixels": 1209600,
+          "studioRatio": 1,
+          "intersectionPixels": 1101065,
+          "unionPixels": 1209600,
+          "maskIoU": 0.910272,
+          "maskIoUFull": 0.9102719907407407,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             0,
             0,
@@ -1421,49 +1474,49 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 82303,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -48.19218011494113,
-              3.611217088076984,
-              36.11149046814818
+              -29.6257,
+              2.6652,
+              23.6234
             ],
-            "meanAbsDiff": 46.786512439804426,
-            "maxAbsDiff": 198.33333333333334
+            "meanAbsDiff": 29.5328,
+            "maxAbsDiff": 198.3333
           },
           {
             "row": 0,
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -12.675959821428572,
-              36.88049851190476,
-              59.67095238095238
+              -12.676,
+              36.8805,
+              59.671
             ],
-            "meanAbsDiff": 49.936408730158014,
-            "maxAbsDiff": 215.66666666666666
+            "meanAbsDiff": 49.9364,
+            "maxAbsDiff": 215.6667
           },
           {
             "row": 0,
             "col": 2,
-            "pixels": 120197,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -6.772124096275282,
-              39.99559889181926,
-              58.36575788081233
+              -6.335,
+              35.606,
+              52.2249
             ],
-            "meanAbsDiff": 48.60863693214763,
-            "maxAbsDiff": 219.66666666666666
+            "meanAbsDiff": 43.6437,
+            "maxAbsDiff": 219.6667
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 120424,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -56.193732146416,
-              -1.3448980269713677,
-              30.10370025908457
+              -49.9708,
+              -0.777,
+              27.6212
             ],
-            "meanAbsDiff": 44.05958391461303,
+            "meanAbsDiff": 39.9631,
             "maxAbsDiff": 186
           },
           {
@@ -1471,65 +1524,64 @@
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -18.703683035714285,
-              32.41384672619048,
-              55.063125
+              -18.7037,
+              32.4138,
+              55.0631
             ],
-            "meanAbsDiff": 47.58773313492046,
-            "maxAbsDiff": 214.66666666666666
+            "meanAbsDiff": 47.5877,
+            "maxAbsDiff": 214.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -4.393891369047619,
-              39.665855654761906,
-              52.00515625
+              -4.3939,
+              39.6659,
+              52.0052
             ],
-            "meanAbsDiff": 45.0821800595239,
+            "meanAbsDiff": 45.0822,
             "maxAbsDiff": 211
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 129032,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -64.30723386446773,
-              -4.31502263004526,
-              31.19778039556079
+              -61.9025,
+              -4.3088,
+              29.7588
             ],
-            "meanAbsDiff": 45.2061581623159,
-            "maxAbsDiff": 191.33333333333334
+            "meanAbsDiff": 43.5748,
+            "maxAbsDiff": 191.3333
           },
           {
             "row": 2,
             "col": 1,
-            "pixels": 134399,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -12.402071443983958,
-              42.4795348179674,
-              72.62814455464698
+              -12.402,
+              42.4792,
+              72.6277
             ],
-            "meanAbsDiff": 53.77294225899437,
-            "maxAbsDiff": 208.33333333333334
+            "meanAbsDiff": 53.7726,
+            "maxAbsDiff": 208.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 123392,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -15.274523469917012,
-              36.313221278526974,
-              61.49763355809129
+              -14.3769,
+              32.9786,
+              56.0318
             ],
-            "meanAbsDiff": 48.21790445625859,
+            "meanAbsDiff": 44.6495,
             "maxAbsDiff": 220
           }
         ]
       },
       "beforeAdvancedVsAfterStudio": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 44.1937,
           "p50AbsRgb": 40.3333,
@@ -1542,7 +1594,7 @@
           "p95DeltaE76": 61.76,
           "psnrDb": 13.002,
           "ssim": 0.332963,
-          "ssimForeground": 0.280497,
+          "ssimForeground": 0.332963,
           "histIntersection": {
             "r": 0.741079,
             "g": 0.644525,
@@ -1559,8 +1611,8 @@
             92.422,
             91.831
           ],
-          "backgroundMeanAbsDiff": 11.7136,
-          "backgroundPixels": 130529,
+          "backgroundMeanAbsDiff": 3.6134,
+          "backgroundPixels": 108535,
           "pixelsNonzero": 1209600,
           "pixelsNonzeroRatio": 1,
           "pixelsGt1": 1207146,
@@ -1590,10 +1642,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 1079071,
-          "targetRatio": 0.892089,
-          "studioMaskPixels": 1112946,
-          "maskIoU": 0.969561,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 1101065,
+          "targetRatio": 0.910272,
+          "studioMaskPixels": 1209600,
+          "studioRatio": 1,
+          "intersectionPixels": 1101065,
+          "unionPixels": 1209600,
+          "maskIoU": 0.910272,
+          "maskIoUFull": 0.9102719907407407,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             0,
             0,
@@ -1609,49 +1668,49 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 82303,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -48.19236236832193,
-              3.6108768817661567,
-              36.11128391431661
+              -29.6259,
+              2.665,
+              23.6233
             ],
-            "meanAbsDiff": 46.78640713785107,
-            "maxAbsDiff": 198.33333333333334
+            "meanAbsDiff": 29.5327,
+            "maxAbsDiff": 198.3333
           },
           {
             "row": 0,
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -12.676175595238096,
-              36.8802306547619,
-              59.670744047619046
+              -12.6762,
+              36.8802,
+              59.6707
             ],
-            "meanAbsDiff": 49.93619791666591,
-            "maxAbsDiff": 215.66666666666666
+            "meanAbsDiff": 49.9362,
+            "maxAbsDiff": 215.6667
           },
           {
             "row": 0,
             "col": 2,
-            "pixels": 120197,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -6.7720076208224835,
-              39.99535762123847,
-              58.36520878224914
+              -6.3349,
+              35.6058,
+              52.2244
             ],
-            "meanAbsDiff": 48.60871180922442,
-            "maxAbsDiff": 219.66666666666666
+            "meanAbsDiff": 43.6438,
+            "maxAbsDiff": 219.6667
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 120424,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -56.19341659469873,
-              -1.3448398990234505,
-              30.10370025908457
+              -49.9705,
+              -0.7769,
+              27.6212
             ],
-            "meanAbsDiff": 44.05937077880399,
+            "meanAbsDiff": 39.9629,
             "maxAbsDiff": 186
           },
           {
@@ -1659,59 +1718,59 @@
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -18.704025297619047,
-              32.4133630952381,
-              55.06272321428571
+              -18.704,
+              32.4134,
+              55.0627
             ],
-            "meanAbsDiff": 47.587884424602954,
-            "maxAbsDiff": 214.66666666666666
+            "meanAbsDiff": 47.5879,
+            "maxAbsDiff": 214.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -4.393943452380952,
-              39.665907738095235,
-              52.00511904761905
+              -4.3939,
+              39.6659,
+              52.0051
             ],
-            "meanAbsDiff": 45.082192460317536,
+            "meanAbsDiff": 45.0822,
             "maxAbsDiff": 211
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 129032,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -64.30513361026722,
-              -4.312720875441751,
-              31.2002216504433
+              -61.9005,
+              -4.3066,
+              29.7612
             ],
-            "meanAbsDiff": 45.207865749064396,
-            "maxAbsDiff": 191.33333333333334
+            "meanAbsDiff": 43.5765,
+            "maxAbsDiff": 191.3333
           },
           {
             "row": 2,
             "col": 1,
-            "pixels": 134399,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -12.401602690496208,
-              42.479914285076525,
-              72.62829336527801
+              -12.4015,
+              42.4796,
+              72.6278
             ],
-            "meanAbsDiff": 53.77313075246031,
-            "maxAbsDiff": 208.33333333333334
+            "meanAbsDiff": 53.7728,
+            "maxAbsDiff": 208.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 123392,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -15.272311008817427,
-              36.314031703838175,
-              61.497033843360995
+              -14.3748,
+              32.9794,
+              56.0313
             ],
-            "meanAbsDiff": 48.21712374654202,
+            "meanAbsDiff": 44.6488,
             "maxAbsDiff": 220
           }
         ]
@@ -1723,7 +1782,6 @@
         840
       ],
       "afterStudioVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 0.0052,
           "p50AbsRgb": 0,
@@ -1753,8 +1811,8 @@
             62.15,
             72.851
           ],
-          "backgroundMeanAbsDiff": 0.0001,
-          "backgroundPixels": 210724,
+          "backgroundMeanAbsDiff": 0,
+          "backgroundPixels": 190603,
           "pixelsNonzero": 3685,
           "pixelsNonzeroRatio": 0.003046,
           "pixelsGt1": 879,
@@ -1784,10 +1842,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 998876,
-          "targetRatio": 0.82579,
-          "studioMaskPixels": 998875,
-          "maskIoU": 0.999983,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 1018997,
+          "targetRatio": 0.842425,
+          "studioMaskPixels": 1018996,
+          "studioRatio": 0.842424,
+          "intersectionPixels": 1018995,
+          "unionPixels": 1018998,
+          "maskIoU": 0.999997,
+          "maskIoUFull": 0.999997055931415,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": true,
           "bbox": [
             0,
             0,
@@ -1803,115 +1868,114 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 133607,
+            "pixels": 133710,
             "deltaMeanRgb": [
-              0.00015717739340004642,
-              0.00005239246446668213,
-              0.00006736174002859131
+              0.0002,
+              0.0001,
+              0.0001
             ],
-            "meanAbsDiff": 0.000506460489844595,
+            "meanAbsDiff": 0.0005,
             "maxAbsDiff": 1
           },
           {
             "row": 0,
             "col": 1,
-            "pixels": 134354,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              0.00009675930750107923,
-              0.00005954418923143338,
-              0.00011164535480893758
+              0.0001,
+              0.0001,
+              0.0001
             ],
-            "meanAbsDiff": 0.0008385806650093494,
-            "maxAbsDiff": 1.3333333333333333
+            "meanAbsDiff": 0.0008,
+            "maxAbsDiff": 1.3333
           },
           {
             "row": 0,
             "col": 2,
-            "pixels": 134393,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              0.00010417209229647377,
-              0.00003720431867731206,
-              -0.0000595269098836993
+              0.0001,
+              0,
+              -0.0001
             ],
-            "meanAbsDiff": 0.0008011329955181166,
-            "maxAbsDiff": 3.3333333333333335
+            "meanAbsDiff": 0.0008,
+            "maxAbsDiff": 3.3333
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 124419,
+            "pixels": 126297,
             "deltaMeanRgb": [
-              0.0014065375867029955,
-              0.0014949485207243266,
-              0.0012940145797667559
+              0.0014,
+              0.0015,
+              0.0013
             ],
-            "meanAbsDiff": 0.0021968777544694395,
-            "maxAbsDiff": 24.333333333333332
+            "meanAbsDiff": 0.0022,
+            "maxAbsDiff": 24.3333
           },
           {
             "row": 1,
             "col": 1,
-            "pixels": 129153,
+            "pixels": 134267,
             "deltaMeanRgb": [
-              0.00008517030189000643,
-              0.00005419928302091318,
-              0.00011614132075909967
+              0.0001,
+              0.0001,
+              0.0001
             ],
-            "meanAbsDiff": 0.001050433723310076,
+            "meanAbsDiff": 0.001,
             "maxAbsDiff": 1
           },
           {
             "row": 1,
             "col": 2,
-            "pixels": 131854,
+            "pixels": 134309,
             "deltaMeanRgb": [
-              0.000045504876605942935,
-              -0.00010617804541386685,
-              -0.00012134633761584784
+              0,
+              -0.0001,
+              -0.0001
             ],
-            "meanAbsDiff": 0.0009657146035261179,
-            "maxAbsDiff": 1.3333333333333333
+            "meanAbsDiff": 0.001,
+            "maxAbsDiff": 1.3333
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 36368,
+            "pixels": 37740,
             "deltaMeanRgb": [
-              0.002282226132864056,
-              0.0034645842498900133,
-              0.003629564452265728
+              0.0022,
+              0.0033,
+              0.0035
             ],
-            "meanAbsDiff": 0.004830253702889006,
+            "meanAbsDiff": 0.0047,
             "maxAbsDiff": 128
           },
           {
             "row": 2,
             "col": 1,
-            "pixels": 123691,
+            "pixels": 131697,
             "deltaMeanRgb": [
-              0.0037593681027722307,
-              0.004381887121940966,
-              0.003080256445497247
+              0.0036,
+              0.0041,
+              0.0029
             ],
-            "meanAbsDiff": 0.041533606594928676,
-            "maxAbsDiff": 67.33333333333333
+            "meanAbsDiff": 0.0391,
+            "maxAbsDiff": 67.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 51045,
+            "pixels": 52178,
             "deltaMeanRgb": [
-              0.000019590557351356647,
-              -0.00027426780291899303,
-              -0.00041140170437848955
+              0,
+              -0.0003,
+              -0.0004
             ],
-            "meanAbsDiff": 0.001684787932216671,
-            "maxAbsDiff": 2.6666666666666665
+            "meanAbsDiff": 0.0017,
+            "maxAbsDiff": 2.6667
           }
         ]
       },
       "beforeAdvancedVsTarget": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 39.554,
           "p50AbsRgb": 40.3333,
@@ -1924,7 +1988,7 @@
           "p95DeltaE76": 64.0373,
           "psnrDb": 13.443,
           "ssim": 0.405386,
-          "ssimForeground": 0.304838,
+          "ssimForeground": 0.387049,
           "histIntersection": {
             "r": 0.395125,
             "g": 0.710837,
@@ -1941,8 +2005,8 @@
             62.15,
             72.851
           ],
-          "backgroundMeanAbsDiff": 6.2918,
-          "backgroundPixels": 210724,
+          "backgroundMeanAbsDiff": 2.5026,
+          "backgroundPixels": 190603,
           "pixelsNonzero": 1207589,
           "pixelsNonzeroRatio": 0.998337,
           "pixelsGt1": 1154341,
@@ -1972,10 +2036,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 998876,
-          "targetRatio": 0.82579,
-          "studioMaskPixels": 1020294,
-          "maskIoU": 0.978977,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 1018997,
+          "targetRatio": 0.842425,
+          "studioMaskPixels": 1173199,
+          "studioRatio": 0.969907,
+          "intersectionPixels": 1018997,
+          "unionPixels": 1173199,
+          "maskIoU": 0.868563,
+          "maskIoUFull": 0.868562792842476,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             0,
             0,
@@ -1991,49 +2062,49 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 133710,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -62.702198788422706,
-              -5.113102984070002,
-              30.1382394734874
+              -62.3915,
+              -5.0921,
+              29.9887
             ],
-            "meanAbsDiff": 47.37240296163326,
-            "maxAbsDiff": 202.33333333333334
+            "meanAbsDiff": 47.1368,
+            "maxAbsDiff": 202.3333
           },
           {
             "row": 0,
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -52.224322916666665,
-              7.113132440476191,
-              44.736875
+              -52.2243,
+              7.1131,
+              44.7369
             ],
-            "meanAbsDiff": 46.46713293650768,
-            "maxAbsDiff": 193.66666666666666
+            "meanAbsDiff": 46.4671,
+            "maxAbsDiff": 193.6667
           },
           {
             "row": 0,
             "col": 2,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -70.88540178571428,
-              -8.726577380952381,
-              31.789895833333333
+              -70.8854,
+              -8.7266,
+              31.7899
             ],
-            "meanAbsDiff": 46.38049107142855,
-            "maxAbsDiff": 217.66666666666666
+            "meanAbsDiff": 46.3805,
+            "maxAbsDiff": 217.6667
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 126346,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -46.98024472480332,
-              11.84720529340066,
-              46.18236430120463
+              -43.9265,
+              11.3595,
+              43.7027
             ],
-            "meanAbsDiff": 47.01689540362685,
+            "meanAbsDiff": 44.4489,
             "maxAbsDiff": 180
           },
           {
@@ -2041,65 +2112,64 @@
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -55.98904761904762,
-              5.941934523809524,
-              40.51858630952381
+              -55.989,
+              5.9419,
+              40.5186
             ],
-            "meanAbsDiff": 44.194568452380835,
-            "maxAbsDiff": 208.66666666666666
+            "meanAbsDiff": 44.1946,
+            "maxAbsDiff": 208.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 134399,
             "deltaMeanRgb": [
-              -71.15906368350954,
-              -9.484966406000044,
-              30.96710541001049
+              -71.1591,
+              -9.485,
+              30.9671
             ],
-            "meanAbsDiff": 43.97065702373811,
-            "maxAbsDiff": 186.66666666666666
+            "meanAbsDiff": 43.9707,
+            "maxAbsDiff": 186.6667
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 38520,
+            "pixels": 117573,
             "deltaMeanRgb": [
-              -52.84602803738318,
-              13.88818795430945,
-              53.92385773624091
+              -17.4334,
+              4.8088,
+              18.6492
             ],
-            "meanAbsDiff": 52.23095361716938,
-            "maxAbsDiff": 173.33333333333334
+            "meanAbsDiff": 18.9744,
+            "maxAbsDiff": 173.3333
           },
           {
             "row": 2,
             "col": 1,
-            "pixels": 131933,
+            "pixels": 134262,
             "deltaMeanRgb": [
-              -64.01628857071393,
-              -0.41017789332464205,
-              36.82628303760242
+              -62.908,
+              -0.386,
+              36.2375
             ],
-            "meanAbsDiff": 48.40380344568807,
-            "maxAbsDiff": 176.33333333333334
+            "meanAbsDiff": 47.5881,
+            "maxAbsDiff": 176.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 52202,
+            "pixels": 114965,
             "deltaMeanRgb": [
-              -68.04946170644803,
-              -3.8001609133749663,
-              36.89352898356385
+              -32.0076,
+              -2.6371,
+              16.0324
             ],
-            "meanAbsDiff": 45.95424185535654,
-            "maxAbsDiff": 163.66666666666666
+            "meanAbsDiff": 22.3064,
+            "maxAbsDiff": 163.6667
           }
         ]
       },
       "beforeAdvancedVsAfterStudio": {
-        "pixels": 1209600,
         "diff": {
           "meanAbsRgb": 39.5539,
           "p50AbsRgb": 40.3333,
@@ -2112,7 +2182,7 @@
           "p95DeltaE76": 64.0373,
           "psnrDb": 13.443,
           "ssim": 0.405378,
-          "ssimForeground": 0.304828,
+          "ssimForeground": 0.387041,
           "histIntersection": {
             "r": 0.39513,
             "g": 0.710837,
@@ -2129,8 +2199,8 @@
             62.149,
             72.85
           ],
-          "backgroundMeanAbsDiff": 6.292,
-          "backgroundPixels": 210725,
+          "backgroundMeanAbsDiff": 2.5027,
+          "backgroundPixels": 190604,
           "pixelsNonzero": 1207589,
           "pixelsNonzeroRatio": 0.998337,
           "pixelsGt1": 1154341,
@@ -2160,10 +2230,17 @@
           }
         },
         "foreground": {
-          "targetPixels": 998875,
-          "targetRatio": 0.82579,
-          "studioMaskPixels": 1020294,
-          "maskIoU": 0.978976,
+          "maskDefinition": "expected fs_sky channel diff > 1 (1 LSB GPU rounding tolerance)",
+          "targetPixels": 1018996,
+          "targetRatio": 0.842424,
+          "studioMaskPixels": 1173199,
+          "studioRatio": 0.969907,
+          "intersectionPixels": 1018996,
+          "unionPixels": 1173199,
+          "maskIoU": 0.868562,
+          "maskIoUFull": 0.8685619404721621,
+          "maskIoUThreshold": 0.99994,
+          "maskIoUOk": false,
           "bbox": [
             0,
             0,
@@ -2179,49 +2256,49 @@
           {
             "row": 0,
             "col": 0,
-            "pixels": 133710,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -62.70235584473861,
-              -5.113155336175304,
-              30.138172163637723
+              -62.3917,
+              -5.0921,
+              29.9886
             ],
-            "meanAbsDiff": 47.37240545459064,
-            "maxAbsDiff": 202.33333333333334
+            "meanAbsDiff": 47.1368,
+            "maxAbsDiff": 202.3333
           },
           {
             "row": 0,
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -52.22441964285714,
-              7.113072916666667,
-              44.73676339285714
+              -52.2244,
+              7.1131,
+              44.7368
             ],
-            "meanAbsDiff": 46.4670684523807,
-            "maxAbsDiff": 193.66666666666666
+            "meanAbsDiff": 46.4671,
+            "maxAbsDiff": 193.6667
           },
           {
             "row": 0,
             "col": 2,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -70.88550595238095,
-              -8.726614583333333,
-              31.78995535714286
+              -70.8855,
+              -8.7266,
+              31.79
             ],
-            "meanAbsDiff": 46.380548115079336,
-            "maxAbsDiff": 217.66666666666666
+            "meanAbsDiff": 46.3805,
+            "maxAbsDiff": 217.6667
           },
           {
             "row": 1,
             "col": 0,
-            "pixels": 126346,
+            "pixels": 134400,
             "deltaMeanRgb": [
-              -46.98162981020373,
-              11.84573314548937,
-              46.181090022636255
+              -43.9278,
+              11.3582,
+              43.7015
             ],
-            "meanAbsDiff": 47.01642051720384,
+            "meanAbsDiff": 44.4485,
             "maxAbsDiff": 180
           },
           {
@@ -2229,64 +2306,164 @@
             "col": 1,
             "pixels": 134400,
             "deltaMeanRgb": [
-              -55.989144345238095,
-              5.941860119047619,
-              40.518482142857145
+              -55.9891,
+              5.9419,
+              40.5185
             ],
-            "meanAbsDiff": 44.194605654761766,
-            "maxAbsDiff": 208.66666666666666
+            "meanAbsDiff": 44.1946,
+            "maxAbsDiff": 208.6667
           },
           {
             "row": 1,
             "col": 2,
             "pixels": 134399,
             "deltaMeanRgb": [
-              -71.15910832669886,
-              -9.48485479802677,
-              30.967224458515318
+              -71.1591,
+              -9.4849,
+              30.9672
             ],
-            "meanAbsDiff": 43.970709107458966,
-            "maxAbsDiff": 186.66666666666666
+            "meanAbsDiff": 43.9707,
+            "maxAbsDiff": 186.6667
           },
           {
             "row": 2,
             "col": 0,
-            "pixels": 38520,
+            "pixels": 117573,
             "deltaMeanRgb": [
-              -52.84818276220145,
-              13.884916926272066,
-              53.920430944963655
+              -17.4341,
+              4.8077,
+              18.6481
             ],
-            "meanAbsDiff": 52.2303738317765,
-            "maxAbsDiff": 173.33333333333334
+            "meanAbsDiff": 18.9742,
+            "maxAbsDiff": 173.3333
           },
           {
             "row": 2,
             "col": 1,
-            "pixels": 131933,
+            "pixels": 134262,
             "deltaMeanRgb": [
-              -64.01985856457445,
-              -0.4142936187307194,
-              36.82337246935945
+              -62.9115,
+              -0.39,
+              36.2347
             ],
-            "meanAbsDiff": 48.403576057544015,
-            "maxAbsDiff": 176.33333333333334
+            "meanAbsDiff": 47.5878,
+            "maxAbsDiff": 176.3333
           },
           {
             "row": 2,
             "col": 2,
-            "pixels": 52202,
+            "pixels": 114965,
             "deltaMeanRgb": [
-              -68.04950001915635,
-              -3.799873568062526,
-              36.8939121106471
+              -32.0076,
+              -2.637,
+              16.0325
             ],
-            "meanAbsDiff": 45.95442703344676,
-            "maxAbsDiff": 163.66666666666666
+            "meanAbsDiff": 22.3065,
+            "maxAbsDiff": 163.6667
           }
         ]
       }
     }
+  },
+  "rawPngs": [
+    {
+      "file": "studio-overview-clean.png",
+      "mode": "studio",
+      "pose": "overview",
+      "bytes": 644030,
+      "sha256": "8e535176a5ddcaca220f4aa705564f377ba763ad2a06fc43d42c5fdaf7a4b71c"
+    },
+    {
+      "file": "studio-spire_closeup-clean.png",
+      "mode": "studio",
+      "pose": "spire_closeup",
+      "bytes": 1162701,
+      "sha256": "8b97b5c9c18226e7443c1edb728411e167255c9e0e13b9feb98d6c3e8d06f08e"
+    },
+    {
+      "file": "studio-terrace_grazing-clean.png",
+      "mode": "studio",
+      "pose": "terrace_grazing",
+      "bytes": 1675964,
+      "sha256": "4c8d913376dd8d96e24bb0768824267114c993d7cf0b82c358f8456f5443feb9"
+    },
+    {
+      "file": "studio-micro_relief-clean.png",
+      "mode": "studio",
+      "pose": "micro_relief",
+      "bytes": 1702389,
+      "sha256": "76d85a8b621b1789f96018aa69329aba450704ce0d59201fe37fd51115a1818b"
+    },
+    {
+      "file": "advanced-overview-clean.png",
+      "mode": "advanced",
+      "pose": "overview",
+      "bytes": 546228,
+      "sha256": "1a84f114b4ee750733a355419fb9a00452e8fc9ff5fa69d2608b864d329d8b5e"
+    },
+    {
+      "file": "advanced-spire_closeup-clean.png",
+      "mode": "advanced",
+      "pose": "spire_closeup",
+      "bytes": 1229817,
+      "sha256": "a0ac0cd3203c1cc5a5c3a81bcf3f2fa04260cb0cbfa617dd07d1b679668cdbde"
+    },
+    {
+      "file": "advanced-terrace_grazing-clean.png",
+      "mode": "advanced",
+      "pose": "terrace_grazing",
+      "bytes": 1653512,
+      "sha256": "4b46d51e2efce7fee8e360c292f40dc1c68a78c42e316fd29515f0a2086740a8"
+    },
+    {
+      "file": "advanced-micro_relief-clean.png",
+      "mode": "advanced",
+      "pose": "micro_relief",
+      "bytes": 1629211,
+      "sha256": "640e22db858382c252a2f7995fd25451286f62dea56b327250e23801dbce5921"
+    },
+    {
+      "file": "vm-overview-clean.png",
+      "mode": "vm",
+      "pose": "overview",
+      "bytes": 644074,
+      "sha256": "4732ef2204cec63d1fc5f0b13de0516c92aea2bb849b90b0d124c73a365526aa"
+    },
+    {
+      "file": "vm-spire_closeup-clean.png",
+      "mode": "vm",
+      "pose": "spire_closeup",
+      "bytes": 1162649,
+      "sha256": "0bbe7306626eaf5f27efccf793f0a65a4fa6de1e4a2dc81d7c916a07b007c969"
+    },
+    {
+      "file": "vm-terrace_grazing-clean.png",
+      "mode": "vm",
+      "pose": "terrace_grazing",
+      "bytes": 1676053,
+      "sha256": "0c92427dfd8903e3ce51765ae330306befa6909c91b1da3c181df4e50151601c"
+    },
+    {
+      "file": "vm-micro_relief-clean.png",
+      "mode": "vm",
+      "pose": "micro_relief",
+      "bytes": 1702354,
+      "sha256": "9e2a581ba94df1d226bcb026aa2a5a8497aa8b27f88c88c2c42216efc49dd9cc"
+    }
+  ],
+  "rawCaptureSha256": {
+    "studio-overview-clean.png": "8e535176a5ddcaca220f4aa705564f377ba763ad2a06fc43d42c5fdaf7a4b71c",
+    "studio-spire_closeup-clean.png": "8b97b5c9c18226e7443c1edb728411e167255c9e0e13b9feb98d6c3e8d06f08e",
+    "studio-terrace_grazing-clean.png": "4c8d913376dd8d96e24bb0768824267114c993d7cf0b82c358f8456f5443feb9",
+    "studio-micro_relief-clean.png": "76d85a8b621b1789f96018aa69329aba450704ce0d59201fe37fd51115a1818b",
+    "advanced-overview-clean.png": "1a84f114b4ee750733a355419fb9a00452e8fc9ff5fa69d2608b864d329d8b5e",
+    "advanced-spire_closeup-clean.png": "a0ac0cd3203c1cc5a5c3a81bcf3f2fa04260cb0cbfa617dd07d1b679668cdbde",
+    "advanced-terrace_grazing-clean.png": "4b46d51e2efce7fee8e360c292f40dc1c68a78c42e316fd29515f0a2086740a8",
+    "advanced-micro_relief-clean.png": "640e22db858382c252a2f7995fd25451286f62dea56b327250e23801dbce5921",
+    "vm-overview-clean.png": "4732ef2204cec63d1fc5f0b13de0516c92aea2bb849b90b0d124c73a365526aa",
+    "vm-spire_closeup-clean.png": "0bbe7306626eaf5f27efccf793f0a65a4fa6de1e4a2dc81d7c916a07b007c969",
+    "vm-terrace_grazing-clean.png": "0c92427dfd8903e3ce51765ae330306befa6909c91b1da3c181df4e50151601c",
+    "vm-micro_relief-clean.png": "9e2a581ba94df1d226bcb026aa2a5a8497aa8b27f88c88c2c42216efc49dd9cc"
   },
   "cameraCheck": {
     "overview": {
@@ -2463,8 +2640,6 @@
     "vmUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
     "vmCanvas": [
       1440,
-      840,
-      1440,
       840
     ],
     "studioUrl": "http://127.0.0.1:3517/src/renderer/VirtualMeshDemo.html?studio=1&fov=50&asset=../../virtual-mesh/same-scene/basalt_citadel.vgc",
@@ -2474,17 +2649,12 @@
     "studioUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
     "studioCanvas": [
       1440,
-      840,
-      1440,
       840
     ],
     "studioErrors": [],
     "advancedErrors": [],
     "vmErrors": [],
-    "vmInitConverge": {
-      "converged": true,
-      "waitMs": 178243
-    },
+    "vmInitialConverged": true,
     "studioPhaseC": {
       "studioPbr": true,
       "antiAliasing": "none",
@@ -2588,8 +2758,11 @@
       }
     },
     "vmAdapter": {},
-    "studioAdapter": {}
-  },
-  "codeCommit": "1c51b4a2222eb146e2c0a84cbee8ad5fa8021651",
-  "baseMaster": "eece23ea3f20238a40130bcfa2e31e329e94f619"
+    "studioAdapter": {},
+    "verifyChecks": {
+      "result": "PASS",
+      "passed": 66,
+      "total": 66
+    }
+  }
 }

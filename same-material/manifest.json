@@ -1,0 +1,598 @@
+{
+  "title": "同场景同材质同颜色对比 pinned 证据清单（basalt_citadel，item210 / PR #1117）",
+  "generatedAt": "2026-12-22T10:40:57.875Z",
+  "gitHead": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04",
+  "workingTreeDirty": false,
+  "captureGeneratedAt": "2026-12-22T10:40:17.718Z",
+  "metricsGeneratedAt": "2026-12-22T10:40:22.559Z",
+  "verify": {
+    "result": "PASS",
+    "passed": 66,
+    "total": 66,
+    "checks": [
+      {
+        "name": "size.overview.studio",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "size.overview.vm",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "camera.overview.studioEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.overview.advancedEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.overview.fov",
+        "pass": true,
+        "detail": "50/50"
+      },
+      {
+        "name": "camera.overview.vmEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.overview.vmFov",
+        "pass": true,
+        "detail": "50"
+      },
+      {
+        "name": "camera.overview.vmNearFar",
+        "pass": true,
+        "detail": "0.05/160"
+      },
+      {
+        "name": "metrics.overview.afterMeanAbsRgb",
+        "pass": true,
+        "detail": "0.0106"
+      },
+      {
+        "name": "metrics.overview.afterP95AbsRgb",
+        "pass": true,
+        "detail": "0"
+      },
+      {
+        "name": "metrics.overview.afterSsim",
+        "pass": true,
+        "detail": "0.99977"
+      },
+      {
+        "name": "metrics.overview.afterDeltaE",
+        "pass": true,
+        "detail": "0.0056"
+      },
+      {
+        "name": "metrics.overview.maskIoU",
+        "pass": true,
+        "detail": "1.00000000 (>=0.99994)"
+      },
+      {
+        "name": "metrics.overview.beforeDiffers",
+        "pass": true,
+        "detail": "14.6978"
+      },
+      {
+        "name": "size.spire_closeup.studio",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "size.spire_closeup.vm",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "camera.spire_closeup.studioEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.spire_closeup.advancedEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.spire_closeup.fov",
+        "pass": true,
+        "detail": "50/50"
+      },
+      {
+        "name": "camera.spire_closeup.vmEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.spire_closeup.vmFov",
+        "pass": true,
+        "detail": "50"
+      },
+      {
+        "name": "camera.spire_closeup.vmNearFar",
+        "pass": true,
+        "detail": "0.05/160"
+      },
+      {
+        "name": "metrics.spire_closeup.afterMeanAbsRgb",
+        "pass": true,
+        "detail": "0.0008"
+      },
+      {
+        "name": "metrics.spire_closeup.afterP95AbsRgb",
+        "pass": true,
+        "detail": "0"
+      },
+      {
+        "name": "metrics.spire_closeup.afterSsim",
+        "pass": true,
+        "detail": "0.999993"
+      },
+      {
+        "name": "metrics.spire_closeup.afterDeltaE",
+        "pass": true,
+        "detail": "0.0013"
+      },
+      {
+        "name": "metrics.spire_closeup.maskIoU",
+        "pass": true,
+        "detail": "1.00000000 (>=0.99994)"
+      },
+      {
+        "name": "metrics.spire_closeup.beforeDiffers",
+        "pass": true,
+        "detail": "30.5541"
+      },
+      {
+        "name": "size.terrace_grazing.studio",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "size.terrace_grazing.vm",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "camera.terrace_grazing.studioEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.terrace_grazing.advancedEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.terrace_grazing.fov",
+        "pass": true,
+        "detail": "50/50"
+      },
+      {
+        "name": "camera.terrace_grazing.vmEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.terrace_grazing.vmFov",
+        "pass": true,
+        "detail": "50"
+      },
+      {
+        "name": "camera.terrace_grazing.vmNearFar",
+        "pass": true,
+        "detail": "0.05/160"
+      },
+      {
+        "name": "metrics.terrace_grazing.afterMeanAbsRgb",
+        "pass": true,
+        "detail": "0.0016"
+      },
+      {
+        "name": "metrics.terrace_grazing.afterP95AbsRgb",
+        "pass": true,
+        "detail": "0"
+      },
+      {
+        "name": "metrics.terrace_grazing.afterSsim",
+        "pass": true,
+        "detail": "0.999979"
+      },
+      {
+        "name": "metrics.terrace_grazing.afterDeltaE",
+        "pass": true,
+        "detail": "0.0018"
+      },
+      {
+        "name": "metrics.terrace_grazing.maskIoU",
+        "pass": true,
+        "detail": "1.00000000 (>=0.99994)"
+      },
+      {
+        "name": "metrics.terrace_grazing.beforeDiffers",
+        "pass": true,
+        "detail": "44.1937"
+      },
+      {
+        "name": "size.micro_relief.studio",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "size.micro_relief.vm",
+        "pass": true,
+        "detail": "1440x840"
+      },
+      {
+        "name": "camera.micro_relief.studioEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.micro_relief.advancedEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.micro_relief.fov",
+        "pass": true,
+        "detail": "50/50"
+      },
+      {
+        "name": "camera.micro_relief.vmEyeDelta",
+        "pass": true,
+        "detail": "0.000000000000"
+      },
+      {
+        "name": "camera.micro_relief.vmFov",
+        "pass": true,
+        "detail": "50"
+      },
+      {
+        "name": "camera.micro_relief.vmNearFar",
+        "pass": true,
+        "detail": "0.05/160"
+      },
+      {
+        "name": "metrics.micro_relief.afterMeanAbsRgb",
+        "pass": true,
+        "detail": "0.0052"
+      },
+      {
+        "name": "metrics.micro_relief.afterP95AbsRgb",
+        "pass": true,
+        "detail": "0"
+      },
+      {
+        "name": "metrics.micro_relief.afterSsim",
+        "pass": true,
+        "detail": "0.999891"
+      },
+      {
+        "name": "metrics.micro_relief.afterDeltaE",
+        "pass": true,
+        "detail": "0.0038"
+      },
+      {
+        "name": "metrics.micro_relief.maskIoU",
+        "pass": true,
+        "detail": "0.99999706 (>=0.99994)"
+      },
+      {
+        "name": "metrics.micro_relief.beforeDiffers",
+        "pass": true,
+        "detail": "39.554"
+      },
+      {
+        "name": "console.studio",
+        "pass": true,
+        "detail": "0"
+      },
+      {
+        "name": "console.advanced",
+        "pass": true,
+        "detail": "0"
+      },
+      {
+        "name": "console.vm",
+        "pass": true,
+        "detail": "0"
+      },
+      {
+        "name": "material.studioPbr",
+        "pass": true,
+        "detail": "{\"studioPbr\":true}"
+      },
+      {
+        "name": "studio.phaseC.disabled",
+        "pass": true,
+        "detail": "{\"aa\":\"none\",\"fxaa\":false,\"msaa\":false,\"ibl\":false,\"gtao\":false,\"shadow\":\"off\"}"
+      },
+      {
+        "name": "material.studio.flags",
+        "pass": true,
+        "detail": "{\"pbr\":false,\"studioPbr\":true,\"postProcess\":false,\"exposure\":1,\"toneMap\":\"aces\",\"hdrTarget\":false}"
+      },
+      {
+        "name": "material.advanced.flags",
+        "pass": true,
+        "detail": "{\"pbr\":true,\"studioPbr\":false,\"postProcess\":true,\"exposure\":1,\"toneMap\":\"aces\",\"hdrTarget\":true}"
+      },
+      {
+        "name": "meta.gitHead",
+        "pass": true,
+        "detail": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04"
+      },
+      {
+        "name": "meta.workingTreeClean",
+        "pass": true,
+        "detail": "{\"workingTreeDirty\":false,\"status\":[],\"error\":null}"
+      },
+      {
+        "name": "rawPngs.count",
+        "pass": true,
+        "detail": "12/12"
+      }
+    ]
+  },
+  "rawPngs": [
+    {
+      "file": "studio-overview-clean.png",
+      "mode": "studio",
+      "pose": "overview",
+      "bytes": 644030,
+      "sha256": "8e535176a5ddcaca220f4aa705564f377ba763ad2a06fc43d42c5fdaf7a4b71c"
+    },
+    {
+      "file": "studio-spire_closeup-clean.png",
+      "mode": "studio",
+      "pose": "spire_closeup",
+      "bytes": 1162701,
+      "sha256": "8b97b5c9c18226e7443c1edb728411e167255c9e0e13b9feb98d6c3e8d06f08e"
+    },
+    {
+      "file": "studio-terrace_grazing-clean.png",
+      "mode": "studio",
+      "pose": "terrace_grazing",
+      "bytes": 1675964,
+      "sha256": "4c8d913376dd8d96e24bb0768824267114c993d7cf0b82c358f8456f5443feb9"
+    },
+    {
+      "file": "studio-micro_relief-clean.png",
+      "mode": "studio",
+      "pose": "micro_relief",
+      "bytes": 1702389,
+      "sha256": "76d85a8b621b1789f96018aa69329aba450704ce0d59201fe37fd51115a1818b"
+    },
+    {
+      "file": "advanced-overview-clean.png",
+      "mode": "advanced",
+      "pose": "overview",
+      "bytes": 546228,
+      "sha256": "1a84f114b4ee750733a355419fb9a00452e8fc9ff5fa69d2608b864d329d8b5e"
+    },
+    {
+      "file": "advanced-spire_closeup-clean.png",
+      "mode": "advanced",
+      "pose": "spire_closeup",
+      "bytes": 1229817,
+      "sha256": "a0ac0cd3203c1cc5a5c3a81bcf3f2fa04260cb0cbfa617dd07d1b679668cdbde"
+    },
+    {
+      "file": "advanced-terrace_grazing-clean.png",
+      "mode": "advanced",
+      "pose": "terrace_grazing",
+      "bytes": 1653512,
+      "sha256": "4b46d51e2efce7fee8e360c292f40dc1c68a78c42e316fd29515f0a2086740a8"
+    },
+    {
+      "file": "advanced-micro_relief-clean.png",
+      "mode": "advanced",
+      "pose": "micro_relief",
+      "bytes": 1629211,
+      "sha256": "640e22db858382c252a2f7995fd25451286f62dea56b327250e23801dbce5921"
+    },
+    {
+      "file": "vm-overview-clean.png",
+      "mode": "vm",
+      "pose": "overview",
+      "bytes": 644074,
+      "sha256": "4732ef2204cec63d1fc5f0b13de0516c92aea2bb849b90b0d124c73a365526aa"
+    },
+    {
+      "file": "vm-spire_closeup-clean.png",
+      "mode": "vm",
+      "pose": "spire_closeup",
+      "bytes": 1162649,
+      "sha256": "0bbe7306626eaf5f27efccf793f0a65a4fa6de1e4a2dc81d7c916a07b007c969"
+    },
+    {
+      "file": "vm-terrace_grazing-clean.png",
+      "mode": "vm",
+      "pose": "terrace_grazing",
+      "bytes": 1676053,
+      "sha256": "0c92427dfd8903e3ce51765ae330306befa6909c91b1da3c181df4e50151601c"
+    },
+    {
+      "file": "vm-micro_relief-clean.png",
+      "mode": "vm",
+      "pose": "micro_relief",
+      "bytes": 1702354,
+      "sha256": "9e2a581ba94df1d226bcb026aa2a5a8497aa8b27f88c88c2c42216efc49dd9cc"
+    }
+  ],
+  "files": [
+    {
+      "file": "basalt_citadel-micro_relief-after.jpg",
+      "bytes": 313653,
+      "sha256": "28b2a4333fad04b268259d3484b59607719d2fe08f22729a2286064e3f29c105"
+    },
+    {
+      "file": "basalt_citadel-micro_relief-before.jpg",
+      "bytes": 272921,
+      "sha256": "a70c3e2d07e419439718bd5f2528618b63f62ec56063ec141d3217ebbd2ebec2"
+    },
+    {
+      "file": "basalt_citadel-micro_relief-target.jpg",
+      "bytes": 313667,
+      "sha256": "7d13f2af876e1a3dbd5bcf5d9065f5279f0bf8b234dd0e0f19f08499baef4a00"
+    },
+    {
+      "file": "basalt_citadel-overview-after.jpg",
+      "bytes": 129471,
+      "sha256": "5f9540c29acb374c584f52fc460719a2c548bb84715429a593e97cc58e034a28"
+    },
+    {
+      "file": "basalt_citadel-overview-before.jpg",
+      "bytes": 118729,
+      "sha256": "36417ba3efce34202e1928590618bea4877fd8a9d4ec53e7d1cd8cd411e63bd2"
+    },
+    {
+      "file": "basalt_citadel-overview-target.jpg",
+      "bytes": 129523,
+      "sha256": "b19ecbf68f5ed47e21761223f1493b4f2a93072012e18c6293d7444188ba7858"
+    },
+    {
+      "file": "basalt_citadel-spire_closeup-after.jpg",
+      "bytes": 210387,
+      "sha256": "9fd71deeae93a214a8d5f2eef253367a3bfecd2f746f3b7e797dccae509fe05a"
+    },
+    {
+      "file": "basalt_citadel-spire_closeup-before.jpg",
+      "bytes": 218815,
+      "sha256": "e35659baabb5f73b19950a3de3006c8d0cb50eb51461ff371dddce812fba13ed"
+    },
+    {
+      "file": "basalt_citadel-spire_closeup-target.jpg",
+      "bytes": 210358,
+      "sha256": "6ca83fc4ebe4f05c432f38f4096b3b13564f0a5edc3ded0b7d679f6dbdc68fbb"
+    },
+    {
+      "file": "basalt_citadel-terrace_grazing-after.jpg",
+      "bytes": 304964,
+      "sha256": "5b18b0b6273ca178bf9849c65af90a96643b9fec7f116538f2113eefac06597b"
+    },
+    {
+      "file": "basalt_citadel-terrace_grazing-before.jpg",
+      "bytes": 271526,
+      "sha256": "3cbc93b2f6e0827c984784a9fc26900e1f6d31f83e77de15318afbefa3044e7c"
+    },
+    {
+      "file": "basalt_citadel-terrace_grazing-target.jpg",
+      "bytes": 304971,
+      "sha256": "7093b69d38ff14a4fdfdc9fddffc6fefaa59e8612b3d89c63563c4edee22d0d9"
+    },
+    {
+      "file": "capture-results.json",
+      "bytes": 45348,
+      "sha256": "659158264840adf6bf433bed1f3494856bd1477c614b39d1b6df549a7213f967"
+    },
+    {
+      "file": "compare-micro_relief.jpg",
+      "bytes": 345763,
+      "sha256": "00d7dbed119e7d18497cfae4a09eb69beb6614c2a94791f661f72f9a01544700"
+    },
+    {
+      "file": "compare-overview.jpg",
+      "bytes": 241414,
+      "sha256": "2574c24f4fcdc60830fc5483a9ceac11b244e136786ca75a824a3b4099fc44c5"
+    },
+    {
+      "file": "compare-spire_closeup.jpg",
+      "bytes": 309134,
+      "sha256": "bb22b7748053b6816500310650c83618c194415200e53d6a9c8fd416f7010be6"
+    },
+    {
+      "file": "compare-terrace_grazing.jpg",
+      "bytes": 357225,
+      "sha256": "c0c947f68e6d85921a7f89682fd7289dc5f65fdee10689acb27380f3eebb3506"
+    },
+    {
+      "file": "contact-sheet.jpg",
+      "bytes": 396205,
+      "sha256": "69b1f717b570ecbdafcdd3b393d1601107b1d0409d8a1b24a428dda72e2dbf08"
+    },
+    {
+      "file": "live-fingerprints.json",
+      "bytes": 2050,
+      "sha256": "b7ca246110877c71bb7d1994c901618f33ffed1b5945728fceaef0acdabd6a19"
+    },
+    {
+      "file": "metrics.json",
+      "bytes": 68664,
+      "sha256": "a58b56793336752c8ed2a354715a350e58b293ff8d9372ac57bfc971fcea4575"
+    },
+    {
+      "file": "raw/advanced-micro_relief-clean.png",
+      "bytes": 1629211,
+      "sha256": "640e22db858382c252a2f7995fd25451286f62dea56b327250e23801dbce5921"
+    },
+    {
+      "file": "raw/advanced-overview-clean.png",
+      "bytes": 546228,
+      "sha256": "1a84f114b4ee750733a355419fb9a00452e8fc9ff5fa69d2608b864d329d8b5e"
+    },
+    {
+      "file": "raw/advanced-spire_closeup-clean.png",
+      "bytes": 1229817,
+      "sha256": "a0ac0cd3203c1cc5a5c3a81bcf3f2fa04260cb0cbfa617dd07d1b679668cdbde"
+    },
+    {
+      "file": "raw/advanced-terrace_grazing-clean.png",
+      "bytes": 1653512,
+      "sha256": "4b46d51e2efce7fee8e360c292f40dc1c68a78c42e316fd29515f0a2086740a8"
+    },
+    {
+      "file": "raw/studio-micro_relief-clean.png",
+      "bytes": 1702389,
+      "sha256": "76d85a8b621b1789f96018aa69329aba450704ce0d59201fe37fd51115a1818b"
+    },
+    {
+      "file": "raw/studio-overview-clean.png",
+      "bytes": 644030,
+      "sha256": "8e535176a5ddcaca220f4aa705564f377ba763ad2a06fc43d42c5fdaf7a4b71c"
+    },
+    {
+      "file": "raw/studio-spire_closeup-clean.png",
+      "bytes": 1162701,
+      "sha256": "8b97b5c9c18226e7443c1edb728411e167255c9e0e13b9feb98d6c3e8d06f08e"
+    },
+    {
+      "file": "raw/studio-terrace_grazing-clean.png",
+      "bytes": 1675964,
+      "sha256": "4c8d913376dd8d96e24bb0768824267114c993d7cf0b82c358f8456f5443feb9"
+    },
+    {
+      "file": "raw/vm-micro_relief-clean.png",
+      "bytes": 1702354,
+      "sha256": "9e2a581ba94df1d226bcb026aa2a5a8497aa8b27f88c88c2c42216efc49dd9cc"
+    },
+    {
+      "file": "raw/vm-overview-clean.png",
+      "bytes": 644074,
+      "sha256": "4732ef2204cec63d1fc5f0b13de0516c92aea2bb849b90b0d124c73a365526aa"
+    },
+    {
+      "file": "raw/vm-spire_closeup-clean.png",
+      "bytes": 1162649,
+      "sha256": "0bbe7306626eaf5f27efccf793f0a65a4fa6de1e4a2dc81d7c916a07b007c969"
+    },
+    {
+      "file": "raw/vm-terrace_grazing-clean.png",
+      "bytes": 1676053,
+      "sha256": "0c92427dfd8903e3ce51765ae330306befa6909c91b1da3c181df4e50151601c"
+    },
+    {
+      "file": "verify-report.json",
+      "bytes": 90494,
+      "sha256": "636c33f503507239a6042f9b2db07d652921107a1a83dd09e5640a53d06abc73"
+    }
+  ]
+}
