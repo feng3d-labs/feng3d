@@ -1,0 +1,197 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-22T09:49:36.264Z",
+    "gitHead": "8928cd9350e24257a9457af610305a127319fec4",
+    "workingTreeDirty": false,
+    "command": "ops/tmp/vm-cross/collect-avif-evidence.mjs",
+    "node": "v22.24.0",
+    "avifWorld": "packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/* (4 张 1K AVIF 直存)"
+  },
+  "source": {
+    "avifFiles": [
+      {
+        "file": "packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/baseColor.avif",
+        "bytes": 131627
+      },
+      {
+        "file": "packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/normal.avif",
+        "bytes": 29331
+      },
+      {
+        "file": "packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/orm.avif",
+        "bytes": 167558
+      },
+      {
+        "file": "packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/emissive.avif",
+        "bytes": 6768
+      }
+    ],
+    "avifTotalBytes": 335284,
+    "sha256": "见各文件"
+  },
+  "world": {
+    "bytes": 365936,
+    "sha256": "4000917451bee0c937626db31ec8d1b175b0c799e4ca049760171984719dac4d",
+    "assetsBytes": 24325,
+    "texturesBytes": 335284,
+    "overheadBytes": 6327,
+    "vtc1PlusVtcmReference": {
+      "vtc1Bytes": 3670272,
+      "vtcmBytes": 1223592,
+      "totalTextureBytes": 4893864,
+      "note": "设计/Phase F-A 1K 世界参考（同 4 张 1K 贴图）"
+    },
+    "avifDirectWireSavedVsVtc1PlusVtcmPct": 93.02,
+    "requests": {
+      "staticWorldRequests": 1,
+      "streamingTextureRangeRequests": 4,
+      "note": "静态 1 次整包；流式按每 AVIF 贴图 1 次 Range（4 次），manifest/browser 报告见 evidence；pregen 0 命中符合 AVIF 无内嵌 VTCM 预期"
+    }
+  },
+  "gpu": {
+    "avifDecodedRgba8MipBytes": 22369616,
+    "bcDirectMipBytes": 4893448,
+    "ratioAvifOverBc": 4.57,
+    "browserObserver": {
+      "gpuDirectChannels": 0,
+      "gpuBytes": 0,
+      "channels": [
+        {
+          "channel": "baseColor",
+          "source": "decoded"
+        },
+        {
+          "channel": "normal",
+          "source": "decoded"
+        },
+        {
+          "channel": "orm",
+          "source": "decoded"
+        },
+        {
+          "channel": "emissive",
+          "source": "decoded"
+        }
+      ],
+      "note": "WorldDemo gpuBytes/gpuDirectChannels 仅统计压缩直传；AVIF 走 decoded RGBA8 回退（source=decoded），不计入压缩 gpuBytes（如实限制）；RGBA8 mip 字节为按 1024² 4 贴图完整 mip 链计算"
+    }
+  },
+  "browser": {
+    "allZeroErrors": true,
+    "cases": [
+      {
+        "name": "world-vtcm-pregen-static",
+        "zeroErrors": true,
+        "hasBcFeature": true,
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "decoded"
+          },
+          {
+            "channel": "normal",
+            "source": "decoded"
+          },
+          {
+            "channel": "orm",
+            "source": "decoded"
+          },
+          {
+            "channel": "emissive",
+            "source": "decoded"
+          }
+        ],
+        "screenshot": {
+          "file": "tmp/avif-direct/browser-clean/world-vtcm-pregen-static.png",
+          "bytes": 452343,
+          "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+        },
+        "streaming": null
+      },
+      {
+        "name": "world-vtcm-pregen-streaming",
+        "zeroErrors": true,
+        "hasBcFeature": true,
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "decoded"
+          },
+          {
+            "channel": "normal",
+            "source": "decoded"
+          },
+          {
+            "channel": "orm",
+            "source": "decoded"
+          },
+          {
+            "channel": "emissive",
+            "source": "decoded"
+          }
+        ],
+        "screenshot": {
+          "file": "tmp/avif-direct/browser-clean/world-vtcm-pregen-streaming.png",
+          "bytes": 452343,
+          "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+        },
+        "streaming": {
+          "textureRangeRequests": 4,
+          "textureMipCacheCount": 0
+        }
+      },
+      {
+        "name": "world-vtcm-auto-streaming",
+        "zeroErrors": true,
+        "hasBcFeature": true,
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "decoded"
+          },
+          {
+            "channel": "normal",
+            "source": "decoded"
+          },
+          {
+            "channel": "orm",
+            "source": "decoded"
+          },
+          {
+            "channel": "emissive",
+            "source": "decoded"
+          }
+        ],
+        "screenshot": {
+          "file": "tmp/avif-direct/browser-clean/world-vtcm-auto-streaming.png",
+          "bytes": 452343,
+          "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+        },
+        "streaming": {
+          "textureRangeRequests": 4,
+          "textureMipCacheCount": 0
+        }
+      }
+    ],
+    "screenshotStats": {
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundRatio": 0.17625,
+      "nonBackgroundPct": 17.62,
+      "meanLuminance": 22.32,
+      "backgroundRefRgb": [
+        8,
+        9,
+        12
+      ],
+      "method": "PNG 解码；与左上角背景参考差 >8 任一通道计非背景；亮度 Rec.709"
+    },
+    "note": "headless Chrome 159（本机 Vite dev server，1440×840，?bc=1&texdec=main 3 用例：static/streaming/auto）"
+  },
+  "limitations": [
+    "运行时当前使用 createImageBitmap + Canvas2D（未使用 ImageDecoder）",
+    "AVIF 解码为 RGBA8 上传，GPU 显存约 4.57× BC 直传",
+    "gpuDirectChannels/gpuBytes 仅统计压缩直传，AVIF RGBA8 路径为 0 不计入",
+    "avif-set-to-vtc1 --copy-avif-to-world-spec 未新增（本轮用 spec format:avif/--avif-direct 打包）"
+  ]
+}

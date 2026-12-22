@@ -1,0 +1,221 @@
+{
+  "format": "f3d-vwp1-manifest/1",
+  "worldId": "avif_direct_eval",
+  "title": "AVIF direct eval",
+  "description": "",
+  "generator": "feng3d-tools/vgm-offline/pack-vwp1@1.0",
+  "pagesPerSlice": 4,
+  "assets": [
+    {
+      "id": "cube",
+      "source": {
+        "kind": "vgm",
+        "file": "cube.vgm",
+        "bytes": 439,
+        "sha256": "76d8adbbc9005ddeffb5496dc70e037642e6c254223cd0615e7a3f91c5a06841"
+      },
+      "bytes": 768,
+      "sha256": "f0d3f03a4a22848016dc8a3d4c02484dab047592366a041eb1d2da4892427ec0",
+      "crc32": 3680859066,
+      "sourceTriangles": 12,
+      "totalPages": 1,
+      "rootPageCount": 1,
+      "sliceCount": 0,
+      "pagesPerSlice": 4,
+      "metadataCodec": 2,
+      "offset": 6144,
+      "length": 768
+    },
+    {
+      "id": "small_16",
+      "source": {
+        "kind": "vgm",
+        "file": "small_16.vgm",
+        "bytes": 36631,
+        "sha256": "6250cf182c5be7f8a2152c7369a9540c0e18a200133d82c68753d2019a30662f"
+      },
+      "bytes": 23557,
+      "sha256": "8320c662dca1197482f5aaf5a94b08591b5d245a7db209118d801c3c982c209d",
+      "crc32": 953057505,
+      "sourceTriangles": 3072,
+      "totalPages": 4,
+      "rootPageCount": 1,
+      "sliceCount": 1,
+      "pagesPerSlice": 4,
+      "metadataCodec": 1,
+      "offset": 6912,
+      "length": 23557
+    }
+  ],
+  "textures": [
+    {
+      "id": "pbr_baseColor",
+      "bytes": 131627,
+      "sha256": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d",
+      "crc32": 3725574950,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 4,
+      "semantic": 0,
+      "colorSpace": 0,
+      "rawBytes": 131627,
+      "avif": {
+        "offset": 30528,
+        "length": 131627,
+        "width": 1024,
+        "height": 1024,
+        "crc32": 3725574950,
+        "sha256": "b5eeee1e517dd78c1c5369016ea58c55934e8652f6cd6f17cfd0758bb174c29d",
+        "colorSpace": 0,
+        "semantic": 0,
+        "av1Profile": 1
+      },
+      "offset": 30528,
+      "length": 131627
+    },
+    {
+      "id": "pbr_normal",
+      "bytes": 29331,
+      "sha256": "177c306082de9bd5d99f4a3aaf18271c327a07725c38e204010117ae65be67c4",
+      "crc32": 311548838,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 4,
+      "semantic": 1,
+      "colorSpace": 1,
+      "rawBytes": 29331,
+      "avif": {
+        "offset": 162176,
+        "length": 29331,
+        "width": 1024,
+        "height": 1024,
+        "crc32": 311548838,
+        "sha256": "177c306082de9bd5d99f4a3aaf18271c327a07725c38e204010117ae65be67c4",
+        "colorSpace": 1,
+        "semantic": 1,
+        "av1Profile": 1
+      },
+      "offset": 162176,
+      "length": 29331
+    },
+    {
+      "id": "pbr_orm",
+      "bytes": 167558,
+      "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e",
+      "crc32": 1634354271,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 4,
+      "semantic": 2,
+      "colorSpace": 1,
+      "rawBytes": 167558,
+      "avif": {
+        "offset": 191552,
+        "length": 167558,
+        "width": 1024,
+        "height": 1024,
+        "crc32": 1634354271,
+        "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e",
+        "colorSpace": 1,
+        "semantic": 2,
+        "av1Profile": 1
+      },
+      "offset": 191552,
+      "length": 167558
+    },
+    {
+      "id": "pbr_emissive",
+      "bytes": 6768,
+      "sha256": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e",
+      "crc32": 3180557348,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 4,
+      "semantic": 3,
+      "colorSpace": 0,
+      "rawBytes": 6768,
+      "avif": {
+        "offset": 359168,
+        "length": 6768,
+        "width": 1024,
+        "height": 1024,
+        "crc32": 3180557348,
+        "sha256": "46ea62d32717d0f4fcfbae781fe11a7de00a251cca99ee9269d4737c6df62c4e",
+        "colorSpace": 0,
+        "semantic": 3,
+        "av1Profile": 1
+      },
+      "offset": 359168,
+      "length": 6768
+    }
+  ],
+  "materials": [
+    {
+      "id": "stone_pbr",
+      "baseColorTexture": 0,
+      "normalTexture": 1,
+      "ormTexture": 2,
+      "emissiveTexture": 3,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallicFactor": 1,
+      "roughnessFactor": 1,
+      "emissiveStrength": 1,
+      "flags": 0
+    }
+  ],
+  "instances": [
+    {
+      "name": "cube",
+      "assetIndex": 0,
+      "materialIndex": 0,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "small",
+      "assetIndex": 1,
+      "materialIndex": 0,
+      "translation": [
+        6,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "fallback": {
+    "mode": "static-full-file",
+    "rangeCompat": "vgc1-slice-unaligned-relative"
+  },
+  "blobRegionOffset": 6144,
+  "fileBytes": 365936
+}
