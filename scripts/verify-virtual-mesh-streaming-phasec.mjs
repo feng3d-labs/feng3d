@@ -812,7 +812,7 @@ async function main()
         addCheck('evalWorld.instanceShareDedup', unshared.errors && savedRequests > 0 && savedBytes > 0 && shared.worldStatsReconciliation.matchesNetwork && unshared.worldStatsReconciliation.matchesNetwork,
             JSON.stringify({ authoritativeScope: 'network/instanceShare（浏览器 .vwp1 实际请求/字节）', shared: { networkRequests: shared.network.requests, networkBytes: shared.network.bytes, worldStatsPrimaryRequests: sharedSt?.rangeRequestsTotal, worldStatsPrimaryBytes: sharedSt?.rangeBytesFetched, reconciliation: shared.worldStatsReconciliation }, unshared: { networkRequests: unshared.network.requests, networkBytes: unshared.network.bytes, worldStatsPrimaryRequests: unsharedSt?.rangeRequestsTotal, worldStatsPrimaryBytes: unsharedSt?.rangeBytesFetched, reconciliation: unshared.worldStatsReconciliation }, savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256 }));
         addCheck('evalWorld.instanceShareRenderUnchanged', instanceDiff.strongDiffRatio <= 0.001,
-            JSON.stringify({ compare: instanceDiff, sharedGpu: sharedPool ? { gpuBufferBytes: sharedPool.gpuBufferBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages } : null, unsharedGpu: unsharedPool ? { gpuBufferBytes: unsharedPool.gpuBufferBytes, usedBytes: unsharedPool.usedBytes, residentPages: unsharedPool.residentPages } : null, boundary: '同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码共享）；Phase E2 已对同资产不同变换实例 indices/payload 做 GPU 解码流去重（同 assetId#pageId 复用块与上传，省 1,220,608 B/10.34%），vertexPos/vertexNormal 仍按实例独立（需 shader 侧实例变换分离）' }));
+            JSON.stringify({ compare: instanceDiff, sharedGpu: sharedPool ? { gpuBufferBytes: sharedPool.gpuBufferBytes, usedBytes: sharedPool.usedBytes, residentPages: sharedPool.residentPages } : null, unsharedGpu: unsharedPool ? { gpuBufferBytes: unsharedPool.gpuBufferBytes, usedBytes: unsharedPool.usedBytes, residentPages: unsharedPool.residentPages } : null, boundary: '同资产多实例共享流式资产（Range/slice/解码页缓存与 Worker 解码共享）；#1059 跨变换实例共享已对 vertexPos/vertexNormal/indices/payload 四流做 GPU 解码流去重（同 assetId#pageId 复用块与上传，实例平移+均匀缩放由着色器 instanceTransform 施加）' }));
 
         // E3：世界级 planner 回退对照（?worldPlanner=0 → 控制器直调 asset.fetchDecodePages）
         const plannerOff = await runEvalWorld('eval-world-world-planner-off', '&worldPlanner=0', { hud: '1059f-world-eval-planner-off-hud.png', static: '1059f-world-eval-planner-off-static.png' });
@@ -838,9 +838,15 @@ async function main()
         const dedupeContent = shared.sharedDedupe?.content ?? [];
         const dedupeL0 = dedupeLayouts['citadel_128#0'];
         const dedupeL1 = dedupeLayouts['citadel_128#1'];
-        const dedupeContentOk = dedupeContent.length === 2 && dedupeContent.every((c) => c.ok && Object.values(c.diffs ?? {}).every((d) => d.mismatches === 0));
-        const dedupeLayoutOk = !!dedupeL0 && !!dedupeL1 && dedupeL0.indexBlockStart === dedupeL1.indexBlockStart
+        const dedupeContentOk = dedupeContent.length === 2 && dedupeContent.every((c) => c.ok && c.storedAssetLocal === true && Object.values(c.diffs ?? {}).every((d) => d.mismatches === 0));
+        const dedupeLayoutOk = !!dedupeL0 && !!dedupeL1
+            && dedupeL0.vertexBlockStart === dedupeL1.vertexBlockStart
+            && dedupeL0.vertBase === dedupeL1.vertBase
+            && dedupeL0.vertexPosByteOffset === dedupeL1.vertexPosByteOffset
+            && dedupeL0.vertexNormalByteOffset === dedupeL1.vertexNormalByteOffset
+            && dedupeL0.indexBlockStart === dedupeL1.indexBlockStart
             && dedupeL0.payloadBlockStart === dedupeL1.payloadBlockStart
+            && (dedupeL0.sharedVertices === true || dedupeL1.sharedVertices === true)
             && (dedupeL0.sharedIndices === true || dedupeL1.sharedIndices === true)
             && (dedupeL0.sharedPayload === true || dedupeL1.sharedPayload === true);
         const dedupeSavedBytes = (dedupeOffPool?.usedBytes ?? 0) - (sharedPool?.usedBytes ?? 0);
@@ -851,9 +857,29 @@ async function main()
 
         addCheck('evalWorld.gpuDecodedDedupe', shared.errors && dedupeOff.errors && shared.conv.every((v) => v === true) && dedupeOff.conv.every((v) => v === true)
             && (sharedPool?.sharedStreamHits ?? 0) > 0 && (sharedPool?.sharedStreamBlocksSaved ?? 0) > 0 && (sharedPool?.sharedStreamBytesSaved ?? 0) > 0
+            && (sharedPool?.sharedStreamVertexBlocksSaved ?? 0) > 0 && (sharedPool?.sharedStreamVertexBytesSaved ?? 0) > 0
             && dedupeLayoutOk && dedupeContentOk && dedupeSavedBytes > 0 && dedupeUploadSaved > 0
+            && dedupeRenderDiff !== null && dedupeRenderDiff.strongDiffRatio <= 0.001
             && (dedupeOffPool?.sharedStreamPages ?? 0) === 0,
-            JSON.stringify({ authoritativeScope: '浏览器真实共享 GPU 池（同一评估世界与相机，默认 vs ?dedupeDecoded=0）', dedupeOn: sharedPool ? { usedBytes: sharedPool.usedBytes, uploadBytes: sharedPool.uploadBytes, installs: sharedPool.installs, residentPages: sharedPool.residentPages, sharedStreamPages: sharedPool.sharedStreamPages, sharedStreamHits: sharedPool.sharedStreamHits, sharedStreamBlocksSaved: sharedPool.sharedStreamBlocksSaved, sharedStreamBytesSaved: sharedPool.sharedStreamBytesSaved, sharedStreamActiveKeys: sharedPool.sharedStreamActiveKeys } : null, dedupeOff: dedupeOffPool ? { usedBytes: dedupeOffPool.usedBytes, uploadBytes: dedupeOffPool.uploadBytes, installs: dedupeOffPool.installs, residentPages: dedupeOffPool.residentPages, sharedStreamPages: dedupeOffPool.sharedStreamPages } : null, savedBytes: dedupeSavedBytes, uploadBytesSaved: dedupeUploadSaved, layouts: { owner0: dedupeL0, owner1: dedupeL1 }, content: dedupeContent.map((c) => ({ owner: c.owner, ok: c.ok, diffs: c.diffs })), renderCompare: dedupeRenderDiff }));
+            JSON.stringify({ authoritativeScope: '浏览器真实共享 GPU 池（同一评估世界与相机，默认 vs ?dedupeDecoded=0；四流共享 + 着色器实例变换）', dedupeOn: sharedPool ? { usedBytes: sharedPool.usedBytes, uploadBytes: sharedPool.uploadBytes, installs: sharedPool.installs, residentPages: sharedPool.residentPages, sharedStreamPages: sharedPool.sharedStreamPages, sharedStreamHits: sharedPool.sharedStreamHits, sharedStreamBlocksSaved: sharedPool.sharedStreamBlocksSaved, sharedStreamBytesSaved: sharedPool.sharedStreamBytesSaved, sharedStreamVertexBlocksSaved: sharedPool.sharedStreamVertexBlocksSaved, sharedStreamVertexBytesSaved: sharedPool.sharedStreamVertexBytesSaved, sharedStreamActiveKeys: sharedPool.sharedStreamActiveKeys } : null, dedupeOff: dedupeOffPool ? { usedBytes: dedupeOffPool.usedBytes, uploadBytes: dedupeOffPool.uploadBytes, installs: dedupeOffPool.installs, residentPages: dedupeOffPool.residentPages, sharedStreamPages: dedupeOffPool.sharedStreamPages } : null, savedBytes: dedupeSavedBytes, uploadBytesSaved: dedupeUploadSaved, layouts: { owner0: dedupeL0, owner1: dedupeL1 }, content: dedupeContent.map((c) => ({ owner: c.owner, ok: c.ok, storedAssetLocal: c.storedAssetLocal, instanceTransform: c.instanceTransform, diffs: c.diffs })), renderCompare: dedupeRenderDiff }));
+
+        // E5：流式（着色器实例变换 + 四流共享）vs 静态整包（CPU 烘焙实例变换）同相机画面对照
+        const staticEval = await openWorldPage(`world=../../virtual-mesh/world/${evalWorldFile}`, 'eval-world-static');
+        const staticConv = await staticEval.page.evaluate(async () => window.__vmWorld.waitIdle ? window.__vmWorld.waitIdle() : null);
+        void staticConv;
+        await staticEval.page.waitForTimeout(900);
+        const staticCamera = cameraWithHash(await staticEval.page.evaluate(() => window.__vmWorld.getCameraState ? window.__vmWorld.getCameraState() : null));
+        await staticEval.page.evaluate(() => window.__vmWorld.setHudVisible(false));
+        await staticEval.page.evaluate(async () => { await window.__vmWorld.waitIdle(); });
+        const staticEvalShot = await shot(staticEval.page, '1059g-world-eval-static.png', { scenario: 'eval-world-static', cameraViewProjectionSha256: staticCamera?.viewProjectionSha256 ?? null });
+        const staticEvalErrors = staticEval.state.consoleErrors.length === 0 && staticEval.state.pageErrors.length === 0 && staticEval.state.requestFailures.length === 0;
+        const staticVsStreamDiff = compareImages(readPng(join(outDir, shared.staticShot.file)), readPng(join(outDir, staticEvalShot.file)));
+
+        await staticEval.context.close();
+        addCheck('evalWorld.shaderTransformMatchesStatic', staticEvalErrors && shared.errors
+            && shared.camera?.viewProjectionSha256 === staticCamera?.viewProjectionSha256
+            && staticVsStreamDiff.strongDiffRatio <= 0.005,
+            JSON.stringify({ authoritativeScope: '同一评估世界与相机：流式（着色器 instanceTransform + 四流共享）vs 静态整包（CPU 烘焙实例变换）', streamingStaticShot: shared.staticShot, staticShot: staticEvalShot, cameraSame: shared.camera?.viewProjectionSha256 === staticCamera?.viewProjectionSha256, cameraViewProjectionSha256: shared.camera?.viewProjectionSha256 ?? null, compare: staticVsStreamDiff, staticErrors: { console: staticEval.state.consoleErrors.slice(0, 2), page: staticEval.state.pageErrors.slice(0, 2), requestFailures: staticEval.state.requestFailures.slice(0, 2) } }));
 
         report.scenarios.worldEval = {
             worldFile: report.meta.evalWorld,
@@ -861,7 +887,8 @@ async function main()
             unshared: { converged: unshared.conv, worldStats: unsharedSt, worldStatsScope: 'primaryStreamingWorldOnly', extraWorldsStats: unshared.extraWorldsStats, worldStatsReconciliation: unshared.worldStatsReconciliation, sharedGpuPool: unsharedPool, runtimeSummaries: (unshared.snap.streaming.runtimes ?? []).map(simplifyRuntime), camera: unshared.camera, network: unshared.network, screenshots: { hud: unshared.hudShot, static: unshared.staticShot } },
             plannerOff: { converged: plannerOff.conv, worldStats: plannerOffSt, worldPageScheduler: plannerOff.snap.streaming.worldPageScheduler ?? null, runtimeSummaries: plannerOffActive.map(simplifyRuntime), camera: plannerOff.camera, network: plannerOffNetwork, worldStatsReconciliation: plannerOff.worldStatsReconciliation, screenshots: { hud: plannerOff.hudShot, static: plannerOff.staticShot } },
             dedupeOff: { converged: dedupeOff.conv, sharedGpuPool: dedupeOffPool, runtimeSummaries: (dedupeOff.snap.streaming.runtimes ?? []).filter((r) => r.active).map(simplifyRuntime), camera: dedupeOff.camera, network: dedupeOff.network, screenshots: { hud: dedupeOff.hudShot, static: dedupeOff.staticShot } },
-            gpuDecodedDedupe: { dedupeOn: sharedPool, dedupeOff: dedupeOffPool, layouts: { owner0: dedupeL0, owner1: dedupeL1 }, content: dedupeContent.map((c) => ({ owner: c.owner, ok: c.ok, diffs: c.diffs })), savedBytes: dedupeSavedBytes, uploadBytesSaved: dedupeUploadSaved, renderCompare: dedupeRenderDiff },
+            gpuDecodedDedupe: { dedupeOn: sharedPool, dedupeOff: dedupeOffPool, layouts: { owner0: dedupeL0, owner1: dedupeL1 }, content: dedupeContent.map((c) => ({ owner: c.owner, ok: c.ok, storedAssetLocal: c.storedAssetLocal, instanceTransform: c.instanceTransform, diffs: c.diffs })), savedBytes: dedupeSavedBytes, uploadBytesSaved: dedupeUploadSaved, renderCompare: dedupeRenderDiff },
+            shaderTransformStaticCompare: { cameraSame: shared.camera?.viewProjectionSha256 === staticCamera?.viewProjectionSha256, cameraViewProjectionSha256: shared.camera?.viewProjectionSha256 ?? null, compare: staticVsStreamDiff, screenshots: { streaming: shared.staticShot, static: staticEvalShot } },
             worldPlannerCompare: { authoritativeScope: 'network/plannerA-B（同一评估世界与相机，worldPlanner 默认 vs ?worldPlanner=0）', on: { networkRequests: shared.network.requests, networkBytes: shared.network.bytes, worldPlanCalls: sharedSt?.worldPlanCalls, worldPlannedSpans: sharedSt?.worldPlannedSpans, worldMergedSpans: sharedSt?.worldMergedSpans, worldDedupedPages: sharedSt?.worldDedupedPages, worldRequestedPages: sharedSt?.worldRequestedPages }, off: { networkRequests: plannerOffNetwork.requests, networkBytes: plannerOffNetwork.bytes, worldPlanCalls: plannerOffSt?.worldPlanCalls }, savedRequests: plannerSavedRequests, savedBytes: plannerSavedBytes, savedPercent: plannerOffNetwork.bytes > 0 ? Number((plannerSavedBytes / plannerOffNetwork.bytes * 100).toFixed(2)) : null, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === plannerOff.camera?.viewProjectionSha256 },
             instanceShare: { authoritativeScope: 'network/instanceShare（浏览器 .vwp1 实际请求/字节；worldStats 仅主 streamingWorld，不含 extraStreamingWorlds）', savedRequests, savedBytes, savedPercent: unshared.network.bytes > 0 ? Number((savedBytes / unshared.network.bytes * 100).toFixed(2)) : null, renderCompare: instanceDiff, sameCameraViewProjection: shared.camera?.viewProjectionSha256 === unshared.camera?.viewProjectionSha256, worldStatsReconciliation: { shared: shared.worldStatsReconciliation, unshared: unshared.worldStatsReconciliation } },
         };

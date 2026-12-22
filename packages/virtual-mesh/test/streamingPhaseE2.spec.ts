@@ -382,7 +382,7 @@ describe('@feng3d/virtual-mesh #1059 Phase E2 世界运行时 planner / 跨资�
         scheduler.dispose();
     });
 
-    it('共享 GPU 解码流去重：同资产不同变换实例复用 indices/payload 块与上传（vertexPos 独立、释放引用计数）', async () =>
+    it('共享 GPU 解码流去重：同资产不同变换实例复用 vertexPos/vertexNormal/indices/payload 四流块与上传（释放引用计数）', async () =>
     {
         const sharedOptions = {
             memoryBudgetMB: 2,
@@ -393,34 +393,53 @@ describe('@feng3d/virtual-mesh #1059 Phase E2 世界运行时 planner / 跨资�
         const dedupePool = createSharedGpuPagePool({ ...sharedOptions, dedupeDecodedStreams: false });
         const payload = new Uint8Array(6000);
         const indices = new Uint32Array(512);
+        const vertexPos = new Float32Array(128 * 4);
+        const vertexNormal = new Uint32Array(128);
 
         for (let i = 0; i < payload.length; i++) payload[i] = (i * 7 + 3) & 0xff;
         for (let i = 0; i < indices.length; i++) indices[i] = (i * 13 + 5) >>> 0;
+        for (let i = 0; i < vertexPos.length; i++) vertexPos[i] = (i % 17) * 0.25 - 2;
+        for (let i = 0; i < vertexNormal.length; i++) vertexNormal[i] = (i * 2654435761) >>> 0;
         for (const p of [pool, dedupePool])
         {
-            p.registerOwner('citadel_128#0', { shareKeyForPage: (pageId) => `citadel_128#${pageId}` });
-            p.registerOwner('citadel_128#1', { shareKeyForPage: (pageId) => `citadel_128#${pageId}` });
+            p.registerOwner('citadel_128#0', {
+                shareKeyForPage: (pageId) => `citadel_128#${pageId}`,
+                estimatePageExtent: () => ({ vertexCount: 128, indexWordCount: indices.length, payloadBytes: payload.length }),
+            });
+            p.registerOwner('citadel_128#1', {
+                shareKeyForPage: (pageId) => `citadel_128#${pageId}`,
+                estimatePageExtent: () => ({ vertexCount: 128, indexWordCount: indices.length, payloadBytes: payload.length }),
+            });
         }
         const info = { frame: 0, vertexCount: 128, indexWordCount: indices.length, payloadBytes: payload.length, shareKey: 'citadel_128#0' };
         const r0 = pool.installPage('citadel_128#0', 0, payload, info);
+        // 共享规划：第二个实例需求页不重复预留任何流容量（四流均复用）
+        const plan1 = pool.planAndEvict('citadel_128#1', [0], 0);
         const r1 = pool.installPage('citadel_128#1', 0, payload, info);
         const d0 = dedupePool.installPage('citadel_128#0', 0, payload, info);
         const d1 = dedupePool.installPage('citadel_128#1', 0, payload, { ...info, shareKey: undefined });
 
         expect(r0.ok && r1.ok && d0.ok && d1.ok).toBe(true);
+        expect(plan1.requests).toEqual([0]);
         expect(r1.reused).toBe(false);
-        // 顶点流（实例变换烘焙进 vertexPos）仍独立分配
-        expect(r1.layout!.vertexBlockStart).not.toBe(r0.layout!.vertexBlockStart);
-        // indices/payload 复用同一块偏移，且不需要二次分配
+        // 顶点流（实例变换已分离到着色器 uniform）与 indices/payload 一样复用同一块偏移
+        expect(r1.layout!.sharedVertices).toBe(true);
         expect(r1.layout!.sharedIndices).toBe(true);
         expect(r1.layout!.sharedPayload).toBe(true);
+        expect(r1.layout!.vertexBlockStart).toBe(r0.layout!.vertexBlockStart);
+        expect(r1.layout!.vertexBlockCount).toBe(r0.layout!.vertexBlockCount);
+        expect(r1.layout!.vertBase).toBe(r0.layout!.vertBase);
+        expect(r1.layout!.vertexPosByteOffset).toBe(r0.layout!.vertexPosByteOffset);
+        expect(r1.layout!.vertexNormalByteOffset).toBe(r0.layout!.vertexNormalByteOffset);
         expect(r1.layout!.indexBlockStart).toBe(r0.layout!.indexBlockStart);
         expect(r1.layout!.indexBaseWord).toBe(r0.layout!.indexBaseWord);
         expect(r1.layout!.payloadBlockStart).toBe(r0.layout!.payloadBlockStart);
         expect(r1.layout!.payloadByteOffset).toBe(r0.layout!.payloadByteOffset);
         // 对照（关闭去重）：同 shareKey 也各自分配
+        expect(d1.layout!.sharedVertices).toBe(false);
         expect(d1.layout!.sharedIndices).toBe(false);
         expect(d1.layout!.sharedPayload).toBe(false);
+        expect(d1.layout!.vertexBlockStart).not.toBe(d0.layout!.vertexBlockStart);
         expect(d1.layout!.indexBlockStart).not.toBe(d0.layout!.indexBlockStart);
         expect(d1.layout!.payloadBlockStart).not.toBe(d0.layout!.payloadBlockStart);
         const st = pool.stats();
@@ -431,24 +450,35 @@ describe('@feng3d/virtual-mesh #1059 Phase E2 世界运行时 planner / 跨资�
         expect(st.sharedStreamHits).toBe(1);
         expect(st.sharedStreamBlocksSaved).toBeGreaterThan(0);
         expect(st.sharedStreamBytesSaved).toBe(st.sharedStreamBlocksSaved * st.blockBytes);
+        expect(st.sharedStreamVertexBlocksSaved).toBeGreaterThan(0);
+        expect(st.sharedStreamVertexBytesSaved).toBe(st.sharedStreamVertexBlocksSaved * (st.blockBytes + st.blockBytes / 4));
         expect(st.sharedStreamActiveKeys).toBe(1);
         expect(st.usedBytes).toBeLessThan(dst.usedBytes);
         expect(st.uploadBytes).toBeLessThan(dst.uploadBytes);
-        // 写入一次 indices/payload（模拟 adapter 跳过共享流写入），两个 owner 读取同一共享块内容一致
+        // 写入一次四流（模拟 adapter 跳过共享流写入），两个 owner 读取同一共享块内容一致
+        pool.writeStream('vertexPos', r0.layout!.vertexPosByteOffset, vertexPos);
+        pool.writeStream('vertexNormal', r0.layout!.vertexNormalByteOffset, vertexNormal);
         pool.writeStream('indices', r0.layout!.indicesByteOffset, indices);
         pool.writeStream('payload', r0.layout!.payloadByteOffset, payload);
+        const readVertexPos = await pool.readStreamBytes('vertexPos', r1.layout!.vertexPosByteOffset, vertexPos.byteLength);
+        const readVertexNormal = await pool.readStreamBytes('vertexNormal', r1.layout!.vertexNormalByteOffset, vertexNormal.byteLength);
         const readIndices = await pool.readStreamBytes('indices', r1.layout!.indicesByteOffset, indices.byteLength);
         const readPayload = await pool.readStreamBytes('payload', r1.layout!.payloadByteOffset, payload.byteLength);
 
+        expect(arraysEqual(readVertexPos, new Uint8Array(vertexPos.buffer))).toBe(true);
+        expect(arraysEqual(readVertexNormal, new Uint8Array(vertexNormal.buffer))).toBe(true);
         expect(arraysEqual(readIndices, new Uint8Array(indices.buffer))).toBe(true);
         expect(arraysEqual(readPayload, payload)).toBe(true);
-        // 淘汰第一个 owner：共享块仍被第二个 owner 引用，不释放
+        // 淘汰第一个 owner：共享块仍被第二个 owner 引用，四流均不释放
         expect(pool.evictPage('citadel_128#0', 0, 'manual', 1)).toBe(true);
         expect(pool.isResident('citadel_128#1', 0)).toBe(true);
         expect(pool.stats().sharedStreamActiveKeys).toBe(1);
+        expect(pool.stats().vertex.usedBlocks).toBeGreaterThan(1);
         const keptPayload = await pool.readStreamBytes('payload', r1.layout!.payloadByteOffset, payload.byteLength);
+        const keptVertexPos = await pool.readStreamBytes('vertexPos', r1.layout!.vertexPosByteOffset, vertexPos.byteLength);
 
         expect(arraysEqual(keptPayload, payload)).toBe(true);
+        expect(arraysEqual(keptVertexPos, new Uint8Array(vertexPos.buffer))).toBe(true);
         // 淘汰最后一个引用：共享块释放、记录清空、arena 只保留哑页块
         expect(pool.evictPage('citadel_128#1', 0, 'manual', 2)).toBe(true);
         const after = pool.stats();
