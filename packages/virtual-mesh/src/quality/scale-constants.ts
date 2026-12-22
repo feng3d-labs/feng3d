@@ -96,3 +96,25 @@ export function suggestedModelScaleForRealSize(realSizeMeters: number, authoredS
 
     return realSizeMeters / authoredSizeMeters;
 }
+
+/** #1059 跨变换实例共享：平移 + 均匀缩放（与 `VirtualMeshStreamingOptions.instanceTransform` 同形） */
+export interface VmInstanceTransformLike
+{
+    readonly translation?: readonly [number, number, number];
+    readonly scale?: number;
+}
+
+/**
+ * 归一化实例变换为 uniform vec4 `[tx, ty, tz, scale]`（缺省/非有限值回退 `[0, 0, 0, 1]`）。
+ * 顶点流保存资产局部坐标，着色器按 `worldPos = localPos * (modelScale * scale) + translation` 还原。
+ */
+export function resolveInstanceTransformVec4(transform?: VmInstanceTransformLike | null): [number, number, number, number]
+{
+    const t = transform?.translation;
+    const tx = Number.isFinite(t?.[0]) ? t![0] : 0;
+    const ty = Number.isFinite(t?.[1]) ? t![1] : 0;
+    const tz = Number.isFinite(t?.[2]) ? t![2] : 0;
+    const s = Number.isFinite(transform?.scale) ? transform!.scale! : 1;
+
+    return [tx, ty, tz, s];
+}

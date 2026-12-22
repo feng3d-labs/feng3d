@@ -184,8 +184,10 @@ function buildVertexMain(mode: 'cluster' | 'triangle')
             const ny2 = let_('ny2', oy.add(select(oy.greaterThanOrEqual(float(0.0)), t.negate(), t)));
             const normal = let_('normal', normalize(vec3(nx2, ny2, nz0)));
 
+            // #1059 跨变换实例共享：顶点流保存资产局部坐标，实例平移+均匀缩放在此与世界 modelScale 一起施加
             const modelScale = u.params.y;
-            const worldPos = let_('worldPos', p.xyz.multiply(modelScale));
+            const totalScale = let_('totalScale', modelScale.multiply(u.instanceTransform.w));
+            const worldPos = let_('worldPos', p.xyz.multiply(totalScale).add(u.instanceTransform.xyz));
 
             gl_Position.assign(u.viewProj.multiply(vec4(worldPos, float(1.0))) as any);
             vWorldPos.assign(worldPos);

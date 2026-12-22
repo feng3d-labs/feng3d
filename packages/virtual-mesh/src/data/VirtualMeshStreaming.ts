@@ -93,14 +93,15 @@ export interface VirtualMeshStreamingOptions
     /** #1059 Phase C：共享 GPU 页池中的 owner 命名空间（缺省自动生成唯一 id） */
     readonly sharedGpuOwnerId?: string;
     /**
-     * #1059 Phase E2：共享 GPU 页池解码流去重键前缀（同资产不同变换实例传 assetId）。
-     * 提供且池启用 `dedupeDecodedStreams` 时，同资产同页的 indices/payload 跨实例复用块与上传，
-     * vertexPos/vertexNormal 仍按实例独立（实例变换烘焙进 vertexPos）。
+     * #1059：共享 GPU 页池解码流去重键前缀（同资产不同变换实例传 assetId）。
+     * 提供且池启用 `dedupeDecodedStreams` 时，同资产同页的 vertexPos/vertexNormal/indices/payload
+     * 四流全部跨实例复用块与上传（实例平移+均匀缩放已分离到着色器 `instanceTransform`，顶点流保存资产局部坐标）。
      */
     readonly sharedGpuDecodedShareKey?: string;
     /**
      * #1059 Phase B 可选实例变换（世界包多实例流式：平移 + 均匀缩放）。
-     * 仅影响流式渲染几何与 CPU 兜底选层的簇球/误差；不修改共享资产元数据（多实例可各自独立）。
+     * 作用于簇球/误差（CPU 兜底选层）与着色器 `instanceTransform` uniform（顶点流保持资产局部坐标，
+     * 由着色器按 `localPos * (modelScale * scale) + translation` 还原世界坐标）；不修改共享资产元数据。
      */
     readonly instanceTransform?: {
         readonly translation: readonly [number, number, number];

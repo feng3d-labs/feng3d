@@ -94,6 +94,7 @@ import {
 } from '../quality/visibility';
 import { assessMobileCompatibility, recommendQualityProfile, type MobileCompatReport, type MobileQualityProfile } from '../quality/mobile-compat';
 import { buildShadowUniformValues, resolveShadowMapSize, VM_SHADOW_MAP_SIZE, type ShadowStatsSnapshot } from '../quality/shadow';
+import { resolveInstanceTransformVec4 } from '../quality/scale-constants';
 import {
     buildGtaoUniformValues,
     computeGtaoDepthPyramidSizes,
@@ -889,6 +890,13 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
     const streamingRequested: VirtualMeshStreamingOptions | null = options.streaming === true
         ? {}
         : (options.streaming ? options.streaming : null);
+    // #1059 跨变换实例共享：顶点流保持资产局部坐标，实例平移+均匀缩放经 uniform 在着色器施加（缺省恒等）
+    const instanceTransformTuple = resolveInstanceTransformVec4(streamingRequested?.instanceTransform);
+    const instanceTransformVec4 = new Float32Array(instanceTransformTuple);
+    const instanceTransformLike = {
+        translation: [instanceTransformTuple[0], instanceTransformTuple[1], instanceTransformTuple[2]] as readonly [number, number, number],
+        scale: instanceTransformTuple[3],
+    };
     const streamingStartedAt = performance.now();
     let streamingSetup: StreamingSetupResult | null = null;
     let streamingAttempted = false;
@@ -1541,6 +1549,8 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 // #1062 Phase C：光照方向随统一 lighting 配置（缺省仍为 (0,1,0)，与既有行为一致）
                 lightDir: new Float32Array([lighting.lightDirection[0], lighting.lightDirection[1], lighting.lightDirection[2], 0]),
                 bucketBase: bucketBaseU32,
+                // #1059 跨变换实例共享：实例平移+均匀缩放（着色器与 modelScale 相乘后施加到局部顶点）
+                instanceTransform: new Float32Array(instanceTransformVec4),
             };
         });
 
@@ -1565,6 +1575,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     bucketBase: bucketBaseU32,
                     modelScale: scale,
                     enabled: pbrMaterial != null && shadowsActive,
+                    instanceTransform: instanceTransformLike,
                 });
 
                 lastShadowStats = values.stats;
@@ -1574,6 +1585,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                     bucketBase: values.bucketBase,
                     params: values.params,
                     params2: values.params2,
+                    instanceTransform: values.instanceTransform,
                 };
             }
             const values = buildShadowUniformValues({
@@ -1587,6 +1599,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 fallbackMin: loadStats.decodedAabbMin,
                 fallbackMax: loadStats.decodedAabbMax,
                 mapSize: resolveShadowMapSize(r_scene.shadowMapSize, VM_SHADOW_MAP_SIZE),
+                instanceTransform: instanceTransformLike,
             });
 
             lastShadowStats = values.stats;
@@ -1596,6 +1609,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 bucketBase: values.bucketBase,
                 params: values.params,
                 params2: values.params2,
+                instanceTransform: values.instanceTransform,
             };
         });
 
@@ -1780,6 +1794,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 modelScale,
                 capacity: triCapacity,
                 bucketBase: bucketBaseU32,
+                instanceTransform: instanceTransformLike,
             });
         });
 
@@ -1806,6 +1821,7 @@ export async function createVirtualMeshRuntime(options: CreateVirtualMeshRuntime
                 params: new Uint32Array([tilesX * 8, tilesY * 8, materialCount, 0]),
                 viewProj: cam.viewProj,
                 scale: new Float32Array([r_scene.modelScale, 0, 0, 0]),
+                instanceTransform: new Float32Array(instanceTransformVec4),
             };
         });
 

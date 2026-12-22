@@ -68,7 +68,7 @@ export interface VmVisibilityShaderSet
     readonly debugFragment: string;
 }
 
-/** 解析 uniform 结构体（144 B：size/params uvec4 + viewProj mat4 + scale vec4）。 */
+/** 解析 uniform 结构体（160 B：size/params uvec4 + viewProj mat4 + scale vec4 + instanceTransform vec4）。 */
 export function vmVisResolveUniformsStruct(): StructType<StructMembers>
 {
     return struct('VmVisResolveUniforms', {
@@ -76,6 +76,8 @@ export function vmVisResolveUniformsStruct(): StructType<StructMembers>
         params: uvec4,
         viewProj: mat4,
         scale: vec4,
+        /** #1059 跨变换实例共享：xyz=实例平移，w=实例均匀缩放（缺省 0,0,0,1） */
+        instanceTransform: vec4,
     });
 }
 
@@ -178,7 +180,8 @@ function buildDepthVertex(): string
             const localVert = let_('localVert', idxWord.shiftRight(shift).bitAnd(uint(0xffff)));
             const vBase = let_('vBase', geomVertBase.add(localVert));
             const p = vertexPos.index(vBase) as any;
-            const worldPos = let_('worldPos', p.xyz.multiply(u.params.y));
+            const depthScale = let_('worldScale', u.params.y.multiply(u.instanceTransform.w));
+            const worldPos = let_('worldPos', p.xyz.multiply(depthScale).add(u.instanceTransform.xyz));
 
             gl_Position.assign(u.viewProj.multiply(vec4(worldPos, float(1.0))) as any);
         }).else(() =>
@@ -283,7 +286,8 @@ function buildVisVertex(): string
             const vBase = let_('vBase', geomVertBase.add(localVert));
             const p = vertexPos.index(vBase) as any;
             const modelScale = u.params.y;
-            const worldPos = let_('worldPos', p.xyz.multiply(modelScale));
+            const visScale = let_('visTotalScale', modelScale.multiply(u.instanceTransform.w));
+            const worldPos = let_('worldPos', p.xyz.multiply(visScale).add(u.instanceTransform.xyz));
 
             gl_Position.assign(u.viewProj.multiply(vec4(worldPos, float(1.0))) as any);
             const visId = let_('visId', clusterId.add(uint(1)).shiftLeft(7).bitOr(triIdx));
@@ -511,7 +515,7 @@ function buildTileResolve(): string
                         const nx2 = let_('resNx2', ox.add(select(ox.greaterThanOrEqual(float(0.0)), t.negate(), t)));
                         const ny2 = let_('resNy2', oy.add(select(oy.greaterThanOrEqual(float(0.0)), t.negate(), t)));
                         const nrm = let_('resNormal', normalize(vec3(nx2, ny2, nz0)));
-                        const worldP = let_('resWorldP', p.xyz.multiply(modelScale));
+                        const worldP = let_('resWorldP', p.xyz.multiply(modelScale.multiply(u.instanceTransform.w)).add(u.instanceTransform.xyz));
 
                         if_(corner.equals(uint(0)), () =>
                         {

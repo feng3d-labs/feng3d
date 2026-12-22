@@ -16,6 +16,7 @@
  */
 import type { Texture } from '@feng3d/webgpu';
 import { VM_SHADOW_MAP_SIZE, type ShadowStatsSnapshot } from './shadow';
+import { resolveInstanceTransformVec4, type VmInstanceTransformLike } from './scale-constants';
 
 /** 共享阴影缺省 NDC 深度偏置（外部深度图纹素信息不可得时的保守值） */
 export const VM_SHARED_SHADOW_DEPTH_BIAS = 0.0015;
@@ -224,6 +225,8 @@ export interface SharedShadowUniformValues
     readonly bucketBase: Uint32Array;
     readonly params: Float32Array;
     readonly params2: Float32Array;
+    /** #1059 跨变换实例共享：`[tx, ty, tz, scale]`（缺省 `[0, 0, 0, 1]`） */
+    readonly instanceTransform: Float32Array;
     readonly stats: ShadowStatsSnapshot;
 }
 
@@ -233,6 +236,8 @@ export function buildSharedShadowUniformValues(input: {
     readonly bucketBase: Uint32Array;
     readonly modelScale: number;
     readonly enabled: boolean;
+    /** #1059 跨变换实例共享：实例平移+均匀缩放（缺省恒等） */
+    readonly instanceTransform?: VmInstanceTransformLike;
 }): SharedShadowUniformValues
 {
     const { source } = input;
@@ -247,6 +252,7 @@ export function buildSharedShadowUniformValues(input: {
             input.modelScale,
         ]),
         params2: new Float32Array([1 / source.mapSizeX, 1 / source.mapSizeY, 1, 0]),
+        instanceTransform: new Float32Array(resolveInstanceTransformVec4(input.instanceTransform)),
         stats: {
             enabled: input.enabled,
             mapSize: Math.max(source.mapSizeX, source.mapSizeY),
