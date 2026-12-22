@@ -14,11 +14,16 @@
       "sha256": "3c142f1690d049cc8a27e3f0ca471c912163ad2c3a5271c2184b41c809c0f7a2",
       "urlPath": "virtual-mesh/world/world_eval.vwp1"
     },
-    "largeAsset": null
+    "largeAsset": {
+      "fileName": "citadel_1024.vgc",
+      "bytes": 62818296,
+      "sha256": "d003add933b248654c49a90f4c02e98a3a14b2beda2afc3bf3576512c06c6e73",
+      "urlPath": "virtual-mesh/citadel_1024.vgc"
+    }
   },
   "summary": {
-    "totalChecks": 33,
-    "passed": 33,
+    "totalChecks": 78,
+    "passed": 78,
     "failed": 0,
     "result": "PASS",
     "addedChecks": [
@@ -30,7 +35,7 @@
     "skippedScopes": [
       "evalRealWorld（本批未重建真实 2K PBR 评估包）"
     ],
-    "largeAssetRun": false
+    "largeAssetRun": true
   },
   "checks": [
     {
@@ -163,6 +168,186 @@
     },
     {
       "id": "evalWorld.shaderTransformMatchesStatic",
+      "pass": true
+    },
+    {
+      "id": "large.active",
+      "pass": true
+    },
+    {
+      "id": "large.rangeAll206",
+      "pass": true
+    },
+    {
+      "id": "large.worker",
+      "pass": true
+    },
+    {
+      "id": "large.budgetBounded",
+      "pass": true
+    },
+    {
+      "id": "large.ringAdaptiveNoTruncation",
+      "pass": true
+    },
+    {
+      "id": "large.noErrors",
+      "pass": true
+    },
+    {
+      "id": "large.screenshotNonBg",
+      "pass": true
+    },
+    {
+      "id": "large.converged",
+      "pass": true
+    },
+    {
+      "id": "largePressureBaseline.active",
+      "pass": true
+    },
+    {
+      "id": "largePressureBaseline.rangeAll206",
+      "pass": true
+    },
+    {
+      "id": "largePressureBaseline.worker",
+      "pass": true
+    },
+    {
+      "id": "largePressureBaseline.budgetBounded",
+      "pass": true
+    },
+    {
+      "id": "largePressureBaseline.ringAdaptiveNoTruncation",
+      "pass": true
+    },
+    {
+      "id": "largePressureBaseline.noErrors",
+      "pass": true
+    },
+    {
+      "id": "largePressureBaseline.screenshotNonBg",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.active",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.rangeAll206",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.worker",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.budgetBounded",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.ringAdaptiveNoTruncation",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.noErrors",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.screenshotNonBg",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.active",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.rangeAll206",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.worker",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.budgetBounded",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.ringAdaptiveNoTruncation",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.noErrors",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.screenshotNonBg",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.converged",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.active",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.rangeAll206",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.worker",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.budgetBounded",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.ringAdaptiveNoTruncation",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.noErrors",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.screenshotNonBg",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.converged",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.churnReduced",
+      "pass": true
+    },
+    {
+      "id": "largePressureAdmission.honestNotConverged",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.converged",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.reducedVsAdmissionOnly",
+      "pass": true
+    },
+    {
+      "id": "largeTight36BudgetLod.converged",
+      "pass": true
+    },
+    {
+      "id": "largeWorkerFetch.active",
+      "pass": true
+    },
+    {
+      "id": "largePressureBudgetLod.qualityAcceptable",
       "pass": true
     }
   ],
