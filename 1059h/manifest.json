@@ -1,0 +1,302 @@
+{
+  "format": "f3d-feng3d-evidence-manifest/1",
+  "createdAt": "2026-12-22T13:01:49.405Z",
+  "repo": "feng3d-labs/feng3d",
+  "evidenceBranch": "pr-screenshots",
+  "evidenceDir": "1059h",
+  "evidenceCommitShort": "7c4e9a2",
+  "repoHead": "4085c126b89c0262256a9a5b05ea9c4b08abbf5e",
+  "workingTreeDirty": false,
+  "baseMaster": "b7c88fda3",
+  "sourceBranch": "feat/virtual-mesh-1059-virtual-memory-phase2",
+  "commands": [
+    "node scripts/verify-virtual-mesh-virtual-memory-phase2.mjs --out tmp/vm-phase2-browser --port 3057",
+    "npx vitest run packages/virtual-mesh"
+  ],
+  "environment": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v20.19.0",
+    "browser": "Chromium/159.0.8154.60",
+    "browserEngine": "Playwright chromium",
+    "headless": true,
+    "viewport": {
+      "width": 1440,
+      "height": 840
+    },
+    "deviceScaleFactor": 1
+  },
+  "report": {
+    "format": "f3d-vm-virtual-memory-phase2-evidence/1",
+    "generatedAt": "2026-12-22T13:01:27.414Z",
+    "summary": {
+      "total": 41,
+      "passed": 41,
+      "failed": 0
+    },
+    "passedCheckIds": [
+      "vm-off.ready",
+      "vm-off.notFallback",
+      "vm-off.world3Assets4Textures3Instances3Runtimes",
+      "vm-off.streamingConverged",
+      "vm-off.zeroErrors",
+      "vm-off.screenshotNonBackground",
+      "vm-off.frameSamples",
+      "vm-off.deviceBufferMemory",
+      "vm-on.ready",
+      "vm-on.notFallback",
+      "vm-on.world3Assets4Textures3Instances3Runtimes",
+      "vm-on.streamingConverged",
+      "vm-on.zeroErrors",
+      "vm-on.screenshotNonBackground",
+      "vm-on.frameSamples",
+      "vm-on.deviceBufferMemory",
+      "vmOff.virtualMemoryDisabled",
+      "vmOff.gpuVerifyDisabled",
+      "vmOff.cpuVerifyDisabled",
+      "vmOn.modeGpu",
+      "vmOn.pageTableBufferBytes",
+      "vmOn.deviceBufferDeltaEqualsPageTable",
+      "vmOn.mappedPagesMatchesPoolResident",
+      "vmOn.reconcileNoDrift",
+      "vmOn.noBridgeErrors",
+      "vmOn.pageTableSyncWrites",
+      "vmOn.generationAndFeedbackCounters",
+      "vmOn.ghostBypassRecorded",
+      "vmOn.cpuLookupOk",
+      "vmOn.gpuLookupOk",
+      "vmOn.gpuLookupCoverage",
+      "vmOn.gpuLookupBenchmark",
+      "vmOn.disposeReleasesTable",
+      "vmOn.disposeZeroNewErrors",
+      "ab.cameraSame",
+      "ab.screenshotSize",
+      "ab.screenshotVisualThreshold",
+      "ab.steadyFrameTimeWithinThreshold",
+      "ab.loadFrameTimeRecorded",
+      "ab.noMainThreadBlock",
+      "ab.workerJobsRecorded"
+    ]
+  },
+  "keyMetrics": {
+    "screenshot": {
+      "bytes": 297471,
+      "sha256": "c357f8a922e8bb0f9f3b1e8766bf7d97b6461f29b68abaad89c42c42724007cb",
+      "width": 1440,
+      "height": 840,
+      "nonBackgroundPct": 14.6,
+      "meanLuminance": 21.55
+    },
+    "pixelDiff": {
+      "sizeMatch": true,
+      "width": 1440,
+      "height": 840,
+      "totalPixels": 1209600,
+      "differingPixels": 0,
+      "differingPct": 0,
+      "meanMaxChannelDiff": 0,
+      "p95MaxChannelDiff": 0,
+      "maxChannelDiff": 0,
+      "psnrDb": 99,
+      "method": "每像素 RGB 三通道最大绝对差（0..255），同尺寸逐像素比较"
+    },
+    "deviceBufferMemoryDeltaBytes": 262144,
+    "pageTableMetadataBytes": 262144,
+    "pageTableUsedBytes": 16384,
+    "pageTableTables": 4,
+    "pageTableSyncs": 5,
+    "pageTableWrites": 8,
+    "pageTableBytesWritten": 32768,
+    "mappedPages": 5,
+    "sharedGpuPoolBytes": 8383488,
+    "sharedGpuPoolResidentPages": 5,
+    "lookup": {
+      "cpuVerify": {
+        "ok": true,
+        "cpu": {
+          "checked": 11,
+          "valid": 10,
+          "unmapped": 1,
+          "outOfBounds": 0,
+          "mismatches": 0
+        },
+        "stats": {
+          "enabled": true,
+          "mode": "gpu",
+          "fallbackActive": false,
+          "fallbackReason": null,
+          "maxPhysicalPages": 4096,
+          "gpuPageTableBytes": 262144,
+          "pageTableCapacityBytes": 262144,
+          "pageTableUsedBytes": 16384,
+          "pageTableTables": 4,
+          "pageTableMaxTables": 64,
+          "pageTableSyncs": 5,
+          "pageTableWrites": 8,
+          "pageTableBytesWritten": 32768,
+          "pageTableDirtyTablesLast": 1,
+          "mappedPages": 5,
+          "allocatedVAs": 5,
+          "physicalPagesAllocated": 5,
+          "physicalPagesPeak": 5,
+          "physicalPagesFree": 0,
+          "physicalPagesReused": 0,
+          "physicalPagesInUse": 5,
+          "mappingInstalls": 5,
+          "mappingRemaps": 0,
+          "mappingUnmaps": 0,
+          "mappingRejects": 0,
+          "generationIncrements": 0,
+          "feedbackEvents": 9,
+          "feedbackTouches": 12,
+          "feedbackHits": 10,
+          "feedbackMisses": 2,
+          "feedbackResidentMatched": 10,
+          "feedbackResidentUnmapped": 0,
+          "ghostBypassEvents": 9,
+          "ghostAncestorsSkipped": 3,
+          "ghostBypassedPages": 6,
+          "ghostAncestorsMapped": 0,
+          "reconcileCalls": 1,
+          "reconcileAdded": 0,
+          "reconcileRemoved": 0,
+          "reconcileMismatches": 0,
+          "staleLookupDetections": 0,
+          "errors": 0,
+          "lastError": null,
+          "poolResidentPages": 5,
+          "poolOwners": 3,
+          "poolGpuBufferBytes": 8383488,
+          "pageTable": {
+            "mode": "gpu",
+            "fallbackReason": null,
+            "maxTables": 64,
+            "capacityBytes": 262144,
+            "pteBytes": 8,
+            "tablePageBytes": 4096,
+            "alignmentBytes": 256,
+            "tablePages": 4,
+            "usedTableBytes": 16384,
+            "mappedPages": 5,
+            "tables": 4,
+            "leafMappings": 5,
+            "intermediateTables": 3,
+            "rootPhysicalPage": null,
+            "syncs": 5,
+            "dirtyTablesLast": 1,
+            "writes": 8,
+            "bytesWritten": 32768,
+            "gpuBufferBytes": 262144,
+            "device": true,
+            "disposed": false,
+            "vm": {
+              "tables": 4,
+              "leafMappings": 5,
+              "mappedPages": 5,
+              "intermediateTables": 3,
+              "maxTables": 64,
+              "rootPhysicalPage": null
+            }
+          },
+          "disposed": false
+        }
+      },
+      "gpuVerify": {
+        "ok": true,
+        "mode": "gpu",
+        "gpuMirror": {
+          "ok": true,
+          "comparedBytes": 262144,
+          "mismatches": 0,
+          "firstMismatchOffset": -1
+        },
+        "lookup": {
+          "queries": 8,
+          "validCount": 6,
+          "unmappedCount": 2,
+          "outOfBoundsCount": 0,
+          "mismatches": 0
+        },
+        "generation": {
+          "checked": 5,
+          "mismatches": 0
+        },
+        "benchmark": {
+          "queries": 16384,
+          "repeats": 4,
+          "gpuComputeMs": 2.699999999254942,
+          "gpuReadbackMs": 3.199999999254942,
+          "cpuTranslateMs": 6.100000001490116,
+          "gpuNsPerQuery": 41.198730457381316,
+          "cpuNsPerQuery": 93.07861330398737
+        },
+        "compilationErrors": [],
+        "compilationWarnings": []
+      }
+    },
+    "frameTime": {
+      "offLoad": {
+        "count": 46,
+        "p50": 16.7,
+        "p95": 105.1,
+        "mean": 37.561,
+        "max": 470.7
+      },
+      "onLoad": {
+        "count": 69,
+        "p50": 16.6,
+        "p95": 56.1,
+        "mean": 22.645,
+        "max": 296.4
+      },
+      "offSteady": {
+        "count": 120,
+        "p50": 16.7,
+        "p95": 17.4,
+        "mean": 16.662,
+        "max": 18.3
+      },
+      "onSteady": {
+        "count": 120,
+        "p50": 16.6,
+        "p95": 17.4,
+        "mean": 16.667,
+        "max": 18.6
+      }
+    },
+    "workerJobs": {
+      "worldStreamingWorkerJobs": 4,
+      "textureMipWorkerJobs": 4,
+      "textureDecodeWorkerJobs": 0,
+      "sharedDecodePoolTotalJobs": 4
+    },
+    "mainThreadBlockMs": {
+      "worldStreamingMainThreadDecodeMs": 0,
+      "textureMipMainThreadBlockMs": 0,
+      "textureDecodeMainThreadBlockMs": 0
+    }
+  },
+  "files": [
+    {
+      "file": "report.json",
+      "bytes": 154749,
+      "sha256": "ba7f1623f7f9b3454d105282f86a9c148aaae507477d49981a4c899e434f8549"
+    },
+    {
+      "file": "vm-off.png",
+      "bytes": 297471,
+      "sha256": "c357f8a922e8bb0f9f3b1e8766bf7d97b6461f29b68abaad89c42c42724007cb"
+    },
+    {
+      "file": "vm-on.png",
+      "bytes": 297471,
+      "sha256": "c357f8a922e8bb0f9f3b1e8766bf7d97b6461f29b68abaad89c42c42724007cb"
+    },
+    {
+      "file": "README.md",
+      "bytes": 4552,
+      "sha256": "c340be97cd2547347c2b15813b701a13f228e39090bfde332a7485b60b2fd699"
+    }
+  ],
+  "manifestNote": "manifest.json 自身不列入 files（避免自引用哈希）；准确字节/SHA 以本文件内容与 GitHub blob 为准。"
+}
