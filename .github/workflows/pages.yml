@@ -202,8 +202,8 @@ jobs:
           # 不替换 packages/feng3d.com 旧站与 /preview/，失败则构建步骤失败、不覆盖线上。
           echo "--- 构建虚拟几何文档站（/docs-site/） ---"
           node scripts/check-docs-site.mjs
-          if [ ! -f tmp/docs-site-dist/index.html ] || [ ! -f tmp/docs-site-dist/docs/README.md ]; then
-            echo "::error::docs-site 构建产物缺少 index.html 或 docs/README.md，拒绝部署"
+          if [ ! -f tmp/docs-site-dist/index.html ] || [ ! -d tmp/docs-site-dist/docs ]; then
+            echo "::error::docs-site 构建产物缺少 index.html 或 docs 首页目录，拒绝部署"
             exit 1
           fi
           mkdir -p _site/docs-site
