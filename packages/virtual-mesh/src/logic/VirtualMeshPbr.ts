@@ -12,7 +12,7 @@
  * 材质参数与 BRDF 近似见 `shaders/tsl/pbr.ts`。
  */
 import type { Texture } from '@feng3d/webgpu';
-import { VTC1_COLOR_SRGB, type Vtc1DecodedTexture } from '../format/vtc1';
+import { VTC1_COLOR_SRGB, VTC1_ENC_BC5_RG, VTC1_SEM_ORM, type Vtc1DecodedTexture } from '../format/vtc1';
 import { isFxaaAntiAliasing, type VirtualMeshAntiAliasing } from '../quality/antialiasing';
 import { buildSsaoUniformParams } from '../quality/ssao';
 
@@ -34,6 +34,12 @@ export interface VirtualMeshPbrMaterial
      * 缺省（未拆分）时着色器从 orm 单纹理 `.g`/`.b` 采样；提供时改从这两张纹理 `.r` 采样。
      */
     readonly ormSplit?: { readonly g: Texture; readonly b: Texture };
+    /**
+     * #212 ORM Cb-null 固定金属度模式：ORM 贴图为 2 通道（BC5_RG：R=AO、G=roughness），
+     * 不逐像素读取 metalness；着色器直接使用 `metallicFactor` scalar（默认 0；无逐像素金属度）。
+     * 缺省 false（RGB ORM：B=metalness，旧行为不变）。
+     */
+    readonly ormFixedMetalness?: boolean;
     readonly baseColorFactor?: readonly [number, number, number, number];
     readonly metallicFactor?: number;
     readonly roughnessFactor?: number;
@@ -118,7 +124,7 @@ export interface PbrMaterialUniformValues
     readonly ambientGround: Float32Array;
     /** Phase C：`[uvScale, uvOffsetX, uvOffsetY, iblEnabled]` */
     readonly params3: Float32Array;
-    /** Phase C：`[environmentIntensity, envMaxLod, 0, ormSeparateChannels(1=BC4x3 拆 3 纹理)]` */
+    /** Phase C/#212：`[environmentIntensity, envMaxLod, ormFixedMetalness(1=ORM Cb-null 2 通道+scalar), ormSeparateChannels(1=BC4x3 拆 3 纹理)]` */
     readonly params4: Float32Array;
 }
 
@@ -172,6 +178,7 @@ export function buildPbrUniformValues(
     const uvScale = Number.isFinite(material.uvScale) ? material.uvScale as number : VM_PBR_DEFAULT_UV_SCALE;
     const uvOffset = material.uvOffset ?? [0, 0];
     const ormSeparateChannels = material.ormSplit ? 1 : 0;
+    const ormFixedMetalness = material.ormFixedMetalness ? 1 : 0;
 
     return {
         baseColorFactor: new Float32Array([f[0], f[1], f[2], f[3]]),
@@ -211,7 +218,7 @@ export function buildPbrUniformValues(
             Number.isFinite(uvOffset[1]) ? uvOffset[1] : 0,
             iblEnabled,
         ]),
-        params4: new Float32Array([environmentIntensity, envMaxLod, 0, ormSeparateChannels]),
+        params4: new Float32Array([environmentIntensity, envMaxLod, ormFixedMetalness, ormSeparateChannels]),
     };
 }
 
@@ -426,15 +433,22 @@ export function createPbrMaterialFromTextures(
 ): VirtualMeshPbrMaterial
 {
     const pick = (id: string | null | undefined): Vtc1DecodedTexture | null => (id ? textures.get(id) ?? null : null);
+    const ormDecoded = pick(material?.ormTexture);
+    const ormFixedMetalness = !!ormDecoded && ormDecoded.semantic === VTC1_SEM_ORM && ormDecoded.encoding === VTC1_ENC_BC5_RG;
+    const metallicRaw = material?.metallicFactor;
+    const metallicFactor = Number.isFinite(metallicRaw)
+        ? Math.min(1, Math.max(0, metallicRaw as number))
+        : (ormFixedMetalness ? 0 : 1);
     const mat: VirtualMeshPbrMaterial = {
         textures: {
             baseColor: createPbrTextureChannel(pick(material?.baseColorTexture), PBR_FALLBACK_COLORS.baseColor, 'PBR_baseColor', options),
             normal: createPbrTextureChannel(pick(material?.normalTexture), PBR_FALLBACK_COLORS.normal, 'PBR_normal', options),
-            orm: createPbrTextureChannel(pick(material?.ormTexture), PBR_FALLBACK_COLORS.orm, 'PBR_orm', options),
+            orm: createPbrTextureChannel(ormDecoded, PBR_FALLBACK_COLORS.orm, 'PBR_orm', options),
             emissive: createPbrTextureChannel(pick(material?.emissiveTexture), PBR_FALLBACK_COLORS.emissive, 'PBR_emissive', options),
         },
+        ...(ormFixedMetalness ? { ormFixedMetalness: true } : {}),
         baseColorFactor: material?.baseColorFactor ?? [1, 1, 1, 1],
-        metallicFactor: material?.metallicFactor ?? 1,
+        metallicFactor,
         roughnessFactor: material?.roughnessFactor ?? 1,
         emissiveStrength: material?.emissiveStrength ?? 0.8,
         normalScale: 1,

@@ -4,7 +4,9 @@
  *
  * Usage:
  *   node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1>
- *        [--verify] [--manifest <path>] [--stats <path>]
+ *        [--verify] [--embed-mip-cache] [--avif-direct] [--metalness <0..1>] [--manifest <path>] [--stats <path>]
+ *   --metalness：ORM Cb-null（BC5_RG 两通道）材质的默认 scalar metalness（0..1；spec 材质显式
+ *   metallicFactor 优先；不适用于 RGB ORM，RGB 默认仍为 1）。
  *
  * spec JSON（路径相对 spec 文件所在目录）：
  * {
@@ -57,7 +59,21 @@ function parseArgs(argv)
     return args;
 }
 
-const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--embed-mip-cache] [--avif-direct] [--manifest <path>] [--stats <path>]';
+const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--embed-mip-cache] [--avif-direct] [--metalness <0..1>] [--manifest <path>] [--stats <path>]';
+
+function parseMetalnessOption(value)
+{
+    const num = Number(value);
+
+    if (!Number.isFinite(num) || num < 0 || num > 1) throw new Error(`--metalness 必须是 0..1 的有限数：${value}`);
+
+    return num;
+}
+
+function readU32le(bytes, off)
+{
+    return (bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16) | (bytes[off + 3] << 24)) >>> 0;
+}
 
 async function main()
 {
@@ -73,6 +89,7 @@ async function main()
     const specDir = path.dirname(specPath);
     const spec = JSON.parse(fs.readFileSync(specPath, 'utf8'));
     const outPath = path.resolve(args.out);
+    const defaultMetalness = args.metalness !== undefined ? parseMetalnessOption(args.metalness) : undefined;
     const assets = [];
     const assetStats = [];
     const pagesPerSlice = spec.pagesPerSlice ?? 4;
@@ -149,7 +166,27 @@ async function main()
             verifyVtc1MipCacheOffline(mipCache, bytes);
         }
 
-        return { id: t.id, bytes, ...(mipCache ? { mipCache } : {}) };
+        return {
+            id: t.id,
+            bytes,
+            ...(t.ormCbNull !== undefined ? { ormCbNull: t.ormCbNull } : {}),
+            ...(mipCache ? { mipCache } : {}),
+        };
+    });
+    // #212：--metalness 仅作为 ORM Cb-null（VTC1 BC5_RG + semantic=ORM）材质的缺省 scalar；
+    // RGB ORM 材质保持缺省 metallicFactor=1（不写入 0..1 默认值）；每材质显式 metallicFactor 优先。
+    const ormCbNullTextureIds = new Set(textures
+        .filter((t) => t.bytes.length >= 18 && readU32le(t.bytes, 0) === 0x31435456
+            && t.bytes[16] === 2 && t.bytes[17] === 2)
+        .map((t) => t.id));
+    const materials = (spec.materials || []).map((m) =>
+    {
+        if (m.metallicFactor === undefined && defaultMetalness !== undefined && m.ormTexture && ormCbNullTextureIds.has(m.ormTexture))
+        {
+            return { ...m, metallicFactor: defaultMetalness };
+        }
+
+        return { ...m };
     });
     const tPack = performance.now();
     const { buffer, manifest, stats } = buildVwp1({
@@ -160,7 +197,7 @@ async function main()
         dedupeTextures: spec.dedupeTextures,
         assets,
         textures,
-        materials: spec.materials || [],
+        materials,
         instances: spec.instances || [],
     });
     const packMs = performance.now() - tPack;

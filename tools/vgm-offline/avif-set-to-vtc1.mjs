@@ -5,17 +5,22 @@
  * 链路：目录内 `baseColor/normal/orm/emissive*.avif`（或任意 `.avif`，按文件名推断语义）
  *   → 用可选 AVIF 工具链（`@jsquash/avif` 或系统 avifdec，仅离线临时工具，不入仓库依赖）
  *   → 语义默认编码（baseColor/emissive=BC1 sRGB、normal=BC5 linear、orm=BC4x3 linear）
+ *      可选 `--orm-cb-null`：ORM 采用 #212 定稿「Cb-null + 固定金属度」——VTC1 写 BC5_RG 两通道
+ *      （R=AO、G=roughness，不存 metalness B），spec/material 写入 `metallicFactor` scalar（默认 0，
+ *      支持 `--metalness <0..1>` 默认值及每材质 `metallicFactor` 覆盖）；ORM 默认仍 RGB（BC4x3，保留 metalness B）。
  *   → 写 `<out>/<name>.vtc1`（可选同时写离线 VTCM `<out>/<name>.vtc1.mip`）
  *   → 可选 `--base-spec` + `--spec-out`：把转换后的 VTC1 写入现成 world.spec.json（按名称/id 匹配贴图，
  *      未匹配则追加），可直接交给 `pack-vwp1.mjs`（配合 `--embed-mip-cache` 把 VTCM 内嵌进 VWP1）。
  *
  * 用法：
  *   node tools/vgm-offline/avif-set-to-vtc1.mjs --in <dir> --out <dir> --jsquash <dir> \
- *        [--with-mip-cache] [--base-spec <world.spec.json> --spec-out <out.spec.json>] [--json <report.json>]
+ *        [--with-mip-cache] [--orm-cb-null] [--metalness <0..1>] \
+ *        [--base-spec <world.spec.json> --spec-out <out.spec.json>] [--json <report.json>]
  *   node tools/vgm-offline/avif-set-to-vtc1.mjs --in <dir> --out <dir> --avifdec <exe> ...
  *
  * 说明：normal 的 Cb-null 是在 AVIF 编码侧应用的压缩技巧（见 avif-interop.mjs）；本工具解码后写 VTC1 BC5，
- * 运行时统一由 XY 重建 Z。ORM 默认保留金属度 B 通道（不自动 Cb-null；是否丢金属度需另行决策）。
+ * 运行时统一由 XY 重建 Z。ORM 默认保留金属度 B 通道（RGB ORM）；仅当显式 `--orm-cb-null` 时
+ * 采用 #212 定稿「固定金属度」方案（丢失逐像素金属度，见文档限制；不新增独立 metalness 贴图）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -73,14 +78,33 @@ function readGitInfo()
     }
 }
 
-/** 按文件名推断语义/编码/色彩空间；未识别按 other + BC1 sRGB。 */
-export function inferAvifTextureDef(fileName)
+/** 校验并归一化 metalness scalar（0..1 有限数；非法明确抛错）。 */
+export function parseMetalnessValue(value, label = 'metalness')
+{
+    const num = typeof value === 'number' ? value : Number(value);
+
+    if (!Number.isFinite(num) || num < 0 || num > 1) throw new Error(`${label} 必须是 0..1 的有限数：${value}`);
+
+    return num;
+}
+
+/** 按文件名推断语义/编码/色彩空间；未识别按 other + BC1 sRGB。ORM 可选 Cb-null 固定金属度（BC5_RG 两通道）。 */
+export function inferAvifTextureDef(fileName, options = {})
 {
     const base = path.basename(fileName, path.extname(fileName));
 
     for (const def of SEMANTIC_DEFS)
     {
-        if (def.re.test(base)) return { name: base, ...def };
+        if (def.re.test(base))
+        {
+            const ormCbNull = def.key === 'orm' && options.ormCbNull === true;
+
+            return {
+                name: base,
+                ...def,
+                ...(ormCbNull ? { encoding: VTC1_ENC_BC5_RG, ormCbNull: true } : {}),
+            };
+        }
     }
 
     return { name: base, key: 'other', semantic: VTC1_SEM_OTHER, encoding: VTC1_ENC_BC1_RGB, colorSpace: VTC1_COLOR_SRGB };
@@ -94,6 +118,8 @@ export function applyConvertedTexturesToSpec(baseSpec, converted, specOutPath, o
     const spec = baseSpec ? structuredClone(baseSpec) : { worldId: options.worldId || 'avif_world', textures: [] };
     const textures = Array.isArray(spec.textures) ? spec.textures.slice() : [];
     const used = new Set();
+    const ormCbNullIds = new Set();
+    const metalness = parseMetalnessValue(options.metalness ?? 0, 'metalness');
 
     for (const conv of converted)
     {
@@ -125,12 +151,16 @@ export function applyConvertedTexturesToSpec(baseSpec, converted, specOutPath, o
                 idx = i;
             }
         }
+        const baseEntry = idx >= 0 ? textures[idx] : { id: conv.id || conv.name };
+        const { ormCbNull: _staleOrmCbNull, ...cleanBaseEntry } = baseEntry;
         const entry = {
-            ...(idx >= 0 ? textures[idx] : { id: conv.id || conv.name }),
+            ...cleanBaseEntry,
             vtc1: rel(conv.outVtc1),
+            ...(conv.ormCbNull ? { ormCbNull: true } : {}),
             ...(options.withMipCache ? { mipCache: true } : {}),
         };
 
+        if (conv.ormCbNull && entry.id) ormCbNullIds.add(entry.id);
         if (idx >= 0)
         {
             textures[idx] = entry;
@@ -139,6 +169,16 @@ export function applyConvertedTexturesToSpec(baseSpec, converted, specOutPath, o
         else textures.push(entry);
     }
     spec.textures = textures;
+    // #212 ORM Cb-null 固定金属度：引用 Cb-null ORM 的材质写入 scalar metallicFactor（默认 options.metalness；显式值校验覆盖）
+    if (ormCbNullIds.size > 0 && Array.isArray(spec.materials))
+    {
+        for (const mat of spec.materials)
+        {
+            if (!mat || !mat.ormTexture || !ormCbNullIds.has(mat.ormTexture)) continue;
+            if (mat.metallicFactor === undefined || mat.metallicFactor === null) mat.metallicFactor = metalness;
+            else mat.metallicFactor = parseMetalnessValue(mat.metallicFactor, `材质 ${mat.id || ''} metallicFactor`);
+        }
+    }
 
     return spec;
 }
@@ -153,6 +193,7 @@ function parseArgs(argv)
 
         if (a === '--help' || a === '-h') { args.help = true; continue; }
         if (a === '--with-mip-cache') { args.withMipCache = true; continue; }
+        if (a === '--orm-cb-null') { args.ormCbNull = true; continue; }
         if (!a.startsWith('--')) throw new Error(`Unexpected positional argument: ${a}`);
         const key = a.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
         const val = argv[++i];
@@ -170,11 +211,15 @@ async function main()
 
     if (args.help || !args.in || !args.out)
     {
-        console.log('用法：node tools/vgm-offline/avif-set-to-vtc1.mjs --in <dir> --out <dir> [--jsquash <dir> | --avifdec <exe> --avifenc <exe>] [--with-mip-cache] [--base-spec <spec.json> --spec-out <spec.json>] [--world-id <id>] [--json <report.json>]');
+        console.log('用法：node tools/vgm-offline/avif-set-to-vtc1.mjs --in <dir> --out <dir> [--jsquash <dir> | --avifdec <exe> --avifenc <exe>] [--with-mip-cache] [--orm-cb-null] [--metalness <0..1>] [--base-spec <spec.json> --spec-out <spec.json>] [--world-id <id>] [--json <report.json>]');
         return;
     }
     const inDir = path.resolve(args.in);
     const outDir = path.resolve(args.out);
+    const ormCbNull = args.ormCbNull === true;
+
+    if (args.metalness !== undefined && !ormCbNull) throw new Error('--metalness 仅可与 --orm-cb-null 一起使用');
+    const metalness = ormCbNull ? parseMetalnessValue(args.metalness ?? 0, '--metalness') : 0;
     const toolchain = await loadAvifToolchain({ jsquashDir: args.jsquash, avifdec: args.avifdec, avifenc: args.avifenc });
 
     if (!toolchain)
@@ -192,7 +237,7 @@ async function main()
     {
         const srcPath = path.join(inDir, file);
         const avifBytes = fs.readFileSync(srcPath);
-        const def = inferAvifTextureDef(file);
+        const def = inferAvifTextureDef(file, { ormCbNull });
         const outVtc1 = path.join(outDir, `${def.name}.vtc1`);
         const res = await avifToVtc1(toolchain, avifBytes, { semantic: def.semantic, encoding: def.encoding, colorSpace: def.colorSpace });
         const vtc1Bytes = new Uint8Array(res.vtc1.buffer, res.vtc1.byteOffset, res.vtc1.byteLength);
@@ -214,7 +259,10 @@ async function main()
         }
         // 量化：AVIF 解码 RGBA8 vs VTC1 解码 RGBA8（仅离线评估，不代表源 PNG 精度）
         const vtcDecoded = decodeVtc1(vtc1Bytes);
-        const metrics = computeAvifMetrics(res.rgba, vtcDecoded.rgba, def.semantic, { normalReconstruct: def.semantic === VTC1_SEM_NORMAL });
+        const metrics = computeAvifMetrics(res.rgba, vtcDecoded.rgba, def.semantic, {
+            normalReconstruct: def.semantic === VTC1_SEM_NORMAL,
+            cbNull: def.ormCbNull === true,
+        });
 
         converted.push({
             name: def.name,
@@ -222,6 +270,8 @@ async function main()
             semantic: def.semantic,
             encoding: def.encoding,
             colorSpace: def.colorSpace,
+            ormCbNull: def.ormCbNull === true,
+            fixedMetalness: def.ormCbNull === true ? metalness : null,
             source: file,
             outVtc1: displayPath(outVtc1),
             mipCachePath: displayPath(mipCachePath),
@@ -242,12 +292,17 @@ async function main()
         console.log(`[avif-set] ${file} -> ${path.basename(outVtc1)} ${res.width}x${res.height} ${def.key} enc=${def.encoding} avif=${avifBytes.length}B vtc1=${vtc1Bytes.length}B psnr=${metrics.psnrDb.toFixed(2)}dB${args.withMipCache ? ` vtcm=${mipCacheBytes}B` : ''}`);
     }
 
+    if (ormCbNull && !converted.some((c) => c.ormCbNull)) throw new Error('--orm-cb-null 未匹配到 ORM 贴图（文件名需含 orm/arm/occlusion/roughness/metallic）');
     let specOut = null;
 
     if (args.baseSpec && args.specOut)
     {
         const baseSpec = JSON.parse(fs.readFileSync(path.resolve(args.baseSpec), 'utf8'));
-        const spec = applyConvertedTexturesToSpec(baseSpec, converted, args.specOut, { withMipCache: args.withMipCache === true, worldId: args.worldId });
+        const spec = applyConvertedTexturesToSpec(baseSpec, converted, args.specOut, {
+            withMipCache: args.withMipCache === true,
+            worldId: args.worldId,
+            metalness,
+        });
 
         fs.mkdirSync(path.dirname(path.resolve(args.specOut)), { recursive: true });
         fs.writeFileSync(path.resolve(args.specOut), JSON.stringify(spec, null, 2) + '\n');
@@ -268,6 +323,8 @@ async function main()
         inputDir: displayPath(inDir),
         outputDir: displayPath(outDir),
         withMipCache: args.withMipCache === true,
+        ormCbNull,
+        metalness: ormCbNull ? metalness : null,
         totalMs: performance.now() - tAll,
         files: converted.length,
         avifBytes: converted.reduce((s, c) => s + c.avifBytes, 0),

@@ -19,7 +19,9 @@
 import type { Texture } from '@feng3d/webgpu';
 import {
     VTC1_COLOR_SRGB,
+    VTC1_ENC_BC5_RG,
     VTC1_SEM_NORMAL,
+    VTC1_SEM_ORM,
     decodeVtc1,
     parseVtc1Header,
     type Vtc1DecodedTexture,
@@ -143,6 +145,9 @@ export interface VirtualMeshPbrChannelLoad
     readonly gpu: VirtualMeshPbrChannelGpuInfo;
     /** 核心冲刺 E2：mip/解码来源明细 */
     readonly mipInfo: VirtualMeshPbrChannelMipInfo;
+    /** #212：VTC1 头部 encoding/semantic（仅 VTC1 通道；用于识别 ORM Cb-null 2 通道固定金属度） */
+    readonly vtc1Encoding?: number;
+    readonly vtc1Semantic?: number;
 }
 
 /** 核心冲刺 E2：贴图加载 mip 汇总统计 */
@@ -743,6 +748,7 @@ export async function loadPbrTextureChannel(options: {
             if (format === 'vtc1')
             {
                 const directAttempt = options.preferCompressedGpuFormat !== false && options.hasBcFeature === true;
+                const vtc1Header = parseVtc1Header(bytes);
                 const prepared = await prepareVtc1Texture(bytes, {
                     preferCompressedGpuFormat: directAttempt,
                     hasBcFeature: options.hasBcFeature === true,
@@ -772,6 +778,8 @@ export async function loadPbrTextureChannel(options: {
                             gpuTextureData: prepared.gpuTextureData,
                             gpu: prepared.gpu,
                             mipInfo: prepared.mipInfo,
+                            vtc1Encoding: vtc1Header.encoding,
+                            vtc1Semantic: vtc1Header.semantic,
                         },
                     };
                 }
@@ -799,6 +807,8 @@ export async function loadPbrTextureChannel(options: {
                         gpuTextureData: null,
                         gpu: prepared.gpu,
                         mipInfo: prepared.mipInfo,
+                        vtc1Encoding: vtc1Header.encoding,
+                        vtc1Semantic: vtc1Header.semantic,
                     },
                 };
             }
@@ -1084,10 +1094,12 @@ export async function loadPbrMaterialFromUrls(options: {
 
         return createSolidPbrTextureData(fallbackColor[0], fallbackColor[1], fallbackColor[2], fallbackColor[3], `PBR_${channel}_fallback`);
     };
-    const ormGpu = byChannel.get('orm')?.gpuTextureData ?? null;
+    const ormLoad = byChannel.get('orm');
+    const ormGpu = ormLoad?.gpuTextureData ?? null;
     const ormSplit = ormGpu?.ormSeparateChannels && ormGpu.textures.length === 3
         ? { g: ormGpu.textures[1], b: ormGpu.textures[2] }
         : undefined;
+    const ormFixedMetalness = ormLoad?.vtc1Semantic === VTC1_SEM_ORM && ormLoad?.vtc1Encoding === VTC1_ENC_BC5_RG;
     const material: VirtualMeshPbrMaterial = {
         textures: {
             baseColor: buildTexture('baseColor', PBR_FALLBACK_COLORS.baseColor),
@@ -1096,8 +1108,9 @@ export async function loadPbrMaterialFromUrls(options: {
             emissive: buildTexture('emissive', PBR_FALLBACK_COLORS.emissive),
         },
         ...(ormSplit ? { ormSplit } : {}),
+        ...(ormFixedMetalness ? { ormFixedMetalness: true } : {}),
         baseColorFactor: [1, 1, 1, 1],
-        metallicFactor: 1,
+        metallicFactor: ormFixedMetalness ? 0 : 1,
         roughnessFactor: 1,
         emissiveStrength: 0.8,
         normalScale: 1,
@@ -1242,6 +1255,34 @@ export async function createPbrMaterialFromVtc1Bytes(options: {
     const ormSplit = ormGpu?.ormSeparateChannels && ormGpu.textures.length === 3
         ? { g: ormGpu.textures[1], b: ormGpu.textures[2] }
         : undefined;
+    // #212 ORM Cb-null 固定金属度：以 ORM VTC1 条目（二进制语义+编码）判定，BC5_RG+ORM = 2 通道无逐像素金属度
+    let ormFixedMetalness = false;
+    const ormTextureId = materialDef?.ormTexture ?? null;
+    const ormMetaBytes = ormTextureId ? options.textureBytes.get(ormTextureId) ?? null : null;
+
+    if (ormMetaBytes)
+    {
+        try
+        {
+            const ormHeader = parseVtc1Header(ormMetaBytes);
+
+            ormFixedMetalness = ormHeader.semantic === VTC1_SEM_ORM && ormHeader.encoding === VTC1_ENC_BC5_RG;
+        }
+        catch
+        {
+            ormFixedMetalness = false;
+        }
+    }
+    else if (ormTextureId)
+    {
+        const ormDecoded = options.decodedTextures?.get(ormTextureId) ?? null;
+
+        ormFixedMetalness = !!ormDecoded && ormDecoded.semantic === VTC1_SEM_ORM && ormDecoded.encoding === VTC1_ENC_BC5_RG;
+    }
+    const metallicRaw = materialDef?.metallicFactor;
+    const metallicFactor = Number.isFinite(metallicRaw)
+        ? Math.min(1, Math.max(0, metallicRaw as number))
+        : (ormFixedMetalness ? 0 : 1);
     const material: VirtualMeshPbrMaterial = {
         textures: {
             baseColor: buildTexture('baseColor', PBR_FALLBACK_COLORS.baseColor),
@@ -1250,8 +1291,9 @@ export async function createPbrMaterialFromVtc1Bytes(options: {
             emissive: buildTexture('emissive', PBR_FALLBACK_COLORS.emissive),
         },
         ...(ormSplit ? { ormSplit } : {}),
+        ...(ormFixedMetalness ? { ormFixedMetalness: true } : {}),
         baseColorFactor: materialDef?.baseColorFactor ?? [1, 1, 1, 1],
-        metallicFactor: materialDef?.metallicFactor ?? 1,
+        metallicFactor,
         roughnessFactor: materialDef?.roughnessFactor ?? 1,
         emissiveStrength: materialDef?.emissiveStrength ?? 0.8,
         normalScale: 1,
