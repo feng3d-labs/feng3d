@@ -155,6 +155,7 @@ const STREAMING_WORLD_PLANNER = params.get('worldPlanner') !== '0';
 const STREAMING_WORLD_PLAN_BATCH_MS = Math.max(0, Number(params.get('worldPlanBatchMs') ?? '4') || 0);
 // #1059 Phase E2：小世界资产引导合并（默认开 64 KiB 上限；?bootstrapMerge=0 回退逐资产引导）
 const STREAMING_BOOTSTRAP_MERGE = params.get('bootstrapMerge') !== '0';
+const STREAMING_CROSS_ASSET_BOOTSTRAP_BRIDGE = params.get('bootstrapBridge') === '1';
 // #1059：同资产不同变换实例解码流去重（vertexPos/vertexNormal/indices/payload 四流共享 GPU 块/上传；实例变换由着色器施加；?dedupeDecoded=0 回退）
 const STREAMING_DEDUPE_DECODED = params.get('dedupeDecoded') !== '0';
 const STREAMING_BUDGET_MB = Math.max(1, Number(params.get('budget') ?? '8') || 8);
@@ -647,6 +648,7 @@ async function main(): Promise<void>
                     rangeMergeMaxSlices: 8,
                     rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
                     bootstrapMergeMaxBytes: STREAMING_BOOTSTRAP_MERGE ? 64 * 1024 : 0,
+                    crossAssetBootstrapBridge: STREAMING_CROSS_ASSET_BOOTSTRAP_BRIDGE,
                     useTextureWorker: WORLD_TEXTURE_DECODE_WORKER,
                     onProgress: (stage) => setStatus(`流式世界包（${stage}）…`),
                 });
@@ -808,6 +810,7 @@ async function main(): Promise<void>
                             rangeMergeMaxSlices: 8,
                             rangeGapAdaptive: STREAMING_RANGE_GAP_ADAPTIVE,
                             bootstrapMergeMaxBytes: STREAMING_BOOTSTRAP_MERGE ? 64 * 1024 : 0,
+                            crossAssetBootstrapBridge: STREAMING_CROSS_ASSET_BOOTSTRAP_BRIDGE,
                             useTextureWorker: WORLD_TEXTURE_DECODE_WORKER,
                         });
 

@@ -4,9 +4,9 @@
 
 ## [Unreleased] M2 #1064 Phase C（虚拟几何文档站授权并接入 Pages `/docs-site/`）— 2026-12-22（Refs #1064，`@feng3d/virtual-mesh` npm 仍 `0.1.0` 未发布）
 
-> 状态：负责人 2026-12-22 对 #1064「发布/文档站部署」授权部署；本次**仅部署文档站**：已授权且 `pages.yml` 已接入 `/docs-site/`，**PR 仅构建校验，合并 master 后自动部署；合并前 `/docs-site/` 仍 404；旧站、`/preview/`、`/dev/` 不替换；npm 不发布、不推 tag**（发布就绪；发布包许可/`dist` 决策未改）。#1064 保持 OPEN（AC-2 实现/本地与 PR 构建验证已达成，公开 URL 复验待合并后闭合；AC-1 待另行授权）。
+> 状态：负责人 2026-12-22 对 #1064「发布/文档站部署」授权部署；本次**仅部署文档站**：已授权且 `pages.yml` 已接入 `/docs-site/`，**PR 仅构建校验，合并 master 后自动部署；Phase C 合并前 `/docs-site/` 仍 404；合并后现已上线 200（2026-12-22）；旧站、`/preview/`、`/dev/` 不替换；npm 不发布、不推 tag**（发布就绪；发布包许可/`dist` 决策未改）。#1064 保持 OPEN（AC-2 实现/本地与 PR 构建验证已达成，公开 URL 复验待合并后闭合；AC-1 待另行授权）。
 
-- **部署接入**：`.github/workflows/pages.yml` 组装步骤新增 `node scripts/check-docs-site.mjs` 构建 + 静态校验，并复制 `tmp/docs-site-dist/` 到 `_site/docs-site/`（含 `.nojekyll`）；`pull_request.paths` 增加 `docs-site/**`、`docs/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs`（PR 仅构建校验不部署）；`/preview/` 入口页新增「虚拟几何文档站」链接；不替换 `packages/feng3d.com` 旧站、`/preview/`、`/dev/`；**合并 master 后自动部署到 `/docs-site/`（合并前仍 404）**。
+- **部署接入**：`.github/workflows/pages.yml` 组装步骤新增 `node scripts/check-docs-site.mjs` 构建 + 静态校验，并复制 `tmp/docs-site-dist/` 到 `_site/docs-site/`（含 `.nojekyll`）；`pull_request.paths` 增加 `docs-site/**`、`docs/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs`（PR 仅构建校验不部署）；`/preview/` 入口页新增「虚拟几何文档站」链接；不替换 `packages/feng3d.com` 旧站、`/preview/`、`/dev/`；**合并 master 后自动部署到 `/docs-site/`（Phase C 合并前仍 404；合并后现已上线 200（2026-12-22））**。
 - **公开地址**：<https://feng3d-labs.github.io/feng3d/docs-site/>（docsify；`docs-site/` + 仓库 `docs/` 单一来源，内容同步至 Phase F 当前口径：能力/示例/边界/发布流程/计数）。
 - **内容/文档同步**：`docs-site/{README.md,_coverpage.md,_sidebar.md,assets/docs-site.js}` 去掉「未对外发布」并指向 `/docs-site/` 公开地址（合并后生效）；`docs/virtual-mesh-docs-site.md` §7 更新为授权/接入状态、配置、回滚与 AC；`docs/virtual-mesh-release.md` §13、用户指南、CI §3.9 同步；本地 `check-docs-site --browser --online` 通过（静态 60→61 页/913 内部链接 0 坏链；headless 18/18 页、搜索/深色/分页、0 error；6/6 示例链接 200）+ `/docs-site/` 子路径模拟通过（43 个前缀请求、0 error）；合并后公开 URL 复验与 Range 206 记录在 PR/issue #1064。
 - **回滚**：revert `pages.yml` 文档站接入块后 `/docs-site/` 返回 404，旧站与 `/preview/` 不受影响；整站可重跑上一成功 Deploy pages；详见 [virtual-mesh-docs-site.md](../virtual-mesh-docs-site.md) §7.3。
@@ -21,6 +21,16 @@
 - **量化（本机 2026-12-22，Node v22.24.0 / `@jsquash/avif@2.1.1`，`tmp/` 不入库）**：1K AVIF 小样 335,284 B → VTC1 3,670,272 B + VTCM 1,223,592 B（批量约 1.7–1.8 s，多次运行 1.69–1.79 s 计时波动，报告记录当次精确值；PSNR vs AVIF 解码 RGBA：baseColor 34.64 / normal 51.63（平均法线角 0.121°）/ orm 42.71 / emissive 45.90 dB）；拼装 2 资产世界 VWP1 4,924,064 B（assets 24,325 / textures 3,670,272 / mipCaches 1,223,592 / padding 366）。Chrome 159 headless（1440×840，WorldDemo `?bc=1&texdec=main`）3 用例 0 console/page/validation error：静态/流式 pregen 与 auto 均 `pregenHits=4`、`workerJobs=0`、`mainThreadBlockMs=0`、`pregenBytes=1,223,592`；流式 `textureMipCacheCount=4/requests=4/bytes=1,223,592/failures=0`、`rangeRequests206=12/full200=0/failed=0`；三用例截图 PNG 字节完全一致（sha256 `1a07e2f7…`，462,653 B）。
 - **测试/文档**：新增 `packages/virtual-mesh/test/worldPhaseF1060.spec.ts` 6 条（VWP1 嵌入/前缀/旧包兼容/损坏拒绝、静态加载 map/stats、pregen/auto 0 Worker 与 sync GPU 字节等价、损坏回退、流式 Range 206+二次命中、AVIF 语义推断/spec 匹配、N1/N3 重复贴图共享 VTCM 偏移 + 并发同偏移 in-flight 去重）；`docs/virtual-mesh-world.md` §16、`docs/virtual-mesh-parity-render.md` 剩余项、用户指南/测试/CI 计数同步；**未改** `world_demo.vwp1`/VWP1 旧包、许可文件、外部站点/系统设置。
 - **限制/剩余**：VWP1 AVIF 直存未做（TextureTable 仍只接受 VTC1；另立分支 `feat/virtual-mesh-1060-avif-vwp1`）；ORM Cb-null 需先决定 metalness 方案（固定/拆独立贴图/保持 RGB，不擅自定）；AVIF 工具需离线临时工具链，CI 默认不运行 AVIF 解码；PSNR 为 AVIF 解码 RGBA vs VTC1 解码 RGBA（非源 PNG）。
+
+## [Unreleased] M2 #1059 Phase F-A（低延迟跨资产引导前缀桥接，opt-in）— 2026-12-22（base `451db4a61`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
+
+> 状态：`#1059` 保持 OPEN（仍剩更深 GPU 虚拟地址/多级页表/显存回收查询、跨 span 引导缓存持久复用、旋转/非均匀缩放实例变换、跨 GPU/移动端矩阵）。详见 [virtual-mesh-streaming.md](../virtual-mesh-streaming.md) §9.7。
+
+- **规划器**：`range-gap-planner.ts` 新增 `crossAssetGapBridge?(info)`（低延迟 `gap > maxGapBytes` 时按回调额外接受引导前缀 gap）、`WorldSliceSpan.bridgeGapBytes`、`WorldSliceSpanPlan.crossAssetBridgedSpans/crossAssetBridgedGapBytes`；回调缺失/返回 0 时与旧规划逐字节一致。
+- **世界流式**：`openVwp1StreamingWorld({ crossAssetBootstrapBridge })`（**默认 false，opt-in**）；仅当 gap 完整覆盖已打开下一资产引导前缀（header+bootstrap）+ ≤2×64 B 对齐填充时合并跨资产 Range；统计 `worldCrossAssetBridgedSpans/GapBytes`，`fetchDecodePages` 结果同步返回；`WorldDemo` 支持 `?bootstrapBridge=1`（默认关闭）。
+- **量化（`bootstrapBridgePhaseF.spec.ts`，双 small_16 资产、低延迟 maxGap=64、请求全部页）**：关闭 = 5 次 Range / 77,894 B；开启 = 4 次（−1 / −20%）/ 87,588 B（+9,694 B / ≈+12.45%（四舍五入；截断 12.44%）；= 下一资产引导前缀 9,601 B + 对齐填充 93 B），全部 206 / 0 failed、6 页 bit-exact；`crossAssetBridgedSpans=1`、`crossAssetBridgedGapBytes=9,694`。浏览器 A/B（Chrome 159 headless 1440×840，评估包 `world_eval.vwp1` far 视角）：on/off 均 0 console/page/validation error、截图 PNG 字节一致（sha256 `b7fbfef0…`，200,940 B）= 0 像素差异；该相机未触发桥接（`worldCrossAssetSpans=0`，触发由单测覆盖）；**浏览器 A/B 为辅助证据（head 前采集，未绑定最终 head/干净树；docs-only 修复未重跑浏览器；仅作 0 error/画面无回归辅助）**。
+- **测试/文档**：新增 `packages/virtual-mesh/test/bootstrapBridgePhaseF.spec.ts` 2 条（规划器桥接边界 + 世界流式 Range 206/bit-exact/请求与字节量化）；`docs/virtual-mesh-streaming.md` §9.7 与 §9/§9.7/§10 当前口径、用户指南/测试/CI 计数同步。
+- **限制**：默认关闭（低 RTT 下省 1 请求但多传引导前缀字节，按链路显式开启）；请求级合并、不做跨 span 引导缓存持久复用；未做跨机/移动端对比；未改 VWP1/贴图/许可/外部站点/系统。
 
 ## [Unreleased] M2 #1059 Phase F（跨变换实例共享：着色器侧实例变换 + 四流 GPU 共享）— 2026-12-22（base `9be7aaff4`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
 

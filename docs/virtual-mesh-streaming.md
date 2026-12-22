@@ -387,13 +387,13 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 
 ## 9. 与 #1075 / VM 参考流式实现对照与口径差异
 
-> **当前口径声明（2026-12-22）**：§9 对照表、§9.4（Phase E）与 §9.5（Phase E2）为对应阶段交付时的历史口径；**当前唯一结论以 §9.6 Phase F（2026-12-22，最终 clean head 78/78 PASS）为准**（`vertexPos/vertexNormal` 已纳入跨变换实例四流共享，不再按实例独立）。
+> **当前口径声明（2026-12-22）**：§9 对照表、§9.4（Phase E）、§9.5（Phase E2）为对应阶段交付时的历史快照；§9.6 为 Phase F 交付记录（其中 §9.6.3 计数为 Phase F 当批历史快照）；**当前计数与 Phase F-A 跨资产引导前缀桥接（opt-in，默认关闭）统一以 §9.7 为准**（§9.6 的跨变换实例四流共享能力/量化仍有效，不再按实例独立）。
 
 > 参考来源：VM 参考仓（`webgpu-virtual-mesh` @ `563e2b04`，外部只读参考副本）的 `streaming-manager.ts`、`static-range-source.ts`、`dag-residency.ts`、`gpu-pool.ts`、`shared-pool.ts`、`decode-pool.ts`——仅阅读思路，**未复制代码**；许可按非商用口径记录，不阻断。
 
 | 维度 | VM 参考实现（仅借鉴思路） | 本批 feng3d Phase A + Phase B | 可比性/口径差异 |
 |---|---|---|---|
-| 元数据/传输 | 每资产 `.vmt3.gz`/世界 `.wmeta.gz`；`VgsGapPageCache` + 合并/间隙 Range planner（远程/本地分策略） | VGC1 单文件自包含（2 次引导前缀 Range + slice 固定 4 页）；Phase B VWP1 世界包：世界前缀 2 次 + 每资产引导 2 次 + slice/贴图按世界绝对偏移 Range（`rangePlan()` 映射/`rangeLog()` 审计）；slice 字节 LRU + 在途合并；`Range`/`?r=` 两模式；**Phase D：Worker 内 fetch（同一 206/Content-Range 校验）+ `planSliceSpans` 多段合并（默认 gap ≤256 B / ≤8 slice / ≤512 KiB），10M+ 96 MB 合并多 slice span（约 160 次 Range vs Phase C 477，精确值见 pinned report）** | **部分可对照**：已有多段合并 Range 与 Worker 内 fetch；Phase E 已补 RTT 自适应 HTTP/2 gap planner + 资产级跨 slice 合并 + 桥接间隙缓存（单测覆盖，本场景 `bridgedSlices=0` 未命中）+ `world.fetchDecodePages` 世界级规划 API；**Phase E2 已把浏览器世界运行时接入世界级 planner/调度器（§9.5：`worldPlanCalls=6`、A/B 省 6×206/422,257 B）、跨资产 span 合并（低延迟 VWP1 资产间间隙含引导前缀未触发，单测显式覆盖）与小世界资产引导合并（world_demo 8×206，省 5 次）**；**Phase F 已实现四流（vertexPos/vertexNormal/indices/payload）跨变换实例 GPU 共享（§9.6）**；真正未做项：更深 GPU 虚拟地址/多级页表/显存回收查询、旋转/非均匀缩放实例变换、大世界跨资产引导前缀桥接 |
+| 元数据/传输 | 每资产 `.vmt3.gz`/世界 `.wmeta.gz`；`VgsGapPageCache` + 合并/间隙 Range planner（远程/本地分策略） | VGC1 单文件自包含（2 次引导前缀 Range + slice 固定 4 页）；Phase B VWP1 世界包：世界前缀 2 次 + 每资产引导 2 次 + slice/贴图按世界绝对偏移 Range（`rangePlan()` 映射/`rangeLog()` 审计）；slice 字节 LRU + 在途合并；`Range`/`?r=` 两模式；**Phase D：Worker 内 fetch（同一 206/Content-Range 校验）+ `planSliceSpans` 多段合并（默认 gap ≤256 B / ≤8 slice / ≤512 KiB），10M+ 96 MB 合并多 slice span（约 160 次 Range vs Phase C 477，精确值见 pinned report）** | **部分可对照**：已有多段合并 Range 与 Worker 内 fetch；Phase E 已补 RTT 自适应 HTTP/2 gap planner + 资产级跨 slice 合并 + 桥接间隙缓存（单测覆盖，本场景 `bridgedSlices=0` 未命中）+ `world.fetchDecodePages` 世界级规划 API；**Phase E2 已把浏览器世界运行时接入世界级 planner/调度器（§9.5：`worldPlanCalls=6`、A/B 省 6×206/422,257 B）、跨资产 span 合并（低延迟 VWP1 资产间间隙含引导前缀未触发，单测显式覆盖）与小世界资产引导合并（world_demo 8×206，省 5 次）**；**Phase F 已实现四流（vertexPos/vertexNormal/indices/payload）跨变换实例 GPU 共享（§9.6）**；真正未做项：更深 GPU 虚拟地址/多级页表/显存回收查询、旋转/非均匀缩放实例变换、大世界跨资产引导前缀的跨 span 持久缓存复用（**请求级桥接已由 Phase F-A §9.7 以 opt-in 实现，默认关闭**） |
 | 世界包 | `WMT1` 元数据捆绑 + 独立 `.vgs`/`.wtex`；多世界 demo | Phase A VWP1 静态整包 + Range 规划 API；Phase B `openVwp1StreamingWorld` 多资产并发流式（3 资产/4 贴图/3 实例 browser 13×206；单资产失败隔离/取消/回退）+ `MultiAssetDagResidency` 多实例去重/引用计数；不复制 WMT1/WTX1，不互转 | **格式独立、仅对照能力**：VWP1 自包含与 WMT1 外链口径不同；世界级 GPU 单场景共享页池/统一 arena 留 Phase C |
 | Worker 解码 | 共享 decode pool，Worker 内 fetch+decode，多线程 VGS1/VMZ8 解码 | 共享 decode pool（Phase C：跨资产/世界共享 Worker）；**Phase D：Worker 内 fetch + 合并 Range + 解码**（`fetch-decode-slices` 协议，复用 `createHttpRangeSource`/`decodeVgcSliceRange`；主线程拉取/解码保留为回退；10M+ 96 MB Worker 约 156–163×206 / 0 回退 / 主线程解码 0 ms，精确值见 §9.3.2 与 pinned report）；取消/重建/降级；世界 `fetchDecodePages` 跨资产按 slice 并发调度（主线程并发上限） | **部分可对照**：已对齐 Worker 内 fetch+decode（4 Worker 共用，浏览器实测）；**Phase E2 浏览器世界运行时已由 `streaming-controller.ts` 经世界页调度器接入 `world.fetchDecodePages`/`planWorldSliceSpans`（§9.5：`worldPlanCalls=6`、`worldDedupedPages=39`、Worker fetch 16×206/0 回退/主线程 0 ms）；跨资产 span 走主线程一次 Range + 各资产 Worker 解码（单测 bit-exact）；`?worldPlanner=0` 保留按资产直调回退** |
 | GPU 页池 | 4 KB 块跨资产共享 arena、页表/加载帧缓冲、`updateLastUsedFromGpu` 反馈、优先级/邻页合并淘汰 | Phase A 单资产固定槽位 arena（`slotBytes` 预算）；Phase B 逻辑共享 4 KB 块 arena + 跨资产/多实例共享页池（best-fit/合并/引用计数/LRU/回收 + 真实页尺寸量化：8 MB 153 页 vs 固定 129、同页省 15.24%、LRU 命中 76.5% vs 64.5%）；**GPU 侧仍每 runtime 独立预分配 arena**（未把共享页池块偏移接入统一 GPU 缓冲区） | **部分可对照、GPU 侧不可直接对比**：VM 已落地共享 GPU 4 KB 块；本批共享池为逻辑分配/回收/引用计数 + 回调注入，统一 GPU 缓冲区跨 runtime 偏移装配留 Phase C；预算/吞吐口径不同 |
@@ -537,9 +537,9 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 | Range 请求、Worker 解码、页池淘汰与反馈闭环有可重复 demo 与测试 | **Worker 内 fetch + 多段合并 Range 已交付**：10M+ 96 MB Worker 约 156–163×206（0 回退）/合并多 slice span（精确值见 pinned report）；32 MB LOD Worker 62×206 / 合并 28 span 142 slice；主线程回退路径单测可证；浏览器 63/63 + 单测全通过（精确值见 pinned report；Phase A 28/28、Phase B 35/35 为作者本地运行、仅作者自述） | **Phase D 明列机制范围内条件达成**（非全 AC 闭合）：世界包跨 slice 合并有限、HTTP/2 gap planner/引导合并、同资产不同变换去重未做 |
 | 与原型最小闭环无缝切换，非流式静态加载路径保留为回退 | 新增 Worker 内 fetch 失败回退主线程拉取单测 + 既有回退路径全部回归通过（63/63） | **条件达成** |
 
-## 9.4 #1059 Phase E（HTTP/2 gap planner / 资产级跨 slice 合并 + `world.fetchDecodePages` 世界级规划 API / 同资产多实例解码共享 / 真实 2K PBR 世界包）（Phase E 历史快照，2026-12-18；当前口径见 §9.6 Phase F）
+## 9.4 #1059 Phase E（HTTP/2 gap planner / 资产级跨 slice 合并 + `world.fetchDecodePages` 世界级规划 API / 同资产多实例解码共享 / 真实 2K PBR 世界包）（Phase E 历史快照，2026-12-18；当前口径见 §9.7 Phase F-A）
 
-> **历史快照说明**：本节为 Phase E 交付时口径（75/75 项、旧评估包 5,976,512 B / sha `3216698a…`）；当前最终口径以 §9.6 Phase F（2026-12-22，78/78 PASS，`world_eval.vwp1` 5,976,448 B / sha `3c142f16…`）为准。
+> **历史快照说明**：本节为 Phase E 交付时口径（75/75 项、旧评估包 5,976,512 B / sha `3216698a…`）；当前口径以 §9.7 Phase F-A 为准（Phase F 基线见 §9.6：2026-12-22，78/78 PASS，`world_eval.vwp1` 5,976,448 B / sha `3c142f16…`）。
 
 ### 9.4.1 能力与实现
 
@@ -559,7 +559,7 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 - **真实 2K PBR 世界包**（本地 `world_real_eval.vwp1` 15,963,968 B / sha256 `b825362b…`：citadel_128 + small_16 + DamagedHelmet 2K 四通道 VTC1 14,680,320 B，CC-BY-4.0 仅本地）：2/2 runtime 收敛、0 error；网络 **17 次全部 206**；世界贴图 **4×206 / 14,680,320 B**、峰值并发 4、`textureLoadMs` 约 0.5 s 量级（逐次约 500–600 ms，精确值以 pinned report 为准）；Worker fetch 7×206 / 0 回退、主线程几何解码 0 ms；静态帧非背景 117,905 px（9.75%，像素哈希 `a1fc6b0d…`）。
 - **10M+ 回归**：最终 clean head 复跑 `verify-virtual-mesh-streaming-phasec.mjs --large-asset <citadel_1024.vgc> --eval-world ... --eval-real-world ...` **75/75 PASS**（含 Phase D 96/32/36 MB、世界回归与本轮新增 12 项：evalWorld 8 + realWorld 4；净增 12 项，63→75）；**96 MB 收敛（Range 约 150–165 次 / Worker 约 148–163×206 / 0 回退 / wire 约 15.3–15.5 MB / 主线程 0 ms / evictions 约 9–15，pinned 精确值以 report 为准）**；**32 MB 仅预算感知 LOD 开启时收敛（64×206 / 7,917,191 B / 0 淘汰；baseline 与 admission-only 对照均不收敛）**；**36 MB 预算 LOD 收敛（Range 约 65–70 / wire 约 8.2–8.4 MB / 0 淘汰）**；同相机静止帧**强差异比例 2.0424% / 1.7425%（总差异 10.9472% / 10.6565%，meanAbsDiff 1.0794 / 0.94）**；逐次精确值以 pinned report 为准，相机 `viewProjection`/哈希与 PNG 像素哈希见 pinned `report.json` 与 [benchmarks/1059e-streaming-phasee-browser.json](./benchmarks/1059e-streaming-phasee-browser.json) 稳定摘要（docs 与 JSON 区间口径一致）。
 
-### 9.4.3 测试、命令与证据（Phase E 历史快照：最终 clean head 75/75 PASS；当前见 §9.6）
+### 9.4.3 测试、命令与证据（Phase E 历史快照：最终 clean head 75/75 PASS；当前见 §9.7）
 
 - **新增测试**：`packages/virtual-mesh/test/streamingPhaseE.spec.ts` 5 条：① `resolveRangeGapPolicy` 低/中/高 RTT 档位、显式覆盖与静态默认；② `planWorldSliceSpans` 去重/优先级/跨 slice 合并 gap 统计/跨资产独立 span/`maxSlices` 拆分/按资产策略覆盖；③ `slice-source` 低 RTT 不桥接间隙 vs 高 RTT 桥接并缓存间隙 slice（后续 0 Range 命中、`bridgedCacheHits`）；④ `world.fetchDecodePages` 缺失页去重 + 跨 slice 合并 span（真实 Range 服务器 + 假 Worker 执行 `startDecodeWorker` 运行时，Worker 内 fetch 2×206/0 回退、主线程 0 ms、页载荷 bit-exact、二次全缓存 0 Range）+ 统计字段；⑤ Worker fetch 失败回退主线程拉取（保留回退，跨 slice 合并仍 bit-exact）。**P3 稳定性加固**：World 测试前置断言 `world.assets.size=2`/`assetErrors=0`，并把墙钟 RTT 档位断言从固定 `h2-parallel` 改为合法档位（`h2-parallel|merge`）且 `rangeMaxGapBytes≥64`（慢机/全量并行时 RTT 跨 28 ms 合法切档不再误报；跨 slice 合并/去重计数为确定性逻辑）；单跑与全量复跑稳定。
 - **命令**：
@@ -573,7 +573,7 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 - **检查计数口径（P3 统一）**：`verify-virtual-mesh-streaming-phasec.mjs` 检查净增 **12** 项（`evalWorld` 8 + `realWorld` 4；Phase D 63 → 当前 75，无删除/替换）；本文档/PR/changelog 的「新增 15 项」为旧误写，已统一为「净增 12 项（共 75；新增 evalWorld 8 + realWorld 4）」。
 - **截图（headless Playwright，不提交仓库；输出 `tmp/vm-streaming-phasee/`）**：新增 6 张 `1059e-world-eval-shared-{hud,static}.png`、`1059e-world-eval-unshared-{hud,static}.png`、`1059e-world-real-2k-{hud,static}.png`（1440×840；静态帧隐藏 HUD/诊断/状态浮层，相机 `viewProjection` 哈希记录在 report）；证据副本上传 `pr-screenshots` 分支 `1059e/`（commit-pinned raw 链接见 PR 正文）。**证据目录清单口径（P3 校正）**：作者清单合计 **23 文件（约 7.7 MB；`report.json`/`run.log` 逐次字节略有变化，精确字节数以 PR 正文/pinned 证据 commit 为准）** = 6 张新增 Phase E PNG + 15 张 Phase C/D 回归 PNG（= 21 PNG）+ `report.json` + `run.log`；其中 6 张新增 Phase E PNG + `report.json` + `run.log` 核心 pinned 文件逐项核验，15 张回归 PNG 为更早提交沿用/按次更新（作者清单合计，非独立逐一核验全部 23 文件）；检查时间与证据 commit 见 PR 正文。
 
-### 9.4.4 AC 更新（Phase E 历史快照；#1059 仍 OPEN；当前 AC 见 §9.6.4）
+### 9.4.4 AC 更新（Phase E 历史快照；#1059 仍 OPEN；当前 AC/剩余见 §9.7.3（量化见 §9.7.2））
 
 | AC（issue #1059） | Phase E 更新证据 | 状态 |
 |---|---|---|
@@ -581,9 +581,9 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 | Range 请求、Worker 解码、页池淘汰与反馈闭环有可重复 demo 与测试 | **Phase E2 已把浏览器世界运行时接入 `world.fetchDecodePages`/`planWorldSliceSpans`（§9.5：`worldPlanCalls=6 / worldPlannedSpans=16 / worldMergedSpans=10（55 slice）/ worldDedupedPages=39`；A/B 省 6×206 / 422,257 B / 17.88%；同资产共享省 8×206 / 514,491 B / 20.96%；`world_demo` 资产引导合并 8×206 省 5 次；全部 0 error、静态帧同 sha）**；Worker 16×206/0 回退/主线程 0 ms；真实 2K PBR 世界贴图 4×206 | **Phase E2 机制已接入 + #1105 补齐**：低延迟评估包未触发跨资产 slice 合并（间隙含引导前缀，单测显式覆盖）；已完成：世界贴图 Worker 解码、全通道 BC 直传世界贴图（#1105 合入）；剩余：AVIF 直存 VWP1/AVIF→BC 等 |
 | 与原型最小闭环无缝切换，非流式静态加载路径保留为回退 | Worker fetch 失败回退主线程单测 + 既有回退路径回归通过；WorldDemo `?shareAssets=0` 保留旧每实例副本路径 | **条件达成** |
 
-## 9.5 #1059 Phase E2（世界运行时接入世界级 planner / 跨资产 span / 资产引导合并 / 解码流 GPU 去重）（Phase E2 历史快照，2026-12-18；当前口径见 §9.6 Phase F）
+## 9.5 #1059 Phase E2（世界运行时接入世界级 planner / 跨资产 span / 资产引导合并 / 解码流 GPU 去重）（Phase E2 历史快照，2026-12-18；当前口径见 §9.7 Phase F-A）
 
-> **历史快照说明**：本节为 Phase E2 交付时口径（81/81 项、当时 indices/payload 去重省 1,220,608 B / 10.34%、`vertexPos/vertexNormal` 按实例独立）；**当前最终口径以 §9.6 Phase F（2026-12-22，78/78 PASS，四流共享省 used 3,937,280 B / 28.78%、upload 3,937,280 B / 28.81%）为准**，其中 `vertexPos/vertexNormal` 已由 Phase F 纳入共享。
+> **历史快照说明**：本节为 Phase E2 交付时口径（81/81 项、当时 indices/payload 去重省 1,220,608 B / 10.34%、`vertexPos/vertexNormal` 按实例独立）；**当前口径以 §9.7 Phase F-A 为准（Phase F 基线见 §9.6：2026-12-22，78/78 PASS，四流共享省 used 3,937,280 B / 28.78%、upload 3,937,280 B / 28.81%）为准**，其中 `vertexPos/vertexNormal` 已由 Phase F 纳入共享。
 
 ### 9.5.1 能力与实现
 
@@ -612,10 +612,10 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 ### 9.5.3 测试、命令与证据
 
 - **新增测试**：`packages/virtual-mesh/test/streamingPhaseE2.spec.ts` 5 条：① `planWorldSliceSpans` 跨资产 span 合并（`segments/assetIds/crossAsset`、gap、关闭回退、超 gap/超字节不合并）；② `world.fetchDecodePages` 跨资产 span 一次 Range + 各资产 Worker 解码（`prefetchedSlices`、主线程 0 ms、bit-exact、关闭跨资产合并对照 2 次 Worker fetch、资产引导合并统计）；③ `createWorldPageFetchScheduler` 同批跨实例/跨资产合并为一次世界调用（去重页、跨资产 span、统计归属、二次全缓存 0 Range）；④ 控制器注入 `fetchDecodePages` 世界调度器接管（`worldPlanCalls>0`、收敛、bit-exact）；⑤ 共享 GPU 解码流去重（同 shareKey 跨 owner 复用 indices/payload 块与偏移、vertex 独立、关闭对照分配不同块、used/upload 字节下降、共享块读取一致、单 owner 淘汰保留共享块/最后引用释放）。
-- **命令（Phase E2 历史快照，非当前计数）**：`npx vitest run packages/virtual-mesh`；`node scripts/verify-virtual-mesh-streaming-phasec.mjs --out tmp/vm-streaming-phasee2-final --large-asset <citadel_1024.vgc> --eval-world <world_eval.vwp1> --eval-real-world <world_real_eval.vwp1> --report-json tmp/vm-streaming-phasee2-final/report.json`（示例输出路径；逐次精确值以 pinned report 为准）。Phase E2 当时计数（历史）：`virtual-mesh` 51 文件（47 passed + 4 skipped）/ 374 passed + 4 skipped（378）；全仓 493 文件（489 passed + 4 skipped）/ 5,259 passed + 5 skipped（5,264）；**当前 Phase F 计数见 §9.6.3：`virtual-mesh` 52 文件（48 passed + 4 skipped 基准）/ 378 passed + 4 skipped（382）；全仓 495 文件（491 passed + 4 skipped）/ 5,270 passed + 5 skipped（5,275）**。
+- **命令（Phase E2 历史快照，非当前计数；当前计数见 §9.7.2）**：`npx vitest run packages/virtual-mesh`；`node scripts/verify-virtual-mesh-streaming-phasec.mjs --out tmp/vm-streaming-phasee2-final --large-asset <citadel_1024.vgc> --eval-world <world_eval.vwp1> --eval-real-world <world_real_eval.vwp1> --report-json tmp/vm-streaming-phasee2-final/report.json`（示例输出路径；逐次精确值以 pinned report 为准）。Phase E2 当时计数（历史）：`virtual-mesh` 51 文件（47 passed + 4 skipped）/ 374 passed + 4 skipped（378）；全仓 493 文件（489 passed + 4 skipped）/ 5,259 passed + 5 skipped（5,264）；当前合并后计数统一见 §9.7.2（§9.6.3 仅为 Phase F 历史快照）。
 - **稳定摘要**：[benchmarks/1059f-streaming-world-planner-browser.json](./benchmarks/1059f-streaming-world-planner-browser.json)（格式 `f3d-vm-streaming-e2-summary/1`，跨运行稳定字段（大场景区间口径）+ 81/81 检查摘要；逐次精确值/耗时/相机/像素哈希以 pinned `report.json` 为准）。
 
-### 9.5.4 AC 更新（Phase E2 历史快照；#1059/#1060 仍 OPEN；当前 AC 见 §9.6.4）
+### 9.5.4 AC 更新（Phase E2 历史快照；#1059/#1060 仍 OPEN；当前 AC/剩余见 §9.7.3（量化见 §9.7.2））
 
 | AC（issue #1059） | Phase E2 证据 | 状态 |
 |---|---|---|
@@ -645,20 +645,48 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 - **内存释放口径（P2-1）**：`leakRelease` 快照只证明**共享池自有资源已释放**（`residentPages=0`、`owners=0`、`usedBytes=13,312 B` 仅剩哑页块）；设备侧剩余约 25.5 MB（`bufferMemory 27,754,876→25,497,980 B`）由引擎 View 管线/绑定组缓存持有；**整机无泄漏未由本次单次快照证明**。
 - **性能口径（P3-4）**：以上 10M+ 回归仅证明**流式收敛、驱逐与资源节省回归通过**（收敛耗时、`evictions`、wire/Range 与显存节省为本机单次口径），不外推“整体渲染性能无回退”（未做同机/跨机渲染帧时间或 GPU timestamp 对比基准）。
 
-### 9.6.3 测试、命令与证据
+### 9.6.3 测试、命令与证据（Phase F 历史快照，非当前计数；当前口径见 §9.7）
 
 - **新增/更新测试**：`packages/virtual-mesh/test/crossTransformSharing.spec.ts` 4 条：① `resolveInstanceTransformVec4` 缺省/非法回退与合法透传；② `buildShadowUniformValues`/`buildSharedShadowUniformValues`/`buildTriCullUniformValues` 的 `instanceTransform` 缺省/显式输出（AABB/相机不因 uniform 再变）；③ render/shadow/triCull/visibility WGSL 均含 `instanceTransform` 平移+缩放与 uniform struct 字段；④ 逐三角形剔除 CPU 参考与着色器同公式（实例平移/缩放 == 烘焙进顶点）；`streamingPhaseE2.spec.ts` 共享池去重用例更新为四流复用（`sharedVertices`、顶点块偏移/内容一致、`planAndEvict` 共享不预留、顶点流节省统计、单 owner/最后引用淘汰释放）。`shaders.spec.ts`/`qualityPhaseB.spec.ts` 既有断言全部保持通过。
 - **命令**：`npx vitest run packages/virtual-mesh`；`node scripts/verify-virtual-mesh-streaming-phasec.mjs --eval-world <world_eval.vwp1> --report-json <report.json>`（`--large-asset <citadel_1024.vgc>` 可加 10M+ 回归）。
-- **当前计数（唯一当前口径，2026-12-22 本机实测）**：`virtual-mesh` **52 文件（48 passed + 4 skipped 基准）/ 378 passed + 4 skipped（382）**；全仓 **495 文件（491 passed + 4 skipped）/ 5,270 passed + 5 skipped（5,275）**（本机排除 EBUSY 无关 `gateExitCodesRoster.spec.ts` 为 494 文件（490 passed + 4 skipped）/ 5,245 passed + 5 skipped，该 spec 单独 1 文件/25 条通过）；覆盖率 `virtual-mesh` 行 84.6 / 语句 82.9 / 分支 76.4 / 函数 88.6（文件 76/81），全局 70.2 / 61.8 / 64.1 / 71.2；浏览器验收 **78/78 PASS**（`evalRealWorld` 未运行少 3 项）；`§9.4`/`§9.5` 中 51 文件/374+4 与 81/81 均为 Phase E/Phase E2 历史快照。
+- **计数（Phase F 历史快照，2026-12-22 当批；当前计数统一见 §9.7.2）**：Phase F 当批 `virtual-mesh` **52 文件（48 passed + 4 skipped 基准）/ 378 passed + 4 skipped（382）**；全仓 **495 文件（491 passed + 4 skipped）/ 5,270 passed + 5 skipped（5,275）**（排除 EBUSY 无关 `gateExitCodesRoster.spec.ts` 为 494 文件（490 passed + 4 skipped）/ 5,245 passed + 5 skipped，该 spec 单独 1 文件/25 条通过）；覆盖率 `virtual-mesh` 行 84.6 / 语句 82.9 / 分支 76.4 / 函数 88.6（文件 76/81），全局 70.2 / 61.8 / 64.1 / 71.2；浏览器验收 **78/78 PASS**（`evalRealWorld` 未运行少 3 项）；`§9.4`/`§9.5` 中 51 文件/374+4 与 81/81 均为 Phase E/Phase E2 历史快照。
 - **稳定摘要**：[benchmarks/1059g-streaming-cross-transform-browser.json](./benchmarks/1059g-streaming-cross-transform-browser.json)（格式 `f3d-vm-streaming-phasef-summary/1`；跨运行稳定字段 + 测试摘要；逐次精确值/耗时/像素哈希以 pinned `report.json` 为准）。
 
 ### 9.6.4 AC 更新（#1059 仍 OPEN）
 
 | AC（issue #1059） | Phase F 更新证据 | 状态 |
 |---|---|---|
-| 多模型/超大场景在显存预算内稳定浏览 + 量化 | 同资产不同变换实例四流 GPU 共享：usedBytes 省 3,937,280 B / 28.78%、uploadBytes 省 3,937,280 B / 28.81%、`citadel_128` 第二实例根页 `byteSize=0`、真实 GPU 回读 0 mismatch、去重开关画面 0 px；着色器实例变换流式 vs 静态同相机强差异 0.2698% 且 0 error；评估包 4 runtime 收敛；10M+ 流式收敛、驱逐与资源节省回归通过（96 MB 收敛 2,394.1 ms、32 MB 预算 LOD 收敛 2,815.5 ms（0 淘汰 / 63×206 / 7.92 MB）、36 MB 收敛 2,534.3 ms（0 淘汰 / 68×206 / 8.23 MB）、32/36 vs 96 MB 强差异 2.0424%/1.7425%，pinned report 78/78；不外推整体渲染性能无回退） | **已补 `vertexPos/vertexNormal` 跨变换共享（原剩余核心项已闭合）**；仍剩更深 GPU 虚拟地址/多级页表/显存回收查询、大世界跨资产桥接/引导缓存复用、旋转/非均匀缩放实例变换、跨 GPU/移动端矩阵 |
-| Range 请求、Worker 解码、页池淘汰与反馈闭环可重复 demo 与测试 | 评估包 29×206（全 206）/2,042,750 B、Worker 17×206 / 0 回退 / 主线程 0 ms；`?worldPlanner=0`（38×206）与 `?shareAssets=0`（38×206）及 `?dedupeDecoded=0` 回退全部 0 error + 同像素 sha；最终 clean head `--large-asset --eval-world` 78/78 PASS（含 10M+） | **Phase F 机制条件达成**；剩余：AVIF 直存 VWP1/AVIF→BC、更低延迟引导前缀跨资产桥接等 |
+| 多模型/超大场景在显存预算内稳定浏览 + 量化 | 同资产不同变换实例四流 GPU 共享：usedBytes 省 3,937,280 B / 28.78%、uploadBytes 省 3,937,280 B / 28.81%、`citadel_128` 第二实例根页 `byteSize=0`、真实 GPU 回读 0 mismatch、去重开关画面 0 px；着色器实例变换流式 vs 静态同相机强差异 0.2698% 且 0 error；评估包 4 runtime 收敛；10M+ 流式收敛、驱逐与资源节省回归通过（96 MB 收敛 2,394.1 ms、32 MB 预算 LOD 收敛 2,815.5 ms（0 淘汰 / 63×206 / 7.92 MB）、36 MB 收敛 2,534.3 ms（0 淘汰 / 68×206 / 8.23 MB）、32/36 vs 96 MB 强差异 2.0424%/1.7425%，pinned report 78/78；不外推整体渲染性能无回退） | **已补 `vertexPos/vertexNormal` 跨变换共享（原剩余核心项已闭合）**；**跨资产引导前缀请求级桥接已由 Phase F-A §9.7 实现（opt-in，默认关闭）**；仍剩更深 GPU 虚拟地址/多级页表/显存回收查询、跨 span 引导缓存持久复用、旋转/非均匀缩放实例变换、跨 GPU/移动端矩阵 |
+| Range 请求、Worker 解码、页池淘汰与反馈闭环可重复 demo 与测试 | 评估包 29×206（全 206）/2,042,750 B、Worker 17×206 / 0 回退 / 主线程 0 ms；`?worldPlanner=0`（38×206）与 `?shareAssets=0`（38×206）及 `?dedupeDecoded=0` 回退全部 0 error + 同像素 sha；最终 clean head `--large-asset --eval-world` 78/78 PASS（含 10M+） | **Phase F 机制条件达成**；**Phase F-A §9.7 已交付请求级 opt-in 引导前缀桥接（默认关闭）；剩余为持久跨 span 缓存/大世界评估等未做**；剩余：AVIF 直存 VWP1/AVIF→BC |
 | 与原型最小闭环无缝切换、静态路径回退 | 四流共享/着色器实例变换不改变静态路径（无 `instanceTransform` 时 `[0,0,0,1]` 恒等）；流式 vs 静态整包强差异 0.2698%；`?dedupeDecoded=0`/`?sharedGpu=0` 回退画面 0 px；既有 `verify` 基础场景（worldShared/worldIndependent/worldTextures）全部 PASS | **条件达成** |
+
+## 9.7 #1059 Phase F-A（2026-12-22）：低延迟跨资产引导前缀桥接（opt-in）
+
+> 状态：已实现 + 单测/量化；**默认关闭（opt-in，`WorldDemo ?bootstrapBridge=1`）**。这是对 §9.5/§9.6「低延迟下跨资产间隙含引导前缀未触发」的补充：当低 RTT 策略 `maxGapBytes=64` 下，相邻资产 span 的间隙完整覆盖下一资产**已打开并缓存的引导前缀（header+bootstrap）**时，允许合并为一次跨资产 Range（请求数 −1，wire 字节增加该引导前缀 + 对齐填充）。**不是跨 span 的引导缓存持久复用**（桥接请求仍重新传输 gap 字节）；更深 GPU 虚拟地址/多级页表、旋转/非均匀缩放实例变换仍留后续。
+
+### 9.7.1 机制与 API
+
+- `planWorldSliceSpans` 新增 `crossAssetGapBridge?(info: CrossAssetGapBridgeInfo): number`：只在 `gap > maxGapBytes` 且跨资产候选时调用；回调返回可额外接受的间隙字节（如引导前缀长度）；合并后 `WorldSliceSpan.bridgeGapBytes = 实际 gap`，`WorldSliceSpanPlan` 新增 `crossAssetBridgedSpans` / `crossAssetBridgedGapBytes`；回调缺失/返回 0 时规划结果与旧版完全一致。
+- `openVwp1StreamingWorld` 新增 `crossAssetBootstrapBridge?: boolean`（**默认 false**）与 `openVwp1StreamingWorld` 统计 `worldCrossAssetBridgedSpans` / `worldCrossAssetBridgedGapBytes`；`fetchDecodePages` 结果同步返回 `crossAssetBridgedSpans` / `crossAssetBridgedGapBytes`。
+- 世界流式回调判据：`toAssetId` 已打开（引导前缀已在内存）且 `gapStart <= bootstrap.worldByteOffset && gapEnd >= bootstrap.endInclusive`（gap 完整覆盖下一资产 bootstrap）；返回 `bootstrap.byteLength + 2 * VWP1_ALIGNMENT`（额外容忍资产/slice 两端各最多 63 B 的 64 B 对齐填充）。未请求的 A 资产 slice 数据仍受 `maxGapBytes` 约束，不会桥接大块未请求数据。
+- `VirtualMeshWorldDemo`：`?bootstrapBridge=1` 开启（默认关闭，`?bootstrapBridge=0` 或省略均关闭）；`window.__vmWorld.getStreamingSnapshot().world.stats` 暴露 `worldCrossAssetBridgedSpans/GapBytes`。
+
+### 9.7.2 量化验收（2026-12-22，本机 Node v22.24.0 / vitest；`packages/virtual-mesh/test/bootstrapBridgePhaseF.spec.ts`）
+
+- 场景：双 `small_16` 资产 VWP1（pagesPerSlice=1，A/B 各 3 slice；低延迟显式 `rangeMergeGapBytes=64`、`rangeGapAdaptive=false`、`crossAssetMerge=true`、`bootstrapMergeMaxBytes=64 KiB`），`fetchDecodePages` 请求 A/B 全部页：
+  - **关闭桥接（默认）**：`crossAssetSpans=0`、`worldCrossAssetBridgedSpans=0`、`rangeRequestsTotal=5`（世界前缀 2 + 资产引导合并 1 + 两资产独立 span 2）、`rangeBytesFetched=77,894 B`、全部 206 / 0 failed、6 页 bit-exact。
+  - **开启桥接**：`crossAssetSpans=1`、`crossAssetSlices=6`、`crossAssetFetches=1`、`worldCrossAssetBridgedSpans=1`、`worldCrossAssetBridgedGapBytes=9,694 B`（= 下一资产引导前缀 9,601 B + 对齐填充 93 B）、`rangeRequestsTotal=4`（**−1 次 / −20%**）、`rangeBytesFetched=87,588 B`（**+9,694 B / ≈+12.45%（四舍五入；截断 12.44%）**，与 bridgedGapBytes 精确一致）、全部 206 / 0 failed、6 页 bit-exact。
+- 规划器单测：低延迟 maxGap=64 下 gap=160（引导前缀 128 + padding 32）仅当回调允许 128 时合并并计入 `bridgeGapBytes=160`；`gap > maxGap + 前缀`、回调返回 0、gap 未完整覆盖前缀均不合并。
+- 浏览器 A/B（Chrome 159 headless，1440×840，真实 WebGPU；临时评估包 `world_eval.vwp1` 5,976,448 B，3 资产/4 实例/4 贴图，不入库，far 视角）：`?bootstrapBridge=0` 与 `?bootstrapBridge=1` 均 **0 console/page/validation error**、截图 PNG 字节完全一致（sha256 `b7fbfef06111d6bd72560c647e03355e26b4ebca523551bd9b63852a3cfebe52`，200,940 B）→ 0 像素差异/无回归；该相机流式请求的 slice 未同时满足「覆盖完整下一资产引导前缀 + 其余 gap ≤ maxGap+对齐填充」，故两例 `worldCrossAssetSpans=0`（**桥接触发由上述单测覆盖，不虚报浏览器命中**）。证据：`ops/evidence/feng3d-vm-1059a-bootstrap-bridge/`（2 截图 + report.json；**辅助证据：head 前采集，未绑定最终 head/干净树；docs-only 修复未重跑浏览器；仅作 0 error/画面无回归辅助，桥接触发由单测覆盖**）。
+- 计数（合并后实测，2026-12-22）：本轮 #1059 单独新增 1 文件 / 2 测试（`bootstrapBridgePhaseF.spec.ts`）；合并 #1060 Phase F-A（+1 文件/+6 测试）后总量为 `virtual-mesh` **54 文件（50 passed + 4 skipped 基准）/ 386 passed + 4 skipped（390）**；全仓 **497 文件（493 passed + 4 skipped）/ 5,278 passed + 5 skipped（5,283）**（含 `gateExitCodesRoster.spec.ts` 1 文件/25 条；排除该 spec 为 **496 文件（492 passed + 4 skipped）/ 5,253 passed + 5 skipped**）。
+
+### 9.7.3 限制与剩余
+
+- 默认关闭：低 RTT 下「省 1 请求 vs 多传 ≈9.5 KB」不总是净收益，需按链路/资产引导大小显式开启；本次只量化双 small_16 场景与未触发的浏览器 eval 场景，未做跨机/移动端对比。
+- 桥接是**请求级合并**，没有跨 span 的引导前缀缓存持久复用（gap 字节会被重新传输）；跨资产桥接后的区间仍由主线程 Range 取回、按资产段分发给 Worker 解码（同 Phase E2 路径）。
+- 更深 GPU 虚拟地址 / 多级页表 / 显存回收查询、旋转/非均匀缩放实例变换、跨 GPU/移动端矩阵仍留后续（#1059 carry-over / #1063 / #1065）。
+
+---
 
 ## 10. 风险、已知限制与后续映射
 
@@ -668,7 +696,7 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 | **大场景 feedback ring 默认上限 2048 截断**：`citadel_1024` 默认视角选中簇 18,380 / 1,141 页 > 2048；原子写顺序帧间抖动导致需求集合漂移/churn | 默认配置下大场景难以收敛（Phase B 实测默认 ring 时 48 MB 也 churn 未收敛） | Phase B 已提供 `feedbackRingSize`/`?ringSize=32768`（96 MB 收敛用）；**Phase C**：用 `feedbackCount` 检测截断并自动扩容/blend CPU 需求或页级聚合反馈 |
 | **低预算压力 churn**：`citadel_1024` 32 MB（465 槽）vs 默认视角需求 ~1,290 页 | Phase C 准入已抑制 churn（淘汰约 45 vs 基线约 2 万/旧基线 10,222）但仍需求 > 容量未收敛；**Phase D 预算感知 LOD 后 32 MB 收敛约 1.3–1.7 s / 0 淘汰 / 64×206 / 7.92 MB，36 MB 收敛约 1.3–1.7 s / 0 淘汰 / Worker 约 66–67×206 / wire 约 8.2–8.3 MB**（精确值见 §9.3.2 与 pinned report） | 已修（Phase D）；剩余：更深 GPU 虚拟地址/显存、同资产不同变换去重（§9.3.4） |
 | **10M+ 收敛依赖预算/配置**：96 MB（1,396 槽）收敛（Phase D 约 1.6–2.4 s 量级 / Worker fetch+合并 Range 约 158–165 次）；浏览器单次 headless Chrome 159 / adapter 仅识别 nvidia/ampere，非跨 GPU 矩阵 | 96 MB 预算 + 自适应 ring 为本机口径；低端 GPU/小显存设备需降 LOD/阈值/预算 | #1063 跨 GPU/浏览器阈值基线；Phase D 预算感知 LOD/Worker fetch |
-| **共享池 GPU 帧缓冲/每资产 Worker 池**：VWP1 每资产独立 Worker 解码池、主线程 Range 拉取、贴图 `loadAllTextures` 顺序 4 次、无 HTTP/2 合并/gap planner | 多资产规模增大时请求数与 Worker 数线性增长；世界前缀/每资产引导各 2 次 Range（首字节延迟） | **Phase C 已修**：世界级共享 decode pool、贴图并行 Range；**Phase D 已修**：Worker 内 fetch + 多段合并 Range（§9.3）；**Phase E 已补**：RTT 自适应 HTTP/2 gap planner + 资产级跨 slice 合并 + 桥接间隙缓存（单测覆盖，本场景 `bridgedSlices=0` 未命中）+ `world.fetchDecodePages` 世界级规划；**Phase E2 已补**：浏览器世界运行时接入世界级 planner/调度器（§9.5）、小世界资产引导合并、跨资产 span 合并路径（低延迟评估包未触发，单测覆盖）；剩余：大世界跨资产 span（间隙含引导前缀时桥接策略/缓存复用）、真实素材/AVIF 默认进 VWP1 |
+| **共享池 GPU 帧缓冲/每资产 Worker 池**：VWP1 每资产独立 Worker 解码池、主线程 Range 拉取、贴图 `loadAllTextures` 顺序 4 次、无 HTTP/2 合并/gap planner | 多资产规模增大时请求数与 Worker 数线性增长；世界前缀/每资产引导各 2 次 Range（首字节延迟） | **Phase C 已修**：世界级共享 decode pool、贴图并行 Range；**Phase D 已修**：Worker 内 fetch + 多段合并 Range（§9.3）；**Phase E 已补**：RTT 自适应 HTTP/2 gap planner + 资产级跨 slice 合并 + 桥接间隙缓存（单测覆盖，本场景 `bridgedSlices=0` 未命中）+ `world.fetchDecodePages` 世界级规划；**Phase E2 已补**：浏览器世界运行时接入世界级 planner/调度器（§9.5）、小世界资产引导合并、跨资产 span 合并路径（低延迟评估包未触发，单测覆盖）；**Phase F-A §9.7 已交付请求级 opt-in 引导前缀桥接（默认关闭）；剩余为持久跨 span 缓存/大世界评估等未做**、真实素材/AVIF 默认进 VWP1 |
 | **世界示例流式限制**：`VirtualMeshWorldDemo ?streaming=1` 每实例独立 runtime/arena（3 实例 3 runtime），同资产多实例默认复用同一流式资产（Range/解码页缓存/Worker 解码共享，`?shareAssets=0` 回退旧副本）；同资产共享收益以 `network/instanceShare` 口径为准（`worldStats` 仅主 `streamingWorld`，不含 `extraStreamingWorlds`；报告含 `extraWorldsStats`/`worldStatsReconciliation` 对账）；`instanceTransform` 仅平移+均匀缩放（旋转/非均匀未接），#1059 Phase F 起改由着色器 `instanceTransform` uniform 施加（顶点流保存资产局部坐标）；流式 `verifyTriangleCulling()` 的 CPU 参考（CPU 侧 arena 镜像）未维护，流式以 `getRuntimeStates()` GPU 统计与画面对照为准 | 多实例/旋转世界需更多显存/请求；重叠实例仍靠 `shadeOverlay`（无跨 runtime 深度合并）；**Phase F 已把 `vertexPos/vertexNormal` 与 indices/payload 一并纳入跨变换实例 GPU 共享（§9.6，四流省 usedBytes 3,937,280 B / 28.78%、uploadBytes 3,937,280 B / 28.81%、真实 GPU 回读 0 mismatch、去重开关画面 0 px；仅证明流式收敛、驱逐与资源节省回归通过，不外推整体渲染性能无回退）；** 旋转/非均匀变换、流式无逐记录 CPU 校验仍留后续 | **#1062/#1063**：同资产多实例解码共享（§9.4）+ 四流 GPU 解码流去重（§9.5/§9.6）已补；单场景实例矩阵/深度合并、旋转/非均匀变换、编辑器接入、流式 CPU 镜像/逐记录校验留后续 |
 | **Pages/预览站**：主站已实测 `.vgc`/`.vwp1` Range 206（§8）；但 Phase B `?streaming=1`、新脚本/共享池/大资产场景尚未部署到主站；Draft PR 无 preview 标签/预览 URL | 本地 headless 验证为准；合并后需按 `preview:VirtualMeshWorldDemo` 标签线上实测入口/meta/目标页/资产 200 + Range 206 + 0 error | 合并前按 M2 验收流程补线上预览实测；#1064 正式站/Range 文档 |
 | GPU 装配文件 `VirtualMeshStreamingSetup.ts`（含 Phase B `instanceTransform`）Node 单测未覆盖（依赖真实 device/View） | 覆盖率靠浏览器验收兜底；重构需 e2e 回归 | #1065 Phase C mock device / #1063 e2e |
@@ -682,7 +710,7 @@ node scripts/check-docs-links.mjs && node scripts/check-doc-refs-in-code.mjs && 
 >
 > **Phase E 状态更新（2026-12-18，历史基线；P2 校正后）**：Phase E 时「HTTP/2 gap planner」「同资产多实例共享流式资产」落地；当时浏览器世界运行时仍直调 `asset.fetchDecodePages`，世界评估无世界级规划计数（20 span/94 slice 为资产级合并），该缺口已由 **Phase E2（§9.5）** 关闭：运行时经世界页调度器接入 `world.fetchDecodePages`/`planWorldSliceSpans`（评估包 `worldPlanCalls=6 / worldPlannedSpans=16 / worldMergedSpans=10(55 slice) / worldDedupedPages=39`，A/B 省 6×206/422,257 B/17.88%）；资产引导合并（world_demo 8×206 省 5 次）、跨资产 span（单测显式覆盖，低延迟评估包间隙含引导前缀未触发）、同资产不同变换实例 GPU indices/payload 去重（省 1,220,608 B/10.34%，真实 GPU 回读 0 mismatch）已补；真实 2K PBR 经 VWP1 贴图 4×206/14,680,320 B 复测通过。仍保留：`vertexPos/vertexNormal` 跨变换实例共享（需 shader 侧实例变换分离）、更深 GPU 虚拟地址/多级页表、大世界跨资产桥接/引导缓存复用、AVIF 直存 VWP1/AVIF→BC 等（全通道 BC 直传世界贴图/Worker 贴图解码已由 #1105 合入）、跨 GPU/移动端矩阵（归 #1059/#1060 carry-over / #1063 / #1065）。
 >
-> **Phase F 状态更新（2026-12-22，本批）**：上表「`vertexPos/vertexNormal` 跨变换实例共享（需 shader 侧实例变换分离）」已由 §9.6 落地：render/PBR/shadow/visibility/triCull 统一 `instanceTransform` uniform，共享 GPU 池四流（vertexPos/vertexNormal/indices/payload）跨实例复用块与上传（评估包 usedBytes 省 3,937,280 B / 28.78%、uploadBytes 同样省 3,937,280 B / 28.81%，`citadel_128` 第二实例根页 `byteSize=0`，真实 GPU 回读 0 mismatch，去重开关画面 0 px），流式（着色器变换）vs 静态（CPU 烘焙）同相机强差异 0.2698%；内存释放口径见 §9.6.2（共享池自有资源已释放；设备侧剩余由引擎 View 管线/绑定组缓存持有；整机无泄漏未由单次快照证明）；仍保留：更深 GPU 虚拟地址/多级页表、大世界跨资产桥接/引导缓存复用、AVIF 直存 VWP1/AVIF→BC、跨 GPU/移动端矩阵（#1059/#1060/#1063/#1065 后续）。
+> **Phase F 状态更新（2026-12-22，本批）**：上表「`vertexPos/vertexNormal` 跨变换实例共享（需 shader 侧实例变换分离）」已由 §9.6 落地：render/PBR/shadow/visibility/triCull 统一 `instanceTransform` uniform，共享 GPU 池四流（vertexPos/vertexNormal/indices/payload）跨实例复用块与上传（评估包 usedBytes 省 3,937,280 B / 28.78%、uploadBytes 同样省 3,937,280 B / 28.81%，`citadel_128` 第二实例根页 `byteSize=0`，真实 GPU 回读 0 mismatch，去重开关画面 0 px），流式（着色器变换）vs 静态（CPU 烘焙）同相机强差异 0.2698%；内存释放口径见 §9.6.2（共享池自有资源已释放；设备侧剩余由引擎 View 管线/绑定组缓存持有；整机无泄漏未由单次快照证明）；仍保留：更深 GPU 虚拟地址/多级页表、大世界跨资产**跨 span 引导缓存持久复用**（请求级引导前缀桥接已由 Phase F-A §9.7 opt-in 实现、默认关闭）、旋转/非均匀缩放实例变换、AVIF 直存 VWP1（离线 AVIF→BC 批量已由 #1060 Phase F-A 补齐，见 [world.md](./virtual-mesh-world.md) §16）、跨 GPU/移动端矩阵（#1059/#1060/#1063/#1065 后续）。
 
 **与 #1065 / #1061 / #1063 / #1064 衔接**：#1059 测试对象已按 [virtual-mesh-tests.md](./virtual-mesh-tests.md) 的约定放于 `packages/virtual-mesh/test/streaming*.spec.ts`（Phase B 新增 `streamingPhaseB.spec.ts` / 默认 skip `streamingPhaseBBench.spec.ts`），CI 自动纳入（无新 workflow）；`#1065 Phase C` 可继续补多资产/边缘 mock 与 `VirtualMeshStreamingSetup` GPU 覆盖；`#1061` 共享 `VirtualMeshRuntime.ts`/`cull.ts`/`page-pool.ts` 时须保持流式 feedback pass/页池接口（新增文件为主，修改点集中在 `VirtualMeshRuntime.ts` 的 `streamingAsset`/`streaming` 分支、`VirtualMeshStreamingSetup.ts` 实例变换/透传、`streaming-controller.ts` 降频/ghost 统计）；`#1063` 可复用两个 demo/bench 脚本输出作为性能/视觉基线输入；`#1064` 需记录服务端 Range 要求与示例站点部署验收（主站 Pages `.vgc`/`.vwp1` 206 已实测，Phase B 页面待合并部署）。
 
