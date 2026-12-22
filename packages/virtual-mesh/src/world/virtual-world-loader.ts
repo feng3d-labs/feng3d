@@ -16,6 +16,8 @@ import {
 } from '../logic/VirtualMeshRuntime';
 import type { Vtc1DecodedTexture } from '../format/vtc1';
 import { decodeVtc1WithWorkerPool } from '../logic/VirtualMeshTextureLoader';
+import { createFallbackAvifDecodedTexture, decodeAvifTexture, type AvifDecodeFn } from '../format/avif-direct';
+import { VWP1_TEXTURE_ENCODING_AVIF } from './vwp1-format';
 import type { TextureWorkerPool } from '../GPU/texture-worker-pool';
 import {
     parseVwp1,
@@ -60,15 +62,21 @@ export interface VirtualWorldLoadStats
     /** 唯一贴图解码后 RGBA8 字节合计（实际内存口径） */
     readonly textureRawBytes: number;
     readonly textureDecodeMs: number;
-    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程；none=未解码贴图） */
+    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程 VTC1/AVIF 解码；none=未解码贴图） */
     readonly textureDecodeSource: 'worker' | 'main' | 'none';
     /** 核心冲刺 E2：Worker 内 VTC1 解码任务数（按唯一贴图 blob 计） */
     readonly textureWorkerJobs: number;
-    /** 核心冲刺 E2：主线程解码 VTC1 阻塞耗时（ms） */
+    /** 核心冲刺 E2 + #1060 F-B：主线程解码耗时（VTC1 同步解码 + AVIF 直存解码，ms；材质统计 `mainThreadBlockMs=0` 仅 VTC1 mip Worker 指标，不代表 AVIF 解码零耗时） */
     readonly textureMainThreadDecodeMs: number;
     /** #1060-A：内嵌离线 VTCM 缓存条目数/字节（无内嵌缓存时为 0） */
     readonly textureMipCacheCount?: number;
     readonly textureMipCacheBytes?: number;
+    /** #1060 Phase F-B：AVIF 直存解码条目数/请求数/字节/耗时/失败数（encoding=4） */
+    readonly textureAvifDirectCount?: number;
+    readonly textureAvifDirectRequests?: number;
+    readonly textureAvifDirectBytes?: number;
+    readonly textureAvifDirectDecodeMs?: number;
+    readonly textureAvifDirectFailures?: number;
     readonly sourceTriangles: number;
     readonly totalPages: number;
     readonly totalClusters: number;
@@ -105,6 +113,8 @@ export interface LoadVirtualWorldOptions
     readonly useTextureWorker?: boolean;
     /** 核心冲刺 E2：显式贴图 Worker 池（null = 强制主线程；缺省懒加载共享池） */
     readonly textureWorkerPool?: TextureWorkerPool | null;
+    /** #1060 Phase F-B：AVIF 直存解码注入（Node 测试/宿主自定义解码器；缺省走浏览器 createImageBitmap） */
+    readonly decodeAvif?: AvifDecodeFn;
 }
 
 async function defaultFetchWorld(url: string): Promise<{ arrayBuffer: ArrayBuffer; fetchMs: number }>
@@ -257,6 +267,11 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
     let textureDecodeSource: 'worker' | 'main' | 'none' = 'none';
     let textureWorkerJobs = 0;
     let textureMainThreadDecodeMs = 0;
+    let textureAvifDirectCount = 0;
+    let textureAvifDirectRequests = 0;
+    let textureAvifDirectBytes = 0;
+    let textureAvifDirectDecodeMs = 0;
+    let textureAvifDirectFailures = 0;
 
     for (const entry of world.textures) textureStoredBytes += entry.length;
 
@@ -272,6 +287,48 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
             const rawBytes = world.getTextureBytes(entry.id);
 
             textureBytes.set(entry.id, rawBytes);
+            if (entry.encoding === VWP1_TEXTURE_ENCODING_AVIF)
+            {
+                const avifMeta = { width: entry.width, height: entry.height, semantic: entry.semantic, colorSpace: entry.colorSpace };
+
+                textureAvifDirectRequests++;
+                textureAvifDirectBytes += rawBytes.byteLength;
+                const tAvif = performance.now();
+                try
+                {
+                    let decoded = decodedByOffset.get(entry.offset);
+
+                    if (!decoded)
+                    {
+                        decoded = await decodeAvifTexture(rawBytes, avifMeta, { decodeAvif: options.decodeAvif });
+                        decodedByOffset.set(entry.offset, decoded);
+                        uniqueOffsets.add(entry.offset);
+                        textureRawBytes += decoded.rgba.byteLength;
+                    }
+                    textureAvifDirectCount++;
+                    textureAvifDirectDecodeMs += decoded.decodeMs;
+                    textureDecodeMs += decoded.decodeMs;
+                    textureMainThreadDecodeMs += decoded.decodeMs;
+                    textureDecodeSource = 'main';
+                    textures.set(entry.id, decoded);
+                }
+                catch
+                {
+                    textureAvifDirectFailures++;
+                    textureMainThreadDecodeMs += performance.now() - tAvif;
+                    textureDecodeSource = 'main';
+                    const fallback = createFallbackAvifDecodedTexture(avifMeta);
+
+                    if (!decodedByOffset.has(entry.offset))
+                    {
+                        decodedByOffset.set(entry.offset, fallback);
+                        uniqueOffsets.add(entry.offset);
+                        textureRawBytes += fallback.rgba.byteLength;
+                    }
+                    textures.set(entry.id, fallback);
+                }
+                continue;
+            }
             try
             {
                 let decoded = decodedByOffset.get(entry.offset);
@@ -346,6 +403,11 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
         textureMainThreadDecodeMs,
         textureMipCacheCount: textureMipCaches.size,
         textureMipCacheBytes,
+        textureAvifDirectCount,
+        textureAvifDirectRequests,
+        textureAvifDirectBytes,
+        textureAvifDirectDecodeMs,
+        textureAvifDirectFailures,
         sourceTriangles,
         totalPages,
         totalClusters,

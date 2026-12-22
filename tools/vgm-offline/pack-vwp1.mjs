@@ -4,7 +4,7 @@
  *
  * Usage:
  *   node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1>
- *        [--verify] [--embed-mip-cache] [--metalness <0..1>] [--manifest <path>] [--stats <path>]
+ *        [--verify] [--embed-mip-cache] [--avif-direct] [--metalness <0..1>] [--manifest <path>] [--stats <path>]
  *   --metalness：ORM Cb-null（BC5_RG 两通道）材质的默认 scalar metalness（0..1；spec 材质显式
  *   metallicFactor 优先；不适用于 RGB ORM，RGB 默认仍为 1）。
  *
@@ -43,6 +43,11 @@ function parseArgs(argv)
             args.embedMipCache = true;
             continue;
         }
+        if (a === '--avif-direct')
+        {
+            args.avifDirect = true;
+            continue;
+        }
         if (!a.startsWith('--')) throw new Error(`Unexpected positional argument: ${a}`);
         const key = a.slice(2).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
         const val = argv[++i];
@@ -54,7 +59,7 @@ function parseArgs(argv)
     return args;
 }
 
-const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--embed-mip-cache] [--metalness <0..1>] [--manifest <path>] [--stats <path>]';
+const USAGE = 'Usage: node tools/vgm-offline/pack-vwp1.mjs --spec <world.spec.json> --out <world.vwp1> [--verify] [--embed-mip-cache] [--avif-direct] [--metalness <0..1>] [--manifest <path>] [--stats <path>]';
 
 function parseMetalnessOption(value)
 {
@@ -123,6 +128,21 @@ async function main()
     const embedMipCacheDefault = args.embedMipCache === true || spec.embedMipCache === true;
     const textures = (spec.textures || []).map((t) =>
     {
+        // #1060 Phase F-B：VWP1 AVIF 直存（format:'avif' 或 avif/file 路径；与 mipCache 互斥）
+        if (t.format === 'avif' || t.avif || (args.avifDirect === true && !t.vtc1))
+        {
+            const src = t.avif || t.file;
+
+            if (!src) throw new Error(`AVIF 贴图 ${t.id} 需指定 avif/file 路径`);
+            if (t.mipCache !== undefined || t.mipCachePath || t.embedMipCache === true)
+            {
+                throw new Error(`贴图 ${t.id}：AVIF 直存与 mipCache（VTCM）互斥`);
+            }
+            const p = path.resolve(specDir, src);
+            const bytes = fs.readFileSync(p);
+
+            return { id: t.id, bytes, format: 'avif', semantic: t.semantic, colorSpace: t.colorSpace };
+        }
         if (!t.vtc1) throw new Error(`贴图 ${t.id} 需指定 vtc1 路径`);
         const p = path.resolve(specDir, t.vtc1);
         const bytes = fs.readFileSync(p);

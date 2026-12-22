@@ -20,6 +20,7 @@
 import type { VgcHeader, VgcParsed } from '../format/vgc-format';
 import { parseVgcStreaming } from '../format/vgc-format';
 import type { Vtc1DecodedTexture } from '../format/vtc1';
+import { createFallbackAvifDecodedTexture, decodeAvifTexture, type AvifDecodeFn } from '../format/avif-direct';
 import { decodeVtc1WithWorkerPool } from '../logic/VirtualMeshTextureLoader';
 import type { TextureWorkerPool } from '../GPU/texture-worker-pool';
 import { createSharedWorkerDecodePool, type SharedWorkerDecodePool, type WorkerPort } from './worker-decode-pool';
@@ -47,6 +48,7 @@ import {
 import {
     VWP1_ALIGNMENT,
     VWP1_MAGIC,
+    VWP1_TEXTURE_ENCODING_AVIF,
     getVwp1AssetBootstrapRange,
     parseVwp1Header,
     parseVwp1Prefix,
@@ -87,6 +89,8 @@ export interface OpenVwp1StreamingOptions
     readonly useTextureWorker?: boolean;
     /** 核心冲刺 E2：显式贴图 Worker 池（null = 强制主线程；缺省懒加载共享池） */
     readonly textureWorkerPool?: TextureWorkerPool | null;
+    /** #1060 Phase F-B：AVIF 直存解码注入（Node 测试/宿主自定义解码器；缺省走浏览器 createImageBitmap） */
+    readonly decodeAvif?: AvifDecodeFn;
     /**
      * #1059 Phase C：外部共享解码池（多个世界/资产/实例复用同一组 Worker）。
      * 提供时本世界不拥有该池（dispose 不销毁），缺省自建一个世界级共享池（跨资产共享）。
@@ -221,13 +225,20 @@ export interface Vwp1WorldStreamingStats
     readonly textureMipCacheRequests: number;
     readonly textureMipCacheBytes: number;
     readonly textureMipCacheFailures: number;
+    /** #1060 Phase F-B：AVIF 直存条目数/请求数/字节/解码耗时/失败数（encoding=4） */
+    readonly textureAvifDirectCount: number;
+    readonly textureAvifDirectRequests: number;
+    readonly textureAvifDirectBytes: number;
+    readonly textureAvifDirectDecodeMs: number;
+    readonly textureAvifDirectFailures: number;
     /** #1059 Phase C：贴图并行 Range 统计（loadAllTextures 墙钟耗时、并发峰值、配置并发） */
     readonly textureLoadMs: number;
     readonly texturePeakConcurrent: number;
     readonly textureConcurrency: number;
-    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程；none=未加载） */
+    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程 VTC1/AVIF 解码；none=未加载） */
     readonly textureDecodeSource: 'worker' | 'main' | 'none';
     readonly textureDecodeWorkerJobs: number;
+    /** 主线程贴图解码耗时（VTC1 同步解码 + AVIF 直存解码，ms；`mainThreadBlockMs=0` 仅 VTC1 mip Worker 指标，不代表 AVIF 解码零耗时） */
     readonly textureMainThreadDecodeMs: number;
     readonly peakConcurrentSlices: number;
     readonly cancelledAssets: number;
@@ -534,6 +545,11 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     let textureMipCacheRequests = 0;
     let textureMipCacheBytes = 0;
     let textureMipCacheFailures = 0;
+    let textureAvifDirectCount = 0;
+    let textureAvifDirectRequests = 0;
+    let textureAvifDirectBytes = 0;
+    let textureAvifDirectDecodeMs = 0;
+    let textureAvifDirectFailures = 0;
     // #1059 Phase C：世界贴图并行 Range 统计
     const textureConcurrency = Math.max(1, Math.floor(options.textureConcurrency ?? 4));
     let textureInFlight = 0;
@@ -971,6 +987,11 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             textureMipCacheRequests,
             textureMipCacheBytes,
             textureMipCacheFailures,
+            textureAvifDirectCount,
+            textureAvifDirectRequests,
+            textureAvifDirectBytes,
+            textureAvifDirectDecodeMs,
+            textureAvifDirectFailures,
             textureLoadMs,
             texturePeakConcurrent,
             textureConcurrency,
@@ -1576,6 +1597,34 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 
             textureRangeBytes += resp.bytes.byteLength;
             textureBytes.set(textureId, resp.bytes);
+            if (entry.encoding === VWP1_TEXTURE_ENCODING_AVIF)
+            {
+                const avifMeta = { width: entry.width, height: entry.height, semantic: entry.semantic, colorSpace: entry.colorSpace };
+                let decoded: Vtc1DecodedTexture;
+
+                textureAvifDirectRequests++;
+                textureAvifDirectBytes += resp.bytes.byteLength;
+                const tAvif = performance.now();
+                try
+                {
+                    decoded = await decodeAvifTexture(resp.bytes, avifMeta, { decodeAvif: options.decodeAvif });
+                    textureAvifDirectCount++;
+                    textureAvifDirectDecodeMs += decoded.decodeMs;
+                    textureMainThreadDecodeMs += decoded.decodeMs;
+                    textureDecodeSource = 'main';
+                }
+                catch (err)
+                {
+                    if (isAbortError(err)) throw err;
+                    textureAvifDirectFailures++;
+                    textureMainThreadDecodeMs += performance.now() - tAvif;
+                    textureDecodeSource = 'main';
+                    decoded = createFallbackAvifDecodedTexture(avifMeta);
+                }
+                textures.set(textureId, decoded);
+
+                return decoded;
+            }
             // #1060-A：按需 Range 取回内嵌离线 VTCM（同 blob 偏移共享 + 并发 in-flight 去重；失败不阻断页面，回退 Worker mip）
             if (entry.mipCache)
             {

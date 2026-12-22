@@ -24,6 +24,10 @@ import { VTC1_MAGIC } from '../format/vtc1';
 export const VWP1_MAGIC = 0x31505756; // "VWP1"
 export const VWP1_MAJOR = 1;
 export const VWP1_MINOR = 0;
+/** #1060 Phase F-B：含 AVIF 直存条目（encoding=4）时允许的次版本上限（纯 VTC1 世界仍写 0）。 */
+export const VWP1_MINOR_AVIF = 1;
+/** #1060 Phase F-B：TextureTable encoding=4 = blob 区原始 AVIF 文件（与 mipCache 互斥）。 */
+export const VWP1_TEXTURE_ENCODING_AVIF = 4;
 export const VWP1_HEADER_BYTES = 256;
 export const VWP1_ALIGNMENT = 64;
 export const VWP1_MANIFEST_FORMAT = 'f3d-vwp1-manifest/1';
@@ -107,6 +111,23 @@ export interface Vwp1TextureEntry
     readonly payloadBytes: number;
     /** #1060-A：可选内嵌离线 VTCM 缓存（manifest texture.mipCache；缺省 = 无内嵌缓存，旧包兼容） */
     readonly mipCache?: Vwp1TextureMipCache;
+    /** #1060 Phase F-B：AVIF 直存摘要（encoding=4 时 manifest texture.avif 必填且与二进制条目一致）。 */
+    readonly avif?: Vwp1TextureAvif;
+}
+
+/** #1060 Phase F-B：manifest.textures[i].avif 摘要（冗余校验，二进制条目为权威）。 */
+export interface Vwp1TextureAvif
+{
+    readonly offset: number;
+    readonly length: number;
+    readonly width: number;
+    readonly height: number;
+    readonly crc32: number;
+    readonly sha256: string;
+    readonly colorSpace: number;
+    readonly semantic: number;
+    readonly hasAlpha?: boolean;
+    readonly av1Profile?: number;
 }
 
 /** 材质条目（贴图引用已解析为 id 或 null）。 */
@@ -260,7 +281,7 @@ function parseHeader(bytes: Uint8Array, expectedFileBytes: number, sparse: boole
     const minor = readU16(bytes, 6);
 
     if (major !== VWP1_MAJOR) throw new Error(`VWP1 主版本不支持：${major}`);
-    if (minor > VWP1_MINOR) throw new Error(`VWP1 次版本不支持：${minor}`);
+    if (minor > VWP1_MINOR_AVIF) throw new Error(`VWP1 次版本不支持：${minor}`);
     const flags = readU32(bytes, 8);
 
     if (flags !== 0) throw new Error(`VWP1 含不支持的 flags：0x${flags.toString(16)}`);
@@ -440,6 +461,8 @@ function parseCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean
     const textureMap = new Map<string, Vwp1TextureEntry>();
 
     cur = 0;
+    let hasAvifTexture = false;
+
     for (let i = 0; i < header.textureCount; i++)
     {
         requireBounds(header.textureTableBytes, cur, 2, `textureTable 条目 ${i}`);
@@ -480,13 +503,90 @@ function parseCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean
         if (tb)
         {
             if (crc32(tb) !== entry.crc32) throw new Error(`VWP1 贴图 ${id} CRC 不匹配`);
-            if (readU32(tb, 0) !== VTC1_MAGIC) throw new Error(`VWP1 贴图 ${id} 缺少 VTC1 magic`);
+            if (entry.encoding === VWP1_TEXTURE_ENCODING_AVIF)
+            {
+                if (tb.byteLength < 12 || tb[4] !== 0x66 || tb[5] !== 0x74 || tb[6] !== 0x79 || tb[7] !== 0x70)
+                {
+                    throw new Error(`VWP1 贴图 ${id} 缺少 AVIF ftyp 容器头`);
+                }
+                let brandOk = false;
+
+                for (let b = 8; b + 4 <= Math.min(tb.byteLength, 64); b += 4)
+                {
+                    const brand = String.fromCharCode(tb[b], tb[b + 1], tb[b + 2], tb[b + 3]);
+
+                    if (brand === 'avif' || brand === 'avis')
+                    {
+                        brandOk = true;
+                        break;
+                    }
+                }
+                if (!brandOk) throw new Error(`VWP1 贴图 ${id} AVIF 品牌非法`);
+            }
+            else if (readU32(tb, 0) !== VTC1_MAGIC)
+            {
+                throw new Error(`VWP1 贴图 ${id} 缺少 VTC1 magic`);
+            }
         }
         // #1060-A：manifest.textures[i].mipCache 可选扩展（旧包无此字段，不影响现有解析）。
         // 硬化边界（N2）：manifest 的 textures[i].id/sha256 与二进制 TextureTable 的一致性由离线 packer 保证，
         // 运行时未逐项重校验（历史/fuzz 旧包兼容；不改变现有解析契约）；mipCache 范围/对齐/CRC/magic 在本层校验，
         // 与源 VTC1 的绑定由 parseVtc1MipCache 在使用时校验。后续若要硬化 id/sha256 需同步 fuzz 语料与旧包兼容策略。
-        const manifestTexture = Array.isArray(manifest.textures) ? manifest.textures[i] as { id?: unknown; mipCache?: unknown } : null;
+        const manifestTexture = Array.isArray(manifest.textures)
+            ? manifest.textures[i] as { id?: unknown; mipCache?: unknown; avif?: unknown }
+            : null;
+        let avifSummary: Vwp1TextureAvif | undefined;
+
+        if (entry.encoding === VWP1_TEXTURE_ENCODING_AVIF)
+        {
+            hasAvifTexture = true;
+            const av = manifestTexture && typeof manifestTexture === 'object' ? manifestTexture.avif : null;
+
+            if (!av || typeof av !== 'object')
+            {
+                throw new Error(`VWP1 贴图 ${id} 缺少 manifest AVIF 摘要（encoding=4 必填）`);
+            }
+            const a = av as Record<string, unknown>;
+            const aOffset = a.offset;
+            const aLength = a.length;
+            const aWidth = a.width;
+            const aHeight = a.height;
+            const aCrc = a.crc32;
+            const aSha = a.sha256;
+            const aColorSpace = a.colorSpace;
+            const aSemantic = a.semantic;
+
+            if (aOffset !== entry.offset || aLength !== entry.length || aWidth !== entry.width || aHeight !== entry.height
+                || (aCrc as number) >>> 0 !== entry.crc32 || aSha !== entry.sha256 || aColorSpace !== entry.colorSpace || aSemantic !== entry.semantic)
+            {
+                throw new Error(`VWP1 贴图 ${id} manifest AVIF 摘要与二进制条目不一致`);
+            }
+            if (manifestTexture && manifestTexture.mipCache)
+            {
+                throw new Error(`VWP1 贴图 ${id} AVIF 与 mipCache 互斥`);
+            }
+            if (a.hasAlpha !== undefined && typeof a.hasAlpha !== 'boolean') throw new Error(`VWP1 贴图 ${id} AVIF hasAlpha 非法`);
+            if (a.av1Profile !== undefined && (!Number.isInteger(a.av1Profile) || (a.av1Profile as number) < 0 || (a.av1Profile as number) > 7))
+            {
+                throw new Error(`VWP1 贴图 ${id} AVIF av1Profile 非法`);
+            }
+            avifSummary = {
+                offset: entry.offset,
+                length: entry.length,
+                width: entry.width,
+                height: entry.height,
+                crc32: entry.crc32,
+                sha256: entry.sha256,
+                colorSpace: entry.colorSpace,
+                semantic: entry.semantic,
+                ...(a.hasAlpha !== undefined ? { hasAlpha: a.hasAlpha as boolean } : {}),
+                ...(a.av1Profile !== undefined ? { av1Profile: a.av1Profile as number } : {}),
+            };
+        }
+        else if (manifestTexture && manifestTexture.avif !== undefined)
+        {
+            throw new Error(`VWP1 贴图 ${id} 非 AVIF 贴图不应带 manifest AVIF 摘要`);
+        }
         const mc = manifestTexture && typeof manifestTexture === 'object' && manifestTexture.mipCache && typeof manifestTexture.mipCache === 'object'
             ? manifestTexture.mipCache as { offset?: unknown; length?: unknown; crc32?: unknown; sha256?: unknown }
             : null;
@@ -523,10 +623,20 @@ function parseCore(bytes: Uint8Array, expectedFileBytes: number, sparse: boolean
             }
             mipCache = { offset: mipOffset, length: mipLength, crc32: (mCrc as number) >>> 0, sha256: mSha };
         }
-        textures.push(mipCache ? { ...entry, mipCache } : entry);
-        textureMap.set(id, mipCache ? { ...entry, mipCache } : entry);
+        const fullEntry: Vwp1TextureEntry = {
+            ...entry,
+            ...(mipCache ? { mipCache } : {}),
+            ...(avifSummary ? { avif: avifSummary } : {}),
+        };
+
+        textures.push(fullEntry);
+        textureMap.set(id, fullEntry);
     }
     if (cur !== header.textureTableBytes) throw new Error(`VWP1 textureTable 尾随字节：${header.textureTableBytes - cur}`);
+    if (header.minor !== (hasAvifTexture ? 1 : 0))
+    {
+        throw new Error(`VWP1 次版本 ${header.minor} 与 AVIF 条目存在性（${hasAvifTexture}）不一致`);
+    }
 
     // MaterialTable
     const materials: Vwp1Material[] = [];
