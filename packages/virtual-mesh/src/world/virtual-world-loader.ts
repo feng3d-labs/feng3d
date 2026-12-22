@@ -62,11 +62,11 @@ export interface VirtualWorldLoadStats
     /** 唯一贴图解码后 RGBA8 字节合计（实际内存口径） */
     readonly textureRawBytes: number;
     readonly textureDecodeMs: number;
-    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程；none=未解码贴图） */
+    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程 VTC1/AVIF 解码；none=未解码贴图） */
     readonly textureDecodeSource: 'worker' | 'main' | 'none';
     /** 核心冲刺 E2：Worker 内 VTC1 解码任务数（按唯一贴图 blob 计） */
     readonly textureWorkerJobs: number;
-    /** 核心冲刺 E2：主线程解码 VTC1 阻塞耗时（ms） */
+    /** 核心冲刺 E2 + #1060 F-B：主线程解码耗时（VTC1 同步解码 + AVIF 直存解码，ms；材质统计 `mainThreadBlockMs=0` 仅 VTC1 mip Worker 指标，不代表 AVIF 解码零耗时） */
     readonly textureMainThreadDecodeMs: number;
     /** #1060-A：内嵌离线 VTCM 缓存条目数/字节（无内嵌缓存时为 0） */
     readonly textureMipCacheCount?: number;
@@ -293,6 +293,7 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
 
                 textureAvifDirectRequests++;
                 textureAvifDirectBytes += rawBytes.byteLength;
+                const tAvif = performance.now();
                 try
                 {
                     let decoded = decodedByOffset.get(entry.offset);
@@ -307,11 +308,15 @@ export async function loadVirtualWorldAsset(url: string, options: LoadVirtualWor
                     textureAvifDirectCount++;
                     textureAvifDirectDecodeMs += decoded.decodeMs;
                     textureDecodeMs += decoded.decodeMs;
+                    textureMainThreadDecodeMs += decoded.decodeMs;
+                    textureDecodeSource = 'main';
                     textures.set(entry.id, decoded);
                 }
                 catch
                 {
                     textureAvifDirectFailures++;
+                    textureMainThreadDecodeMs += performance.now() - tAvif;
+                    textureDecodeSource = 'main';
                     const fallback = createFallbackAvifDecodedTexture(avifMeta);
 
                     if (!decodedByOffset.has(entry.offset))

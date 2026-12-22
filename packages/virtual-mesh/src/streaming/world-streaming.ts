@@ -235,9 +235,10 @@ export interface Vwp1WorldStreamingStats
     readonly textureLoadMs: number;
     readonly texturePeakConcurrent: number;
     readonly textureConcurrency: number;
-    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程；none=未加载） */
+    /** 核心冲刺 E2：贴图解码来源（worker=Worker 内 decodeVtc1；main=主线程 VTC1/AVIF 解码；none=未加载） */
     readonly textureDecodeSource: 'worker' | 'main' | 'none';
     readonly textureDecodeWorkerJobs: number;
+    /** 主线程贴图解码耗时（VTC1 同步解码 + AVIF 直存解码，ms；`mainThreadBlockMs=0` 仅 VTC1 mip Worker 指标，不代表 AVIF 解码零耗时） */
     readonly textureMainThreadDecodeMs: number;
     readonly peakConcurrentSlices: number;
     readonly cancelledAssets: number;
@@ -1603,17 +1604,21 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
 
                 textureAvifDirectRequests++;
                 textureAvifDirectBytes += resp.bytes.byteLength;
+                const tAvif = performance.now();
                 try
                 {
                     decoded = await decodeAvifTexture(resp.bytes, avifMeta, { decodeAvif: options.decodeAvif });
                     textureAvifDirectCount++;
                     textureAvifDirectDecodeMs += decoded.decodeMs;
+                    textureMainThreadDecodeMs += decoded.decodeMs;
                     textureDecodeSource = 'main';
                 }
                 catch (err)
                 {
                     if (isAbortError(err)) throw err;
                     textureAvifDirectFailures++;
+                    textureMainThreadDecodeMs += performance.now() - tAvif;
+                    textureDecodeSource = 'main';
                     decoded = createFallbackAvifDecodedTexture(avifMeta);
                 }
                 textures.set(textureId, decoded);

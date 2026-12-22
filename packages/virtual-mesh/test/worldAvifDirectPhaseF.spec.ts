@@ -10,6 +10,7 @@ import { decodeAvifTexture, createFallbackAvifDecodedTexture } from '../src/form
 import { VTC1_ENC_RAW_RGBA8 } from '../src/format/vtc1';
 import { createPbrMaterialFromVtc1Bytes } from '../src/logic/VirtualMeshTextureLoader';
 import { buildVwp1, verifyVwp1Structure } from '../../../tools/vgm-offline/vwp1-codec.mjs';
+import { vtc1Crc32 } from '../../../tools/vgm-offline/vtc1.mjs';
 import { encodeVgc1 } from '../../../tools/vgm-offline/vgc-codec.mjs';
 import { parseAvifContainer } from '../../../tools/vgm-offline/avif-vwp1-meta.mjs';
 import { startRangeServer } from '../../../tools/vgm-offline/range-server.mjs';
@@ -190,6 +191,8 @@ describe('@feng3d/virtual-mesh #1060 Phase F-B VWP1 AVIF 直存（encoding=4/min
         expect(loaded.stats.textureAvifDirectRequests).toBe(1);
         expect(loaded.stats.textureAvifDirectBytes).toBe(avifBytes.byteLength);
         expect(loaded.stats.textureAvifDirectFailures).toBe(0);
+        expect(loaded.stats.textureDecodeSource).toBe('main');
+        expect(loaded.stats.textureMainThreadDecodeMs).toBeGreaterThanOrEqual(loaded.stats.textureAvifDirectDecodeMs);
         // 失败：不抛错，回退 1x1 占位并累加 failures
         const failed = await loadVirtualWorldAsset('test://avif-fail', {
             fetchWorld: async () => ({ arrayBuffer: toArrayBuffer(new Uint8Array(bytes)), fetchMs: 0 }),
@@ -198,6 +201,8 @@ describe('@feng3d/virtual-mesh #1060 Phase F-B VWP1 AVIF 直存（encoding=4/min
         });
 
         expect(failed.stats.textureAvifDirectFailures).toBe(1);
+        expect(failed.stats.textureDecodeSource).toBe('main');
+        expect(failed.stats.textureMainThreadDecodeMs).toBeGreaterThanOrEqual(0);
         expect(failed.textures.get('pbr_emissive')?.width).toBe(1);
         expect(failed.textures.get('pbr_emissive')?.rgba.byteLength).toBe(4);
     });
@@ -233,6 +238,8 @@ describe('@feng3d/virtual-mesh #1060 Phase F-B VWP1 AVIF 直存（encoding=4/min
             expect(stats.textureAvifDirectRequests).toBe(1);
             expect(stats.textureAvifDirectBytes).toBe(avifBytes.byteLength);
             expect(stats.textureAvifDirectFailures).toBe(0);
+            expect(stats.textureDecodeSource).toBe('main');
+            expect(stats.textureMainThreadDecodeMs).toBe(stats.textureAvifDirectDecodeMs);
             expect(sw.rangePlan().textures.some((t) => t.textureId === 'pbr_emissive' && t.entry.length === avifBytes.byteLength)).toBe(true);
             // 材质创建：AVIF 字节不能按 VTC1 解析 → 自动回退到 decodedTextures RGBA8
             const built = await createPbrMaterialFromVtc1Bytes({
@@ -276,6 +283,7 @@ describe('@feng3d/virtual-mesh #1060 Phase F-B VWP1 AVIF 直存（encoding=4/min
             expect(em2.width).toBe(1);
             expect(opened2.world.stats().textureAvifDirectFailures).toBe(1);
             expect(opened2.world.stats().textureAvifDirectCount).toBe(0);
+            expect(opened2.world.stats().textureDecodeSource).toBe('main');
         }
         finally
         {
@@ -283,5 +291,64 @@ describe('@feng3d/virtual-mesh #1060 Phase F-B VWP1 AVIF 直存（encoding=4/min
             await server2?.close();
             rmSync(dir2, { recursive: true, force: true });
         }
+    });
+
+    it('verify/parse 负向：篡改 manifest avif 摘要（width）后拒绝（verify 错误/parse 抛错）', () =>
+    {
+        const { bytes } = makeAvifWorld();
+        const buf = Buffer.from(bytes);
+        const manifestOffset = Number(buf.readBigUInt64LE(28));
+        const manifestBytes = buf.readUInt32LE(36);
+        const manifestText = buf.subarray(manifestOffset, manifestOffset + manifestBytes).toString('utf8');
+        const avifIdx = manifestText.indexOf('"avif": {');
+
+        expect(avifIdx).toBeGreaterThanOrEqual(0);
+        const widthNeedle = '"width": 1024';
+        const widthIdx = manifestText.indexOf(widthNeedle, avifIdx);
+
+        expect(widthIdx).toBeGreaterThan(avifIdx);
+        const tampered = manifestText.slice(0, widthIdx) + '"width": 1012' + manifestText.slice(widthIdx + widthNeedle.length);
+
+        expect(Buffer.byteLength(tampered, 'utf8')).toBe(manifestBytes);
+        buf.write(tampered, manifestOffset, manifestBytes, 'utf8');
+        buf.writeUInt32LE(vtc1Crc32(buf, manifestOffset, manifestOffset + manifestBytes), 40);
+        buf.writeUInt32LE(vtc1Crc32(buf, 0, 248), 248);
+        const vr = verifyVwp1Structure(buf, { decodeEmbedded: false });
+
+        expect(vr.ok).toBe(false);
+        expect(vr.errors.join('\n')).toContain('avif 宽高与表不一致');
+        expect(() => parseVwp1(new Uint8Array(buf))).toThrow('manifest AVIF 摘要与二进制条目不一致');
+    });
+
+    it('verify/parse 负向：minor 与 AVIF 条目存在性不一致（AVIF 世界 minor=0 / 纯 VTC1 世界 minor=1）拒绝', () =>
+    {
+        const { bytes } = makeAvifWorld();
+        const avifMinor0 = Buffer.from(bytes);
+
+        avifMinor0.writeUInt16LE(0, 6);
+        avifMinor0.writeUInt32LE(vtc1Crc32(avifMinor0, 0, 248), 248);
+        const vr1 = verifyVwp1Structure(avifMinor0, { decodeEmbedded: false });
+
+        expect(vr1.ok).toBe(false);
+        expect(vr1.errors.join('\n')).toContain('header minor');
+        expect(() => parseVwp1(new Uint8Array(avifMinor0))).toThrow('次版本 0 与 AVIF 条目存在性（true）不一致');
+
+        const cube = encodeVgc1(readFileSync(`${fixturesDir}cube.vgm`), { pagesPerSlice: 4 }).buffer;
+        const vtcOnly = buildVwp1({
+            worldId: 'vtc_only_minor',
+            assets: [{ id: 'cube', bytes: cube }],
+            textures: [{ id: 'bc', bytes: readFileSync(baseColorFile) }],
+            materials: [{ id: 'm', baseColorTexture: 'bc' }],
+            instances: [{ name: 'cube', asset: 'cube', material: 'm' }],
+        });
+        const vtcMinor1 = Buffer.from(vtcOnly.buffer);
+
+        vtcMinor1.writeUInt16LE(1, 6);
+        vtcMinor1.writeUInt32LE(vtc1Crc32(vtcMinor1, 0, 248), 248);
+        const vr2 = verifyVwp1Structure(vtcMinor1, { decodeEmbedded: false });
+
+        expect(vr2.ok).toBe(false);
+        expect(vr2.errors.join('\n')).toContain('header minor');
+        expect(() => parseVwp1(new Uint8Array(vtcMinor1))).toThrow('次版本 1 与 AVIF 条目存在性（false）不一致');
     });
 });

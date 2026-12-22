@@ -232,6 +232,15 @@ async function main()
                     rangeRequests206: worldStats?.rangeRequests206,
                     rangeRequestsFull200: worldStats?.rangeRequestsFull200,
                     rangeRequestsFailed: worldStats?.rangeRequestsFailed,
+                    // #1060 Phase F-B：AVIF 直存解码统计（mainThreadBlockMs=0 为 VTC1 mip Worker 指标，不代表 AVIF 解码零耗时）
+                    textureDecodeSource: worldStats?.textureDecodeSource,
+                    textureDecodeWorkerJobs: worldStats?.textureDecodeWorkerJobs,
+                    textureMainThreadDecodeMs: worldStats?.textureMainThreadDecodeMs,
+                    textureAvifDirectCount: worldStats?.textureAvifDirectCount,
+                    textureAvifDirectRequests: worldStats?.textureAvifDirectRequests,
+                    textureAvifDirectBytes: worldStats?.textureAvifDirectBytes,
+                    textureAvifDirectDecodeMs: worldStats?.textureAvifDirectDecodeMs,
+                    textureAvifDirectFailures: worldStats?.textureAvifDirectFailures,
                 } : null,
                 screenshot: {
                     file: displayPath(join(outDir, `${c.name}.png`)),
