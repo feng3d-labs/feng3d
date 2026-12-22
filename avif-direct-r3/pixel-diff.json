@@ -1,0 +1,53 @@
+{
+  "inputs": {
+    "avif": {
+      "file": "browser-avif-world-vtcm-pregen-static.png",
+      "sourcePath": "tmp/avif-direct-r3/browser-avif/world-vtcm-pregen-static.png",
+      "bytes": 452343,
+      "sha256": "1a164bf95f9d2ddd6102ac4ba41fb1c9760a0b79c2fcbb64cd93c8a69c547a0d"
+    },
+    "vtc1Ref": {
+      "file": "browser-vtc1-ref-world-vtcm-pregen-static.png",
+      "sourcePath": "tmp/avif-direct-r3/browser-vtc1-ref/world-vtcm-pregen-static.png",
+      "bytes": 462653,
+      "sha256": "1a07e2f7fb96d21d6af644159106023c0125abc98a45ddd4e78cfb4186a4dd8a"
+    }
+  },
+  "size": {
+    "width": 1440,
+    "height": 840
+  },
+  "method": {
+    "pixelMetric": "每像素取 RGB 三通道绝对差最大值（0..255，忽略 alpha，两者均 255）",
+    "mean": "mean max-channel diff (0..255)",
+    "p95": "95th percentile max-channel diff（nearest-rank）",
+    "max": "maximum max-channel diff",
+    "luminance": "Rec.709 亮度绝对差均值",
+    "psnr": "RGB MSE PSNR（diff 为 0 时 99）"
+  },
+  "metrics": {
+    "meanMaxChannelDiff": 2.0049,
+    "p95MaxChannelDiff": 4,
+    "p99MaxChannelDiff": 126,
+    "maxChannelDiff": 162,
+    "meanAbsAllChannels": 0.8525,
+    "meanLuminanceAbsDiff": 0.4164,
+    "psnrDb": 30.088,
+    "pixelsDifferentPct": 16.125,
+    "pixelsDiffGt4Pct": 4.871,
+    "pixelsDiffGt8Pct": 2.388,
+    "pixelsDiffGt16Pct": 1.361,
+    "pixelsDiffGt32Pct": 1.168,
+    "totalPixels": 1209600
+  },
+  "acceptance": {
+    "thresholds": {
+      "meanMaxChannelDiffMax": 4,
+      "p95MaxChannelDiffMax": 8,
+      "psnrDbMin": 28,
+      "pixelsDiffGt32PctMax": 2
+    },
+    "pass": true
+  },
+  "explanation": "同一 1K AVIF 源、同一世界/资产/材质/相机/光照/IBL/查询（?bc=1&texdec=main，3 用例静态/流式/auto，隐藏 HUD）；差异来自两条纹理路径：AVIF 直存由浏览器 AVIF 解码为 RGBA8 上传（含 GPU mipmap），VTC1+VTCM 参考先把同一 AVIF 离线压成 BC1/BC5/BC4x3 并预生成 VTCM mip；BC 量化与 mip 生成差异导致像素偏差，非几何/相机/材质/光照参数差异（两世界同资产 24,325 B、同材质/实例，仅贴图存储路径不同）。"
+}

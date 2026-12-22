@@ -1,0 +1,201 @@
+{
+  "format": "f3d-vwp1-manifest/1",
+  "worldId": "avif_direct_eval",
+  "title": "AVIF direct eval",
+  "description": "",
+  "generator": "feng3d-tools/vgm-offline/pack-vwp1@1.0",
+  "pagesPerSlice": 4,
+  "assets": [
+    {
+      "id": "cube",
+      "source": {
+        "kind": "vgm",
+        "file": "cube.vgm",
+        "bytes": 439,
+        "sha256": "76d8adbbc9005ddeffb5496dc70e037642e6c254223cd0615e7a3f91c5a06841"
+      },
+      "bytes": 768,
+      "sha256": "f0d3f03a4a22848016dc8a3d4c02484dab047592366a041eb1d2da4892427ec0",
+      "crc32": 3680859066,
+      "sourceTriangles": 12,
+      "totalPages": 1,
+      "rootPageCount": 1,
+      "sliceCount": 0,
+      "pagesPerSlice": 4,
+      "metadataCodec": 2,
+      "offset": 5696,
+      "length": 768
+    },
+    {
+      "id": "small_16",
+      "source": {
+        "kind": "vgm",
+        "file": "small_16.vgm",
+        "bytes": 36631,
+        "sha256": "6250cf182c5be7f8a2152c7369a9540c0e18a200133d82c68753d2019a30662f"
+      },
+      "bytes": 23557,
+      "sha256": "8320c662dca1197482f5aaf5a94b08591b5d245a7db209118d801c3c982c209d",
+      "crc32": 953057505,
+      "sourceTriangles": 3072,
+      "totalPages": 4,
+      "rootPageCount": 1,
+      "sliceCount": 1,
+      "pagesPerSlice": 4,
+      "metadataCodec": 1,
+      "offset": 6464,
+      "length": 23557
+    }
+  ],
+  "textures": [
+    {
+      "id": "pbr_baseColor",
+      "bytes": 524352,
+      "sha256": "dde297c2de6cd71d93e58f4ac3dd1b454a46c915db88b4f0e375ad48044cb5e5",
+      "crc32": 3775419723,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 1,
+      "semantic": 0,
+      "colorSpace": 0,
+      "rawBytes": 4194304,
+      "mipCache": {
+        "offset": 554432,
+        "length": 174816,
+        "crc32": 3670784411,
+        "sha256": "70d291a518531cc3599748261352703ad75968645a79b098bb9857f9662039a0"
+      },
+      "offset": 30080,
+      "length": 524352
+    },
+    {
+      "id": "pbr_normal",
+      "bytes": 1048640,
+      "sha256": "b990c9e3c41015f4b50767475d4def43c066bfb2fcb0e57556f2ce697d0677b3",
+      "crc32": 2079456914,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 2,
+      "semantic": 1,
+      "colorSpace": 1,
+      "rawBytes": 4194304,
+      "mipCache": {
+        "offset": 1777920,
+        "length": 349592,
+        "crc32": 1269055657,
+        "sha256": "1320c44ffbb9ecea217dba751eacfcecf9ac667984776377c844175687e0f011"
+      },
+      "offset": 729280,
+      "length": 1048640
+    },
+    {
+      "id": "pbr_orm",
+      "bytes": 1572928,
+      "sha256": "7d74c36b3165f89adf9817607ae887426eabacaab9966edeef37a30a3219e740",
+      "crc32": 2817813696,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 3,
+      "semantic": 2,
+      "colorSpace": 1,
+      "rawBytes": 4194304,
+      "mipCache": {
+        "offset": 3700480,
+        "length": 524368,
+        "crc32": 2598684231,
+        "sha256": "70ff5daf0259ded3fcce91b113d698254da9be0815ea6f33388423b518143461"
+      },
+      "offset": 2127552,
+      "length": 1572928
+    },
+    {
+      "id": "pbr_emissive",
+      "bytes": 524352,
+      "sha256": "80410ccaec83325df0552e09f3436e48acdc39ce0633eb6ddf181904905c7b76",
+      "crc32": 1552018025,
+      "width": 1024,
+      "height": 1024,
+      "encoding": 1,
+      "semantic": 3,
+      "colorSpace": 0,
+      "rawBytes": 4194304,
+      "mipCache": {
+        "offset": 4749248,
+        "length": 174816,
+        "crc32": 2335314517,
+        "sha256": "4bc80b6c77125fc6500de43499fc905ce81f4cc777cc2b03ff520ea6b7a1ed8b"
+      },
+      "offset": 4224896,
+      "length": 524352
+    }
+  ],
+  "materials": [
+    {
+      "id": "stone_pbr",
+      "baseColorTexture": 0,
+      "normalTexture": 1,
+      "ormTexture": 2,
+      "emissiveTexture": 3,
+      "baseColorFactor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "metallicFactor": 1,
+      "roughnessFactor": 1,
+      "emissiveStrength": 1,
+      "flags": 0
+    }
+  ],
+  "instances": [
+    {
+      "name": "cube",
+      "assetIndex": 0,
+      "materialIndex": 0,
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "small",
+      "assetIndex": 1,
+      "materialIndex": 0,
+      "translation": [
+        6,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "fallback": {
+    "mode": "static-full-file",
+    "rangeCompat": "vgc1-slice-unaligned-relative"
+  },
+  "blobRegionOffset": 5696,
+  "fileBytes": 4924064
+}
