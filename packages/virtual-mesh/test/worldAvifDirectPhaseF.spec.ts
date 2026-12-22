@@ -127,7 +127,7 @@ describe('@feng3d/virtual-mesh #1060 Phase F-B VWP1 AVIF 直存（encoding=4/min
 
     it('parseVwp1/parseVwp1Prefix：暴露 encoding=4 与 avif 摘要；稀疏前缀不读取 blob 仍可校验摘要一致性', () =>
     {
-        const { bytes, world } = makeAvifWorld();
+        const { bytes } = makeAvifWorld();
         const parsed = parseVwp1(new Uint8Array(bytes));
         const em = parsed.textureMap.get('pbr_emissive')!;
 
