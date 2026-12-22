@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAt": "2026-12-22T10:44:23.557Z",
+    "generatedAt": "2026-12-22T10:58:37.267Z",
     "command": "node ops/tmp/avif-r3/collect-evidence-r3.mjs",
-    "gitHead": "3f0a4521bd8b4b2b48a60424b54dfebe388efa96",
+    "gitHead": "9aec4402c891fe309d0f903d095fff3db8f163d4",
     "workingTreeDirty": false,
     "node": "v20.19.0",
     "platform": "win32",
@@ -261,11 +261,11 @@
             "rangeRequestsFailed": 0,
             "textureDecodeSource": "main",
             "textureDecodeWorkerJobs": 0,
-            "textureMainThreadDecodeMs": 201.50000000186265,
+            "textureMainThreadDecodeMs": 185.30000000074506,
             "textureAvifDirectCount": 4,
             "textureAvifDirectRequests": 4,
             "textureAvifDirectBytes": 335284,
-            "textureAvifDirectDecodeMs": 201.50000000186265,
+            "textureAvifDirectDecodeMs": 185.30000000074506,
             "textureAvifDirectFailures": 0
           },
           "screenshot": {
@@ -329,11 +329,11 @@
             "rangeRequestsFailed": 0,
             "textureDecodeSource": "main",
             "textureDecodeWorkerJobs": 0,
-            "textureMainThreadDecodeMs": 170.90000000037253,
+            "textureMainThreadDecodeMs": 199.09999999776483,
             "textureAvifDirectCount": 4,
             "textureAvifDirectRequests": 4,
             "textureAvifDirectBytes": 335284,
-            "textureAvifDirectDecodeMs": 170.90000000037253,
+            "textureAvifDirectDecodeMs": 199.09999999776483,
             "textureAvifDirectFailures": 0
           },
           "screenshot": {
@@ -528,7 +528,7 @@
             "rangeRequestsFailed": 0,
             "textureDecodeSource": "main",
             "textureDecodeWorkerJobs": 0,
-            "textureMainThreadDecodeMs": 152.1999999973923,
+            "textureMainThreadDecodeMs": 173.10000000149012,
             "textureAvifDirectCount": 0,
             "textureAvifDirectRequests": 0,
             "textureAvifDirectBytes": 0,
@@ -625,7 +625,7 @@
             "rangeRequestsFailed": 0,
             "textureDecodeSource": "main",
             "textureDecodeWorkerJobs": 0,
-            "textureMainThreadDecodeMs": 145.19999999925494,
+            "textureMainThreadDecodeMs": 170.30000000447035,
             "textureAvifDirectCount": 0,
             "textureAvifDirectRequests": 0,
             "textureAvifDirectBytes": 0,
@@ -711,17 +711,17 @@
       "avifStreamingMeanAcrossCases": {
         "textureDecodeSource": "main",
         "textureDecodeWorkerJobs": 0,
-        "textureMainThreadDecodeMsAvg": 186.2,
-        "textureAvifDirectDecodeMsAvg": 186.2,
+        "textureMainThreadDecodeMsAvg": 192.2,
+        "textureAvifDirectDecodeMsAvg": 192.2,
         "textureMainThreadDecodeMsValues": [
           null,
-          201.50000000186265,
-          170.90000000037253
+          185.30000000074506,
+          199.09999999776483
         ],
         "textureAvifDirectDecodeMsValues": [
           null,
-          201.50000000186265,
-          170.90000000037253
+          185.30000000074506,
+          199.09999999776483
         ],
         "textureAvifDirectCountValues": [
           null,
@@ -747,7 +747,7 @@
       "vtc1RefStreamingMeanAcrossCases": {
         "textureDecodeSource": "main",
         "textureDecodeWorkerJobs": 0,
-        "textureMainThreadDecodeMsAvg": 148.7,
+        "textureMainThreadDecodeMsAvg": 171.7,
         "textureMipCacheCountValues": [
           null,
           4,
@@ -783,7 +783,7 @@
     "avifBytes": 335284,
     "vtc1Bytes": 3670272,
     "mipCacheBytes": 1223592,
-    "totalMs": 1812.8856999999998
+    "totalMs": 1865.0552
   },
   "limitations": [
     "运行时当前使用 createImageBitmap + Canvas2D（未使用 ImageDecoder）",

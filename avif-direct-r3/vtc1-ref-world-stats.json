@@ -90,17 +90,17 @@
       }
     }
   },
-  "packMs": 385.68499999999995,
+  "packMs": 431.80410000000006,
   "meta": {
     "generator": "tools/vgm-offline/pack-vwp1.mjs",
-    "generatedAt": "2026-12-22T10:43:55.583Z",
+    "generatedAt": "2026-12-22T10:58:06.515Z",
     "command": "node tools/vgm-offline/pack-vwp1.mjs --spec tmp/avif-direct-r3/vtc1-ref.spec.json --out tmp/avif-direct-r3/vtc1-ref.vwp1 --verify --manifest tmp/avif-direct-r3/vtc1-ref-manifest.json --stats tmp/avif-direct-r3/vtc1-ref-world-stats.json",
-    "gitHead": "3f0a4521bd8b4b2b48a60424b54dfebe388efa96",
+    "gitHead": "9aec4402c891fe309d0f903d095fff3db8f163d4",
     "workingTreeDirty": false
   },
   "timingsMs": {
-    "total": 1192.7344,
-    "pack": 394.8926
+    "total": 1292.5734,
+    "pack": 441.73389999999995
   },
   "env": {
     "node": "v20.19.0",

@@ -1,9 +1,9 @@
 {
   "generator": "scripts/verify-virtual-mesh-vtcm-avifbc.mjs",
   "meta": {
-    "generatedAt": "2026-12-22T10:44:08.767Z",
+    "generatedAt": "2026-12-22T10:58:20.496Z",
     "command": "node scripts/verify-virtual-mesh-vtcm-avifbc.mjs --world tmp/avif-direct-r3/avif.vwp1 --out tmp/avif-direct-r3/browser-avif --port 3055",
-    "gitHead": "3f0a4521bd8b4b2b48a60424b54dfebe388efa96",
+    "gitHead": "9aec4402c891fe309d0f903d095fff3db8f163d4",
     "workingTreeDirty": false,
     "node": "v20.19.0",
     "platform": "win32",
@@ -36,7 +36,7 @@
       "textureGpu": {
         "gpuDirectChannels": 0,
         "gpuBytes": 0,
-        "buildMs": 5.799999998882413,
+        "buildMs": 6.5,
         "mip": {
           "mode": "pregen",
           "workerJobs": 0,
@@ -95,7 +95,7 @@
       "textureGpu": {
         "gpuDirectChannels": 0,
         "gpuBytes": 0,
-        "buildMs": 8.599999999627471,
+        "buildMs": 12.800000000745058,
         "mip": {
           "mode": "pregen",
           "workerJobs": 0,
@@ -145,11 +145,11 @@
         "rangeRequestsFailed": 0,
         "textureDecodeSource": "main",
         "textureDecodeWorkerJobs": 0,
-        "textureMainThreadDecodeMs": 201.50000000186265,
+        "textureMainThreadDecodeMs": 185.30000000074506,
         "textureAvifDirectCount": 4,
         "textureAvifDirectRequests": 4,
         "textureAvifDirectBytes": 335284,
-        "textureAvifDirectDecodeMs": 201.50000000186265,
+        "textureAvifDirectDecodeMs": 185.30000000074506,
         "textureAvifDirectFailures": 0
       },
       "screenshot": {
@@ -171,7 +171,7 @@
       "textureGpu": {
         "gpuDirectChannels": 0,
         "gpuBytes": 0,
-        "buildMs": 6.599999999627471,
+        "buildMs": 7.300000000745058,
         "mip": {
           "mode": "auto",
           "workerJobs": 0,
@@ -221,11 +221,11 @@
         "rangeRequestsFailed": 0,
         "textureDecodeSource": "main",
         "textureDecodeWorkerJobs": 0,
-        "textureMainThreadDecodeMs": 170.90000000037253,
+        "textureMainThreadDecodeMs": 199.09999999776483,
         "textureAvifDirectCount": 4,
         "textureAvifDirectRequests": 4,
         "textureAvifDirectBytes": 335284,
-        "textureAvifDirectDecodeMs": 170.90000000037253,
+        "textureAvifDirectDecodeMs": 199.09999999776483,
         "textureAvifDirectFailures": 0
       },
       "screenshot": {
