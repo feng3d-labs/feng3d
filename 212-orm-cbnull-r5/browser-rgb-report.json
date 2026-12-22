@@ -1,0 +1,309 @@
+{
+  "generator": "scripts/verify-virtual-mesh-vtcm-avifbc.mjs",
+  "meta": {
+    "generatedAt": "2026-12-22T10:09:08.050Z",
+    "command": "node scripts/verify-virtual-mesh-vtcm-avifbc.mjs --world tmp/orm-cbnull/rgb.vwp1 --out tmp/orm-cbnull/browser-rgb",
+    "gitHead": "debd7da610cc48313b18f7ef055166e44a719af5",
+    "workingTreeDirty": false,
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "browser": "Chrome 159.0.8154.60 headless"
+  },
+  "viewport": [
+    1440,
+    840
+  ],
+  "world": {
+    "source": "tmp/orm-cbnull/rgb.vwp1",
+    "bytes": 3699584,
+    "sha256": "33858f74c288dd0b9d576238b926ee5a5d6f284f864cde679f01b06d29a79d57"
+  },
+  "outDir": "tmp/orm-cbnull/browser-rgb",
+  "caseCount": 3,
+  "allZeroErrors": true,
+  "cases": [
+    {
+      "name": "world-vtcm-pregen-static",
+      "query": "world=../../virtual-mesh/world/avif1k_eval_1060a.vwp1&bc=1&texdec=main&mip=pregen&streaming=0",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "textureGpu": {
+        "gpuDirectChannels": 4,
+        "gpuBytes": 4893448,
+        "buildMs": 173.89999999850988,
+        "mip": {
+          "mode": "pregen",
+          "workerJobs": 4,
+          "pregenHits": 0,
+          "pregenBytes": 0,
+          "pregenMisses": 4,
+          "syncFallbacks": 0,
+          "workerMs": 416.80000000074506,
+          "mainThreadBlockMs": 0,
+          "perChannel": [
+            {
+              "channel": "baseColor",
+              "mipSource": "worker",
+              "mipMs": 96.70000000111759,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            },
+            {
+              "channel": "normal",
+              "mipSource": "worker",
+              "mipMs": 122.29999999888241,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            },
+            {
+              "channel": "orm",
+              "mipSource": "worker",
+              "mipMs": 125.90000000037253,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            },
+            {
+              "channel": "emissive",
+              "mipSource": "worker",
+              "mipMs": 71.90000000037253,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            }
+          ]
+        },
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "normal",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "orm",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "emissive",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          }
+        ]
+      },
+      "streaming": null,
+      "screenshot": {
+        "file": "tmp/orm-cbnull/browser-rgb/world-vtcm-pregen-static.png",
+        "bytes": 462653,
+        "sha256": "1a07e2f7fb96d21d6af644159106023c0125abc98a45ddd4e78cfb4186a4dd8a"
+      }
+    },
+    {
+      "name": "world-vtcm-pregen-streaming",
+      "query": "world=../../virtual-mesh/world/avif1k_eval_1060a.vwp1&bc=1&texdec=main&mip=pregen&streaming=1",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "textureGpu": {
+        "gpuDirectChannels": 4,
+        "gpuBytes": 4893448,
+        "buildMs": 137.90000000037253,
+        "mip": {
+          "mode": "pregen",
+          "workerJobs": 4,
+          "pregenHits": 0,
+          "pregenBytes": 0,
+          "pregenMisses": 4,
+          "syncFallbacks": 0,
+          "workerMs": 347.2000000011176,
+          "mainThreadBlockMs": 0,
+          "perChannel": [
+            {
+              "channel": "baseColor",
+              "mipSource": "worker",
+              "mipMs": 81.70000000111759,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            },
+            {
+              "channel": "normal",
+              "mipSource": "worker",
+              "mipMs": 99,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            },
+            {
+              "channel": "orm",
+              "mipSource": "worker",
+              "mipMs": 106.40000000037253,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            },
+            {
+              "channel": "emissive",
+              "mipSource": "worker",
+              "mipMs": 60.09999999962747,
+              "pregenBytes": 0,
+              "pregenMiss": true
+            }
+          ]
+        },
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "normal",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "orm",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "emissive",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          }
+        ]
+      },
+      "streaming": {
+        "textureMipCacheCount": 0,
+        "textureMipCacheRequests": 0,
+        "textureMipCacheBytes": 0,
+        "textureMipCacheFailures": 0,
+        "textureRangeRequests": 4,
+        "rangeRequests206": 8,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0
+      },
+      "screenshot": {
+        "file": "tmp/orm-cbnull/browser-rgb/world-vtcm-pregen-streaming.png",
+        "bytes": 462653,
+        "sha256": "1a07e2f7fb96d21d6af644159106023c0125abc98a45ddd4e78cfb4186a4dd8a"
+      }
+    },
+    {
+      "name": "world-vtcm-auto-streaming",
+      "query": "world=../../virtual-mesh/world/avif1k_eval_1060a.vwp1&bc=1&texdec=main&mip=auto&streaming=1",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "textureGpu": {
+        "gpuDirectChannels": 4,
+        "gpuBytes": 4893448,
+        "buildMs": 144.30000000074506,
+        "mip": {
+          "mode": "auto",
+          "workerJobs": 4,
+          "pregenHits": 0,
+          "pregenBytes": 0,
+          "pregenMisses": 0,
+          "syncFallbacks": 0,
+          "workerMs": 368.1000000014901,
+          "mainThreadBlockMs": 0,
+          "perChannel": [
+            {
+              "channel": "baseColor",
+              "mipSource": "worker",
+              "mipMs": 88.30000000074506,
+              "pregenBytes": 0,
+              "pregenMiss": false
+            },
+            {
+              "channel": "normal",
+              "mipSource": "worker",
+              "mipMs": 105,
+              "pregenBytes": 0,
+              "pregenMiss": false
+            },
+            {
+              "channel": "orm",
+              "mipSource": "worker",
+              "mipMs": 109.70000000111759,
+              "pregenBytes": 0,
+              "pregenMiss": false
+            },
+            {
+              "channel": "emissive",
+              "mipSource": "worker",
+              "mipMs": 65.09999999962747,
+              "pregenBytes": 0,
+              "pregenMiss": false
+            }
+          ]
+        },
+        "channels": [
+          {
+            "channel": "baseColor",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "normal",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "orm",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          },
+          {
+            "channel": "emissive",
+            "source": "vtc1-bytes",
+            "mipSource": "worker",
+            "mipLevels": 11
+          }
+        ]
+      },
+      "streaming": {
+        "textureMipCacheCount": 0,
+        "textureMipCacheRequests": 0,
+        "textureMipCacheBytes": 0,
+        "textureMipCacheFailures": 0,
+        "textureRangeRequests": 4,
+        "rangeRequests206": 8,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0
+      },
+      "screenshot": {
+        "file": "tmp/orm-cbnull/browser-rgb/world-vtcm-auto-streaming.png",
+        "bytes": 462653,
+        "sha256": "1a07e2f7fb96d21d6af644159106023c0125abc98a45ddd4e78cfb4186a4dd8a"
+      }
+    }
+  ]
+}
