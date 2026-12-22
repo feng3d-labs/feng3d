@@ -30,7 +30,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -89,12 +89,44 @@ function sha256(buf)
     return createHash('sha256').update(buf).digest('hex');
 }
 
+/**
+ * 判定单个用例的错误检查（console/page/validation/requestFailed）。
+ * requestFailed 同时纳入 zeroErrors 与独立 zeroRequestFailures 检查，避免「仅记录在 detail 却漏判」。
+ */
+export function evaluateCaseErrorChecks(c)
+{
+    const diag = c?.diagnostics ?? {};
+    const consoleErrors = c?.consoleErrors ?? [];
+    const pageErrors = c?.pageErrors ?? [];
+    const requestFailed = c?.requestFailed ?? [];
+    const diagConsoleErrors = diag.consoleErrors ?? [];
+    const diagPageErrors = diag.pageErrors ?? [];
+    const diagValidationErrors = diag.validationErrors ?? [];
+    const allZeroErrors = consoleErrors.length === 0
+        && pageErrors.length === 0
+        && requestFailed.length === 0
+        && diagConsoleErrors.length === 0
+        && diagPageErrors.length === 0
+        && diagValidationErrors.length === 0;
+
+    return {
+        zeroErrors: {
+            pass: allZeroErrors,
+            detail: `console=${JSON.stringify(consoleErrors)} page=${JSON.stringify(pageErrors)} validation=${JSON.stringify(diagValidationErrors)} requestFailed=${JSON.stringify(requestFailed)}`,
+        },
+        zeroRequestFailures: {
+            pass: requestFailed.length === 0,
+            detail: `requestFailed=${JSON.stringify(requestFailed)}`,
+        },
+    };
+}
+
 function readGitInfo()
 {
     try
     {
         const gitHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
-        const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+        const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: repoRoot, encoding: 'utf8' }).trim();
 
         return { gitHead, workingTreeDirty: status.length > 0 };
     }
@@ -413,6 +445,7 @@ async function runCase(browser, baseUrl, outDir, name, query, variant)
             postDisposeErrors = {
                 console: [...errors.console],
                 page: [...errors.page],
+                requestFailed: [...errors.requestFailed],
                 validation: await page.evaluate(() => window.__vmWorld.getDiagnostics().validationErrors),
             };
         }
@@ -472,6 +505,7 @@ async function main()
     }
     const outDir = resolve(repoRoot, args.out || 'tmp/vm-phase2-browser');
     const port = Number(args.port) || 3057;
+    const command = `node scripts/verify-virtual-mesh-virtual-memory-phase2.mjs --out ${displayPath(outDir)} --port ${port}${args.url ? ` --url ${args.url}` : ''}${args.chrome ? ` --chrome ${args.chrome}` : ''}`;
     const gitInfo = readGitInfo();
 
     mkdirSync(outDir, { recursive: true });
@@ -524,18 +558,14 @@ async function main()
         for (const c of [vmOff, vmOn])
         {
             const snap = c.snapshot;
-            const diag = c.diagnostics ?? {};
-            const allZeroErrors = (c.consoleErrors?.length ?? 0) === 0
-                && (c.pageErrors?.length ?? 0) === 0
-                && (diag.consoleErrors?.length ?? 0) === 0
-                && (diag.pageErrors?.length ?? 0) === 0
-                && (diag.validationErrors?.length ?? 0) === 0;
+            const errorChecks = evaluateCaseErrorChecks(c);
 
             check(`${c.name}.ready`, snap.ready === true, `ready=${snap.ready}`);
             check(`${c.name}.notFallback`, snap.fallback === null && snap.world !== null, `fallback=${JSON.stringify(snap.fallback)}`);
             check(`${c.name}.world3Assets4Textures3Instances3Runtimes`, snap.world?.assets?.length === 3 && snap.world?.textures?.length === 4 && snap.world?.instances?.length === 3 && snap.runtimes === 3, `assets=${snap.world?.assets?.length} textures=${snap.world?.textures?.length} instances=${snap.world?.instances?.length} runtimes=${snap.runtimes}`);
             check(`${c.name}.streamingConverged`, Array.isArray(c.converged) && c.converged.length === 3 && c.converged.every(Boolean), `converged=${JSON.stringify(c.converged)}`);
-            check(`${c.name}.zeroErrors`, allZeroErrors, `console=${JSON.stringify(c.consoleErrors)} page=${JSON.stringify(c.pageErrors)} validation=${JSON.stringify(diag.validationErrors ?? [])} requestFailed=${JSON.stringify(c.requestFailed)}`);
+            check(`${c.name}.zeroErrors`, errorChecks.zeroErrors.pass, errorChecks.zeroErrors.detail);
+            check(`${c.name}.zeroRequestFailures`, errorChecks.zeroRequestFailures.pass, errorChecks.zeroRequestFailures.detail);
             check(`${c.name}.screenshotNonBackground`, c.screenshot.nonBackgroundPct > 1, `nonBg=${c.screenshot.nonBackgroundPct}% bytes=${c.screenshot.bytes} sha256=${c.screenshot.sha256}`);
             check(`${c.name}.frameSamples`, c.loadFrameSamplesCount > 0 && c.steadyFrames.count > 0, `load=${c.loadFrames.count} steady=${c.steadyFrames.count}`);
             check(`${c.name}.deviceBufferMemory`, (c.deviceBufferStats?.bufferMemory ?? 0) > 0, `bufferMemory=${c.deviceBufferStats?.bufferMemory} totalMemory=${c.deviceBufferStats?.totalMemory}`);
@@ -562,7 +592,7 @@ async function main()
         check('vmOn.gpuLookupCoverage', (vmOn.gpuVerify?.lookup?.validCount ?? 0) > 0 && (vmOn.gpuVerify?.lookup?.unmappedCount ?? 0) > 0 && (vmOn.gpuVerify?.generation?.checked ?? 0) > 0, `queries=${vmOn.gpuVerify?.lookup?.queries} valid=${vmOn.gpuVerify?.lookup?.validCount} unmapped=${vmOn.gpuVerify?.lookup?.unmappedCount} genChecked=${vmOn.gpuVerify?.generation?.checked}`);
         check('vmOn.gpuLookupBenchmark', Number.isFinite(vmOn.gpuVerify?.benchmark?.gpuNsPerQuery) && Number.isFinite(vmOn.gpuVerify?.benchmark?.cpuNsPerQuery) && (vmOn.gpuVerify?.benchmark?.queries ?? 0) === 16384 && (vmOn.gpuVerify?.benchmark?.repeats ?? 0) === 4, JSON.stringify(vmOn.gpuVerify?.benchmark));
         check('vmOn.disposeReleasesTable', vmOn.disposed?.virtualMemory?.disposed === true && vmOn.disposed?.virtualMemory?.pageTable?.disposed === true && vmOn.disposed?.virtualMemory?.pageTable?.device === true, `vmDisposed=${vmOn.disposed?.virtualMemory?.disposed} pageTableDisposed=${vmOn.disposed?.virtualMemory?.pageTable?.disposed} poolResidentAfterDispose=${vmOn.disposed?.sharedGpuPool?.residentPages}`);
-        check('vmOn.disposeZeroNewErrors', (vmOn.postDisposeErrors?.console?.length ?? 0) === 0 && (vmOn.postDisposeErrors?.page?.length ?? 0) === 0 && (vmOn.postDisposeErrors?.validation?.length ?? 0) === 0, JSON.stringify(vmOn.postDisposeErrors));
+        check('vmOn.disposeZeroNewErrors', (vmOn.postDisposeErrors?.console?.length ?? 0) === 0 && (vmOn.postDisposeErrors?.page?.length ?? 0) === 0 && (vmOn.postDisposeErrors?.requestFailed?.length ?? 0) === 0 && (vmOn.postDisposeErrors?.validation?.length ?? 0) === 0, JSON.stringify(vmOn.postDisposeErrors));
         check('ab.cameraSame', JSON.stringify(vmOff.cameraState?.viewProjection) === JSON.stringify(vmOn.cameraState?.viewProjection) && JSON.stringify(vmOff.cameraState?.orbit) === JSON.stringify(vmOn.cameraState?.orbit), `orbitOff=${JSON.stringify(vmOff.cameraState?.orbit)} orbitOn=${JSON.stringify(vmOn.cameraState?.orbit)}`);
         check('ab.screenshotSize', pixelDiff.sizeMatch === true && pixelDiff.width === VIEWPORT.width && pixelDiff.height === VIEWPORT.height, `${pixelDiff.width}x${pixelDiff.height}`);
         check('ab.screenshotVisualThreshold', pixelDiff.sizeMatch === true
@@ -583,9 +613,10 @@ async function main()
             format: 'f3d-vm-virtual-memory-phase2-evidence/1',
             meta: {
                 generatedAt: new Date().toISOString(),
-                command: 'node scripts/verify-virtual-mesh-virtual-memory-phase2.mjs --out tmp/vm-phase2-browser',
+                command,
                 gitHead: gitInfo.gitHead,
                 workingTreeDirty: gitInfo.workingTreeDirty,
+                cleanTreeCheck: 'git status --porcelain --untracked-files=all（包含 untracked，不含 .gitignore 忽略项）',
                 requireCleanRun: true,
                 node: process.version,
                 platform: process.platform,
@@ -655,9 +686,12 @@ async function main()
     }
 }
 
-main().catch((err) =>
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
 {
-    console.error(err);
+    main().catch((err) =>
+    {
+        console.error(err);
 
-    return process.exit(1);
-});
+        return process.exit(1);
+    });
+}
