@@ -1,0 +1,110 @@
+{
+  "format": "VWP1",
+  "version": "1.0",
+  "worldId": "avif1k_world",
+  "bytes": 4924064,
+  "sha256": "42839b8fb133332a35ba8a6e70daca72a70982bd6bec4ba7057fa5ca4c926d22",
+  "assets": 2,
+  "textures": 4,
+  "materials": 1,
+  "instances": 2,
+  "breakdown": {
+    "header": 256,
+    "manifest": 4627,
+    "assetTable": 152,
+    "textureTable": 322,
+    "materialTable": 51,
+    "instanceTable": 101,
+    "assetsBytes": 24325,
+    "texturesBytes": 3670272,
+    "mipCachesBytes": 1223592,
+    "texturesLogicalBytes": 3670272,
+    "alignmentPadding": 366
+  },
+  "dedupe": {
+    "enabled": true,
+    "textureEntries": 4,
+    "uniqueTextures": 4,
+    "duplicateEntries": 0,
+    "logicalBytes": 3670272,
+    "storedBytes": 3670272,
+    "savedBytes": 0
+  },
+  "assetOffsets": {
+    "cube": {
+      "offset": 5696,
+      "length": 768,
+      "slices": 0,
+      "pagesPerSlice": 4
+    },
+    "small_16": {
+      "offset": 6464,
+      "length": 23557,
+      "slices": 1,
+      "pagesPerSlice": 4
+    }
+  },
+  "textureOffsets": {
+    "pbr_baseColor": {
+      "offset": 30080,
+      "length": 524352,
+      "deduped": false,
+      "mipCache": {
+        "offset": 554432,
+        "length": 174816,
+        "crc32": 3670784411,
+        "sha256": "70d291a518531cc3599748261352703ad75968645a79b098bb9857f9662039a0"
+      }
+    },
+    "pbr_normal": {
+      "offset": 729280,
+      "length": 1048640,
+      "deduped": false,
+      "mipCache": {
+        "offset": 1777920,
+        "length": 349592,
+        "crc32": 1269055657,
+        "sha256": "1320c44ffbb9ecea217dba751eacfcecf9ac667984776377c844175687e0f011"
+      }
+    },
+    "pbr_orm": {
+      "offset": 2127552,
+      "length": 1572928,
+      "deduped": false,
+      "mipCache": {
+        "offset": 3700480,
+        "length": 524368,
+        "crc32": 2598684231,
+        "sha256": "70ff5daf0259ded3fcce91b113d698254da9be0815ea6f33388423b518143461"
+      }
+    },
+    "pbr_emissive": {
+      "offset": 4224896,
+      "length": 524352,
+      "deduped": false,
+      "mipCache": {
+        "offset": 4749248,
+        "length": 174816,
+        "crc32": 2335314517,
+        "sha256": "4bc80b6c77125fc6500de43499fc905ce81f4cc777cc2b03ff520ea6b7a1ed8b"
+      }
+    }
+  },
+  "packMs": 377.1219,
+  "meta": {
+    "generator": "tools/vgm-offline/pack-vwp1.mjs",
+    "generatedAt": "2026-12-22T04:27:41.833Z",
+    "command": "node tools/vgm-offline/pack-vwp1.mjs --spec tmp/vm-vtcm-avifbc/avif1k.world.spec.json --out tmp/vm-vtcm-avifbc/avif1k.vwp1 --verify --stats tmp/vm-vtcm-avifbc/avif1k-world-stats.json --manifest tmp/vm-vtcm-avifbc/avif1k-world-manifest.json",
+    "gitHead": "8841754e7ffb311641b1bd75efff30f8d5170755",
+    "workingTreeDirty": false
+  },
+  "timingsMs": {
+    "total": 1162.8654,
+    "pack": 386.3453999999999
+  },
+  "env": {
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64"
+  }
+}
