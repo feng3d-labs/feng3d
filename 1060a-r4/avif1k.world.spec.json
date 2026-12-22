@@ -1,0 +1,63 @@
+{
+  "worldId": "avif1k_world",
+  "assets": [
+    {
+      "id": "cube",
+      "vgm": "../../packages/virtual-mesh/test/fixtures/cube.vgm"
+    },
+    {
+      "id": "small_16",
+      "vgm": "../../packages/virtual-mesh/test/fixtures/small_16.vgm"
+    }
+  ],
+  "pagesPerSlice": 4,
+  "materials": [
+    {
+      "baseColorTexture": "pbr_baseColor",
+      "emissiveTexture": "pbr_emissive",
+      "ormTexture": "pbr_orm",
+      "id": "stone_pbr",
+      "normalTexture": "pbr_normal"
+    }
+  ],
+  "instances": [
+    {
+      "material": "stone_pbr",
+      "name": "cube",
+      "asset": "cube"
+    },
+    {
+      "translation": [
+        6,
+        0,
+        0
+      ],
+      "material": "stone_pbr",
+      "name": "small",
+      "asset": "small_16"
+    }
+  ],
+  "title": "AVIF1K VTC1 world",
+  "textures": [
+    {
+      "id": "pbr_baseColor",
+      "vtc1": "avif1k/baseColor.vtc1",
+      "mipCache": true
+    },
+    {
+      "id": "pbr_normal",
+      "vtc1": "avif1k/normal.vtc1",
+      "mipCache": true
+    },
+    {
+      "id": "pbr_orm",
+      "vtc1": "avif1k/orm.vtc1",
+      "mipCache": true
+    },
+    {
+      "id": "pbr_emissive",
+      "vtc1": "avif1k/emissive.vtc1",
+      "mipCache": true
+    }
+  ]
+}
