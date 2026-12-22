@@ -151,8 +151,10 @@ export function applyConvertedTexturesToSpec(baseSpec, converted, specOutPath, o
                 idx = i;
             }
         }
+        const baseEntry = idx >= 0 ? textures[idx] : { id: conv.id || conv.name };
+        const { ormCbNull: _staleOrmCbNull, ...cleanBaseEntry } = baseEntry;
         const entry = {
-            ...(idx >= 0 ? textures[idx] : { id: conv.id || conv.name }),
+            ...cleanBaseEntry,
             vtc1: rel(conv.outVtc1),
             ...(conv.ormCbNull ? { ormCbNull: true } : {}),
             ...(options.withMipCache ? { mipCache: true } : {}),

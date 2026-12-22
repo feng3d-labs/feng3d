@@ -821,6 +821,7 @@ export function verifyVwp1Structure(input, options = {})
     let matCursor = 0;
     const materialIds = [];
     const materialMetallics = [];
+    const materialRefs = [];
 
     for (let i = 0; i < materialCount; i++)
     {
@@ -835,10 +836,13 @@ export function verifyVwp1Structure(input, options = {})
         materialIds.push(id);
         const o = matCursor + 2 + idLen;
 
+        const refs = [];
+
         for (let k = 0; k < 4; k++)
         {
             const idx = buf.readUInt16LE(base + 2 + idLen + k * 2);
 
+            refs.push(idx);
             check(idx === VWP1_NO_TEXTURE || idx < textureCount, `material ${id} texture index ${idx} out of range`);
         }
         // #212 ORM Cb-null 固定金属度：metallicFactor 必须是 0..1 有限数（二进制 MaterialTable f32）
@@ -846,6 +850,7 @@ export function verifyVwp1Structure(input, options = {})
 
         check(Number.isFinite(metallicFactor) && metallicFactor >= 0 && metallicFactor <= 1, `material ${id} metallicFactor out of range/NaN: ${metallicFactor}`);
         materialMetallics.push(metallicFactor);
+        materialRefs.push(refs);
         matCursor = o + 40;
     }
     check(matCursor === materialTableBytes, `materialTable trailing bytes ${materialTableBytes - matCursor}`);
@@ -906,17 +911,28 @@ export function verifyVwp1Structure(input, options = {})
                 }
             }
         }
-        // #212：manifest 材质 metallicFactor 与二进制 MaterialTable 一致；ORM Cb-null 材质必须带 scalar 0..1
+        // #212：manifest 材质引用/metallicFactor 与二进制 MaterialTable 一致；ORM Cb-null 材质必须带 scalar 0..1
         if (Array.isArray(manifest.materials))
         {
-            const textureDetailById = new Map(textureDetails.map((t) => [t.id, t]));
-
             for (let i = 0; i < manifest.materials.length; i++)
             {
                 const mm = manifest.materials[i];
                 const binMetallic = materialMetallics[i];
+                const refs = materialRefs[i] || [];
+                const ormIdx = refs[2];
+                const od = ormIdx !== undefined && ormIdx !== VWP1_NO_TEXTURE ? textureDetails[ormIdx] : null;
 
                 if (!mm) continue;
+                // manifest 材质贴图引用为数值索引（与二进制 MaterialTable 一致；避免用字符串 key 查数值索引导致校验失效）
+                const refFields = ['baseColorTexture', 'normalTexture', 'ormTexture', 'emissiveTexture'];
+
+                for (let k = 0; k < 4; k++)
+                {
+                    const expected = refs[k] ?? VWP1_NO_TEXTURE;
+                    const actual = mm[refFields[k]];
+
+                    check(actual === expected, `manifest material ${mm.id ?? i} ${refFields[k]}=${actual} 与 MaterialTable=${expected} 不一致`);
+                }
                 if (typeof mm.metallicFactor === 'number')
                 {
                     check(Number.isFinite(mm.metallicFactor) && mm.metallicFactor >= 0 && mm.metallicFactor <= 1, `manifest material ${mm.id ?? i} metallicFactor 非法`);
@@ -926,9 +942,11 @@ export function verifyVwp1Structure(input, options = {})
                 {
                     check(false, `manifest material ${mm.id ?? i} 缺少 metallicFactor`);
                 }
-                const od = mm.ormTexture ? textureDetailById.get(mm.ormTexture) : null;
-
-                if (od && od.ormCbNull) check(typeof mm.metallicFactor === 'number', `manifest material ${mm.id ?? i} ORM Cb-null 固定金属度缺少 metallicFactor`);
+                if (od && od.ormCbNull)
+                {
+                    check(Number.isFinite(binMetallic) && binMetallic >= 0 && binMetallic <= 1, `material ${mm.id ?? i} ORM Cb-null 固定金属度 scalar 非法：${binMetallic}`);
+                    check(typeof mm.metallicFactor === 'number', `manifest material ${mm.id ?? i} ORM Cb-null 固定金属度缺少 metallicFactor`);
+                }
             }
         }
     }

@@ -65,6 +65,11 @@ function parseMetalnessOption(value)
     return num;
 }
 
+function readU32le(bytes, off)
+{
+    return (bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16) | (bytes[off + 3] << 24)) >>> 0;
+}
+
 async function main()
 {
     const t0 = performance.now();
@@ -148,10 +153,21 @@ async function main()
             ...(mipCache ? { mipCache } : {}),
         };
     });
-    const materials = (spec.materials || []).map((m) => ({
-        ...m,
-        ...(m.metallicFactor === undefined && defaultMetalness !== undefined ? { metallicFactor: defaultMetalness } : {}),
-    }));
+    // #212：--metalness 仅作为 ORM Cb-null（VTC1 BC5_RG + semantic=ORM）材质的缺省 scalar；
+    // RGB ORM 材质保持缺省 metallicFactor=1（不写入 0..1 默认值）；每材质显式 metallicFactor 优先。
+    const ormCbNullTextureIds = new Set(textures
+        .filter((t) => t.bytes.length >= 18 && readU32le(t.bytes, 0) === 0x31435456
+            && t.bytes[16] === 2 && t.bytes[17] === 2)
+        .map((t) => t.id));
+    const materials = (spec.materials || []).map((m) =>
+    {
+        if (m.metallicFactor === undefined && defaultMetalness !== undefined && m.ormTexture && ormCbNullTextureIds.has(m.ormTexture))
+        {
+            return { ...m, metallicFactor: defaultMetalness };
+        }
+
+        return { ...m };
+    });
     const tPack = performance.now();
     const { buffer, manifest, stats } = buildVwp1({
         worldId: spec.worldId,
