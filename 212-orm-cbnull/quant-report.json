@@ -1,0 +1,72 @@
+{
+  "generator": "ops/tmp/vm-cross/quant-orm-cbnull.mjs",
+  "meta": {
+    "generatedAt": "2026-12-22T09:19:46.474Z",
+    "gitHead": "9c9834d2a9b9b2988d254a85dacbc2dc5d826d37",
+    "workingTreeDirty": false,
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "avifToolchain": "@jsquash/avif@2.1.1 (tmp/avif-toolchain; not a repo dependency)",
+    "command": "node ops/tmp/vm-cross/quant-orm-cbnull.mjs"
+  },
+  "source": {
+    "file": "packages/feng3d/examples/resources/virtual-mesh/real/1k/avif/orm.avif",
+    "bytes": 167558,
+    "sha256": "6a7d65a52357f63b5b33b99e4ff0b35d0c7989ff67b0cb765c20ee97468e663e",
+    "width": 1024,
+    "height": 1024,
+    "avifQuality": 58,
+    "avifSpeed": 6,
+    "avifSubsample": 3
+  },
+  "metalnessLimitation": {
+    "note": "Cb-null 固定金属度丢弃逐像素 metalness（B 通道）；金属/非金属混合与金属锈蚀细节丢失，适合固定金属度材质或非金属材质。",
+    "metalnessMean": 0.6396775039972044,
+    "metalnessMax": 1,
+    "pixelsAbove0_1Fraction": 0.7167377471923828,
+    "droppedMetalnessB": true
+  },
+  "avif": {
+    "rgbOrm": {
+      "bytes": 167264,
+      "encodeMs": 2614.7024,
+      "psnrDb3ch": 43.13841783955291,
+      "comparedChannels": 3
+    },
+    "cbNullFixedMetalness": {
+      "bytes": 118171,
+      "encodeMs": 2267.7724,
+      "psnrDbRG2ch": 40.767500709208626,
+      "comparedChannels": 2
+    },
+    "cbNullBytesSaved": 49093,
+    "cbNullBytesSavedPct": 29.35
+  },
+  "vtc1": {
+    "rgbOrm": {
+      "encoding": 3,
+      "bytes": 1572928,
+      "psnrDb3chVsAvifDecoded": 42.71154579219046,
+      "gpuMipChainBytes": 2097192
+    },
+    "cbNullFixedMetalness": {
+      "encoding": 2,
+      "bytes": 1048640,
+      "psnrDbRG2chVsAvifDecoded": 44.13761186283012,
+      "gpuMipChainBytes": 1398128
+    },
+    "vtc1BytesSaved": 524288,
+    "vtc1BytesSavedPct": 33.33,
+    "gpuMipChainBytesSaved": 699064,
+    "gpuMipChainBytesSavedPct": 33.33
+  },
+  "reference2k": {
+    "rgbOrmAvifBytes": 429563,
+    "note": "仓库未携带 2K DamagedHelmet 源/AVIF；未在本地重新编码 2K。此处仅记录既有 parity 基线（2K RGB ORM AVIF 429,563 B），Cb-null 预期同 1K 样本降低；Phase 1 实际数值待 2K 源可用时复测。"
+  },
+  "notes": [
+    "PSNR 为 AVIF 解码 RGBA vs 源解码 RGBA / VTC1 解码 RGBA 的离线指标，不是源 PNG 精度；Cb-null 仅比较 R/G（AO/roughness）通道。",
+    "Cb-null 固定金属度默认 metalness=0（每材质 scalar 覆盖）；未做逐像素 metalness，不宣称视觉无损。"
+  ]
+}
