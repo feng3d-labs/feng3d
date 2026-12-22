@@ -492,7 +492,10 @@
       "diffPixels": 0,
       "diffRatio": 0,
       "meanAbsDiff": 0
-    }
+    },
+    "savedPercentBasis": "usedBytes",
+    "uploadSavedPercent": 28.81,
+    "uploadSavedPercentBasis": "uploadBytes"
   },
   "shaderTransformStaticCompare": {
     "cameraSame": true,
@@ -693,5 +696,15 @@
         "lines": 71.2
       }
     }
-  }
+  },
+  "evidence": {
+    "pinnedReportGitHead": "daf8164d8f038527fa387701e188f1ef4d8b16bf",
+    "pinnedReportWorkingTreeDirty": false,
+    "originalFinalHead": "7626932deb5a5a74a1d02b80fa9126624015aa9b",
+    "runtimeTreeHead": "daf8164d8f038527fa387701e188f1ef4d8b16bf",
+    "docsOnlySinceRuntimeHead": true,
+    "note": "原最终 head 7626932de 与 daf8164d8 之间仅 7 个 docs/benchmark 文件变化；审核文档修复提交相对 daf8164d8 同样仅 docs/benchmark 变化（运行时/测试树一致）"
+  },
+  "performanceScope": "仅证明流式收敛、驱逐与资源节省回归通过，不外推整体渲染性能无回退（未做同机/跨机渲染帧时间或 GPU timestamp 对比基准）",
+  "memoryReleaseScope": "共享池自有资源已释放（residentPages=0、owners=0、usedBytes=13,312 B 仅剩哑页块）；设备侧剩余约 25.5 MB 由引擎 View 管线/绑定组缓存持有；整机无泄漏未由本次单次快照证明"
 }
