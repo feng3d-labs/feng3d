@@ -44,6 +44,7 @@
  * node scripts/check-docs-site.mjs --serve --port 8080     # 构建并本地预览（Ctrl+C 结束）
  * ```
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
@@ -915,6 +916,22 @@ function parseArgs(argv)
     return opts;
 }
 
+/** 绑定报告到当前 git head 与已跟踪工作树是否脏（证据可复核；无 git 环境返回 unknown）。 */
+function readGitInfo()
+{
+    try
+    {
+        const gitHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+        const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: ROOT, encoding: 'utf8' }).trim();
+
+        return { gitHead, workingTreeDirty: status.length > 0 };
+    }
+    catch
+    {
+        return { gitHead: 'unknown', workingTreeDirty: null };
+    }
+}
+
 function writeReport(reportPath, report)
 {
     const abs = resolve(reportPath);
@@ -966,6 +983,7 @@ async function main()
     const report = {
         generator: 'scripts/check-docs-site.mjs',
         generatedAt: new Date().toISOString(),
+        ...readGitInfo(),
         node: process.version,
         platform: process.platform,
         outDir: repoRelative(outDir),
