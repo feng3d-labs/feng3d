@@ -7,6 +7,7 @@ import { Vec4 } from '../../types/vector/vec4';
 import { StorageTexture2D } from './storageTexture2D';
 import { StorageTexture3D } from './storageTexture3D';
 import { Uvec3 } from '../../types/vector/uvec3';
+import { rejectGlslFeature } from '../glslCapabilities';
 
 /**
  * 写入存储纹理：`textureStore(<tex>, <coord>, <value>)`
@@ -22,7 +23,7 @@ export function textureStore(texture: StorageTexture3D, coord: Uvec3, value: Vec
 export function textureStore(texture: StorageTexture2D | StorageTexture3D, coord: IVec2 | Uvec2 | Uvec3, value: Vec4): void
 {
     const statement: IStatement = {
-        toGLSL: () => `imageStore(${texture.name}, ${coord.toGLSL()}, ${value.toGLSL()});`,
+        toGLSL: () => rejectGlslFeature('textureStore'),
         toWGSL: () => `textureStore(${texture.name}, ${coord.toWGSL()}, ${value.toWGSL()});`,
     };
 

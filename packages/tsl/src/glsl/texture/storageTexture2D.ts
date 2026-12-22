@@ -1,5 +1,6 @@
 import { Uniform } from '../../variables/uniform';
 import { Sampler } from '../sampler/sampler';
+import { rejectGlslFeature } from '../glslCapabilities';
 
 /**
  * 存储纹理（`texture_storage_2d<format, write>`）——compute 的输出目标。
@@ -41,6 +42,14 @@ export class StorageTexture2D extends Sampler
     protected getWGSLTextureType(): string
     {
         return `texture_storage_2d<${this.format}, ${this.storageAccess}>`;
+    }
+
+    /**
+     * 生成 GLSL 声明（不支持：存储纹理是 compute / WebGPU 专属能力）。
+     */
+    override toGLSL(): string
+    {
+        rejectGlslFeature('storageTexture2D');
     }
 
     /**

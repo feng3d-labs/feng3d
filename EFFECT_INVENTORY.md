@@ -5,7 +5,7 @@
 >
 > **统计口径**：`packages/**` 下的 `.ts` 源码；排除 `*.spec.ts`、`test/`、`dist/`、`node_modules/`、`.d.ts`，
 > 并排除注释与 `function effect(...)` / 方法声明行。
-> **统计时点**：2026-12-11，全仓库 71 处 `effect()` 调用（39 个文件；含拖尾 issue #7 新增 ColorMaterial 2 处）。
+> **统计时点**：2026-12-11，全仓库 74 处 `effect()` 调用（41 个文件；含拖尾 issue #7 新增 ColorMaterial 2 处）。
 >
 > **机器校验**：`node scripts/check-effect-inventory.mjs`（已进 CI 门禁）。下表与代码不一致即失败——
 > 这样清单不会再悄悄腐化（issue #79：旧清单停在 30 处，实际早已增长且个别条目写错）。
@@ -54,7 +54,9 @@
 | `packages/ui/src/core/Transform2D.ts` | 6 | 过渡 | Transform2D ↔ TransformLayout / Object3D 变换的字段镜像（数据 → 数据同步，复刻原 `watcher.bind`） |
 | `packages/ui/src/Text.ts` | 2 | 过渡 | 文本/样式变化 → 重绘失效标志（复刻原两处 `watcher.watch`；样式内部字段仍由 `TextStyle` 的 `changed` 事件通知） |
 | `packages/ui/src/Button.ts` | 1 | 过渡 | 按钮状态变化 → 状态重建标志（复刻原 `watcher.watch(this, 'state', …)`） |
-| **合计** | **71** | | 39 个文件 |
+| `packages/webgl/src/caches/getGLBuffer.ts` | 2 | 边界 | 响应式 buffer.data / writeBuffers → WebGL bufferSubData 同步（恢复包 item204 前置） |
+| `packages/webgl/src/utils/updateBufferBinding.ts` | 1 | 边界 | 响应式 uniform 值 → WebGL uniform buffer 字节写入（恢复包 item204 前置） |
+| **合计** | **74** | | 41 个文件 |
 <!-- EFFECT_INVENTORY:END -->
 
 ## 引擎核心渲染路径

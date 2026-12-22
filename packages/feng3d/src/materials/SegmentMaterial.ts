@@ -8,7 +8,9 @@ declare module '@feng3d/reactivity'
 
 import type { Color4 } from '../core/Color4';
 import { RenderPipeline } from '@feng3d/webgpu';
-import { getSegmentShaderWGSL } from '../shaders/tsl/segmentMaterial';
+import { getSegmentShaderSet } from '../shaders/tsl/segmentMaterial';
+import { segmentFragmentGLSL, segmentVertexGLSL } from '../shaders/glsl/segmentMaterial';
+import { buildMaterialGlslVariants } from '../shaders/tsl/materialGlslPolicy';
 import { Material, MaterialLogic, materialLogic, writeMaterialBase } from './Material';
 import { reactive, registerLogic } from '@feng3d/reactivity';
 
@@ -78,13 +80,14 @@ export function segmentMaterialLogic(data: SegmentMaterial): SegmentMaterialLogi
         });
     const depthWrite = () => r_material.depthWrite ?? true; // 缺省沿用该材质原默认值（issue #157）
 
-    // TSL 构建的着色器（首次调用时构建并缓存，见 shaders/tsl/segmentMaterial.ts）
-    const shaderWGSL = getSegmentShaderWGSL();
+    // TSL 统一着色器集合（WGSL / GLSL ES3.00 / GLSL ES1.00 子集 + 统一布局）
+    const shaderSet = getSegmentShaderSet();
 
     const renderPipeline = reactive({
-        vertex: { wgsl: shaderWGSL.vertex },
+        vertex: { wgsl: shaderSet.wgsl.vertex, ...buildMaterialGlslVariants(shaderSet.glsl.es3?.vertex, shaderSet.glsl.es1?.vertex, segmentVertexGLSL) },
         fragment: {
-            wgsl: shaderWGSL.fragment,
+            wgsl: shaderSet.wgsl.fragment,
+            ...buildMaterialGlslVariants(shaderSet.glsl.es3?.fragment, shaderSet.glsl.es1?.fragment, segmentFragmentGLSL),
             // 开启 alpha 混合
             targets: [{
                 blend: {
@@ -95,6 +98,7 @@ export function segmentMaterialLogic(data: SegmentMaterial): SegmentMaterialLogi
         },
         primitive: { topology: 'line-list', cullFace: 'none', frontFace: 'ccw' },
         depthStencil: { depthWriteEnabled: depthWrite(), depthCompare: 'less' },
+        tslLayout: shaderSet.layout,
     }) as RenderPipeline;
 
     // 组合基类工厂：未覆写的成员显式委托（不要用 ...base 展开——会把 getter 立刻求值）

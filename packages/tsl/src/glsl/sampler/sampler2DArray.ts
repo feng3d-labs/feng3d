@@ -11,6 +11,11 @@ export class Sampler2DArray extends Sampler
         return 'sampler2DArray';
     }
 
+    protected override getMinGlslVersion(): 1 | 2
+    {
+        return 2;
+    }
+
     protected getWGSLTextureType(): string
     {
         return 'texture_2d_array<f32>';

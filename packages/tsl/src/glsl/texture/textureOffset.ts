@@ -2,6 +2,7 @@ import { Sampler2D } from '../sampler/sampler2D';
 import { IVec2 } from '../../types/vector/ivec2';
 import { Vec2 } from '../../types/vector/vec2';
 import { Vec4 } from '../../types/vector/vec4';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * textureOffset 函数，对纹理坐标应用整数像素偏移进行采样
@@ -18,8 +19,13 @@ export function textureOffset(sampler: Sampler2D, coord: Vec2, offset: IVec2): V
 {
     const result = new Vec4();
 
-    // GLSL: textureOffset(sampler2D, vec2, ivec2) -> vec4
-    result.toGLSL = () => `textureOffset(${sampler.uniform.name}, ${coord.toGLSL()}, ${offset.toGLSL()})`;
+    // GLSL: textureOffset(sampler2D, vec2, ivec2) -> vec4（GLSL ES 3.00）
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('textureOffset', 2);
+
+        return `textureOffset(${sampler.uniform.name}, ${coord.toGLSL()}, ${offset.toGLSL()})`;
+    };
 
     // WGSL: textureSample(texture, sampler, coord, offset)
     // 注意：WGSL 的 offset 参数必须是编译时常量（const_expr）

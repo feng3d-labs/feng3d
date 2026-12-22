@@ -1,6 +1,7 @@
 import { SamplerComparison } from '../sampler/samplerComparison';
 import { Float } from '../../types/scalar/float';
 import { Vec2 } from '../../types/vector/vec2';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * `textureSampleCompare`：用比较采样器对深度纹理做硬件深度比较（阴影贴图）。
@@ -17,7 +18,12 @@ import { Vec2 } from '../../types/vector/vec2';
 export function textureSampleCompare(sampler: SamplerComparison, coord: Vec2, depthRef: Float): Float
 {
     const result = new Float();
-    result.toGLSL = () => `texture(${sampler.uniform.name}, vec3(${coord.toGLSL()}, ${depthRef.toGLSL()}))`;
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('sampler2DShadow / textureSampleCompare', 2);
+
+        return `texture(${sampler.uniform.name}, vec3(${coord.toGLSL()}, ${depthRef.toGLSL()}))`;
+    };
     result.toWGSL = () => `textureSampleCompare(${sampler.uniform.name}_texture, ${sampler.uniform.name}, ${coord.toWGSL()}, ${depthRef.toWGSL()})`;
     result.dependencies = [sampler, coord, depthRef];
 

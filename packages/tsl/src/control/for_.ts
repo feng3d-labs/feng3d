@@ -4,6 +4,7 @@ import { appendStatement, popStatementBlock, pushStatementBlock } from '../core/
 import { Int } from '../types/scalar/int';
 import { UInt } from '../types/scalar/uint';
 import type { ShaderValue } from '../core/IElement';
+import { requireGlslSupport } from '../glsl/glslCapabilities';
 
 /**
  * for 循环语句：`for (var <name> = <from>; <name> < <to>; <name> = <name> + 1) { ... }`
@@ -112,6 +113,7 @@ export function forRange_(name: string, from: number, to: number, body: (i: Int)
  */
 export class ForU32Statement implements IStatement
 {
+    // 注意：WebGL1（GLSL ES 1.00）不支持 u32 循环变量，toGLSL 会显式抛错
     readonly name: string;
     readonly from: number;
     readonly count: ShaderValue;
@@ -137,6 +139,8 @@ export class ForU32Statement implements IStatement
 
     toGLSL(): string
     {
+        requireGlslSupport('forU32_ (u32 循环变量)', 2);
+
         return this._build(
             `for (uint ${this.name} = ${this.from}u; ${this.name} < ${this.count.toGLSL()}; ${this.name}++)`,
             (s) => s.toGLSL(),

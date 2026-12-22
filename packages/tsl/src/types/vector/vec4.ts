@@ -406,7 +406,7 @@ export class Vec4 implements ShaderValue
             result.toGLSL = () =>
             {
                 const left = formatOperand(this, '*', true, () => this.toGLSL());
-                const right = typeof other === 'number' ? other.toString() : formatOperand(other, '*', false, () => other.toGLSL());
+                const right = typeof other === 'number' ? formatNumber(other) : formatOperand(other, '*', false, () => other.toGLSL());
 
                 return `${left} * ${right}`;
             };

@@ -11,6 +11,11 @@ export class Sampler3D extends Sampler
         return 'sampler3D';
     }
 
+    protected override getMinGlslVersion(): 1 | 2
+    {
+        return 2;
+    }
+
     protected getWGSLTextureType(): string
     {
         return 'texture_3d<f32>';

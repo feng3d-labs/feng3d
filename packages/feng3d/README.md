@@ -6,6 +6,8 @@ Feng3D 引擎核心包：场景图、组件系统、几何体/材质、渲染器
 
 本包**不直接接触 WebGPU API**（源码中无 `navigator.gpu` / `GPUDevice` / `device.create*`）：它引用 [@feng3d/webgpu](../webgpu/README.md) 的纯数据类型与工具（`RenderObject` / `RenderPipeline` / `VertexAttributes` / `Texture` / `BufferBinding`…）来描述「要提交什么」，渲染链最终产出一个 `Submit` 纯数据对象，由 `WebGPU.submit` 执行。
 
+**WebGL / WebGL1–2 与统一 TSL GLSL**：`feng3d` 导出 `RenderBackend`（默认偏好 WebGL、可实时切换 WebGPU，提供 `webglVersion` 与能力矩阵）与 `RenderCapabilities`。材质可用同一套 TSL 定义生成 WGSL / GLSL ES 3.00（WebGL2）/ GLSL ES 1.00 子集（WebGL1）；**材质 GLSL 默认来源是 `legacy`（历史手写 GLSL，opt-in 安全默认）**，显式 `setMaterialGlslSource('tsl')` 或 `new RenderBackend({ glslSource: 'tsl' })` 才启用 TSL GLSL（WebGL2 编译/链接失败显式 `console.warn` 回退手写 GLSL；WebGL1 仅使用 `glsl1` 子集，缺失时显式报错）。演示页 `BackendSwitchTest` 支持 `?webglVersion=1|2|auto&glslSource=tsl|legacy`。完整能力矩阵、统一布局/精度/状态/管线变体映射与验收口径见 [docs/TSL_GLSL_UNIFICATION.md](../../docs/TSL_GLSL_UNIFICATION.md)。
+
 ```ts
 import { logic, reactive, ticker, View } from 'feng3d';      // 场景、组件、渲染链
 import { WebGPU } from '@feng3d/webgpu';                      // GPU 执行
@@ -167,7 +169,7 @@ src/
 ├── animators/        # skeleton/（Skeleton / SkinnedMeshRenderer）
 ├── textures/         # TextureResource / createTexture
 ├── audio/ skybox/    # AudioSource / AudioListener、SkyBox
-├── shaders/          # TSL 着色器（tsl/）+ 粒子着色器（历史 GLSL 样本见 docs/archive/shaders/）
+├── shaders/          # TSL 着色器（tsl/）+ 粒子着色器 + 手写 GLSL 回退（glsl/，WebGL2 legacy 回退；历史样本见 docs/archive/shaders/）
 ├── test/             # 测试辅助（webgpu-stub / reactiveGeometryTest）
 └── utils/            # Ticker / Stats / Uuid / ImageUtil / FunctionWarp / RegExps / ObjectViewDefinitions
 ```

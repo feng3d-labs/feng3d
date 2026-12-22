@@ -3,6 +3,7 @@ import { appendStatement } from '../core/blockStack';
 import { IStatement } from '../core/Statement';
 import { UInt } from '../types/scalar/uint';
 import { StorageBuffer } from './storageBuffer';
+import { rejectGlslFeature } from '../glsl/glslCapabilities';
 
 /**
  * 把一条原子操作挂到当前最近的语句容器（与 discard / textureStore 同类）。
@@ -15,7 +16,7 @@ function atomicStatement(target: StorageBuffer<UInt>, render: (toCode: (v: { toW
 {
     // WGSL 的原子操作要**取地址**（`&counter`），这是它与普通读写最大的区别
     const statement: IStatement = {
-        toGLSL: () => render((v) => v.toGLSL()),
+        toGLSL: () => rejectGlslFeature('atomic operations'),
         toWGSL: () => render((v) => v.toWGSL()),
     };
 
@@ -87,7 +88,7 @@ export function atomicLoad(target: StorageBuffer<UInt>): UInt
 {
     const result = new UInt();
 
-    result.toGLSL = () => `atomicAdd(&${target.name}, 0u)`;
+    result.toGLSL = () => rejectGlslFeature('atomic operations');
     result.toWGSL = () => `atomicLoad(&${target.name})`;
     result.dependencies = [target];
 

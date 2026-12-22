@@ -56,7 +56,7 @@ describe('Float', () =>
             const vValue = varying('vValue', 0);
             const result = float(vValue);
             expect(result).toBeInstanceOf(Float);
-            expect(result.toGLSL()).toBe('vValue');
+            expect(result.toGLSL()).toBe('v_vValue');
             // WGSL 输出由 vertex/fragment 着色器设置
         });
     });

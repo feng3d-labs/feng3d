@@ -9,7 +9,9 @@ declare module '@feng3d/reactivity'
 import { effect, reactive, registerLogic } from '@feng3d/reactivity';
 import { BlendState, RenderPipeline } from '@feng3d/webgpu';
 import type { Color4 } from '../core/Color4';
-import { getColorShaderWGSL } from '../shaders/tsl/colorMaterial';
+import { getColorShaderSet } from '../shaders/tsl/colorMaterial';
+import { colorFragmentGLSL, colorVertexGLSL } from '../shaders/glsl/colorMaterial';
+import { buildMaterialGlslVariants } from '../shaders/tsl/materialGlslPolicy';
 import { Material, MaterialLogic, materialLogic, writeMaterialBase } from './Material';
 
 declare module './Material'
@@ -97,14 +99,15 @@ export function colorMaterialLogic(data: ColorMaterial): ColorMaterialLogic
     const depthWrite = () => r_material.depthWrite ?? true; // 缺省沿用该材质原默认值（issue #157）
     const cullFace = () => r_material.cullFace ?? 'back';
 
-    // TSL 构建的着色器（首次调用时构建并缓存，见 shaders/tsl/colorMaterial.ts）
-    const shaderWGSL = getColorShaderWGSL();
+    // TSL 统一着色器集合（WGSL / GLSL ES3.00 / GLSL ES1.00 子集 + 统一布局）
+    const shaderSet = getColorShaderSet();
 
     const renderPipeline = reactive({
-        vertex: { wgsl: shaderWGSL.vertex },
-        fragment: { wgsl: shaderWGSL.fragment, targets: [{}] },
+        vertex: { wgsl: shaderSet.wgsl.vertex, ...buildMaterialGlslVariants(shaderSet.glsl.es3?.vertex, shaderSet.glsl.es1?.vertex, colorVertexGLSL) },
+        fragment: { wgsl: shaderSet.wgsl.fragment, ...buildMaterialGlslVariants(shaderSet.glsl.es3?.fragment, shaderSet.glsl.es1?.fragment, colorFragmentGLSL), targets: [{}] },
         primitive: { topology: 'triangle-list', cullFace: cullFace(), frontFace: 'ccw' },
         depthStencil: { depthWriteEnabled: depthWrite(), depthCompare: 'less' },
+        tslLayout: shaderSet.layout,
     }) as RenderPipeline;
 
     // @过渡 effect：blend → pipeline 派生字段可 computed 化（与 TextureMaterial 同模式）

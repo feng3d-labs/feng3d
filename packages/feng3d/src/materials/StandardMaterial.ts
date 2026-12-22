@@ -11,9 +11,13 @@ import { RenderPipeline, Sampler, Texture, TextureView } from '@feng3d/webgpu';
 import { defaultCubeTexture, defaultNormalTexture, defaultTexture } from '../textures/createTexture';
 import { isTextureFieldLoaded, resolveTexture, TextureField, TextureResource } from '../textures/TextureResource';
 import { Material, MaterialLogic, materialLogic, writeMaterialBase, writeTextureBindings } from './Material';
-import { standardVertexWGSL } from './standardVertexShader';
 import { reactive, effect, registerLogic, computed, toRaw } from '@feng3d/reactivity';
-import { getStandardFragmentWGSL } from '../shaders/tsl/standardFragment';
+import { getStandardMaterialShaderSet } from '../shaders/tsl/standardMaterialShader';
+import { buildMaterialGlslVariants } from '../shaders/tsl/materialGlslPolicy';
+import {
+    getStandardFragmentGLSL as getLegacyStandardFragmentGLSL,
+    getStandardVertexGLSL as getLegacyStandardVertexGLSL,
+} from '../shaders/glsl/standardMaterial';
 
 /**
  * 把声明式纹理引用收窄成 `TextureField`。
@@ -282,11 +286,26 @@ export function standardMaterialLogic(data: StandardMaterial): StandardMaterialL
     const linearLighting = r_material.linearLighting === true;
     const pbr = r_material.pbr === true;
 
+    // TSL 统一着色器集合（WGSL / GLSL ES3.00 / GLSL ES1.00 子集）+ 历史手写 GLSL 回退
+    const shaderSet = getStandardMaterialShaderSet(linearLighting, pbr);
+    const glslVertex = buildMaterialGlslVariants(
+        shaderSet.glsl.es3?.vertex,
+        shaderSet.glsl.es1?.vertex,
+        getLegacyStandardVertexGLSL(),
+    );
+    const glslFragment = buildMaterialGlslVariants(
+        shaderSet.glsl.es3?.fragment,
+        shaderSet.glsl.es1?.fragment,
+        getLegacyStandardFragmentGLSL(linearLighting, pbr),
+    );
+
     const renderPipeline = reactive({
-        vertex: { wgsl: standardVertexWGSL },
-        fragment: { wgsl: getStandardFragmentWGSL(linearLighting, pbr), targets: [{}] },
+        vertex: { wgsl: shaderSet.wgsl.vertex, ...glslVertex },
+        fragment: { wgsl: shaderSet.wgsl.fragment, ...glslFragment, targets: [{}] },
         primitive: { topology: 'triangle-list', cullFace: 'back', frontFace: 'ccw' },
         depthStencil: { depthWriteEnabled: depthWrite(), depthCompare: 'less' },
+        tslLayout: shaderSet.layout,
+        tslDegradations: shaderSet.degradations.webgl1,
     }) as RenderPipeline;
 
     // @过渡 effect：cullFace → pipeline 派生字段可 computed 化

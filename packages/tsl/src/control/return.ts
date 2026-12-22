@@ -1,4 +1,5 @@
 import { getBuildParam } from '../core/buildShader';
+import { GLSL_FRAGMENT_OUTPUT_NAME } from '../glsl/glslCapabilities';
 import { ShaderValue } from '../core/IElement';
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
@@ -77,8 +78,8 @@ export function return_<T extends ShaderValue>(expr?: T): void
                 {
                     if (version === 2)
                     {
-                        // WebGL 2.0 使用 layout(location = 0) out vec4 color;
-                        return `color = ${expr.toGLSL()}; return;`;
+                        // WebGL 2.0 使用 layout(location = 0) out vec4 fragColor;
+                        return `${GLSL_FRAGMENT_OUTPUT_NAME} = ${expr.toGLSL()}; return;`;
                     }
                     else
                     {

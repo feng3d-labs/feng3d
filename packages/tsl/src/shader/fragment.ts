@@ -7,10 +7,12 @@ import { Precision } from '../glsl/precision';
 import { Sampler } from '../glsl/sampler/sampler';
 import { Sampler2DArray } from '../glsl/sampler/sampler2DArray';
 import { Sampler3D } from '../glsl/sampler/sampler3D';
+import { SamplerComparison } from '../glsl/sampler/samplerComparison';
 import { Uniform } from '../variables/uniform';
 import { USampler2D } from '../glsl/sampler/usampler2D';
 import { Varying } from '../variables/varying';
 import { Vertex } from './vertex';
+import { assertGlslDependenciesSupported, assertGlslDependencyTreeSupported, GLSL_FRAGMENT_OUTPUT_NAME, GLSLVersion } from '../glsl/glslCapabilities';
 
 /**
  * Fragment 类，继承自 Func
@@ -49,7 +51,7 @@ export class Fragment extends Func
      * 转换为完整的 GLSL 代码（fragment shader）
      * @returns 完整的 GLSL 代码，包括 precision、uniforms 和函数定义
      */
-    toGLSL(version: 1 | 2 = 1): string
+    toGLSL(version: GLSLVersion = 1): string
     {
         return buildShader({ language: 'glsl', stage: 'fragment', version: version }, () =>
         {
@@ -68,6 +70,10 @@ export class Fragment extends Func
 
             // 从函数的 dependencies 中分析获取 uniforms、precision、varyings 和 samplers（使用缓存）
             const dependencies = this.getAnalyzedDependencies();
+
+            // 能力分层：WebGL1 不支持的节点 / 类型明确报错（不静默生成错误代码）
+            assertGlslDependenciesSupported(version, dependencies, this.options.overrides);
+            assertGlslDependencyTreeSupported(version, this.dependencies);
 
             // Fragment shader 需要 precision 声明
             // 收集已设置的 precision
@@ -158,6 +164,16 @@ export class Fragment extends Func
                 lines.push(samplerPrecision.toGLSL());
             }
 
+            // 检查是否有 sampler2DShadow（阴影比较采样器）：GLSL ES 3.00 片段需要显式精度
+            const hasComparisonSampler = Array.from(dependencies.samplers).some(s =>
+                s instanceof SamplerComparison,
+            );
+            if (hasComparisonSampler)
+            {
+                const samplerPrecision = precisionMap.get('sampler2DShadow') || new Precision('highp', 'sampler2DShadow');
+                lines.push(samplerPrecision.toGLSL());
+            }
+
             // 检查是否有 usampler2D，如果有则需要添加 precision 声明（如果没有设置，默认使用 highp）
             const hasUSampler2D = Array.from(dependencies.samplers).some(s =>
                 s instanceof USampler2D,
@@ -172,12 +188,6 @@ export class Fragment extends Func
             for (const varying of dependencies.varyings)
             {
                 lines.push(varying.toGLSL());
-            }
-
-            // storage buffer 声明（与 uniform 同层；compute 与"大量数据"场景用）
-            for (const storageBuffer of dependencies.storageBuffers)
-            {
-                lines.push(storageBuffer.toWGSL());
             }
 
             // 收集结构体 uniform 的名称
@@ -198,10 +208,23 @@ export class Fragment extends Func
                 }
             }
 
-            // 生成结构体 uniform（UBO 声明）
+            // GLSL ES 1.00 没有 UBO：先声明普通结构体类型，再声明结构体 uniform
+            if (version === 1)
+            {
+                for (const structInfo of dependencies.structUniforms)
+                {
+                    if (!generatedStructNames.has(structInfo.structDef.name))
+                    {
+                        lines.push(structInfo.structDef.toGLSLStruct());
+                        generatedStructNames.add(structInfo.structDef.name);
+                    }
+                }
+            }
+
+            // 生成结构体 uniform（WebGL2 为 UBO；WebGL1 降级为普通 struct uniform）
             for (const structInfo of dependencies.structUniforms)
             {
-                lines.push(structInfo.structDef.toGLSLBlock(structInfo.instanceName));
+                lines.push(structInfo.structDef.toGLSLBlock(structInfo.instanceName, version));
             }
 
             // 生成普通 uniforms（排除结构体 uniform）
@@ -235,7 +258,7 @@ export class Fragment extends Func
                 }
                 else
                 {
-                    lines.push('layout(location = 0) out vec4 color;');
+                    lines.push(`layout(location = 0) out vec4 ${GLSL_FRAGMENT_OUTPUT_NAME};`);
                 }
             }
 
@@ -250,7 +273,7 @@ export class Fragment extends Func
             for (const shaderFunc of dependencies.shaderFuncs)
             {
                 lines.push('');
-                lines.push(shaderFunc.toGLSL());
+                lines.push(shaderFunc.toGLSL(version));
             }
 
             // 使用父类方法生成函数代码（不会再次执行 body，因为依赖已收集）

@@ -238,7 +238,7 @@ describe('fragColor', () =>
 
     describe('WebGL 2.0 gl_FragColor 处理', () =>
     {
-        it('应该在 WebGL 2.0 中将 gl_FragColor 替换为 color', () =>
+        it('应该在 WebGL 2.0 中将 gl_FragColor 替换为 fragColor', () =>
         {
             const fragmentShader = fragment('main', () =>
             {
@@ -247,8 +247,8 @@ describe('fragColor', () =>
 
             const glsl = fragmentShader.toGLSL(2);
 
-            expect(glsl).toContain('layout(location = 0) out vec4 color;');
-            expect(glsl).toContain('color = vec4(1.0, 0.0, 0.0, 1.0);');
+            expect(glsl).toContain('layout(location = 0) out vec4 fragColor;');
+            expect(glsl).toContain('fragColor = vec4(1.0, 0.0, 0.0, 1.0);');
             expect(glsl).not.toContain('gl_FragColor');
         });
 

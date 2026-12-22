@@ -25,6 +25,13 @@ export interface VariableHost extends IElement
      * @returns 引用文本
      */
     getStageReference?(stage: string): string;
+
+    /**
+     * 可选：GLSL 中的引用名（GLSL 是扁平命名空间，varying 加 `v_` 前缀避免与局部变量 / uniform 冲突）。
+     *
+     * @returns GLSL 引用文本
+     */
+    getGLSLReference?(): string;
 }
 
 /**
@@ -59,7 +66,7 @@ export function isVariableHost(obj: unknown): obj is VariableHost
 export function bindToVariableHost(instance: { toGLSL: () => string; toWGSL: () => string; dependencies: IElement[] }, host: VariableHost): boolean
 {
     const name = host.name;
-    instance.toGLSL = () => name;
+    instance.toGLSL = () => (host.getGLSLReference ? host.getGLSLReference() : name);
     instance.toWGSL = () =>
     {
         // varying 需要阶段前缀（output. / input.）——见 VariableHost.getStageReference 的说明

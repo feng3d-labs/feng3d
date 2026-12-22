@@ -1,5 +1,6 @@
 import { getBuildParam } from '../../core/buildShader';
 import { Sampler } from '../sampler/sampler';
+import { SamplerCube } from '../sampler/samplerCube';
 import { Vec2 } from '../../types/vector/vec2';
 import { Vec4 } from '../../types/vector/vec4';
 
@@ -16,8 +17,10 @@ export function texture2D(sampler: Sampler, coord: Vec2): Vec4
     {
         const buildParam = getBuildParam();
         const version = buildParam.version;
-        // 在 WebGL 2.0 中，必须使用 texture 而不是 texture2D
-        const textureFunc = version === 2 ? 'texture' : 'texture2D';
+        // 在 WebGL 2.0 中，必须使用 texture 而不是 texture2D；WebGL1 的立方体贴图用 textureCube
+        const textureFunc = version === 2
+            ? 'texture'
+            : (sampler instanceof SamplerCube ? 'textureCube' : 'texture2D');
 
         return `${textureFunc}(${sampler.uniform.name}, ${coord.toGLSL()})`;
     };

@@ -15,6 +15,9 @@ import { createShadowCameraUniforms, createTransformUniforms } from './uniforms'
 /** 懒构建缓存 */
 let cachedShadowVertexShader: string | null = null;
 
+/** GLSL 缓存（WebGL2 / WebGL1） */
+let cachedShadowVertexGlsl: { es3: string; es1: string } | null = null;
+
 /**
  * 获取阴影 Pass 顶点着色器的 WGSL（首次调用时构建并缓存）。
  *
@@ -24,18 +27,50 @@ export function getShadowVertexShaderWGSL(): string
 {
     if (cachedShadowVertexShader === null)
     {
-        cachedShadowVertexShader = buildShadowVertexShader();
+        cachedShadowVertexShader = buildShadowVertexShader().toWGSL();
     }
 
     return cachedShadowVertexShader;
 }
 
 /**
- * 用 TSL 构建阴影 Pass 的顶点着色器。
+ * 获取阴影 Pass 顶点着色器由 TSL 生成的 GLSL。
  *
- * @returns 顶点着色器的 WGSL 文本
+ * @param version 1 = GLSL ES 1.00（WebGL1），2 = GLSL ES 3.00（WebGL2）
+ * @returns GLSL 文本；不支持时为 undefined
  */
-function buildShadowVertexShader(): string
+export function getShadowVertexShaderGLSL(version: 1 | 2): string
+{
+    if (cachedShadowVertexGlsl === null)
+    {
+        const shader = buildShadowVertexShader();
+        cachedShadowVertexGlsl = { es3: shader.toGLSL(2), es1: shader.toGLSL(1) };
+    }
+
+    return version === 2 ? cachedShadowVertexGlsl.es3 : cachedShadowVertexGlsl.es1;
+}
+
+/**
+ * 获取阴影 Pass 的 TSL 统一布局提示（用于 WebGL UBO block 名 → uniform 实例名映射）。
+ *
+ * @returns 布局提示
+ */
+export function getShadowShaderLayoutHint(): { uniforms: Array<{ name: string; structName: string; }> }
+{
+    return {
+        uniforms: [
+            { name: 'transform', structName: 'TransformUniforms' },
+            { name: 'cameraUniforms', structName: 'ShadowCameraUniforms' },
+        ],
+    };
+}
+
+/**
+ * 用 TSL 构建阴影 Pass 的顶点着色器定义。
+ *
+ * @returns TSL Vertex 实例
+ */
+function buildShadowVertexShader(): ReturnType<typeof vertex>
 {
     const transform = createTransformUniforms();
     const camera = createShadowCameraUniforms();
@@ -51,5 +86,5 @@ function buildShadowVertexShader(): string
         v_worldPosition.assign(worldPosition.xyz);
     });
 
-    return vertexShader.toWGSL();
+    return vertexShader;
 }

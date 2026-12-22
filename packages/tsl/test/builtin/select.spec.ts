@@ -156,7 +156,7 @@ describe('select', () =>
             const glsl = fShader.toGLSL(2);
 
             // 验证生成了三元运算符
-            expect(glsl).toContain('color = (v_attr >= 0.0 ? vec4(0.0, 0.0, 1.0, 1.0) : vec4(1.0, 1.0, 0.0, 1.0));');
+            expect(glsl).toContain('color = (v_v_attr >= 0.0 ? vec4(0.0, 0.0, 1.0, 1.0) : vec4(1.0, 1.0, 0.0, 1.0));');
         });
 
         it('应该在片段着色器中正确生成 WGSL 代码', () =>

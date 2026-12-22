@@ -84,13 +84,39 @@ function buildAllStandardVertexWGSL(): { standard: string; skinned: string; morp
 }
 
 /**
- * 构建标准材质顶点着色器。
+ * 获取标准材质顶点着色器由 TSL 生成的 GLSL（WebGL2 = ES3.00 / WebGL1 = ES1.00）。
+ *
+ * @param version 1 = GLSL ES 1.00（WebGL1），2 = GLSL ES 3.00（WebGL2）
+ * @param skinned 是否蒙皮变体
+ * @param morphed 是否 morph target 变体
+ * @returns GLSL 文本（标准材质两个目标均受支持；不支持时显式抛出）
+ */
+export function getStandardVertexGLSL(version: 1 | 2 = 2, skinned = false, morphed = false): string
+{
+    return buildStandardVertexShader(skinned, morphed, true).toGLSL(version);
+}
+
+/**
+ * 构建标准材质顶点着色器的 WGSL 文本。
  *
  * @param skinned 是否蒙皮变体
  * @param morphed 是否 morph target 变体（本批不与蒙皮组合：morph 模型都没有骨骼）
  * @returns WGSL 文本
  */
 function buildStandardVertexWGSL(skinned: boolean, morphed: boolean): string
+{
+    return buildStandardVertexShader(skinned, morphed).toWGSL();
+}
+
+/**
+ * 构建标准材质顶点 TSL 定义（同一份定义可导出 WGSL / GLSL 多目标）。
+ *
+ * @param skinned 是否蒙皮变体
+ * @param morphed 是否 morph target 变体
+ * @param webglShadowCoords 是否使用 WebGL 阴影贴图坐标约定（GLSL 深度范围 [-1,1] → 采样 [0,1]，Y 轴与纹理原点对齐）
+ * @returns TSL Vertex 实例
+ */
+export function buildStandardVertexShader(skinned: boolean, morphed: boolean, webglShadowCoords = false): ReturnType<typeof vertex>
 {
     const transform = createTransformUniforms();
     const camera = createCameraUniforms();
@@ -197,9 +223,15 @@ function buildStandardVertexWGSL(skinned: boolean, morphed: boolean): string
         // shadow_vert：光源空间投影坐标（参考 webgpu shadowMapping vertex.wgsl）
         const posFromLight = let_('posFromLight', (shadowData as unknown as { u_shadowVP: { multiply(v: Vec4Value): Vec4Value } }).u_shadowVP.multiply(worldPosition));
         // TSL 的 vec2(x) 不做标量广播，写成 (x, x)
-        const shadowXY = let_('shadowXY', posFromLight.xy.multiply(vec2(0.5, -0.5)).add(vec2(0.5, 0.5)) as Vec2Value);
-        v_shadowPos.assign(vec3(shadowXY.x, shadowXY.y, posFromLight.z.divide(posFromLight.w)) as Vec3Value);
+        // WebGL（GLSL）与 WebGPU 的深度范围 / 纹理 V 轴方向不同：GLSL 目标在顶点侧换算到 [0,1] 并对齐纹理原点
+        const shadowXY = webglShadowCoords
+            ? let_('shadowXY', posFromLight.xy.multiply(vec2(0.5, 0.5)).add(vec2(0.5, 0.5)) as Vec2Value)
+            : let_('shadowXY', posFromLight.xy.multiply(vec2(0.5, -0.5)).add(vec2(0.5, 0.5)) as Vec2Value);
+        const shadowZ = webglShadowCoords
+            ? let_('shadowZ', posFromLight.z.divide(posFromLight.w).multiply(0.5).add(float(0.5)))
+            : let_('shadowZ', posFromLight.z.divide(posFromLight.w));
+        v_shadowPos.assign(vec3(shadowXY.x, shadowXY.y, shadowZ) as Vec3Value);
     });
 
-    return shader.toWGSL();
+    return shader;
 }

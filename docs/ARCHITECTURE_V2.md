@@ -324,8 +324,8 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 > <!-- stale-doc-assertions:begin -->
 > - `schema-types`：**128**
 > - `schema-fields`：**798**
-> - `effect-points`：**71**
-> - `effect-files`：**39**
+> - `effect-points`：**74**
+> - `effect-files`：**41**
 > <!-- stale-doc-assertions:end -->
 >
 > 取数口径：`packages/editor/src/vue-app/objectview/generated/dataTypeSchema.ts` 的顶层 `__type__` 键数 /
@@ -757,6 +757,12 @@ Lite 的错误处理是**编码错误**：默认返回错误码，`enableErrorDe
 > ② 2 处模块级 `new Set()`（R2 要求 lazy-init）；③ 全部 109 个文本文件是 **CRLF**，需按主仓规范转 LF。
 > 320 个用例在**主仓 vitest 5.0.2** 下第一次跑就全绿，退路**未启用**。
 > 收编的阶段拆解与后续（引擎着色器、examples 的 TSL 化）见 issue #708（总纲）与 #709–#713。
+>
+> ✅ **item213（统一 GLSL / WebGL1–2 能力分层，PR #1120，待评审）**：TSL 同一套定义可生成 WGSL / GLSL ES3.00 / GLSL ES1.00 子集，
+> 并输出统一布局（attributes/uniforms/samplers/varyings/builtins/outputs/precisions/state/variants）；`@feng3d/webgl` 按上下文能力
+> 选择 `glsl` / `glsl1`，WebGL2 TSL 编译/链接失败可显式 `console.warn` 回退 `glslLegacy`，WebGL1 缺 `glsl1` 显式报错；
+> 恢复 `packages/webgl`（item204 必要前置，已授权）并把 `RenderBackend` 接入 feng3d。**默认仍为 `legacy`（opt-in `tsl`）**，
+> 等合并验证后再另提默认切换；完整审计/能力矩阵/验证口径见 [TSL_GLSL_UNIFICATION.md](./TSL_GLSL_UNIFICATION.md)。
 
 ### P3 — 架构加固（预计 1–2 个月）
 

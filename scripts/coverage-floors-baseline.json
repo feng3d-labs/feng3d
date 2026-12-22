@@ -156,9 +156,22 @@
             "branches": 33.08,
             "functions": 46.42,
             "lines": 39.63
+        },
+        "webgl": {
+            "statements": 15.23,
+            "branches": 12.91,
+            "functions": 9.26,
+            "lines": 15.3
         }
     },
     "history": [
+        {
+            "at": "2026-12-22T12:58:44.664Z",
+            "reason": "item213 必要前置恢复 @feng3d/webgl 包：按本机实测覆盖率纳入新包地板（语句 15.23 / 分支 12.91 / 函数 9.26 / 行 15.30）；仅新增 webgl，不改其它包地板",
+            "changes": [
+                "webgl：新增（语句 15.23 / 分支 12.91 / 函数 9.26 / 行 15.30）"
+            ]
+        },
         {
             "at": "2026-12-17T05:10:45.576Z",
             "reason": "issue #1059 Phase B 新增共享 4KB 池/世界流式/多资产 DAG/ghost bypass/feedback 降频测试（streamingPhaseB.spec.ts 12 条），virtual-mesh 四项覆盖率按本机实测上调",

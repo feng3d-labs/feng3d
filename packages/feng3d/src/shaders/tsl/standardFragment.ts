@@ -79,6 +79,13 @@ export interface StandardFragmentOptions
     linearLighting?: boolean;
     /** 是否生成 glTF PBR 金属-粗糙度变体（默认 false） */
     pbr?: boolean;
+    /**
+     * 是否生成 WebGL1（GLSL ES 1.00）能力子集。
+     *
+     * 子集：方向光 + 环境光 + 自发光 + 雾 + 2D 纹理（含 PBR 金属-粗糙度贴图与直接光）。
+     * 不支持项（WebGL2 / WebGPU 才支持）：阴影比较采样、点光源/聚光灯数组、环境立方体贴图。
+     */
+    webgl1?: boolean;
 }
 
 /** 懒构建缓存（StandardMaterial 的默认变体） */
@@ -148,7 +155,20 @@ export function getStandardFragmentWGSL(linearLighting = false, pbr = false): st
  */
 export function buildStandardFragment(options: StandardFragmentOptions): string
 {
-    const withEnvMap = options.withEnvMap !== false;
+    return buildStandardFragmentShader(options).toWGSL();
+}
+
+/**
+ * 按选项构建片段 TSL 定义（同一份定义可导出 WGSL / GLSL 多目标）。
+ *
+ * @param options 选项
+ * @returns TSL Fragment 实例
+ */
+export function buildStandardFragmentShader(options: StandardFragmentOptions): ReturnType<typeof fragment>
+{
+    const webgl1 = options.webgl1 === true;
+    // WebGL1 能力子集：不生成环境立方体贴图（samplerCube 采样在子集中列为不支持项）
+    const withEnvMap = options.withEnvMap !== false && !webgl1;
     const linearLighting = options.linearLighting === true;
     const pbr = options.pbr === true;
 
@@ -196,7 +216,11 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
 
     // pars 提供 struct/绑定声明、辅助函数对象，以及 lights / shadowData 的 uniform 实例
     const pars = getStandardLightingPars();
-    const lights = pars.lights as StandardLightsContext;
+    // WebGL1 子集使用精简 lights 结构（只含方向光；避免 ES1 不支持的结构体数组 / u32 循环）
+    const WebGL1DirectionalLightData = struct('DirectionalLightData', { direction: vec3, intensity: float, color: vec3 });
+    const WebGL1LightsUniform = struct('WebGL1LightsUniform', { u_directionalLight: WebGL1DirectionalLightData });
+    const webgl1Lights = WebGL1LightsUniform(uniform('lights', 0, 4));
+    const lights = (webgl1 ? webgl1Lights : pars.lights) as unknown as StandardLightsContext;
     const shadowData = pars.shadowData as { u_shadowEnabled: ReturnType<typeof float> };
 
     // ---- envmap_pars_frag: 环境反射 ----
@@ -309,6 +333,7 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
             calculatePbrDirect: pars.calculatePbrDirect,
             linearLighting,
             pbr,
+            webgl1,
             s_metallicRoughness,
             s_emissive,
         });
@@ -345,5 +370,18 @@ export function buildStandardFragment(options: StandardFragmentOptions): string
     void envmapMethod;
     void pars;
 
-    return mainShader.toWGSL();
+    return mainShader;
+}
+
+/**
+ * 获取标准片段由 TSL 生成的 GLSL（WebGL2 = ES3.00 / WebGL1 = ES1.00 子集）。
+ *
+ * @param linearLighting 是否线性光照变体
+ * @param pbr 是否 PBR 变体
+ * @param version 1 = GLSL ES 1.00（WebGL1 子集），2 = GLSL ES 3.00（WebGL2）
+ * @returns GLSL 文本（标准材质两个目标均受支持；不支持时显式抛出）
+ */
+export function getStandardFragmentGLSL(linearLighting = false, pbr = false, version: 1 | 2 = 2): string
+{
+    return buildStandardFragmentShader({ linearLighting, pbr, webgl1: version === 1 }).toGLSL(version);
 }

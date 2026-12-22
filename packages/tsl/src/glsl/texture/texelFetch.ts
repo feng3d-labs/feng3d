@@ -7,6 +7,7 @@ import { Int } from '../../types/scalar/int';
 import { Uvec4 } from '../../types/vector/uvec4';
 import { Vec4 } from '../../types/vector/vec4';
 import { Float } from '../../types/scalar/float';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * texelFetch 函数，通过整数像素坐标直接获取无符号整数纹理中的单个纹素
@@ -82,7 +83,12 @@ export function texelFetch(
     if (isDepthTexture)
     {
         const depthResult = new Float();
-        depthResult.toGLSL = () => `texelFetch(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSLForDepth}).r`;
+        depthResult.toGLSL = () =>
+        {
+            requireGlslSupport('texelFetch', 2);
+
+            return `texelFetch(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSLForDepth}).r`;
+        };
         depthResult.toWGSL = () => `textureLoad(${sampler.uniform.name}_texture, ${coord.toWGSL()}, ${lodWGSLForDepth})`;
         depthResult.dependencies = typeof lodValueForDepth === 'number' ? [sampler, coord] : [sampler, coord, lodValueForDepth];
 
@@ -97,7 +103,12 @@ export function texelFetch(
 
     // GLSL: texelFetch(sampler2D/usampler2D, ivec2, int) -> vec4/uvec4
     // WGSL: textureLoad(texture, vec2<i32>, u32) -> vec4<f32>/vec4<u32>
-    result.toGLSL = () => `texelFetch(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSL})`;
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('texelFetch', 2);
+
+        return `texelFetch(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSL})`;
+    };
     result.toWGSL = () => `textureLoad(${sampler.uniform.name}_texture, ${coord.toWGSL()}, ${lodWGSL})`;
     result.dependencies = typeof lodValue === 'number' ? [sampler, coord] : [sampler, coord, lodValue];
 

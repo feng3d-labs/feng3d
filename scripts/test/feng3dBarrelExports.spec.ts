@@ -70,6 +70,7 @@ function cleanFiles(): Record<string, string>
             '@feng3d/math': '*',
             '@feng3d/tsl': '*',
             '@feng3d/webgpu': '*',
+            '@feng3d/webgl': '*',
         }),
     };
 }

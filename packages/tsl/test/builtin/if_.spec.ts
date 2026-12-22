@@ -190,8 +190,8 @@ describe('if_', () =>
             const glsl = fShader.toGLSL(2);
 
             // GLSL 中 texture 调用应该在 if 语句内
-            expect(glsl).toContain('color = texture(materialDiffuse0, v_st);');
-            expect(glsl).toContain('color = texture(materialDiffuse1, v_st) * 0.77;');
+            expect(glsl).toContain('color = texture(materialDiffuse0, v_v_st);');
+            expect(glsl).toContain('color = texture(materialDiffuse1, v_v_st) * 0.77;');
 
             // 验证 texture 调用在 if 块内
             const ifIndex = glsl.indexOf('if (');

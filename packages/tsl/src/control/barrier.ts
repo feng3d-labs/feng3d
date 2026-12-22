@@ -1,6 +1,7 @@
 import { IStatement } from '../core/Statement';
 import { getCurrentFunc } from '../core/currentFunc';
 import { appendStatement } from '../core/blockStack';
+import { rejectGlslFeature } from '../glsl/glslCapabilities';
 
 /**
  * 挂一条无参数的同步语句（barrier 族）。
@@ -13,7 +14,7 @@ import { appendStatement } from '../core/blockStack';
 function barrierStatement(wgslName: string, glslName: string): void
 {
     const stmt: IStatement = {
-        toGLSL: () => `${glslName}();`,
+        toGLSL: () => rejectGlslFeature(`${glslName} (Workgroup/Storage Barrier)`),
         toWGSL: () => `${wgslName}();`,
     };
 

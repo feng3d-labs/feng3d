@@ -1,0 +1,41 @@
+{
+    "name": "@feng3d/webgl",
+    "version": "0.1.0",
+    "description": "feng3d engine data-driven WebGL renderer (restored from npm @feng3d/webgl@0.1.0 for feng3d render data contract).",
+    "homepage": "https://feng3d.com/webgl",
+    "author": "feng",
+    "license": "MIT",
+    "type": "module",
+    "main": "./src/index.ts",
+    "types": "./types.d.ts",
+    "exports": {
+        ".": {
+            "types": "./types.d.ts",
+            "import": "./src/index.ts"
+        }
+    },
+    "scripts": {
+        "clean": "rimraf lib dist public",
+        "build": "tsc",
+        "watch": "tsc -w",
+        "test": "vitest",
+        "types": "tsc"
+    },
+    "repository": {
+        "type": "git",
+        "url": "https://gitee.com/feng3d/feng3d.git"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "files": [
+        "src",
+        "lib",
+        "types.d.ts"
+    ],
+    "dependencies": {
+        "@feng3d/render-api": "0.1.0",
+        "@feng3d/reactivity": "*",
+        "@feng3d/watcher": "*"
+    }
+}

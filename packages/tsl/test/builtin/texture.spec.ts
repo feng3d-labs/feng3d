@@ -25,7 +25,7 @@ describe('texture', () =>
 
             const glsl = frag.toGLSL(2);
             expect(glsl).toContain('uniform sampler2D diffuse;');
-            expect(glsl).toContain('color = texture(diffuse, vec2(0.5));');
+            expect(glsl).toContain('fragColor = texture(diffuse, vec2(0.5));');
 
             const wgsl = frag.toWGSL();
             expect(wgsl).toContain('var diffuse_texture: texture_2d<f32>;');
@@ -61,7 +61,7 @@ describe('texture', () =>
 
             const glsl = frag.toGLSL(2);
             expect(glsl).toContain('uniform sampler2DArray diffuse;');
-            expect(glsl).toMatch(/color\s*=\s*texture\(diffuse,\s*vec3\(0\.5,\s*0\.5,\s*1\.0\)\)/);
+            expect(glsl).toMatch(/fragColor\s*=\s*texture\(diffuse,\s*vec3\(0\.5,\s*0\.5,\s*1\.0\)\)/);
 
             const wgsl = frag.toWGSL();
             expect(wgsl).toContain('var diffuse_texture: texture_2d_array<f32>;');
@@ -85,7 +85,7 @@ describe('texture', () =>
             const glsl = frag.toGLSL(2);
             expect(glsl).toContain('uniform sampler2DArray diffuse;');
             expect(glsl).toContain('uniform int layer;');
-            expect(glsl).toContain('color = texture(diffuse, vec3(vec2(0.5), float(layer)));');
+            expect(glsl).toContain('fragColor = texture(diffuse, vec3(vec2(0.5), float(layer)));');
 
             const wgsl = frag.toWGSL();
             expect(wgsl).toContain('var diffuse_texture: texture_2d_array<f32>;');
@@ -106,7 +106,7 @@ describe('texture', () =>
 
             const glsl = frag.toGLSL(2);
             expect(glsl).toContain('uniform sampler2DArray diffuse;');
-            expect(glsl).toContain('color = texture(diffuse, vec3(vec2(0.5), float(2)));');
+            expect(glsl).toContain('fragColor = texture(diffuse, vec3(vec2(0.5), float(2)));');
 
             const wgsl = frag.toWGSL();
             expect(wgsl).toContain('var diffuse_texture: texture_2d_array<f32>;');
