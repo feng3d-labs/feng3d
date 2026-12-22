@@ -1,0 +1,483 @@
+{
+  "generator": "scripts/check-docs-site.mjs",
+  "generatedAt": "2026-12-22T03:29:25.232Z",
+  "node": "v22.24.0",
+  "platform": "win32",
+  "outDir": "tmp/docs-site-dist",
+  "build": {
+    "pages": 61,
+    "assets": 117,
+    "special": [
+      "docs/README.md",
+      "docs/_sidebar.md",
+      "docs/_navbar.md",
+      "docs/_coverpage.md"
+    ],
+    "linksRewritten": 679,
+    "linksExternalized": 295
+  },
+  "static": {
+    "ok": true,
+    "problems": [],
+    "steps": {
+      "requiredFiles": {
+        "ok": true,
+        "problems": []
+      },
+      "config": {
+        "ok": true,
+        "problems": []
+      },
+      "sync": {
+        "ok": true,
+        "sourcePages": 60,
+        "outputPages": 61,
+        "problems": []
+      },
+      "links": {
+        "ok": true,
+        "pages": 76,
+        "internalLinks": 913,
+        "externalLinks": 466,
+        "imageRefs": 1,
+        "problems": []
+      },
+      "navigation": {
+        "ok": true,
+        "problems": [],
+        "sidebarLinks": 40,
+        "navbarLinks": 7,
+        "coverLinks": 4,
+        "homeLinks": 44
+      },
+      "localPaths": {
+        "ok": true,
+        "problems": []
+      }
+    }
+  },
+  "browser": {
+    "baseUrl": "local-static-server",
+    "ok": true,
+    "routes": [
+      {
+        "key": "home",
+        "route": "README",
+        "heading": "feng3d 虚拟几何文档站（docsify 源）",
+        "manifestTitle": "feng3d 虚拟几何文档站（docsify 源）",
+        "expectedFile": "README.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/README.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "docs-center",
+        "route": "docs-center",
+        "heading": "文档中心",
+        "manifestTitle": "文档中心",
+        "expectedFile": "docs-center.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/docs-center.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "user-guide",
+        "route": "virtual-mesh-user-guide",
+        "heading": "虚拟几何用户指南与文档索引（M2 Phase A + Phase B）",
+        "manifestTitle": "虚拟几何用户指南与文档索引（M2 Phase A + Phase B）",
+        "expectedFile": "virtual-mesh-user-guide.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-user-guide.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "migration",
+        "route": "virtual-mesh-migration",
+        "heading": "虚拟几何迁移与回退说明（M2 Phase A + Phase B/C 同步）",
+        "manifestTitle": "虚拟几何迁移与回退说明（M2 Phase A + Phase B/C 同步）",
+        "expectedFile": "virtual-mesh-migration.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-migration.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "release",
+        "route": "virtual-mesh-release",
+        "heading": "虚拟几何发布与文档站点（M2 #1064 Phase A + Phase B：发布就绪，未实际发布）",
+        "manifestTitle": "虚拟几何发布与文档站点（M2 #1064 Phase A + Phase B：发布就绪，未实际发布）",
+        "expectedFile": "virtual-mesh-release.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-release.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "docs-site",
+        "route": "virtual-mesh-docs-site",
+        "heading": "虚拟几何文档站（docsify 源，已授权部署）",
+        "manifestTitle": "虚拟几何文档站（docsify 源，已授权部署）",
+        "expectedFile": "virtual-mesh-docs-site.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-docs-site.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "streaming",
+        "route": "virtual-mesh-streaming",
+        "heading": "虚拟几何流式加载与页缓存（M2 #1059 Phase A + Phase B）",
+        "manifestTitle": "虚拟几何流式加载与页缓存（M2 #1059 Phase A + Phase B）",
+        "expectedFile": "virtual-mesh-streaming.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-streaming.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "codec",
+        "route": "virtual-mesh-codec",
+        "heading": "虚拟几何 VGC1 压缩分片容器与编解码契约（M2 #1060 Phase A + Phase B v1.1 元数据熵压缩）",
+        "manifestTitle": "虚拟几何 VGC1 压缩分片容器与编解码契约（M2 #1060 Phase A + Phase B v1.1 元数据熵压缩）",
+        "expectedFile": "virtual-mesh-codec.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-codec.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "world",
+        "route": "virtual-mesh-world",
+        "heading": "虚拟几何 PBR 贴图压缩（VTC1）与多资产世界包（VWP1）（M2 #1060 Phase B）",
+        "manifestTitle": "虚拟几何 PBR 贴图压缩（VTC1）与多资产世界包（VWP1）（M2 #1060 Phase B）",
+        "expectedFile": "virtual-mesh-world.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-world.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "quality",
+        "route": "virtual-mesh-quality",
+        "heading": "虚拟几何画质进阶 Phase A + Phase B（M2 #1061）：Hi-Z 两阶段遮挡剔除 / Visibility Buffer / PBR 材质·阴影·后处理·天空盒最小统一 / 逐三角形剔除+间接绘制 / 移动端·Android 与 10M+ 画质验收",
+        "manifestTitle": "虚拟几何画质进阶 Phase A + Phase B（M2 #1061）：Hi-Z 两阶段遮挡剔除 / Visibility Buffer / PBR 材质·阴影·后处理·天空盒最小统一 / 逐三角形剔除+间接绘制 / 移动端·Android 与 10M+ 画质验收",
+        "expectedFile": "virtual-mesh-quality.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-quality.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "editor",
+        "route": "virtual-mesh-editor",
+        "heading": "虚拟几何编辑器集成（M2 #1062 Phase A + Phase B + Phase C）：VirtualMeshAsset/组件、主视口虚拟几何与深度/阴影统一、多组件共享缓存、资源浏览器缩略图网格与 assetId、异步 GPU 统计、序列化与回退",
+        "manifestTitle": "虚拟几何编辑器集成（M2 #1062 Phase A + Phase B + Phase C）：VirtualMeshAsset/组件、主视口虚拟几何与深度/阴影统一、多组件共享缓存、资源浏览器缩略图网格与 assetId、异步 GPU 统计、序列化与回退",
+        "expectedFile": "virtual-mesh-editor.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-editor.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "tests",
+        "route": "virtual-mesh-tests",
+        "heading": "虚拟几何单元测试与边缘覆盖（M2 #1065 Phase A：M1 基线）",
+        "manifestTitle": "虚拟几何单元测试与边缘覆盖（M2 #1065 Phase A：M1 基线）",
+        "expectedFile": "virtual-mesh-tests.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-tests.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "ci",
+        "route": "CI",
+        "heading": "CI 与发布流程",
+        "manifestTitle": "CI 与发布流程",
+        "expectedFile": "CI.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/CI.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "ci-matrix",
+        "route": "virtual-mesh-ci-matrix",
+        "heading": "虚拟几何 M2 工程化：跨 GPU / 浏览器 / Windows D3D12 验证矩阵与 CI 资产链路（#1063 Phase A + Phase B）",
+        "manifestTitle": "虚拟几何 M2 工程化：跨 GPU / 浏览器 / Windows D3D12 验证矩阵与 CI 资产链路（#1063 Phase A + Phase B）",
+        "expectedFile": "virtual-mesh-ci-matrix.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-ci-matrix.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "benchmarks",
+        "route": "virtual-mesh-benchmarks",
+        "heading": "虚拟几何示例页与量化指标（M1 #1056）：VirtualMeshMetricsDemo + 基准记录 + VM 口径对照",
+        "manifestTitle": "虚拟几何示例页与量化指标（M1 #1056）：`VirtualMeshMetricsDemo` + 基准记录 + VM 口径对照",
+        "expectedFile": "virtual-mesh-benchmarks.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-benchmarks.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "benchmark-thresholds",
+        "route": "virtual-mesh-benchmark-thresholds",
+        "heading": "虚拟几何 M2 性能基准与回归阈值（#1063 Phase A + Phase B 权威基线）",
+        "manifestTitle": "虚拟几何 M2 性能基准与回归阈值（#1063 Phase A + Phase B 权威基线）",
+        "expectedFile": "virtual-mesh-benchmark-thresholds.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/virtual-mesh-benchmark-thresholds.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "changelog",
+        "route": "releases/virtual-mesh-changelog",
+        "heading": "虚拟几何（@feng3d/virtual-mesh）变更记录",
+        "manifestTitle": "虚拟几何（`@feng3d/virtual-mesh`）变更记录",
+        "expectedFile": "releases/virtual-mesh-changelog.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/releases/virtual-mesh-changelog.md",
+          "status": 200
+        }
+      },
+      {
+        "key": "architecture",
+        "route": "ARCHITECTURE_V2",
+        "heading": "Feng3D 架构演进规划 V2",
+        "manifestTitle": "Feng3D 架构演进规划 V2",
+        "expectedFile": "ARCHITECTURE_V2.md",
+        "ok": true,
+        "request": {
+          "path": "/docs/ARCHITECTURE_V2.md",
+          "status": 200
+        }
+      }
+    ],
+    "search": {
+      "ok": true,
+      "query": "虚拟几何",
+      "resultCount": 8,
+      "results": [
+        {
+          "text": "feng3d 虚拟几何文档站（docsify 源）\n...状态：**现行 / GitHub Pages 已部署（2026-12-22，#1064 Phase C 负责人授权部署）**。公开...",
+          "href": "#/README?id=feng3d-%e8%99%9a%e6%8b%9f%e5%87%a0%e4%bd%95%e6%96%87%e6%a1%a3%e7%ab%99%ef%bc%88docsify-%e6%ba%90%ef%bc%89"
+        },
+        {
+          "text": "快速开始\n...cs-site-report.json --screenshots tmp/docs-site-screens\n\n# 6) 本地预览（只监...",
+          "href": "#/README?id=%e5%bf%ab%e9%80%9f%e5%bc%80%e5%a7%8b"
+        },
+        {
+          "text": "文档导航\n...import.md)\n\n\n**虚拟几何专项**：[运行时](virtual-mesh-runtime.md) · [流式加载与页缓存](virtua...",
+          "href": "#/README?id=%e6%96%87%e6%a1%a3%e5%af%bc%e8%88%aa"
+        },
+        {
+          "text": "feng3d 虚拟几何文档站（docsify 源）\n...状态：**现行 / GitHub Pages 已部署（2026-12-22，#1064 Phase C 负责人授权部署）**。公开...",
+          "href": "#/?id=feng3d-%e8%99%9a%e6%8b%9f%e5%87%a0%e4%bd%95%e6%96%87%e6%a1%a3%e7%ab%99%ef%bc%88docsify-%e6%ba%90%ef%bc%89"
+        },
+        {
+          "text": "快速开始\n...cs-site-report.json --screenshots tmp/docs-site-screens\n\n# 6) 本地预览（只监...",
+          "href": "#/?id=%e5%bf%ab%e9%80%9f%e5%bc%80%e5%a7%8b"
+        },
+        {
+          "text": "文档导航\n...import.md)\n\n\n**虚拟几何专项**：[运行时](virtual-mesh-runtime.md) · [流式加载与页缓存](virtua...",
+          "href": "#/?id=%e6%96%87%e6%a1%a3%e5%af%bc%e8%88%aa"
+        },
+        {
+          "text": "虚拟几何用户指南与文档索引（M2 Phase A + Phase B）\n...状态：**现行**（2026-12-22；M2 #1059 Phase A–F、#1060–#1065 与 #1107/#1108...",
+          "href": "#/virtual-mesh-user-guide?id=%e8%99%9a%e6%8b%9f%e5%87%a0%e4%bd%95%e7%94%a8%e6%88%b7%e6%8c%87%e5%8d%97%e4%b8%8e%e6%96%87%e6%a1%a3%e7%b4%a2%e5%bc%95%ef%bc%88m2-phase-a-phase-b%ef%bc%89"
+        },
+        {
+          "text": "3. 安装与接入\n...sh-quality.md) §2、[editor.md](virtual-mesh-editor.md) §2。\n\n\n\n3.3 作为场景组件接入（...",
+          "href": "#/virtual-mesh-user-guide?id=_3-%e5%ae%89%e8%a3%85%e4%b8%8e%e6%8e%a5%e5%85%a5"
+        }
+      ]
+    },
+    "theme": {
+      "ok": true,
+      "state": {
+        "vueDisabled": true,
+        "darkDisabled": false,
+        "bodyDark": true
+      }
+    },
+    "pagination": {
+      "linkCount": 2,
+      "links": [
+        {
+          "text": "← 上一页：快速开始与运行示例",
+          "href": "#/README?id=%e5%bf%ab%e9%80%9f%e5%bc%80%e5%a7%8b"
+        },
+        {
+          "text": "下一页：1. 当前能力边界（Phase A 已交付 vs 未交付） →",
+          "href": "#/virtual-mesh-user-guide?id=_1-%e5%bd%93%e5%89%8d%e8%83%bd%e5%8a%9b%e8%be%b9%e7%95%8c%ef%bc%88phase-a-%e5%b7%b2%e4%ba%a4%e4%bb%98-vs-%e6%9c%aa%e4%ba%a4%e4%bb%98%ef%bc%89"
+        }
+      ],
+      "afterNextHash": "#/virtual-mesh-user-guide?id=_1-%e5%bd%93%e5%89%8d%e8%83%bd%e5%8a%9b%e8%be%b9%e7%95%8c%ef%bc%88phase-a-%e5%b7%b2%e4%ba%a4%e4%bb%98-vs-%e6%9c%aa%e4%ba%a4%e4%bb%98%ef%bc%89"
+    },
+    "exampleLinksInDom": 6,
+    "sidebarLinkCount": 40,
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "externalRequests": [],
+    "screenshots": [
+      {
+        "name": "docs-01-cover.png",
+        "path": "orca/projects/ops/evidence/feng3d-vm-1064c-docs-deploy/docs-01-cover.png",
+        "description": "文档站封面页（本地 preview 截图，非对外验收链接）",
+        "width": 1440,
+        "height": 900,
+        "pixels": 1296000,
+        "nonBackgroundPixels": 1249688,
+        "nonBackgroundRatioPct": 96.43,
+        "avgBrightness": 54.12
+      },
+      {
+        "name": "docs-02-home.png",
+        "path": "orca/projects/ops/evidence/feng3d-vm-1064c-docs-deploy/docs-02-home.png",
+        "description": "文档站首页内容（本地 preview 截图，非对外验收链接）",
+        "width": 1440,
+        "height": 900,
+        "pixels": 1296000,
+        "nonBackgroundPixels": 87124,
+        "nonBackgroundRatioPct": 6.72,
+        "avgBrightness": 247.38
+      },
+      {
+        "name": "docs-03-user-guide.png",
+        "path": "orca/projects/ops/evidence/feng3d-vm-1064c-docs-deploy/docs-03-user-guide.png",
+        "description": "用户指南页（本地 preview 截图）",
+        "width": 1440,
+        "height": 900,
+        "pixels": 1296000,
+        "nonBackgroundPixels": 123516,
+        "nonBackgroundRatioPct": 9.53,
+        "avgBrightness": 245.02
+      },
+      {
+        "name": "docs-04-release.png",
+        "path": "orca/projects/ops/evidence/feng3d-vm-1064c-docs-deploy/docs-04-release.png",
+        "description": "发布说明页（本地 preview 截图）",
+        "width": 1440,
+        "height": 900,
+        "pixels": 1296000,
+        "nonBackgroundPixels": 131527,
+        "nonBackgroundRatioPct": 10.15,
+        "avgBrightness": 244.5
+      },
+      {
+        "name": "docs-05-search.png",
+        "path": "orca/projects/ops/evidence/feng3d-vm-1064c-docs-deploy/docs-05-search.png",
+        "description": "搜索「虚拟几何」结果面板（本地 preview 截图）",
+        "width": 1440,
+        "height": 900,
+        "pixels": 1296000,
+        "nonBackgroundPixels": 82436,
+        "nonBackgroundRatioPct": 6.36,
+        "avgBrightness": 246.04
+      },
+      {
+        "name": "docs-06-home-dark.png",
+        "path": "orca/projects/ops/evidence/feng3d-vm-1064c-docs-deploy/docs-06-home-dark.png",
+        "description": "深色主题首页（本地 preview 截图）",
+        "width": 1440,
+        "height": 900,
+        "pixels": 1296000,
+        "nonBackgroundPixels": 601016,
+        "nonBackgroundRatioPct": 46.37,
+        "avgBrightness": 57.49
+      }
+    ],
+    "problems": []
+  },
+  "online": {
+    "ok": true,
+    "results": [
+      {
+        "key": "preview",
+        "label": "预览验收入口",
+        "url": "https://feng3d-labs.github.io/feng3d/preview/",
+        "status": 200,
+        "ok": true,
+        "bytes": 1329,
+        "ms": 397,
+        "checkedAt": "2026-12-22T03:29:35.004Z"
+      },
+      {
+        "key": "demo",
+        "label": "VirtualMeshDemo（运行时 / 画质调试）",
+        "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html",
+        "status": 200,
+        "ok": true,
+        "bytes": 7947,
+        "ms": 250,
+        "checkedAt": "2026-12-22T03:29:35.401Z"
+      },
+      {
+        "key": "metrics",
+        "label": "VirtualMeshMetricsDemo（指标与量化）",
+        "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html",
+        "status": 200,
+        "ok": true,
+        "bytes": 5906,
+        "ms": 243,
+        "checkedAt": "2026-12-22T03:29:35.651Z"
+      },
+      {
+        "key": "streaming",
+        "label": "VirtualMeshStreamingDemo（流式加载）",
+        "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshStreamingDemo.html",
+        "status": 200,
+        "ok": true,
+        "bytes": 5968,
+        "ms": 253,
+        "checkedAt": "2026-12-22T03:29:35.894Z"
+      },
+      {
+        "key": "world",
+        "label": "VirtualMeshWorldDemo（多资产 PBR 世界包）",
+        "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshWorldDemo.html",
+        "status": 200,
+        "ok": true,
+        "bytes": 5505,
+        "ms": 261,
+        "checkedAt": "2026-12-22T03:29:36.147Z"
+      },
+      {
+        "key": "editor",
+        "label": "编辑器只读预览",
+        "url": "https://feng3d-labs.github.io/feng3d/preview/editor/",
+        "status": 200,
+        "ok": true,
+        "bytes": 2390,
+        "ms": 259,
+        "checkedAt": "2026-12-22T03:29:36.408Z"
+      }
+    ]
+  },
+  "ok": true
+}
