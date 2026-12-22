@@ -1,0 +1,512 @@
+{
+  "format": "f3d-vm-streaming-phasef-summary/1",
+  "note": "Phase F（#1059 跨变换实例共享：着色器侧实例变换 + 四流 GPU 共享）跨运行稳定字段摘要（无本机绝对路径）；精确逐次计数/耗时/像素/相机哈希以 pinned report.json 为准；docs §9.6 与本 JSON 口径一致。",
+  "environment": {
+    "platform": "win32/x64",
+    "node": "v22.24.0",
+    "browser": "Chrome 159.0.8154.60 headless (Playwright)",
+    "viewportWorld": "1440x840 DPR=1",
+    "adapter": "nvidia / ampere /  / ",
+    "workers": 4,
+    "evalWorld": {
+      "fileName": "world_eval.vwp1",
+      "bytes": 5976448,
+      "sha256": "3c142f1690d049cc8a27e3f0ca471c912163ad2c3a5271c2184b41c809c0f7a2",
+      "urlPath": "virtual-mesh/world/world_eval.vwp1"
+    },
+    "largeAsset": null
+  },
+  "summary": {
+    "totalChecks": 33,
+    "passed": 33,
+    "failed": 0,
+    "result": "PASS",
+    "addedChecks": [
+      "evalWorld.shaderTransformMatchesStatic"
+    ],
+    "strengthenedChecks": [
+      "evalWorld.gpuDecodedDedupe"
+    ],
+    "skippedScopes": [
+      "evalRealWorld（本批未重建真实 2K PBR 评估包）"
+    ],
+    "largeAssetRun": false
+  },
+  "checks": [
+    {
+      "id": "worldShared.readyAndConverged",
+      "pass": true
+    },
+    {
+      "id": "worldShared.errors0",
+      "pass": true
+    },
+    {
+      "id": "worldShared.rangeAll206",
+      "pass": true
+    },
+    {
+      "id": "worldShared.poolStats",
+      "pass": true
+    },
+    {
+      "id": "worldShared.memoryBreakdown",
+      "pass": true
+    },
+    {
+      "id": "worldShared.layoutMappingDisjoint",
+      "pass": true
+    },
+    {
+      "id": "worldShared.gpuContentExact",
+      "pass": true
+    },
+    {
+      "id": "worldShared.sharedDecodePool",
+      "pass": true
+    },
+    {
+      "id": "worldShared.textureParallelRange",
+      "pass": true
+    },
+    {
+      "id": "worldShared.adaptiveRing",
+      "pass": true
+    },
+    {
+      "id": "worldShared.admissionDefaultOn",
+      "pass": true
+    },
+    {
+      "id": "worldShared.leakRelease",
+      "pass": true
+    },
+    {
+      "id": "worldShared.screenshotNonBg",
+      "pass": true
+    },
+    {
+      "id": "worldShared.worldPlannerRuntime",
+      "pass": true
+    },
+    {
+      "id": "worldShared.assetBootstrapMerge",
+      "pass": true
+    },
+    {
+      "id": "worldIndependent.convergedAndErrors",
+      "pass": true
+    },
+    {
+      "id": "worldIndependent.fallbackArenas",
+      "pass": true
+    },
+    {
+      "id": "worldIndependent.savedVsShared",
+      "pass": true
+    },
+    {
+      "id": "worldIndependent.renderMatchesShared",
+      "pass": true
+    },
+    {
+      "id": "worldTextures.sequentialFallback",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.convergedAndErrors",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.rangeAll206",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.gapPlannerMerged",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.workerFetchMain0",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.sharedGpuPool",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.screenshotNonBg",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.worldPlannerRuntime",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.instanceShareDedup",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.instanceShareRenderUnchanged",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.worldPlannerFallback",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.worldPlannerRuntimeCompare",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.gpuDecodedDedupe",
+      "pass": true
+    },
+    {
+      "id": "evalWorld.shaderTransformMatchesStatic",
+      "pass": true
+    }
+  ],
+  "crossTransformGpuSharing": {
+    "dedupeOn": {
+      "usedBytes": 9741312,
+      "uploadBytes": 9728000,
+      "installs": 219,
+      "residentPages": 219,
+      "sharedStreamPages": 63,
+      "sharedStreamHits": 63,
+      "sharedStreamBlocksSaved": 470,
+      "sharedStreamBytesSaved": 1925120,
+      "sharedStreamVertexBlocksSaved": 393,
+      "sharedStreamVertexBytesSaved": 2012160,
+      "sharedStreamActiveKeys": 156
+    },
+    "dedupeOff": {
+      "usedBytes": 13678592,
+      "uploadBytes": 13665280,
+      "installs": 219,
+      "residentPages": 219,
+      "sharedStreamPages": 0
+    },
+    "savedBytes": 3937280,
+    "uploadBytesSaved": 3937280,
+    "savedPercent": 28.78,
+    "layouts": {
+      "owner0": {
+        "vertexBlockStart": 1,
+        "vertexBlockCount": 3,
+        "vertexPosByteOffset": 4096,
+        "vertexNormalByteOffset": 1024,
+        "vertBase": 256,
+        "indexBlockStart": 1,
+        "indexBlockCount": 2,
+        "indicesByteOffset": 4096,
+        "indexBaseWord": 1024,
+        "payloadBlockStart": 1,
+        "payloadBlockCount": 2,
+        "payloadByteOffset": 4096,
+        "payloadBytes": 7272,
+        "vertexCount": 639,
+        "indexWordCount": 1335,
+        "byteSize": 31744,
+        "sharedVertices": false,
+        "sharedIndices": false,
+        "sharedPayload": false
+      },
+      "owner1": {
+        "vertexBlockStart": 1,
+        "vertexBlockCount": 3,
+        "vertexPosByteOffset": 4096,
+        "vertexNormalByteOffset": 1024,
+        "vertBase": 256,
+        "indexBlockStart": 1,
+        "indexBlockCount": 2,
+        "indicesByteOffset": 4096,
+        "indexBaseWord": 1024,
+        "payloadBlockStart": 1,
+        "payloadBlockCount": 2,
+        "payloadByteOffset": 4096,
+        "payloadBytes": 7272,
+        "vertexCount": 639,
+        "indexWordCount": 1335,
+        "byteSize": 0,
+        "sharedVertices": true,
+        "sharedIndices": true,
+        "sharedPayload": true
+      }
+    },
+    "content": [
+      {
+        "owner": "citadel_128#0",
+        "ok": true,
+        "storedAssetLocal": true,
+        "instanceTransform": {
+          "translation": [
+            -4.5,
+            0,
+            0
+          ],
+          "scale": 0.75
+        },
+        "diffs": {
+          "vertexPos": {
+            "mismatches": 0,
+            "length": 10224
+          },
+          "vertexNormal": {
+            "mismatches": 0,
+            "length": 2556
+          },
+          "indices": {
+            "mismatches": 0,
+            "length": 5340
+          },
+          "payload": {
+            "mismatches": 0,
+            "length": 7272
+          }
+        }
+      },
+      {
+        "owner": "citadel_128#1",
+        "ok": true,
+        "storedAssetLocal": true,
+        "instanceTransform": {
+          "translation": [
+            4.5,
+            0.5,
+            1
+          ],
+          "scale": 0.5
+        },
+        "diffs": {
+          "vertexPos": {
+            "mismatches": 0,
+            "length": 10224
+          },
+          "vertexNormal": {
+            "mismatches": 0,
+            "length": 2556
+          },
+          "indices": {
+            "mismatches": 0,
+            "length": 5340
+          },
+          "payload": {
+            "mismatches": 0,
+            "length": 7272
+          }
+        }
+      }
+    ],
+    "renderCompare": {
+      "width": 1440,
+      "height": 840,
+      "pixels": 1209600,
+      "strongDiffPixels": 0,
+      "strongDiffRatio": 0,
+      "diffPixels": 0,
+      "diffRatio": 0,
+      "meanAbsDiff": 0
+    }
+  },
+  "shaderTransformStaticCompare": {
+    "cameraSame": true,
+    "cameraViewProjectionSha256": "afcd4dd742450f622cba30d1c23b7a99971814e5b93a29b521239ab05a973692",
+    "compare": {
+      "width": 1440,
+      "height": 840,
+      "pixels": 1209600,
+      "strongDiffPixels": 3264,
+      "strongDiffRatio": 0.002698,
+      "diffPixels": 11688,
+      "diffRatio": 0.009663,
+      "meanAbsDiff": 0.3986
+    },
+    "screenshots": {
+      "streaming": {
+        "name": "1059e-world-eval-shared-static.png",
+        "file": "1059e-world-eval-shared-static.png",
+        "width": 1440,
+        "height": 840,
+        "nonBackground": 215066,
+        "nonBackgroundRatio": 0.1778,
+        "avg": 25.05,
+        "pixelSha256": "6d33a36f2c70e79c7d41ad4aad7e482a7398dc3256074ccf82ec885ec3dac649",
+        "meta": {
+          "scenario": "eval-world-shared-instances",
+          "converged": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "cameraViewProjectionSha256": "afcd4dd742450f622cba30d1c23b7a99971814e5b93a29b521239ab05a973692",
+          "cameraOrbit": {
+            "theta": 0.72,
+            "phi": 1.2,
+            "radius": 18,
+            "target": [
+              0.6,
+              1.3,
+              0
+            ]
+          }
+        }
+      },
+      "static": {
+        "name": "1059g-world-eval-static.png",
+        "file": "1059g-world-eval-static.png",
+        "width": 1440,
+        "height": 840,
+        "nonBackground": 214506,
+        "nonBackgroundRatio": 0.1773,
+        "avg": 24.96,
+        "pixelSha256": "18798619d7c395e3984e6009db1a37a4185721fbd2ef78bb356804606da302f7",
+        "meta": {
+          "scenario": "eval-world-static",
+          "cameraViewProjectionSha256": "afcd4dd742450f622cba30d1c23b7a99971814e5b93a29b521239ab05a973692"
+        }
+      }
+    }
+  },
+  "evalWorld": {
+    "converged": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "network": {
+      "requests": 29,
+      "r206": 29,
+      "rFull": 0,
+      "rOther": 0,
+      "bytes": 2042750
+    },
+    "planner": {
+      "worldPlanCalls": 7,
+      "worldPlannedSpans": 17,
+      "worldMergedSpans": 11,
+      "worldMergedSlices": 57,
+      "worldDedupedPages": 62,
+      "worldRequestedPages": 153,
+      "worldRequestedSlices": 63,
+      "worldCrossAssetSpans": 0
+    },
+    "workerFetch": {
+      "requests": 17,
+      "status206": 17,
+      "fallbacks": 0,
+      "bytes": 1649448
+    },
+    "mainThreadDecodeMs": 0,
+    "sharedGpuPool": {
+      "owners": 4,
+      "gpuBufferBytes": 67101696,
+      "budgetBytes": 67108864,
+      "usedBytes": 9741312,
+      "residentPages": 219,
+      "evictions": 0
+    },
+    "plannerCompare": {
+      "authoritativeScope": "network/plannerA-B（同一评估世界与相机，worldPlanner 默认 vs ?worldPlanner=0）",
+      "on": {
+        "networkRequests": 29,
+        "networkBytes": 2042750,
+        "worldPlanCalls": 7,
+        "worldPlannedSpans": 17,
+        "worldMergedSpans": 11,
+        "worldDedupedPages": 62,
+        "worldRequestedPages": 153
+      },
+      "off": {
+        "networkRequests": 38,
+        "networkBytes": 2698554,
+        "worldPlanCalls": 0
+      },
+      "savedRequests": 9,
+      "savedBytes": 655804,
+      "savedPercent": 24.3,
+      "sameCameraViewProjection": true
+    },
+    "instanceShare": {
+      "savedRequests": 9,
+      "savedBytes": 748602,
+      "savedPercent": 26.82,
+      "renderCompare": {
+        "width": 1440,
+        "height": 840,
+        "pixels": 1209600,
+        "strongDiffPixels": 0,
+        "strongDiffRatio": 0,
+        "diffPixels": 0,
+        "diffRatio": 0,
+        "meanAbsDiff": 0
+      },
+      "sameCameraViewProjection": true
+    }
+  },
+  "worldBase": {
+    "worldDemo": {
+      "checks": {
+        "worldShared.readyAndConverged": true,
+        "worldShared.errors0": true,
+        "worldShared.rangeAll206": true,
+        "worldShared.poolStats": true,
+        "worldShared.memoryBreakdown": true,
+        "worldShared.layoutMappingDisjoint": true,
+        "worldShared.gpuContentExact": true,
+        "worldShared.sharedDecodePool": true,
+        "worldShared.textureParallelRange": true,
+        "worldShared.adaptiveRing": true,
+        "worldShared.admissionDefaultOn": true,
+        "worldShared.leakRelease": true,
+        "worldShared.screenshotNonBg": true,
+        "worldShared.worldPlannerRuntime": true,
+        "worldShared.assetBootstrapMerge": true,
+        "worldIndependent.convergedAndErrors": true,
+        "worldIndependent.fallbackArenas": true,
+        "worldIndependent.savedVsShared": true,
+        "worldIndependent.renderMatchesShared": true,
+        "worldTextures.sequentialFallback": true
+      },
+      "pool": {
+        "owners": 3,
+        "gpuBufferBytes": 8383488,
+        "usedBytes": 176128,
+        "residentPages": 5
+      },
+      "independentArena": null,
+      "renderMatchesShared": null,
+      "leakRelease": {
+        "poolAfterDispose": {
+          "residentPages": 0,
+          "owners": 0,
+          "vertexUsed": 1,
+          "indicesUsed": 1,
+          "payloadUsed": 1,
+          "usedBytes": 13312
+        }
+      }
+    }
+  },
+  "tests": {
+    "virtualMesh": "52 files (48 passed + 4 skipped bench) / 378 passed + 4 skipped (382)",
+    "fullRepo": "495 files (491 passed + 4 skipped) / 5270 passed + 5 skipped (5275) [local: excluded gateExitCodesRoster 494 files (490 passed + 4 skipped) / 5245 passed + 5 skipped, roster separately 1 file/25 tests]",
+    "coverage": {
+      "virtual-mesh": {
+        "lines": 84.6,
+        "files": "76/81",
+        "statements": 82.9,
+        "branches": 76.4,
+        "functions": 88.6
+      },
+      "global": {
+        "statements": 70.2,
+        "branches": 61.8,
+        "functions": 64.1,
+        "lines": 71.2
+      }
+    }
+  }
+}
