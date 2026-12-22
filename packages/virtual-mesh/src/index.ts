@@ -38,6 +38,7 @@ export * from './GPU/shared-page-pool';
 export * from './GPU/shared-gpu-page-pool';
 export * from './GPU/virtual-page-table';
 export * from './GPU/virtual-page-table-lookup';
+export * from './GPU/virtual-memory-pool';
 export * from './streaming/range-source';
 export * from './streaming/range-gap-policy';
 export * from './streaming/range-gap-planner';

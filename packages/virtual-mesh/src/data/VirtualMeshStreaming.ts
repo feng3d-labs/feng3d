@@ -8,6 +8,7 @@ import type { RangeRequestLogEntry } from '../streaming/range-source';
 import type { FetchDecodePagesOptions, FetchDecodePagesResult, VgcStreamingAsset, VgcStreamingAssetStats, VgcStreamingIntegrity } from '../streaming/streaming-loader';
 import type { StreamingAdmissionControlOptions, StreamingBudgetLodOptions, VirtualMeshStreamingController, VirtualMeshStreamingControllerStats } from '../streaming/streaming-controller';
 import type { SharedGpuPagePool } from '../GPU/shared-gpu-page-pool';
+import type { VirtualMemoryPoolBridge, VirtualMemoryPoolStats } from '../GPU/virtual-memory-pool';
 import type { WorkerPort } from '../streaming/worker-decode-pool';
 import type { FeedbackThrottleOptions } from '../streaming/feedback-throttle';
 
@@ -93,6 +94,11 @@ export interface VirtualMeshStreamingOptions
     /** #1059 Phase C：共享 GPU 页池中的 owner 命名空间（缺省自动生成唯一 id） */
     readonly sharedGpuOwnerId?: string;
     /**
+     * #1059 Phase F-B Phase 2b：GPU 虚拟地址/多级页表页池桥接（显式 opt-in；缺省不启用，
+     * 现有共享 GPU 4 KB 页池默认流式路径不变）。提供时必须同时提供同一页池的 `sharedGpuPool`。
+     */
+    readonly virtualMemory?: VirtualMemoryPoolBridge;
+    /**
      * #1059：共享 GPU 页池解码流去重键前缀（同资产不同变换实例传 assetId）。
      * 提供且池启用 `dedupeDecodedStreams` 时，同资产同页的 vertexPos/vertexNormal/indices/payload
      * 四流全部跨实例复用块与上传（实例平移+均匀缩放已分离到着色器 `instanceTransform`，顶点流保存资产局部坐标）。
@@ -136,6 +142,10 @@ export interface VirtualMeshStreamingMemoryBreakdown
     readonly sharedGpuOwnerUsedBytes?: number;
     /** 共享 GPU 页池当前注册的 runtime owner 数 */
     readonly sharedGpuPoolOwners?: number;
+    /** #1059 Phase F-B Phase 2b：GPU 页表存储缓冲容量字节（未启用虚拟页表时为 0） */
+    readonly virtualPageTableBytes?: number;
+    /** #1059 Phase F-B Phase 2b：页表页实际使用字节（tables × 4096） */
+    readonly virtualPageTableUsedBytes?: number;
 }
 
 export interface VirtualMeshStreamingStats
@@ -185,6 +195,8 @@ export interface VirtualMeshStreamingStats
     readonly memory: VirtualMeshStreamingMemoryBreakdown | null;
     /** #1059 Phase C：共享 GPU 页池 owner 命名空间（未接入共享池时为 null/空） */
     readonly sharedGpuOwnerId?: string | null;
+    /** #1059 Phase F-B Phase 2b：虚拟地址/页表桥接统计（未启用 opt-in 虚拟页表时为 undefined） */
+    readonly virtualMemory?: VirtualMemoryPoolStats | null;
     /** #1059 Phase D：Worker 内 fetch / 合并 Range 统计 */
     readonly workerFetch?: {
         readonly enabled: boolean;
