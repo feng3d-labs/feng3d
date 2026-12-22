@@ -11,10 +11,10 @@
  * 5. 更新收敛统计：上一帧需求页全部驻留且无在途任务即 `converged=true`。
  */
 import type { FetchDecodePagesOptions, FetchDecodePagesResult, VgcStreamingAsset } from './streaming-loader';
-import type { StreamingPagePool } from '../GPU/streaming-page-pool';
+import type { FeedbackApplyResult, StreamingPagePool } from '../GPU/streaming-page-pool';
 import { decodeFeedbackRing, growFeedbackRingSize, type FeedbackRingReadback } from './feedback-ring';
 import { createFeedbackThrottle, type FeedbackThrottleOptions } from './feedback-throttle';
-import { computeGhostAncestorBypass, createGhostAncestorTracker } from './dag-residency';
+import { computeGhostAncestorBypass, createGhostAncestorTracker, type GhostAncestorBypassResult } from './dag-residency';
 import { isDecodeAbortError } from './worker-decode-pool';
 import { planSliceSpans } from './slice-source';
 
@@ -86,6 +86,10 @@ export interface VirtualMeshStreamingControllerOptions
     readonly feedbackThrottle?: FeedbackThrottleOptions;
     /** #1059 Phase B：启用页级 DAG ghost-ancestor 旁路统计/状态跟踪（缺失祖先不阻塞、不强制拉取） */
     readonly ghostAncestorBypass?: boolean;
+    /** #1059 Phase F-B Phase 2b：feedback 应用后回调（虚拟页表桥接同步触摸/命中统计；默认不调用，不改变默认路径） */
+    readonly onFeedbackApplied?: (applied: FeedbackApplyResult, frame: number) => void;
+    /** #1059 Phase F-B Phase 2b：ghost-ancestor 旁路结果回调（虚拟页表桥接记录旁路页；默认不调用） */
+    readonly onGhostBypass?: (bypass: GhostAncestorBypassResult, frame: number) => void;
     /** #1059 Phase C：低预算准入控制/背压/可见集保护（默认关闭；低预算压力场景显式启用） */
     readonly admissionControl?: StreamingAdmissionControlOptions;
     /** #1059 Phase D：预算感知 LOD / 阈值降级（默认关闭；与准入控制协同时显式启用） */
@@ -657,6 +661,7 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
                 stats.ghostBypassedPages += bypass.bypassedPages.length;
                 stats.ghostBypassedEdges += bypass.bypassedEdges;
                 if (bypass.maxGhostDepth > stats.ghostMaxDepth) stats.ghostMaxDepth = bypass.maxGhostDepth;
+                options.onGhostBypass?.(bypass, frame);
             }
             stats.ghostBypassActivations = ghostTracker.stats().bypassActivations;
         }
@@ -749,6 +754,8 @@ export function createVirtualMeshStreamingController(options: VirtualMeshStreami
             }
         }
         const applied = pool.applyFeedback(demand, frame);
+
+        options.onFeedbackApplied?.(applied, frame);
         let planDemand: readonly number[] = applied.touched;
         let deferredExtra = 0;
         let protectedForInstall: ReadonlySet<number> = inFlightPages;

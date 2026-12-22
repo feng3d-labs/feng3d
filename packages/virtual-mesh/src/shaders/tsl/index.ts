@@ -94,3 +94,4 @@ export { vmTriCullUniformsStruct, TRI_CULL_STAT } from './triCull';
 export { vmFeedbackUniformsStruct } from './feedback';
 export { buildHizUniformStruct } from './hiz';
 export { vmVisResolveUniformsStruct, vmVisDebugUniformsStruct, vmVisClassifyUniformsStruct } from './visibility';
+export { buildVmPageTableLookupShader, vmPageTableLookupUniformsStruct, VM_PAGE_TABLE_SHADER_LAYOUT, VM_PAGE_TABLE_REQUEST_WORDS, VM_PAGE_TABLE_RESULT_WORDS } from './virtualMemory';
