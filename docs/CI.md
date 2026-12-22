@@ -5,7 +5,7 @@
 > 相关文件：
 > - [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) —— PR / 推送的质量门禁
 > - [`.github/workflows/release.yml`](../.github/workflows/release.yml) —— 推 tag 发布到 npm
-> - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) —— 官网 + 示例预览的 Pages 部署（见 §3.9）
+> - [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) —— 官网 + 示例预览 + 虚拟几何文档站（`/docs-site/`）的 Pages 部署（见 §3.9）
 > - [`scripts/release-packages.mjs`](../scripts/release-packages.mjs) —— 发布编排（可本地跑）
 > - [`scripts/run-in-packages.mjs`](../scripts/run-in-packages.mjs) —— 逐包执行 npm 脚本
 > - [`vitest.config.ts`](../vitest.config.ts) + [`vitest.setup.ts`](../scripts/vitest.setup.ts) —— 单元测试范围与全局补齐
@@ -1830,17 +1830,19 @@ Pages 不属于 npm 发布（不发包、不建 Release），但它决定「合�
 | `/preview/engine/` | **引擎示例验收站** | `packages/feng3d/examples`（CI 中 `npx vite build`） |
 | `/preview/webgpu/` | **WebGPU 示例验收站** | `packages/webgpu/examples`（`npm run build --workspace webgpu-examples`） |
 | `/preview/editor/` | **编辑器只读预览** | `packages/editor`（`npm run build --workspace feng3d-editor`） |
+| `/docs-site/` | **虚拟几何文档站**（#1064，2026-12-22 授权部署） | `docs-site/` + `docs/` 单一来源（`node scripts/check-docs-site.mjs` 构建到 `tmp/docs-site-dist` 并静态校验后复制到 `_site/docs-site/`；不替换旧站与 `/preview/`） |
 
 - **触发**：`push` 到 `main` / `master` / `dev` 一律重新组装并部署；PR 只在改动
-  `packages/feng3d.com/**`、两个 `examples` 目录、`packages/editor/**` 或本工作流时触发，且**只构建、不部署**（验证组装脚本本身没坏）。
+  `packages/feng3d.com/**`、两个 `examples` 目录、`packages/editor/**`、`docs-site/**`、`docs/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs` 或本工作流时触发，且**只构建、不部署**（验证组装脚本本身没坏）。
 - **合并即验收**：master 合并后打开 <https://feng3d-labs.github.io/feng3d/preview/>，
   页面显示本次构建的 commit SHA，两个入口分别对应引擎示例与 WebGPU 示例。
 - **不再有「版本号门禁」**：旧规则是 `packages/feng3d.com/package.json` 版本号不变则跳过部署；
   现在示例预览必须随每次合并更新，所以 master / dev 推送一律部署（该版本号仍决定站点页脚显示，
   见 [packages/feng3d.com/README.md](../packages/feng3d.com/README.md)）。
-- **安全阀**：正式分支、示例或编辑器产物缺少入口 `index.html` 时直接失败，拒绝用空站点覆盖线上 Pages。
+- **安全阀**：正式分支、示例或编辑器产物缺少入口 `index.html`（或文档站缺少 `index.html`/`docs/README.md`）时直接失败，拒绝用空站点覆盖线上 Pages。
+- **虚拟几何文档站（#1064 Phase C，2026-12-22 授权部署）**：组装步骤运行 `node scripts/check-docs-site.mjs`（静态校验：必需产物/docsify 配置/单一来源同步/站内链接/导航覆盖/示例链接格式/无本机路径），通过后复制 `tmp/docs-site-dist/` 到 `_site/docs-site/`；公开地址 <https://feng3d-labs.github.io/feng3d/docs-site/>；`/preview/` 入口页新增文档站链接；回滚/复验见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md) §7.3（revert `pages.yml` 文档站块即可让 `/docs-site/` 404，不影响旧站与 `/preview/`）。
 - **本地等价命令**：在 `packages/feng3d/examples` 下 `npx vite build --config vite.config.ts`；
-  `npm run build --workspace webgpu-examples`；`npm run build --workspace feng3d-editor`。
+  `npm run build --workspace webgpu-examples`；`npm run build --workspace feng3d-editor`；`node scripts/check-docs-site.mjs`（文档站构建 + 静态校验）。
 - **编辑器预览边界**：`/preview/editor/` 使用内置默认场景，可浏览场景、层级、属性、地形与 ObjectView
   UI；没有 Node 宿主，因此项目读写、保存/导入/导出、宿主构建、本地 patch 与 AI 桥接不可用。该路径会主动
   跳过宿主探测和桥接请求，不把正常降级显示成 4xx 错误；宿主启动的完整编辑器不受影响。

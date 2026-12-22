@@ -2,6 +2,16 @@
 
 > 状态：**现行**（2026-12-22）。记录 M1 原型与 M2 Phase A / Phase B / Phase C / Phase D / Phase E / Phase E2 / Phase F 的版本/变更：特性、关键 PR/commit、已知限制与剩余项。发布前检查与发布步骤见 [virtual-mesh-release.md](../virtual-mesh-release.md) §4；用户入口见 [virtual-mesh-user-guide.md](../virtual-mesh-user-guide.md)。
 
+## [Unreleased] M2 #1064 Phase C（虚拟几何文档站授权部署上线）— 2026-12-22（Refs #1064，`@feng3d/virtual-mesh` npm 仍 `0.1.0` 未发布）
+
+> 状态：负责人 2026-12-22 对 #1064「发布/文档站部署」授权部署；本次**仅部署文档站**（`/docs-site/`），**npm 保持发布就绪、未 `npm publish`/未推 tag**（待另行授权；发布包许可/`dist` 决策未改）。#1064 保持 OPEN（AC-2 已达成，AC-1 待授权）。
+
+- **部署**：`.github/workflows/pages.yml` 组装步骤新增 `node scripts/check-docs-site.mjs` 构建 + 静态校验，并复制 `tmp/docs-site-dist/` 到 `_site/docs-site/`（含 `.nojekyll`）；`pull_request.paths` 增加 `docs-site/**`、`docs/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs`（PR 仅构建校验不部署）；`/preview/` 入口页新增「虚拟几何文档站」链接；不替换 `packages/feng3d.com` 旧站与 `/preview/`。
+- **公开地址**：<https://feng3d-labs.github.io/feng3d/docs-site/>（docsify；`docs-site/` + 仓库 `docs/` 单一来源，内容同步至 Phase F 当前口径：能力/示例/边界/发布流程/计数）。
+- **内容/文档同步**：`docs-site/{README.md,_coverpage.md,_sidebar.md,assets/docs-site.js}` 去掉「未对外发布」并指向公开地址；`docs/virtual-mesh-docs-site.md` §7 更新为部署状态/配置/回滚/AC；`docs/virtual-mesh-release.md` §13、用户指南、CI §3.9 同步；本地 `check-docs-site --browser --online` 通过（静态 60→61 页/909 内部链接 0 坏链；headless 18/18 页、搜索/深色/分页、0 error；6/6 示例链接 200）+ `/docs-site/` 子路径模拟通过（43 个前缀请求、0 error）；合并后公开 URL 复验与 Range 206 记录在 PR/issue #1064。
+- **回滚**：revert `pages.yml` 文档站接入块后 `/docs-site/` 返回 404，旧站与 `/preview/` 不受影响；整站可重跑上一成功 Deploy pages；详见 [virtual-mesh-docs-site.md](../virtual-mesh-docs-site.md) §7.3。
+- **未做**：`npm publish`/tag/发布包许可与 `dist` 决策（待另行授权）；不改 `packages/feng3d.com` 上游快照与外部 DNS/证书/系统；无运行时/测试代码改动。
+
 ## [Unreleased] M2 #1059 Phase F（跨变换实例共享：着色器侧实例变换 + 四流 GPU 共享）— 2026-12-22（base `9be7aaff4`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
 
 > 状态：Phase F 交付（**#1059 保持 OPEN**：剩余更深 GPU 虚拟地址/多级页表、大世界跨资产桥接/引导缓存复用、AVIF 直存 VWP1/AVIF→BC、跨 GPU/移动端矩阵等见 [streaming.md](../virtual-mesh-streaming.md) §9.6.4 与 §10）。

@@ -5,7 +5,7 @@
   * [快速开始与运行示例](README.md#快速开始)
   * [用户指南](virtual-mesh-user-guide.md)
   * [迁移与回退](virtual-mesh-migration.md)
-  * [发布说明（发布就绪，未发布）](virtual-mesh-release.md)
+  * [发布说明（文档站已部署 · npm 待发布）](virtual-mesh-release.md)
   * [文档站说明](virtual-mesh-docs-site.md)
 
 * 虚拟几何

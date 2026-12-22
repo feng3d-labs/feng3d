@@ -1,6 +1,6 @@
 # 虚拟几何发布与文档站点（M2 #1064 Phase A + Phase B：发布就绪，未实际发布）
 
-> 状态：**现行**（2026-12-17；对应 M2 issue [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) 的 Phase A：npm 包/版本策略与打包验证、示例/文档站点核验与索引、文档整合、迁移/回退与发布清单；**Phase B**：docsify 文档站源 `docs-site/` 内容与配置就绪、单一来源构建/静态+headless 校验、示例链接核对与内容同步，见 §12 与 [文档站说明](./virtual-mesh-docs-site.md)）。**只做「发布就绪」，未执行 `npm publish`、未推 tag、未部署新站点/外部站点、未修改仓库外部设置**；负责人 2026-12-17 决定暂不发布 npm、保持发布就绪；实际对外发布/部署需维护者明确授权（见 §4 与 §12/§7.2）。因此 **#1064 保持 OPEN**：等真正发布/对外部署授权后再按关闭口径处理。
+> 状态：**现行**（2026-12-22；对应 M2 issue [#1064](https://github.com/feng3d-labs/feng3d/issues/1064) 的 Phase A：npm 包/版本策略与打包验证、示例/文档站点核验与索引、文档整合、迁移/回退与发布清单；**Phase B**：docsify 文档站源 `docs-site/` 内容与配置就绪、单一来源构建/静态+headless 校验、示例链接核对与内容同步，见 §12 与 [文档站说明](./virtual-mesh-docs-site.md)）；**Phase C（2026-12-22 负责人授权部署）**：`docs-site/` 已接入 `pages.yml` 部署到 <https://feng3d-labs.github.io/feng3d/docs-site/>（不替换旧站与 `/preview/`），详见 §13 与 [文档站说明](./virtual-mesh-docs-site.md) §7。**仍只做「发布就绪」，未执行 `npm publish`、未推 tag、未改许可/`dist` 决策、未修改仓库外部设置**；负责人 2026-12-17 决定暂不发布 npm、2026-12-22 仅授权部署；npm 实际对外发布需另行授权（见 §4 与 §13）。因此 **#1064 保持 OPEN**：AC-2 文档站部署/示例/文档覆盖已达成，AC-1 npm 发布待另行授权。
 
 - 关联 issue：[feng3d-labs/feng3d#1064](https://github.com/feng3d-labs/feng3d/issues/1064)（M2 milestone #11；Phase A 发布就绪/文档整合，OPEN）
 - 相关文档：[用户指南](./virtual-mesh-user-guide.md)、[迁移与回退](./virtual-mesh-migration.md)、[变更记录](./releases/virtual-mesh-changelog.md)、[CI.md](./CI.md)（发布流程/Pages/预览）、[compliance.md](./virtual-mesh-compliance.md)（许可合规现状）
@@ -240,7 +240,7 @@ node scripts/release-packages.mjs --dry-run --force --no-build --include virtual
 ### 5.4 文档站与文档索引
 
 - **仓库文档是单一事实源**：[docs/README.md](./README.md) §四（全仓共享文档清单）与虚拟几何文档索引（[用户指南](./virtual-mesh-user-guide.md) §11）；新增本批文档后已登记到 `docs/README.md`、根 `README.md`（包与入口）、`packages/virtual-mesh/README.md`（随 npm 包发布）与 `packages/feng3d/examples/README.md`。
-- **公开文档站现状**：GitHub Pages 主站 <https://feng3d-labs.github.io/feng3d/> 是 `packages/feng3d.com` 的 2020 年 docsify 快照（`/docs/README.md` 200），**未包含** M2 虚拟几何文档；本批未修改/部署官网文档站（对外站点变更需授权；且 `packages/feng3d.com` 为上游同步快照）。**Phase B 已在仓库内建立独立 docsify 文档站源 `docs-site/`**（基于 `docs/` 单一来源同步 + 构建/静态/headless/示例链接校验；本地验证通过，**未接入/未触发 Pages 对外部署**），详见 [文档站说明](./virtual-mesh-docs-site.md) §2–§7 与本文 §12；当前使用者可通过仓库 `docs/`、本地文档站预览与 PR 链接获取文档。
+- **公开文档站现状（Phase C，2026-12-22 授权部署）**：虚拟几何文档站已由 `pages.yml` 部署到 <https://feng3d-labs.github.io/feng3d/docs-site/>（`/docs-site/` 子路径，docsify；`docs-site/` + 仓库 `docs/` 单一来源，页面含 Phase F 当前口径）；GitHub Pages 主站根 <https://feng3d-labs.github.io/feng3d/> 仍是 `packages/feng3d.com` 的 2020 年 docsify 快照（未替换，按设计保持不变）；`/preview/` 示例入口页新增文档站链接；部署/回滚/复验见 [文档站说明](./virtual-mesh-docs-site.md) §7 与本文 §13。
 - **已修正的旧遗留**：三个示例页 `<title>` 中原带 `#1055`/`#1056`/`#1059` 的旧表述已改为功能描述（`VirtualMeshDemo.html`/`VirtualMeshMetricsDemo.html`/`VirtualMeshStreamingDemo.html`）；`packages/virtual-mesh/README.md` 标题中的旧 issue 串已收敛为版本状态段落。**线上主站页面标题需合并后自动重建 Pages 才更新**（本次实测线上仍是旧标题，如实记录；合并后复验见 §4.3）。
 - **未同步的文档计数**：部分阶段文档的测试计数停留在各自合并时点（例如 `virtual-mesh-tests.md` 的早期计数）；本批以本次实测为准（`19 passed files / 134 passed tests + 1 skipped bench`），并在用户指南/本文件中统一给出当前读数；历史阶段文档的逐条回填不阻塞发布，留 Phase B 文档同步。
 
@@ -270,7 +270,7 @@ node scripts/release-packages.mjs --dry-run --force --no-build --include virtual
 5. **阴影/后处理/天空盒/真实 PBR 贴图**：Phase A 旁路，仅最小 Lambert/占位材质，不能当作最终画质。
 6. **编辑器主视口占位**与**宿主静态服务无 Range**。
 7. **发布包许可/第三方声明未随包**（按非商用口径未新增；待决策）。
-8. **公开文档站仍为旧快照**：`packages/feng3d.com` 是 2020 快照，未含 M2 文档；Phase B 已建立独立 docsify 文档站源 `docs-site/`（本地构建/校验通过），**但尚未接入 `pages.yml` 对外部署**（需负责人授权）。
+8. **公开文档站**：`packages/feng3d.com` 根路径仍为 2020 快照（未替换）；**Phase C（2026-12-22 授权部署）已把虚拟几何文档站部署到 `/docs-site/`**（<https://feng3d-labs.github.io/feng3d/docs-site/>），文档覆盖以该子站为准（旧站不改动）。
 
 ---
 
@@ -296,7 +296,7 @@ node scripts/release-packages.mjs --dry-run --force --no-build --include virtual
 | AC | 要求（issue 正文） | 状态 | 证据 | 未闭合部分 / 说明 |
 |---|---|---|---|---|
 | AC-1 | 包可安装、可发布（或已发布到 npm），版本与变更记录清晰；发布包包含许可/第三方声明 | **部分达成 / 未闭合（发布就绪、待授权）** | 包可打包/可安装/导出冒烟通过（§2.2–§2.3：44 文件、165,162 B、183 导出、`release:dry-run` 通过）；版本策略与不 bump 理由（§3.1）；变更记录 [changelog](./releases/virtual-mesh-changelog.md) | **未实际 npm publish**（需负责人授权）；**发布包未包含 LICENSE/THIRD_PARTY_NOTICES**（根级文件存在，按 2026-12-16 非商用口径未新增/未复制；发布前是否纳入待维护者决定，§2.4） |
-| AC-2 | 示例站点可访问且演示稳定；文档覆盖接入/构建/限制/回退 | **部分达成 / 未闭合（Phase A 站点核验与文档 + Phase B 文档站源/本地校验/示例链接核验已达成；官方文档站尚未对外部署）** | Phase A：主站验收入口/3 示例页/编辑器/资产/清单与 PR 预览站逐条 HTTP 实测 200（§5.1）；Pages Range 206 实测（§5.2）；示例稳定性证据见 #1063 e2e 基线/CI（[ci-matrix.md](./virtual-mesh-ci-matrix.md)）与回退复跑（[migration.md](./virtual-mesh-migration.md) §5）；文档覆盖接入/构建/限制/回退。**Phase B（§12）**：`docs-site/` docsify 源 + 单一来源构建/链接重写 + 静态校验（74 文件/866 内部链接/0 坏链/导航覆盖 16 项）+ headless 18/18 关键页/搜索/深色主题/分页/0 console·page·failed 请求 + 6 张截图；6 个公开示例地址 HTTP 200 | **官方 Pages 未接入 `docs-site/`**（`pages.yml` 未改，对外部署待授权）；旧站 `packages/feng3d.com` 仍为 2020 快照；线上文档站 URL 待授权部署后复验；Phase A 示例页旧标题需合并后重建 Pages 才在线上生效（已记录） |
+| AC-2 | 示例站点可访问且演示稳定；文档覆盖接入/构建/限制/回退 | **达成（Phase A 站点核验与文档 + Phase B 文档站源/本地校验/示例链接核验 + Phase C 授权部署 `/docs-site/`）** | Phase A：主站验收入口/3 示例页/编辑器/资产/清单与 PR 预览站逐条 HTTP 实测 200（§5.1）；Pages Range 206 实测（§5.2）；示例稳定性证据见 #1063 e2e 基线/CI（[ci-matrix.md](./virtual-mesh-ci-matrix.md)）与回退复跑（[migration.md](./virtual-mesh-migration.md) §5）；文档覆盖接入/构建/限制/回退。**Phase B（§12）**：`docs-site/` docsify 源 + 单一来源构建/链接重写 + 静态校验 + headless 18/18 关键页/搜索/深色主题/分页/0 console·page·failed 请求；6 个公开示例地址 HTTP 200。**Phase C（§13）**：`pages.yml` 将 docs-site 部署到 `/docs-site/`（<https://feng3d-labs.github.io/feng3d/docs-site/>），首页/页脚/导航与 `docs/` 更新为 Phase F 当前口径；本地静态+headless+online 与 `/docs-site/` 子路径模拟通过；公开 URL 复验记录在 PR/issue #1064 | 旧站 `packages/feng3d.com` 仍为上游 2020 快照（按设计不替换）；文档站内容维护随 `docs/` 同步；真机 Android/跨平台矩阵归 #1063/#1065 |
 | AC-3 | 回退路径有验证与说明 | **达成（Phase A 范围）** | [migration.md](./virtual-mesh-migration.md)（开关表、回退矩阵、迁移步骤、编辑器只读/宿主限制、兼容矩阵）；**本次复跑**：`npx vitest run packages/virtual-mesh` 19 文件/134 条通过（含回退相关 8+ 文件，§5.1）；headless Chrome 对已部署主站的 6 个回退场景实测（`?no-webgpu=1`×3、缺资产、`?streaming=0`、非 VGC 流式回退，§5.2）；既有验收 21/21、28/28、50/50、51/51（§5.3） | 真机 Android/其他浏览器回退未验证（#1063/#1065 Phase B）；不把「回退已说明+单测/无头复跑」扩展成跨平台全验证 |
 
 ---
@@ -344,7 +344,7 @@ npm run types:packages
 | 未授权发布 / 首次发布版本号选择 | #1064 AC-1 未闭合；用户暂时 `npm i` 不到该包 | 维护者决定是否发布、首发版本（tag 流程 vs 独立 semver）与是否包含许可文件；授权后按 §4 执行 |
 | 许可/第三方声明未随 npm 包 | 若下游要求包内自带许可文本则需补充 | 维护者决定是否在首次发布前复制/纳入根级 `LICENSE`/`LICENSE-APACHE-2.0`/`THIRD_PARTY_NOTICES.md`；本批按非商用口径未新增 |
 | 合并后主站 Pages 标题/文档未复验 | 线上仍是旧标题，直到 master 推送触发 Pages 重建 | 合并后打开 <https://feng3d-labs.github.io/feng3d/preview/> 核对 3 个页面标题、资产与 Range 206（§4.3） |
-| 公开文档站（docsify）仍为 2020 快照 | 官网访客看不到 M2 虚拟几何文档 | Phase B 已建独立 `docs-site/` 源并本地校验通过（[docs-site.md](./virtual-mesh-docs-site.md)）；对外部署需负责人授权后接入 `pages.yml`（不改 `packages/feng3d.com` 上游快照） |
+| 公开文档主站根（`/`）仍为 2020 快照 | 官网访客在根路径看不到 M2 虚拟几何文档 | **Phase C（2026-12-22 授权部署）已把虚拟几何文档站部署到 `/docs-site/`**（<https://feng3d-labs.github.io/feng3d/docs-site/>）；`packages/feng3d.com` 旧站按设计保持不变；文档站维护/回滚见 [docs-site.md](./virtual-mesh-docs-site.md) §7 |
 | 部分阶段文档计数滞后（如 tests.md 早期读数） | 读者可能看到旧测试计数 | 本批已在用户指南/发布文档统一给出当前实测读数；逐份回填留 Phase B 文档同步 |
 | 下游打包器要求（源码发布 TS） | 纯 Node/旧构建工具无法直接使用 | 文档明确要求 Vite 等支持 TS 源码的打包器；是否产出 `lib/`/`dist/` 属仓库级发布策略决策，不在本批擅改 |
 | 跨平台/移动端/大资产验证缺口 | 不能承诺全平台可用/性能 | 归 #1063/#1065 Phase B；本批不虚报 |
@@ -363,9 +363,9 @@ npm run types:packages
 
 ---
 
-## 12. Phase B 补充（2026-12-17）：docsify 文档站源就绪（不对外发布）
+## 12. Phase B 补充（2026-12-17）：docsify 文档站源就绪（Phase B 历史快照；Phase C 授权部署见 §13）
 
-> 本节为 #1064 **Phase B**（文档站内容与配置就绪）汇总；完整说明、结构与结果表见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md)。**本批仍不 `npm publish`、不推 tag、不改 `pages.yml` 对外部署、不改 `packages/feng3d.com`、不改许可文件/`dist` 决策**；#1064 保持 OPEN。
+> 本节为 #1064 **Phase B**（文档站内容与配置就绪）历史快照汇总；完整说明、结构与结果表见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md)。**Phase B 当时未 `npm publish`、未推 tag、未改 `pages.yml` 对外部署、未改 `packages/feng3d.com`、未改许可文件/`dist` 决策**；当前 Phase C（2026-12-22）已授权部署文档站到 `/docs-site/`（见 §13），npm 发布仍未授权。
 
 - **文档站源**：仓库新增 `docs-site/`（`index.html`、`_sidebar.md`、`_navbar.md`、`_coverpage.md`、首页 `README.md`、`assets/docs-site.{js,css}`）；docsify 配置 `basePath: './docs'`、`loadSidebar`/`loadNavbar`/`coverpage`、`noEmoji: true`、搜索、浅色/深色主题切换、上一页/下一页分页、页脚；运行时复用 `packages/feng3d.com/libs`（不在仓库复制第二份运行时）。
 - **单一来源与构建**：`scripts/build-docs-site.mjs` 同步仓库 `docs/**`（58 个源 Markdown 页面 → 产物 59 页 + 104 个资产；`docs/README.md` 输出为文档中心 `docs-center.md`，站点首页由 `docs-site/README.md` 生成），按确定性规则改写链接（docs 树内 `.md` → docs 根相对路由、图片保留相对路径、仓库其他文件/非 md/目录 → GitHub blob/tree URL）；产物 `tmp/docs-site-dist/` 不入库、不部署。
@@ -374,3 +374,19 @@ npm run types:packages
 - **CI 接入（只构建校验、不发布）**：`.github/workflows/ci.yml` 的 `virtual-mesh-e2e` job 在 Playwright chromium 安装后新增 `node scripts/check-docs-site.mjs && node scripts/check-docs-site.mjs --browser` 步骤（复用该 job 的 chromium，不访问外部示例链接、不部署/不发布）；`pages.yml` **未改**；`scripts/check-docs-links.mjs` 的 `SKIP_PATHS` 增加 `docs-site`（docsify 根相对路由由 `check-docs-site.mjs` 在产物上校验）。
 - **未做/待授权**：实际 `npm publish`/推 tag/对外部署文档站（负责人 2026-12-17 决定暂不发布，保持发布就绪）；`pages.yml` 接入 `docs-site/` 与合并后公开 URL 复验；发布包许可/第三方声明与 `dist` 决策。AC 状态见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md) §7.3。
 - **Phase B 改动文件**：新增 `docs-site/**`、`scripts/build-docs-site.mjs`、`scripts/check-docs-site.mjs`、`docs/virtual-mesh-docs-site.md`；修改 `docs/virtual-mesh-user-guide.md`、`docs/virtual-mesh-migration.md`、`docs/virtual-mesh-release.md`、`docs/releases/virtual-mesh-changelog.md`、`docs/README.md`、`README.md`、`scripts/check-docs-links.mjs`、`scripts/check-duplicate-implementations.mjs`（`ALLOWED_ROOT_DIRS` 登记 `docs-site` 为合法一级目录并写明理由）、`.github/workflows/ci.yml`；**无运行时/渲染/测试/许可文件/发布字段改动**。
+
+---
+
+## 13. Phase C 补充（2026-12-22，负责人授权部署）：虚拟几何文档站上线 /docs-site/
+
+> 本节为 #1064 **Phase C**（负责人 2026-12-22 答复「#1064 发布/文档站部署 → 授权部署」）记录：文档站接入 Pages 并上线；**npm 仍未 
+pm publish/未推 tag**（2026-12-17 决定保持发布就绪，本次仅授权部署；发布包许可/第三方声明与 dist 决策仍待维护者决定）。#1064 保持 OPEN：AC-2 已达成，AC-1 待另行授权。
+
+- **部署方式**：.github/workflows/pages.yml 在 master 推送 / workflow_dispatch 时，于组装步骤执行 
+ode scripts/check-docs-site.mjs（构建 docs-site/ + docs/ 单一来源到 	mp/docs-site-dist 并静态校验），校验 index.html/docs/README.md 存在后复制到 _site/docs-site/（含 .nojekyll），与正式站根（packages/feng3d.com 旧站，保持不变）、/preview/（引擎/WebGPU/编辑器示例）一起由 Deploy pages 部署；on.pull_request.paths 增加 docs-site/**、docs/**、scripts/build-docs-site.mjs、scripts/check-docs-site.mjs，PR 只构建校验、不部署；/preview/ 入口页新增「虚拟几何文档站」链接（../docs-site/）。构建产物缺入口时步骤失败，不覆盖线上。
+- **公开地址**：<https://feng3d-labs.github.io/feng3d/docs-site/>（首页/封面/关键页/搜索/深色主题/分页；docs-site/ + 仓库 docs/ 单一来源同步，含 Phase F 当前口径）。旧站根 <https://feng3d-labs.github.io/feng3d/> 仍为 packages/feng3d.com 2020 快照（不替换），/preview/ 示例地址保持不变。
+- **内容同步**：docs-site/ 封面/页脚/导航去掉「未对外发布」表述并指向公开地址；docs-site/README.md 更新为 Phase F 当前口径（已合并能力/示例/已知边界/发布流程/计数 52 文件 / 378 通过 + 4 skip、全仓 495 文件 / 5,270 通过 + 5 skip、浏览器验收 78/78）；docs/virtual-mesh-docs-site.md §7 更新为部署状态 + 配置 + 回滚；用户指南/发布说明/CI/变更记录同步。
+- **本地验证（2026-12-22，Node v22.24.0 / Chrome 159 headless）**：
+ode scripts/check-docs-site.mjs --browser --online 通过（静态：必需产物/配置/单一来源 60→61 页/站内链接 909 条/0 坏链/导航覆盖；headless：18/18 页面、搜索、深色主题、分页、0 console·page·failed·外部请求；6/6 公开示例链接 200）；/docs-site/ 子路径模拟（_site 根 + docs-site/ 子目录）headless 通过（标题、封面公开 URL、首页、流式页 Phase F 内容、页脚、43 个 /docs-site/ 前缀请求、0 error）。
+- **线上复验与回滚**：合并 master 后由 Deploy pages 自动部署；复验 /docs-site/ 首页/关键页/资源 200、旧站 / 与 /preview/ 200、.vgc/.vwp1 Range ytes=0-255 → 206，记录写入 PR 与 issue #1064 评论。回滚步骤（仅撤文档站 / 整站回退 / 内容回滚 / 验证）见 [virtual-mesh-docs-site.md](./virtual-mesh-docs-site.md) §7.3：revert pages.yml 文档站块即可让 /docs-site/ 回到 404，旧站与 /preview/ 不受影响。
+- **本批改动文件**：.github/workflows/pages.yml、docs-site/{README.md,_coverpage.md,_sidebar.md,assets/docs-site.js}、scripts/{build-docs-site.mjs,check-docs-site.mjs}（注释/日志措辞）、docs/{virtual-mesh-docs-site.md,virtual-mesh-release.md,virtual-mesh-user-guide.md,CI.md,releases/virtual-mesh-changelog.md}；**无运行时/渲染/测试代码改动、无许可文件改动、无 npm publish/tag**。
