@@ -45,6 +45,7 @@ import {
     type VgcStreamingAsset,
 } from './streaming-loader';
 import {
+    VWP1_ALIGNMENT,
     VWP1_MAGIC,
     getVwp1AssetBootstrapRange,
     parseVwp1Header,
@@ -102,6 +103,14 @@ export interface OpenVwp1StreamingOptions
     readonly rangeGapAdaptive?: boolean;
     /** #1059 Phase E2：跨资产单 span 合并（字节相邻/近邻的不同资产 slice 一次 Range 取回、按资产段路由解码；默认开启） */
     readonly crossAssetMerge?: boolean;
+    /**
+     * #1059 Phase F-A：低延迟下跨资产引导前缀桥接（默认关闭，opt-in；WorldDemo `?bootstrapBridge=1`）。
+     * 当相邻资产 span 间隙 > 策略 maxGapBytes、但间隙完整覆盖「下一资产已打开并缓存的引导前缀
+     * （header+bootstrap）」（+ ≤2×64 B 对齐填充）时，允许合并为一次跨资产 Range：省 1 次请求、
+     * 代价是重新取回该引导前缀字节（wire 字节增加）；统计见 worldCrossAssetBridged*。默认关闭以避免
+     * 低 RTT 场景用字节换请求；高 RTT/请求开销大的链路可显式开启。
+     */
+    readonly crossAssetBootstrapBridge?: boolean;
     /**
      * #1059 Phase E2：资产引导合并上限（字节；低层默认 0 禁用，保持既有逐资产引导语义/单测；
      * 示例世界运行时显式启用 64 KiB）。当全部目标资产总字节与资产区跨度 ≤ 上限时，一次 Range
@@ -256,6 +265,9 @@ export interface Vwp1WorldStreamingStats
     readonly worldCrossAssetSlices: number;
     readonly worldCrossAssetFetches: number;
     readonly worldCrossAssetFetchedBytes: number;
+    /** #1059 Phase F-A：跨资产引导前缀桥接 span 数 / 桥接额外接受的间隔字节合计（实际 Range 已包含） */
+    readonly worldCrossAssetBridgedSpans: number;
+    readonly worldCrossAssetBridgedGapBytes: number;
     /** #1059 Phase E2：跨资产预取字节命中并在 Worker 解码的 slice 数/字节数（资产级汇总） */
     readonly prefetchedSlices: number;
     readonly prefetchedBytes: number;
@@ -318,6 +330,9 @@ export interface Vwp1WorldDecodeResult
     readonly crossAssetSlices: number;
     readonly crossAssetFetches: number;
     readonly crossAssetFetchedBytes: number;
+    /** #1059 Phase F-A：跨资产引导前缀桥接 span 数 / 桥接额外间隔字节 */
+    readonly crossAssetBridgedSpans: number;
+    readonly crossAssetBridgedGapBytes: number;
 }
 
 export interface Vwp1StreamingWorld
@@ -547,6 +562,8 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
     let worldCrossAssetSlices = 0;
     let worldCrossAssetFetches = 0;
     let worldCrossAssetFetchedBytes = 0;
+    let worldCrossAssetBridgedSpans = 0;
+    let worldCrossAssetBridgedGapBytes = 0;
 
     function onExternalAbort(): void
     {
@@ -993,6 +1010,8 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             worldCrossAssetSlices,
             worldCrossAssetFetches,
             worldCrossAssetFetchedBytes,
+            worldCrossAssetBridgedSpans,
+            worldCrossAssetBridgedGapBytes,
             prefetchedSlices,
             prefetchedBytes,
             assetBootstrapMergedAssets,
@@ -1145,6 +1164,21 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             maxBytes: options.rangeMergeMaxBytes,
             adaptive: rangeGapAdaptiveEffective,
             crossAssetMerge: options.crossAssetMerge !== false,
+            // #1059 Phase F-A：低延迟跨资产桥接——间隙完整覆盖下一资产已缓存的引导前缀时允许合并
+            crossAssetGapBridge: options.crossAssetBootstrapBridge === true
+                ? (info) =>
+                {
+                    const seg = assetBootstrapSegments.get(info.toAssetId);
+
+                    if (!seg || !assets.has(info.toAssetId)) return 0;
+                    // 仅当 gap 完整覆盖该资产引导前缀（header+bootstrap）时桥接；剩余 gap 由 planner 的 maxGap 约束
+                    if (info.gapStart > seg.worldByteOffset || info.gapEnd < seg.endInclusive) return 0;
+
+                    // 额外容忍资产/slice 两端各最多 63 B 的 64 B 对齐填充（≤2×VWP1_ALIGNMENT）；
+                    // 未请求的 A 资产 slice 数据仍受 maxGap 约束，不会桥接大块未请求数据。
+                    return seg.byteLength + 2 * VWP1_ALIGNMENT;
+                }
+                : undefined,
             policyForAsset: (assetId) =>
             {
                 const asset = assets.get(assetId);
@@ -1168,6 +1202,8 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
         worldRequestedSlices += plan.requestedSlices;
         worldCrossAssetSpans += plan.crossAssetSpans;
         worldCrossAssetSlices += plan.crossAssetSlices;
+        worldCrossAssetBridgedSpans += plan.crossAssetBridgedSpans;
+        worldCrossAssetBridgedGapBytes += plan.crossAssetBridgedGapBytes;
 
         for (const assetId of assetOrder)
         {
@@ -1511,6 +1547,8 @@ export async function openVwp1StreamingWorld(options: OpenVwp1StreamingOptions):
             crossAssetSlices: plan.crossAssetSlices,
             crossAssetFetches,
             crossAssetFetchedBytes,
+            crossAssetBridgedSpans: plan.crossAssetBridgedSpans,
+            crossAssetBridgedGapBytes: plan.crossAssetBridgedGapBytes,
         };
     }
 

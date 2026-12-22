@@ -22,6 +22,16 @@
 - **测试/文档**：新增 `packages/virtual-mesh/test/worldPhaseF1060.spec.ts` 6 条（VWP1 嵌入/前缀/旧包兼容/损坏拒绝、静态加载 map/stats、pregen/auto 0 Worker 与 sync GPU 字节等价、损坏回退、流式 Range 206+二次命中、AVIF 语义推断/spec 匹配、N1/N3 重复贴图共享 VTCM 偏移 + 并发同偏移 in-flight 去重）；`docs/virtual-mesh-world.md` §16、`docs/virtual-mesh-parity-render.md` 剩余项、用户指南/测试/CI 计数同步；**未改** `world_demo.vwp1`/VWP1 旧包、许可文件、外部站点/系统设置。
 - **限制/剩余**：VWP1 AVIF 直存未做（TextureTable 仍只接受 VTC1；另立分支 `feat/virtual-mesh-1060-avif-vwp1`）；ORM Cb-null 需先决定 metalness 方案（固定/拆独立贴图/保持 RGB，不擅自定）；AVIF 工具需离线临时工具链，CI 默认不运行 AVIF 解码；PSNR 为 AVIF 解码 RGBA vs VTC1 解码 RGBA（非源 PNG）。
 
+## [Unreleased] M2 #1059 Phase F-A（低延迟跨资产引导前缀桥接，opt-in）— 2026-12-22（base `451db4a61`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
+
+> 状态：`#1059` 保持 OPEN（仍剩更深 GPU 虚拟地址/多级页表/显存回收查询、跨 span 引导缓存持久复用、旋转/非均匀缩放实例变换、跨 GPU/移动端矩阵）。详见 [virtual-mesh-streaming.md](../virtual-mesh-streaming.md) §9.7。
+
+- **规划器**：`range-gap-planner.ts` 新增 `crossAssetGapBridge?(info)`（低延迟 `gap > maxGapBytes` 时按回调额外接受引导前缀 gap）、`WorldSliceSpan.bridgeGapBytes`、`WorldSliceSpanPlan.crossAssetBridgedSpans/crossAssetBridgedGapBytes`；回调缺失/返回 0 时与旧规划逐字节一致。
+- **世界流式**：`openVwp1StreamingWorld({ crossAssetBootstrapBridge })`（**默认 false，opt-in**）；仅当 gap 完整覆盖已打开下一资产引导前缀（header+bootstrap）+ ≤2×64 B 对齐填充时合并跨资产 Range；统计 `worldCrossAssetBridgedSpans/GapBytes`，`fetchDecodePages` 结果同步返回；`WorldDemo` 支持 `?bootstrapBridge=1`（默认关闭）。
+- **量化（`bootstrapBridgePhaseF.spec.ts`，双 small_16 资产、低延迟 maxGap=64、请求全部页）**：关闭 = 5 次 Range / 77,894 B；开启 = 4 次（−1 / −20%）/ 87,588 B（+9,694 B / ≈+12.45%（四舍五入；截断 12.44%）；= 下一资产引导前缀 9,601 B + 对齐填充 93 B），全部 206 / 0 failed、6 页 bit-exact；`crossAssetBridgedSpans=1`、`crossAssetBridgedGapBytes=9,694`。浏览器 A/B（Chrome 159 headless 1440×840，评估包 `world_eval.vwp1` far 视角）：on/off 均 0 console/page/validation error、截图 PNG 字节一致（sha256 `b7fbfef0…`，200,940 B）= 0 像素差异；该相机未触发桥接（`worldCrossAssetSpans=0`，触发由单测覆盖）；**浏览器 A/B 为辅助证据（head 前采集，未绑定最终 head/干净树；docs-only 修复未重跑浏览器；仅作 0 error/画面无回归辅助）**。
+- **测试/文档**：新增 `packages/virtual-mesh/test/bootstrapBridgePhaseF.spec.ts` 2 条（规划器桥接边界 + 世界流式 Range 206/bit-exact/请求与字节量化）；`docs/virtual-mesh-streaming.md` §9.7 与 §9/§9.7/§10 当前口径、用户指南/测试/CI 计数同步。
+- **限制**：默认关闭（低 RTT 下省 1 请求但多传引导前缀字节，按链路显式开启）；请求级合并、不做跨 span 引导缓存持久复用；未做跨机/移动端对比；未改 VWP1/贴图/许可/外部站点/系统。
+
 ## [Unreleased] M2 #1059 Phase F（跨变换实例共享：着色器侧实例变换 + 四流 GPU 共享）— 2026-12-22（base `9be7aaff4`；Refs #1059，`@feng3d/virtual-mesh` 版本仍 `0.1.0` 未发布）
 
 > 状态：Phase F 交付（**#1059 保持 OPEN**：剩余更深 GPU 虚拟地址/多级页表、大世界跨资产桥接/引导缓存复用、AVIF 直存 VWP1/AVIF→BC、跨 GPU/移动端矩阵等见 [streaming.md](../virtual-mesh-streaming.md) §9.6.4 与 §10）。

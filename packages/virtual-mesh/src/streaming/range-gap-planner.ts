@@ -73,6 +73,22 @@ export interface WorldSliceSpan
     readonly pageIds: readonly number[];
     /** 全局优先级（最小 requestRank；越小越先执行） */
     readonly priority: number;
+    /** #1059 Phase F-A：本次跨资产合并因桥接引导前缀而额外接受的间隔字节（仅在 >0 时出现） */
+    readonly bridgeGapBytes?: number;
+}
+
+/** #1059 Phase F-A：跨资产间隔桥接决策输入（gap 为两资产 span 之间的未请求字节区间）。 */
+export interface CrossAssetGapBridgeInfo
+{
+    readonly fromAssetId: string;
+    readonly toAssetId: string;
+    /** 间隔起始世界字节偏移（前一段 rangeEnd + 1） */
+    readonly gapStart: number;
+    /** 间隔结束世界字节偏移（后一段 rangeStart - 1） */
+    readonly gapEnd: number;
+    readonly gapBytes: number;
+    /** 当前采用的跨资产最大间隔（两资产策略 maxGapBytes 较小值或显式 crossAssetMaxGapBytes） */
+    readonly maxGapBytes: number;
 }
 
 export interface WorldSpanPlanOptions extends RangeGapPolicyOptions
@@ -90,6 +106,12 @@ export interface WorldSpanPlanOptions extends RangeGapPolicyOptions
     readonly crossAssetMaxSlices?: number;
     /** 跨资产合并 span 的最大字节数（缺省用默认策略 maxBytes） */
     readonly crossAssetMaxBytes?: number;
+    /**
+     * #1059 Phase F-A：跨资产间隔桥接（返回可额外接受的间隔字节，如已缓存的下一资产引导前缀长度）。
+     * 仅在 gap > maxGapBytes 时改变合并决策；实际额外间隔计入 `bridgeGapBytes`/`crossAssetBridgedGapBytes`；
+     * 未提供或返回非正数时行为与旧规划完全一致。
+     */
+    readonly crossAssetGapBridge?: (info: CrossAssetGapBridgeInfo) => number;
 }
 
 export interface WorldSliceSpanPlan
@@ -109,6 +131,10 @@ export interface WorldSliceSpanPlan
     readonly crossAssetSpans: number;
     /** 跨资产合并 span 覆盖的 slice 数（计入 mergedSlices） */
     readonly crossAssetSlices: number;
+    /** #1059 Phase F-A：经引导前缀桥接达成的跨资产合并 span 数（计入 crossAssetSpans） */
+    readonly crossAssetBridgedSpans: number;
+    /** #1059 Phase F-A：桥接跨资产合并额外接受的间隔字节合计（实际 Range 中已包含） */
+    readonly crossAssetBridgedGapBytes: number;
 }
 
 interface NormalizedSliceItem
@@ -290,9 +316,25 @@ export function planWorldSliceSpans(
             const maxBytes = options.crossAssetMaxBytes ?? defaultPolicy.maxBytes;
             const nextSlices = nextSpan.segments.length;
             const curSlices = curSpan.segments.length;
-            const canMerge = gap >= 0
-                && gap <= maxGap
-                && !curSpan.assetIds.includes(nextSpan.assetId)
+            let bridgeExtra = 0;
+            const crossAssetCandidate = gap >= 0 && !curSpan.assetIds.includes(nextSpan.assetId);
+
+            if (crossAssetCandidate && gap > maxGap && options.crossAssetGapBridge)
+            {
+                const raw = options.crossAssetGapBridge({
+                    fromAssetId: curSpan.assetId,
+                    toAssetId: nextSpan.assetId,
+                    gapStart: curSpan.rangeEnd + 1,
+                    gapEnd: nextSpan.rangeStart - 1,
+                    gapBytes: gap,
+                    maxGapBytes: maxGap,
+                });
+
+                if (Number.isFinite(raw) && raw > 0) bridgeExtra = Math.floor(raw);
+            }
+            const bridgeUsed = bridgeExtra > 0 && gap > maxGap;
+            const canMerge = crossAssetCandidate
+                && gap <= maxGap + bridgeExtra
                 && curSlices + nextSlices <= maxSlices
                 && nextSpan.rangeEnd - curSpan.rangeStart + 1 <= maxBytes;
 
@@ -307,6 +349,7 @@ export function planWorldSliceSpans(
             const sliceIndexes = [...curSpan.sliceIndexes, ...nextSpan.sliceIndexes];
             const pageIds = [...curSpan.pageIds];
             const seen = new Set(pageIds);
+            const bridgeGapBytes = (curSpan.bridgeGapBytes ?? 0) + (bridgeUsed ? gap : 0);
 
             for (const p of nextSpan.pageIds)
             {
@@ -334,6 +377,7 @@ export function planWorldSliceSpans(
                     segments,
                     pageIds,
                     priority: Math.min(curSpan.priority, nextSpan.priority),
+                    ...(bridgeGapBytes > 0 ? { bridgeGapBytes } : {}),
                 },
             };
         }
@@ -349,6 +393,8 @@ export function planWorldSliceSpans(
     let gapBytesTotal = 0;
     let crossAssetSpans = 0;
     let crossAssetSlices = 0;
+    let crossAssetBridgedSpans = 0;
+    let crossAssetBridgedGapBytes = 0;
 
     for (const unit of finalUnits)
     {
@@ -365,6 +411,11 @@ export function planWorldSliceSpans(
         {
             crossAssetSpans++;
             crossAssetSlices += span.sliceIndexes.length;
+            if (span.bridgeGapBytes && span.bridgeGapBytes > 0)
+            {
+                crossAssetBridgedSpans++;
+                crossAssetBridgedGapBytes += span.bridgeGapBytes;
+            }
         }
     }
 
@@ -380,5 +431,7 @@ export function planWorldSliceSpans(
         gapBytes: gapBytesTotal,
         crossAssetSpans,
         crossAssetSlices,
+        crossAssetBridgedSpans,
+        crossAssetBridgedGapBytes,
     };
 }
