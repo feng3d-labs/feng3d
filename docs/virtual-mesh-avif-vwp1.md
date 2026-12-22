@@ -17,11 +17,17 @@
 
 **推荐扩展（方案 A，binary TextureTable 布局不变）**：
 
-- `Textures[i]` 仍是同一 56 B 二进制条目（`offset/length/width/height/encoding/semantic/colorSpace/flags/rawBytes/payloadBytes/...`），仅新增一个 `encoding` 枚举值：`4 = AVIF`（现有 VTC1 编码值保持不变；旧包的 encoding 不会命中 4）。
+- `Textures[i]` 仍是同一条目布局：**68 B 固定区 + id（u16 idLen 前缀）**（与 [vwp1-format.ts](../packages/virtual-mesh/src/world/vwp1-format.ts) 的 `cur += idLen + 68` 一致；字段 `offset/length/width/height/encoding/semantic/colorSpace/flags/rawBytes/payloadBytes/...` 与顺序不变），仅新增一个 `encoding` 枚举值：`4 = AVIF`（现有 VTC1 编码值保持不变；旧包的 encoding 不会命中 4）。
 - `offset/length` 指向 blob 区中该 `.avif` 文件的原始字节（64 B 对齐，`rawBytes = payloadBytes = length`）；`width/height` 从 AVIF 容器 `ispe`/`av1C` 读取或取 manifest 校验值；`crc32/sha256` 为 AVIF 原始字节校验；`semantic/colorSpace` 语义与 VTC1 一致（0=baseColor、1=normal、2=orm、3=emissive；0=sRGB、1=linear；normal 为 linear）。
 - `manifest.format` 保持 `f3d-vwp1-manifest/1`；含 AVIF 条目时 Header `minor` 升为 **1**（`VWP1_MINOR=1`，仅当存在 encoding=4 时；纯 VTC1 世界仍写 minor=0，输出逐字节不变）。旧 reader 对 minor=1 明确拒绝（不误读、不崩溃），新 reader 支持 minor≤1。
-- manifest 可选 `textures[i].avif = { offset, length, width, height, crc32, sha256, colorSpace, semantic, hasAlpha?: boolean, av1Profile?: number }` 作为冗余摘要供快速 Range 规划/校验（与二进制条目一致；`mipCache` 与 AVIF 条目互斥，AVIF 条目不允许 mipCache）。
-- 校验：`parseVwp1`/`parseVwp1Prefix` 读条目并校验范围/对齐/CRC/magic（AVIF 检查 ftyp/avif 品牌）；`verifyVwp1Structure` 对 AVIF 条目做容器/尺寸/CRC 校验（完整解码仍由浏览器/工具负责）；`pack-vwp1` 拒绝把 AVIF 字节写入 VTC1 条目或反之。
+- manifest 可选 `textures[i].avif = { offset, length, width, height, crc32, sha256, colorSpace, semantic, hasAlpha?: boolean, av1Profile?: number }` 作为冗余摘要供快速 Range 规划/校验。**权威来源是二进制 TextureTable 条目**：摘要存在时必须与权威条目字段逐项一致（offset/length/width/height/crc32/sha256/colorSpace/semantic；hasAlpha/av1Profile 若写也必须与容器解析一致），不一致时 `parseVwp1`/`parseVwp1Prefix`/`verifyVwp1Structure` 一律拒绝；`pack-vwp1` 也拒绝生成不一致摘要（摘要可由工具从条目/容器生成，但不覆盖条目）。
+- **校验顺序定稿**（`pack-vwp1` 生成时同样执行，保证不产出违反顺序的包）：
+  1. **Header/版本**：magic/版本检查；`minor ∈ {0,1}`；`minor=1` 当且仅当包内至少含 1 个 `encoding=4` 的 AVIF 条目；`minor=0` 的包出现 AVIF 条目、或 `minor=1` 的包没有任何 AVIF 条目 → 拒绝；`minor>1` 拒绝。纯 VTC1 世界必须 `minor=0`（输出逐字节不变）。
+  2. **表与条目边界**：TextureTable 按 **68 B 固定区 + id（u16 idLen 前缀）** 逐项读取，校验表长度/对齐/id 合法与 entry 数量。
+  3. **每条目 encoding 与互斥**：`encoding` 必须是已知 VTC1 编码或 `4=AVIF`；若 `encoding=4`：必须存在合法 `textures[i].avif` 摘要（manifest 缺失则拒绝），且 **`mipCache` 必须缺席（AVIF 与内嵌 VTCM/mipCache 互斥，存在即拒绝）**；若为 VTC1 编码：manifest 不得带 `avif` 摘要，`mipCache` 按 #1060-A 既有规则可选。
+  4. **blob 范围/完整性**：entry 指向的 blob `offset/length` 64 B 对齐、在文件范围内、CRC32/SHA256 匹配；AVIF 条目检查容器 `ftyp`/`avif` 品牌与 `ispe`/`av1C` 尺寸/profile 合法（完整解码仍由浏览器/工具负责）；`verifyVwp1Structure` 在 1–4 全部通过后做结构/容器/摘要校验。
+  5. **manifest 摘要一致性**：最后逐项比对 `textures[i].avif` 与权威二进制条目（不一致 → `parseVwp1`/`parseVwp1Prefix`/`verifyVwp1Structure` 拒绝；无摘要则接受并使用二进制条目）。
+  6. `pack-vwp1` 校验同一顺序并拒绝把 AVIF 字节写入 VTC1 条目或反之、拒绝 AVIF 与 mipCache 同时存在或 minor 与 AVIF 条目不一致的包。
 - 备选方案 B（仅 manifest 声明、不进 TextureTable）：不推荐，因 `parseVwp1` 运行时需同时读 manifest 与表并可能破坏 Range 稀疏解析；方案 A 对旧包与现有 `parseVwp1Prefix` 最小侵入。
 
 ## 3. 离线打包与工具链
@@ -34,7 +40,7 @@
 
 ## 4. 运行时加载与解码
 
-- `parseVwp1`/`parseVwp1Prefix`：暴露 `Vwp1TextureEntry.encoding=4` 与可选 `avif` 摘要；`getTextureMipCacheBytes` 对 AVIF 条目返回 null；Range 规划（`rangePlan`/`openVwp1StreamingWorld`）对 AVIF 贴图计划**完整字节 Range**（无法部分解码，除非后续支持渐进式/缩略图），进入 `textureRangeBytes`/`textureRangeRequests` 统计，不进入 VTCM mipCache 统计。
+- `parseVwp1`/`parseVwp1Prefix`：暴露 `Vwp1TextureEntry.encoding=4` 与可选 `avif` 摘要；`getTextureMipCacheBytes` 对 AVIF 条目返回 null；Range 规划（`planWorldSliceSpans`/`openVwp1StreamingWorld`）对 AVIF 贴图计划**完整字节 Range**（无法部分解码，除非后续支持渐进式/缩略图），进入 `textureRangeBytes`/`textureRangeRequests` 统计，不进入 VTCM mipCache 统计。
 - `loadVirtualWorldAsset` / `openVwp1StreamingWorld` 的 `loadTexture(id)`：若入口 encoding=4 → 取回 AVIF 字节（静态整包取 blob 切片；流式 Range/并行队列）→ 解码：
   - 浏览器：优先 `ImageDecoder`（WebCodecs，`type: 'image/avif'`、`preferAnimation:false`），不可用回退 `createImageBitmap(new Blob([bytes], {type:'image/avif'}))` → `ImagePixels`（RGBA8）。
   - Node/无 DOM 环境：测试通过注入 `decodeAvif?: (bytes, meta) => Promise<ImagePixels>` 或明确抛 `AVIF_DECODE_UNAVAILABLE`（不静默成功）；默认不把浏览器全局带进 Node 测试。
@@ -53,15 +59,20 @@
   5. `openVwp1StreamingWorld` AVIF 完整 Range 206 + 统计 + 失败回退/取消；不触碰 VTCM 缓存统计；
   6. 与 VTC1 路径同源世界 A/B：同一 1K AVIF 集分别以 VTC1(BC)+VTCM 与 AVIF 直存打包，验证材质/贴图绑定/尺寸/解码像素一致性（Node 侧用同一 `@jsquash/avif` 解码结果做参照）。
 - **浏览器证据**（Chrome 159 headless，1440×840，本机 Vite dev server；最终 head 干净树重跑并报告 `meta.gitHead/workingTreeDirty/command/browser`）：
-  - AVIF 直存世界（`world_avif_direct.vwp1`，4×1K PBR AVIF，不入库）`?world=...&avifDirect=1&texdec=main` 三用例（静态/流式/auto？按实现保留）：0 console/page/validation error、贴图 4/4 解码成功、截图与 VTC1+VTCM 世界同相机画面一致（像素差异阈值/PNG sha 记录）；记录 `textureAvifDirect*` 统计；
+  - AVIF 直存世界（`world_avif_direct.vwp1`，4×1K PBR AVIF，不入库）`?world=...&avifDirect=1&texdec=main` **Phase 1 固定三用例**（去掉按实现保留/问号）：
+    1. **静态整包**：`streaming=0&mip=auto`；
+    2. **流式 Range**：`streaming=1&mip=auto`；
+    3. **流式 Range + 强制 Worker mip**：`streaming=1&mip=worker`。
+    - **`auto` 明确纳入 Phase 1**：原因——AVIF 直存条目没有内嵌 VTCM，`mip=auto` 必须走现有 RGBA8 自动 mip 路径（Worker 可用时 Worker，否则回退同步/主线程），并验证不会误命中 `pregen`；本设计不把 `mip=pregen` 纳入 Phase 1（AVIF 与 VTCM 互斥、无内嵌缓存，Phase 1 对 AVIF 条目请求 pregen 明确回退 auto 且 pregen 命中 0；是否新增 AVIF mip sidecar 或其它 mip 模式由 Phase 2 视实测决定）。
+    - 三用例要求：0 console/page/validation error、贴图 4/4 解码成功、截图与 VTC1+VTCM 世界同相机画面一致（像素差异阈值/PNG sha 记录）；记录 `textureAvifDirect*` 统计；
   - 旧 VTC1 世界与 VTCM 回归保持（`world_demo.vwp1`、`worldPhaseF1060.spec.ts` 既有 6 条、streaming 回归）。
-- **量化指标**（同素材 4×1K AVIF 335,284 B 基线）：wire/VWP1 大小对比（VTC1 3,670,272 B + VTCM 1,223,592 B + manifest/table ≈ 4.92 MB vs AVIF 直存 ≈ 0.36 MB，约 −92.7% wire）；GPU 显存对比（RGBA8 22.37 MB vs BC ~5.24 MB，约 +4.27× GPU，需如实记录）；解码耗时（ImageDecoder vs createImageBitmap）、流式 Range 次数/字节、加载到首帧时间；不虚报性能收益，明确 tradeoff 与适用场景。
+- **量化指标**（同素材 4×1K AVIF 335,284 B 基线，Phase 1 以实测修正）：wire/VWP1 大小对比（VTC1 3,670,272 B + VTCM 1,223,592 B + manifest/table ≈ 4.92 MB vs AVIF 直存 ≈ 0.36 MB，约 −92.7% wire）；GPU 显存对比按 [virtual-mesh-world.md](./virtual-mesh-world.md) 同一实测口径：**RGBA8 22,369,616 B vs BC 4,893,448 B（约 4.89 MB，22,369,616 / 4,893,448 ≈ 4.57× GPU）**，需如实记录；解码耗时（ImageDecoder vs createImageBitmap）、流式 Range 次数/字节、加载到首帧时间；不虚报性能收益，明确 tradeoff 与适用场景。
 - **验收 AC**：① 旧包/旧 golden 逐字节不变；② AVIF 直存包解析/校验/打包往返单测通过；③ 浏览器 1K AVIF 世界无错误且画面与 VTC1 路径一致（或差异有量化解释）；④ 统计与量化报告齐全、证据绑定最终 head；⑤ CI 5/5 + Deploy PR build + preview 绿；⑥ 文档计数/口径与实测一致（无未核实数字）。
 
 ## 6. 风险、边界与预计
 
 - **WebCodecs 兼容性**：`ImageDecoder` 在部分浏览器/版本不可用，回退 `createImageBitmap` 依赖浏览器内建 AVIF 解码；Node/CI 默认不解码 AVIF（注入或临时工具链），与现有 #1060 离线口径一致。
-- **GPU 显存放大**：AVIF→RGBA8 使显存上升（1K PBR 约 4.27× BC），因此默认仍是 VTC1+VTCM；AVIF 直存适合 wire/首包敏感、显存预算足够或低分辨率贴图；后续可评估浏览器端转 BC（耗时/兼容风险另立）。
+- **GPU 显存放大**：AVIF→RGBA8 使显存上升（按 world.md 同一实测口径：RGBA8 22,369,616 B vs BC 4,893,448 B（约 4.89 MB），约 **4.57×** BC），因此默认仍是 VTC1+VTCM；AVIF 直存适合 wire/首包敏感、显存预算足够或低分辨率贴图；后续可评估浏览器端转 BC（耗时/兼容风险另立）。
 - **版本/兼容**：minor=1 会让旧 reader 拒绝含 AVIF 的包；需在文档/发布说明明确；纯 VTC1 包 minor=0 保持兼容。
 - **范围控制**：不触碰 ORM 默认/`feat/virtual-mesh-1059-virtual-memory` 文件；`world-streaming.ts` 仅加贴图分支，注意与 #1059 后续合并冲突窗口。
 - **预计**：格式/解析/工具/单测约 0.5 天；运行时静态+流式+注入解码与统计约 0.5 天；浏览器 3 用例/量化/证据/文档/CI 约 0.5 天；合计 **1–2 天**（视 CI 排队与浏览器 AVIF 解码验证一次通过情况）。实现 PR 基于本设计继续在 `feat/virtual-mesh-1060-avif-vwp1` 分支推进。
