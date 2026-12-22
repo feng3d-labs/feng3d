@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-12-22T04:00:50.602Z",
+  "viewport": [
+    1440,
+    840
+  ],
+  "headless": true,
+  "world": "world_eval.vwp1 (5,976,448 B, 3 assets/4 instances/4 textures, 不入库)",
+  "allZeroErrors": true,
+  "sameScreenshotSha256": true,
+  "cases": [
+    {
+      "name": "bridge-off",
+      "query": "world=../../virtual-mesh/world/world_eval_1059fa.vwp1&streaming=1&shadows=0&rangeGap=1&bootstrapMerge=1&bootstrapBridge=0",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "worldStats": {
+        "rangeRequestsTotal": 26,
+        "rangeRequests206": 26,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0,
+        "rangeBytesFetched": 1721529,
+        "worldPlannedSpans": 14,
+        "worldMergedSpans": 10,
+        "worldMergedSlices": 48,
+        "worldCrossAssetSpans": 0,
+        "worldCrossAssetSlices": 0,
+        "worldCrossAssetFetches": 0,
+        "worldCrossAssetFetchedBytes": 0,
+        "worldCrossAssetBridgedSpans": 0,
+        "worldCrossAssetBridgedGapBytes": 0,
+        "rangeGapAdaptive": true,
+        "rangeGapRttTier": "low-latency",
+        "rangeMaxGapBytes": 64,
+        "rangeMaxBytes": 196608,
+        "assetBootstrapBytes": {
+          "citadel_128": 86268,
+          "citadel_256": 233507,
+          "small_16": 9537
+        },
+        "crossAssetSpans": null
+      },
+      "screenshot": {
+        "file": "bridge-off.png",
+        "bytes": 200940,
+        "sha256": "b7fbfef06111d6bd72560c647e03355e26b4ebca523551bd9b63852a3cfebe52"
+      }
+    },
+    {
+      "name": "bridge-on",
+      "query": "world=../../virtual-mesh/world/world_eval_1059fa.vwp1&streaming=1&shadows=0&rangeGap=1&bootstrapMerge=1&bootstrapBridge=1",
+      "zeroErrors": true,
+      "errors": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "validationErrors": []
+      },
+      "hasBcFeature": true,
+      "worldStats": {
+        "rangeRequestsTotal": 26,
+        "rangeRequests206": 26,
+        "rangeRequestsFull200": 0,
+        "rangeRequestsFailed": 0,
+        "rangeBytesFetched": 1721529,
+        "worldPlannedSpans": 14,
+        "worldMergedSpans": 10,
+        "worldMergedSlices": 48,
+        "worldCrossAssetSpans": 0,
+        "worldCrossAssetSlices": 0,
+        "worldCrossAssetFetches": 0,
+        "worldCrossAssetFetchedBytes": 0,
+        "worldCrossAssetBridgedSpans": 0,
+        "worldCrossAssetBridgedGapBytes": 0,
+        "rangeGapAdaptive": true,
+        "rangeGapRttTier": "low-latency",
+        "rangeMaxGapBytes": 64,
+        "rangeMaxBytes": 196608,
+        "assetBootstrapBytes": {
+          "citadel_128": 86268,
+          "citadel_256": 233507,
+          "small_16": 9537
+        },
+        "crossAssetSpans": null
+      },
+      "screenshot": {
+        "file": "bridge-on.png",
+        "bytes": 200940,
+        "sha256": "b7fbfef06111d6bd72560c647e03355e26b4ebca523551bd9b63852a3cfebe52"
+      }
+    }
+  ]
+}
