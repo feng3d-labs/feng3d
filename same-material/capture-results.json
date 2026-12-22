@@ -1,9 +1,9 @@
 {
   "title": "同场景同材质同颜色对比采集结果（studio/advanced/vm 同环境顺序采集）",
-  "generatedAt": "2026-12-22T10:40:17.718Z",
-  "captureGeneratedAt": "2026-12-22T10:40:17.718Z",
-  "metricsGeneratedAt": "2026-12-22T10:40:22.559Z",
-  "gitHead": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04",
+  "generatedAt": "2026-12-22T10:56:49.963Z",
+  "captureGeneratedAt": "2026-12-22T10:56:49.963Z",
+  "metricsGeneratedAt": "2026-12-22T10:56:53.490Z",
+  "gitHead": "f439ccc2560c5994de56d7a0559f4f744d7562cc",
   "workingTreeDirty": false,
   "gitStatus": [],
   "command": "virtualMeshStudioPbrVerify.mjs --fg-url http://127.0.0.1:3517/src/renderer/VirtualMeshDemo.html --out <local-path>",

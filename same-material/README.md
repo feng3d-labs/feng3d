@@ -1,8 +1,8 @@
 # 同场景同材质同颜色对比证据（basalt_citadel，item210 / PR #1117）
 
 - 日期：2026-12-22（Asia/Shanghai）
-- 证据绑定源码 head：**`88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04`**（PR #1117 final head；干净树 `git status --porcelain` 为空，`workingTreeDirty=false`）
-- 采集生成时间：`2026-12-22T10:40:17.718Z`；指标生成时间：`2026-12-22T10:40:22.559Z`；live 指纹抓取：`2026-12-22T10:34:32.273Z`
+- 证据绑定源码 head：**`f439ccc2560c5994de56d7a0559f4f744d7562cc`**（PR #1117 final head；干净树 `git status --porcelain` 为空，`workingTreeDirty=false`）
+- 采集生成时间：`2026-12-22T10:56:49.963Z`；指标生成时间：`2026-12-22T10:56:53.490Z`；live 指纹抓取：`2026-12-22T10:54:57.827Z`
 - 环境：Windows · Node v20.19.0 · Playwright 1.62.0 · headless Chrome **159.0.8154.60** · 视口 **1440×840 DPR=1** · 同机同浏览器顺序采集 · NVIDIA Ampere（`nvidia/ampere`）
 - 资产：`basalt_citadel` 同一几何页数据（2,962/2,962 非根页 CRC32 与字节数一致；3,145,728 源三角 / 56,592 簇 / 2,963 页）；feng3d 侧同源 VGC1 17,138,605 B sha256 `22e0f1bb33012b80ca83f890ea08b73eff9e859370da42343cb150bc6a2df1e6`（不入库，已 `.gitignore`），VM 侧线上 `static-assets/vgs/basalt_citadel.vgs` 16,299,265 B sha256 `375306a9…` + `meta/basalt_citadel.vmt3.gz` 633,300 B sha256 `16599399…`
 - 目标线上指纹（2026-12-22）：`index.html` 18,947 B sha256 `51a47d7e…`；`assets/index-BmSHYBL8.js` 527,775 B sha256 `bef76f54…`（bundle checks 全部 true：`shadeStudioPbr`=true、`fn vs_sky`=true、`0.74342767`=true、`0.085, 0.058, 0.042`=true、`smoothstep(0.04, 0.88, d)`=true、`smoothstep(0.15, 0.95, d)`=true、`pow(mapped, vec3<f32>(1.0 / 2.2))`=true）；`catalog.json` 6,521 B sha256 `398ba8a4…`；VM 参考源码 commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`
@@ -26,7 +26,7 @@
 
 - `raw/studio|advanced|vm-<pose>-clean.png`：**12 张原始无损 1440×840 PNG**（与验证输出逐字节一致；verify 与 metrics 均记录 SHA256）。
 - `verify-report.json`：独立验收 report（53/53 checks + gitHead/workingTreeDirty/generatedAt/rawPngs）。
-- `metrics.json`、`capture-results.json`、`live-fingerprints.json`、`manifest.json`：均绑定 gitHead `88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04`、`workingTreeDirty=false`、生成时间与逐文件 bytes/SHA256。
+- `metrics.json`、`capture-results.json`、`live-fingerprints.json`、`manifest.json`：均绑定 gitHead `f439ccc2560c5994de56d7a0559f4f744d7562cc`、`workingTreeDirty=false`、生成时间与逐文件 bytes/SHA256。
 - `contact-sheet.jpg`（1600×1165）、`compare-{overview,spire_closeup,terrace_grazing,micro_relief}.jpg`（1600×900）、`basalt_citadel-<pose>-{before,after,target}.jpg`（12 张 1440×840，JPEG q88 由无损 PNG 转码）。
 
 | 文件 | 字节 | SHA256 |
@@ -43,14 +43,14 @@
 | `basalt_citadel-terrace_grazing-after.jpg` | 304964 | `5b18b0b6273ca178bf9849c65af90a96643b9fec7f116538f2113eefac06597b` |
 | `basalt_citadel-terrace_grazing-before.jpg` | 271526 | `3cbc93b2f6e0827c984784a9fc26900e1f6d31f83e77de15318afbefa3044e7c` |
 | `basalt_citadel-terrace_grazing-target.jpg` | 304971 | `7093b69d38ff14a4fdfdc9fddffc6fefaa59e8612b3d89c63563c4edee22d0d9` |
-| `capture-results.json` | 45348 | `659158264840adf6bf433bed1f3494856bd1477c614b39d1b6df549a7213f967` |
-| `compare-micro_relief.jpg` | 345763 | `00d7dbed119e7d18497cfae4a09eb69beb6614c2a94791f661f72f9a01544700` |
-| `compare-overview.jpg` | 241414 | `2574c24f4fcdc60830fc5483a9ceac11b244e136786ca75a824a3b4099fc44c5` |
-| `compare-spire_closeup.jpg` | 309134 | `bb22b7748053b6816500310650c83618c194415200e53d6a9c8fd416f7010be6` |
-| `compare-terrace_grazing.jpg` | 357225 | `c0c947f68e6d85921a7f89682fd7289dc5f65fdee10689acb27380f3eebb3506` |
-| `contact-sheet.jpg` | 396205 | `69b1f717b570ecbdafcdd3b393d1601107b1d0409d8a1b24a428dda72e2dbf08` |
-| `live-fingerprints.json` | 2050 | `b7ca246110877c71bb7d1994c901618f33ffed1b5945728fceaef0acdabd6a19` |
-| `metrics.json` | 68664 | `a58b56793336752c8ed2a354715a350e58b293ff8d9372ac57bfc971fcea4575` |
+| `capture-results.json` | 45348 | `7c0c080f96a23610a592ef7a14a505f902830af2fc4bbf044ae81ed3325f75ad` |
+| `compare-micro_relief.jpg` | 345340 | `d0453001081f419eed0461d7ff06613786e4a9e4524968fac27ac890661dc28c` |
+| `compare-overview.jpg` | 240970 | `58425de2ddf8b10b1ed2b1c288e66fafc88a91990a556a94b1c92b53d50b0207` |
+| `compare-spire_closeup.jpg` | 308645 | `80ab738cb1639bf4eed448638f93c8446f187626840edca948c2a92e9fa120e0` |
+| `compare-terrace_grazing.jpg` | 356823 | `88b76448429ee2030f2fd55c75bdd2a66c6fe8f8ac45bcb49668287871ae309c` |
+| `contact-sheet.jpg` | 395936 | `dce923fab52afe1c50b5667f8667b1fc94e3fbb8b473df07494f3d2059ccd503` |
+| `live-fingerprints.json` | 2050 | `31dcfb0217193abc823bfb939b6876f5fb1386bed9c6f30b8a3b6f74d5f49251` |
+| `metrics.json` | 68664 | `a46d1b67a9c563fbd0d5947131797db7d878d6b210c71a31360ad490e6f8ff05` |
 | `raw/advanced-micro_relief-clean.png` | 1629211 | `640e22db858382c252a2f7995fd25451286f62dea56b327250e23801dbce5921` |
 | `raw/advanced-overview-clean.png` | 546228 | `1a84f114b4ee750733a355419fb9a00452e8fc9ff5fa69d2608b864d329d8b5e` |
 | `raw/advanced-spire_closeup-clean.png` | 1229817 | `a0ac0cd3203c1cc5a5c3a81bcf3f2fa04260cb0cbfa617dd07d1b679668cdbde` |
@@ -63,7 +63,7 @@
 | `raw/vm-overview-clean.png` | 644074 | `4732ef2204cec63d1fc5f0b13de0516c92aea2bb849b90b0d124c73a365526aa` |
 | `raw/vm-spire_closeup-clean.png` | 1162649 | `0bbe7306626eaf5f27efccf793f0a65a4fa6de1e4a2dc81d7c916a07b007c969` |
 | `raw/vm-terrace_grazing-clean.png` | 1676053 | `0c92427dfd8903e3ce51765ae330306befa6909c91b1da3c181df4e50151601c` |
-| `verify-report.json` | 90494 | `636c33f503507239a6042f9b2db07d652921107a1a83dd09e5640a53d06abc73` |
+| `verify-report.json` | 90494 | `637395ab6a6949d631c95493b5ae3a0ec91b25eff6ccf852fad9c7b6c9da850b` |
 
 ## 复跑（干净 clone / 本地 dev server；需按 docs 放置 basalt_citadel.vgc，不入库）
 

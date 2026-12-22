@@ -1,10 +1,10 @@
 {
   "title": "同场景同材质同颜色对比 pinned 证据清单（basalt_citadel，item210 / PR #1117）",
-  "generatedAt": "2026-12-22T10:40:57.875Z",
-  "gitHead": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04",
+  "generatedAt": "2026-12-22T10:57:31.866Z",
+  "gitHead": "f439ccc2560c5994de56d7a0559f4f744d7562cc",
   "workingTreeDirty": false,
-  "captureGeneratedAt": "2026-12-22T10:40:17.718Z",
-  "metricsGeneratedAt": "2026-12-22T10:40:22.559Z",
+  "captureGeneratedAt": "2026-12-22T10:56:49.963Z",
+  "metricsGeneratedAt": "2026-12-22T10:56:53.490Z",
   "verify": {
     "result": "PASS",
     "passed": 66,
@@ -328,7 +328,7 @@
       {
         "name": "meta.gitHead",
         "pass": true,
-        "detail": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04"
+        "detail": "f439ccc2560c5994de56d7a0559f4f744d7562cc"
       },
       {
         "name": "meta.workingTreeClean",
@@ -492,42 +492,42 @@
     {
       "file": "capture-results.json",
       "bytes": 45348,
-      "sha256": "659158264840adf6bf433bed1f3494856bd1477c614b39d1b6df549a7213f967"
+      "sha256": "7c0c080f96a23610a592ef7a14a505f902830af2fc4bbf044ae81ed3325f75ad"
     },
     {
       "file": "compare-micro_relief.jpg",
-      "bytes": 345763,
-      "sha256": "00d7dbed119e7d18497cfae4a09eb69beb6614c2a94791f661f72f9a01544700"
+      "bytes": 345340,
+      "sha256": "d0453001081f419eed0461d7ff06613786e4a9e4524968fac27ac890661dc28c"
     },
     {
       "file": "compare-overview.jpg",
-      "bytes": 241414,
-      "sha256": "2574c24f4fcdc60830fc5483a9ceac11b244e136786ca75a824a3b4099fc44c5"
+      "bytes": 240970,
+      "sha256": "58425de2ddf8b10b1ed2b1c288e66fafc88a91990a556a94b1c92b53d50b0207"
     },
     {
       "file": "compare-spire_closeup.jpg",
-      "bytes": 309134,
-      "sha256": "bb22b7748053b6816500310650c83618c194415200e53d6a9c8fd416f7010be6"
+      "bytes": 308645,
+      "sha256": "80ab738cb1639bf4eed448638f93c8446f187626840edca948c2a92e9fa120e0"
     },
     {
       "file": "compare-terrace_grazing.jpg",
-      "bytes": 357225,
-      "sha256": "c0c947f68e6d85921a7f89682fd7289dc5f65fdee10689acb27380f3eebb3506"
+      "bytes": 356823,
+      "sha256": "88b76448429ee2030f2fd55c75bdd2a66c6fe8f8ac45bcb49668287871ae309c"
     },
     {
       "file": "contact-sheet.jpg",
-      "bytes": 396205,
-      "sha256": "69b1f717b570ecbdafcdd3b393d1601107b1d0409d8a1b24a428dda72e2dbf08"
+      "bytes": 395936,
+      "sha256": "dce923fab52afe1c50b5667f8667b1fc94e3fbb8b473df07494f3d2059ccd503"
     },
     {
       "file": "live-fingerprints.json",
       "bytes": 2050,
-      "sha256": "b7ca246110877c71bb7d1994c901618f33ffed1b5945728fceaef0acdabd6a19"
+      "sha256": "31dcfb0217193abc823bfb939b6876f5fb1386bed9c6f30b8a3b6f74d5f49251"
     },
     {
       "file": "metrics.json",
       "bytes": 68664,
-      "sha256": "a58b56793336752c8ed2a354715a350e58b293ff8d9372ac57bfc971fcea4575"
+      "sha256": "a46d1b67a9c563fbd0d5947131797db7d878d6b210c71a31360ad490e6f8ff05"
     },
     {
       "file": "raw/advanced-micro_relief-clean.png",
@@ -592,7 +592,7 @@
     {
       "file": "verify-report.json",
       "bytes": 90494,
-      "sha256": "636c33f503507239a6042f9b2db07d652921107a1a83dd09e5640a53d06abc73"
+      "sha256": "637395ab6a6949d631c95493b5ae3a0ec91b25eff6ccf852fad9c7b6c9da850b"
     }
   ]
 }

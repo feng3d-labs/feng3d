@@ -1,6 +1,6 @@
 {
-  "startedAt": "2026-12-22T10:34:40.987Z",
-  "gitHead": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04",
+  "startedAt": "2026-12-22T10:55:07.127Z",
+  "gitHead": "f439ccc2560c5994de56d7a0559f4f744d7562cc",
   "workingTreeDirty": false,
   "gitStatus": [],
   "gitError": null,
@@ -3235,8 +3235,8 @@
     "vm-terrace_grazing-clean.png": "0c92427dfd8903e3ce51765ae330306befa6909c91b1da3c181df4e50151601c",
     "vm-micro_relief-clean.png": "9e2a581ba94df1d226bcb026aa2a5a8497aa8b27f88c88c2c42216efc49dd9cc"
   },
-  "finishedAt": "2026-12-22T10:40:17.718Z",
-  "generatedAt": "2026-12-22T10:40:17.718Z",
+  "finishedAt": "2026-12-22T10:56:49.963Z",
+  "generatedAt": "2026-12-22T10:56:49.963Z",
   "checks": [
     {
       "name": "size.overview.studio",
@@ -3556,7 +3556,7 @@
     {
       "name": "meta.gitHead",
       "pass": true,
-      "detail": "88e8e7bb22020e2f9b4c88b569d1a9d5d8d62a04"
+      "detail": "f439ccc2560c5994de56d7a0559f4f744d7562cc"
     },
     {
       "name": "meta.workingTreeClean",
