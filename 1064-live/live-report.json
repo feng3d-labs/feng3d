@@ -1,0 +1,329 @@
+{
+  "generator": "docs-site live verification (headless Chrome + Node fetch)",
+  "meta": {
+    "generatedAt": "2026-12-22T04:48:51.139Z",
+    "base": "https://feng3d-labs.github.io/feng3d",
+    "mergeCommit": "12ea85015c0632a1ebd34f49afe6cc07fdc75040",
+    "pagesRunId": "50974739490",
+    "node": "v22.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "browser": "Chrome 159.0.8154.60 headless",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "http": [
+    {
+      "name": "docs-site-root",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/",
+      "status": 200,
+      "bytes": 2666,
+      "ms": 213,
+      "at": "2026-12-22T04:48:41.747Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "docs-site-home",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/docs/README.md",
+      "status": 200,
+      "bytes": 14370,
+      "ms": 74,
+      "at": "2026-12-22T04:48:41.821Z",
+      "contentType": "text/markdown; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "docs-site-sidebar",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/docs/_sidebar.md",
+      "status": 200,
+      "bytes": 2514,
+      "ms": 61,
+      "at": "2026-12-22T04:48:41.882Z",
+      "contentType": "text/markdown; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "docs-site-js",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/assets/docs-site.js",
+      "status": 200,
+      "bytes": 6866,
+      "ms": 67,
+      "at": "2026-12-22T04:48:41.949Z",
+      "contentType": "application/javascript; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "docs-site-css",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/assets/docs-site.css",
+      "status": 200,
+      "bytes": 2278,
+      "ms": 73,
+      "at": "2026-12-22T04:48:42.022Z",
+      "contentType": "text/css; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "docs-site-docsify",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/libs/docsify/lib/docsify.min.js",
+      "status": 200,
+      "bytes": 56144,
+      "ms": 153,
+      "at": "2026-12-22T04:48:42.175Z",
+      "contentType": "application/javascript; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "docs-site-search",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/libs/docsify/lib/plugins/search.min.js",
+      "status": 200,
+      "bytes": 5846,
+      "ms": 70,
+      "at": "2026-12-22T04:48:42.245Z",
+      "contentType": "application/javascript; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "old-root",
+      "url": "https://feng3d-labs.github.io/feng3d/",
+      "status": 200,
+      "bytes": 3451,
+      "ms": 69,
+      "at": "2026-12-22T04:48:42.314Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "old-docs-readme",
+      "url": "https://feng3d-labs.github.io/feng3d/docs/README.md",
+      "status": 200,
+      "bytes": 1108,
+      "ms": 73,
+      "at": "2026-12-22T04:48:42.387Z",
+      "contentType": "text/markdown; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "preview-root",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/",
+      "status": 200,
+      "bytes": 1512,
+      "ms": 69,
+      "at": "2026-12-22T04:48:42.456Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "dev-root",
+      "url": "https://feng3d-labs.github.io/feng3d/dev/",
+      "status": 200,
+      "bytes": 3451,
+      "ms": 66,
+      "at": "2026-12-22T04:48:42.522Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "preview-demo",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html",
+      "status": 200,
+      "bytes": 7947,
+      "ms": 80,
+      "at": "2026-12-22T04:48:42.602Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "preview-metrics",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html",
+      "status": 200,
+      "bytes": 5906,
+      "ms": 68,
+      "at": "2026-12-22T04:48:42.670Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "preview-streaming",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshStreamingDemo.html",
+      "status": 200,
+      "bytes": 5968,
+      "ms": 73,
+      "at": "2026-12-22T04:48:42.743Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "preview-world",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshWorldDemo.html",
+      "status": 200,
+      "bytes": 5505,
+      "ms": 72,
+      "at": "2026-12-22T04:48:42.815Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    },
+    {
+      "name": "preview-editor",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/editor/",
+      "status": 200,
+      "bytes": 2390,
+      "ms": 63,
+      "at": "2026-12-22T04:48:42.878Z",
+      "contentType": "text/html; charset=utf-8",
+      "acceptRanges": "bytes"
+    }
+  ],
+  "httpSummary": {
+    "total": 16,
+    "ok200": 16,
+    "notFoundOrError": []
+  },
+  "ranges": [
+    {
+      "name": "preview-vgc",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/engine/virtual-mesh/citadel_128.vgc",
+      "range": "bytes=0-255",
+      "status": 206,
+      "bytes": 256,
+      "contentRange": "bytes 0-255/1254817",
+      "acceptRanges": "bytes",
+      "ms": 59,
+      "at": "2026-12-22T04:48:42.937Z"
+    },
+    {
+      "name": "preview-vwp1",
+      "url": "https://feng3d-labs.github.io/feng3d/preview/engine/virtual-mesh/world/world_demo.vwp1",
+      "range": "bytes=0-255",
+      "status": 206,
+      "bytes": 256,
+      "contentRange": "bytes 0-255/92480",
+      "acceptRanges": "bytes",
+      "ms": 178,
+      "at": "2026-12-22T04:48:43.115Z"
+    },
+    {
+      "name": "docs-site-readme",
+      "url": "https://feng3d-labs.github.io/feng3d/docs-site/docs/README.md",
+      "range": "bytes=0-127",
+      "status": 206,
+      "bytes": 128,
+      "contentRange": "bytes 0-127/14370",
+      "acceptRanges": "bytes",
+      "ms": 66,
+      "at": "2026-12-22T04:48:43.181Z"
+    }
+  ],
+  "previewHasDocsSiteLink": true,
+  "browser": {
+    "title": "feng3d 虚拟几何文档站",
+    "coverText": "feng3d 虚拟几何\n\n纯数据驱动 · WebGPU · Cluster DAG / micro-LOD\n\n虚拟几何（@feng3d/virtual-mesh）官方文档站（docsify，已授权并接入 pages.yml，合并 master 后自动部署：https://feng3d-labs.github.io/feng3d/docs-site/；PR 仅构建校验，合并前 /docs-site/ 仍 404；旧站、/preview/、/dev/ 不替换；npm 不发布、不推 tag）——内容与仓库 docs/ 单一来源同步（M2 Phase F 当前口径）\n\n快速开始 用户指南 迁移与回退 在线示例",
+    "coverLinks": [
+      "feng3d 虚拟几何",
+      "快速开始",
+      "用户指南",
+      "迁移与回退",
+      "在线示例"
+    ],
+    "coverOk": true,
+    "homeHeading": "feng3d 虚拟几何文档站（docsify 源）",
+    "homeStatusOk": true,
+    "footer": "feng3d 虚拟几何文档站（docsify 源，已接入 pages.yml：PR 仅构建校验，合并 master 后自动部署到 /feng3d/docs-site/；合并前 404；旧站、/preview/、/dev/ 不替换；npm 不发布不推 tag）· 内容与仓库 docs/ 单一来源同步 · 构建/校验：node scripts/build-docs-site.mjs / node scripts/check-docs-site.mjs · 在线示例（GitHub Pages）",
+    "footerOk": true,
+    "homeLinksCount": 70,
+    "exampleLinks": [
+      "https://feng3d-labs.github.io/feng3d/preview/",
+      "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshDemo.html",
+      "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshMetricsDemo.html",
+      "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshStreamingDemo.html",
+      "https://feng3d-labs.github.io/feng3d/preview/engine/src/renderer/VirtualMeshWorldDemo.html",
+      "https://feng3d-labs.github.io/feng3d/preview/editor/"
+    ],
+    "routes": {
+      "userGuide": {
+        "heading": "虚拟几何用户指南与文档索引（M2 Phase A + Phase B）",
+        "headingOk": true,
+        "bodyLen": 42388
+      },
+      "release": {
+        "heading": "虚拟几何发布与文档站点（M2 #1064 Phase A + Phase B + Phase C：npm 保持发布就绪未发布；文档站已授权并接入 Pages）",
+        "headingOk": true,
+        "bodyLen": 30357,
+        "releaseClean": true,
+        "releaseStatusOk": true
+      },
+      "streaming": {
+        "heading": "虚拟几何流式加载与页缓存（M2 #1059 Phase A + Phase B）",
+        "headingOk": true,
+        "bodyLen": 111512
+      }
+    },
+    "pagination": {
+      "links": [
+        {
+          "text": "← 上一页：快速开始与运行示例",
+          "href": "#/README?id=%e5%bf%ab%e9%80%9f%e5%bc%80%e5%a7%8b"
+        },
+        {
+          "text": "下一页：1. 当前能力边界（Phase A 已交付 vs 未交付） →",
+          "href": "#/virtual-mesh-user-guide?id=_1-%e5%bd%93%e5%89%8d%e8%83%bd%e5%8a%9b%e8%be%b9%e7%95%8c%ef%bc%88phase-a-%e5%b7%b2%e4%ba%a4%e4%bb%98-vs-%e6%9c%aa%e4%ba%a4%e4%bb%98%ef%bc%89"
+        }
+      ],
+      "afterNextHash": "#/virtual-mesh-user-guide?id=_1-%e5%bd%93%e5%89%8d%e8%83%bd%e5%8a%9b%e8%be%b9%e7%95%8c%ef%bc%88phase-a-%e5%b7%b2%e4%ba%a4%e4%bb%98-vs-%e6%9c%aa%e4%ba%a4%e4%bb%98%ef%bc%89",
+      "ok": true
+    },
+    "search": {
+      "ok": true,
+      "query": "虚拟几何",
+      "resultCount": 91
+    },
+    "theme": {
+      "ok": true,
+      "state": {
+        "vueDisabled": true,
+        "darkDisabled": false,
+        "bodyDark": true
+      }
+    },
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "badResponses": [],
+    "zeroErrors": true,
+    "screenshots": [
+      {
+        "file": "live-01-cover.png",
+        "bytes": 358292,
+        "sha256": "7b556f5ea4ecb0a53382c0e9ded13f2a45e675f60bac3c7d30134c38ad0ba16b"
+      },
+      {
+        "file": "live-02-home.png",
+        "bytes": 143102,
+        "sha256": "0944b2c92a221d1cb9eaa8b32717da39571e7bb5156a5f35e3b059fb1f326bff"
+      },
+      {
+        "file": "live-03-user-guide.png",
+        "bytes": 176637,
+        "sha256": "7e5824b2a17d9769d75a2870d6cc90b2b6cfd5813763573c03d2e95f98b7a1e1"
+      },
+      {
+        "file": "live-04-release.png",
+        "bytes": 189639,
+        "sha256": "d29e350c0b414ae82dd495c8509315d14b210c975c85cdb935fdff4325d387b5"
+      },
+      {
+        "file": "live-05-search.png",
+        "bytes": 141580,
+        "sha256": "04b95b4a31972ac064f0008678031141a964dfa53a78158038c280bfea6fca05"
+      },
+      {
+        "file": "live-06-home-dark.png",
+        "bytes": 124169,
+        "sha256": "09b445ea8b09398a0a7cb53ffedcb8440dadf2711e96e1d918c1520f70a95e34"
+      }
+    ]
+  },
+  "allChecksPass": true
+}
