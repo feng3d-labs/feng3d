@@ -1,7 +1,7 @@
 # 同场景同材质同颜色对比证据（basalt_citadel，item210）
 
 - 日期：2026-12-22（Asia/Shanghai）
-- 源码提交（功能）：`3c38948cb3be3426243c795c8440bc9d8ff756a1`（分支 `feat/virtual-mesh-same-material-compare`，基于 master `de629ec9`）
+- 源码提交（功能）：`1c51b4a2222eb146e2c0a84cbee8ad5fa8021651`（分支 `feat/virtual-mesh-same-material-compare`，基于 master `eece23e`）
 - 环境：Windows · Node v20.19.0 · Playwright 1.62.0 · headless Chrome **159.0.8154.60** · 视口 **1440×840 DPR=1** · 同机同浏览器顺序采集（先 feng3d 后 VM 线上）· NVIDIA Ampere（`nvidia/ampere`）
 - 资产：`basalt_citadel` 同一几何页数据（2,962/2,962 非根页 CRC32 与字节数一致；3,145,728 源三角形 / 56,592 簇 / 2,963 页）；feng3d 侧为同源重建的 VGC1（17,138,605 B，sha256 `22e0f1bb33012b80ca83f890ea08b73eff9e859370da42343cb150bc6a2df1e6`，不入库），VM 侧为线上 `static-assets/vgs/basalt_citadel.vgs`（16,299,265 B，sha256 `375306a9…`）+ `meta/basalt_citadel.vmt3.gz`（633,300 B，sha256 `16599399…`）
 - 目标线上指纹（2026-12-22 抓取，与 2026-12-18 一致）：`index.html` 18,947 B sha256 `51a47d7e7b6ccd0946a1fc43aea5f47e1fbe1e999ba83902e67ae5e2635b762c`；`assets/index-BmSHYBL8.js` 527,775 B sha256 `bef76f54367a91fbf141ea28c354dd670baf6c609a36739c802c0c5bbbbfd3c6`；`catalog.json` 6,521 B sha256 `398ba8a4d4cd54d196f43b9d8d6f1877abe1ea3fdedd99ca7fdfdf8e6b27536c`；VM 参考源码 commit `563e2b04bdfeeb52ebbcc7da6d061f2a433a4167`（`src/engine/shaders/render_mesh.wgsl`、`src/engine/renderer.ts`、`src/engine/math.ts`）
