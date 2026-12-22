@@ -210,7 +210,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `event` | 86.6 | 5/8 | 87.0 | 80.3 | 86.0 |
 | `serialization` | 85.9 | 2/2 | 84.7 | 77.2 | 90.8 |
 | `vscode-3dviewer` | 85.7 | 2/2 | 81.6 | 58.0 | 75.0 |
-| `virtual-mesh` | 84.9 | 78/83 | 83.2 | 76.9 | 88.8 |
+| `virtual-mesh` | 84.9 | 77/82 | 83.2 | 76.9 | 88.8 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
 | `particlesystem` | 80.8 | 46/46 | 80.3 | 65.1 | 83.7 |
