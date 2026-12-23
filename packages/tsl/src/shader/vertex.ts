@@ -9,6 +9,7 @@ import { Sampler } from '../glsl/sampler/sampler';
 import { Uniform } from '../variables/uniform';
 import { Varying } from '../variables/varying';
 import { buildOverrideLines, Overrides } from './overrides';
+import { assertGlslDependenciesSupported, assertGlslDependencyTreeSupported, GLSLVersion } from '../glsl/glslCapabilities';
 
 /** Vertex 的可选参数 */
 export interface VertexOptions
@@ -35,7 +36,7 @@ export class Vertex extends Func
      * 转换为完整的 GLSL 代码（vertex shader）
      * @returns 完整的 GLSL 代码，包括 attributes、uniforms 和函数定义
      */
-    toGLSL(version: 1 | 2 = 1): string
+    toGLSL(version: GLSLVersion = 1): string
     {
         return buildShader({ language: 'glsl', stage: 'vertex', version: version }, () =>
         {
@@ -57,6 +58,10 @@ export class Vertex extends Func
 
             // 从函数的 dependencies 中分析获取 attributes、uniforms、varyings 和 samplers（使用缓存）
             const dependencies = this.getAnalyzedDependencies();
+
+            // 能力分层：WebGL1 不支持的节点 / 类型明确报错（不静默生成错误代码）
+            assertGlslDependenciesSupported(version, dependencies, this.options.overrides);
+            assertGlslDependencyTreeSupported(version, this.dependencies);
 
             // 自动分配 location（对于 location 缺省的 attribute）
             this.allocateLocations(dependencies.attributes);
@@ -85,10 +90,23 @@ export class Vertex extends Func
                 }
             }
 
-            // 生成结构体 uniform（UBO 声明）
+            // GLSL ES 1.00 没有 UBO：先声明普通结构体类型，再声明结构体 uniform
+            if (version === 1)
+            {
+                for (const structInfo of dependencies.structUniforms)
+                {
+                    if (!generatedStructNames.has(structInfo.structDef.name))
+                    {
+                        lines.push(structInfo.structDef.toGLSLStruct());
+                        generatedStructNames.add(structInfo.structDef.name);
+                    }
+                }
+            }
+
+            // 生成结构体 uniform（WebGL2 为 UBO；WebGL1 降级为普通 struct uniform）
             for (const structInfo of dependencies.structUniforms)
             {
-                lines.push(structInfo.structDef.toGLSLBlock(structInfo.instanceName));
+                lines.push(structInfo.structDef.toGLSLBlock(structInfo.instanceName, version));
             }
 
             // 生成普通 uniforms（排除结构体 uniform）
@@ -123,7 +141,7 @@ export class Vertex extends Func
             for (const shaderFunc of dependencies.shaderFuncs)
             {
                 lines.push('');
-                lines.push(shaderFunc.toGLSL());
+                lines.push(shaderFunc.toGLSL(version));
             }
 
             // 使用父类方法生成函数代码（不会再次执行 body，因为依赖已收集）

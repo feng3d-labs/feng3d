@@ -14,6 +14,11 @@ export class SamplerComparison extends Sampler
         return 'sampler2DShadow';
     }
 
+    protected override getMinGlslVersion(): 1 | 2
+    {
+        return 2;
+    }
+
     protected getWGSLTextureType(): string
     {
         return 'texture_depth_2d';

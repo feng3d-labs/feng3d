@@ -8,11 +8,27 @@
  *
  * 构建结果懒加载并缓存（模块顶层不执行构建，见 AGENTS.md §15 R2）。
  */
-import { attribute, float, fragment, gl_Position, let_, return_, struct, uniform, varying, vec2, vec3, vec4, vertex } from '@feng3d/tsl';
+import { attribute, compileTslShaderSet, float, fragment, gl_Position, let_, return_, struct, type TslCompiledShaderSet, uniform, varying, vec2, vec3, vec4, vertex } from '@feng3d/tsl';
 import { createCameraUniforms, createGlobalUniforms, createTransformUniforms } from './uniforms';
+import { POINT_MATERIAL_RENDER_STATE } from './materialGlslPolicy';
 
-/** 懒构建缓存 */
-let cachedPointShader: { vertex: string; fragment: string } | null = null;
+/** 懒构建缓存（同一套 TSL 定义的多后端产物） */
+let cachedPointShader: TslCompiledShaderSet | null = null;
+
+/**
+ * 获取 PointMaterial 的多目标着色器集合（WGSL / GLSL ES3.00 / GLSL ES1.00 + 统一布局）。
+ *
+ * @returns 编译结果
+ */
+export function getPointShaderSet(): TslCompiledShaderSet
+{
+    if (cachedPointShader === null)
+    {
+        cachedPointShader = compileTslShaderSet(buildPointShader, { includeGlsl1: true, state: POINT_MATERIAL_RENDER_STATE });
+    }
+
+    return cachedPointShader;
+}
 
 /**
  * 获取 PointMaterial 的 vertex / fragment WGSL（首次调用时构建并缓存）。
@@ -21,20 +37,28 @@ let cachedPointShader: { vertex: string; fragment: string } | null = null;
  */
 export function getPointShaderWGSL(): { vertex: string; fragment: string }
 {
-    if (cachedPointShader === null)
-    {
-        cachedPointShader = buildPointShader();
-    }
+    return getPointShaderSet().wgsl;
+}
 
-    return cachedPointShader;
+/**
+ * 获取 PointMaterial 由 TSL 生成的 GLSL。
+ *
+ * @param version 1 = GLSL ES 1.00（WebGL1），2 = GLSL ES 3.00（WebGL2）
+ * @returns vertex / fragment 的 GLSL 文本（不支持时为 undefined）
+ */
+export function getPointShaderGLSL(version: 1 | 2): { vertex: string; fragment: string } | undefined
+{
+    const set = getPointShaderSet();
+
+    return version === 2 ? set.glsl.es3 : set.glsl.es1;
 }
 
 /**
  * 用 TSL 构建 PointMaterial 的着色器。
  *
- * @returns vertex / fragment 的 WGSL 文本
+ * @returns TSL vertex / fragment 定义
  */
-function buildPointShader(): { vertex: string; fragment: string }
+function buildPointShader(): { vertex: ReturnType<typeof vertex>; fragment: ReturnType<typeof fragment> }
 {
     const transform = createTransformUniforms();
     const camera = createCameraUniforms();
@@ -72,5 +96,5 @@ function buildPointShader(): { vertex: string; fragment: string }
         return_(vec4(v_color.xyz.multiply(material.u_color.xyz), v_color.a));
     });
 
-    return { vertex: vertexShader.toWGSL(), fragment: fragmentShader.toWGSL(vertexShader) };
+    return { vertex: vertexShader, fragment: fragmentShader };
 }

@@ -41,6 +41,14 @@
             "functions": 1,
             "loadCount": 57,
             "note": "函数计数被夸大（V8 range 起点与函数声明起点的偏差），语句 / 行覆盖真实；仅豁免函数维度的失真提示"
+        },
+        "packages/ui/src/text/TextMetrics.ts": {
+            "type": "function-count-only",
+            "statements": 230,
+            "coveredStatements": 143,
+            "functions": 18,
+            "loadCount": 6,
+            "note": "函数计数被夸大（V8 range 起点与函数声明起点的偏差），语句 / 行覆盖真实；仅豁免函数维度的失真提示（packages/ui/test/textMetrics.spec.ts 实际执行静态逻辑，语句覆盖 143/230）"
         }
     }
 }

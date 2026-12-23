@@ -6,6 +6,7 @@ import { Sampler2D } from '../sampler/sampler2D';
 import { Sampler3D } from '../sampler/sampler3D';
 import { SamplerCube } from '../sampler/samplerCube';
 import { Vec3 } from '../../types/vector/vec3';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * textureLod 函数，使用显式 LOD 进行纹理查找
@@ -28,7 +29,12 @@ export function textureLod(sampler: Sampler2D | Sampler3D | SamplerCube, coord: 
     const lodGLSL = typeof lod === 'number' ? formatNumber(lod) : lod.toGLSL();
     const lodWGSL = typeof lod === 'number' ? formatNumber(lod) : lod.toWGSL();
 
-    result.toGLSL = () => `textureLod(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSL})`;
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('textureLod', 2);
+
+        return `textureLod(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSL})`;
+    };
 
     // 在 WGSL 中，需要分别引用 texture 和 sampler
     // textureSampleLevel(texture, sampler, coord, lod)

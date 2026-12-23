@@ -1,6 +1,7 @@
 import { Sampler } from '../sampler/sampler';
 import { Vec2 } from '../../types/vector/vec2';
 import { Vec4 } from '../../types/vector/vec4';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * textureGrad 函数，使用显式梯度进行纹理查找
@@ -17,7 +18,12 @@ export function textureGrad(sampler: Sampler, coord: Vec2, dPdx: Vec2, dPdy: Vec
 {
     const result = new Vec4();
 
-    result.toGLSL = () => `textureGrad(${sampler.uniform.name}, ${coord.toGLSL()}, ${dPdx.toGLSL()}, ${dPdy.toGLSL()})`;
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('textureGrad', 2);
+
+        return `textureGrad(${sampler.uniform.name}, ${coord.toGLSL()}, ${dPdx.toGLSL()}, ${dPdy.toGLSL()})`;
+    };
 
     // 在 WGSL 中，需要分别引用 texture 和 sampler
     // textureSampleGrad(texture, sampler, coord, dPdx, dPdy)

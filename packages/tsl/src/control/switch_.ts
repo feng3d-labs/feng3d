@@ -4,6 +4,7 @@ import { appendStatement, popStatementBlock, pushStatementBlock } from '../core/
 import { ShaderValue } from '../core/IElement';
 import { UInt } from '../types/scalar/uint';
 import { Int } from '../types/scalar/int';
+import { requireGlslSupport } from '../glsl/glslCapabilities';
 
 /** switch 的一个分支（case 或 default） */
 interface SwitchCase
@@ -90,6 +91,8 @@ export class SwitchStatement implements IStatement
 
     toGLSL(): string
     {
+        requireGlslSupport('switch 语句', 2);
+
         const selector = typeof this.selector === 'number' ? `${this.selector}` : this.selector.toGLSL();
 
         return `switch (${selector}) {\n${this._caseLines('toGLSL')}\n}`;

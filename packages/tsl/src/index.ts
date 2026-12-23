@@ -21,11 +21,36 @@ export { transform } from './shader/transform';
 export { type VertexOptions, vertex } from './shader/vertex';
 export { func } from './shader/func';
 export type { FuncDefinitionSource, ShaderFuncCallable } from './shader/func';
+export { compileTslShaderSet, describeTslShaderLayout } from './shader/shaderBundle';
+export type {
+    CompileTslShaderOptions,
+    TslAttributeLayout,
+    TslCompiledShaderSet,
+    TslFragmentOutputLayout,
+    TslPipelineVariantLayout,
+    TslPrecisionLayout,
+    TslRenderStateLayout,
+    TslSamplerLayout,
+    TslShaderLayout,
+    TslStructMemberLayout,
+    TslUniformLayout,
+    TslVaryingLayout,
+} from './shader/shaderBundle';
 
 // glsl - GLSL 专有
 export { builtin, Builtin } from './glsl/builtin/builtin';
 export { precision } from './glsl/precision';
 export { fragColor } from './glsl/fragColor';
+export {
+    GLSL_FRAGMENT_OUTPUT_NAME,
+    GlslUnsupportedError,
+    getCurrentGlslVersion,
+    getGlslCapabilities,
+    requireGlslSupport,
+    rejectGlslFeature,
+    type GLSLVersion,
+    type GlslCapabilities,
+} from './glsl/glslCapabilities';
 
 // glsl/sampler - 采样器
 export { sampler2D } from './glsl/sampler/sampler2D';

@@ -2,6 +2,7 @@ import { buildShader } from '../core/buildShader';
 import { buildOverrideLines, Overrides } from './overrides';
 import { Func } from './func';
 import { Vertex } from './vertex';
+import { rejectGlslFeature } from '../glsl/glslCapabilities';
 
 /**
  * compute 着色器的 workgroup 尺寸。
@@ -47,6 +48,16 @@ export class Compute extends Func
         super(name, body);
         this.workgroupSize = workgroupSize;
         this.options = options;
+    }
+
+    /**
+     * 转换为 GLSL 代码（不支持：compute 是 WebGPU 专属能力）。
+     *
+     * @returns 永不返回，直接抛出显式错误
+     */
+    toGLSL(): never
+    {
+        rejectGlslFeature('compute shader');
     }
 
     /**

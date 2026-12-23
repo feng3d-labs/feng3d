@@ -39,7 +39,7 @@ export const LAYERS = [
             '@feng3d/shortcut', '@feng3d/error-logger', '@feng3d/tsl',
         ],
     },
-    { level: 1, name: 'Layer 1 渲染抽象', packages: ['@feng3d/webgpu'] },
+    { level: 1, name: 'Layer 1 渲染抽象', packages: ['@feng3d/webgpu', '@feng3d/webgl'] },
     { level: 3, name: 'Layer 3 引擎核心', packages: ['feng3d'] },
     {
         level: 4,

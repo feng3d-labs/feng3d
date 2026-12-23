@@ -2,6 +2,7 @@ import { Sampler2D } from '../sampler/sampler2D';
 import { IVec2 } from '../../types/vector/ivec2';
 import { Int } from '../../types/scalar/int';
 import { Vec4 } from '../../types/vector/vec4';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * texelFetchOffset 函数，通过整数像素坐标和偏移直接获取纹理中的单个纹素
@@ -22,8 +23,13 @@ export function texelFetchOffset(sampler: Sampler2D, coord: IVec2, lod: Int | nu
     const lodGLSL = typeof lod === 'number' ? lod.toString() : lod.toGLSL();
     const lodWGSL = typeof lod === 'number' ? `${lod}u` : `u32(${lod.toWGSL()})`;
 
-    // GLSL: texelFetchOffset(sampler2D, ivec2, int, ivec2) -> vec4
-    result.toGLSL = () => `texelFetchOffset(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSL}, ${offset.toGLSL()})`;
+    // GLSL: texelFetchOffset(sampler2D, ivec2, int, ivec2) -> vec4（GLSL ES 3.00）
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('texelFetchOffset', 2);
+
+        return `texelFetchOffset(${sampler.uniform.name}, ${coord.toGLSL()}, ${lodGLSL}, ${offset.toGLSL()})`;
+    };
 
     // WGSL: textureLoad(texture, coord + offset, lod)
     // WGSL 的 textureLoad 没有 offset 参数，需要手动将偏移添加到坐标

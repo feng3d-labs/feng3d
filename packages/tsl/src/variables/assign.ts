@@ -3,6 +3,7 @@ import { getBuildParam } from '../core/buildShader';
 import { getCurrentFunc } from '../core/currentFunc';
 import { appendStatement } from '../core/blockStack';
 import { Builtin } from '../glsl/builtin/builtin';
+import { GLSL_FRAGMENT_OUTPUT_NAME } from '../glsl/glslCapabilities';
 import { IStatement } from '../core/Statement';
 
 /**
@@ -50,10 +51,10 @@ export class Assign implements IStatement
             }
         }
 
-        // 在 WebGL 2.0 中，gl_FragColor 被替换为声明的 out 变量 color
+        // 在 WebGL 2.0 中，gl_FragColor 被替换为声明的 out 变量 fragColor
         if (isFragColorBuiltin && buildParam?.version === 2)
         {
-            return `color = ${this.value.toGLSL()};`;
+            return `${GLSL_FRAGMENT_OUTPUT_NAME} = ${this.value.toGLSL()};`;
         }
 
         return `${this.target.toGLSL()} = ${this.value.toGLSL()};`;

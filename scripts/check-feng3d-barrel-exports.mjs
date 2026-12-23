@@ -34,6 +34,7 @@ const PKG_PATH = 'packages/feng3d/package.json';
 const NON_BARREL_PACKAGES = new Map([
     ['@feng3d/tsl', '着色器构造库：引擎内部单源生成 GLSL/WGSL，应用侧不直接使用'],
     ['@feng3d/webgpu', '渲染后端：应用要直接用它（WebGPU / RenderObject 等），由调用方显式 import'],
+    ['@feng3d/webgl', 'WebGL 渲染后端：由 RenderBackend 内部按能力按需使用，应用侧显式 import @feng3d/webgl'],
 ]);
 
 function read(rel)

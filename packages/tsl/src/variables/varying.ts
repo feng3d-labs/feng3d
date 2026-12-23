@@ -98,6 +98,29 @@ export class Varying implements IElement
     }
 
     /**
+     * GLSL 中的变量名。
+     *
+     * GLSL 的 varying 是文件级扁平命名空间，直接使用裸名会与局部变量（如标准顶点着色器的
+     * `worldPosition`）或 uniform 冲突；统一加 `v_` 前缀避免碰撞（顶点/片元声明与引用一致）。
+     *
+     * @returns GLSL 变量名
+     */
+    getGLSLName(): string
+    {
+        return `v_${this.name}`;
+    }
+
+    /**
+     * GLSL 中的引用文本（{@link VariableHost.getGLSLReference} 的约定）。
+     *
+     * @returns GLSL 变量名
+     */
+    getGLSLReference(): string
+    {
+        return this.getGLSLName();
+    }
+
+    /**
      * 设置自动分配的 location（内部使用）
      */
     setAutoLocation(location: number): void
@@ -160,6 +183,7 @@ export class Varying implements IElement
         const buildParam = getBuildParam();
         const version = buildParam.version ?? 1;
         const stage = buildParam.stage;
+        const glslName = this.getGLSLName();
 
         if (version === 2)
         {
@@ -168,12 +192,12 @@ export class Varying implements IElement
             const inOut = stage === 'vertex' ? 'out' : 'in';
             const interpolation = this.getGLSLInterpolationQualifier();
 
-            return `${interpolation}${inOut} ${glslType} ${this.name};`;
+            return `${interpolation}${inOut} ${glslType} ${glslName};`;
         }
         else
         {
             // WebGL 1.0 不支持插值限定符
-            return `varying ${glslType} ${this.name};`;
+            return `varying ${glslType} ${glslName};`;
         }
     }
 

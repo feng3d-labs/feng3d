@@ -135,7 +135,7 @@ describe('Array', () =>
             });
 
             const glsl = fragmentShader.toGLSL(2);
-            expect(glsl).toContain('material.Diffuse[instance % 4]');
+            expect(glsl).toContain('material.Diffuse[v_instance % 4]');
 
             const wgsl = fragmentShader.toWGSL();
             expect(wgsl).toContain('material.Diffuse[input.instance % 4]');

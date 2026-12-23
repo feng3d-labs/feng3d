@@ -8,7 +8,9 @@ declare module '@feng3d/reactivity'
 
 import type { Color4 } from '../core/Color4';
 import { RenderPipeline } from '@feng3d/webgpu';
-import { getPointShaderWGSL } from '../shaders/tsl/pointMaterial';
+import { getPointShaderSet } from '../shaders/tsl/pointMaterial';
+import { pointFragmentGLSL, pointVertexGLSL } from '../shaders/glsl/pointMaterial';
+import { buildMaterialGlslVariants } from '../shaders/tsl/materialGlslPolicy';
 import { Material, MaterialLogic, materialLogic, writeMaterialBase } from './Material';
 import { reactive, registerLogic } from '@feng3d/reactivity';
 
@@ -85,14 +87,15 @@ export function pointMaterialLogic(data: PointMaterial): PointMaterialLogic
     };
     const depthWrite = () => r_material.depthWrite ?? true; // 缺省沿用该材质原默认值（issue #157）
 
-    // TSL 构建的着色器（首次调用时构建并缓存，见 shaders/tsl/pointMaterial.ts）
-    const shaderWGSL = getPointShaderWGSL();
+    // TSL 统一着色器集合（WGSL / GLSL ES3.00 / GLSL ES1.00 子集 + 统一布局）
+    const shaderSet = getPointShaderSet();
 
     const renderPipeline = reactive({
-        vertex: { wgsl: shaderWGSL.vertex },
-        fragment: { wgsl: shaderWGSL.fragment, targets: [{}] },
+        vertex: { wgsl: shaderSet.wgsl.vertex, ...buildMaterialGlslVariants(shaderSet.glsl.es3?.vertex, shaderSet.glsl.es1?.vertex, pointVertexGLSL) },
+        fragment: { wgsl: shaderSet.wgsl.fragment, ...buildMaterialGlslVariants(shaderSet.glsl.es3?.fragment, shaderSet.glsl.es1?.fragment, pointFragmentGLSL), targets: [{}] },
         primitive: { topology: 'triangle-list', cullFace: 'none', frontFace: 'ccw' },
         depthStencil: { depthWriteEnabled: depthWrite(), depthCompare: 'less' },
+        tslLayout: shaderSet.layout,
     }) as RenderPipeline;
 
     // 组合基类工厂：未覆写的成员显式委托（不要用 ...base 展开——会把 getter 立刻求值）

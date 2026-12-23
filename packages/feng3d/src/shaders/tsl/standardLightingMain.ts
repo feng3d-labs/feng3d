@@ -102,6 +102,13 @@ export interface StandardLightingContext
     linearLighting?: boolean;
     /** 是否走 PBR 金属-粗糙度路径（由着色器变体固定） */
     pbr?: boolean;
+    /**
+     * 是否走 WebGL1（GLSL ES 1.00）能力子集。
+     *
+     * WebGL1 不支持阴影比较采样器、点/聚光灯数组（u32 循环）、环境立方体贴图等增强能力，
+     * 这里只生成「方向光 + 环境光 + 自发光 + 雾 + 2D 纹理」子集；不支持项显式列在能力矩阵中。
+     */
+    webgl1?: boolean;
 }
 
 /**
@@ -113,6 +120,7 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
 {
     const material = ctx.material;
     const lights = ctx.lights;
+    const webgl1 = ctx.webgl1 === true;
 
     // ---- ambient_frag ----
     const ambientColor = let_('ambientColor', material.u_ambient.a
@@ -123,20 +131,25 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
     // ---- lights_frag ----
     const viewDir = let_('viewDir', normalize(ctx.camera.u_cameraPos.subtract(ctx.worldPosition)));
     const resultColor = var_('resultColor', vec3(0.0, 0.0, 0.0));
-    const count = let_('count', uint(clamp(lights.u_pointLightCount, 0.0, 8.0)));
+    // WebGL1 子集不生成点光源动态循环（需要 u32 / 运行期上界，GLSL ES 1.00 不支持）
+    const count = webgl1 ? null : let_('count', uint(clamp(lights.u_pointLightCount, 0.0, 8.0)));
 
     // 阴影因子：**只遮蔽直射光**（对应 three.js 在 lights_fragment_begin 里的
     // `directLight.color *= getShadow(...)`），环境光与自发光不受阴影影响。
     // 条件来自 uniform，满足 textureSampleCompare 的 uniform control flow 要求。
-    const shadow = var_('shadow', float(1.0));
+    // WebGL1 不支持 sampler2DShadow（无对应核心能力），阴影因子恒为 1。
+    const shadow = webgl1 ? float(1.0) : var_('shadow', float(1.0));
 
-    if_(ctx.shadowData.u_shadowEnabled.greaterThan(0.5), () =>
+    if (!webgl1)
     {
-        shadow.assign(ctx.getShadow(ctx.shadowPos));
-    });
+        if_(ctx.shadowData.u_shadowEnabled.greaterThan(0.5), () =>
+        {
+            shadow.assign(ctx.getShadow(ctx.shadowPos));
+        });
+    }
 
     const dirLight = lights.u_directionalLight;
-    const spot = lights.u_spotLight;
+    const spot = webgl1 ? undefined : lights.u_spotLight;
     if (ctx.pbr === true)
     {
         const metallicRoughness = let_('metallicRoughness', texture(ctx.s_metallicRoughness!, ctx.uv));
@@ -163,36 +176,42 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
             addPbrLight(lightDir, radiance);
         });
 
-        forU32_('i', 0, count, (i) =>
+        if (!webgl1 && count)
         {
-            const light = lights.u_pointLights.index(i);
-            const lightOffset = let_('lightOffset', light.position.subtract(ctx.worldPosition));
-            const lightDir = let_('lightDir', normalize(lightOffset));
-            const falloff = let_('falloff', ctx.computeDistanceLightFalloff(length(lightOffset), light.range));
-            const radiance = let_('pbrRadiance', light.color.multiply(light.intensity).multiply(falloff));
-            addPbrLight(lightDir, radiance);
-        });
+            forU32_('i', 0, count, (i) =>
+            {
+                const light = lights.u_pointLights.index(i);
+                const lightOffset = let_('lightOffset', light.position.subtract(ctx.worldPosition));
+                const lightDir = let_('lightDir', normalize(lightOffset));
+                const falloff = let_('falloff', ctx.computeDistanceLightFalloff(length(lightOffset), light.range));
+                const radiance = let_('pbrRadiance', light.color.multiply(light.intensity).multiply(falloff));
+                addPbrLight(lightDir, radiance);
+            });
+        }
 
-        const spotOffset = let_('spotOffset', ctx.worldPosition.subtract(spot.position));
-        const spotDist = let_('spotDist', length(spotOffset));
-        const spotLightDir = let_('spotLightDir', spotOffset.divide(spotDist));
-        const spotFalloff = let_('spotFalloff', ctx.computeDistanceLightFalloff(spotDist, spot.range));
-        const thetaCos = let_('thetaCos', dot(spotLightDir, normalize(spot.direction)));
-        const cosRange = let_('cosRange', spot.penumbraCos.subtract(spot.coneCos));
-        const spotAngleAttenuation = var_('spotAngleAttenuation', clamp(
-            thetaCos.subtract(spot.coneCos).divide(select(cosRange.lessThan(0.0001), 0.0001, cosRange)),
-            0.0,
-            1.0,
-        ));
-        spotAngleAttenuation.assign(spotAngleAttenuation.multiply(spotAngleAttenuation));
-        if_(spot.intensity.greaterThan(0.0), () =>
+        if (!webgl1 && spot)
         {
-            const radiance = let_(
-                'pbrRadiance',
-                spot.color.multiply(spot.intensity).multiply(spotFalloff).multiply(spotAngleAttenuation),
-            );
-            addPbrLight(spotLightDir, radiance);
-        });
+            const spotOffset = let_('spotOffset', ctx.worldPosition.subtract(spot.position));
+            const spotDist = let_('spotDist', length(spotOffset));
+            const spotLightDir = let_('spotLightDir', spotOffset.divide(spotDist));
+            const spotFalloff = let_('spotFalloff', ctx.computeDistanceLightFalloff(spotDist, spot.range));
+            const thetaCos = let_('thetaCos', dot(spotLightDir, normalize(spot.direction)));
+            const cosRange = let_('cosRange', spot.penumbraCos.subtract(spot.coneCos));
+            const spotAngleAttenuation = var_('spotAngleAttenuation', clamp(
+                thetaCos.subtract(spot.coneCos).divide(select(cosRange.lessThan(0.0001), 0.0001, cosRange)),
+                0.0,
+                1.0,
+            ));
+            spotAngleAttenuation.assign(spotAngleAttenuation.multiply(spotAngleAttenuation));
+            if_(spot.intensity.greaterThan(0.0), () =>
+            {
+                const radiance = let_(
+                    'pbrRadiance',
+                    spot.color.multiply(spot.intensity).multiply(spotFalloff).multiply(spotAngleAttenuation),
+                );
+                addPbrLight(spotLightDir, radiance);
+            });
+        }
 
         resultColor.assign(resultColor.add(
             ambientColor.multiply(ctx.diffuseColor.xyz).multiply(float(1.0).subtract(metallic)).multiply(float(1 / Math.PI)),
@@ -216,43 +235,49 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
             ));
         });
 
-        forU32_('i', 0, count, (i) =>
+        if (!webgl1 && count)
         {
-            const light = lights.u_pointLights.index(i);
-            const lightOffset = let_('lightOffset', light.position.subtract(ctx.worldPosition));
-            const lightDir = let_('lightDir', normalize(lightOffset));
-            const falloff = let_('falloff', ctx.computeDistanceLightFalloff(length(lightOffset), light.range));
-            const diffuse = let_('diffuse', ctx.calculateLightDiffuse(ctx.normal, lightDir));
-            const specular = let_('specular', ctx.calculateLightSpecular(ctx.normal, lightDir, viewDir, phongGlossiness));
-            resultColor.assign(resultColor.add(
-                diffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))
-                    .add(specular.multiply(phongSpecularColor))
-                    .multiply(light.color).multiply(light.intensity).multiply(falloff),
-            ));
-        });
+            forU32_('i', 0, count, (i) =>
+            {
+                const light = lights.u_pointLights.index(i);
+                const lightOffset = let_('lightOffset', light.position.subtract(ctx.worldPosition));
+                const lightDir = let_('lightDir', normalize(lightOffset));
+                const falloff = let_('falloff', ctx.computeDistanceLightFalloff(length(lightOffset), light.range));
+                const diffuse = let_('diffuse', ctx.calculateLightDiffuse(ctx.normal, lightDir));
+                const specular = let_('specular', ctx.calculateLightSpecular(ctx.normal, lightDir, viewDir, phongGlossiness));
+                resultColor.assign(resultColor.add(
+                    diffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))
+                        .add(specular.multiply(phongSpecularColor))
+                        .multiply(light.color).multiply(light.intensity).multiply(falloff),
+                ));
+            });
+        }
 
-        const spotOffset = let_('spotOffset', ctx.worldPosition.subtract(spot.position));
-        const spotDist = let_('spotDist', length(spotOffset));
-        const spotLightDir = let_('spotLightDir', spotOffset.divide(spotDist));
-        const spotFalloff = let_('spotFalloff', ctx.computeDistanceLightFalloff(spotDist, spot.range));
-        const thetaCos = let_('thetaCos', dot(spotLightDir, normalize(spot.direction)));
-        const cosRange = let_('cosRange', spot.penumbraCos.subtract(spot.coneCos));
-        const spotAngleAttenuation = var_('spotAngleAttenuation', clamp(
-            thetaCos.subtract(spot.coneCos).divide(select(cosRange.lessThan(0.0001), 0.0001, cosRange)),
-            0.0,
-            1.0,
-        ));
-        spotAngleAttenuation.assign(spotAngleAttenuation.multiply(spotAngleAttenuation));
-        if_(spot.intensity.greaterThan(0.0), () =>
+        if (!webgl1 && spot)
         {
-            const spotDiffuse = let_('spotDiffuse', ctx.calculateLightDiffuse(ctx.normal, spotLightDir));
-            const spotSpecular = let_('spotSpecular', ctx.calculateLightSpecular(ctx.normal, spotLightDir, viewDir, phongGlossiness));
-            resultColor.assign(resultColor.add(
-                spotDiffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))
-                    .add(spotSpecular.multiply(phongSpecularColor))
-                    .multiply(spot.color).multiply(spot.intensity).multiply(spotFalloff).multiply(spotAngleAttenuation),
+            const spotOffset = let_('spotOffset', ctx.worldPosition.subtract(spot.position));
+            const spotDist = let_('spotDist', length(spotOffset));
+            const spotLightDir = let_('spotLightDir', spotOffset.divide(spotDist));
+            const spotFalloff = let_('spotFalloff', ctx.computeDistanceLightFalloff(spotDist, spot.range));
+            const thetaCos = let_('thetaCos', dot(spotLightDir, normalize(spot.direction)));
+            const cosRange = let_('cosRange', spot.penumbraCos.subtract(spot.coneCos));
+            const spotAngleAttenuation = var_('spotAngleAttenuation', clamp(
+                thetaCos.subtract(spot.coneCos).divide(select(cosRange.lessThan(0.0001), 0.0001, cosRange)),
+                0.0,
+                1.0,
             ));
-        });
+            spotAngleAttenuation.assign(spotAngleAttenuation.multiply(spotAngleAttenuation));
+            if_(spot.intensity.greaterThan(0.0), () =>
+            {
+                const spotDiffuse = let_('spotDiffuse', ctx.calculateLightDiffuse(ctx.normal, spotLightDir));
+                const spotSpecular = let_('spotSpecular', ctx.calculateLightSpecular(ctx.normal, spotLightDir, viewDir, phongGlossiness));
+                resultColor.assign(resultColor.add(
+                    spotDiffuse.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))
+                        .add(spotSpecular.multiply(phongSpecularColor))
+                        .multiply(spot.color).multiply(spot.intensity).multiply(spotFalloff).multiply(spotAngleAttenuation),
+                ));
+            });
+        }
 
         resultColor.assign(resultColor.add(ambientColor.multiply(ctx.diffuseColor.xyz).multiply(float(1 / Math.PI))));
     }
@@ -288,10 +313,20 @@ export function applyStandardLighting(ctx: StandardLightingContext): void
     }
 
     // 覆盖判定：有任意光源时才用光照结果覆盖 finalColor
-    if_(dirLight.intensity.greaterThan(0.0)
-        .or(count.greaterThan(0))
-        .or(spot.intensity.greaterThan(0.0)), () =>
+    if (webgl1 || !count || !spot)
     {
-        ctx.finalColor.assign(vec4(resultColor, ctx.diffuseColor.a));
-    });
+        if_(dirLight.intensity.greaterThan(0.0), () =>
+        {
+            ctx.finalColor.assign(vec4(resultColor, ctx.diffuseColor.a));
+        });
+    }
+    else
+    {
+        if_(dirLight.intensity.greaterThan(0.0)
+            .or(count.greaterThan(0))
+            .or(spot.intensity.greaterThan(0.0)), () =>
+        {
+            ctx.finalColor.assign(vec4(resultColor, ctx.diffuseColor.a));
+        });
+    }
 }

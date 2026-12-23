@@ -209,9 +209,8 @@ function selfCheckGlobalTableParser()
  * ⚠️ 这里只登记**已查明原因**的平台差异，不许拿它当"测试没过"的逃生口。
  * 详见 docs/CI.md §1.3 表下方的说明。
  */
-const PLATFORM_DIFFS = new Map([
-    ['path', { ci: 90.2 }],
-]);
+// 2026-12-23 item213 后 `path` 本机与 CI 实测均为 90.9，原 90.2/90.9 平台差异已消失，移除过期豁免（保留机制供未来登记）。
+const PLATFORM_DIFFS = new Map();
 
 /**
  * 从 `coverage-summary.json` 按包聚合（按 `covered / total` 加权，不用"平均百分比"——那是错的算法）。

@@ -6,11 +6,27 @@
  *
  * 构建结果懒加载并缓存（模块顶层不执行构建，见 AGENTS.md §15 R2）。
  */
-import { attribute, fragment, gl_Position, let_, return_, struct, uniform, varying, vec3, vec4, vertex } from '@feng3d/tsl';
+import { attribute, compileTslShaderSet, fragment, gl_Position, let_, return_, struct, type TslCompiledShaderSet, uniform, varying, vec3, vec4, vertex } from '@feng3d/tsl';
 import { createCameraUniforms, createTransformUniforms } from './uniforms';
+import { SEGMENT_MATERIAL_RENDER_STATE } from './materialGlslPolicy';
 
-/** 懒构建缓存 */
-let cachedSegmentShader: { vertex: string; fragment: string } | null = null;
+/** 懒构建缓存（同一套 TSL 定义的多后端产物） */
+let cachedSegmentShader: TslCompiledShaderSet | null = null;
+
+/**
+ * 获取 SegmentMaterial 的多目标着色器集合（WGSL / GLSL ES3.00 / GLSL ES1.00 + 统一布局）。
+ *
+ * @returns 编译结果
+ */
+export function getSegmentShaderSet(): TslCompiledShaderSet
+{
+    if (cachedSegmentShader === null)
+    {
+        cachedSegmentShader = compileTslShaderSet(buildSegmentShader, { includeGlsl1: true, state: SEGMENT_MATERIAL_RENDER_STATE });
+    }
+
+    return cachedSegmentShader;
+}
 
 /**
  * 获取 SegmentMaterial 的 vertex / fragment WGSL（首次调用时构建并缓存）。
@@ -19,20 +35,28 @@ let cachedSegmentShader: { vertex: string; fragment: string } | null = null;
  */
 export function getSegmentShaderWGSL(): { vertex: string; fragment: string }
 {
-    if (cachedSegmentShader === null)
-    {
-        cachedSegmentShader = buildSegmentShader();
-    }
+    return getSegmentShaderSet().wgsl;
+}
 
-    return cachedSegmentShader;
+/**
+ * 获取 SegmentMaterial 由 TSL 生成的 GLSL。
+ *
+ * @param version 1 = GLSL ES 1.00（WebGL1），2 = GLSL ES 3.00（WebGL2）
+ * @returns vertex / fragment 的 GLSL 文本（不支持时为 undefined）
+ */
+export function getSegmentShaderGLSL(version: 1 | 2): { vertex: string; fragment: string } | undefined
+{
+    const set = getSegmentShaderSet();
+
+    return version === 2 ? set.glsl.es3 : set.glsl.es1;
 }
 
 /**
  * 用 TSL 构建 SegmentMaterial 的着色器。
  *
- * @returns vertex / fragment 的 WGSL 文本
+ * @returns TSL vertex / fragment 定义
  */
-function buildSegmentShader(): { vertex: string; fragment: string }
+function buildSegmentShader(): { vertex: ReturnType<typeof vertex>; fragment: ReturnType<typeof fragment> }
 {
     const transform = createTransformUniforms();
     const camera = createCameraUniforms();
@@ -63,5 +87,5 @@ function buildSegmentShader(): { vertex: string; fragment: string }
         ));
     });
 
-    return { vertex: vertexShader.toWGSL(), fragment: fragmentShader.toWGSL(vertexShader) };
+    return { vertex: vertexShader, fragment: fragmentShader };
 }

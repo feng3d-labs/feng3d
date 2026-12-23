@@ -76,9 +76,9 @@ describe('Vertex', () =>
             });
 
             const glsl = vert.toGLSL();
-            expect(glsl).toContain('varying vec4 vColor;');
+            expect(glsl).toContain('varying vec4 v_vColor;');
             expect(glsl).toContain('gl_Position = position;');
-            expect(glsl).toContain('vColor = aVertexColor;');
+            expect(glsl).toContain('v_vColor = aVertexColor;');
         });
     });
 

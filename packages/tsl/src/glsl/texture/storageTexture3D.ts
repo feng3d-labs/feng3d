@@ -1,5 +1,6 @@
 import { Uniform } from '../../variables/uniform';
 import { Sampler } from '../sampler/sampler';
+import { rejectGlslFeature } from '../glslCapabilities';
 
 /**
  * 3D 存储纹理（`texture_storage_3d<format, write>`）——compute 写 3D 纹理用的输出目标。
@@ -39,6 +40,14 @@ export class StorageTexture3D extends Sampler
     protected getWGSLTextureType(): string
     {
         return `texture_storage_3d<${this.format}, ${this.storageAccess}>`;
+    }
+
+    /**
+     * 生成 GLSL 声明（不支持：存储纹理是 compute / WebGPU 专属能力）。
+     */
+    override toGLSL(): string
+    {
+        rejectGlslFeature('storageTexture3D');
     }
 
     /**

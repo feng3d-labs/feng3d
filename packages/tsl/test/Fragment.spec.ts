@@ -120,8 +120,8 @@ describe('Fragment', () =>
             expect(wgsl).toContain('input: FragmentInput');
 
             const glsl = frag.toGLSL();
-            expect(glsl).toContain('varying vec4 vColor;');
-            expect(glsl).toContain('gl_FragColor = vColor;');
+            expect(glsl).toContain('varying vec4 v_vColor;');
+            expect(glsl).toContain('gl_FragColor = v_vColor;');
         });
     });
 });

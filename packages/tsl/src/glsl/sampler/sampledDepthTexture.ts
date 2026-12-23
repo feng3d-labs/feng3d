@@ -19,6 +19,11 @@ export class SampledDepthTexture extends Sampler
         return 'sampler2D';
     }
 
+    protected override getMinGlslVersion(): 1 | 2
+    {
+        return 2;
+    }
+
     protected getWGSLTextureType(): string
     {
         return 'texture_depth_2d';

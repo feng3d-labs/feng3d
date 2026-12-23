@@ -159,9 +159,16 @@ export class StructDefinition<T extends StructMembers>
     }
 
     /**
-     * 生成 GLSL 结构体声明（用于 UBO）
+     * 生成 GLSL 结构体声明。
+     *
+     * - GLSL ES 3.00（version 2）：生成 std140 Uniform Block；
+     * - GLSL ES 1.00（version 1）：WebGL1 不支持 UBO，降级为普通结构体 uniform。
+     *
+     * @param instanceName uniform 实例名
+     * @param version GLSL 版本（默认 2）
+     * @returns GLSL 声明文本
      */
-    toGLSLBlock(instanceName: string): string
+    toGLSLBlock(instanceName: string, version: 1 | 2 = 2): string
     {
         const memberLines = Object.entries(this.members).map(([name, type]) =>
         {
@@ -184,6 +191,11 @@ export class StructDefinition<T extends StructMembers>
 
             return `    ${name};`;
         });
+
+        if (version === 1)
+        {
+            return `uniform ${this.name} ${instanceName};`;
+        }
 
         return `layout(std140, column_major) uniform;\nuniform ${this.name}\n{\n${memberLines.join('\n')}\n} ${instanceName};`;
     }
@@ -224,6 +236,41 @@ export class StructDefinition<T extends StructMembers>
     toWGSLUniform(instanceName: string, group: number, binding: number): string
     {
         return `@group(${group}) @binding(${binding}) var<uniform> ${instanceName}: ${this.name};`;
+    }
+
+    /**
+     * 获取结构体成员的统一布局描述（GLSL / WGSL 类型）。
+     *
+     * @returns 成员布局列表
+     */
+    getMemberLayout(): Array<{
+        name: string;
+        kind: 'struct' | 'array' | 'value' | 'unknown';
+        glslType?: string;
+        wgslType?: string;
+        length?: number;
+        structName?: string;
+    }>
+    {
+        return Object.entries(this.members).map(([name, type]) =>
+        {
+            if (isStructConstructor(type))
+            {
+                return { name, kind: 'struct' as const, structName: type._definition.name, glslType: type._definition.name, wgslType: type._definition.name };
+            }
+
+            const instance = resolveMemberInstance(type);
+            if (instance instanceof TSLArray)
+            {
+                return { name, kind: 'array' as const, length: instance.length, glslType: instance.glslType, wgslType: instance.wgslType };
+            }
+            if (instance)
+            {
+                return { name, kind: 'value' as const, glslType: (instance as ShaderValue).glslType, wgslType: (instance as ShaderValue).wgslType };
+            }
+
+            return { name, kind: 'unknown' as const };
+        });
     }
 
     /**

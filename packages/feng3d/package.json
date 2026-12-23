@@ -41,6 +41,7 @@
     "@feng3d/shortcut": "*",
     "@feng3d/tsl": "*",
     "@feng3d/watcher": "*",
+    "@feng3d/webgl": "*",
     "@feng3d/webgpu": "*"
   },
   "devDependencies": {

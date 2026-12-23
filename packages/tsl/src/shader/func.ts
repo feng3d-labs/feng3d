@@ -36,9 +36,10 @@ export interface FuncDefinitionSource
     /**
      * 生成该函数的 GLSL 定义。
      *
+     * @param version 目标 GLSL 版本（1 = ES1.00，2 = ES3.00；缺省 2）
      * @returns 函数定义的 GLSL 文本
      */
-    toGLSL(): string;
+    toGLSL(version?: 1 | 2): string;
 }
 
 export interface ShaderFuncCallable extends FuncDefinitionSource
@@ -57,9 +58,10 @@ export interface ShaderFuncCallable extends FuncDefinitionSource
     /**
      * 生成该函数的 GLSL 定义。
      *
+     * @param version 目标 GLSL 版本（1 = ES1.00，2 = ES3.00；缺省 2）
      * @returns 函数定义的 GLSL 文本
      */
-    toGLSL(): string;
+    toGLSL(version?: 1 | 2): string;
 }
 
 /**
@@ -228,7 +230,8 @@ export class ShaderFunc<TParams extends ShaderValue[], TReturn extends ShaderVal
     readonly statements: IStatement[] = [];
     readonly dependencies: IElement[] = [];
 
-    private _glslCode?: string;
+    private _glslCode1?: string;
+    private _glslCode2?: string;
     private _wgslCode?: string;
 
     constructor(
@@ -330,18 +333,22 @@ export class ShaderFunc<TParams extends ShaderValue[], TReturn extends ShaderVal
 
     /**
      * 生成 GLSL 函数定义
+     *
+     * @param version 目标 GLSL 版本（缺省 2）
+     * @returns GLSL 函数定义文本
      */
-    toGLSL(): string
+    toGLSL(version: 1 | 2 = 2): string
     {
-        if (this._glslCode) return this._glslCode;
+        const cached = version === 1 ? this._glslCode1 : this._glslCode2;
+        if (cached) return cached;
 
         // 使用 buildShader 上下文来确保 return_ 等语句能正确生成
         // isHelperFunction: true 表示这是辅助函数，return_ 应该生成普通的 return 语句
-        this._glslCode = buildShader({ language: 'glsl', stage: 'fragment', version: 2, isHelperFunction: true }, () =>
+        const code = buildShader({ language: 'glsl', stage: 'fragment', version, isHelperFunction: true }, () =>
         {
             const lines: string[] = [];
 
-            // 生成函数签名
+            // 生成函数签名（GLSL ES 1.00 允许 in 参数限定符）
             const paramStr = this.params.map((p) => `in ${p.glslType} ${p.name}`).join(', ');
             // void 返回类型：GLSL 里要写成前缀，void 时它就是 "void "；其它类型也走同一形式
             lines.push(`${this.returnType.glslType} ${this.name}(${paramStr}) {`);
@@ -364,7 +371,16 @@ export class ShaderFunc<TParams extends ShaderValue[], TReturn extends ShaderVal
             return lines.join('\n');
         });
 
-        return this._glslCode;
+        if (version === 1)
+        {
+            this._glslCode1 = code;
+        }
+        else
+        {
+            this._glslCode2 = code;
+        }
+
+        return code;
     }
 
     /**
@@ -526,7 +542,7 @@ export function func(
     // 附加 ShaderFunc 实例以便获取函数定义
     callable._shaderFunc = shaderFunc;
     callable.toWGSL = () => shaderFunc.toWGSL();
-    callable.toGLSL = () => shaderFunc.toGLSL();
+    callable.toGLSL = (version?: 1 | 2) => shaderFunc.toGLSL(version);
 
     return callable;
 }

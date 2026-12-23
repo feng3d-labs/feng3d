@@ -12,6 +12,11 @@ export class USampler2D extends Sampler
         return 'usampler2D';
     }
 
+    protected override getMinGlslVersion(): 1 | 2
+    {
+        return 2;
+    }
+
     protected getWGSLTextureType(): string
     {
         return 'texture_2d<u32>';

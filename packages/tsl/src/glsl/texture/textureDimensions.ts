@@ -4,6 +4,7 @@ import { Sampler } from '../sampler/sampler';
 import { StorageTexture2D } from './storageTexture2D';
 import { StorageTexture3D } from './storageTexture3D';
 import { Uvec3 } from '../../types/vector/uvec3';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * 查询纹理尺寸：`textureDimensions(<tex>)`（可带 mip 层级）。
@@ -26,7 +27,12 @@ export function textureDimensions(texture: Sampler | StorageTexture2D | StorageT
         const name3 = () => texture.uniform.name;
         const level3 = () => (level === undefined ? '' : `, ${typeof level === 'number' ? level : level.toWGSL()}`);
 
-        result3.toGLSL = () => `textureSize(${name3()}${level3()})`;
+        result3.toGLSL = () =>
+        {
+            requireGlslSupport('textureDimensions(textureSize)', 2);
+
+            return `textureSize(${name3()}${level3()})`;
+        };
         result3.toWGSL = () => `textureDimensions(${name3()}${level3()})`;
         result3.dependencies = level === undefined || typeof level === 'number' ? [texture] : [texture, level];
 
@@ -41,7 +47,12 @@ export function textureDimensions(texture: Sampler | StorageTexture2D | StorageT
     const texName = () => (texture instanceof StorageTexture2D ? texture.uniform.name : `${texture.uniform.name}_texture`);
     const levelText = () => (level === undefined ? '' : `, ${typeof level === 'number' ? level : level.toWGSL()}`);
 
-    result.toGLSL = () => `textureSize(${nameOf()}${levelText()})`;
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('textureDimensions(textureSize)', 2);
+
+        return `textureSize(${nameOf()}${levelText()})`;
+    };
     result.toWGSL = () => `textureDimensions(${texName()}${levelText()})`;
     result.dependencies = level === undefined || typeof level === 'number' ? [texture] : [texture, level];
 

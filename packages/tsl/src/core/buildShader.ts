@@ -30,21 +30,23 @@ export function buildShader<T>(param: BuildShaderParam, callback: () => T): T
 
     buildParam = param;
 
-    let result: T;
-
     try
     {
-        result = callback();
-    } catch (error)
+        return callback();
+    }
+    catch (error)
     {
-        result = undefined as unknown as T;
-        console.error('Error in buildParam', error);
+        // 能力不足属于预期内的显式拒绝（由 compileTslShaderSet 收集/上层降级），不刷错误日志
+        if (!(error instanceof Error && error.name === 'GlslUnsupportedError'))
+        {
+            console.error('Error in buildParam', error);
+        }
         throw new Error(`Error in buildParam: ${error instanceof Error ? error.message : String(error)}`);
     }
-
-    buildParam = previousBuildParam;
-
-    return result;
+    finally
+    {
+        buildParam = previousBuildParam;
+    }
 }
 
 export function getBuildParam()

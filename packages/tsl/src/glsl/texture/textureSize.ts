@@ -5,6 +5,7 @@ import { USampler2D } from '../sampler/usampler2D';
 import { DepthSampler } from '../sampler/depthSampler';
 import { IVec2 } from '../../types/vector/ivec2';
 import { Int } from '../../types/scalar/int';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * textureSize 函数，获取 2D 纹理的尺寸
@@ -118,7 +119,12 @@ export function textureSize(
     // WGSL 的 textureDimensions 返回 vec2<u32>，需要转换为 vec2<i32>
     const lodWGSL = typeof lodValue === 'number' ? lodValue.toString() : lodValue.toWGSL();
 
-    result.toGLSL = () => `textureSize(${sampler.uniform.name}, ${lodGLSL})`;
+    result.toGLSL = () =>
+    {
+        requireGlslSupport('textureSize', 2);
+
+        return `textureSize(${sampler.uniform.name}, ${lodGLSL})`;
+    };
     result.toWGSL = () => `vec2<i32>(textureDimensions(${sampler.uniform.name}_texture, ${lodWGSL}))`;
     result.dependencies = typeof lodValue === 'number' ? [sampler] : [sampler, lodValue];
 

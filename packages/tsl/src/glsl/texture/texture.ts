@@ -12,6 +12,7 @@ import { Vec2 } from '../../types/vector/vec2';
 import { Vec3 } from '../../types/vector/vec3';
 import { Vec4 } from '../../types/vector/vec4';
 import { Int } from '../../types/scalar/int';
+import { requireGlslSupport } from '../glslCapabilities';
 
 /**
  * 深度纹理采样结果类型
@@ -133,7 +134,12 @@ export function texture(
         const result = new Uvec4();
 
         // GLSL: texture(usampler2D, vec2) -> uvec4
-        result.toGLSL = () => `texture(${sampler.uniform.name}, ${coord.toGLSL()})`;
+        result.toGLSL = () =>
+        {
+            requireGlslSupport('usampler2D', 2);
+
+            return `texture(${sampler.uniform.name}, ${coord.toGLSL()})`;
+        };
 
         // WGSL: 整数纹理不支持 textureSample，必须使用 textureLoad
         // 需要将 UV 坐标转换为像素坐标
@@ -170,9 +176,27 @@ export function texture(
     {
         const buildParam = getBuildParam();
         const version = buildParam?.version ?? 1;
-        // 在 WebGL 2.0 中，使用 texture 函数
-        // 在 WebGL 1.0 中，对于 vec2 坐标使用 texture2D，对于 vec3 坐标或 vec2 + int 使用 texture（纹理数组和 3D 纹理需要 WebGL 2.0）
-        const textureFunc = version === 2 || isTextureArray || isTexture3D ? 'texture' : 'texture2D';
+        // 纹理数组 / 3D 纹理 / 深度纹理 / 整数采样器仅 GLSL ES 3.00（WebGL2）支持
+        if (isTextureArray)
+        {
+            requireGlslSupport('sampler2DArray', 2);
+        }
+        if (isTexture3D)
+        {
+            requireGlslSupport('sampler3D', 2);
+        }
+        if (isDepthTexture)
+        {
+            requireGlslSupport('depthSampler', 2);
+        }
+        if (layer !== undefined)
+        {
+            requireGlslSupport('texture layer', 2);
+        }
+        // GLSL ES 3.00 用 texture()；GLSL ES 1.00 立方体贴图用 textureCube，2D 用 texture2D
+        const textureFunc = version === 2
+            ? 'texture'
+            : (sampler instanceof SamplerCube ? 'textureCube' : 'texture2D');
 
         if (layer !== undefined)
         {

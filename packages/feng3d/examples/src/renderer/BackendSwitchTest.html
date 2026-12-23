@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>BackendSwitchTest - feng3d WebGL/WebGPU 实时切换</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #081018; }
+        #stage { position: absolute; inset: 0; }
+        #webgpu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+        #backend-bar { position: absolute; z-index: 10; left: 10px; top: 10px; display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; background: rgba(8, 16, 28, .8); color: #e6eefc; font: 13px system-ui, sans-serif; }
+        #backend-badge { padding: 2px 10px; border-radius: 999px; background: #16324d; }
+        #backend-bar button { padding: 4px 10px; border-radius: 6px; border: 1px solid #3b6a9a; background: #10263a; color: #e6eefc; cursor: pointer; }
+        #backend-bar button.active { background: #2b6cb0; border-color: #7fb8ff; }
+        #backend-reason { color: #ffd479; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #backend-capability { color: #8fd3ff; white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <div id="stage"><canvas id="webgpu" width="800" height="600"></canvas></div>
+    <div id="backend-bar">
+        <span id="backend-badge" data-engine-badge>feng3d · WebGL</span>
+        <button type="button" data-pref="auto">自动</button>
+        <button type="button" data-pref="webgl">WebGL</button>
+        <button type="button" data-pref="webgpu">WebGPU</button>
+        <span id="backend-reason"></span>
+        <span id="backend-capability"></span>
+    </div>
+    <script type="module" src="./BackendSwitchTest.ts"></script>
+</body>
+</html>

@@ -33,7 +33,7 @@ describe('Varying', () =>
                 const v = vec4(varying('v_color', 0));
                 const varyingInstance = v.dependencies[0] as Varying;
                 expect(varyingInstance.name).toBe('v_color');
-                expect(varyingInstance.toGLSL()).toBe('varying vec4 v_color;');
+                expect(varyingInstance.toGLSL()).toBe('varying vec4 v_v_color;');
             });
         });
 
@@ -76,7 +76,7 @@ describe('Varying', () =>
 
             // 验证生成的着色器代码中包含 varying 声明
             const glsl = vertexShader.toGLSL();
-            expect(glsl).toContain('varying vec4 vColor;');
+            expect(glsl).toContain('varying vec4 v_vColor;');
         });
     });
 
@@ -182,7 +182,7 @@ describe('Varying', () =>
 
             const glsl = fragmentShader.toGLSL(2);
             // GLSL 应该声明 varying
-            expect(glsl).toContain('in vec2 v_st;');
+            expect(glsl).toContain('in vec2 v_v_st;');
 
             const wgsl = fragmentShader.toWGSL();
             // WGSL 应该生成 FragmentInput 并在函数中接收
