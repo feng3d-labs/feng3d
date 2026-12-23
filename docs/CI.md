@@ -22,7 +22,7 @@ CI 用根 `vitest run` 一次跑完全仓测试：
 | `packages/*/test/**/*.spec.ts` | 其余各子包的测试（有 `test/` 目录的包，数字不写死，由 `check-package-counts.mjs` 对照实测） |
 | `scripts/test/**/*.spec.ts` | 仓库级脚本的测试（发布版本决策 `release-version.mjs`、Release 正文生成 `release-notes.mjs`、R2 判据层 `r2ModuleScope.spec.ts` 等） |
 
-**当前基线：503 个测试文件（499 passed + 4 skipped）/ 5331 个测试用例通过 + 5 skip（合计 5336）**（vitest 5.0.3；2026-12-22 #1059 Phase F-B Phase 2 GPU 虚拟地址/多级页表集成新增 `virtualMemoryGpuPhaseF.spec.ts`（+1 文件/+10 单测）与 `virtualMemoryPoolPhaseF.spec.ts`（+1 文件/+9 单测，+2 文件/+19 条，含 fake GPUDevice/fake compute、共享页池 LRU/reconcile/ghost/feedback/generation/越界降级与控制器钩子接线）叠加此前 #1060 Phase F-A 内嵌 VTCM/AVIF 批量链路新增 `worldPhaseF1060.spec.ts`（+1 文件/+6 单测，含 N1 同偏移并发 in-flight 与 N3 重复贴图去重断言）、#1059 Phase F-A 跨资产引导前缀桥接新增 `bootstrapBridgePhaseF.spec.ts`（+1 文件/+2 单测）与 #1059 Phase F-B GPU 虚拟地址/多级页表 Phase 1 新增 `virtualMemoryPhaseF.spec.ts`（+1 文件/+12 单测，含 #1119 generation 24-bit 回绕与 src/index.ts 导出 smoke 各 1 条）与 #212 ORM Cb-null 固定金属度新增 `ormCbNullMetalness.spec.ts`（+1 文件/+8 单测）与 #1060 Phase F-B AVIF 直存新增 `worldAvifDirectPhaseF.spec.ts`（+1 文件/+8 单测，含 C-4 解码统计与 C-5 摘要/minor 负向拒绝）与 PR #1117 同场景同材质对比新增 `studioPbr.spec.ts`（+1 文件/+6 单测）叠加 #1059 Phase F 跨变换实例共享 `crossTransformSharing.spec.ts`（+1 文件/+4 单测）与基础 master #1106/#1107/#1108 增量后本机全量口径；本机 Windows 全量除已知无关 `scripts/test/gateExitCodesRoster.spec.ts` 临时目录 EBUSY 环境抖动外全过：排除该 spec 实测 502 文件（498 passed + 4 skipped）/ 5306 passed + 5 skipped，该 spec 单独运行 1 文件/25 条通过；CI Linux 全量以实际 run 为准；`virtual-mesh` 包 **60 文件（56 passed + 4 skipped 基准）/ 439 passed + 4 skipped（443）**；括号为 #1065 Phase C 历史批注：新增 9 文件 / 44 条；合并前历史读数 467/5086 为 #1063 Phase B 时口径）。
+**当前基线：510 个测试文件（506 passed + 4 skipped）/ 5375 个测试用例通过 + 5 skip（合计 5380）**（vitest 5.0.3；2026-12-22 item213 PR #1120 新增 `glslUnification.spec.ts`、`materialGlsl.spec.ts`、`RenderCapabilities.spec.ts`、`RenderBackend.spec.ts`、`webgl.spec.ts`、`textMetrics.spec.ts` 共 6 个测试文件，叠加 #1059 Phase F-B Phase 2 GPU 虚拟地址/多级页表集成（`virtualMemoryGpuPhaseF.spec.ts` +1 文件/+10 单测、`virtualMemoryPoolPhaseF.spec.ts` +1 文件/+9 单测；`virtualMemoryPhase2Verify.spec.ts` +1 文件/+3 单测）与 #1060 Phase F-A、#1059 Phase F-A/F-B、#212、#1117 既有增量后本机全量实测；本机 Windows 全量除已知无关 `scripts/test/gateExitCodesRoster.spec.ts` 临时目录 EBUSY 环境抖动外全过：排除该 spec 实测 509 文件（505 passed + 4 skipped）/ 5350 passed + 5 skipped，该 spec 单独运行 1 文件/25 条通过；CI Linux 全量以实际 run 为准；`virtual-mesh` 包 **60 文件（56 passed + 4 skipped 基准）/ 439 passed + 4 skipped（443）**）。
 
 > **计数与口径勘误（#1063 Phase B，2026-12-17）**：本行与 §2.1 第 13 步统一以 **CI run 实测**为准（本机工作树若含临时/未跟踪目录会使文件/引用计数偏高）。本机 Windows 全量并行时，无关的 `scripts/test/gateExitCodesRoster.spec.ts` 临时目录清理偶发 `EBUSY` 环境抖动（单跑通过；Linux CI 全量不受影响；本机验证可 `--exclude` 该 spec，不据此改测试或门禁）。覆盖率表为一位小数显示口径，`coverage-summary` 为两位小数（如 67.9 vs 67.93），门禁以原始值与 `coverage-by-package --check` 为准，非门禁差异。覆盖率两位小数：master `e3a642bc1` CI 实测 68.34/59.02/62.51/69.36；历史 PR run 49992194765 实测 68.35/59.02/62.51/69.37（**历史 run，Branches 59.02%**）；审核前已审 head `adda5c001` run 49994610386 实测 **68.35/59.03/62.51/69.37（Branches 59.03%，15688/26573）**；合并 #1093 后最终代码线与审核修复后新 head run 以 PR #1092 正文/CI 为准（59.03%/59.02% 保留时均标注对应历史 run）。`check-doc-refs-in-code` 以 CI 读数为准（master `e3a642bc1` CI 实测 **2853 文件 / 236 引用**，PR run 49992194765 / 49994610386 均为 **2857 文件 / 238 引用**；合并 #1093 后新 head 读数见 PR 正文；本机含临时目录时更高，不再混写）。`virtual-mesh` 包当前实测（合并 #1091 + #1093 后）**34 个测试文件（31 通过 / 3 默认 skip 基准）/ 236 条通过 + 3 skip（共 34 文件 / 239 条含 skip；含 #1093 `qualityPhaseB.spec.ts` 等 +21 条与 #1059 `streamingPhaseB.spec.ts` 12 条 + 默认 skip `streamingPhaseBBench.spec.ts`）**。Phase A 参考基线 vs Phase B 权威基线、证据脱敏、链接可达性核对见 [virtual-mesh-ci-matrix.md](./virtual-mesh-ci-matrix.md) §5.1/§8。
 基线 347 / 3817+1 skip 取自 master `c3deba318` 的 CI 实测；#652 第二批新增 1 个测试文件
@@ -114,12 +114,12 @@ issue #587 的 `packages/webgpu/examples` 与本次修复的 `packages/feng3d/ex
 > ✅ **本轮（issue #134）已按实测把那笔欠账还上**：旧阈值 `38/34/38/38` 曾落后实测 **12～18 个百分点**——覆盖率**掉 12 个点**门禁都不会红，「防下降」**当时等于失效**（正是上面那条警告说的「阈值变成摆设」）。
 > 清理批（PR #576）留下了建议值 `54/44/51/54`，本批**没有照抄**：按「本项目估数不可靠」的教训**逐项复测了三遍**（同一份代码、同一台机器），实测与建议值吻合，才按「实测基线向下留余量」的口径定为 **`54/44/51/54`**。
 
-| 指标 | 阈值 | 实测基线（2026-12-22 #1059 Phase F-B Phase 2 后本机全量实测；CI Linux 以实际 run 为准） | 余量 |
+| 指标 | 阈值 | 实测基线（2026-12-22 item213 PR #1120 + #1121 合并后本机全量实测，排除 Windows EBUSY 无关 spec；CI Linux 以实际 run 为准） | 余量 |
 |---|---|---|---|
-| 语句 | 52 | 70.7%（45812/64794） | 18.7 |
-| 分支 | 42 | 62.2%（19569/31447） | 20.2 |
-| 函数 | 45 | 64.4%（6760/10490） | 19.4 |
-| 行 | 52 | 71.7%（40713/56811） | 19.7 |
+| 语句 | 52 | 69.34%（46535/67108） | 17.3 |
+| 分支 | 42 | 60.77%（20005/32916） | 18.8 |
+| 函数 | 45 | 63.91%（6903/10800） | 18.9 |
+| 行 | 52 | 70.11%（41370/59003） | 18.1 |
 
 > ✅ **issue #667 本批修掉了读数的「整份虚高」，阈值与新基线同步重定**（2026-10-05）。
 > 根因是**内置 v8 provider 跨 worker 合并 V8 coverage 时丢函数条目**——`@bcoe/v8-coverage` 的
@@ -216,7 +216,7 @@ node scripts/coverage-by-package-floors.mjs                     # 按包地板�
 | `ui` | 84.1 | 15/16 | 82.8 | 69.2 | 79.9 |
 | `cannon-plugin` | 81.9 | 22/22 | 79.6 | 70.8 | 54.1 |
 | `error-logger` | 81.5 | 1/1 | 80.6 | 63.4 | 53.8 |
-| `particlesystem` | 80.8 | 46/46 | 80.3 | 64.7 | 83.7 |
+| `particlesystem` | 80.7 | 46/46 | 80.2 | 64.2 | 83.7 |
 | `tsl` | 77.4 | 98/115 | 75.1 | 66.3 | 70.9 |
 | `shortcut` | 77.1 | 8/8 | 77.2 | 62.6 | 80.0 |
 | `objectview` | 75.2 | 2/3 | 75.2 | 70.2 | 66.7 |
@@ -664,7 +664,7 @@ node scripts/coverage-by-package-floors.mjs --list   # 打印「实测 vs 门槛
 | 10 | strictNullChecks 独立配置 | `node scripts/check-strict-dirs.mjs` | R6 | `feng3d` / `editor` 走 `tsconfig.strict.json`，本包 `src` 的类型错误必须为 0 |
 | 11 | strictNullChecks 包级清单 | `node scripts/check-strict-packages.mjs` | R6 | `scripts/strict-packages.json` 双向校验：漏登记与误关闭都失败 |
 | 12 | 依赖方向 | `node scripts/check-layer-direction.mjs` | R1 | 按包级依赖检查分层，存量向上依赖冻结在基线、新增即失败 |
-| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **503 个测试文件（499 passed + 4 skipped）/ 5331 个测试用例通过 + 5 skip（合计 5336）**（与 §1 同步，#1059 Phase F-B Phase 2 +2 文件/+19 单测叠加 #1060 Phase F-A +1 文件/+6 单测、#1059 Phase F-A +1 文件/+2 单测、#1059 Phase F-B Phase 1 +1 文件/+12 单测（含 #1119 generation 回绕/导出 smoke 各 1 条）、#212 ORM Cb-null +1 文件/+8 单测、#1060 Phase F-B AVIF 直存 +1 文件/+8 单测、PR #1117 同场景同材质对比 +1 文件/+6 单测后本机全量实测；排除无关 gate spec 为 502 文件（498 passed + 4 skipped）/ 5306 passed + 5 skipped，该 spec 单独 1 文件/25 条；CI Linux 以实际 run 为准），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
+| 13 | 单元测试 + 覆盖率门禁 + **覆盖率虚高自检** + **按包地板** | `npm run test:coverage` | R10 | 全量 **510 个测试文件（506 passed + 4 skipped）/ 5375 个测试用例通过 + 5 skip（合计 5380）**（与 §1 同步，2026-12-22 item213 PR #1120 新增 6 个测试文件后本机全量实测；排除无关 gate spec 为 509 文件（505 passed + 4 skipped）/ 5350 passed + 5 skipped，该 spec 单独 1 文件/25 条；CI Linux 以实际 run 为准），校验四项覆盖率不低于阈值（见 §1.3），**随后**跑 `scripts/check-coverage-inflation.mjs` 拦「被间接 `import` 却从未执行、却被整份算成 100%」的文件（issue #645，新增即失败，见下），**最后**跑 `scripts/coverage-by-package-floors.mjs` 拦「某个包的语句 / 分支 / 函数 / 行跌破地板」（issue #594，**改 `docs/CI.md` 的读数消不掉**，见 §1.3.1） |
 | 14 | 分包覆盖率与 §1.3 一致 | `node scripts/coverage-by-package.mjs --check` | R10 | 复用上一步的覆盖率产出与 §1.3 那张表比对，防它悄悄过时（issue #369） |
 | 15 | 类型检查 | `npm run types:packages` | R6 | **26 个包**的 `tsc`（各包 tsconfig 为 `noEmit`，故等价类型检查）；同一命令还检查 `webgpu-examples` 与 `feng3d-examples`——`feng3d-editor` 没有 `types` 脚本（它是 `vue-tsc` 的 `type-check`），其类型门禁在 §2.2 的 `check-editor-types.mjs` |
 | 16 | 编辑器产物构建 | `node scripts/run-in-packages.mjs build --only feng3d-editor` | —— | 只构建 editor 的 `vite build` 产物，供第 20 步发布预演与工作区污染检查；其余 26 个包的 `build` 与 `types` 同为 `tsc`，已由第 15 步覆盖（issue #964） |
