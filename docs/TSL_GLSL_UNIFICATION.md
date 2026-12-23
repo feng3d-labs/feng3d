@@ -39,6 +39,10 @@
 - 本 PR 不再包含 item204 的版本号提交（0.10.1 / 0.11.x）、13 个 LICENSE/CHANGELOG 改动、release 工作流发布改造、
   dist 打包/`build-dist.mjs`、`.gitignore`/AGENTS 权限模型/示例/编辑器等无关改动。
 
+### 0.3 包体门禁（R9）与依赖去重
+- 本 PR 新增同一套 TSL 的 GLSL ES3.00/ES1.00 能力与统一布局生成（`shaderBundle.ts`、`glslCapabilities.ts`）及历史手写 GLSL 回退/材质开关，进入 `logic()` 静态引用面后 core 参考面由 master 的 `403,106 B / 109,956 B`（raw/gzip）增长到 `409,129 B / 113,677 B`（+1.5% / +3.4%），故 `scripts/bundle-size-baseline.json` 按实测同步更新（容差仍为 +2%，天花板 `417,312 B / 115,951 B`，未放宽门槛）。full 参考面因完整导出新增的 `@feng3d/webgl` 与 `RenderBackend` 的 WebGL/WebGPU 实现（含 `wgsl_reflect`）增长到 `954,247 B / 255,156 B`。
+- 修复 CI `core.raw 427,667 B` 超限根因（依赖去重，不是放宽基线）：`packages/{filesystem,objectview,reactivity}/examples` 原先依赖 npm 已发布的旧版 `@feng3d/*`，使 `npm ci` 把旧发布副本嵌套装进父包 `node_modules` 并遮蔽工作区源码，在 core/full 参考面各多算 18,538 B；改为依赖工作区 `*` 并清理 `package-lock.json` 嵌套旧副本后，CI 等效读数回到 `core 409,129 B / 113,677 B`、`full 954,247 B / 255,156 B`，均在基线内。
+
 ## 1. 能力分层与统一映射
 
 ### 1.1 能力矩阵（统一渲染能力，`RenderCapabilities`）
