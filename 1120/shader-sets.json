@@ -1,0 +1,3016 @@
+{
+  "color": {
+    "wgsl": {
+      "vertex": 909,
+      "fragment": 455
+    },
+    "glsl": {
+      "es3": {
+        "vertex": "#version 300 es\n\nprecision highp float;\nprecision highp int;\n\nlayout(location = 0) in vec3 a_position;\nlayout(location = 1) in vec4 a_color;\nlayout(std140, column_major) uniform;\nuniform TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n} transform;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nout vec4 v_color;\n\nvoid main() {\n    vec4 worldPosition = transform.u_modelMatrix * vec4(a_position, 1.0);\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    v_color = a_color;\n}",
+        "fragment": "#version 300 es\n\nprecision highp float;\nin vec4 v_color;\nlayout(std140, column_major) uniform;\nuniform ColorUniforms\n{\n    vec4 u_diffuseInput;\n} material_uniforms;\n\nlayout(location = 0) out vec4 fragColor;\n\nvoid main() {\n    fragColor = vec4(v_color.r * material_uniforms.u_diffuseInput.r, v_color.g * material_uniforms.u_diffuseInput.g, v_color.b * material_uniforms.u_diffuseInput.b, v_color.a); return;\n}"
+      },
+      "es1": {
+        "vertex": "attribute vec3 a_position;\nattribute vec4 a_color;\nstruct TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nuniform TransformUniforms transform;\nuniform CameraUniforms cameraUniforms;\nvarying vec4 v_color;\n\nvoid main() {\n    vec4 worldPosition = transform.u_modelMatrix * vec4(a_position, 1.0);\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    v_color = a_color;\n}",
+        "fragment": "precision highp float;\nvarying vec4 v_color;\nstruct ColorUniforms\n{\n    vec4 u_diffuseInput;\n};\nuniform ColorUniforms material_uniforms;\n\nvoid main() {\n    gl_FragColor = vec4(v_color.r * material_uniforms.u_diffuseInput.r, v_color.g * material_uniforms.u_diffuseInput.g, v_color.b * material_uniforms.u_diffuseInput.b, v_color.a); return;\n}"
+      }
+    },
+    "errors": {},
+    "layout": {
+      "attributes": [
+        {
+          "name": "a_position",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_color",
+          "location": 1,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>"
+        }
+      ],
+      "uniforms": [
+        {
+          "name": "transform",
+          "kind": "struct",
+          "group": 0,
+          "binding": 0,
+          "glslType": "TransformUniforms",
+          "wgslType": "TransformUniforms",
+          "structName": "TransformUniforms",
+          "blockNames": [
+            "TransformUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_modelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_ITModelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "cameraUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 1,
+          "glslType": "CameraUniforms",
+          "wgslType": "CameraUniforms",
+          "structName": "CameraUniforms",
+          "blockNames": [
+            "CameraUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_projectionMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewProjection",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraPos",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_skyBoxSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_scaleByDepth",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "material_uniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 3,
+          "glslType": "ColorUniforms",
+          "wgslType": "ColorUniforms",
+          "structName": "ColorUniforms",
+          "blockNames": [
+            "ColorUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_diffuseInput",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            }
+          ]
+        }
+      ],
+      "samplers": [],
+      "varyings": [
+        {
+          "name": "color",
+          "location": 0,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        }
+      ],
+      "vertexBuiltins": [
+        "gl_Position"
+      ],
+      "fragmentBuiltins": [],
+      "fragmentOutputs": [
+        {
+          "location": 0,
+          "name": "fragColor"
+        }
+      ],
+      "precisions": [
+        {
+          "stage": "vertex",
+          "type": "float",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "vertex",
+          "type": "int",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "fragment",
+          "type": "float",
+          "precision": "highp",
+          "source": "default"
+        }
+      ],
+      "state": {
+        "topology": "triangle-list",
+        "cullFace": "back",
+        "frontFace": "ccw",
+        "depthWriteEnabled": true,
+        "depthCompare": "less",
+        "blend": false,
+        "colorTargetCount": 1
+      },
+      "variants": {
+        "wgsl": {
+          "target": "webgpu",
+          "language": "wgsl",
+          "shaderKey": "wgsl",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs3": {
+          "target": "webgl2",
+          "language": "glsl-es3",
+          "shaderKey": "es3",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs1": {
+          "target": "webgl1",
+          "language": "glsl-es1",
+          "shaderKey": "es1",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        }
+      }
+    }
+  },
+  "point": {
+    "wgsl": {
+      "vertex": 1425,
+      "fragment": 363
+    },
+    "glsl": {
+      "es3": {
+        "vertex": "#version 300 es\n\nprecision highp float;\nprecision highp int;\n\nlayout(location = 0) in vec3 a_position;\nlayout(location = 2) in vec2 a_uv;\nlayout(location = 1) in vec4 a_color;\nlayout(std140, column_major) uniform;\nuniform TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n} transform;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform PointUniforms\n{\n    vec4 u_color;\n    float u_PointSize;\n} material_uniforms;\nlayout(std140, column_major) uniform;\nuniform GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n} globalUniforms;\nout vec4 v_color;\n\nvoid main() {\n    vec4 worldPosition = transform.u_modelMatrix * vec4(a_position, 1.0);\n    vec4 clipPos = cameraUniforms.u_viewProjection * worldPosition;\n    vec2 ndcOffset = a_uv * material_uniforms.u_PointSize / globalUniforms.u_Viewport * 2.0;\n    gl_Position = vec4(vec3(clipPos.xy + ndcOffset * clipPos.w, clipPos.z), clipPos.w);\n    v_color = a_color;\n}",
+        "fragment": "#version 300 es\n\nprecision highp float;\nin vec4 v_color;\nlayout(std140, column_major) uniform;\nuniform PointUniforms\n{\n    vec4 u_color;\n    float u_PointSize;\n} material_uniforms;\n\nlayout(location = 0) out vec4 fragColor;\n\nvoid main() {\n    fragColor = vec4(v_color.xyz * material_uniforms.u_color.xyz, v_color.a); return;\n}"
+      },
+      "es1": {
+        "vertex": "attribute vec3 a_position;\nattribute vec2 a_uv;\nattribute vec4 a_color;\nstruct TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct PointUniforms\n{\n    vec4 u_color;\n    float u_PointSize;\n};\nstruct GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n};\nuniform TransformUniforms transform;\nuniform CameraUniforms cameraUniforms;\nuniform PointUniforms material_uniforms;\nuniform GlobalUniforms globalUniforms;\nvarying vec4 v_color;\n\nvoid main() {\n    vec4 worldPosition = transform.u_modelMatrix * vec4(a_position, 1.0);\n    vec4 clipPos = cameraUniforms.u_viewProjection * worldPosition;\n    vec2 ndcOffset = a_uv * material_uniforms.u_PointSize / globalUniforms.u_Viewport * 2.0;\n    gl_Position = vec4(vec3(clipPos.xy + ndcOffset * clipPos.w, clipPos.z), clipPos.w);\n    v_color = a_color;\n}",
+        "fragment": "precision highp float;\nvarying vec4 v_color;\nstruct PointUniforms\n{\n    vec4 u_color;\n    float u_PointSize;\n};\nuniform PointUniforms material_uniforms;\n\nvoid main() {\n    gl_FragColor = vec4(v_color.xyz * material_uniforms.u_color.xyz, v_color.a); return;\n}"
+      }
+    },
+    "errors": {},
+    "layout": {
+      "attributes": [
+        {
+          "name": "a_position",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_uv",
+          "location": 2,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>"
+        },
+        {
+          "name": "a_color",
+          "location": 1,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>"
+        }
+      ],
+      "uniforms": [
+        {
+          "name": "transform",
+          "kind": "struct",
+          "group": 0,
+          "binding": 0,
+          "glslType": "TransformUniforms",
+          "wgslType": "TransformUniforms",
+          "structName": "TransformUniforms",
+          "blockNames": [
+            "TransformUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_modelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_ITModelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "cameraUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 1,
+          "glslType": "CameraUniforms",
+          "wgslType": "CameraUniforms",
+          "structName": "CameraUniforms",
+          "blockNames": [
+            "CameraUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_projectionMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewProjection",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraPos",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_skyBoxSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_scaleByDepth",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "material_uniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 3,
+          "glslType": "PointUniforms",
+          "wgslType": "PointUniforms",
+          "structName": "PointUniforms",
+          "blockNames": [
+            "PointUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_color",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_PointSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "globalUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 2,
+          "glslType": "GlobalUniforms",
+          "wgslType": "GlobalUniforms",
+          "structName": "GlobalUniforms",
+          "blockNames": [
+            "GlobalUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_sceneAmbientColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_Viewport",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            }
+          ]
+        }
+      ],
+      "samplers": [],
+      "varyings": [
+        {
+          "name": "color",
+          "location": 0,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        }
+      ],
+      "vertexBuiltins": [
+        "gl_Position"
+      ],
+      "fragmentBuiltins": [],
+      "fragmentOutputs": [
+        {
+          "location": 0,
+          "name": "fragColor"
+        }
+      ],
+      "precisions": [
+        {
+          "stage": "vertex",
+          "type": "float",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "vertex",
+          "type": "int",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "fragment",
+          "type": "float",
+          "precision": "highp",
+          "source": "default"
+        }
+      ],
+      "state": {
+        "topology": "triangle-list",
+        "cullFace": "none",
+        "frontFace": "ccw",
+        "depthWriteEnabled": true,
+        "depthCompare": "less",
+        "blend": false,
+        "colorTargetCount": 1
+      },
+      "variants": {
+        "wgsl": {
+          "target": "webgpu",
+          "language": "wgsl",
+          "shaderKey": "wgsl",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs3": {
+          "target": "webgl2",
+          "language": "glsl-es3",
+          "shaderKey": "es3",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs1": {
+          "target": "webgl1",
+          "language": "glsl-es1",
+          "shaderKey": "es1",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        }
+      }
+    }
+  },
+  "segment": {
+    "wgsl": {
+      "vertex": 909,
+      "fragment": 459
+    },
+    "glsl": {
+      "es3": {
+        "vertex": "#version 300 es\n\nprecision highp float;\nprecision highp int;\n\nlayout(location = 0) in vec3 a_position;\nlayout(location = 1) in vec4 a_color;\nlayout(std140, column_major) uniform;\nuniform TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n} transform;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nout vec4 v_color;\n\nvoid main() {\n    vec4 worldPosition = transform.u_modelMatrix * vec4(a_position, 1.0);\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    v_color = a_color;\n}",
+        "fragment": "#version 300 es\n\nprecision highp float;\nin vec4 v_color;\nlayout(std140, column_major) uniform;\nuniform SegmentUniforms\n{\n    vec4 u_segmentColor;\n} material_uniforms;\n\nlayout(location = 0) out vec4 fragColor;\n\nvoid main() {\n    fragColor = vec4(v_color.r * material_uniforms.u_segmentColor.r, v_color.g * material_uniforms.u_segmentColor.g, v_color.b * material_uniforms.u_segmentColor.b, v_color.a); return;\n}"
+      },
+      "es1": {
+        "vertex": "attribute vec3 a_position;\nattribute vec4 a_color;\nstruct TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nuniform TransformUniforms transform;\nuniform CameraUniforms cameraUniforms;\nvarying vec4 v_color;\n\nvoid main() {\n    vec4 worldPosition = transform.u_modelMatrix * vec4(a_position, 1.0);\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    v_color = a_color;\n}",
+        "fragment": "precision highp float;\nvarying vec4 v_color;\nstruct SegmentUniforms\n{\n    vec4 u_segmentColor;\n};\nuniform SegmentUniforms material_uniforms;\n\nvoid main() {\n    gl_FragColor = vec4(v_color.r * material_uniforms.u_segmentColor.r, v_color.g * material_uniforms.u_segmentColor.g, v_color.b * material_uniforms.u_segmentColor.b, v_color.a); return;\n}"
+      }
+    },
+    "errors": {},
+    "layout": {
+      "attributes": [
+        {
+          "name": "a_position",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_color",
+          "location": 1,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>"
+        }
+      ],
+      "uniforms": [
+        {
+          "name": "transform",
+          "kind": "struct",
+          "group": 0,
+          "binding": 0,
+          "glslType": "TransformUniforms",
+          "wgslType": "TransformUniforms",
+          "structName": "TransformUniforms",
+          "blockNames": [
+            "TransformUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_modelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_ITModelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "cameraUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 1,
+          "glslType": "CameraUniforms",
+          "wgslType": "CameraUniforms",
+          "structName": "CameraUniforms",
+          "blockNames": [
+            "CameraUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_projectionMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewProjection",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraPos",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_skyBoxSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_scaleByDepth",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "material_uniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 3,
+          "glslType": "SegmentUniforms",
+          "wgslType": "SegmentUniforms",
+          "structName": "SegmentUniforms",
+          "blockNames": [
+            "SegmentUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_segmentColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            }
+          ]
+        }
+      ],
+      "samplers": [],
+      "varyings": [
+        {
+          "name": "color",
+          "location": 0,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        }
+      ],
+      "vertexBuiltins": [
+        "gl_Position"
+      ],
+      "fragmentBuiltins": [],
+      "fragmentOutputs": [
+        {
+          "location": 0,
+          "name": "fragColor"
+        }
+      ],
+      "precisions": [
+        {
+          "stage": "vertex",
+          "type": "float",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "vertex",
+          "type": "int",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "fragment",
+          "type": "float",
+          "precision": "highp",
+          "source": "default"
+        }
+      ],
+      "state": {
+        "topology": "line-list",
+        "cullFace": "none",
+        "frontFace": "ccw",
+        "depthWriteEnabled": true,
+        "depthCompare": "less",
+        "blend": true,
+        "colorTargetCount": 1
+      },
+      "variants": {
+        "wgsl": {
+          "target": "webgpu",
+          "language": "wgsl",
+          "shaderKey": "wgsl",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs3": {
+          "target": "webgl2",
+          "language": "glsl-es3",
+          "shaderKey": "es3",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs1": {
+          "target": "webgl1",
+          "language": "glsl-es1",
+          "shaderKey": "es1",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        }
+      }
+    }
+  },
+  "standard": {
+    "wgsl": {
+      "vertex": 2282,
+      "fragment": 15210
+    },
+    "glsl": {
+      "es3": {
+        "vertex": "#version 300 es\n\nprecision highp float;\nprecision highp int;\n\nlayout(location = 0) in vec3 a_position;\nlayout(location = 1) in vec3 a_normal;\nlayout(location = 2) in vec3 a_tangent;\nlayout(location = 3) in vec2 a_uv;\nlayout(location = 4) in vec4 a_color;\nlayout(std140, column_major) uniform;\nuniform TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n} transform;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nout vec3 v_worldPosition;\nout vec3 v_worldNormal;\nout vec3 v_worldTangent;\nout vec3 v_worldBitangent;\nout vec2 v_uv;\nout vec4 v_color;\nout vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "#version 300 es\n\nprecision highp float;\nprecision highp sampler2DShadow;\nin vec4 v_color;\nin vec2 v_uv;\nin vec3 v_worldTangent;\nin vec3 v_worldBitangent;\nin vec3 v_worldNormal;\nin vec3 v_worldPosition;\nin vec3 v_shadowPos;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n    float _pad0;\n};\nstruct PointLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n};\nstruct SpotLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n    vec3 direction;\n    float coneCos;\n    float penumbraCos;\n    float _pad1;\n};\nlayout(std140, column_major) uniform;\nuniform StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n} material_uniforms;\nlayout(std140, column_major) uniform;\nuniform GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n} globalUniforms;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n    float u_pointLightCount;\n    float _pad0;\n    float _pad1;\n    float _pad2;\n    PointLightData u_pointLights[8];\n    SpotLightData u_spotLight;\n} lights;\nlayout(std140, column_major) uniform;\nuniform ShadowUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2DShadow s_shadowMap;\nuniform sampler2D s_specular;\nuniform samplerCube s_envMap;\n\nlayout(location = 0) out vec4 fragColor;\n\nfloat getShadow(in vec3 shadowPos) {\n    vec2 uv = vec2(shadowPos.x, shadowPos.y);\n    float depthRef = shadowPos.z - shadowData.u_shadowBias;\n    bool inFrustum = (((((uv.x >= 0.0) && (uv.x <= 1.0)) && (uv.y >= 0.0)) && (uv.y <= 1.0)) && (depthRef <= 1.0)) && (depthRef >= 0.0);\n    float shadow = 1.0;\n    if (shadowData.u_shadowType < 1.5) {\n        shadow = texture(s_shadowMap, vec3(uv, depthRef));\n    }\n    if ((shadowData.u_shadowType >= 1.5) && (shadowData.u_shadowType < 2.5)) {\n        float pcfTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float pcfTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float pcfRadius = shadowData.u_shadowRadius;\n        float pcfScaledX = pcfTexelX * pcfRadius;\n        float pcfScaledY = pcfTexelY * pcfRadius;\n        float pcfDx0 = pcfScaledX * -1.0;\n        float pcfDy0 = pcfScaledY * -1.0;\n        float pcfDx1 = pcfScaledX;\n        float pcfDy1 = pcfScaledY;\n        float pcfDx2 = pcfDx0 / 2.0;\n        float pcfDy2 = pcfDy0 / 2.0;\n        float pcfDx3 = pcfDx1 / 2.0;\n        float pcfDy3 = pcfDy1 / 2.0;\n        float pcfSum = 0.0;\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy1), depthRef));\n        shadow = pcfSum / 17.0;\n    }\n    if (shadowData.u_shadowType >= 2.5) {\n        float softTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float softTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float softFractX = fract(uv.x * shadowData.u_shadowMapSize.x + 0.5);\n        float softFractY = fract(uv.y * shadowData.u_shadowMapSize.y + 0.5);\n        float softUvX = uv.x - softFractX * softTexelX;\n        float softUvY = uv.y - softFractY * softTexelY;\n        float softTwoTexelX = softTexelX * 2.0;\n        float softTwoTexelY = softTexelY * 2.0;\n        float softSum = 0.0;\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTexelY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTexelY), depthRef));\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTexelY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY - softTexelY), depthRef)), softFractX), mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTwoTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTwoTexelY), depthRef)), softFractX), softFractY);\n        shadow = softSum / 9.0;\n    }\n    return (inFrustum ? shadow : 1.0);\n}\n\nfloat calculateLightDiffuse(in vec3 normal, in vec3 lightDir) {\n    return clamp(dot(normal, lightDir), 0.0, 1.0);\n}\n\nfloat calculateLightSpecular(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in float glossiness) {\n    vec3 halfVec = normalize(lightDir + viewDir);\n    float specComp = max(dot(normal, halfVec), 0.0);\n    if (glossiness <= 0.0) {\n        return 0.0;\n    }\n    return pow(specComp, glossiness);\n}\n\nfloat computeDistanceLightFalloff(in float lightDistance, in float range) {\n    return max(0.0, 1.0 - lightDistance / range);\n}\n\nvec4 envmapMethod(in vec4 finalColor, in vec3 worldPosition, in vec3 normal) {\n    vec3 cameraToVertex = normalize(worldPosition - cameraUniforms.u_cameraPos);\n    vec3 reflectVec = reflect(cameraToVertex, normal);\n    vec4 envColor = texture(s_envMap, reflectVec);\n    return vec4(finalColor.xyz * envColor.xyz * material_uniforms.u_reflectivity, finalColor.a);\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture(s_diffuse, v_uv);\n    diffuseColor = finalColor * diffuseColor * sampledDiffuse;\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    uint count = uint(clamp(lights.u_pointLightCount, 0.0, 8.0));\n    float shadow = 1.0;\n    if (shadowData.u_shadowEnabled > 0.5) {\n        shadow = getShadow(v_shadowPos);\n    }\n    vec4 specularMapColor = texture(s_specular, v_uv);\n    vec3 specularColor = specularMapColor.xyz;\n    float glossiness = material_uniforms.u_glossiness * specularMapColor.a;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        float diffuse = calculateLightDiffuse(normal, lightDir);\n        float specular = calculateLightSpecular(normal, lightDir, viewDir, glossiness);\n        resultColor = resultColor + (((diffuse * diffuseColor.xyz * 0.3183098861837907 + specular * specularColor * diffuse) * lights.u_directionalLight.color) * lights.u_directionalLight.intensity) * shadow;\n    }\n    for (uint i = 0u; i < count; i++) {\n        vec3 lightOffset = lights.u_pointLights[i].position - v_worldPosition;\n        vec3 lightDir = normalize(lightOffset);\n        float falloff = computeDistanceLightFalloff(length(lightOffset), lights.u_pointLights[i].range);\n        float diffuse = calculateLightDiffuse(normal, lightDir);\n        float specular = calculateLightSpecular(normal, lightDir, viewDir, glossiness);\n        resultColor = resultColor + (((diffuse * diffuseColor.xyz * 0.3183098861837907 + specular * specularColor) * lights.u_pointLights[i].color) * lights.u_pointLights[i].intensity) * falloff;\n    }\n    vec3 spotOffset = v_worldPosition - lights.u_spotLight.position;\n    float spotDist = length(spotOffset);\n    vec3 spotLightDir = spotOffset / spotDist;\n    float spotFalloff = computeDistanceLightFalloff(spotDist, lights.u_spotLight.range);\n    float thetaCos = dot(spotLightDir, normalize(lights.u_spotLight.direction));\n    float cosRange = lights.u_spotLight.penumbraCos - lights.u_spotLight.coneCos;\n    float spotAngleAttenuation = clamp((thetaCos - lights.u_spotLight.coneCos) / (cosRange < 0.0001 ? 0.0001 : cosRange), 0.0, 1.0);\n    spotAngleAttenuation = spotAngleAttenuation * spotAngleAttenuation;\n    if (lights.u_spotLight.intensity > 0.0) {\n        float spotDiffuse = calculateLightDiffuse(normal, spotLightDir);\n        float spotSpecular = calculateLightSpecular(normal, spotLightDir, viewDir, glossiness);\n        resultColor = resultColor + ((((spotDiffuse * diffuseColor.xyz * 0.3183098861837907 + spotSpecular * specularColor) * lights.u_spotLight.color) * lights.u_spotLight.intensity) * spotFalloff) * spotAngleAttenuation;\n    }\n    resultColor = resultColor + ambientColor * diffuseColor.xyz * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz;\n    resultColor = pow(pow(resultColor, vec3(2.2)) + emissive, vec3(0.45454545454545453));\n    if (((lights.u_directionalLight.intensity > 0.0) || ((count > 0u))) || (lights.u_spotLight.intensity > 0.0)) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    if (material_uniforms.u_reflectivity > 0.0) {\n        finalColor = envmapMethod(finalColor, v_worldPosition, normal);\n    }\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    fragColor = finalColor; return;\n}"
+      },
+      "es1": {
+        "vertex": "attribute vec3 a_position;\nattribute vec3 a_normal;\nattribute vec3 a_tangent;\nattribute vec2 a_uv;\nattribute vec4 a_color;\nstruct TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n};\nuniform TransformUniforms transform;\nuniform CameraUniforms cameraUniforms;\nuniform ShadowVPUniforms shadowData;\nvarying vec3 v_worldPosition;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec2 v_uv;\nvarying vec4 v_color;\nvarying vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "precision highp float;\nvarying vec4 v_color;\nvarying vec2 v_uv;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldPosition;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n};\nstruct StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n};\nstruct GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct WebGL1LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n};\nuniform StandardUniforms material_uniforms;\nuniform GlobalUniforms globalUniforms;\nuniform CameraUniforms cameraUniforms;\nuniform WebGL1LightsUniform lights;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2D s_specular;\n\nfloat calculateLightDiffuse(in vec3 normal, in vec3 lightDir) {\n    return clamp(dot(normal, lightDir), 0.0, 1.0);\n}\n\nfloat calculateLightSpecular(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in float glossiness) {\n    vec3 halfVec = normalize(lightDir + viewDir);\n    float specComp = max(dot(normal, halfVec), 0.0);\n    if (glossiness <= 0.0) {\n        return 0.0;\n    }\n    return pow(specComp, glossiness);\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture2D(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture2D(s_diffuse, v_uv);\n    diffuseColor = finalColor * diffuseColor * sampledDiffuse;\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    vec4 specularMapColor = texture2D(s_specular, v_uv);\n    vec3 specularColor = specularMapColor.xyz;\n    float glossiness = material_uniforms.u_glossiness * specularMapColor.a;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        float diffuse = calculateLightDiffuse(normal, lightDir);\n        float specular = calculateLightSpecular(normal, lightDir, viewDir, glossiness);\n        resultColor = resultColor + (((diffuse * diffuseColor.xyz * 0.3183098861837907 + specular * specularColor * diffuse) * lights.u_directionalLight.color) * lights.u_directionalLight.intensity) * 1.0;\n    }\n    resultColor = resultColor + ambientColor * diffuseColor.xyz * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz;\n    resultColor = pow(pow(resultColor, vec3(2.2)) + emissive, vec3(0.45454545454545453));\n    if (lights.u_directionalLight.intensity > 0.0) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    gl_FragColor = finalColor; return;\n}"
+      }
+    },
+    "errors": {},
+    "layout": {
+      "attributes": [
+        {
+          "name": "a_position",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_normal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_tangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_uv",
+          "location": 3,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>"
+        },
+        {
+          "name": "a_color",
+          "location": 4,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>"
+        }
+      ],
+      "uniforms": [
+        {
+          "name": "transform",
+          "kind": "struct",
+          "group": 0,
+          "binding": 0,
+          "glslType": "TransformUniforms",
+          "wgslType": "TransformUniforms",
+          "structName": "TransformUniforms",
+          "blockNames": [
+            "TransformUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_modelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_ITModelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "cameraUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 1,
+          "glslType": "CameraUniforms",
+          "wgslType": "CameraUniforms",
+          "structName": "CameraUniforms",
+          "blockNames": [
+            "CameraUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_projectionMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewProjection",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraPos",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_skyBoxSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_scaleByDepth",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "shadowData",
+          "kind": "struct",
+          "group": 0,
+          "binding": 5,
+          "glslType": "ShadowVPUniforms",
+          "wgslType": "ShadowVPUniforms",
+          "structName": "ShadowVPUniforms",
+          "blockNames": [
+            "ShadowVPUniforms",
+            "ShadowUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_shadowVP",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_lightPosition",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_shadowCameraNear",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowCameraFar",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowBias",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowEnabled",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowType",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowMapSize",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            },
+            {
+              "name": "u_shadowRadius",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "material_uniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 3,
+          "glslType": "StandardUniforms",
+          "wgslType": "StandardUniforms",
+          "structName": "StandardUniforms",
+          "blockNames": [
+            "StandardUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_diffuse",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_alphaThreshold",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_specular",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_glossiness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_metallic",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_roughness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_normalScale",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_ambient",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_reflectivity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMinDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMaxDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_fogDensity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMode",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_emissive",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "globalUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 2,
+          "glslType": "GlobalUniforms",
+          "wgslType": "GlobalUniforms",
+          "structName": "GlobalUniforms",
+          "blockNames": [
+            "GlobalUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_sceneAmbientColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_Viewport",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            }
+          ]
+        },
+        {
+          "name": "lights",
+          "kind": "struct",
+          "group": 0,
+          "binding": 4,
+          "glslType": "LightsUniform",
+          "wgslType": "LightsUniform",
+          "structName": "LightsUniform",
+          "blockNames": [
+            "LightsUniform"
+          ],
+          "members": [
+            {
+              "name": "u_directionalLight",
+              "kind": "struct",
+              "structName": "DirectionalLightData",
+              "glslType": "DirectionalLightData",
+              "wgslType": "DirectionalLightData"
+            },
+            {
+              "name": "u_pointLightCount",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad0",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad1",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad2",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_pointLights",
+              "kind": "array",
+              "length": 8,
+              "glslType": "PointLightData",
+              "wgslType": "PointLightData"
+            },
+            {
+              "name": "u_spotLight",
+              "kind": "struct",
+              "structName": "SpotLightData",
+              "glslType": "SpotLightData",
+              "wgslType": "SpotLightData"
+            }
+          ]
+        }
+      ],
+      "samplers": [
+        {
+          "name": "s_normal",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 6
+        },
+        {
+          "name": "s_diffuse",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 0
+        },
+        {
+          "name": "s_shadowMap",
+          "glslSamplerType": "sampler2DShadow",
+          "wgslTextureType": "texture_depth_2d",
+          "wgslSamplerType": "sampler_comparison",
+          "textureOnly": false,
+          "isDepth": true,
+          "group": 2,
+          "binding": 0
+        },
+        {
+          "name": "s_specular",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 2
+        },
+        {
+          "name": "s_envMap",
+          "glslSamplerType": "samplerCube",
+          "wgslTextureType": "texture_cube<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 4
+        }
+      ],
+      "varyings": [
+        {
+          "name": "color",
+          "location": 5,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "uv",
+          "location": 4,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldTangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldBitangent",
+          "location": 3,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldNormal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldPosition",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "shadowPos",
+          "location": 6,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        }
+      ],
+      "vertexBuiltins": [
+        "gl_Position"
+      ],
+      "fragmentBuiltins": [],
+      "fragmentOutputs": [
+        {
+          "location": 0,
+          "name": "fragColor"
+        }
+      ],
+      "precisions": [
+        {
+          "stage": "vertex",
+          "type": "float",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "vertex",
+          "type": "int",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "fragment",
+          "type": "float",
+          "precision": "highp",
+          "source": "default"
+        },
+        {
+          "stage": "fragment",
+          "type": "sampler2DShadow",
+          "precision": "highp",
+          "source": "default"
+        }
+      ],
+      "state": {
+        "topology": "triangle-list",
+        "cullFace": "back",
+        "frontFace": "ccw",
+        "depthWriteEnabled": true,
+        "depthCompare": "less",
+        "blend": false,
+        "colorTargetCount": 1
+      },
+      "variants": {
+        "wgsl": {
+          "target": "webgpu",
+          "language": "wgsl",
+          "shaderKey": "wgsl",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs3": {
+          "target": "webgl2",
+          "language": "glsl-es3",
+          "shaderKey": "es3",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs1": {
+          "target": "webgl1",
+          "language": "glsl-es1",
+          "shaderKey": "es1",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        }
+      }
+    }
+  },
+  "standardLinear": {
+    "wgsl": {
+      "vertex": 2282,
+      "fragment": 15478
+    },
+    "glsl": {
+      "es3": {
+        "vertex": "#version 300 es\n\nprecision highp float;\nprecision highp int;\n\nlayout(location = 0) in vec3 a_position;\nlayout(location = 1) in vec3 a_normal;\nlayout(location = 2) in vec3 a_tangent;\nlayout(location = 3) in vec2 a_uv;\nlayout(location = 4) in vec4 a_color;\nlayout(std140, column_major) uniform;\nuniform TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n} transform;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nout vec3 v_worldPosition;\nout vec3 v_worldNormal;\nout vec3 v_worldTangent;\nout vec3 v_worldBitangent;\nout vec2 v_uv;\nout vec4 v_color;\nout vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "#version 300 es\n\nprecision highp float;\nprecision highp sampler2DShadow;\nin vec4 v_color;\nin vec2 v_uv;\nin vec3 v_worldTangent;\nin vec3 v_worldBitangent;\nin vec3 v_worldNormal;\nin vec3 v_worldPosition;\nin vec3 v_shadowPos;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n    float _pad0;\n};\nstruct PointLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n};\nstruct SpotLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n    vec3 direction;\n    float coneCos;\n    float penumbraCos;\n    float _pad1;\n};\nlayout(std140, column_major) uniform;\nuniform StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n} material_uniforms;\nlayout(std140, column_major) uniform;\nuniform GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n} globalUniforms;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n    float u_pointLightCount;\n    float _pad0;\n    float _pad1;\n    float _pad2;\n    PointLightData u_pointLights[8];\n    SpotLightData u_spotLight;\n} lights;\nlayout(std140, column_major) uniform;\nuniform ShadowUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2DShadow s_shadowMap;\nuniform sampler2D s_specular;\nuniform samplerCube s_envMap;\n\nlayout(location = 0) out vec4 fragColor;\n\nfloat getShadow(in vec3 shadowPos) {\n    vec2 uv = vec2(shadowPos.x, shadowPos.y);\n    float depthRef = shadowPos.z - shadowData.u_shadowBias;\n    bool inFrustum = (((((uv.x >= 0.0) && (uv.x <= 1.0)) && (uv.y >= 0.0)) && (uv.y <= 1.0)) && (depthRef <= 1.0)) && (depthRef >= 0.0);\n    float shadow = 1.0;\n    if (shadowData.u_shadowType < 1.5) {\n        shadow = texture(s_shadowMap, vec3(uv, depthRef));\n    }\n    if ((shadowData.u_shadowType >= 1.5) && (shadowData.u_shadowType < 2.5)) {\n        float pcfTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float pcfTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float pcfRadius = shadowData.u_shadowRadius;\n        float pcfScaledX = pcfTexelX * pcfRadius;\n        float pcfScaledY = pcfTexelY * pcfRadius;\n        float pcfDx0 = pcfScaledX * -1.0;\n        float pcfDy0 = pcfScaledY * -1.0;\n        float pcfDx1 = pcfScaledX;\n        float pcfDy1 = pcfScaledY;\n        float pcfDx2 = pcfDx0 / 2.0;\n        float pcfDy2 = pcfDy0 / 2.0;\n        float pcfDx3 = pcfDx1 / 2.0;\n        float pcfDy3 = pcfDy1 / 2.0;\n        float pcfSum = 0.0;\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy1), depthRef));\n        shadow = pcfSum / 17.0;\n    }\n    if (shadowData.u_shadowType >= 2.5) {\n        float softTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float softTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float softFractX = fract(uv.x * shadowData.u_shadowMapSize.x + 0.5);\n        float softFractY = fract(uv.y * shadowData.u_shadowMapSize.y + 0.5);\n        float softUvX = uv.x - softFractX * softTexelX;\n        float softUvY = uv.y - softFractY * softTexelY;\n        float softTwoTexelX = softTexelX * 2.0;\n        float softTwoTexelY = softTexelY * 2.0;\n        float softSum = 0.0;\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTexelY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTexelY), depthRef));\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTexelY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY - softTexelY), depthRef)), softFractX), mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTwoTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTwoTexelY), depthRef)), softFractX), softFractY);\n        shadow = softSum / 9.0;\n    }\n    return (inFrustum ? shadow : 1.0);\n}\n\nfloat calculateLightDiffuse(in vec3 normal, in vec3 lightDir) {\n    return clamp(dot(normal, lightDir), 0.0, 1.0);\n}\n\nfloat calculateLightSpecular(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in float glossiness) {\n    vec3 halfVec = normalize(lightDir + viewDir);\n    float specComp = max(dot(normal, halfVec), 0.0);\n    if (glossiness <= 0.0) {\n        return 0.0;\n    }\n    return pow(specComp, glossiness);\n}\n\nfloat computeDistanceLightFalloff(in float lightDistance, in float range) {\n    return max(0.0, 1.0 - lightDistance / range);\n}\n\nvec4 envmapMethod(in vec4 finalColor, in vec3 worldPosition, in vec3 normal) {\n    vec3 cameraToVertex = normalize(worldPosition - cameraUniforms.u_cameraPos);\n    vec3 reflectVec = reflect(cameraToVertex, normal);\n    vec4 envColor = texture(s_envMap, reflectVec);\n    return vec4(finalColor.xyz * envColor.xyz * material_uniforms.u_reflectivity, finalColor.a);\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture(s_diffuse, v_uv);\n    diffuseColor = finalColor * diffuseColor * sampledDiffuse;\n    vec3 linearDiffuse = pow(diffuseColor.xyz, vec3(2.2));\n    diffuseColor = vec4(linearDiffuse.x, linearDiffuse.y, linearDiffuse.z, diffuseColor.a);\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    uint count = uint(clamp(lights.u_pointLightCount, 0.0, 8.0));\n    float shadow = 1.0;\n    if (shadowData.u_shadowEnabled > 0.5) {\n        shadow = getShadow(v_shadowPos);\n    }\n    vec4 specularMapColor = texture(s_specular, v_uv);\n    vec3 specularColor = specularMapColor.xyz;\n    float glossiness = material_uniforms.u_glossiness * specularMapColor.a;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        float diffuse = calculateLightDiffuse(normal, lightDir);\n        float specular = calculateLightSpecular(normal, lightDir, viewDir, glossiness);\n        resultColor = resultColor + (((diffuse * diffuseColor.xyz * 0.3183098861837907 + specular * specularColor * diffuse) * lights.u_directionalLight.color) * lights.u_directionalLight.intensity) * shadow;\n    }\n    for (uint i = 0u; i < count; i++) {\n        vec3 lightOffset = lights.u_pointLights[i].position - v_worldPosition;\n        vec3 lightDir = normalize(lightOffset);\n        float falloff = computeDistanceLightFalloff(length(lightOffset), lights.u_pointLights[i].range);\n        float diffuse = calculateLightDiffuse(normal, lightDir);\n        float specular = calculateLightSpecular(normal, lightDir, viewDir, glossiness);\n        resultColor = resultColor + (((diffuse * diffuseColor.xyz * 0.3183098861837907 + specular * specularColor) * lights.u_pointLights[i].color) * lights.u_pointLights[i].intensity) * falloff;\n    }\n    vec3 spotOffset = v_worldPosition - lights.u_spotLight.position;\n    float spotDist = length(spotOffset);\n    vec3 spotLightDir = spotOffset / spotDist;\n    float spotFalloff = computeDistanceLightFalloff(spotDist, lights.u_spotLight.range);\n    float thetaCos = dot(spotLightDir, normalize(lights.u_spotLight.direction));\n    float cosRange = lights.u_spotLight.penumbraCos - lights.u_spotLight.coneCos;\n    float spotAngleAttenuation = clamp((thetaCos - lights.u_spotLight.coneCos) / (cosRange < 0.0001 ? 0.0001 : cosRange), 0.0, 1.0);\n    spotAngleAttenuation = spotAngleAttenuation * spotAngleAttenuation;\n    if (lights.u_spotLight.intensity > 0.0) {\n        float spotDiffuse = calculateLightDiffuse(normal, spotLightDir);\n        float spotSpecular = calculateLightSpecular(normal, spotLightDir, viewDir, glossiness);\n        resultColor = resultColor + ((((spotDiffuse * diffuseColor.xyz * 0.3183098861837907 + spotSpecular * specularColor) * lights.u_spotLight.color) * lights.u_spotLight.intensity) * spotFalloff) * spotAngleAttenuation;\n    }\n    resultColor = resultColor + ambientColor * diffuseColor.xyz * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz;\n    resultColor = resultColor + emissive;\n    if (((lights.u_directionalLight.intensity > 0.0) || ((count > 0u))) || (lights.u_spotLight.intensity > 0.0)) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    if (material_uniforms.u_reflectivity > 0.0) {\n        finalColor = envmapMethod(finalColor, v_worldPosition, normal);\n    }\n    vec3 encodedColor = pow(finalColor.xyz, vec3(0.45454545454545453));\n    finalColor = vec4(encodedColor.x, encodedColor.y, encodedColor.z, finalColor.a);\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    fragColor = finalColor; return;\n}"
+      },
+      "es1": {
+        "vertex": "attribute vec3 a_position;\nattribute vec3 a_normal;\nattribute vec3 a_tangent;\nattribute vec2 a_uv;\nattribute vec4 a_color;\nstruct TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n};\nuniform TransformUniforms transform;\nuniform CameraUniforms cameraUniforms;\nuniform ShadowVPUniforms shadowData;\nvarying vec3 v_worldPosition;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec2 v_uv;\nvarying vec4 v_color;\nvarying vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "precision highp float;\nvarying vec4 v_color;\nvarying vec2 v_uv;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldPosition;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n};\nstruct StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n};\nstruct GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct WebGL1LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n};\nuniform StandardUniforms material_uniforms;\nuniform GlobalUniforms globalUniforms;\nuniform CameraUniforms cameraUniforms;\nuniform WebGL1LightsUniform lights;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2D s_specular;\n\nfloat calculateLightDiffuse(in vec3 normal, in vec3 lightDir) {\n    return clamp(dot(normal, lightDir), 0.0, 1.0);\n}\n\nfloat calculateLightSpecular(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in float glossiness) {\n    vec3 halfVec = normalize(lightDir + viewDir);\n    float specComp = max(dot(normal, halfVec), 0.0);\n    if (glossiness <= 0.0) {\n        return 0.0;\n    }\n    return pow(specComp, glossiness);\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture2D(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture2D(s_diffuse, v_uv);\n    diffuseColor = finalColor * diffuseColor * sampledDiffuse;\n    vec3 linearDiffuse = pow(diffuseColor.xyz, vec3(2.2));\n    diffuseColor = vec4(linearDiffuse.x, linearDiffuse.y, linearDiffuse.z, diffuseColor.a);\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    vec4 specularMapColor = texture2D(s_specular, v_uv);\n    vec3 specularColor = specularMapColor.xyz;\n    float glossiness = material_uniforms.u_glossiness * specularMapColor.a;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        float diffuse = calculateLightDiffuse(normal, lightDir);\n        float specular = calculateLightSpecular(normal, lightDir, viewDir, glossiness);\n        resultColor = resultColor + (((diffuse * diffuseColor.xyz * 0.3183098861837907 + specular * specularColor * diffuse) * lights.u_directionalLight.color) * lights.u_directionalLight.intensity) * 1.0;\n    }\n    resultColor = resultColor + ambientColor * diffuseColor.xyz * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz;\n    resultColor = resultColor + emissive;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    vec3 encodedColor = pow(finalColor.xyz, vec3(0.45454545454545453));\n    finalColor = vec4(encodedColor.x, encodedColor.y, encodedColor.z, finalColor.a);\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    gl_FragColor = finalColor; return;\n}"
+      }
+    },
+    "errors": {},
+    "layout": {
+      "attributes": [
+        {
+          "name": "a_position",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_normal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_tangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_uv",
+          "location": 3,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>"
+        },
+        {
+          "name": "a_color",
+          "location": 4,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>"
+        }
+      ],
+      "uniforms": [
+        {
+          "name": "transform",
+          "kind": "struct",
+          "group": 0,
+          "binding": 0,
+          "glslType": "TransformUniforms",
+          "wgslType": "TransformUniforms",
+          "structName": "TransformUniforms",
+          "blockNames": [
+            "TransformUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_modelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_ITModelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "cameraUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 1,
+          "glslType": "CameraUniforms",
+          "wgslType": "CameraUniforms",
+          "structName": "CameraUniforms",
+          "blockNames": [
+            "CameraUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_projectionMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewProjection",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraPos",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_skyBoxSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_scaleByDepth",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "shadowData",
+          "kind": "struct",
+          "group": 0,
+          "binding": 5,
+          "glslType": "ShadowVPUniforms",
+          "wgslType": "ShadowVPUniforms",
+          "structName": "ShadowVPUniforms",
+          "blockNames": [
+            "ShadowVPUniforms",
+            "ShadowUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_shadowVP",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_lightPosition",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_shadowCameraNear",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowCameraFar",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowBias",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowEnabled",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowType",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowMapSize",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            },
+            {
+              "name": "u_shadowRadius",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "material_uniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 3,
+          "glslType": "StandardUniforms",
+          "wgslType": "StandardUniforms",
+          "structName": "StandardUniforms",
+          "blockNames": [
+            "StandardUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_diffuse",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_alphaThreshold",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_specular",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_glossiness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_metallic",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_roughness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_normalScale",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_ambient",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_reflectivity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMinDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMaxDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_fogDensity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMode",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_emissive",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "globalUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 2,
+          "glslType": "GlobalUniforms",
+          "wgslType": "GlobalUniforms",
+          "structName": "GlobalUniforms",
+          "blockNames": [
+            "GlobalUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_sceneAmbientColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_Viewport",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            }
+          ]
+        },
+        {
+          "name": "lights",
+          "kind": "struct",
+          "group": 0,
+          "binding": 4,
+          "glslType": "LightsUniform",
+          "wgslType": "LightsUniform",
+          "structName": "LightsUniform",
+          "blockNames": [
+            "LightsUniform"
+          ],
+          "members": [
+            {
+              "name": "u_directionalLight",
+              "kind": "struct",
+              "structName": "DirectionalLightData",
+              "glslType": "DirectionalLightData",
+              "wgslType": "DirectionalLightData"
+            },
+            {
+              "name": "u_pointLightCount",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad0",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad1",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad2",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_pointLights",
+              "kind": "array",
+              "length": 8,
+              "glslType": "PointLightData",
+              "wgslType": "PointLightData"
+            },
+            {
+              "name": "u_spotLight",
+              "kind": "struct",
+              "structName": "SpotLightData",
+              "glslType": "SpotLightData",
+              "wgslType": "SpotLightData"
+            }
+          ]
+        }
+      ],
+      "samplers": [
+        {
+          "name": "s_normal",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 6
+        },
+        {
+          "name": "s_diffuse",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 0
+        },
+        {
+          "name": "s_shadowMap",
+          "glslSamplerType": "sampler2DShadow",
+          "wgslTextureType": "texture_depth_2d",
+          "wgslSamplerType": "sampler_comparison",
+          "textureOnly": false,
+          "isDepth": true,
+          "group": 2,
+          "binding": 0
+        },
+        {
+          "name": "s_specular",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 2
+        },
+        {
+          "name": "s_envMap",
+          "glslSamplerType": "samplerCube",
+          "wgslTextureType": "texture_cube<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 4
+        }
+      ],
+      "varyings": [
+        {
+          "name": "color",
+          "location": 5,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "uv",
+          "location": 4,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldTangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldBitangent",
+          "location": 3,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldNormal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldPosition",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "shadowPos",
+          "location": 6,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        }
+      ],
+      "vertexBuiltins": [
+        "gl_Position"
+      ],
+      "fragmentBuiltins": [],
+      "fragmentOutputs": [
+        {
+          "location": 0,
+          "name": "fragColor"
+        }
+      ],
+      "precisions": [
+        {
+          "stage": "vertex",
+          "type": "float",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "vertex",
+          "type": "int",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "fragment",
+          "type": "float",
+          "precision": "highp",
+          "source": "default"
+        },
+        {
+          "stage": "fragment",
+          "type": "sampler2DShadow",
+          "precision": "highp",
+          "source": "default"
+        }
+      ],
+      "state": {
+        "topology": "triangle-list",
+        "cullFace": "back",
+        "frontFace": "ccw",
+        "depthWriteEnabled": true,
+        "depthCompare": "less",
+        "blend": false,
+        "colorTargetCount": 1
+      },
+      "variants": {
+        "wgsl": {
+          "target": "webgpu",
+          "language": "wgsl",
+          "shaderKey": "wgsl",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs3": {
+          "target": "webgl2",
+          "language": "glsl-es3",
+          "shaderKey": "es3",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs1": {
+          "target": "webgl1",
+          "language": "glsl-es1",
+          "shaderKey": "es1",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        }
+      }
+    }
+  },
+  "standardPbr": {
+    "wgsl": {
+      "vertex": 2282,
+      "fragment": 16520
+    },
+    "glsl": {
+      "es3": {
+        "vertex": "#version 300 es\n\nprecision highp float;\nprecision highp int;\n\nlayout(location = 0) in vec3 a_position;\nlayout(location = 1) in vec3 a_normal;\nlayout(location = 2) in vec3 a_tangent;\nlayout(location = 3) in vec2 a_uv;\nlayout(location = 4) in vec4 a_color;\nlayout(std140, column_major) uniform;\nuniform TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n} transform;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nout vec3 v_worldPosition;\nout vec3 v_worldNormal;\nout vec3 v_worldTangent;\nout vec3 v_worldBitangent;\nout vec2 v_uv;\nout vec4 v_color;\nout vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "#version 300 es\n\nprecision highp float;\nprecision highp sampler2DShadow;\nin vec4 v_color;\nin vec2 v_uv;\nin vec3 v_worldTangent;\nin vec3 v_worldBitangent;\nin vec3 v_worldNormal;\nin vec3 v_worldPosition;\nin vec3 v_shadowPos;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n    float _pad0;\n};\nstruct PointLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n};\nstruct SpotLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n    vec3 direction;\n    float coneCos;\n    float penumbraCos;\n    float _pad1;\n};\nlayout(std140, column_major) uniform;\nuniform StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n} material_uniforms;\nlayout(std140, column_major) uniform;\nuniform GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n} globalUniforms;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n    float u_pointLightCount;\n    float _pad0;\n    float _pad1;\n    float _pad2;\n    PointLightData u_pointLights[8];\n    SpotLightData u_spotLight;\n} lights;\nlayout(std140, column_major) uniform;\nuniform ShadowUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2DShadow s_shadowMap;\nuniform sampler2D s_metallicRoughness;\nuniform sampler2D s_emissive;\nuniform samplerCube s_envMap;\n\nlayout(location = 0) out vec4 fragColor;\n\nfloat getShadow(in vec3 shadowPos) {\n    vec2 uv = vec2(shadowPos.x, shadowPos.y);\n    float depthRef = shadowPos.z - shadowData.u_shadowBias;\n    bool inFrustum = (((((uv.x >= 0.0) && (uv.x <= 1.0)) && (uv.y >= 0.0)) && (uv.y <= 1.0)) && (depthRef <= 1.0)) && (depthRef >= 0.0);\n    float shadow = 1.0;\n    if (shadowData.u_shadowType < 1.5) {\n        shadow = texture(s_shadowMap, vec3(uv, depthRef));\n    }\n    if ((shadowData.u_shadowType >= 1.5) && (shadowData.u_shadowType < 2.5)) {\n        float pcfTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float pcfTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float pcfRadius = shadowData.u_shadowRadius;\n        float pcfScaledX = pcfTexelX * pcfRadius;\n        float pcfScaledY = pcfTexelY * pcfRadius;\n        float pcfDx0 = pcfScaledX * -1.0;\n        float pcfDy0 = pcfScaledY * -1.0;\n        float pcfDx1 = pcfScaledX;\n        float pcfDy1 = pcfScaledY;\n        float pcfDx2 = pcfDx0 / 2.0;\n        float pcfDy2 = pcfDy0 / 2.0;\n        float pcfDx3 = pcfDx1 / 2.0;\n        float pcfDy3 = pcfDy1 / 2.0;\n        float pcfSum = 0.0;\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy1), depthRef));\n        shadow = pcfSum / 17.0;\n    }\n    if (shadowData.u_shadowType >= 2.5) {\n        float softTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float softTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float softFractX = fract(uv.x * shadowData.u_shadowMapSize.x + 0.5);\n        float softFractY = fract(uv.y * shadowData.u_shadowMapSize.y + 0.5);\n        float softUvX = uv.x - softFractX * softTexelX;\n        float softUvY = uv.y - softFractY * softTexelY;\n        float softTwoTexelX = softTexelX * 2.0;\n        float softTwoTexelY = softTexelY * 2.0;\n        float softSum = 0.0;\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTexelY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTexelY), depthRef));\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTexelY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY - softTexelY), depthRef)), softFractX), mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTwoTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTwoTexelY), depthRef)), softFractX), softFractY);\n        shadow = softSum / 9.0;\n    }\n    return (inFrustum ? shadow : 1.0);\n}\n\nvec3 calculatePbrDirect(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in vec3 baseColor, in float metallic, in float roughness, in vec3 radiance) {\n    float pbrNdotL = clamp(dot(normal, lightDir), 0.0, 1.0);\n    float pbrNdotV = clamp(dot(normal, viewDir), 0.0001, 1.0);\n    vec3 pbrHalfVec = normalize(lightDir + viewDir);\n    float pbrNdotH = clamp(dot(normal, pbrHalfVec), 0.0, 1.0);\n    float pbrHdotV = clamp(dot(pbrHalfVec, viewDir), 0.0, 1.0);\n    float pbrAlpha = roughness * roughness;\n    float pbrAlpha2 = pbrAlpha * pbrAlpha;\n    float pbrDistributionDenominator = pbrNdotH * pbrNdotH * (pbrAlpha2 - 1.0) + 1.0;\n    float pbrDistribution = pbrAlpha2 / (pbrDistributionDenominator * pbrDistributionDenominator * 3.141592653589793);\n    float pbrGeometryK = ((roughness + 1.0) * (roughness + 1.0)) / 8.0;\n    float pbrGeometryV = pbrNdotV / (pbrNdotV * (1.0 - pbrGeometryK) + pbrGeometryK);\n    float pbrGeometryL = pbrNdotL / (pbrNdotL * (1.0 - pbrGeometryK) + pbrGeometryK);\n    vec3 pbrDielectricF0 = vec3(0.04);\n    vec3 pbrF0 = mix(pbrDielectricF0, baseColor, metallic);\n    float pbrOneMinusHdotV = 1.0 - pbrHdotV;\n    float pbrFresnelFactor = pow(pbrOneMinusHdotV, 5.0);\n    vec3 pbrFresnel = pbrF0 + (vec3(1.0) - pbrF0) * vec3(pbrFresnelFactor, pbrFresnelFactor, pbrFresnelFactor);\n    vec3 pbrSpecular = pbrDistribution * pbrGeometryV * pbrGeometryL * pbrFresnel / (pbrNdotV * pbrNdotL * 4.0 + 0.0001);\n    float pbrDiffuseWeight = 1.0 - metallic;\n    vec3 pbrDiffuse = baseColor * pbrDiffuseWeight / 3.141592653589793;\n    return ((pbrDiffuse + pbrSpecular) * radiance) * pbrNdotL;\n}\n\nfloat computeDistanceLightFalloff(in float lightDistance, in float range) {\n    return max(0.0, 1.0 - lightDistance / range);\n}\n\nvec4 envmapMethod(in vec4 finalColor, in vec3 worldPosition, in vec3 normal) {\n    vec3 cameraToVertex = normalize(worldPosition - cameraUniforms.u_cameraPos);\n    vec3 reflectVec = reflect(cameraToVertex, normal);\n    vec4 envColor = texture(s_envMap, reflectVec);\n    return vec4(finalColor.xyz * envColor.xyz * material_uniforms.u_reflectivity, finalColor.a);\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture(s_diffuse, v_uv);\n    vec3 linearDiffuseTexture = pow(sampledDiffuse.xyz, vec3(2.2));\n    diffuseColor = finalColor * diffuseColor * vec4(linearDiffuseTexture.x, linearDiffuseTexture.y, linearDiffuseTexture.z, sampledDiffuse.a);\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    uint count = uint(clamp(lights.u_pointLightCount, 0.0, 8.0));\n    float shadow = 1.0;\n    if (shadowData.u_shadowEnabled > 0.5) {\n        shadow = getShadow(v_shadowPos);\n    }\n    vec4 metallicRoughness = texture(s_metallicRoughness, v_uv);\n    float metallic = clamp(material_uniforms.u_metallic * metallicRoughness.b, 0.0, 1.0);\n    float pbrRoughness = clamp(material_uniforms.u_roughness * metallicRoughness.g, 0.04, 1.0);\n    vec3 pbrBaseColor = diffuseColor.xyz;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        vec3 pbrRadiance = lights.u_directionalLight.color * lights.u_directionalLight.intensity * shadow;\n        resultColor = resultColor + calculatePbrDirect(normal, lightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    for (uint i = 0u; i < count; i++) {\n        vec3 lightOffset = lights.u_pointLights[i].position - v_worldPosition;\n        vec3 lightDir = normalize(lightOffset);\n        float falloff = computeDistanceLightFalloff(length(lightOffset), lights.u_pointLights[i].range);\n        vec3 pbrRadiance = lights.u_pointLights[i].color * lights.u_pointLights[i].intensity * falloff;\n        resultColor = resultColor + calculatePbrDirect(normal, lightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    vec3 spotOffset = v_worldPosition - lights.u_spotLight.position;\n    float spotDist = length(spotOffset);\n    vec3 spotLightDir = spotOffset / spotDist;\n    float spotFalloff = computeDistanceLightFalloff(spotDist, lights.u_spotLight.range);\n    float thetaCos = dot(spotLightDir, normalize(lights.u_spotLight.direction));\n    float cosRange = lights.u_spotLight.penumbraCos - lights.u_spotLight.coneCos;\n    float spotAngleAttenuation = clamp((thetaCos - lights.u_spotLight.coneCos) / (cosRange < 0.0001 ? 0.0001 : cosRange), 0.0, 1.0);\n    spotAngleAttenuation = spotAngleAttenuation * spotAngleAttenuation;\n    if (lights.u_spotLight.intensity > 0.0) {\n        vec3 pbrRadiance = lights.u_spotLight.color * lights.u_spotLight.intensity * spotFalloff * spotAngleAttenuation;\n        resultColor = resultColor + calculatePbrDirect(normal, spotLightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    resultColor = resultColor + (ambientColor * diffuseColor.xyz * (1.0 - metallic)) * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz * texture(s_emissive, v_uv).xyz;\n    resultColor = pow(pow(resultColor, vec3(2.2)) + emissive, vec3(0.45454545454545453));\n    if (((lights.u_directionalLight.intensity > 0.0) || ((count > 0u))) || (lights.u_spotLight.intensity > 0.0)) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    if (material_uniforms.u_reflectivity > 0.0) {\n        finalColor = envmapMethod(finalColor, v_worldPosition, normal);\n    }\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    fragColor = finalColor; return;\n}"
+      },
+      "es1": {
+        "vertex": "attribute vec3 a_position;\nattribute vec3 a_normal;\nattribute vec3 a_tangent;\nattribute vec2 a_uv;\nattribute vec4 a_color;\nstruct TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n};\nuniform TransformUniforms transform;\nuniform CameraUniforms cameraUniforms;\nuniform ShadowVPUniforms shadowData;\nvarying vec3 v_worldPosition;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec2 v_uv;\nvarying vec4 v_color;\nvarying vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "precision highp float;\nvarying vec4 v_color;\nvarying vec2 v_uv;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldPosition;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n};\nstruct StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n};\nstruct GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct WebGL1LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n};\nuniform StandardUniforms material_uniforms;\nuniform GlobalUniforms globalUniforms;\nuniform CameraUniforms cameraUniforms;\nuniform WebGL1LightsUniform lights;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2D s_metallicRoughness;\nuniform sampler2D s_emissive;\n\nvec3 calculatePbrDirect(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in vec3 baseColor, in float metallic, in float roughness, in vec3 radiance) {\n    float pbrNdotL = clamp(dot(normal, lightDir), 0.0, 1.0);\n    float pbrNdotV = clamp(dot(normal, viewDir), 0.0001, 1.0);\n    vec3 pbrHalfVec = normalize(lightDir + viewDir);\n    float pbrNdotH = clamp(dot(normal, pbrHalfVec), 0.0, 1.0);\n    float pbrHdotV = clamp(dot(pbrHalfVec, viewDir), 0.0, 1.0);\n    float pbrAlpha = roughness * roughness;\n    float pbrAlpha2 = pbrAlpha * pbrAlpha;\n    float pbrDistributionDenominator = pbrNdotH * pbrNdotH * (pbrAlpha2 - 1.0) + 1.0;\n    float pbrDistribution = pbrAlpha2 / (pbrDistributionDenominator * pbrDistributionDenominator * 3.141592653589793);\n    float pbrGeometryK = ((roughness + 1.0) * (roughness + 1.0)) / 8.0;\n    float pbrGeometryV = pbrNdotV / (pbrNdotV * (1.0 - pbrGeometryK) + pbrGeometryK);\n    float pbrGeometryL = pbrNdotL / (pbrNdotL * (1.0 - pbrGeometryK) + pbrGeometryK);\n    vec3 pbrDielectricF0 = vec3(0.04);\n    vec3 pbrF0 = mix(pbrDielectricF0, baseColor, metallic);\n    float pbrOneMinusHdotV = 1.0 - pbrHdotV;\n    float pbrFresnelFactor = pow(pbrOneMinusHdotV, 5.0);\n    vec3 pbrFresnel = pbrF0 + (vec3(1.0) - pbrF0) * vec3(pbrFresnelFactor, pbrFresnelFactor, pbrFresnelFactor);\n    vec3 pbrSpecular = pbrDistribution * pbrGeometryV * pbrGeometryL * pbrFresnel / (pbrNdotV * pbrNdotL * 4.0 + 0.0001);\n    float pbrDiffuseWeight = 1.0 - metallic;\n    vec3 pbrDiffuse = baseColor * pbrDiffuseWeight / 3.141592653589793;\n    return ((pbrDiffuse + pbrSpecular) * radiance) * pbrNdotL;\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture2D(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture2D(s_diffuse, v_uv);\n    vec3 linearDiffuseTexture = pow(sampledDiffuse.xyz, vec3(2.2));\n    diffuseColor = finalColor * diffuseColor * vec4(linearDiffuseTexture.x, linearDiffuseTexture.y, linearDiffuseTexture.z, sampledDiffuse.a);\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    vec4 metallicRoughness = texture2D(s_metallicRoughness, v_uv);\n    float metallic = clamp(material_uniforms.u_metallic * metallicRoughness.b, 0.0, 1.0);\n    float pbrRoughness = clamp(material_uniforms.u_roughness * metallicRoughness.g, 0.04, 1.0);\n    vec3 pbrBaseColor = diffuseColor.xyz;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        vec3 pbrRadiance = lights.u_directionalLight.color * lights.u_directionalLight.intensity * 1.0;\n        resultColor = resultColor + calculatePbrDirect(normal, lightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    resultColor = resultColor + (ambientColor * diffuseColor.xyz * (1.0 - metallic)) * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz * texture2D(s_emissive, v_uv).xyz;\n    resultColor = pow(pow(resultColor, vec3(2.2)) + emissive, vec3(0.45454545454545453));\n    if (lights.u_directionalLight.intensity > 0.0) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    gl_FragColor = finalColor; return;\n}"
+      }
+    },
+    "errors": {},
+    "layout": {
+      "attributes": [
+        {
+          "name": "a_position",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_normal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_tangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_uv",
+          "location": 3,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>"
+        },
+        {
+          "name": "a_color",
+          "location": 4,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>"
+        }
+      ],
+      "uniforms": [
+        {
+          "name": "transform",
+          "kind": "struct",
+          "group": 0,
+          "binding": 0,
+          "glslType": "TransformUniforms",
+          "wgslType": "TransformUniforms",
+          "structName": "TransformUniforms",
+          "blockNames": [
+            "TransformUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_modelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_ITModelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "cameraUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 1,
+          "glslType": "CameraUniforms",
+          "wgslType": "CameraUniforms",
+          "structName": "CameraUniforms",
+          "blockNames": [
+            "CameraUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_projectionMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewProjection",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraPos",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_skyBoxSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_scaleByDepth",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "shadowData",
+          "kind": "struct",
+          "group": 0,
+          "binding": 5,
+          "glslType": "ShadowVPUniforms",
+          "wgslType": "ShadowVPUniforms",
+          "structName": "ShadowVPUniforms",
+          "blockNames": [
+            "ShadowVPUniforms",
+            "ShadowUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_shadowVP",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_lightPosition",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_shadowCameraNear",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowCameraFar",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowBias",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowEnabled",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowType",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowMapSize",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            },
+            {
+              "name": "u_shadowRadius",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "material_uniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 3,
+          "glslType": "StandardUniforms",
+          "wgslType": "StandardUniforms",
+          "structName": "StandardUniforms",
+          "blockNames": [
+            "StandardUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_diffuse",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_alphaThreshold",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_specular",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_glossiness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_metallic",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_roughness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_normalScale",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_ambient",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_reflectivity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMinDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMaxDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_fogDensity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMode",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_emissive",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "globalUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 2,
+          "glslType": "GlobalUniforms",
+          "wgslType": "GlobalUniforms",
+          "structName": "GlobalUniforms",
+          "blockNames": [
+            "GlobalUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_sceneAmbientColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_Viewport",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            }
+          ]
+        },
+        {
+          "name": "lights",
+          "kind": "struct",
+          "group": 0,
+          "binding": 4,
+          "glslType": "LightsUniform",
+          "wgslType": "LightsUniform",
+          "structName": "LightsUniform",
+          "blockNames": [
+            "LightsUniform"
+          ],
+          "members": [
+            {
+              "name": "u_directionalLight",
+              "kind": "struct",
+              "structName": "DirectionalLightData",
+              "glslType": "DirectionalLightData",
+              "wgslType": "DirectionalLightData"
+            },
+            {
+              "name": "u_pointLightCount",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad0",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad1",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad2",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_pointLights",
+              "kind": "array",
+              "length": 8,
+              "glslType": "PointLightData",
+              "wgslType": "PointLightData"
+            },
+            {
+              "name": "u_spotLight",
+              "kind": "struct",
+              "structName": "SpotLightData",
+              "glslType": "SpotLightData",
+              "wgslType": "SpotLightData"
+            }
+          ]
+        }
+      ],
+      "samplers": [
+        {
+          "name": "s_normal",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 6
+        },
+        {
+          "name": "s_diffuse",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 0
+        },
+        {
+          "name": "s_shadowMap",
+          "glslSamplerType": "sampler2DShadow",
+          "wgslTextureType": "texture_depth_2d",
+          "wgslSamplerType": "sampler_comparison",
+          "textureOnly": false,
+          "isDepth": true,
+          "group": 2,
+          "binding": 0
+        },
+        {
+          "name": "s_metallicRoughness",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 8
+        },
+        {
+          "name": "s_emissive",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 10
+        },
+        {
+          "name": "s_envMap",
+          "glslSamplerType": "samplerCube",
+          "wgslTextureType": "texture_cube<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 4
+        }
+      ],
+      "varyings": [
+        {
+          "name": "color",
+          "location": 5,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "uv",
+          "location": 4,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldTangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldBitangent",
+          "location": 3,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldNormal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldPosition",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "shadowPos",
+          "location": 6,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        }
+      ],
+      "vertexBuiltins": [
+        "gl_Position"
+      ],
+      "fragmentBuiltins": [],
+      "fragmentOutputs": [
+        {
+          "location": 0,
+          "name": "fragColor"
+        }
+      ],
+      "precisions": [
+        {
+          "stage": "vertex",
+          "type": "float",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "vertex",
+          "type": "int",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "fragment",
+          "type": "float",
+          "precision": "highp",
+          "source": "default"
+        },
+        {
+          "stage": "fragment",
+          "type": "sampler2DShadow",
+          "precision": "highp",
+          "source": "default"
+        }
+      ],
+      "state": {
+        "topology": "triangle-list",
+        "cullFace": "back",
+        "frontFace": "ccw",
+        "depthWriteEnabled": true,
+        "depthCompare": "less",
+        "blend": false,
+        "colorTargetCount": 1
+      },
+      "variants": {
+        "wgsl": {
+          "target": "webgpu",
+          "language": "wgsl",
+          "shaderKey": "wgsl",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs3": {
+          "target": "webgl2",
+          "language": "glsl-es3",
+          "shaderKey": "es3",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs1": {
+          "target": "webgl1",
+          "language": "glsl-es1",
+          "shaderKey": "es1",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        }
+      }
+    }
+  },
+  "standardPbrLinear": {
+    "wgsl": {
+      "vertex": 2282,
+      "fragment": 16649
+    },
+    "glsl": {
+      "es3": {
+        "vertex": "#version 300 es\n\nprecision highp float;\nprecision highp int;\n\nlayout(location = 0) in vec3 a_position;\nlayout(location = 1) in vec3 a_normal;\nlayout(location = 2) in vec3 a_tangent;\nlayout(location = 3) in vec2 a_uv;\nlayout(location = 4) in vec4 a_color;\nlayout(std140, column_major) uniform;\nuniform TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n} transform;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nout vec3 v_worldPosition;\nout vec3 v_worldNormal;\nout vec3 v_worldTangent;\nout vec3 v_worldBitangent;\nout vec2 v_uv;\nout vec4 v_color;\nout vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "#version 300 es\n\nprecision highp float;\nprecision highp sampler2DShadow;\nin vec4 v_color;\nin vec2 v_uv;\nin vec3 v_worldTangent;\nin vec3 v_worldBitangent;\nin vec3 v_worldNormal;\nin vec3 v_worldPosition;\nin vec3 v_shadowPos;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n    float _pad0;\n};\nstruct PointLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n};\nstruct SpotLightData\n{\n    vec3 position;\n    float range;\n    vec3 color;\n    float intensity;\n    vec3 direction;\n    float coneCos;\n    float penumbraCos;\n    float _pad1;\n};\nlayout(std140, column_major) uniform;\nuniform StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n} material_uniforms;\nlayout(std140, column_major) uniform;\nuniform GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n} globalUniforms;\nlayout(std140, column_major) uniform;\nuniform CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n} cameraUniforms;\nlayout(std140, column_major) uniform;\nuniform LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n    float u_pointLightCount;\n    float _pad0;\n    float _pad1;\n    float _pad2;\n    PointLightData u_pointLights[8];\n    SpotLightData u_spotLight;\n} lights;\nlayout(std140, column_major) uniform;\nuniform ShadowUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n} shadowData;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2DShadow s_shadowMap;\nuniform sampler2D s_metallicRoughness;\nuniform sampler2D s_emissive;\nuniform samplerCube s_envMap;\n\nlayout(location = 0) out vec4 fragColor;\n\nfloat getShadow(in vec3 shadowPos) {\n    vec2 uv = vec2(shadowPos.x, shadowPos.y);\n    float depthRef = shadowPos.z - shadowData.u_shadowBias;\n    bool inFrustum = (((((uv.x >= 0.0) && (uv.x <= 1.0)) && (uv.y >= 0.0)) && (uv.y <= 1.0)) && (depthRef <= 1.0)) && (depthRef >= 0.0);\n    float shadow = 1.0;\n    if (shadowData.u_shadowType < 1.5) {\n        shadow = texture(s_shadowMap, vec3(uv, depthRef));\n    }\n    if ((shadowData.u_shadowType >= 1.5) && (shadowData.u_shadowType < 2.5)) {\n        float pcfTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float pcfTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float pcfRadius = shadowData.u_shadowRadius;\n        float pcfScaledX = pcfTexelX * pcfRadius;\n        float pcfScaledY = pcfTexelY * pcfRadius;\n        float pcfDx0 = pcfScaledX * -1.0;\n        float pcfDy0 = pcfScaledY * -1.0;\n        float pcfDx1 = pcfScaledX;\n        float pcfDy1 = pcfScaledY;\n        float pcfDx2 = pcfDx0 / 2.0;\n        float pcfDy2 = pcfDy0 / 2.0;\n        float pcfDx3 = pcfDx1 / 2.0;\n        float pcfDy3 = pcfDy1 / 2.0;\n        float pcfSum = 0.0;\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy2), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, 0.0), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx2, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx3, pcfDy3), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(0.0, pcfDy1), depthRef));\n        pcfSum = pcfSum + texture(s_shadowMap, vec3(uv + vec2(pcfDx1, pcfDy1), depthRef));\n        shadow = pcfSum / 17.0;\n    }\n    if (shadowData.u_shadowType >= 2.5) {\n        float softTexelX = 1.0 / shadowData.u_shadowMapSize.x;\n        float softTexelY = 1.0 / shadowData.u_shadowMapSize.y;\n        float softFractX = fract(uv.x * shadowData.u_shadowMapSize.x + 0.5);\n        float softFractY = fract(uv.y * shadowData.u_shadowMapSize.y + 0.5);\n        float softUvX = uv.x - softFractX * softTexelX;\n        float softUvY = uv.y - softFractY * softTexelY;\n        float softTwoTexelX = softTexelX * 2.0;\n        float softTwoTexelY = softTexelY * 2.0;\n        float softSum = 0.0;\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTexelY), depthRef));\n        softSum = softSum + texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTexelY), depthRef));\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTexelY), depthRef)), softFractX);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTexelX, softUvY + softTwoTexelY), depthRef)), softFractY);\n        softSum = softSum + mix(mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY - softTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY - softTexelY), depthRef)), softFractX), mix(texture(s_shadowMap, vec3(vec2(softUvX - softTexelX, softUvY + softTwoTexelY), depthRef)), texture(s_shadowMap, vec3(vec2(softUvX + softTwoTexelX, softUvY + softTwoTexelY), depthRef)), softFractX), softFractY);\n        shadow = softSum / 9.0;\n    }\n    return (inFrustum ? shadow : 1.0);\n}\n\nvec3 calculatePbrDirect(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in vec3 baseColor, in float metallic, in float roughness, in vec3 radiance) {\n    float pbrNdotL = clamp(dot(normal, lightDir), 0.0, 1.0);\n    float pbrNdotV = clamp(dot(normal, viewDir), 0.0001, 1.0);\n    vec3 pbrHalfVec = normalize(lightDir + viewDir);\n    float pbrNdotH = clamp(dot(normal, pbrHalfVec), 0.0, 1.0);\n    float pbrHdotV = clamp(dot(pbrHalfVec, viewDir), 0.0, 1.0);\n    float pbrAlpha = roughness * roughness;\n    float pbrAlpha2 = pbrAlpha * pbrAlpha;\n    float pbrDistributionDenominator = pbrNdotH * pbrNdotH * (pbrAlpha2 - 1.0) + 1.0;\n    float pbrDistribution = pbrAlpha2 / (pbrDistributionDenominator * pbrDistributionDenominator * 3.141592653589793);\n    float pbrGeometryK = ((roughness + 1.0) * (roughness + 1.0)) / 8.0;\n    float pbrGeometryV = pbrNdotV / (pbrNdotV * (1.0 - pbrGeometryK) + pbrGeometryK);\n    float pbrGeometryL = pbrNdotL / (pbrNdotL * (1.0 - pbrGeometryK) + pbrGeometryK);\n    vec3 pbrDielectricF0 = vec3(0.04);\n    vec3 pbrF0 = mix(pbrDielectricF0, baseColor, metallic);\n    float pbrOneMinusHdotV = 1.0 - pbrHdotV;\n    float pbrFresnelFactor = pow(pbrOneMinusHdotV, 5.0);\n    vec3 pbrFresnel = pbrF0 + (vec3(1.0) - pbrF0) * vec3(pbrFresnelFactor, pbrFresnelFactor, pbrFresnelFactor);\n    vec3 pbrSpecular = pbrDistribution * pbrGeometryV * pbrGeometryL * pbrFresnel / (pbrNdotV * pbrNdotL * 4.0 + 0.0001);\n    float pbrDiffuseWeight = 1.0 - metallic;\n    vec3 pbrDiffuse = baseColor * pbrDiffuseWeight / 3.141592653589793;\n    return ((pbrDiffuse + pbrSpecular) * radiance) * pbrNdotL;\n}\n\nfloat computeDistanceLightFalloff(in float lightDistance, in float range) {\n    return max(0.0, 1.0 - lightDistance / range);\n}\n\nvec4 envmapMethod(in vec4 finalColor, in vec3 worldPosition, in vec3 normal) {\n    vec3 cameraToVertex = normalize(worldPosition - cameraUniforms.u_cameraPos);\n    vec3 reflectVec = reflect(cameraToVertex, normal);\n    vec4 envColor = texture(s_envMap, reflectVec);\n    return vec4(finalColor.xyz * envColor.xyz * material_uniforms.u_reflectivity, finalColor.a);\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture(s_diffuse, v_uv);\n    vec3 linearDiffuseTexture = pow(sampledDiffuse.xyz, vec3(2.2));\n    diffuseColor = finalColor * diffuseColor * vec4(linearDiffuseTexture.x, linearDiffuseTexture.y, linearDiffuseTexture.z, sampledDiffuse.a);\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    uint count = uint(clamp(lights.u_pointLightCount, 0.0, 8.0));\n    float shadow = 1.0;\n    if (shadowData.u_shadowEnabled > 0.5) {\n        shadow = getShadow(v_shadowPos);\n    }\n    vec4 metallicRoughness = texture(s_metallicRoughness, v_uv);\n    float metallic = clamp(material_uniforms.u_metallic * metallicRoughness.b, 0.0, 1.0);\n    float pbrRoughness = clamp(material_uniforms.u_roughness * metallicRoughness.g, 0.04, 1.0);\n    vec3 pbrBaseColor = diffuseColor.xyz;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        vec3 pbrRadiance = lights.u_directionalLight.color * lights.u_directionalLight.intensity * shadow;\n        resultColor = resultColor + calculatePbrDirect(normal, lightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    for (uint i = 0u; i < count; i++) {\n        vec3 lightOffset = lights.u_pointLights[i].position - v_worldPosition;\n        vec3 lightDir = normalize(lightOffset);\n        float falloff = computeDistanceLightFalloff(length(lightOffset), lights.u_pointLights[i].range);\n        vec3 pbrRadiance = lights.u_pointLights[i].color * lights.u_pointLights[i].intensity * falloff;\n        resultColor = resultColor + calculatePbrDirect(normal, lightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    vec3 spotOffset = v_worldPosition - lights.u_spotLight.position;\n    float spotDist = length(spotOffset);\n    vec3 spotLightDir = spotOffset / spotDist;\n    float spotFalloff = computeDistanceLightFalloff(spotDist, lights.u_spotLight.range);\n    float thetaCos = dot(spotLightDir, normalize(lights.u_spotLight.direction));\n    float cosRange = lights.u_spotLight.penumbraCos - lights.u_spotLight.coneCos;\n    float spotAngleAttenuation = clamp((thetaCos - lights.u_spotLight.coneCos) / (cosRange < 0.0001 ? 0.0001 : cosRange), 0.0, 1.0);\n    spotAngleAttenuation = spotAngleAttenuation * spotAngleAttenuation;\n    if (lights.u_spotLight.intensity > 0.0) {\n        vec3 pbrRadiance = lights.u_spotLight.color * lights.u_spotLight.intensity * spotFalloff * spotAngleAttenuation;\n        resultColor = resultColor + calculatePbrDirect(normal, spotLightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    resultColor = resultColor + (ambientColor * diffuseColor.xyz * (1.0 - metallic)) * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz * pow(texture(s_emissive, v_uv).xyz, vec3(2.2));\n    resultColor = resultColor + emissive;\n    if (((lights.u_directionalLight.intensity > 0.0) || ((count > 0u))) || (lights.u_spotLight.intensity > 0.0)) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    if (material_uniforms.u_reflectivity > 0.0) {\n        finalColor = envmapMethod(finalColor, v_worldPosition, normal);\n    }\n    vec3 encodedColor = pow(finalColor.xyz, vec3(0.45454545454545453));\n    finalColor = vec4(encodedColor.x, encodedColor.y, encodedColor.z, finalColor.a);\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    fragColor = finalColor; return;\n}"
+      },
+      "es1": {
+        "vertex": "attribute vec3 a_position;\nattribute vec3 a_normal;\nattribute vec3 a_tangent;\nattribute vec2 a_uv;\nattribute vec4 a_color;\nstruct TransformUniforms\n{\n    mat4 u_modelMatrix;\n    mat4 u_ITModelMatrix;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct ShadowVPUniforms\n{\n    mat4 u_shadowVP;\n    vec3 u_lightPosition;\n    float u_shadowCameraNear;\n    float u_shadowCameraFar;\n    float u_shadowBias;\n    float u_shadowEnabled;\n    float u_shadowType;\n    vec2 u_shadowMapSize;\n    float u_shadowRadius;\n};\nuniform TransformUniforms transform;\nuniform CameraUniforms cameraUniforms;\nuniform ShadowVPUniforms shadowData;\nvarying vec3 v_worldPosition;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec2 v_uv;\nvarying vec4 v_color;\nvarying vec3 v_shadowPos;\n\nvoid main() {\n    vec4 position = vec4(a_position, 1.0);\n    vec4 worldPosition = transform.u_modelMatrix * position;\n    v_worldPosition = worldPosition.xyz;\n    gl_Position = cameraUniforms.u_viewProjection * worldPosition;\n    vec3 normal = normalize((transform.u_ITModelMatrix * vec4(a_normal, 0.0)).xyz);\n    vec3 tangent = normalize((transform.u_modelMatrix * vec4(a_tangent, 0.0)).xyz);\n    vec3 bitangent = cross(normal, tangent);\n    v_worldNormal = normal;\n    v_worldTangent = tangent;\n    v_worldBitangent = bitangent;\n    v_uv = a_uv;\n    v_color = a_color;\n    vec4 posFromLight = shadowData.u_shadowVP * worldPosition;\n    vec2 shadowXY = posFromLight.xy * vec2(0.5) + vec2(0.5);\n    float shadowZ = posFromLight.z / posFromLight.w * 0.5 + 0.5;\n    v_shadowPos = vec3(shadowXY.x, shadowXY.y, shadowZ);\n}",
+        "fragment": "precision highp float;\nvarying vec4 v_color;\nvarying vec2 v_uv;\nvarying vec3 v_worldTangent;\nvarying vec3 v_worldBitangent;\nvarying vec3 v_worldNormal;\nvarying vec3 v_worldPosition;\nstruct DirectionalLightData\n{\n    vec3 direction;\n    float intensity;\n    vec3 color;\n};\nstruct StandardUniforms\n{\n    vec4 u_diffuse;\n    float u_alphaThreshold;\n    vec4 u_specular;\n    float u_glossiness;\n    float u_metallic;\n    float u_roughness;\n    float u_normalScale;\n    vec4 u_ambient;\n    float u_reflectivity;\n    float u_fogMinDistance;\n    float u_fogMaxDistance;\n    vec4 u_fogColor;\n    float u_fogDensity;\n    float u_fogMode;\n    vec4 u_emissive;\n};\nstruct GlobalUniforms\n{\n    vec4 u_sceneAmbientColor;\n    vec2 u_Viewport;\n};\nstruct CameraUniforms\n{\n    mat4 u_projectionMatrix;\n    mat4 u_viewProjection;\n    mat4 u_viewMatrix;\n    mat4 u_cameraMatrix;\n    vec3 u_cameraPos;\n    float u_skyBoxSize;\n    float u_scaleByDepth;\n};\nstruct WebGL1LightsUniform\n{\n    DirectionalLightData u_directionalLight;\n};\nuniform StandardUniforms material_uniforms;\nuniform GlobalUniforms globalUniforms;\nuniform CameraUniforms cameraUniforms;\nuniform WebGL1LightsUniform lights;\nuniform sampler2D s_normal;\nuniform sampler2D s_diffuse;\nuniform sampler2D s_metallicRoughness;\nuniform sampler2D s_emissive;\n\nvec3 calculatePbrDirect(in vec3 normal, in vec3 lightDir, in vec3 viewDir, in vec3 baseColor, in float metallic, in float roughness, in vec3 radiance) {\n    float pbrNdotL = clamp(dot(normal, lightDir), 0.0, 1.0);\n    float pbrNdotV = clamp(dot(normal, viewDir), 0.0001, 1.0);\n    vec3 pbrHalfVec = normalize(lightDir + viewDir);\n    float pbrNdotH = clamp(dot(normal, pbrHalfVec), 0.0, 1.0);\n    float pbrHdotV = clamp(dot(pbrHalfVec, viewDir), 0.0, 1.0);\n    float pbrAlpha = roughness * roughness;\n    float pbrAlpha2 = pbrAlpha * pbrAlpha;\n    float pbrDistributionDenominator = pbrNdotH * pbrNdotH * (pbrAlpha2 - 1.0) + 1.0;\n    float pbrDistribution = pbrAlpha2 / (pbrDistributionDenominator * pbrDistributionDenominator * 3.141592653589793);\n    float pbrGeometryK = ((roughness + 1.0) * (roughness + 1.0)) / 8.0;\n    float pbrGeometryV = pbrNdotV / (pbrNdotV * (1.0 - pbrGeometryK) + pbrGeometryK);\n    float pbrGeometryL = pbrNdotL / (pbrNdotL * (1.0 - pbrGeometryK) + pbrGeometryK);\n    vec3 pbrDielectricF0 = vec3(0.04);\n    vec3 pbrF0 = mix(pbrDielectricF0, baseColor, metallic);\n    float pbrOneMinusHdotV = 1.0 - pbrHdotV;\n    float pbrFresnelFactor = pow(pbrOneMinusHdotV, 5.0);\n    vec3 pbrFresnel = pbrF0 + (vec3(1.0) - pbrF0) * vec3(pbrFresnelFactor, pbrFresnelFactor, pbrFresnelFactor);\n    vec3 pbrSpecular = pbrDistribution * pbrGeometryV * pbrGeometryL * pbrFresnel / (pbrNdotV * pbrNdotL * 4.0 + 0.0001);\n    float pbrDiffuseWeight = 1.0 - metallic;\n    vec3 pbrDiffuse = baseColor * pbrDiffuseWeight / 3.141592653589793;\n    return ((pbrDiffuse + pbrSpecular) * radiance) * pbrNdotL;\n}\n\nvoid main() {\n    vec4 finalColor = vec4(1.0);\n    finalColor = v_color * finalColor;\n    vec3 sampledNormal = texture2D(s_normal, v_uv).xyz * 2.0 - 1.0;\n    vec3 scaledNormal = vec3(sampledNormal.x * material_uniforms.u_normalScale, sampledNormal.y * material_uniforms.u_normalScale, sampledNormal.z);\n    vec3 tangent = normalize(v_worldTangent);\n    vec3 bitangent = normalize(v_worldBitangent);\n    vec3 normal = normalize(tangent * scaledNormal.x + bitangent * scaledNormal.y + normalize(v_worldNormal) * scaledNormal.z);\n    vec4 diffuseColor = material_uniforms.u_diffuse;\n    vec4 sampledDiffuse = texture2D(s_diffuse, v_uv);\n    vec3 linearDiffuseTexture = pow(sampledDiffuse.xyz, vec3(2.2));\n    diffuseColor = finalColor * diffuseColor * vec4(linearDiffuseTexture.x, linearDiffuseTexture.y, linearDiffuseTexture.z, sampledDiffuse.a);\n    if (diffuseColor.a < material_uniforms.u_alphaThreshold) {\n        discard;\n    }\n    finalColor = diffuseColor;\n    vec3 ambientColor = material_uniforms.u_ambient.a * material_uniforms.u_ambient.xyz * globalUniforms.u_sceneAmbientColor.xyz * globalUniforms.u_sceneAmbientColor.a;\n    vec3 viewDir = normalize(cameraUniforms.u_cameraPos - v_worldPosition);\n    vec3 resultColor = vec3(0.0);\n    vec4 metallicRoughness = texture2D(s_metallicRoughness, v_uv);\n    float metallic = clamp(material_uniforms.u_metallic * metallicRoughness.b, 0.0, 1.0);\n    float pbrRoughness = clamp(material_uniforms.u_roughness * metallicRoughness.g, 0.04, 1.0);\n    vec3 pbrBaseColor = diffuseColor.xyz;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        vec3 lightDir = normalize(lights.u_directionalLight.direction * -1.0);\n        vec3 pbrRadiance = lights.u_directionalLight.color * lights.u_directionalLight.intensity * 1.0;\n        resultColor = resultColor + calculatePbrDirect(normal, lightDir, viewDir, pbrBaseColor, metallic, pbrRoughness, pbrRadiance);\n    }\n    resultColor = resultColor + (ambientColor * diffuseColor.xyz * (1.0 - metallic)) * 0.3183098861837907;\n    vec3 emissive = material_uniforms.u_emissive.xyz * pow(texture2D(s_emissive, v_uv).xyz, vec3(2.2));\n    resultColor = resultColor + emissive;\n    if (lights.u_directionalLight.intensity > 0.0) {\n        finalColor = vec4(resultColor, diffuseColor.a);\n    }\n    vec3 encodedColor = pow(finalColor.xyz, vec3(0.45454545454545453));\n    finalColor = vec4(encodedColor.x, encodedColor.y, encodedColor.z, finalColor.a);\n    if (material_uniforms.u_fogMode > 0.0) {\n        vec4 viewPosition = cameraUniforms.u_viewMatrix * vec4(v_worldPosition, 1.0);\n        float dist = viewPosition.z * -1.0;\n        float fogFactor;\n        if (material_uniforms.u_fogMode == 1.0) {\n            fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * dist * -1.0);\n        } else {\n            if (material_uniforms.u_fogMode == 2.0) {\n                fogFactor = 1.0 - exp(material_uniforms.u_fogDensity * material_uniforms.u_fogDensity * dist * dist * -1.0);\n            } else {\n                float range = max(material_uniforms.u_fogMaxDistance - material_uniforms.u_fogMinDistance, 0.0001);\n                float fogT = clamp((dist - material_uniforms.u_fogMinDistance) / range, 0.0, 1.0);\n                fogFactor = fogT * fogT * (3.0 - fogT * 2.0);\n            }\n        }\n        finalColor = vec4(mix(finalColor.xyz, material_uniforms.u_fogColor.xyz, fogFactor), finalColor.a);\n    }\n    gl_FragColor = finalColor; return;\n}"
+      }
+    },
+    "errors": {},
+    "layout": {
+      "attributes": [
+        {
+          "name": "a_position",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_normal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_tangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>"
+        },
+        {
+          "name": "a_uv",
+          "location": 3,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>"
+        },
+        {
+          "name": "a_color",
+          "location": 4,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>"
+        }
+      ],
+      "uniforms": [
+        {
+          "name": "transform",
+          "kind": "struct",
+          "group": 0,
+          "binding": 0,
+          "glslType": "TransformUniforms",
+          "wgslType": "TransformUniforms",
+          "structName": "TransformUniforms",
+          "blockNames": [
+            "TransformUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_modelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_ITModelMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "cameraUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 1,
+          "glslType": "CameraUniforms",
+          "wgslType": "CameraUniforms",
+          "structName": "CameraUniforms",
+          "blockNames": [
+            "CameraUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_projectionMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewProjection",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_viewMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraMatrix",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_cameraPos",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_skyBoxSize",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_scaleByDepth",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "shadowData",
+          "kind": "struct",
+          "group": 0,
+          "binding": 5,
+          "glslType": "ShadowVPUniforms",
+          "wgslType": "ShadowVPUniforms",
+          "structName": "ShadowVPUniforms",
+          "blockNames": [
+            "ShadowVPUniforms",
+            "ShadowUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_shadowVP",
+              "kind": "value",
+              "glslType": "mat4",
+              "wgslType": "mat4x4<f32>"
+            },
+            {
+              "name": "u_lightPosition",
+              "kind": "value",
+              "glslType": "vec3",
+              "wgslType": "vec3<f32>"
+            },
+            {
+              "name": "u_shadowCameraNear",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowCameraFar",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowBias",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowEnabled",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowType",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_shadowMapSize",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            },
+            {
+              "name": "u_shadowRadius",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            }
+          ]
+        },
+        {
+          "name": "material_uniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 3,
+          "glslType": "StandardUniforms",
+          "wgslType": "StandardUniforms",
+          "structName": "StandardUniforms",
+          "blockNames": [
+            "StandardUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_diffuse",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_alphaThreshold",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_specular",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_glossiness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_metallic",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_roughness",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_normalScale",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_ambient",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_reflectivity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMinDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMaxDistance",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_fogDensity",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_fogMode",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_emissive",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            }
+          ]
+        },
+        {
+          "name": "globalUniforms",
+          "kind": "struct",
+          "group": 0,
+          "binding": 2,
+          "glslType": "GlobalUniforms",
+          "wgslType": "GlobalUniforms",
+          "structName": "GlobalUniforms",
+          "blockNames": [
+            "GlobalUniforms"
+          ],
+          "members": [
+            {
+              "name": "u_sceneAmbientColor",
+              "kind": "value",
+              "glslType": "vec4",
+              "wgslType": "vec4<f32>"
+            },
+            {
+              "name": "u_Viewport",
+              "kind": "value",
+              "glslType": "vec2",
+              "wgslType": "vec2<f32>"
+            }
+          ]
+        },
+        {
+          "name": "lights",
+          "kind": "struct",
+          "group": 0,
+          "binding": 4,
+          "glslType": "LightsUniform",
+          "wgslType": "LightsUniform",
+          "structName": "LightsUniform",
+          "blockNames": [
+            "LightsUniform"
+          ],
+          "members": [
+            {
+              "name": "u_directionalLight",
+              "kind": "struct",
+              "structName": "DirectionalLightData",
+              "glslType": "DirectionalLightData",
+              "wgslType": "DirectionalLightData"
+            },
+            {
+              "name": "u_pointLightCount",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad0",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad1",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "_pad2",
+              "kind": "value",
+              "glslType": "float",
+              "wgslType": "f32"
+            },
+            {
+              "name": "u_pointLights",
+              "kind": "array",
+              "length": 8,
+              "glslType": "PointLightData",
+              "wgslType": "PointLightData"
+            },
+            {
+              "name": "u_spotLight",
+              "kind": "struct",
+              "structName": "SpotLightData",
+              "glslType": "SpotLightData",
+              "wgslType": "SpotLightData"
+            }
+          ]
+        }
+      ],
+      "samplers": [
+        {
+          "name": "s_normal",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 6
+        },
+        {
+          "name": "s_diffuse",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 0
+        },
+        {
+          "name": "s_shadowMap",
+          "glslSamplerType": "sampler2DShadow",
+          "wgslTextureType": "texture_depth_2d",
+          "wgslSamplerType": "sampler_comparison",
+          "textureOnly": false,
+          "isDepth": true,
+          "group": 2,
+          "binding": 0
+        },
+        {
+          "name": "s_metallicRoughness",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 8
+        },
+        {
+          "name": "s_emissive",
+          "glslSamplerType": "sampler2D",
+          "wgslTextureType": "texture_2d<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 10
+        },
+        {
+          "name": "s_envMap",
+          "glslSamplerType": "samplerCube",
+          "wgslTextureType": "texture_cube<f32>",
+          "wgslSamplerType": "sampler",
+          "textureOnly": false,
+          "isDepth": false,
+          "group": 1,
+          "binding": 4
+        }
+      ],
+      "varyings": [
+        {
+          "name": "color",
+          "location": 5,
+          "glslType": "vec4",
+          "wgslType": "vec4<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "uv",
+          "location": 4,
+          "glslType": "vec2",
+          "wgslType": "vec2<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldTangent",
+          "location": 2,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldBitangent",
+          "location": 3,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldNormal",
+          "location": 1,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "worldPosition",
+          "location": 0,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        },
+        {
+          "name": "shadowPos",
+          "location": 6,
+          "glslType": "vec3",
+          "wgslType": "vec3<f32>",
+          "interpolation": "perspective",
+          "sampling": "center"
+        }
+      ],
+      "vertexBuiltins": [
+        "gl_Position"
+      ],
+      "fragmentBuiltins": [],
+      "fragmentOutputs": [
+        {
+          "location": 0,
+          "name": "fragColor"
+        }
+      ],
+      "precisions": [
+        {
+          "stage": "vertex",
+          "type": "float",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "vertex",
+          "type": "int",
+          "precision": "highp",
+          "source": "builtin"
+        },
+        {
+          "stage": "fragment",
+          "type": "float",
+          "precision": "highp",
+          "source": "default"
+        },
+        {
+          "stage": "fragment",
+          "type": "sampler2DShadow",
+          "precision": "highp",
+          "source": "default"
+        }
+      ],
+      "state": {
+        "topology": "triangle-list",
+        "cullFace": "back",
+        "frontFace": "ccw",
+        "depthWriteEnabled": true,
+        "depthCompare": "less",
+        "blend": false,
+        "colorTargetCount": 1
+      },
+      "variants": {
+        "wgsl": {
+          "target": "webgpu",
+          "language": "wgsl",
+          "shaderKey": "wgsl",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs3": {
+          "target": "webgl2",
+          "language": "glsl-es3",
+          "shaderKey": "es3",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        },
+        "glslEs1": {
+          "target": "webgl1",
+          "language": "glsl-es1",
+          "shaderKey": "es1",
+          "vertexEntryPoint": "main",
+          "fragmentEntryPoint": "main",
+          "vertexSourceAvailable": true,
+          "fragmentSourceAvailable": true
+        }
+      }
+    }
+  }
+}

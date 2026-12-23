@@ -1,0 +1,106 @@
+{
+  "gitHead": "69347c3c1633ed7775465f826c90c6fe7469bc86",
+  "generatedAt": "2026-12-23T14:55:59.501Z",
+  "files": {
+    "artifact-sha256.json": {
+      "bytes": 2905,
+      "sha256": "781550f4d9637e54470a041df68d630fbc60356bfdb0e40e1e879b6cd991e590"
+    },
+    "report.json": {
+      "bytes": 113019,
+      "sha256": "7344e687b7040b84b4706c225a22f4983bacad00f33eb93a0e09d46535921d23"
+    },
+    "REPORT.md": {
+      "bytes": 7396,
+      "sha256": "c7995e4bd6a9bdd9b38ce3c028c1ad82c534f0aca227c0df74083fb859921890"
+    },
+    "screenshots/webgl1-only-point.png": {
+      "bytes": 2660,
+      "sha256": "0990bf218257e92d21e73ab73ddb56e781b305aeb542dbb1442158f10c4ae4ec"
+    },
+    "screenshots/webgl1-only-standard.png": {
+      "bytes": 4043,
+      "sha256": "bb252b141409a8389ea698ccbefd5b4492206e2e53cf603f2b9a150fb325d394"
+    },
+    "screenshots/webgl1-shadow.png": {
+      "bytes": 6348,
+      "sha256": "d023cf2ff8117b13c47488f6a3985b8a93f0920590bb7b0069998d248514f55a"
+    },
+    "screenshots/webgl1-tsl-nopbr.png": {
+      "bytes": 6833,
+      "sha256": "3466923d32074b18c0efabbd1d01384828e4111ad27bcc255a44bff28346c584"
+    },
+    "screenshots/webgl1-tsl-pbr.png": {
+      "bytes": 6348,
+      "sha256": "d023cf2ff8117b13c47488f6a3985b8a93f0920590bb7b0069998d248514f55a"
+    },
+    "screenshots/webgl2-default.png": {
+      "bytes": 6313,
+      "sha256": "b45cd01d5890ba26b71f4b0a6b910560005520e5e5f854a9f7e3020def83e44a"
+    },
+    "screenshots/webgl2-legacy-nopbr.png": {
+      "bytes": 6833,
+      "sha256": "3466923d32074b18c0efabbd1d01384828e4111ad27bcc255a44bff28346c584"
+    },
+    "screenshots/webgl2-legacy.png": {
+      "bytes": 6313,
+      "sha256": "b45cd01d5890ba26b71f4b0a6b910560005520e5e5f854a9f7e3020def83e44a"
+    },
+    "screenshots/webgl2-only-pbr.png": {
+      "bytes": 3281,
+      "sha256": "ace9c7ffb5aba51b32eeb33cfe7ba8a9ad68d222c24f88f653f20adb482c0f3b"
+    },
+    "screenshots/webgl2-only-point.png": {
+      "bytes": 2660,
+      "sha256": "0990bf218257e92d21e73ab73ddb56e781b305aeb542dbb1442158f10c4ae4ec"
+    },
+    "screenshots/webgl2-only-standard.png": {
+      "bytes": 4043,
+      "sha256": "bb252b141409a8389ea698ccbefd5b4492206e2e53cf603f2b9a150fb325d394"
+    },
+    "screenshots/webgl2-shadow.png": {
+      "bytes": 9149,
+      "sha256": "8064883a8b4a23ae33e77468424fa87e8dd47cd4753e8943a1ad56f7d5e44263"
+    },
+    "screenshots/webgl2-tsl-nopbr.png": {
+      "bytes": 6833,
+      "sha256": "3466923d32074b18c0efabbd1d01384828e4111ad27bcc255a44bff28346c584"
+    },
+    "screenshots/webgl2-tsl.png": {
+      "bytes": 6348,
+      "sha256": "d023cf2ff8117b13c47488f6a3985b8a93f0920590bb7b0069998d248514f55a"
+    },
+    "screenshots/webgpu-nopbr.png": {
+      "bytes": 5586,
+      "sha256": "9e3c1cb3487448954949795c8d328a7bc1a2d219e082d4b66ed238d9894f5004"
+    },
+    "screenshots/webgpu-shadow.png": {
+      "bytes": 7449,
+      "sha256": "3afaf520d79303c28c3521d38ddf7bf433446ae2a6ee58ddf225a7fcf951140d"
+    },
+    "screenshots/webgpu.png": {
+      "bytes": 4812,
+      "sha256": "183c42cc27a094c926dd9574a455ee220aadaa24a6e14197c82a5c4a7d19b831"
+    },
+    "scripts/compute.cjs": {
+      "bytes": 9356,
+      "sha256": "80202976d0d28d696a0a8dc984c638f4e13a20edccc869cbdacb16f49b8d1aba"
+    },
+    "scripts/harness.ts": {
+      "bytes": 13012,
+      "sha256": "ffce4ae1a3c21911d5b247c069b86c55416bb91e3ed931f3e2b47a122e3b0587"
+    },
+    "scripts/run.cjs": {
+      "bytes": 8709,
+      "sha256": "1604bd7276415f83077979bbfa6d5f70c028269464056ad5fe96a20a82a20549"
+    },
+    "shader-sets.json": {
+      "bytes": 182074,
+      "sha256": "3a562ee0946dbf54adb95c73d37de1fb06ada2daf570865fb321cfc45abd5821"
+    },
+    "summary.json": {
+      "bytes": 30675,
+      "sha256": "9410cdda90a7103c9b7f3e3634ca096d0e5cc5d129c3f3fcd1c41cc31ad31fda"
+    }
+  }
+}
