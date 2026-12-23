@@ -2,10 +2,10 @@
 
 - PR：https://github.com/feng3d-labs/feng3d/pull/1120
 - 分支：`feat/tsl-glsl-unified-backend`；合并的 master：`33799db825210b794ea368886e09b0b90a8814b7`（#1121）
-- **采集时 PR head：`69347c3c1633ed7775465f826c90c6fe7469bc86`**
+- **采集时 PR head：`bc8142f58de3c4ab13b3f069b26f24f868f9ebeb`**
 - **工作树状态：`workingTreeDirty=false`（`git status --porcelain` 为空）**
 - 采集命令：`node tmp/verify/run.cjs` + `node tmp/verify/compute.cjs`（脚本见本目录 `scripts/`）
-- 采集时间：`2026-12-23T14:55:37.785Z`
+- 采集时间：`2026-12-23T15:02:14.289Z`
 - 浏览器：Headless Chrome `159.0.8154.60`；UA：`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36`
 - Node / 平台：`v20.19.0` / `win32`
 - 默认策略：`default legacy (opt-in tsl via ?glslSource=tsl / setMaterialGlslSource / RenderBackend option)`

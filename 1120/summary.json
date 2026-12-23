@@ -1,9 +1,9 @@
 {
   "meta": {
-    "gitHead": "69347c3c1633ed7775465f826c90c6fe7469bc86",
+    "gitHead": "bc8142f58de3c4ab13b3f069b26f24f868f9ebeb",
     "workingTreeDirty": false,
     "command": "node tmp/verify/run.cjs",
-    "timestamp": "2026-12-23T14:55:37.785Z",
+    "timestamp": "2026-12-23T15:02:14.289Z",
     "browserVersion": "159.0.8154.60",
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
     "nodeVersion": "v20.19.0",

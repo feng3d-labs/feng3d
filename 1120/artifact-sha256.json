@@ -1,10 +1,10 @@
 {
-  "gitHead": "69347c3c1633ed7775465f826c90c6fe7469bc86",
-  "generatedAt": "2026-12-23T14:55:45.568Z",
+  "gitHead": "bc8142f58de3c4ab13b3f069b26f24f868f9ebeb",
+  "generatedAt": "2026-12-23T15:02:18.213Z",
   "artifacts": {
     "report.json": {
       "bytes": 113019,
-      "sha256": "7344e687b7040b84b4706c225a22f4983bacad00f33eb93a0e09d46535921d23"
+      "sha256": "bf5c13c08b923e8fa82e4bc813f093bdf06a8d3e24ea1ed5f1d4e85bc815f857"
     },
     "shader-sets.json": {
       "bytes": 182074,
@@ -12,7 +12,7 @@
     },
     "summary.json": {
       "bytes": 30675,
-      "sha256": "9410cdda90a7103c9b7f3e3634ca096d0e5cc5d129c3f3fcd1c41cc31ad31fda"
+      "sha256": "a3b68389bf8b4551eb7a7808c892793f15c77fdca39eaaba96bad4d04a08f710"
     },
     "webgl1-only-point.png": {
       "bytes": 2660,
