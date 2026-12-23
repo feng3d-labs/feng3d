@@ -144,10 +144,17 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
     const maxIndexWords = Math.max(1, maxIndexWordsPerPage);
     const slotBytes = maxPageBytes + maxVerts * 20 + maxIndexWords * 4;
     const sharedPool = options.sharedGpuPool ?? null;
+    // #1059 Phase F-B Phase 2b：虚拟地址/页表桥接（显式 opt-in；默认 null 时现有共享页池路径完全不变）
+    const virtualMemory = options.virtualMemory ?? null;
 
     if (sharedPool && sharedPool.device !== device)
     {
         throw new Error('sharedGpuPool 必须与流式 runtime 使用同一 GPUDevice 创建');
+    }
+    if (virtualMemory)
+    {
+        if (!sharedPool) throw new Error('virtualMemory 需要同时提供 sharedGpuPool（共享 GPU 页池）');
+        if (virtualMemory.sharedPool !== sharedPool) throw new Error('virtualMemory 必须绑定与 streaming 相同的 sharedGpuPool 实例');
     }
     const budgetMB = sharedPool ? sharedPool.budgetBytes / (1024 * 1024) : (options.memoryBudgetMB ?? 8);
     const budgetBytes = sharedPool ? sharedPool.budgetBytes : Math.floor(budgetMB * 1024 * 1024);
@@ -370,6 +377,14 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             firstPageInstallMs = performance.now() - deps.startedAt;
         }
         unpackMsTotal += performance.now() - t0 - unpacked.unpackMs;
+        // #1059 Phase F-B Phase 2b：opt-in 虚拟页表映射（共享页池安装成功后登记 VA→物理页槽，PTE 增量上传）
+        virtualMemory?.onPageInstalled({
+            ownerId: event.ownerId,
+            pageId: event.pageId,
+            layout: sharedLayout,
+            frame: event.frame,
+            pinned: event.pageId < rootPageCount,
+        });
         deps.onResidencyChange();
     }
 
@@ -378,6 +393,13 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         if (setupDisposed || !pageLayouts[event.pageId]) return;
         // 簇 geom 指回全零哑页块 0
         resetPageClusters(event.pageId);
+        // #1059 Phase F-B Phase 2b：opt-in 虚拟页表淘汰（清 PTE + 回收物理页槽，generation/epoch 递增）
+        virtualMemory?.onPageEvicted({
+            ownerId: event.ownerId,
+            pageId: event.pageId,
+            reason: event.reason,
+            frame: event.frame,
+        });
         evictionsGeomUpdates++;
         deps.onResidencyChange();
     }
@@ -570,10 +592,13 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
     }
 
     const budgetLod = options.budgetLod ?? (options.admissionControl?.enabled && budgetMB <= 48 ? { enabled: true } : undefined);
+    const virtualMemoryOwnerId = sharedAdapter?.ownerId ?? options.sharedGpuOwnerId ?? '';
     const controller = createVirtualMeshStreamingController({
         asset,
         pool,
         fetchDecodePages: options.fetchDecodePages,
+        onFeedbackApplied: virtualMemory ? (applied, frame) => virtualMemory.onFeedback(virtualMemoryOwnerId, applied, frame) : undefined,
+        onGhostBypass: virtualMemory ? (bypass, frame) => virtualMemory.onGhostBypass(virtualMemoryOwnerId, bypass, frame) : undefined,
         readFeedbackRing: feedbackPassEnabled ? readFeedbackRing : undefined,
         getFeedbackRingSize: () => ringSize,
         getFeedbackRingCapacity: () => ringCapacity,
@@ -619,6 +644,14 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
         get sharedGpuPoolOwners()
         {
             return sharedPool ? sharedPool.stats().owners : 0;
+        },
+        get virtualPageTableBytes()
+        {
+            return virtualMemory ? virtualMemory.stats().gpuPageTableBytes : 0;
+        },
+        get virtualPageTableUsedBytes()
+        {
+            return virtualMemory ? virtualMemory.stats().pageTableUsedBytes : 0;
         },
     };
 
@@ -734,6 +767,7 @@ export async function createStreamingSetup(deps: StreamingSetupDeps): Promise<St
             integrity: asset.integrity,
             memory,
             sharedGpuOwnerId: sharedAdapter?.ownerId ?? null,
+            virtualMemory: virtualMemory ? virtualMemory.stats() : null,
             workerFetch: {
                 enabled: assetStats.workerFetchEnabled,
                 requests: assetStats.workerFetchRequests,

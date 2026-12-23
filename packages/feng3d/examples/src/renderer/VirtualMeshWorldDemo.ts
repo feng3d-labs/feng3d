@@ -27,6 +27,7 @@ import {
     createPbrMaterialFromVtc1Bytes,
     createSharedGpuPagePool,
     createSharedWorkerDecodePool,
+    createVirtualMemoryPoolBridge,
     computePageUnpackLayout,
     createVirtualMeshRuntime,
     createVirtualMeshScene,
@@ -49,6 +50,7 @@ import {
     type VirtualMeshStreamingOptions,
     type VirtualMeshTextureMipMode,
     type VirtualMeshWorldTextureGpuStats,
+    type VirtualMemoryPoolBridge,
     type Vwp1StreamingWorld,
     type WorldPageFetchScheduler,
 } from '@feng3d/virtual-mesh';
@@ -116,6 +118,12 @@ function ensureWorldPageScheduler(world: Vwp1StreamingWorld): WorldPageFetchSche
 
 function disposeSharedStreamingResources(): void
 {
+    if (virtualMemoryBridge)
+    {
+        virtualMemoryBridge.dispose();
+        lastDisposedVirtualMemoryStats = virtualMemoryBridge.stats();
+        virtualMemoryBridge = null;
+    }
     if (sharedGpuPool)
     {
         sharedGpuPool.dispose();
@@ -164,6 +172,8 @@ const STREAMING_ADAPTIVE = params.get('feedbackThrottle') === 'adaptive';
 const STREAMING_WORKERS = params.get('workers') !== null ? Math.max(0, Number(params.get('workers')) || 0) : undefined;
 // #1059 Phase C：跨 runtime 统一 GPU 4 KB 页池（默认开启；?sharedGpu=0 回退每 runtime 独立 arena 对照）
 const STREAMING_SHARED_GPU = params.get('sharedGpu') !== '0';
+// #1059 Phase F-B Phase 2b：GPU 虚拟地址/多级页表页池桥接（显式 opt-in；?vm=1 开启，默认关闭保持现有共享页池路径）
+const STREAMING_VIRTUAL_MEMORY = params.get('vm') === '1';
 // 低预算（≤48 MB）默认启用准入/背压/可见集保护；?admission=1 强制开、=0 关闭
 const STREAMING_ADMISSION_PARAM = params.get('admission');
 const STREAMING_ADMISSION = STREAMING_ADMISSION_PARAM === '1'
@@ -206,6 +216,8 @@ let sharedGpuPool: SharedGpuPagePool | null = null;
 let sharedDecodePool: SharedWorkerDecodePool | null = null;
 const worldPageSchedulers = new Map<Vwp1StreamingWorld, WorldPageFetchScheduler>();
 let lastDisposedSharedGpuPoolStats: ReturnType<SharedGpuPagePool['stats']> | null = null;
+let virtualMemoryBridge: VirtualMemoryPoolBridge | null = null;
+let lastDisposedVirtualMemoryStats: ReturnType<VirtualMemoryPoolBridge['stats']> | null = null;
 const extraStreamingWorlds: Vwp1StreamingWorld[] = [];
 const runtimeOwnerInfo: Array<{ ownerId: string; assetId: string; instanceIndex: number }> = [];
 let fallbackState: { reason: string; assetUrl: string; triangles: number; pages: number } | null = null;
@@ -494,6 +506,12 @@ function updateHud(force = false): void
 
                 lines.push(`  统一 GPU 4 KB 页池：缓冲 ${fmtBytes(gp.gpuBufferBytes)}（pos ${fmtBytes(gp.gpuBuffers.vertexPosBytes)} / normal ${fmtBytes(gp.gpuBuffers.vertexNormalBytes)} / idx ${fmtBytes(gp.gpuBuffers.indicesBytes)} / payload ${fmtBytes(gp.gpuBuffers.payloadBytes)}）· 已用 ${fmtBytes(gp.usedBytes)} 峰值 ${fmtBytes(gp.peakUsedBytes)} · 页 ${gp.residentPages} · owner ${gp.owners} · 安装 ${gp.installs} · 淘汰 ${gp.evictions} · 块复用失败 ${gp.budgetExhausted} · 解码流共享 ${gp.sharedStreamPages} 页/命中 ${gp.sharedStreamHits}/省 idx+payload ${gp.sharedStreamBlocksSaved} 块 ${fmtBytes(gp.sharedStreamBytesSaved)} + 顶点流 ${gp.sharedStreamVertexBlocksSaved} 块 ${fmtBytes(gp.sharedStreamVertexBytesSaved)}`);
             }
+            if (virtualMemoryBridge)
+            {
+                const vm = virtualMemoryBridge.stats();
+
+                lines.push(`  GPU 虚拟地址/页表（?vm=1 opt-in）：${vm.mode} · 页表缓冲 ${fmtBytes(vm.gpuPageTableBytes)}（表 ${vm.pageTableTables}/${vm.pageTableMaxTables} · 用 ${fmtBytes(vm.pageTableUsedBytes)}）· 映射页 ${vm.mappedPages} · 写入 ${vm.pageTableWrites} 页表页/${fmtBytes(vm.pageTableBytesWritten)} · generation+${vm.generationIncrements} · 反馈触达 ${vm.feedbackTouches} · ghost 旁路 ${vm.ghostBypassedPages}`);
+            }
             for (const r of runtimeList)
             {
                 const st = r.getStreamingStats();
@@ -773,6 +791,17 @@ async function main(): Promise<void>
                         streamShares: recommendSharedGpuStreamShares(extents),
                         dedupeDecodedStreams: STREAMING_DEDUPE_DECODED,
                     });
+                    if (STREAMING_VIRTUAL_MEMORY && !virtualMemoryBridge)
+                    {
+                        // #1059 Phase F-B Phase 2b：opt-in GPU 页表桥（共享页池 → 48-bit VA / 4 级页表 storage buffer）
+                        virtualMemoryBridge = createVirtualMemoryPoolBridge({
+                            sharedPool: sharedGpuPool,
+                            device: device!,
+                            webgpu: webgpu!,
+                            maxTables: 64,
+                            maxPhysicalPages: 4096,
+                        });
+                    }
                 }
                 // #1059 Phase B：每个实例复用流式资产（VWP1 内嵌 VGC1 经世界绝对偏移 Range 打开）装配流式运行时
                 const usedStreamingAssets = new Set<string>();
@@ -865,6 +894,8 @@ async function main(): Promise<void>
                         disposeAssetOnDispose: !STREAMING_SHARE_INSTANCES,
                         // #1059 Phase E2：控制器页面取回走世界级调度器 → world.fetchDecodePages / planWorldSliceSpans
                         fetchDecodePages: pageFetcher,
+                        // #1059 Phase F-B Phase 2b：显式 opt-in 虚拟地址/页表桥接（?vm=1；默认 undefined 路径不变）
+                        virtualMemory: STREAMING_VIRTUAL_MEMORY ? (virtualMemoryBridge ?? undefined) : undefined,
                         // #1059：同资产不同变换实例共享 vertexPos/vertexNormal/indices/payload GPU 块与上传（实例变换由着色器施加）
                         sharedGpuDecodedShareKey: STREAMING_DEDUPE_DECODED ? inst.assetId : undefined,
                     };
@@ -1249,6 +1280,8 @@ const api = {
             })),
             sharedGpuPool: sharedGpuPool?.stats() ?? null,
             sharedDecodePool: sharedDecodePool?.stats() ?? null,
+            virtualMemoryRequested: STREAMING_VIRTUAL_MEMORY,
+            virtualMemory: virtualMemoryBridge?.stats() ?? null,
             runtimes: runtimeList.map((r) =>
             {
                 const s = r.getStreamingStats();
@@ -1289,6 +1322,26 @@ const api = {
     },
     getSharedGpuPoolStats: () => sharedGpuPool?.stats() ?? null,
     getLastDisposedSharedGpuPoolStats: () => lastDisposedSharedGpuPoolStats,
+    // #1059 Phase F-B Phase 2b：opt-in GPU 虚拟地址/页表桥接验收 API（?vm=1）
+    getVirtualMemoryStats: () => virtualMemoryBridge?.stats() ?? null,
+    getLastDisposedVirtualMemoryStats: () => lastDisposedVirtualMemoryStats,
+    getVirtualMemoryMapping: (ownerId: string, pageId: number) => virtualMemoryBridge?.getMapping(ownerId, pageId) ?? null,
+    listVirtualMemoryMappings: () => virtualMemoryBridge?.listMappings() ?? [],
+    reconcileVirtualMemory: () => virtualMemoryBridge?.reconcile() ?? { added: 0, removed: 0, mismatches: 0, poolResident: 0, bridgeMapped: 0 },
+    verifyVirtualMemoryCpu: () =>
+    {
+        if (!virtualMemoryBridge) return { ok: false, reason: 'virtual-memory-disabled' };
+        const cpu = virtualMemoryBridge.verifyCpuLookup();
+        const stats = virtualMemoryBridge.stats();
+
+        return { ok: cpu.mismatches === 0 && stats.errors === 0 && stats.feedbackResidentUnmapped === 0, cpu, stats };
+    },
+    verifyVirtualMemoryLookup: async (options?: { benchQueries?: number; repeats?: number }) =>
+    {
+        if (!virtualMemoryBridge) return { ok: false, reason: 'virtual-memory-disabled' };
+
+        return virtualMemoryBridge.verifyGpuLookup(options);
+    },
     getSharedDecodePoolStats: () => sharedDecodePool?.stats() ?? null,
     getSharedGpuPageLayout: (ownerId: string, pageId: number) => sharedGpuPool?.getLayout(ownerId, pageId) ?? null,
     getDeviceBufferStats: () =>
